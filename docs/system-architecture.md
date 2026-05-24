@@ -1,36 +1,42 @@
 # System Architecture
 
-Last updated: 2026-05-23
+Last updated: 2026-05-24
 
 ## Overview
 
-The app is a single-page React frontend. All product flows currently run in the browser. There is no server process, database, queue, or external API in the current snapshot.
+The repo is a pnpm/Turborepo workspace. The user-facing product flow still runs in the browser through the Vite/React web app. A small Hono API scaffold and shared contracts package now exist, but the web app does not call the API yet. There is no database, queue, auth, persistence, or external grading service.
 
 ## Architecture Diagram
 
 ```mermaid
 flowchart TD
-  A[index.html] --> B[src/main.tsx]
-  B --> C[App.tsx]
-  C --> D[EssaySubmission]
-  C --> E[GradingResults]
-  C --> F[ErrorTracking]
-  C --> G[DrillExercises]
-  C --> H[SubscriptionPlans]
+  R[Root package.json] --> T[turbo.json]
+  T --> W[apps/web]
+  T --> API[apps/api]
+  T --> C[packages/contracts]
+  W --> A[apps/web/index.html]
+  A --> B[apps/web/src/main.tsx]
+  B --> S[App.tsx]
+  S --> D[EssaySubmission]
+  S --> E[GradingResults]
+  S --> F[ErrorTracking]
+  S --> G[DrillExercises]
+  S --> H[SubscriptionPlans]
   D --> I[generateMockGrading]
   I --> E
+  API --> C
 ```
 
 ## Runtime Layers
 
 ### Bootstrap Layer
 
-- `index.html` provides the root DOM node and imports the Vite entry module.
-- `src/main.tsx` mounts the React app and loads global styles.
+- `apps/web/index.html` provides the root DOM node and imports the Vite entry module.
+- `apps/web/src/main.tsx` mounts the React app and loads global styles.
 
 ### App Shell Layer
 
-- `src/app/App.tsx` owns the active tab state.
+- `apps/web/src/app/App.tsx` owns the active tab state.
 - The Results tab stays disabled until a grading result exists.
 - Submit moves the app into the Results tab after grading.
 
@@ -48,11 +54,25 @@ flowchart TD
 - Scores depend on word count plus random variance.
 - Error categories, drill content, and pricing plans are hardcoded.
 
+### API Scaffold Layer
+
+- `apps/api/src/index.ts` creates a Hono server.
+- `GET /health` returns a basic health payload.
+- `POST /grading` validates the shared request schema and returns a placeholder response.
+- Local development defaults the API to port `9001`.
+- The route is intentionally not wired to a real grader.
+
+### Contracts Layer
+
+- `packages/contracts/src/grading-contracts.ts` exports Zod schemas and inferred TypeScript types.
+- API request validation imports the contract package.
+- The web app does not depend on the contracts package yet because it still uses local mock grading.
+
 ### Styling Layer
 
-- `src/styles/index.css` imports fonts, Tailwind, and theme CSS in order.
-- `src/styles/tailwind.css` configures Tailwind v4 scanning.
-- `src/styles/theme.css` defines CSS variables, dark mode values, and base element rules.
+- `apps/web/src/styles/index.css` imports fonts, Tailwind, and theme CSS in order.
+- `apps/web/src/styles/tailwind.css` configures Tailwind v4 scanning.
+- `apps/web/src/styles/theme.css` defines CSS variables, dark mode values, and base element rules.
 - `default_shadcn_theme.css` is a reference bundle artifact, not the active runtime theme source.
 
 ## Data Flow
@@ -64,6 +84,13 @@ flowchart TD
 5. `GradingResults` renders the synthetic output.
 6. User can move to drills or back to a new essay.
 
+## API Data Flow
+
+1. API receives `POST /grading`.
+2. Request JSON is parsed and validated by `gradingRequestSchema`.
+3. Invalid requests return a `400` payload with validation issues.
+4. Valid requests return a `202` placeholder grading response.
+
 ## External Dependencies In Use
 
 - Radix UI primitives for form and tab behavior.
@@ -73,9 +100,9 @@ flowchart TD
 
 ## Current Architectural Constraints
 
-- No backend boundary exists yet.
+- A backend boundary exists as a scaffold, but it is not product-integrated yet.
 - No persistence boundary exists yet.
-- No API contract exists yet.
+- API contracts exist for the placeholder grading payload only.
 - No auth or payment boundary exists yet.
 - No file-upload pipeline exists yet.
 
@@ -87,6 +114,6 @@ flowchart TD
 
 ## Open Questions
 
-- What service boundary should host real grading logic later?
-- Should the app stay client-only until the product direction is confirmed?
+- Should the API scaffold become the real grading service boundary?
+- Should the web app stay client-only until product direction is confirmed?
 - Should static demo modules become data-driven once a backend exists?

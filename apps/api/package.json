@@ -1,0 +1,20 @@
+{
+  "name": "@ielts-writing-ai-grader/api",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "pnpm --filter @ielts-writing-ai-grader/contracts run build && tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.0.3",
+    "@ielts-writing-ai-grader/contracts": "workspace:*",
+    "hono": "^4.12.22"
+  },
+  "devDependencies": {
+    "tsx": "^4.22.3"
+  }
+}

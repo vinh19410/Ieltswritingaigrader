@@ -4,7 +4,7 @@ Last updated: 2026-05-23
 
 ## Overview
 
-IELTS Writing AI Grader is a client-only prototype for grading IELTS Writing Task 1 and Task 2 essays. The current repo is a Vite + React SPA built from a Figma Make export. It shows the full product story in the UI, but the underlying grading, progress, and pricing flows are still mock/demo implementations.
+IELTS Writing AI Grader is a prototype for grading IELTS Writing Task 1 and Task 2 essays. The current repo is a pnpm/Turborepo workspace with a Vite + React SPA built from a Figma Make export, a scaffold-only Hono API, and shared contracts. It shows the full product story in the UI, but the underlying grading, progress, and pricing flows are still mock/demo implementations.
 
 ## Product Goal
 
@@ -20,10 +20,12 @@ IELTS Writing AI Grader is a client-only prototype for grading IELTS Writing Tas
 - Static progress dashboard.
 - Local drill exercises with answer feedback.
 - Static pricing cards for B2C and B2B plans.
+- API health endpoint and placeholder grading route.
+- Shared contract schemas for the placeholder grading payload.
 
 ## Out of Scope Today
 
-- Backend grading service.
+- Production backend grading service.
 - User authentication.
 - Persistence or history storage.
 - File upload processing.
@@ -47,6 +49,8 @@ IELTS Writing AI Grader is a client-only prototype for grading IELTS Writing Tas
 | FR4 | App shows scores for the four IELTS criteria | Implemented, mock only |
 | FR5 | App shows example errors and practice drills | Implemented, static data |
 | FR6 | App shows plan cards for B2C and B2B | Implemented, static data |
+| FR7 | API exposes a health endpoint | Implemented, scaffold only |
+| FR8 | API validates a grading request shape | Implemented, placeholder only |
 
 ## Non-Functional Requirements
 
@@ -63,17 +67,17 @@ IELTS Writing AI Grader is a client-only prototype for grading IELTS Writing Tas
 - Docs reflect that grading is mock-based.
 - Architecture docs match the real entry path and component tree.
 - Deployment docs do not promise a live backend or hosted service.
+- Workspace commands run from the repo root through Turborepo.
 
 ## Current Gaps
 
 - `generateMockGrading` is nondeterministic because it uses `Math.random`.
 - `App.tsx` stores grading state with `any`.
 - Progress and drill screens are not derived from submitted essays.
-- `vite.config.ts` references `src/assets`, but no asset folder exists yet.
-- Package-manager choice is ambiguous because `npm` commands exist but `pnpm-workspace.yaml` is also present.
+- `apps/web/vite.config.ts` references `src/assets`, but no asset folder exists yet.
+- The API scaffold is not connected to the web app.
 
 ## Open Questions
 
-- Should the next product step be a real grading API or a richer offline prototype?
-- Should the repo standardize on `npm` or `pnpm` before more work lands?
+- Should the next product step be wiring the web app to the API scaffold, or building real grading behavior first?
 - Are the B2B plans only a placeholder, or should they be kept as part of the product story?

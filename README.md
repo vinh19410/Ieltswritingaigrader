@@ -1,53 +1,71 @@
 # IELTS Writing AI Grader
 
-Client-side Vite/React bundle for an IELTS Writing AI Grader prototype. The original design source is the Figma file at https://www.figma.com/design/dire7HIOWQCrB7Bu8IE6Eg/IELTS-Writing-AI-Grader.
+Turborepo workspace for an IELTS Writing AI Grader prototype. The original web design source is the Figma file at https://www.figma.com/design/dire7HIOWQCrB7Bu8IE6Eg/IELTS-Writing-AI-Grader.
 
 ## What This Repo Is
 
-- A static SPA demo, not a production grading service.
-- Flow: submit essay -> mock grading results -> progress dashboard -> drills -> plans.
-- Entry path: `index.html` -> `src/main.tsx` -> `src/app/App.tsx`.
+- A monorepo with a Vite/React web app, a small API scaffold, and shared contracts.
+- Web flow: submit essay -> mock grading results -> progress dashboard -> drills -> plans.
+- Web entry path: `apps/web/index.html` -> `apps/web/src/main.tsx` -> `apps/web/src/app/App.tsx`.
+- API scaffold: `apps/api/src/index.ts` exposes `/health` and a placeholder `/grading` route.
 
 ## Requirements
 
-- Node.js compatible with Vite 6.
-- `npm` is the documented default command set in this repo.
-- `pnpm-workspace.yaml` exists, but there is no lockfile yet, so package-manager choice is still a repo-level gap.
+- Node.js compatible with Vite 6 and the API build tooling.
+- `pnpm` is the canonical package manager.
+- `pnpm-lock.yaml` is the canonical lockfile.
 
 ## Install
 
 ```bash
-npm i
+pnpm install
 ```
 
 ## Run
 
 ```bash
-npm run dev
+pnpm run dev
 ```
+
+Runs the workspace dev graph through Turborepo. The web app runs with Vite, and the API workspace starts from its local dev script.
+Turbo is configured to use the interactive TUI, so `pnpm run dev` opens task-specific logs in the terminal.
+Local dev ports are fixed at `http://localhost:9000` for the web UI and `http://localhost:9001` for the API.
 
 ## Build
 
 ```bash
-npm run build
+pnpm run build
 ```
 
-Build output goes to `dist/`.
+Build output goes to each workspace `dist/` folder.
+
+## Check
+
+```bash
+pnpm run typecheck
+pnpm run check
+```
 
 ## Project Structure
 
 ```text
-src/
-  main.tsx               # App bootstrap
-  app/App.tsx            # Tab shell and essay flow
-  app/components/        # Feature views and shared UI primitives
-  styles/                # Tailwind v4 + theme CSS
+apps/
+  web/
+    src/main.tsx         # App bootstrap
+    src/app/App.tsx      # Tab shell and essay flow
+    src/app/components/  # Feature views and shared UI primitives
+    src/styles/          # Tailwind v4 + theme CSS
+  api/
+    src/index.ts         # Hono API scaffold
+packages/
+  contracts/
+    src/                 # Shared request/response schemas and types
 docs/                    # Project docs
 ```
 
 ## Current Prototype Limits
 
-- No backend or API.
+- The API is scaffold-only; it is not a production grading service.
 - No persistence or user accounts.
 - No real essay upload handling.
 - No real grading model; `generateMockGrading` uses word count plus randomness.
@@ -66,6 +84,5 @@ docs/                    # Project docs
 
 ## Open Questions
 
-- Which package manager should become the canonical one: `npm` or `pnpm`?
-- What is the first real backend target: local API, hosted API, or stay frontend-only?
-- Should the demo keep the mock grading flow or replace it with a real scoring service next?
+- Should the placeholder API become the real grading boundary next, or stay scaffold-only while the web demo is refined?
+- Should the demo keep the mock grading flow until persistence exists?

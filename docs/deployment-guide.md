@@ -4,35 +4,39 @@ Last updated: 2026-05-23
 
 ## Current Reality
 
-There is no deployment config in the repository snapshot. The app is a client-side Vite bundle, so the only verified build artifact is the static `dist/` directory produced by `npm run build`.
+There is no deployment config in the repository snapshot. The repo now builds through Turborepo. The web app remains a static Vite bundle, and the API is a Node/Hono scaffold that is not production-ready.
 
 ## Verified Commands
 
 ```bash
-npm i
-npm run build
+pnpm install
+pnpm run build
+pnpm run typecheck
 ```
 
 ## What Exists Today
 
-- Vite build output in `dist/`.
+- Web build output in `apps/web/dist/`.
+- API build output in `apps/api/dist/`.
+- Contracts build output in `packages/contracts/dist/`.
 - No CI workflow.
 - No hosting adapter.
 - No environment variable schema.
-- No server process.
+- Scaffolded API server process only.
 
 ## Manual Static Deployment Path
 
 1. Install dependencies.
-2. Build the app.
-3. Publish the `dist/` folder to a static host.
+2. Build the workspace.
+3. Publish `apps/web/dist/` to a static host.
 4. Configure the host to serve `index.html` for the SPA entry point.
 
 ## Hosting Notes
 
 - Any static host should work if it can serve Vite output.
 - If a future routing layer is added, the host must support SPA fallback.
-- If a future backend appears, this guide will need a separate runtime and environment section.
+- The current API scaffold needs a separate Node runtime before it can be deployed.
+- Real grading will need explicit environment, CORS, and secret guidance before launch.
 
 ## Not Yet Defined
 
@@ -52,5 +56,5 @@ npm run build
 ## Open Questions
 
 - Which deployment target should become the default when the app is ready to ship?
-- Should deployment stay static-only, or should a backend be added before launch?
+- Should deployment stay static-only until the API has real grading behavior?
 - Should CI be introduced before the first external deployment?

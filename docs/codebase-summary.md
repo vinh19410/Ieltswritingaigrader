@@ -1,33 +1,37 @@
 # Codebase Summary
 
-Last updated: 2026-05-23
+Last updated: 2026-05-24
 
 ## Snapshot
 
-This repo is a Figma Make export for an IELTS Writing AI Grader SPA. The runtime is fully client-side. There is no backend, database, auth layer, upload pipeline, or deployment adapter in the current code.
+This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product behavior remains the Vite/React web demo, with a scaffold-only Hono API and shared contract package added for future backend work. There is still no database, auth layer, upload pipeline, or deployment adapter.
 
 ## Repo Shape
 
 | Path | Role |
 | --- | --- |
-| `index.html` | Single-page bootstrap shell |
-| `package.json` | Scripts, dependencies, and peer dependency metadata |
-| `vite.config.ts` | Vite plugins, `@` alias, and `figma:asset/*` resolver |
-| `postcss.config.mjs` | Empty PostCSS hook for future plugins |
-| `pnpm-workspace.yaml` | Workspace hint with a single root package |
-| `src/main.tsx` | React mount point |
-| `src/app/App.tsx` | Tabs shell and essay flow state |
-| `src/app/components/` | Feature views, mock data, and local UI primitives |
-| `src/styles/` | Tailwind v4 + theme CSS |
+| `package.json` | Workspace root, pnpm package manager pin, and Turbo scripts |
+| `pnpm-workspace.yaml` | Canonical pnpm workspace globs |
+| `pnpm-lock.yaml` | Canonical pnpm lockfile |
+| `turbo.json` | Build, dev, and typecheck task graph |
+| `tsconfig.base.json` | Shared TypeScript defaults and workspace path aliases |
+| `apps/web/index.html` | Web app bootstrap shell |
+| `apps/web/vite.config.ts` | Vite plugins, `@` alias, fixed local dev port, and `figma:asset/*` resolver |
+| `apps/web/src/main.tsx` | React mount point |
+| `apps/web/src/app/App.tsx` | Tabs shell and essay flow state |
+| `apps/web/src/app/components/` | Feature views, mock data, and local UI primitives |
+| `apps/web/src/styles/` | Tailwind v4 + theme CSS |
+| `apps/api/src/index.ts` | Hono API scaffold with health and placeholder grading routes |
+| `packages/contracts/src/` | Shared Zod schemas and inferred request/response types |
 | `default_shadcn_theme.css` | Reference theme snapshot from the Figma Make bundle |
 | `guidelines/Guidelines.md` | Placeholder guidance file, not active product docs |
 | `release-manifest.json` | Large generated metadata bundle, separate from app runtime |
 
 ## Runtime Entry Flow
 
-1. Browser loads `index.html`.
-2. `index.html` imports `src/main.tsx`.
-3. `src/main.tsx` mounts `App`.
+1. Browser loads `apps/web/index.html`.
+2. `apps/web/index.html` imports `apps/web/src/main.tsx`.
+3. `apps/web/src/main.tsx` mounts `App`.
 4. `App` renders the five-tab shell.
 5. The Submit tab collects essay text and prompt.
 6. `generateMockGrading` returns a synthetic result.
@@ -37,18 +41,18 @@ This repo is a Figma Make export for an IELTS Writing AI Grader SPA. The runtime
 
 | File | Purpose |
 | --- | --- |
-| `src/app/components/EssaySubmission.tsx` | Task selector, prompt input, essay textarea, submit button |
-| `src/app/components/GradingResults.tsx` | Overall band, per-criterion cards, error examples, drill CTA |
-| `src/app/components/ErrorTracking.tsx` | Static Recharts dashboard for progress and error distribution |
-| `src/app/components/DrillExercises.tsx` | Local multiple-choice practice flow with score tracking |
-| `src/app/components/SubscriptionPlans.tsx` | Static B2C/B2B pricing cards |
-| `src/app/components/mockData.ts` | Mock grading logic and canned feedback data |
+| `apps/web/src/app/components/EssaySubmission.tsx` | Task selector, prompt input, essay textarea, submit button |
+| `apps/web/src/app/components/GradingResults.tsx` | Overall band, per-criterion cards, error examples, drill CTA |
+| `apps/web/src/app/components/ErrorTracking.tsx` | Static Recharts dashboard for progress and error distribution |
+| `apps/web/src/app/components/DrillExercises.tsx` | Local multiple-choice practice flow with score tracking |
+| `apps/web/src/app/components/SubscriptionPlans.tsx` | Static B2C/B2B pricing cards |
+| `apps/web/src/app/components/mockData.ts` | Mock grading logic and canned feedback data |
 
 ## UI Stack
 
-- React 18 on Vite 6.
+- React 18 on Vite 6 in `apps/web`.
 - Tailwind CSS v4 via `@tailwindcss/vite`.
-- Radix UI primitives under `src/app/components/ui/`.
+- Radix UI primitives under `apps/web/src/app/components/ui/`.
 - shadcn-style component wrappers.
 - lucide-react icons.
 - Recharts for charts.
@@ -58,17 +62,22 @@ This repo is a Figma Make export for an IELTS Writing AI Grader SPA. The runtime
 
 | File | Role |
 | --- | --- |
-| `src/styles/index.css` | Import order for the styling pipeline |
-| `src/styles/fonts.css` | Empty placeholder in the current bundle |
-| `src/styles/tailwind.css` | Tailwind import + source scan |
-| `src/styles/theme.css` | Live design tokens and base rules |
+| `apps/web/src/styles/index.css` | Import order for the styling pipeline |
+| `apps/web/src/styles/fonts.css` | Empty placeholder in the current bundle |
+| `apps/web/src/styles/tailwind.css` | Tailwind import + source scan |
+| `apps/web/src/styles/theme.css` | Live design tokens and base rules |
 
 ## Important Build Facts
 
-- Build command: `vite build`.
-- Dev command: `vite`.
-- Output directory: `dist/`.
-- No lint, test, or typecheck script is defined in `package.json`.
+- Root build command: `pnpm run build` -> `turbo run build`.
+- Root dev command: `pnpm run dev` -> `turbo run dev`.
+- Local web dev port: `9000`.
+- Local API default port: `9001`.
+- Root typecheck command: `pnpm run typecheck`.
+- Web output directory: `apps/web/dist/`.
+- API output directory: `apps/api/dist/`.
+- Contracts output directory: `packages/contracts/dist/`.
+- No lint or test script is defined yet.
 - No deploy config or CI config exists in the repo snapshot.
 
 ## Current Risks
@@ -76,19 +85,21 @@ This repo is a Figma Make export for an IELTS Writing AI Grader SPA. The runtime
 - Mock grading is randomized, so repeated submits can produce different bands and error counts.
 - Results are not tied to persisted user history.
 - Progress and drills are demo data, not analytics derived from essay input.
-- `vite.config.ts` includes a custom `figma:asset/*` resolver, but the referenced asset directory is absent.
+- `apps/web/vite.config.ts` includes a custom `figma:asset/*` resolver, but the referenced asset directory is absent.
 - `release-manifest.json` is large and should be treated as generated metadata unless a later workflow proves otherwise.
+- `apps/api` is a scaffold only; `/grading` validates shape and returns a placeholder response.
 
 ## High-Signal File Notes
 
-- `src/app/App.tsx` owns the active tab state and the current grading result.
-- `src/app/components/EssaySubmission.tsx` disables submit until prompt and essay text exist.
-- `src/app/components/GradingResults.tsx` shows the result-first experience after submit.
-- `src/app/components/ErrorTracking.tsx` and `src/app/components/DrillExercises.tsx` are self-contained demo modules.
-- `src/styles/theme.css` is the active runtime theme source, not `default_shadcn_theme.css`.
+- `apps/web/src/app/App.tsx` owns the active tab state and the current grading result.
+- `apps/web/src/app/components/EssaySubmission.tsx` disables submit until prompt and essay text exist.
+- `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit.
+- `apps/web/src/app/components/ErrorTracking.tsx` and `apps/web/src/app/components/DrillExercises.tsx` are self-contained demo modules.
+- `apps/web/src/styles/theme.css` is the active runtime theme source, not `default_shadcn_theme.css`.
+- `packages/contracts/src/grading-contracts.ts` is the shared boundary for the placeholder API grading payload.
 
 ## Open Questions
 
 - Should `release-manifest.json` stay tracked as a generated artifact or be documented as external metadata only?
-- Should the repo keep the extra UI package dependencies that are not currently used?
 - Should the missing `src/assets` directory be created in a future cleanup pass?
+- Should the web app start calling the API scaffold, or should mock grading stay fully client-side until the real service exists?
