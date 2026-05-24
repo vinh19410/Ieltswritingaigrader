@@ -4,7 +4,7 @@ Last updated: 2026-05-24
 
 ## Overview
 
-The repo is a pnpm/Turborepo workspace. The user-facing product flow still runs in the browser through the Vite/React web app. TanStack Router now maps visible app sections to URL routes. A small Hono API scaffold and shared contracts package exist, but the web app does not call the API yet. There is no database, queue, auth, persistence, or external grading service.
+The repo is a pnpm/Turborepo workspace. The user-facing product flow still runs in the browser through the Vite/React web app. TanStack Router now maps visible app sections and internal writing-flow screens to URL routes. A small Hono API scaffold and shared contracts package exist, but the web app does not call the API yet. There is no database, queue, auth, persistence, or external grading service.
 
 ## Architecture Diagram
 
@@ -44,8 +44,8 @@ flowchart TD
 
 - `apps/web/src/app/App.tsx` renders the root app shell.
 - `apps/web/src/app/app-shell.tsx` owns selected question and grading result state.
-- The sidebar active state follows the current route pathname.
-- The Results sidebar item stays disabled until a grading result exists.
+- The sidebar shows `Questions`, `Progress`, `Drills`, and `Plans` as top-level sections.
+- The sidebar highlights `Questions` while users are on internal `/submit` and `/results` writing-flow routes.
 - The initial Questions route navigates to Submit after a prompt is selected.
 - Submit navigates to Results after grading.
 

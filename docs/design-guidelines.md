@@ -47,7 +47,7 @@ The current UI uses a clean, neutral, product-demo look: white and near-black su
 ## Interaction Patterns
 
 - Disable actions when required input is missing.
-- Disable the Submit section until a writing question has been selected.
+- Keep Submit and Results as internal writing-flow screens, not top-level sidebar sections.
 - Reveal results after submit rather than auto-updating every keystroke.
 - Keep drill exercises one-at-a-time with explicit check and next actions.
 - Keep pricing cards static unless a payment flow exists.

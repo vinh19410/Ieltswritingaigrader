@@ -4,7 +4,7 @@ Last updated: 2026-05-24
 
 ## Status
 
-Current state: prototype initialization and monorepo groundwork complete. Frontend prototype cleanup now includes the sidebar shell, question-first writing flow, and URL-backed app sections through TanStack Router. Product grading remains mock-only.
+Current state: prototype initialization and monorepo groundwork complete. Frontend prototype cleanup now includes the sidebar shell, question-first writing flow, internal submit/results routes, and URL-backed app sections through TanStack Router. Product grading remains mock-only.
 
 ## Roadmap
 

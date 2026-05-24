@@ -23,7 +23,7 @@ This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader proto
 | `apps/web/src/routes/` | File-based section routes for Questions, Submit, Results, Progress, Drills, and Plans |
 | `apps/web/src/app/App.tsx` | Thin app wrapper rendered by the root route |
 | `apps/web/src/app/app-shell.tsx` | Sidebar shell host and transient essay flow state |
-| `apps/web/src/app/components/app-sidebar-menu.tsx` | Top-level sidebar navigation for the web app |
+| `apps/web/src/app/components/app-sidebar-menu.tsx` | Top-level sidebar navigation for visible app sections |
 | `apps/web/src/app/components/` | Feature views, question data, mock data, and local UI primitives |
 | `apps/web/src/styles/` | Tailwind v4 + theme CSS |
 | `apps/api/src/index.ts` | Hono API scaffold with health and placeholder grading routes |
@@ -55,7 +55,7 @@ This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader proto
 | `apps/web/src/app/components/ErrorTracking.tsx` | Static Recharts dashboard for progress and error distribution |
 | `apps/web/src/app/components/DrillExercises.tsx` | Local multiple-choice practice flow with score tracking |
 | `apps/web/src/app/components/SubscriptionPlans.tsx` | Static B2C/B2B pricing cards |
-| `apps/web/src/app/components/app-sidebar-menu.tsx` | Sidebar items, disabled Results state, and sidebar status panel |
+| `apps/web/src/app/components/app-sidebar-menu.tsx` | Sidebar items for Questions, Progress, Drills, Plans, and the current draft status panel |
 | `apps/web/src/app/components/mockData.ts` | Mock grading logic and canned feedback data |
 
 ## UI Stack
@@ -105,7 +105,7 @@ This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader proto
 
 - `apps/web/src/app/app-shell.tsx` owns selected question and current grading result state.
 - `apps/web/src/app/app-flow-context.tsx` exposes shell state and flow actions to route components.
-- `apps/web/src/app/app-section-routes.ts` maps visible app sections to URL paths.
+- `apps/web/src/app/app-section-routes.ts` maps visible sections and internal writing-flow screens to URL paths.
 - `apps/web/src/routes/*.tsx` render app sections through TanStack Router file routes.
 - `apps/web/src/app/components/app-sidebar-menu.tsx` owns the top-level navigation presentation.
 - `apps/web/src/app/components/question-selection.tsx` is the initial writing flow screen.
