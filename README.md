@@ -6,12 +6,12 @@ Turborepo workspace for an IELTS Writing AI Grader prototype. The original web d
 
 - A monorepo with a Vite/React web app, a small API scaffold, and shared contracts.
 - Web flow: choose question -> submit essay -> mock grading results -> progress dashboard -> drills -> plans.
-- Web entry path: `apps/web/index.html` -> `apps/web/src/main.tsx` -> `apps/web/src/app/App.tsx`.
+- Web entry path: `apps/web/index.html` -> `apps/web/src/main.tsx` -> `apps/web/src/router.tsx` -> `apps/web/src/routes/`.
 - API scaffold: `apps/api/src/index.ts` exposes `/health` and a placeholder `/grading` route.
 
 ## Requirements
 
-- Node.js compatible with Vite 6 and the API build tooling.
+- Node.js `>=20.19`; this is required by the current TanStack Router packages.
 - `pnpm` is the canonical package manager.
 - `pnpm-lock.yaml` is the canonical lockfile.
 
@@ -51,8 +51,10 @@ pnpm run check
 ```text
 apps/
   web/
-    src/main.tsx         # App bootstrap
-    src/app/App.tsx      # Tab shell and essay flow
+    src/main.tsx         # App bootstrap and RouterProvider mount
+    src/router.tsx       # TanStack Router instance
+    src/routes/          # File-based section routes
+    src/app/             # Sidebar shell and transient essay flow state
     src/app/components/  # Feature views and shared UI primitives
     src/styles/          # Tailwind v4 + theme CSS
   api/
@@ -69,6 +71,7 @@ docs/                    # Project docs
 - No persistence or user accounts.
 - No real essay upload handling.
 - No real grading model; `generateMockGrading` uses word count plus randomness.
+- URL routes exist for app sections, but selected question and grading state are still transient browser state.
 - Progress, drills, and pricing are static demo content.
 - No payment integration, CI, tests, lint script, or deploy config.
 

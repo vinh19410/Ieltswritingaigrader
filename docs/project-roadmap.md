@@ -4,7 +4,7 @@ Last updated: 2026-05-24
 
 ## Status
 
-Current state: prototype initialization and monorepo groundwork complete. Frontend prototype cleanup has started with the sidebar shell and question-first writing flow. Product grading remains mock-only.
+Current state: prototype initialization and monorepo groundwork complete. Frontend prototype cleanup now includes the sidebar shell, question-first writing flow, and URL-backed app sections through TanStack Router. Product grading remains mock-only.
 
 ## Roadmap
 
@@ -26,6 +26,7 @@ Current state: prototype initialization and monorepo groundwork complete. Fronte
 - Keep root build and typecheck commands passing before future feature work.
 - Trim obvious dead ends in the UI copy, such as upload affordances without upload handling.
 - Continue separating app shell UI, question selection, and feature views when frontend cleanup touches large files.
+- Decide whether transient route state should become persisted essay history.
 
 ## Longer-Term Priorities
 

@@ -1,6 +1,6 @@
 # Code Standards
 
-Last updated: 2026-05-23
+Last updated: 2026-05-24
 
 ## Purpose
 
@@ -20,13 +20,14 @@ These standards describe the current codebase shape and the conventions to prese
 
 | Area | Pattern |
 | --- | --- |
-| App shell | One top-level `App` component with tab state |
+| App shell | TanStack Router root route renders a sidebar shell with transient flow state |
 | Feature views | Self-contained presentational components |
 | Mock data | Local helper module with canned/demo data |
 | API scaffold | Small Hono server with explicit placeholder responses |
 | Shared contracts | Zod schemas with inferred TypeScript types |
 | Styling | Tailwind v4 plus CSS variables in theme CSS |
 | Components | Radix-based wrappers with `cn` helpers |
+| Routing | File routes live in `apps/web/src/routes/`; `routeTree.gen.ts` is generated |
 
 ## Component Standards
 
@@ -39,6 +40,7 @@ These standards describe the current codebase shape and the conventions to prese
 ## State And Data Standards
 
 - Keep app state shallow unless persistence is required.
+- Keep selected question and grading result state transient until persistence is explicitly added.
 - Avoid adding new `any` usage.
 - Keep mock/demo data isolated in helper modules.
 - If data becomes real, replace the mock layer with a clearly named service or API module.
@@ -58,11 +60,13 @@ These standards describe the current codebase shape and the conventions to prese
 - Add dependencies only when a real runtime need exists.
 - Do not assume every dependency in `package.json` is part of the active app surface.
 - Use `pnpm` from the repo root for install and workspace task commands.
+- Keep the root Node engine aligned with frontend dependency requirements; current floor is Node `>=20.19`.
 - Keep workspace orchestration dependencies at the root and app/package runtime dependencies in their owning workspace.
+- TanStack Router packages belong to `apps/web`; keep the Vite plugin before React in `apps/web/vite.config.ts`.
 
 ## Current Code Quality Notes
 
-- `App.tsx` currently uses `any` for grading state.
+- `apps/web` enables `strictNullChecks` because TanStack Router requires it.
 - `generateMockGrading` uses `Math.random`, so its output changes across runs.
 - Some feature files are large enough that future cleanup could split them.
 - The repo has build and typecheck scripts, but no lint/test script yet.

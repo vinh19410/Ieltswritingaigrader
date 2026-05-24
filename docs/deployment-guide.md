@@ -1,6 +1,6 @@
 # Deployment Guide
 
-Last updated: 2026-05-23
+Last updated: 2026-05-24
 
 ## Current Reality
 
@@ -9,6 +9,7 @@ There is no deployment config in the repository snapshot. The repo now builds th
 ## Verified Commands
 
 ```bash
+node --version # must be >=20.19
 pnpm install
 pnpm run build
 pnpm run typecheck

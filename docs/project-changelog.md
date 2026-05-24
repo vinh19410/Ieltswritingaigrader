@@ -7,6 +7,10 @@
 - Updated project docs to reflect the sidebar-based app shell.
 - Added a question-first writing flow so users choose an IELTS prompt before opening the submit form.
 - Shared writing question definitions between the question list and submit form.
+- Added TanStack Router file-based routes for Questions, Submit, Results, Progress, Drills, and Plans.
+- Replaced app-level tab state with URL-backed section navigation while keeping essay/grading state transient.
+- Updated the web Vite setup to generate `routeTree.gen.ts` and enabled `strictNullChecks` for router type support.
+- Documented the Node `>=20.19` requirement introduced by the current TanStack Router packages.
 
 ## Open Questions
 
