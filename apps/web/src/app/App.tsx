@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Tabs, TabsContent } from "./components/ui/tabs";
 import { EssaySubmission } from "./components/EssaySubmission";
+import { QuestionSelection } from "./components/question-selection";
 import { GradingResults } from "./components/GradingResults";
 import { ErrorTracking } from "./components/ErrorTracking";
 import { DrillExercises } from "./components/DrillExercises";
 import { SubscriptionPlans } from "./components/SubscriptionPlans";
 import { generateMockGrading } from "./components/mockData";
+import type { WritingQuestion } from "./components/writing-questions";
 import { GraduationCap } from "lucide-react";
 import {
   SidebarInset,
@@ -19,8 +21,15 @@ import {
 } from "./components/app-sidebar-menu";
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<AppSection>("submit");
+  const [activeTab, setActiveTab] = useState<AppSection>("questions");
+  const [selectedQuestion, setSelectedQuestion] = useState<WritingQuestion | null>(null);
   const [gradingResult, setGradingResult] = useState<GradingResult | null>(null);
+
+  const handleQuestionSelect = (question: WritingQuestion) => {
+    setSelectedQuestion(question);
+    setGradingResult(null);
+    setActiveTab("submit");
+  };
 
   const handleEssaySubmit = (essay: {
     task: string;
@@ -35,7 +44,8 @@ export default function App() {
 
   const handleNewEssay = () => {
     setGradingResult(null);
-    setActiveTab("submit");
+    setSelectedQuestion(null);
+    setActiveTab("questions");
   };
 
   const handleViewDrills = () => {
@@ -47,6 +57,7 @@ export default function App() {
       <AppSidebarMenu
         activeTab={activeTab}
         gradingResult={gradingResult}
+        selectedQuestion={selectedQuestion}
         onNavigate={setActiveTab}
       />
 
@@ -77,8 +88,16 @@ export default function App() {
           </header>
 
           <Tabs value={activeTab} className="min-w-0 w-full">
+            <TabsContent value="questions">
+              <QuestionSelection onSelectQuestion={handleQuestionSelect} />
+            </TabsContent>
+
             <TabsContent value="submit">
-              <EssaySubmission onSubmit={handleEssaySubmit} />
+              <EssaySubmission
+                selectedQuestion={selectedQuestion}
+                onChooseDifferentQuestion={() => setActiveTab("questions")}
+                onSubmit={handleEssaySubmit}
+              />
             </TabsContent>
 
             <TabsContent value="results">

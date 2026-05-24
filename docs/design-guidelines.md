@@ -32,6 +32,7 @@ The current UI uses a clean, neutral, product-demo look: white and near-black su
 - Use a compact mobile header with a sidebar trigger for small screens.
 - Use centered content widths for the main demo screens.
 - Use cards for major content groups.
+- Start the writing flow with a question selection view before showing the essay submit form.
 - Keep tabbed navigation for nested section content, not the top-level shell.
 - Use grids for score summaries, plan cards, and chart panels.
 - Keep spacing generous enough for mobile but not oversized on desktop.
@@ -46,6 +47,7 @@ The current UI uses a clean, neutral, product-demo look: white and near-black su
 ## Interaction Patterns
 
 - Disable actions when required input is missing.
+- Disable the Submit section until a writing question has been selected.
 - Reveal results after submit rather than auto-updating every keystroke.
 - Keep drill exercises one-at-a-time with explicit check and next actions.
 - Keep pricing cards static unless a payment flow exists.

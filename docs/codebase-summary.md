@@ -20,7 +20,7 @@ This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader proto
 | `apps/web/src/main.tsx` | React mount point |
 | `apps/web/src/app/App.tsx` | Sidebar shell host and essay flow state |
 | `apps/web/src/app/components/app-sidebar-menu.tsx` | Top-level sidebar navigation for the web app |
-| `apps/web/src/app/components/` | Feature views, mock data, and local UI primitives |
+| `apps/web/src/app/components/` | Feature views, question data, mock data, and local UI primitives |
 | `apps/web/src/styles/` | Tailwind v4 + theme CSS |
 | `apps/api/src/index.ts` | Hono API scaffold with health and placeholder grading routes |
 | `packages/contracts/src/` | Shared Zod schemas and inferred request/response types |
@@ -34,14 +34,17 @@ This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader proto
 2. `apps/web/index.html` imports `apps/web/src/main.tsx`.
 3. `apps/web/src/main.tsx` mounts `App`.
 4. `App` renders the sidebar shell.
-5. The Submit tab collects essay text and prompt.
-6. `generateMockGrading` returns a synthetic result.
-7. Results, Progress, Drills, and Plans sections render static or locally generated demo content.
+5. The Questions section shows the available Task 1 and Task 2 prompts.
+6. Selecting a question opens the Submit section with that prompt prefilled.
+7. `generateMockGrading` returns a synthetic result.
+8. Results, Progress, Drills, and Plans sections render static or locally generated demo content.
 
 ## Core Feature Modules
 
 | File | Purpose |
 | --- | --- |
+| `apps/web/src/app/components/question-selection.tsx` | Question-first prompt selection screen |
+| `apps/web/src/app/components/writing-questions.ts` | Shared Task 1 and Task 2 question definitions |
 | `apps/web/src/app/components/EssaySubmission.tsx` | Task selector, prompt input, essay textarea, submit button |
 | `apps/web/src/app/components/GradingResults.tsx` | Overall band, per-criterion cards, error examples, drill CTA |
 | `apps/web/src/app/components/ErrorTracking.tsx` | Static Recharts dashboard for progress and error distribution |
@@ -93,9 +96,10 @@ This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader proto
 
 ## High-Signal File Notes
 
-- `apps/web/src/app/App.tsx` owns the active section state and the current grading result.
+- `apps/web/src/app/App.tsx` owns the active section state, selected question, and the current grading result.
 - `apps/web/src/app/components/app-sidebar-menu.tsx` owns the top-level navigation presentation.
-- `apps/web/src/app/components/EssaySubmission.tsx` disables submit until prompt and essay text exist.
+- `apps/web/src/app/components/question-selection.tsx` is the initial writing flow screen.
+- `apps/web/src/app/components/EssaySubmission.tsx` receives the selected prompt and disables submit until prompt and essay text exist.
 - `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit.
 - `apps/web/src/app/components/ErrorTracking.tsx` and `apps/web/src/app/components/DrillExercises.tsx` are self-contained demo modules.
 - `apps/web/src/styles/theme.css` is the active runtime theme source, not `default_shadcn_theme.css`.

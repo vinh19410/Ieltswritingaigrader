@@ -5,7 +5,7 @@ Turborepo workspace for an IELTS Writing AI Grader prototype. The original web d
 ## What This Repo Is
 
 - A monorepo with a Vite/React web app, a small API scaffold, and shared contracts.
-- Web flow: submit essay -> mock grading results -> progress dashboard -> drills -> plans.
+- Web flow: choose question -> submit essay -> mock grading results -> progress dashboard -> drills -> plans.
 - Web entry path: `apps/web/index.html` -> `apps/web/src/main.tsx` -> `apps/web/src/app/App.tsx`.
 - API scaffold: `apps/api/src/index.ts` exposes `/health` and a placeholder `/grading` route.
 

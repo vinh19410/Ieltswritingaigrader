@@ -5,10 +5,12 @@ import {
   CreditCard,
   FileText,
   GraduationCap,
+  ListChecks,
   PenLine,
   TrendingUp,
 } from "lucide-react";
 import type { generateMockGrading } from "./mockData";
+import type { WritingQuestion } from "./writing-questions";
 import {
   Sidebar,
   SidebarContent,
@@ -24,7 +26,7 @@ import {
   useSidebar,
 } from "./ui/sidebar";
 
-export type AppSection = "submit" | "results" | "tracking" | "drills" | "plans";
+export type AppSection = "questions" | "submit" | "results" | "tracking" | "drills" | "plans";
 export type GradingResult = ReturnType<typeof generateMockGrading>;
 
 const navigationItems: {
@@ -34,9 +36,15 @@ const navigationItems: {
   icon: ComponentType<{ className?: string }>;
 }[] = [
   {
+    value: "questions",
+    label: "Questions",
+    description: "Pick a prompt",
+    icon: ListChecks,
+  },
+  {
     value: "submit",
     label: "Submit",
-    description: "New writing task",
+    description: "Write essay",
     icon: FileText,
   },
   {
@@ -68,10 +76,12 @@ const navigationItems: {
 export function AppSidebarMenu({
   activeTab,
   gradingResult,
+  selectedQuestion,
   onNavigate,
 }: {
   activeTab: AppSection;
   gradingResult: GradingResult | null;
+  selectedQuestion: WritingQuestion | null;
   onNavigate: (value: AppSection) => void;
 }) {
   const { isMobile, setOpenMobile } = useSidebar();
@@ -104,7 +114,9 @@ export function AppSidebarMenu({
           <SidebarGroupContent>
             <SidebarMenu>
               {navigationItems.map((item) => {
-                const disabled = item.value === "results" && !gradingResult;
+                const disabled =
+                  (item.value === "submit" && !selectedQuestion) ||
+                  (item.value === "results" && !gradingResult);
                 const Icon = item.icon;
 
                 return (
@@ -143,7 +155,9 @@ export function AppSidebarMenu({
           <p className="mt-1 text-xs text-muted-foreground">
             {gradingResult
               ? `Band ${gradingResult.overallBand.toFixed(1)} report ready`
-              : "Submit an essay to unlock results"}
+              : selectedQuestion
+                ? "Question selected"
+              : "Choose a question to start"}
           </p>
         </div>
       </SidebarFooter>

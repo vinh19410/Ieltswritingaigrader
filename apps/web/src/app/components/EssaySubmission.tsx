@@ -1,32 +1,48 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
-import { Upload, FileText } from "lucide-react";
+import { ArrowLeft, Upload, FileText } from "lucide-react";
+import {
+  TASK_1_QUESTIONS,
+  TASK_2_QUESTIONS,
+  type WritingQuestion,
+  type WritingTaskType,
+} from "./writing-questions";
 
 interface EssaySubmissionProps {
   onSubmit: (essay: { task: string; type: string; content: string; question: string }) => void;
+  selectedQuestion: WritingQuestion | null;
+  onChooseDifferentQuestion: () => void;
 }
 
-const TASK_1_QUESTIONS = [
-  "The chart below shows the percentage of households in owned and rented accommodation in England and Wales between 1918 and 2011.",
-  "The diagram below shows the process of recycling plastic bottles.",
-  "The table below shows the number of visitors to Ashdown Museum during the year before and after it was refurbished."
-];
-
-const TASK_2_QUESTIONS = [
-  "Some people believe that technology has made our lives more complex. Others think it has made life easier. Discuss both views and give your opinion.",
-  "Increasing numbers of students are choosing to study abroad. To what extent do the benefits outweigh the drawbacks?",
-  "Some people think that governments should invest more in public services rather than in the arts. To what extent do you agree or disagree?"
-];
-
-export function EssaySubmission({ onSubmit }: EssaySubmissionProps) {
-  const [taskType, setTaskType] = useState<string>("task2");
-  const [essayType, setEssayType] = useState<string>("opinion");
-  const [question, setQuestion] = useState<string>("");
+export function EssaySubmission({
+  onSubmit,
+  selectedQuestion,
+  onChooseDifferentQuestion,
+}: EssaySubmissionProps) {
+  const [taskType, setTaskType] = useState<WritingTaskType>(selectedQuestion?.task ?? "task2");
+  const [essayType, setEssayType] = useState<string>(selectedQuestion?.type ?? "opinion");
+  const [question, setQuestion] = useState<string>(selectedQuestion?.prompt ?? "");
   const [content, setContent] = useState<string>("");
+
+  useEffect(() => {
+    if (!selectedQuestion) return;
+
+    setTaskType(selectedQuestion.task);
+    setEssayType(selectedQuestion.type);
+    setQuestion(selectedQuestion.prompt);
+    setContent("");
+  }, [selectedQuestion]);
+
+  const handleTaskTypeChange = (value: string) => {
+    const nextTaskType = value as WritingTaskType;
+    setTaskType(nextTaskType);
+    setEssayType(nextTaskType === "task1" ? "report" : "opinion");
+    setQuestion("");
+  };
 
   const handleSubmit = () => {
     if (!content.trim() || !question.trim()) return;
@@ -38,16 +54,30 @@ export function EssaySubmission({ onSubmit }: EssaySubmissionProps) {
   return (
     <Card className="mx-auto w-full max-w-4xl overflow-hidden">
       <CardHeader className="px-4 sm:px-6">
-        <CardTitle>Submit Your Essay</CardTitle>
-        <CardDescription>
-          Get instant feedback with band scores across all 4 IELTS criteria
-        </CardDescription>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1.5">
+            <CardTitle>Submit Your Essay</CardTitle>
+            <CardDescription>
+              Get instant feedback with band scores across all 4 IELTS criteria
+            </CardDescription>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onChooseDifferentQuestion}
+            className="w-full sm:w-auto"
+          >
+            <ArrowLeft className="mr-2 size-4" />
+            Choose question
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-6 px-4 sm:px-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="min-w-0 space-y-2">
             <Label>Task Type</Label>
-            <Select value={taskType} onValueChange={setTaskType}>
+            <Select value={taskType} onValueChange={handleTaskTypeChange}>
               <SelectTrigger className="min-w-0">
                 <SelectValue />
               </SelectTrigger>
@@ -87,10 +117,13 @@ export function EssaySubmission({ onSubmit }: EssaySubmissionProps) {
           <div className="flex flex-wrap gap-2 mt-2">
             {suggestedQuestions.map((q, idx) => (
               <Button
-                key={idx}
+                key={q.id}
                 variant="outline"
                 size="sm"
-                onClick={() => setQuestion(q)}
+                onClick={() => {
+                  setQuestion(q.prompt);
+                  setEssayType(q.type);
+                }}
                 className="text-xs"
               >
                 <FileText className="w-3 h-3 mr-1" />

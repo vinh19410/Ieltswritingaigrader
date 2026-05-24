@@ -17,11 +17,13 @@ flowchart TD
   W --> A[apps/web/index.html]
   A --> B[apps/web/src/main.tsx]
   B --> S[App.tsx]
+  S --> Q[QuestionSelection]
   S --> D[EssaySubmission]
   S --> E[GradingResults]
   S --> F[ErrorTracking]
   S --> G[DrillExercises]
   S --> H[SubscriptionPlans]
+  Q --> D
   D --> I[generateMockGrading]
   I --> E
   API --> C
@@ -38,11 +40,13 @@ flowchart TD
 
 - `apps/web/src/app/App.tsx` owns the active tab state.
 - The Results tab stays disabled until a grading result exists.
+- The initial Questions section moves the app into Submit after a prompt is selected.
 - Submit moves the app into the Results tab after grading.
 
 ### Feature Layer
 
-- `EssaySubmission` captures prompt, task type, essay type, and essay body.
+- `QuestionSelection` displays Task 1 and Task 2 prompt options.
+- `EssaySubmission` captures the selected prompt, task type, essay type, and essay body.
 - `GradingResults` renders the band score breakdown and error examples.
 - `ErrorTracking` renders the static progress dashboard with Recharts.
 - `DrillExercises` renders the local practice flow.
@@ -77,12 +81,14 @@ flowchart TD
 
 ## Data Flow
 
-1. User types a prompt and essay into `EssaySubmission`.
-2. Component validates that prompt and content are non-empty.
-3. `App` calls `generateMockGrading`.
-4. Result state is stored in `App`.
-5. `GradingResults` renders the synthetic output.
-6. User can move to drills or back to a new essay.
+1. User chooses a prompt in `QuestionSelection`.
+2. `App` stores the selected question and opens `EssaySubmission`.
+3. User writes the essay against the selected prompt.
+4. Component validates that prompt and content are non-empty.
+5. `App` calls `generateMockGrading`.
+6. Result state is stored in `App`.
+7. `GradingResults` renders the synthetic output.
+8. User can move to drills or back to a new question.
 
 ## API Data Flow
 

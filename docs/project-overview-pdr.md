@@ -1,6 +1,6 @@
 # Project Overview and PDR
 
-Last updated: 2026-05-23
+Last updated: 2026-05-24
 
 ## Overview
 
@@ -15,7 +15,8 @@ IELTS Writing AI Grader is a prototype for grading IELTS Writing Task 1 and Task
 
 ## In Scope Today
 
-- Essay submission form for Task 1 and Task 2 prompts.
+- Question selection list for Task 1 and Task 2 prompts.
+- Essay submission form after a question is selected.
 - Mock grading result view.
 - Static progress dashboard.
 - Local drill exercises with answer feedback.
@@ -51,6 +52,7 @@ IELTS Writing AI Grader is a prototype for grading IELTS Writing Task 1 and Task
 | FR6 | App shows plan cards for B2C and B2B | Implemented, static data |
 | FR7 | API exposes a health endpoint | Implemented, scaffold only |
 | FR8 | API validates a grading request shape | Implemented, placeholder only |
+| FR9 | User sees a question list before the submit screen | Implemented |
 
 ## Non-Functional Requirements
 
