@@ -9,7 +9,8 @@ import {
   PenLine,
   TrendingUp,
 } from "lucide-react";
-import type { generateMockGrading } from "./mockData";
+import type { GradingResult } from "../app-flow-context";
+import type { AppSection } from "../app-section-routes";
 import type { WritingQuestion } from "./writing-questions";
 import {
   Sidebar,
@@ -26,8 +27,8 @@ import {
   useSidebar,
 } from "./ui/sidebar";
 
-export type AppSection = "questions" | "submit" | "results" | "tracking" | "drills" | "plans";
-export type GradingResult = ReturnType<typeof generateMockGrading>;
+export type { GradingResult } from "../app-flow-context";
+export type { AppSection } from "../app-section-routes";
 
 const navigationItems: {
   value: AppSection;
@@ -74,12 +75,12 @@ const navigationItems: {
 ];
 
 export function AppSidebarMenu({
-  activeTab,
+  activeSection,
   gradingResult,
   selectedQuestion,
   onNavigate,
 }: {
-  activeTab: AppSection;
+  activeSection: AppSection;
   gradingResult: GradingResult | null;
   selectedQuestion: WritingQuestion | null;
   onNavigate: (value: AppSection) => void;
@@ -125,7 +126,7 @@ export function AppSidebarMenu({
                       type="button"
                       size="lg"
                       tooltip={item.label}
-                      isActive={activeTab === item.value}
+                      isActive={activeSection === item.value}
                       disabled={disabled}
                       onClick={() => handleNavigate(item.value, disabled)}
                       className="h-12 cursor-pointer rounded-lg px-3 disabled:cursor-not-allowed"

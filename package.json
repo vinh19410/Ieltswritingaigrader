@@ -4,6 +4,10 @@
   "version": "0.0.1",
   "packageManager": "pnpm@11.2.2",
   "type": "module",
+  "engines": {
+    "node": ">=20.19",
+    "pnpm": ">=11.2.2"
+  },
   "workspaces": [
     "apps/*",
     "packages/*"
