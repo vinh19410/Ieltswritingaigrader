@@ -27,6 +27,8 @@ export function AppShell() {
   const [gradingResult, setGradingResult] = useState<GradingResult | null>(null);
 
   const activeSection = getAppSectionFromPathname(pathname);
+  const activeSidebarSection =
+    activeSection === "submit" || activeSection === "results" ? "questions" : activeSection;
 
   const navigateToSection = (section: AppSection) => {
     void navigate({ to: APP_SECTION_ROUTES[section] });
@@ -72,7 +74,7 @@ export function AppShell() {
     >
       <SidebarProvider>
         <AppSidebarMenu
-          activeSection={activeSection}
+          activeSection={activeSidebarSection}
           gradingResult={gradingResult}
           selectedQuestion={selectedQuestion}
           onNavigate={navigateToSection}

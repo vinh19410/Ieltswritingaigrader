@@ -1,9 +1,7 @@
 import type { ComponentType } from "react";
 import {
-  BarChart3,
   BookOpen,
   CreditCard,
-  FileText,
   GraduationCap,
   ListChecks,
   PenLine,
@@ -43,18 +41,6 @@ const navigationItems: {
     icon: ListChecks,
   },
   {
-    value: "submit",
-    label: "Submit",
-    description: "Write essay",
-    icon: FileText,
-  },
-  {
-    value: "results",
-    label: "Results",
-    description: "Band score report",
-    icon: BarChart3,
-  },
-  {
     value: "tracking",
     label: "Progress",
     description: "Error trends",
@@ -87,8 +73,7 @@ export function AppSidebarMenu({
 }) {
   const { isMobile, setOpenMobile } = useSidebar();
 
-  const handleNavigate = (value: AppSection, disabled: boolean) => {
-    if (disabled) return;
+  const handleNavigate = (value: AppSection) => {
     onNavigate(value);
     if (isMobile) setOpenMobile(false);
   };
@@ -115,9 +100,6 @@ export function AppSidebarMenu({
           <SidebarGroupContent>
             <SidebarMenu>
               {navigationItems.map((item) => {
-                const disabled =
-                  (item.value === "submit" && !selectedQuestion) ||
-                  (item.value === "results" && !gradingResult);
                 const Icon = item.icon;
 
                 return (
@@ -127,9 +109,8 @@ export function AppSidebarMenu({
                       size="lg"
                       tooltip={item.label}
                       isActive={activeSection === item.value}
-                      disabled={disabled}
-                      onClick={() => handleNavigate(item.value, disabled)}
-                      className="h-12 cursor-pointer rounded-lg px-3 disabled:cursor-not-allowed"
+                      onClick={() => handleNavigate(item.value)}
+                      className="h-12 cursor-pointer rounded-lg px-3"
                     >
                       <Icon className="size-4" />
                       <span className="flex min-w-0 flex-col items-start leading-tight">
