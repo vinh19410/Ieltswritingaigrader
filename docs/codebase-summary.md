@@ -18,7 +18,8 @@ This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader proto
 | `apps/web/index.html` | Web app bootstrap shell |
 | `apps/web/vite.config.ts` | Vite plugins, `@` alias, fixed local dev port, and `figma:asset/*` resolver |
 | `apps/web/src/main.tsx` | React mount point |
-| `apps/web/src/app/App.tsx` | Tabs shell and essay flow state |
+| `apps/web/src/app/App.tsx` | Sidebar shell host and essay flow state |
+| `apps/web/src/app/components/app-sidebar-menu.tsx` | Top-level sidebar navigation for the web app |
 | `apps/web/src/app/components/` | Feature views, mock data, and local UI primitives |
 | `apps/web/src/styles/` | Tailwind v4 + theme CSS |
 | `apps/api/src/index.ts` | Hono API scaffold with health and placeholder grading routes |
@@ -32,10 +33,10 @@ This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader proto
 1. Browser loads `apps/web/index.html`.
 2. `apps/web/index.html` imports `apps/web/src/main.tsx`.
 3. `apps/web/src/main.tsx` mounts `App`.
-4. `App` renders the five-tab shell.
+4. `App` renders the sidebar shell.
 5. The Submit tab collects essay text and prompt.
 6. `generateMockGrading` returns a synthetic result.
-7. Results, Progress, Drills, and Plans tabs render static or locally generated demo content.
+7. Results, Progress, Drills, and Plans sections render static or locally generated demo content.
 
 ## Core Feature Modules
 
@@ -46,6 +47,7 @@ This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader proto
 | `apps/web/src/app/components/ErrorTracking.tsx` | Static Recharts dashboard for progress and error distribution |
 | `apps/web/src/app/components/DrillExercises.tsx` | Local multiple-choice practice flow with score tracking |
 | `apps/web/src/app/components/SubscriptionPlans.tsx` | Static B2C/B2B pricing cards |
+| `apps/web/src/app/components/app-sidebar-menu.tsx` | Sidebar items, disabled Results state, and sidebar status panel |
 | `apps/web/src/app/components/mockData.ts` | Mock grading logic and canned feedback data |
 
 ## UI Stack
@@ -91,7 +93,8 @@ This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader proto
 
 ## High-Signal File Notes
 
-- `apps/web/src/app/App.tsx` owns the active tab state and the current grading result.
+- `apps/web/src/app/App.tsx` owns the active section state and the current grading result.
+- `apps/web/src/app/components/app-sidebar-menu.tsx` owns the top-level navigation presentation.
 - `apps/web/src/app/components/EssaySubmission.tsx` disables submit until prompt and essay text exist.
 - `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit.
 - `apps/web/src/app/components/ErrorTracking.tsx` and `apps/web/src/app/components/DrillExercises.tsx` are self-contained demo modules.

@@ -1,6 +1,6 @@
 # Design Guidelines
 
-Last updated: 2026-05-23
+Last updated: 2026-05-24
 
 ## Design Direction
 
@@ -17,7 +17,7 @@ The current UI uses a clean, neutral, product-demo look: white and near-black su
 | Secondary | Muted gray-blue tone |
 | Destructive | Red accent (`#d4183d`) |
 | Charts | Separate token set in `theme.css` |
-| Sidebar tokens | Present, even though the current app does not use a sidebar |
+| Sidebar tokens | Active for the app shell sidebar |
 
 ## Typography
 
@@ -28,9 +28,11 @@ The current UI uses a clean, neutral, product-demo look: white and near-black su
 
 ## Layout
 
+- Use a persistent left sidebar for top-level app sections on desktop.
+- Use a compact mobile header with a sidebar trigger for small screens.
 - Use centered content widths for the main demo screens.
 - Use cards for major content groups.
-- Use tabbed navigation for top-level app sections.
+- Keep tabbed navigation for nested section content, not the top-level shell.
 - Use grids for score summaries, plan cards, and chart panels.
 - Keep spacing generous enough for mobile but not oversized on desktop.
 

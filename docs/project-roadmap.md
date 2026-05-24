@@ -1,10 +1,10 @@
 # Project Roadmap
 
-Last updated: 2026-05-23
+Last updated: 2026-05-24
 
 ## Status
 
-Current state: prototype initialization and monorepo groundwork complete. Product grading remains mock-only.
+Current state: prototype initialization and monorepo groundwork complete. Frontend prototype cleanup has started with the app shell sidebar redesign. Product grading remains mock-only.
 
 ## Roadmap
 
@@ -12,7 +12,7 @@ Current state: prototype initialization and monorepo groundwork complete. Produc
 | --- | --- | --- |
 | 1. Documentation baseline | Done | Capture current repo reality in docs |
 | 2. Workspace groundwork | Done | Move to pnpm/Turborepo with web, API, and contracts workspaces |
-| 3. Prototype cleanup | Pending | Reduce obvious tech debt in the frontend bundle |
+| 3. Prototype cleanup | In Progress | Reduce obvious tech debt in the frontend bundle |
 | 4. Real grading service | Pending | Replace mock grading with a real implementation |
 | 5. Data model and history | Pending | Store essays, scores, and progress over time |
 | 6. Auth and account flows | Pending | Add user identity and saved progress |
@@ -25,6 +25,7 @@ Current state: prototype initialization and monorepo groundwork complete. Produc
 - Decide whether the placeholder API becomes the real grading boundary next.
 - Keep root build and typecheck commands passing before future feature work.
 - Trim obvious dead ends in the UI copy, such as upload affordances without upload handling.
+- Continue separating app shell UI from feature views when frontend cleanup touches large files.
 
 ## Longer-Term Priorities
 
