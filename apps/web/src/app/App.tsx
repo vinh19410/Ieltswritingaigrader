@@ -1,16 +1,26 @@
 import { useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
+import { Tabs, TabsContent } from "./components/ui/tabs";
 import { EssaySubmission } from "./components/EssaySubmission";
 import { GradingResults } from "./components/GradingResults";
 import { ErrorTracking } from "./components/ErrorTracking";
 import { DrillExercises } from "./components/DrillExercises";
 import { SubscriptionPlans } from "./components/SubscriptionPlans";
 import { generateMockGrading } from "./components/mockData";
-import { FileText, BarChart3, BookOpen, CreditCard, GraduationCap } from "lucide-react";
+import { GraduationCap } from "lucide-react";
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "./components/ui/sidebar";
+import {
+  AppSidebarMenu,
+  type AppSection,
+  type GradingResult,
+} from "./components/app-sidebar-menu";
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState("submit");
-  const [gradingResult, setGradingResult] = useState<any>(null);
+  const [activeTab, setActiveTab] = useState<AppSection>("submit");
+  const [gradingResult, setGradingResult] = useState<GradingResult | null>(null);
 
   const handleEssaySubmit = (essay: {
     task: string;
@@ -33,79 +43,78 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-4 md:p-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <header className="text-center space-y-2 pb-4">
-          <div className="flex items-center justify-center gap-2">
-            <GraduationCap className="w-8 h-8 text-primary" />
-            <h1 className="text-3xl md:text-4xl font-bold">IELTS Writing AI Grader</h1>
+    <SidebarProvider>
+      <AppSidebarMenu
+        activeTab={activeTab}
+        gradingResult={gradingResult}
+        onNavigate={setActiveTab}
+      />
+
+      <SidebarInset className="min-w-0 overflow-x-hidden">
+        <header className="sticky top-0 z-20 flex items-center gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur md:hidden">
+          <SidebarTrigger className="size-9" />
+          <div className="min-w-0">
+            <p className="truncate font-semibold">IELTS Writing AI Grader</p>
+            <p className="truncate text-xs text-muted-foreground">Essay workspace</p>
           </div>
-          <p className="text-muted-foreground">
-            Get instant, detailed feedback on your IELTS essays with band scores and personalized improvement plans
-          </p>
         </header>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full max-w-3xl mx-auto grid-cols-5">
-            <TabsTrigger value="submit">
-              <FileText className="w-4 h-4 mr-2" />
-              Submit
-            </TabsTrigger>
-            <TabsTrigger value="results" disabled={!gradingResult}>
-              <BarChart3 className="w-4 h-4 mr-2" />
-              Results
-            </TabsTrigger>
-            <TabsTrigger value="tracking">
-              <BarChart3 className="w-4 h-4 mr-2" />
-              Progress
-            </TabsTrigger>
-            <TabsTrigger value="drills">
-              <BookOpen className="w-4 h-4 mr-2" />
-              Drills
-            </TabsTrigger>
-            <TabsTrigger value="plans">
-              <CreditCard className="w-4 h-4 mr-2" />
-              Plans
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="submit" className="mt-6">
-            <EssaySubmission onSubmit={handleEssaySubmit} />
-          </TabsContent>
-
-          <TabsContent value="results" className="mt-6">
-            {gradingResult ? (
-              <GradingResults
-                result={gradingResult}
-                onNewEssay={handleNewEssay}
-                onViewDrills={handleViewDrills}
-              />
-            ) : (
-              <div className="text-center py-12 text-muted-foreground">
-                Submit an essay to see results
+        <div className="mx-auto flex min-w-0 w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-5 md:px-8 md:py-8">
+          <header className="hidden border-b pb-5 md:block">
+            <div className="flex items-start justify-between gap-6">
+              <div className="max-w-3xl space-y-2">
+                <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
+                  <GraduationCap className="size-4 text-primary" />
+                  IELTS Writing AI Grader
+                </div>
+                <h1 className="text-3xl font-bold md:text-4xl">Essay feedback workspace</h1>
+                <p className="text-muted-foreground">
+                  Get instant, detailed feedback on your IELTS essays with band scores and personalized improvement plans.
+                </p>
               </div>
-            )}
-          </TabsContent>
+              <SidebarTrigger className="mt-1 size-9" />
+            </div>
+          </header>
 
-          <TabsContent value="tracking" className="mt-6">
-            <ErrorTracking />
-          </TabsContent>
+          <Tabs value={activeTab} className="min-w-0 w-full">
+            <TabsContent value="submit">
+              <EssaySubmission onSubmit={handleEssaySubmit} />
+            </TabsContent>
 
-          <TabsContent value="drills" className="mt-6">
-            <DrillExercises />
-          </TabsContent>
+            <TabsContent value="results">
+              {gradingResult ? (
+                <GradingResults
+                  result={gradingResult}
+                  onNewEssay={handleNewEssay}
+                  onViewDrills={handleViewDrills}
+                />
+              ) : (
+                <div className="py-12 text-center text-muted-foreground">
+                  Submit an essay to see results
+                </div>
+              )}
+            </TabsContent>
 
-          <TabsContent value="plans" className="mt-6">
-            <SubscriptionPlans />
-          </TabsContent>
-        </Tabs>
+            <TabsContent value="tracking">
+              <ErrorTracking />
+            </TabsContent>
 
-        <footer className="text-center text-sm text-muted-foreground pt-8 border-t">
-          <p>
-            AI-powered IELTS Writing assessment | Band scores calibrated to official IELTS criteria
-          </p>
-        </footer>
-      </div>
-    </div>
+            <TabsContent value="drills">
+              <DrillExercises />
+            </TabsContent>
+
+            <TabsContent value="plans">
+              <SubscriptionPlans />
+            </TabsContent>
+          </Tabs>
+
+          <footer className="border-t pt-6 text-center text-sm text-muted-foreground">
+            <p>
+              AI-powered IELTS Writing assessment | Band scores calibrated to official IELTS criteria
+            </p>
+          </footer>
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

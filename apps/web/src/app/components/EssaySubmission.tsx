@@ -36,19 +36,19 @@ export function EssaySubmission({ onSubmit }: EssaySubmissionProps) {
   const suggestedQuestions = taskType === "task1" ? TASK_1_QUESTIONS : TASK_2_QUESTIONS;
 
   return (
-    <Card className="w-full max-w-4xl mx-auto">
-      <CardHeader>
+    <Card className="mx-auto w-full max-w-4xl overflow-hidden">
+      <CardHeader className="px-4 sm:px-6">
         <CardTitle>Submit Your Essay</CardTitle>
         <CardDescription>
           Get instant feedback with band scores across all 4 IELTS criteria
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-6 px-4 sm:px-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
+          <div className="min-w-0 space-y-2">
             <Label>Task Type</Label>
             <Select value={taskType} onValueChange={setTaskType}>
-              <SelectTrigger>
+              <SelectTrigger className="min-w-0">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -59,10 +59,10 @@ export function EssaySubmission({ onSubmit }: EssaySubmissionProps) {
           </div>
 
           {taskType === "task2" && (
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <Label>Essay Type</Label>
               <Select value={essayType} onValueChange={setEssayType}>
-                <SelectTrigger>
+                <SelectTrigger className="min-w-0">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -82,7 +82,7 @@ export function EssaySubmission({ onSubmit }: EssaySubmissionProps) {
             placeholder="Enter the IELTS question or prompt..."
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            className="min-h-[100px]"
+            className="min-h-[100px] max-w-full"
           />
           <div className="flex flex-wrap gap-2 mt-2">
             {suggestedQuestions.map((q, idx) => (
@@ -111,7 +111,7 @@ export function EssaySubmission({ onSubmit }: EssaySubmissionProps) {
             placeholder="Paste or type your essay here..."
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            className="min-h-[300px] font-mono"
+            className="min-h-[300px] max-w-full font-mono"
           />
         </div>
 
