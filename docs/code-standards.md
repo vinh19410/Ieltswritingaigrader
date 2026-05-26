@@ -1,6 +1,6 @@
 # Code Standards
 
-Last updated: 2026-05-24
+Last updated: 2026-05-26
 
 ## Purpose
 
@@ -13,6 +13,7 @@ These standards describe the current codebase shape and the conventions to prese
 - Keep shared UI primitives in `apps/web/src/app/components/ui/`.
 - Keep global styling in `apps/web/src/styles/`.
 - Keep API HTTP handling in `apps/api/src/`.
+- Keep API-local importer code in `apps/api/src/writing-question-importer/`.
 - Keep shared request/response contracts in `packages/contracts/src/`.
 - Keep docs in `docs/`.
 
@@ -24,6 +25,7 @@ These standards describe the current codebase shape and the conventions to prese
 | Feature views | Self-contained presentational components |
 | Mock data | Local helper module with canned/demo data |
 | API scaffold | Small Hono server with explicit placeholder responses |
+| API importer | Small NodeNext modules with sanitized CLI summary output and MongoDB behind explicit apply mode |
 | Shared contracts | Zod schemas with inferred TypeScript types |
 | Styling | Tailwind v4 plus CSS variables in theme CSS |
 | Components | Radix-based wrappers with `cn` helpers |
@@ -44,6 +46,7 @@ These standards describe the current codebase shape and the conventions to prese
 - Avoid adding new `any` usage.
 - Keep mock/demo data isolated in helper modules.
 - If data becomes real, replace the mock layer with a clearly named service or API module.
+- Keep imported writing questions draft-only until a review/publish flow exists.
 - Do not make random results look deterministic in docs or UI copy.
 
 ## Styling Standards
@@ -57,6 +60,7 @@ These standards describe the current codebase shape and the conventions to prese
 ## Dependency Standards
 
 - Prefer existing stack pieces first: React, Vite, Tailwind v4, Radix, lucide-react, Recharts, Hono, and Zod.
+- Use the official MongoDB driver for API-local Atlas access; do not add Mongoose unless a later data model needs it.
 - Add dependencies only when a real runtime need exists.
 - Do not assume every dependency in `package.json` is part of the active app surface.
 - Use `pnpm` from the repo root for install and workspace task commands.
@@ -69,13 +73,14 @@ These standards describe the current codebase shape and the conventions to prese
 - `apps/web` enables `strictNullChecks` because TanStack Router requires it.
 - `generateMockGrading` uses `Math.random`, so its output changes across runs.
 - Some feature files are large enough that future cleanup could split them.
-- The repo has build and typecheck scripts, but no lint/test script yet.
+- The repo has build and typecheck scripts, plus an API-local importer test script. There is still no root lint or root test script.
 
 ## What To Avoid
 
 - Do not document fake backend behavior as live functionality.
 - Do not add plan references in code comments or file names.
 - Do not assume upload, auth, payments, or persistence exist.
+- Do not expose imported sample answers or raw payloads through public routes without explicit rights and publish workflow.
 
 ## Open Questions
 

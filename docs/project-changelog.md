@@ -1,5 +1,13 @@
 # Project Changelog
 
+## 2026-05-26
+
+- Added an API-local writing-question importer CLI for local JSON files.
+- Added dry-run/apply modes, deterministic `contentHash` dedupe, draft-only MongoDB document mapping, and MongoDB index/upsert helpers.
+- Added synthetic importer fixtures and focused Node test-runner coverage.
+- Added MongoDB env placeholders in `.env.example`.
+- Documented importer commands, Atlas boundary, and draft-only safety constraints.
+
 ## 2026-05-24
 
 - Hid Submit and Results from the sidebar while keeping `/submit` and `/results` as internal writing-flow routes.

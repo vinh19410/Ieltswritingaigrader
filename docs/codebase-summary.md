@@ -1,10 +1,10 @@
 # Codebase Summary
 
-Last updated: 2026-05-24
+Last updated: 2026-05-26
 
 ## Snapshot
 
-This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product behavior remains the Vite/React web demo, now using TanStack Router for URL-backed app sections. A scaffold-only Hono API and shared contract package exist for future backend work. There is still no database, auth layer, upload pipeline, or deployment adapter.
+This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product behavior remains the Vite/React web demo, now using TanStack Router for URL-backed app sections. A scaffold-only Hono API, API-local MongoDB writing-question importer, and shared contract package exist for future backend work. There is still no user auth, essay-history persistence, upload pipeline, or deployment adapter.
 
 ## Repo Shape
 
@@ -27,7 +27,9 @@ This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader proto
 | `apps/web/src/app/components/` | Feature views, question data, mock data, and local UI primitives |
 | `apps/web/src/styles/` | Tailwind v4 + theme CSS |
 | `apps/api/src/index.ts` | Hono API scaffold with health and placeholder grading routes |
+| `apps/api/src/writing-question-importer/` | Internal CLI modules for local writing-question JSON imports into MongoDB draft records |
 | `packages/contracts/src/` | Shared Zod schemas and inferred request/response types |
+| `.env.example` | Placeholder MongoDB env names; no real sensitive values |
 | `default_shadcn_theme.css` | Reference theme snapshot from the Figma Make bundle |
 | `guidelines/Guidelines.md` | Placeholder guidance file, not active product docs |
 | `release-manifest.json` | Large generated metadata bundle, separate from app runtime |
@@ -58,6 +60,21 @@ This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader proto
 | `apps/web/src/app/components/app-sidebar-menu.tsx` | Sidebar items for Questions, Progress, Drills, Plans, and the current draft status panel |
 | `apps/web/src/app/components/mockData.ts` | Mock grading logic and canned feedback data |
 
+## API Importer Modules
+
+| File | Purpose |
+| --- | --- |
+| `import-writing-questions-cli.ts` | CLI entrypoint with summary output and sanitized validation issue paths |
+| `parse-import-writing-questions-args.ts` | Built-in Node args parsing for `--input`, `--apply`, `--source-name`, and `--collection` |
+| `load-writing-question-import-config.ts` | MongoDB env/config loading with safe defaults |
+| `parse-writing-question-import-file.ts` | Local JSON reader for arrays or `{ records: [...] }` |
+| `normalize-writing-question-record.ts` | Task/type/title/prompt normalization and validation |
+| `create-writing-question-content-hash.ts` | Deterministic SHA-256 hash for importer dedupe |
+| `build-writing-question-document.ts` | Draft-only MongoDB document mapper |
+| `writing-question-repository.ts` | MongoDB collection reads and unordered bulk upserts |
+| `ensure-writing-question-indexes.ts` | Unique `contentHash` and `{ task, status }` indexes |
+| `run-writing-question-import.ts` | Dry-run/apply orchestration |
+
 ## UI Stack
 
 - React 18 on Vite 6 in `apps/web`.
@@ -86,10 +103,13 @@ This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader proto
 - Local web dev port: `9000`.
 - Local API default port: `9001`.
 - Root typecheck command: `pnpm run typecheck`.
+- API importer test command: `pnpm --filter @ielts-writing-ai-grader/api test:writing-questions-importer`.
+- API importer dry-run command: `pnpm --filter @ielts-writing-ai-grader/api import:writing-questions -- --input <file>`.
+- API importer write command: add `--apply`.
 - Web output directory: `apps/web/dist/`.
 - API output directory: `apps/api/dist/`.
 - Contracts output directory: `packages/contracts/dist/`.
-- No lint or test script is defined yet.
+- No root lint or root test script is defined yet.
 - No deploy config or CI config exists in the repo snapshot.
 
 ## Current Risks
@@ -100,6 +120,8 @@ This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader proto
 - `apps/web/vite.config.ts` includes a custom `figma:asset/*` resolver, but the referenced asset directory is absent.
 - `release-manifest.json` is large and should be treated as generated metadata unless a later workflow proves otherwise.
 - `apps/api` is a scaffold only; `/grading` validates shape and returns a placeholder response.
+- Imported writing questions are draft-only and not consumed by the web app.
+- Real source exports and Atlas connection values must stay local.
 
 ## High-Signal File Notes
 
@@ -114,6 +136,8 @@ This repo is now a pnpm/Turborepo workspace for an IELTS Writing AI Grader proto
 - `apps/web/src/app/components/ErrorTracking.tsx` and `apps/web/src/app/components/DrillExercises.tsx` are self-contained demo modules.
 - `apps/web/src/styles/theme.css` is the active runtime theme source, not `default_shadcn_theme.css`.
 - `packages/contracts/src/grading-contracts.ts` is the shared boundary for the placeholder API grading payload.
+- `apps/api/src/writing-question-importer/run-writing-question-import.ts` is the importer orchestration boundary.
+- `apps/api/src/writing-question-importer/writing-question-repository.ts` is the MongoDB persistence boundary for draft question records.
 
 ## Open Questions
 

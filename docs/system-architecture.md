@@ -1,10 +1,10 @@
 # System Architecture
 
-Last updated: 2026-05-24
+Last updated: 2026-05-26
 
 ## Overview
 
-The repo is a pnpm/Turborepo workspace. The user-facing product flow still runs in the browser through the Vite/React web app. TanStack Router now maps visible app sections and internal writing-flow screens to URL routes. A small Hono API scaffold and shared contracts package exist, but the web app does not call the API yet. There is no database, queue, auth, persistence, or external grading service.
+The repo is a pnpm/Turborepo workspace. The user-facing product flow still runs in the browser through the Vite/React web app. TanStack Router maps visible app sections and internal writing-flow screens to URL routes. A small Hono API scaffold and shared contracts package exist, but the web app does not call the API yet. MongoDB Atlas is used only by an API-local writing-question importer for draft question-bank records. There is no essay-history persistence, queue, auth, or external grading service.
 
 ## Architecture Diagram
 
@@ -29,6 +29,8 @@ flowchart TD
   D --> I[generateMockGrading]
   I --> E
   API --> C
+  API --> CLI[writing question import CLI]
+  CLI --> M[(MongoDB Atlas writing_questions drafts)]
 ```
 
 ## Runtime Layers
@@ -79,6 +81,16 @@ flowchart TD
 - Local development defaults the API to port `9001`.
 - The route is intentionally not wired to a real grader.
 
+### Writing Question Importer Layer
+
+- `apps/api/src/writing-question-importer/` contains an internal CLI for local JSON imports.
+- `pnpm --filter @ielts-writing-ai-grader/api import:writing-questions -- --input <file>` runs dry-run mode.
+- `--apply` is required before documents are written.
+- Imported documents are forced to `status: "draft"` in MongoDB collection `writing_questions` by default.
+- Dry-run parses local files, connects to MongoDB, and counts existing `contentHash` matches without writes or index creation.
+- Apply mode creates indexes and performs unordered upserts by deterministic `contentHash`.
+- Logs include summary metadata, aggregate counts, and sanitized validation issue paths; prompts, sample answers, raw payloads, and MongoDB URIs are not printed.
+
 ### Contracts Layer
 
 - `packages/contracts/src/grading-contracts.ts` exports Zod schemas and inferred TypeScript types.
@@ -111,6 +123,15 @@ flowchart TD
 3. Invalid requests return a `400` payload with validation issues.
 4. Valid requests return a `202` placeholder grading response.
 
+## Writing Question Import Flow
+
+1. Operator prepares a local JSON file with an array or `{ records: [...] }`.
+2. CLI validates and normalizes Task 1/Task 2 records with API-local Zod schemas.
+3. CLI computes deterministic `contentHash` from normalized question identity.
+4. Dry-run checks MongoDB for existing hashes and reports counts only.
+5. Apply mode ensures indexes and upserts draft-only documents.
+6. Web question selection continues to use static `WRITING_QUESTIONS`.
+
 ## External Dependencies In Use
 
 - Radix UI primitives for form and tab behavior.
@@ -118,11 +139,13 @@ flowchart TD
 - shadcn-style wrappers for reusable controls.
 - lucide-react for icons.
 - Recharts for charts and progress visuals.
+- Official MongoDB Node driver for the internal writing-question importer.
 
 ## Current Architectural Constraints
 
 - A backend boundary exists as a scaffold, but it is not product-integrated yet.
-- No persistence boundary exists yet.
+- A MongoDB boundary exists only for internal draft writing-question imports.
+- No essay-history, user, billing, or public question-bank persistence exists yet.
 - API contracts exist for the placeholder grading payload only.
 - No auth or payment boundary exists yet.
 - No file-upload pipeline exists yet.

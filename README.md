@@ -4,7 +4,7 @@ Turborepo workspace for an IELTS Writing AI Grader prototype. The original web d
 
 ## What This Repo Is
 
-- A monorepo with a Vite/React web app, a small API scaffold, and shared contracts.
+- A monorepo with a Vite/React web app, a small API scaffold, an internal writing-question importer, and shared contracts.
 - Web flow: choose question -> submit essay -> mock grading results -> progress dashboard -> drills -> plans.
 - Web entry path: `apps/web/index.html` -> `apps/web/src/main.tsx` -> `apps/web/src/router.tsx` -> `apps/web/src/routes/`.
 - API scaffold: `apps/api/src/index.ts` exposes `/health` and a placeholder `/grading` route.
@@ -44,6 +44,30 @@ Build output goes to each workspace `dist/` folder.
 ```bash
 pnpm run typecheck
 pnpm run check
+pnpm --filter @ielts-writing-ai-grader/api test:writing-questions-importer
+```
+
+## Writing Question Importer
+
+The API workspace includes an internal CLI for importing local writing-question JSON exports into MongoDB Atlas as `draft` records only. The web app does not read these records yet.
+
+Set local env values without committing sensitive values:
+
+```bash
+MONGODB_URI=<atlas-uri>
+MONGODB_DB_NAME=ielts_writing_ai_grader
+```
+
+Dry-run is the default and connects to MongoDB only to count existing hashes:
+
+```bash
+pnpm --filter @ielts-writing-ai-grader/api import:writing-questions -- --input <file>
+```
+
+Apply mode is the only write path:
+
+```bash
+pnpm --filter @ielts-writing-ai-grader/api import:writing-questions -- --input <file> --apply
 ```
 
 ## Project Structure
@@ -68,12 +92,14 @@ docs/                    # Project docs
 ## Current Prototype Limits
 
 - The API is scaffold-only; it is not a production grading service.
-- No persistence or user accounts.
+- No user accounts.
+- Persistence exists only for internal draft writing-question imports; essay history and web question data are still not persisted.
 - No real essay upload handling.
 - No real grading model; `generateMockGrading` uses word count plus randomness.
 - URL routes exist for app sections, but selected question and grading state are still transient browser state.
 - Progress, drills, and pricing are static demo content.
-- No payment integration, CI, tests, lint script, or deploy config.
+- No payment integration, CI, root test script, lint script, or deploy config.
+- No live YouPass crawler, Cloudflare bypass, auto-publish flow, or public sample-answer exposure.
 
 ## Docs
 

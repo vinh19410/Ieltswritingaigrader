@@ -1,10 +1,10 @@
 # Deployment Guide
 
-Last updated: 2026-05-24
+Last updated: 2026-05-26
 
 ## Current Reality
 
-There is no deployment config in the repository snapshot. The repo now builds through Turborepo. The web app remains a static Vite bundle, and the API is a Node/Hono scaffold that is not production-ready.
+There is no deployment config in the repository snapshot. The repo builds through Turborepo. The web app remains a static Vite bundle, and the API is a Node/Hono scaffold that is not production-ready. MongoDB Atlas env values are currently needed only for the internal writing-question importer.
 
 ## Verified Commands
 
@@ -22,8 +22,9 @@ pnpm run typecheck
 - Contracts build output in `packages/contracts/dist/`.
 - No CI workflow.
 - No hosting adapter.
-- No environment variable schema.
+- No deployment environment variable schema.
 - Scaffolded API server process only.
+- API-local importer env placeholders in `.env.example`.
 
 ## Manual Static Deployment Path
 
@@ -37,7 +38,8 @@ pnpm run typecheck
 - Any static host should work if it can serve Vite output.
 - If a future routing layer is added, the host must support SPA fallback.
 - The current API scaffold needs a separate Node runtime before it can be deployed.
-- Real grading will need explicit environment, CORS, and secret guidance before launch.
+- Real grading will need explicit environment, CORS, and sensitive-value handling before launch.
+- MongoDB Atlas connection values are local operator-sensitive values for importer use. Do not commit `.env`; use least-privilege database users.
 
 ## Not Yet Defined
 
