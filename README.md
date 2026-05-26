@@ -7,7 +7,7 @@ Turborepo workspace for an IELTS Writing AI Grader prototype. The original web d
 - A monorepo with a Vite/React web app, a small API scaffold, an internal writing-question importer, and shared contracts.
 - Web flow: choose question -> submit essay -> mock grading results -> progress dashboard -> drills -> plans.
 - Web entry path: `apps/web/index.html` -> `apps/web/src/main.tsx` -> `apps/web/src/router.tsx` -> `apps/web/src/routes/`.
-- API scaffold: `apps/api/src/index.ts` exposes `/health` and a placeholder `/grading` route.
+- API scaffold: `apps/api/src/main.ts` (NestJS)
 
 ## Requirements
 
@@ -84,7 +84,14 @@ apps/
     src/app/components/  # Feature views and shared UI primitives
     src/styles/          # Tailwind v4 + theme CSS
   api/
-    src/index.ts         # Hono API scaffold
+    src/main.ts          # NestJS bootstrap
+    src/app.module.ts    # Root module
+    src/grading/         # POST /grading controller
+    src/writing-questions/ # GET /writing-questions controller + service
+    src/database/        # MongoDB native driver module
+    src/commands/        # CLI commands (importer, crawler)
+    src/writing-question-importer/ # Import logic + tests
+    src/writing-question-crawler/  # YouPass crawler logic
 packages/
   contracts/
     src/                 # Shared request/response schemas and types
