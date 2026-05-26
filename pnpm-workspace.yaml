@@ -2,6 +2,7 @@ packages:
   - apps/*
   - packages/*
 allowBuilds:
+  '@nestjs/core': true
   '@tailwindcss/oxide': true
   esbuild: true
 minimumReleaseAgeExclude:
