@@ -1,5 +1,5 @@
 import type { Collection } from 'mongodb'
-import type { WritingQuestionDocument } from './build-writing-question-document.js'
+import type { WritingQuestionDocument } from './build-writing-question-document'
 
 export async function ensureWritingQuestionIndexes(
   collection: Collection<WritingQuestionDocument>,

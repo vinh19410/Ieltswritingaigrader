@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { createMongoDbClient } from './create-mongodb-client.js'
-import { createWritingQuestionContentHash } from './create-writing-question-content-hash.js'
-import { normalizeWritingQuestionRecord } from './normalize-writing-question-record.js'
-import { createWritingQuestionRepository } from './writing-question-repository.js'
-import type { WritingQuestionImportConfig } from './writing-question-import-schema.js'
+import { createMongoDbClient } from './create-mongodb-client'
+import { createWritingQuestionContentHash } from './create-writing-question-content-hash'
+import { normalizeWritingQuestionRecord } from './normalize-writing-question-record'
+import { createWritingQuestionRepository } from './writing-question-repository'
+import type { WritingQuestionImportConfig } from './writing-question-import-schema'
 
 const runIntegration =
   process.env.RUN_WRITING_QUESTIONS_IMPORTER_ATLAS_TESTS === 'true'

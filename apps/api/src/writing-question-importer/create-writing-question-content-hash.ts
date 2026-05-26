@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { NormalizedWritingQuestionRecord } from './writing-question-import-schema.js'
+import type { NormalizedWritingQuestionRecord } from './writing-question-import-schema'
 
 export function createWritingQuestionContentHash(
   record: NormalizedWritingQuestionRecord,

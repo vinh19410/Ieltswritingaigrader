@@ -7,7 +7,7 @@ import {
   loadWritingQuestionImportConfig,
   loadWritingQuestionImportEnvFiles,
   WritingQuestionImportConfigError,
-} from './load-writing-question-import-config.js'
+} from './load-writing-question-import-config'
 
 describe('loadWritingQuestionImportConfig', () => {
   it('requires MONGODB_URI', () => {

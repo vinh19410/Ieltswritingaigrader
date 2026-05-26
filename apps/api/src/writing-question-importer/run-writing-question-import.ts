@@ -1,17 +1,17 @@
 import {
   connectMongoDbClient,
   createMongoDbClient,
-} from './create-mongodb-client.js'
-import { createWritingQuestionContentHash } from './create-writing-question-content-hash.js'
-import { normalizeWritingQuestionRecord, WritingQuestionRecordValidationError } from './normalize-writing-question-record.js'
-import { parseWritingQuestionImportFile } from './parse-writing-question-import-file.js'
-import { createWritingQuestionRepository, type WritingQuestionRepositoryPort } from './writing-question-repository.js'
+} from './create-mongodb-client'
+import { createWritingQuestionContentHash } from './create-writing-question-content-hash'
+import { normalizeWritingQuestionRecord, WritingQuestionRecordValidationError } from './normalize-writing-question-record'
+import { parseWritingQuestionImportFile } from './parse-writing-question-import-file'
+import { createWritingQuestionRepository, type WritingQuestionRepositoryPort } from './writing-question-repository'
 import type {
   HashedWritingQuestionRecord,
   WritingQuestionImportConfig,
   WritingQuestionImportIssue,
   WritingQuestionImportSummary,
-} from './writing-question-import-schema.js'
+} from './writing-question-import-schema'
 
 export interface RunWritingQuestionImportOptions {
   apply: boolean

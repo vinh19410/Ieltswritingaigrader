@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, it } from 'node:test'
-import { parseWritingQuestionImportFile, WritingQuestionImportFileError } from './parse-writing-question-import-file.js'
+import { parseWritingQuestionImportFile, WritingQuestionImportFileError } from './parse-writing-question-import-file'
 
 let tempDir = ''
 
@@ -18,7 +18,7 @@ describe('parseWritingQuestionImportFile', () => {
 
   it('accepts a top-level records object', async () => {
     const fixture = await readFile(
-      new URL('./__fixtures__/youpass-writing-sample.json', import.meta.url),
+      join(__dirname, '__fixtures__', 'youpass-writing-sample.json'),
       'utf8',
     )
     const filePath = join(tempDir, 'records-object.json')

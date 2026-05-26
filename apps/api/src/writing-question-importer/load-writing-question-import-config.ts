@@ -1,13 +1,13 @@
 import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { loadEnvFile } from 'node:process'
-import { fileURLToPath } from 'node:url'
 import {
   defaultMongoAppName,
   defaultMongoDbName,
   defaultMongoServerSelectionTimeoutMs,
   defaultWritingQuestionsCollectionName,
   type WritingQuestionImportConfig,
-} from './writing-question-import-schema.js'
+} from './writing-question-import-schema'
 
 export interface LoadWritingQuestionImportConfigOptions {
   collectionName?: string
@@ -21,8 +21,8 @@ export class WritingQuestionImportConfigError extends Error {
 }
 
 const defaultWritingQuestionImportEnvFiles = [
-  fileURLToPath(new URL('../../.env', import.meta.url)),
-  fileURLToPath(new URL('../../../../.env', import.meta.url)),
+  resolve(__dirname, '../../.env'),
+  resolve(__dirname, '../../../../.env'),
 ]
 
 export function loadWritingQuestionImportEnvFiles(

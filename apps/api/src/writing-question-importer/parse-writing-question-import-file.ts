@@ -3,7 +3,7 @@ import {
   rawWritingQuestionImportFileSchema,
   type ParsedWritingQuestionImportFile,
   type WritingQuestionImportIssue,
-} from './writing-question-import-schema.js'
+} from './writing-question-import-schema'
 
 export class WritingQuestionImportFileError extends Error {
   constructor(message: string) {

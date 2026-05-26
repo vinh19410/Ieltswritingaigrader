@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import {
   normalizeWritingQuestionRecord,
   WritingQuestionRecordValidationError,
-} from './normalize-writing-question-record.js'
+} from './normalize-writing-question-record'
 
 describe('normalizeWritingQuestionRecord', () => {
   it('normalizes Task 1 records', () => {

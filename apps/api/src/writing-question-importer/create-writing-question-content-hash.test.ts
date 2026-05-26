@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { createWritingQuestionContentHash } from './create-writing-question-content-hash.js'
-import { normalizeWritingQuestionRecord } from './normalize-writing-question-record.js'
+import { createWritingQuestionContentHash } from './create-writing-question-content-hash'
+import { normalizeWritingQuestionRecord } from './normalize-writing-question-record'
 
 describe('createWritingQuestionContentHash', () => {
   it('is stable across whitespace-only content changes', () => {

@@ -1,20 +1,19 @@
-import { writeFileSync } from "node:fs";
-import { parseArgs } from "node:util";
+import { writeFileSync } from 'node:fs';
 
-const BASE_URL = "https://api.youpass.vn/v1/quizzes";
-const CMS_ASSET_URL = "https://cms.youpass.vn/assets";
-const SOURCE_URL_PREFIX = "https://youpass.vn/luyen-thi/ielts/writing/task-1";
+const BASE_URL = 'https://api.youpass.vn/v1/quizzes';
+const CMS_ASSET_URL = 'https://cms.youpass.vn/assets';
+const SOURCE_URL_PREFIX = 'https://youpass.vn/luyen-thi/ielts/writing/task-1';
 const PAGE_SIZE = 20;
 const DELAY_MS = 500;
 
 const TAG_CODE_TO_TYPE: Record<string, string> = {
-  TABLE: "table",
-  LINE: "line graph",
-  BAR: "bar chart",
-  PIE: "pie chart",
-  MAP: "map",
-  PROCESS: "process",
-  MIXED: "mixed",
+  TABLE: 'table',
+  LINE: 'line graph',
+  BAR: 'bar chart',
+  PIE: 'pie chart',
+  MAP: 'map',
+  PROCESS: 'process',
+  MIXED: 'mixed',
 };
 
 interface YouPassTag {
@@ -51,13 +50,13 @@ function buildPageUrl(page: number): string {
   const params = new URLSearchParams({
     page_size: String(PAGE_SIZE),
     page: String(page),
-    types: "7",
-    status: "published",
-    is_test: "true",
-    quiz_types: "3",
-    writing_task_type: "1",
-    sort: "practice_listing_priority.desc,date_created.desc",
-    submitted_status: "2",
+    types: '7',
+    status: 'published',
+    is_test: 'true',
+    quiz_types: '3',
+    writing_task_type: '1',
+    sort: 'practice_listing_priority.desc,date_created.desc',
+    submitted_status: '2',
   });
   return `${BASE_URL}?${params}`;
 }
@@ -67,23 +66,23 @@ function extractType(tags: YouPassTag[]): string {
     const mapped = TAG_CODE_TO_TYPE[tag.code];
     if (mapped) return mapped;
   }
-  return "unknown";
+  return 'unknown';
 }
 
 function cleanTitle(raw: string): string {
   return raw
-    .replace(/^\[YouPass Collect\]\s*-?\s*/i, "")
-    .replace(/^\[[\d/]+\]\s*-?\s*/, "")
+    .replace(/^\[YouPass Collect\]\s*-?\s*/i, '')
+    .replace(/^\[[\d/]+\]\s*-?\s*/, '')
     .trim();
 }
 
 function mapToImporterRecord(item: YouPassQuizItem) {
-  const prompt = item.questions[0]?.title ?? "";
+  const prompt = item.questions[0]?.title ?? '';
   return {
     title: cleanTitle(item.title),
     prompt,
     type: extractType(item.tags),
-    task: "Task 1",
+    task: 'Task 1',
     imageUrl: item.thumbnail ? `${CMS_ASSET_URL}/${item.thumbnail}` : undefined,
     sourceUrl: `${SOURCE_URL_PREFIX}/${item.id}`,
     tags: item.tags.map((t) => t.title),
@@ -101,8 +100,8 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function crawl(output: string): Promise<void> {
-  console.log("Fetching page 1...");
+export async function crawlYoupassTask1(output: string): Promise<void> {
+  console.log('Fetching page 1...');
   const first = await fetchPage(1);
   const total = first.data.total;
   const totalPages = Math.ceil(total / PAGE_SIZE);
@@ -120,20 +119,6 @@ async function crawl(output: string): Promise<void> {
   const records = allItems.map(mapToImporterRecord);
   const payload = { records };
 
-  writeFileSync(output, JSON.stringify(payload, null, 2), "utf-8");
+  writeFileSync(output, JSON.stringify(payload, null, 2), 'utf-8');
   console.log(`Done. Wrote ${records.length} records to ${output}`);
 }
-
-const rawArgs = process.argv.slice(2).filter((a) => a !== "--");
-const { values } = parseArgs({
-  args: rawArgs,
-  options: {
-    output: { type: "string", short: "o", default: "local-export.json" },
-  },
-  strict: true,
-});
-
-crawl(values.output!).catch((err) => {
-  console.error("Crawl failed:", err);
-  process.exit(1);
-});

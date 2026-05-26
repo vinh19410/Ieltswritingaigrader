@@ -4,7 +4,7 @@ import {
   type RawWritingQuestionImportRecord,
   type WritingQuestionImportIssue,
   type WritingQuestionTask,
-} from './writing-question-import-schema.js'
+} from './writing-question-import-schema'
 
 export class WritingQuestionRecordValidationError extends Error {
   readonly issues: WritingQuestionImportIssue[]

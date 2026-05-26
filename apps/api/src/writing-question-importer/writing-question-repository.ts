@@ -2,12 +2,12 @@ import type { BulkWriteResult, Collection, MongoClient } from 'mongodb'
 import {
   buildWritingQuestionDocument,
   type WritingQuestionDocument,
-} from './build-writing-question-document.js'
-import { ensureWritingQuestionIndexes } from './ensure-writing-question-indexes.js'
+} from './build-writing-question-document'
+import { ensureWritingQuestionIndexes } from './ensure-writing-question-indexes'
 import type {
   HashedWritingQuestionRecord,
   WritingQuestionImportConfig,
-} from './writing-question-import-schema.js'
+} from './writing-question-import-schema'
 
 export interface WritingQuestionUpsertResult {
   inserted: number

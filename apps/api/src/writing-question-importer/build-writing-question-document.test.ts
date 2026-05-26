@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { buildWritingQuestionDocument } from './build-writing-question-document.js'
-import { createWritingQuestionContentHash } from './create-writing-question-content-hash.js'
-import { normalizeWritingQuestionRecord } from './normalize-writing-question-record.js'
+import { buildWritingQuestionDocument } from './build-writing-question-document'
+import { createWritingQuestionContentHash } from './create-writing-question-content-hash'
+import { normalizeWritingQuestionRecord } from './normalize-writing-question-record'
 
 describe('buildWritingQuestionDocument', () => {
   it('always builds draft documents', () => {

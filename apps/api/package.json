@@ -2,24 +2,33 @@
   "name": "@ielts-writing-ai-grader/api",
   "private": true,
   "version": "0.0.1",
-  "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "dev": "pnpm --filter @ielts-writing-ai-grader/contracts run build && tsx watch src/index.ts",
-    "crawl:youpass-task1": "tsx src/writing-question-crawler/crawl-youpass-task1.ts",
-    "import:writing-questions": "tsx src/writing-question-importer/import-writing-questions-cli.ts",
-    "start": "node dist/index.js",
-    "test:writing-questions-importer": "node --import tsx --test src/writing-question-importer/*.test.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "build": "nest build",
+    "dev": "nest start --watch",
+    "start": "node dist/main.js",
+    "start:prod": "node dist/main.js",
+    "crawl:youpass-task1": "nest start --entryFile cli -- crawl-youpass",
+    "import:writing-questions": "nest start --entryFile cli -- import",
+    "test:writing-questions-importer": "node --test dist/writing-question-importer/*.test.js",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@hono/node-server": "^2.0.3",
     "@ielts-writing-ai-grader/contracts": "workspace:*",
-    "hono": "^4.12.22",
+    "@nestjs/common": "^11.1.24",
+    "@nestjs/config": "^4.0.4",
+    "@nestjs/core": "^11.1.24",
+    "@nestjs/platform-express": "^11.1.24",
     "mongodb": "^7.0.0",
+    "nest-commander": "^3.20.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@nestjs/cli": "^11.0.21",
+    "@nestjs/testing": "^11.1.24",
+    "@types/express": "^5.0.6",
+    "@types/node": "^25.9.1",
     "tsx": "^4.22.3"
   }
 }

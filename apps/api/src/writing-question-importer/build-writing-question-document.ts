@@ -2,7 +2,7 @@ import type {
   HashedWritingQuestionRecord,
   RawWritingQuestionImportRecord,
   WritingQuestionTask,
-} from './writing-question-import-schema.js'
+} from './writing-question-import-schema'
 
 export interface WritingQuestionDocument {
   contentHash: string

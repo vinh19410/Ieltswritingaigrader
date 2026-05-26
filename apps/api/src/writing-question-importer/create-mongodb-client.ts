@@ -1,5 +1,5 @@
 import { MongoClient } from 'mongodb'
-import type { WritingQuestionImportConfig } from './writing-question-import-schema.js'
+import type { WritingQuestionImportConfig } from './writing-question-import-schema'
 
 export class WritingQuestionMongoConnectionError extends Error {
   constructor(message: string) {

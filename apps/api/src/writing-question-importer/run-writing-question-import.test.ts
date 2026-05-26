@@ -3,9 +3,9 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, it } from 'node:test'
-import { runWritingQuestionImport } from './run-writing-question-import.js'
-import type { WritingQuestionImportConfig } from './writing-question-import-schema.js'
-import type { WritingQuestionRepositoryPort } from './writing-question-repository.js'
+import { runWritingQuestionImport } from './run-writing-question-import'
+import type { WritingQuestionImportConfig } from './writing-question-import-schema'
+import type { WritingQuestionRepositoryPort } from './writing-question-repository'
 
 let tempDir = ''
 

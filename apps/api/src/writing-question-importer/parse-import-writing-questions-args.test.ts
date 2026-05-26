@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import {
   ImportWritingQuestionsUsageError,
   parseImportWritingQuestionsArgs,
-} from './parse-import-writing-questions-args.js'
+} from './parse-import-writing-questions-args'
 
 describe('parseImportWritingQuestionsArgs', () => {
   it('requires an input path', () => {

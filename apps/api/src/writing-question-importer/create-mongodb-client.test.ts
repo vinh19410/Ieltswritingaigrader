@@ -5,7 +5,7 @@ import {
   connectMongoDbClient,
   createMongoDbClient,
   WritingQuestionMongoConnectionError,
-} from './create-mongodb-client.js'
+} from './create-mongodb-client'
 
 describe('createMongoDbClient', () => {
   it('redacts invalid URI details', () => {
