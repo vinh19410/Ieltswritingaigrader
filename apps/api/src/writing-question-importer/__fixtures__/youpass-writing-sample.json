@@ -1,0 +1,25 @@
+{
+  "records": [
+    {
+      "difficulty": "medium",
+      "imageUrl": "https://example.test/images/library-visits.png",
+      "prompt": "The chart shows weekly visits to two community libraries over one year.",
+      "sampleAnswer": "A concise sample answer would summarize the main comparison and trends.",
+      "sourceUrl": "https://example.test/task-1/library-visits",
+      "tags": ["chart", "line graph"],
+      "task": "Task 1",
+      "title": "Community library visits",
+      "type": "line graph"
+    },
+    {
+      "difficulty": "hard",
+      "prompt": "Some people think public parks should be funded by local businesses. To what extent do you agree or disagree?",
+      "sampleAnswer": "A concise sample answer would discuss civic funding and public access.",
+      "sourceUrl": "https://example.test/task-2/public-parks",
+      "tags": ["opinion"],
+      "task": "Task 2",
+      "title": "Funding public parks",
+      "type": "opinion"
+    }
+  ]
+}
