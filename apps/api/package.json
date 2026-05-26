@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "pnpm --filter @ielts-writing-ai-grader/contracts run build && tsx watch src/index.ts",
+    "crawl:youpass-task1": "tsx src/writing-question-crawler/crawl-youpass-task1.ts",
     "import:writing-questions": "tsx src/writing-question-importer/import-writing-questions-cli.ts",
     "start": "node dist/index.js",
     "test:writing-questions-importer": "node --import tsx --test src/writing-question-importer/*.test.ts",

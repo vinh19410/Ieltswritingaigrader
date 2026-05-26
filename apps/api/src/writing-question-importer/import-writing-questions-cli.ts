@@ -1,4 +1,7 @@
-import { loadWritingQuestionImportConfig } from './load-writing-question-import-config.js'
+import {
+  loadWritingQuestionImportConfig,
+  loadWritingQuestionImportEnvFiles,
+} from './load-writing-question-import-config.js'
 import {
   importWritingQuestionsUsage,
   parseImportWritingQuestionsArgs,
@@ -16,6 +19,8 @@ async function main(): Promise<void> {
     console.log(importWritingQuestionsUsage)
     return
   }
+
+  loadWritingQuestionImportEnvFiles()
 
   const config = loadWritingQuestionImportConfig(process.env, {
     collectionName: args.collectionName,

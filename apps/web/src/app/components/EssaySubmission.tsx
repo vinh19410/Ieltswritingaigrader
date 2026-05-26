@@ -6,7 +6,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { ArrowLeft, Upload, FileText } from "lucide-react";
 import {
-  TASK_1_QUESTIONS,
   TASK_2_QUESTIONS,
   type WritingQuestion,
   type WritingTaskType,
@@ -49,7 +48,7 @@ export function EssaySubmission({
     onSubmit({ task: taskType, type: essayType, content, question });
   };
 
-  const suggestedQuestions = taskType === "task1" ? TASK_1_QUESTIONS : TASK_2_QUESTIONS;
+  const suggestedQuestions = TASK_2_QUESTIONS;
 
   return (
     <Card className="mx-auto w-full max-w-4xl overflow-hidden">

@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs'
+import { loadEnvFile } from 'node:process'
+import { fileURLToPath } from 'node:url'
 import {
   defaultMongoAppName,
   defaultMongoDbName,
@@ -14,6 +17,21 @@ export class WritingQuestionImportConfigError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'WritingQuestionImportConfigError'
+  }
+}
+
+const defaultWritingQuestionImportEnvFiles = [
+  fileURLToPath(new URL('../../.env', import.meta.url)),
+  fileURLToPath(new URL('../../../../.env', import.meta.url)),
+]
+
+export function loadWritingQuestionImportEnvFiles(
+  envFilePaths: string[] = defaultWritingQuestionImportEnvFiles,
+): void {
+  for (const envFilePath of envFilePaths) {
+    if (existsSync(envFilePath)) {
+      loadEnvFile(envFilePath)
+    }
   }
 }
 
