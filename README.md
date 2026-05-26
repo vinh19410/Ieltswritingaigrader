@@ -58,6 +58,8 @@ MONGODB_URI=<atlas-uri>
 MONGODB_DB_NAME=ielts_writing_ai_grader
 ```
 
+The importer loads these values from the shell environment, `apps/api/.env`, or root `.env`, in that precedence order.
+
 Dry-run is the default and connects to MongoDB only to count existing hashes:
 
 ```bash

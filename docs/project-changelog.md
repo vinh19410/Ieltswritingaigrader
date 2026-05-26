@@ -6,6 +6,7 @@
 - Added dry-run/apply modes, deterministic `contentHash` dedupe, draft-only MongoDB document mapping, and MongoDB index/upsert helpers.
 - Added synthetic importer fixtures and focused Node test-runner coverage.
 - Added MongoDB env placeholders in `.env.example`.
+- Fixed the importer CLI so it loads MongoDB values from root `.env` and `apps/api/.env`.
 - Documented importer commands, Atlas boundary, and draft-only safety constraints.
 
 ## 2026-05-24
