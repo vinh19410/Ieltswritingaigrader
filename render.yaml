@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: ielts-writing-ai-grader-api
+    runtime: node
+    plan: free
+    buildCommand: NODE_ENV=development pnpm install --frozen-lockfile && pnpm turbo run build --filter=@ielts-writing-ai-grader/api
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20.19.0
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB_NAME
+        sync: false
