@@ -6,16 +6,16 @@ import {
   HttpStatus,
   BadRequestException,
 } from '@nestjs/common';
-import {
-  gradingRequestSchema,
-  createPlaceholderGradingResponse,
-} from '@ielts-writing-ai-grader/contracts';
+import { gradingRequestSchema } from '@ielts-writing-ai-grader/contracts';
+import { GradingService } from './grading.service';
 
 @Controller()
 export class GradingController {
+  constructor(private readonly gradingService: GradingService) {}
+
   @Post('grading')
-  @HttpCode(HttpStatus.ACCEPTED)
-  submitGrading(@Body() body: unknown) {
+  @HttpCode(HttpStatus.OK)
+  async submitGrading(@Body() body: unknown) {
     const parsed = gradingRequestSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -26,6 +26,6 @@ export class GradingController {
       });
     }
 
-    return createPlaceholderGradingResponse(parsed.data);
+    return this.gradingService.gradeEssay(parsed.data);
   }
 }

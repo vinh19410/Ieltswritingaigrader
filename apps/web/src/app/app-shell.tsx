@@ -1,6 +1,7 @@
 import { Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { GraduationCap } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   AppFlowProvider,
   type EssaySubmissionPayload,
@@ -12,7 +13,7 @@ import {
   type AppSection,
 } from "./app-section-routes";
 import { AppSidebarMenu } from "./components/app-sidebar-menu";
-import { generateMockGrading } from "./components/mockData";
+import { submitForGrading } from "./api-client";
 import type { WritingQuestion } from "./components/writing-questions";
 import {
   SidebarInset,
@@ -25,6 +26,7 @@ export function AppShell() {
   const { pathname } = useLocation();
   const [selectedQuestion, setSelectedQuestion] = useState<WritingQuestion | null>(null);
   const [gradingResult, setGradingResult] = useState<GradingResult | null>(null);
+  const [isGrading, setIsGrading] = useState(false);
 
   const activeSection = getAppSectionFromPathname(pathname);
   const activeSidebarSection =
@@ -40,10 +42,17 @@ export function AppShell() {
     void navigate({ to: "/submit" });
   };
 
-  const handleEssaySubmit = (essay: EssaySubmissionPayload) => {
-    const result = generateMockGrading(essay);
-    setGradingResult(result);
-    void navigate({ to: "/results" });
+  const handleEssaySubmit = async (essay: EssaySubmissionPayload) => {
+    setIsGrading(true);
+    try {
+      const result = await submitForGrading(essay);
+      setGradingResult(result);
+      void navigate({ to: "/results" });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Grading failed. Please try again.");
+    } finally {
+      setIsGrading(false);
+    }
   };
 
   const handleChooseDifferentQuestion = () => {
@@ -65,6 +74,7 @@ export function AppShell() {
       value={{
         selectedQuestion,
         gradingResult,
+        isGrading,
         handleQuestionSelect,
         handleEssaySubmit,
         handleChooseDifferentQuestion,

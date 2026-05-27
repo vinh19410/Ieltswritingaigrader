@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-import { ArrowLeft, Send, Sparkles } from "lucide-react";
+import { ArrowLeft, Send, Sparkles, Loader2 } from "lucide-react";
 import {
   type WritingQuestion,
   type WritingTaskType,
@@ -18,12 +18,14 @@ import {
 interface EssaySubmissionProps {
   onSubmit: (essay: { task: string; type: string; content: string; question: string }) => void;
   selectedQuestion: WritingQuestion | null;
+  isGrading?: boolean;
   onChooseDifferentQuestion: () => void;
 }
 
 export function EssaySubmission({
   onSubmit,
   selectedQuestion,
+  isGrading = false,
   onChooseDifferentQuestion,
 }: EssaySubmissionProps) {
   const [taskType, setTaskType] = useState<WritingTaskType>(selectedQuestion?.task ?? "task2");
@@ -144,12 +146,12 @@ export function EssaySubmission({
         <div className="flex items-center justify-between border-t px-4 py-3">
           <Button
             onClick={handleSubmit}
-            disabled={totalWords < 50 || !question.trim()}
+            disabled={isGrading || totalWords < 50 || !question.trim()}
             className="gap-2"
             size="lg"
           >
-            <Sparkles className="size-4" />
-            Chấm điểm
+            {isGrading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+            {isGrading ? "Đang chấm điểm..." : "Chấm điểm"}
           </Button>
           <Button variant="outline" size="lg" disabled={totalWords < 50 || !question.trim()}>
             <Send className="mr-2 size-4" />

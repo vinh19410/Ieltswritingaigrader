@@ -1,19 +1,15 @@
 import { createContext, useContext, type ReactNode } from "react";
-import type { generateMockGrading } from "./components/mockData";
+import type { GradingResponse, EssaySubmission } from "@ielts-writing-ai-grader/contracts";
 import type { WritingQuestion } from "./components/writing-questions";
 
-export type EssaySubmissionPayload = {
-  task: string;
-  type: string;
-  content: string;
-  question: string;
-};
+export type EssaySubmissionPayload = EssaySubmission;
 
-export type GradingResult = ReturnType<typeof generateMockGrading>;
+export type GradingResult = GradingResponse;
 
 type AppFlowContextValue = {
   selectedQuestion: WritingQuestion | null;
   gradingResult: GradingResult | null;
+  isGrading: boolean;
   handleQuestionSelect: (question: WritingQuestion) => void;
   handleEssaySubmit: (essay: EssaySubmissionPayload) => void;
   handleChooseDifferentQuestion: () => void;

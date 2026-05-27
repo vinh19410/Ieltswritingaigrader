@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingGuideResponse } from '@ielts-writing-ai-grader/contracts'
+import type { WritingQuestionsListResponse, WritingGuideResponse, EssaySubmission, GradingResponse } from '@ielts-writing-ai-grader/contracts'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001'
 
@@ -32,5 +32,18 @@ export async function fetchWritingQuestions(
 export async function fetchWritingGuide(questionId: string): Promise<WritingGuideResponse> {
   const res = await fetch(`${API_BASE_URL}/writing-questions/${questionId}/writing-guide`)
   if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json()
+}
+
+export async function submitForGrading(essay: EssaySubmission): Promise<GradingResponse> {
+  const res = await fetch(`${API_BASE_URL}/grading`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ essay }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { message?: string }).message ?? `Grading failed: ${res.status}`)
+  }
   return res.json()
 }

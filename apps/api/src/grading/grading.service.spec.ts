@@ -1,0 +1,106 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { gradingResponseSchema, type GradingRequest } from '@ielts-writing-ai-grader/contracts';
+
+const mockEssay: GradingRequest = {
+  essay: {
+    content: 'Some people believe that technology has made our lives easier. I agree with this statement because technology helps us communicate faster and work more efficiently.',
+    question: 'Some people think technology has made life better. To what extent do you agree?',
+    task: 'task2',
+    type: 'opinion',
+  },
+};
+
+const mockAIResponse = {
+  overallBand: 6.5,
+  taskResponse: {
+    band: 6.5,
+    description: 'Bài viết trả lời đúng câu hỏi với quan điểm rõ ràng.',
+    strengths: ['Quan điểm rõ ràng', 'Có ví dụ hỗ trợ'],
+    weaknesses: ['Thiếu phát triển ý', 'Ví dụ chưa cụ thể'],
+    suggestions: ['Phát triển ý chi tiết hơn', 'Thêm ví dụ thực tế'],
+  },
+  coherenceCohesion: {
+    band: 6.0,
+    description: 'Bài viết có cấu trúc đoạn rõ ràng.',
+    strengths: ['Cấu trúc đoạn tốt', 'Có câu chủ đề'],
+    weaknesses: ['Liên kết từ đơn điệu', 'Thiếu mạch lạc giữa các đoạn'],
+    suggestions: ['Đa dạng hóa từ nối', 'Cải thiện liên kết giữa các đoạn'],
+  },
+  lexicalResource: {
+    band: 6.0,
+    description: 'Vốn từ vựng đủ dùng cho bài viết.',
+    strengths: ['Từ vựng chủ đề phù hợp', 'Có cố gắng dùng từ nâng cao'],
+    weaknesses: ['Lặp từ', 'Sai collocation'],
+    suggestions: ['Học collocation theo cụm', 'Tránh lặp từ bằng synonym'],
+  },
+  grammaticalRange: {
+    band: 6.5,
+    description: 'Sử dụng đa dạng cấu trúc câu.',
+    strengths: ['Đa dạng cấu trúc câu', 'Ít lỗi ngữ pháp cơ bản'],
+    weaknesses: ['Lỗi subject-verb agreement', 'Sai article'],
+    suggestions: ['Ôn lại quy tắc article', 'Kiểm tra chủ-vị khi viết'],
+  },
+  errors: [
+    {
+      category: 'Subject-Verb Agreement',
+      count: 2,
+      examples: [
+        {
+          text: 'technology help us',
+          correction: 'technology helps us',
+          explanation: 'Chủ ngữ số ít cần động từ thêm -s',
+        },
+      ],
+    },
+  ],
+};
+
+describe('GradingService - Schema Validation', () => {
+  it('should validate a correct AI response against the schema', () => {
+    const fullResponse = { ...mockAIResponse, essay: mockEssay.essay };
+    const result = gradingResponseSchema.safeParse(fullResponse);
+    assert.equal(result.success, true, `Schema validation failed: ${result.error?.message}`);
+  });
+
+  it('should reject response with band score out of range', () => {
+    const badResponse = {
+      ...mockAIResponse,
+      overallBand: 10,
+      essay: mockEssay.essay,
+    };
+    const result = gradingResponseSchema.safeParse(badResponse);
+    assert.equal(result.success, false);
+  });
+
+  it('should reject response missing required criteria fields', () => {
+    const incomplete = {
+      overallBand: 6.5,
+      taskResponse: mockAIResponse.taskResponse,
+      essay: mockEssay.essay,
+      errors: [],
+    };
+    const result = gradingResponseSchema.safeParse(incomplete);
+    assert.equal(result.success, false);
+  });
+
+  it('should reject band score below minimum (4)', () => {
+    const badResponse = {
+      ...mockAIResponse,
+      essay: mockEssay.essay,
+      taskResponse: { ...mockAIResponse.taskResponse, band: 3 },
+    };
+    const result = gradingResponseSchema.safeParse(badResponse);
+    assert.equal(result.success, false);
+  });
+
+  it('should reject band score not in 0.5 increments', () => {
+    const badResponse = {
+      ...mockAIResponse,
+      overallBand: 6.3,
+      essay: mockEssay.essay,
+    };
+    const result = gradingResponseSchema.safeParse(badResponse);
+    assert.equal(result.success, false);
+  });
+});

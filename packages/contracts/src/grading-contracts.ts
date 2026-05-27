@@ -1,10 +1,19 @@
 import { z } from 'zod'
 
+export const essayTypeSchema = z.enum([
+  'bar chart', 'line graph', 'pie chart', 'table', 'map', 'process', 'mixed', 'unknown',
+  'agree or disagree', 'discussion', 'causes, problems and solutions',
+  'advantages and disadvantages', 'two-part question', 'positive or negative development',
+  'opinion', 'advantages', 'problem-solution', 'report',
+])
+
+export type EssayType = z.infer<typeof essayTypeSchema>
+
 export const essaySubmissionSchema = z.object({
-  content: z.string().min(1),
-  question: z.string().min(1),
-  task: z.string().min(1),
-  type: z.string().min(1),
+  content: z.string().min(1).max(5000),
+  question: z.string().min(1).max(2000),
+  task: z.enum(['task1', 'task2']),
+  type: essayTypeSchema,
 })
 
 export type EssaySubmission = z.infer<typeof essaySubmissionSchema>
@@ -15,20 +24,40 @@ export const gradingRequestSchema = z.object({
 
 export type GradingRequest = z.infer<typeof gradingRequestSchema>
 
+export const criteriaScoreSchema = z.object({
+  band: z.number().min(4).max(9).refine(v => v % 0.5 === 0, 'Band must be in 0.5 increments'),
+  description: z.string(),
+  strengths: z.array(z.string()),
+  weaknesses: z.array(z.string()),
+  suggestions: z.array(z.string()),
+})
+
+export type CriteriaScore = z.infer<typeof criteriaScoreSchema>
+
+export const grammarErrorExampleSchema = z.object({
+  text: z.string(),
+  correction: z.string(),
+  explanation: z.string(),
+})
+
+export type GrammarErrorExample = z.infer<typeof grammarErrorExampleSchema>
+
+export const grammarErrorSchema = z.object({
+  category: z.string(),
+  count: z.number().int().min(0),
+  examples: z.array(grammarErrorExampleSchema),
+})
+
+export type GrammarError = z.infer<typeof grammarErrorSchema>
+
 export const gradingResponseSchema = z.object({
-  message: z.string(),
-  received: gradingRequestSchema,
-  status: z.literal('placeholder'),
+  overallBand: z.number().min(4).max(9).refine(v => v % 0.5 === 0, 'Band must be in 0.5 increments'),
+  taskResponse: criteriaScoreSchema,
+  coherenceCohesion: criteriaScoreSchema,
+  lexicalResource: criteriaScoreSchema,
+  grammaticalRange: criteriaScoreSchema,
+  essay: essaySubmissionSchema,
+  errors: z.array(grammarErrorSchema),
 })
 
 export type GradingResponse = z.infer<typeof gradingResponseSchema>
-
-export function createPlaceholderGradingResponse(
-  request: GradingRequest,
-): GradingResponse {
-  return {
-    message: 'Grading API scaffold only. Real scoring is not wired yet.',
-    received: request,
-    status: 'placeholder',
-  }
-}

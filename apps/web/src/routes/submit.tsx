@@ -9,6 +9,7 @@ export const Route = createFileRoute("/submit")({
 function SubmitRoute() {
   const {
     selectedQuestion,
+    isGrading,
     handleChooseDifferentQuestion,
     handleEssaySubmit,
   } = useAppFlow();
@@ -16,6 +17,7 @@ function SubmitRoute() {
   return (
     <EssaySubmission
       selectedQuestion={selectedQuestion}
+      isGrading={isGrading}
       onChooseDifferentQuestion={handleChooseDifferentQuestion}
       onSubmit={handleEssaySubmit}
     />
