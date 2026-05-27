@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse } from '@ielts-writing-ai-grader/contracts'
+import type { WritingQuestionsListResponse, WritingGuideResponse } from '@ielts-writing-ai-grader/contracts'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001'
 
@@ -26,5 +26,11 @@ export async function fetchWritingQuestions(
     throw new Error(`API error: ${res.status}`)
   }
 
+  return res.json()
+}
+
+export async function fetchWritingGuide(questionId: string): Promise<WritingGuideResponse> {
+  const res = await fetch(`${API_BASE_URL}/writing-questions/${questionId}/writing-guide`)
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
   return res.json()
 }

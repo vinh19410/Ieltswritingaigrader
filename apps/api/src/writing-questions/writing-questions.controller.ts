@@ -1,9 +1,13 @@
-import { Controller, Get, Query, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Query, Param, HttpException, HttpStatus } from '@nestjs/common';
 import { WritingQuestionsService } from './writing-questions.service';
+import { WritingGuideService } from './writing-guide.service';
 
 @Controller()
 export class WritingQuestionsController {
-  constructor(private readonly writingQuestionsService: WritingQuestionsService) {}
+  constructor(
+    private readonly writingQuestionsService: WritingQuestionsService,
+    private readonly writingGuideService: WritingGuideService,
+  ) {}
 
   @Get('writing-questions')
   async getWritingQuestions(
@@ -24,6 +28,22 @@ export class WritingQuestionsController {
         error instanceof Error ? error.message : 'MongoDB connection failed';
       console.error('[writing-questions] MongoDB error:', message);
       throw new HttpException('Service temporarily unavailable', HttpStatus.SERVICE_UNAVAILABLE);
+    }
+  }
+
+  @Get('writing-questions/:id/writing-guide')
+  async getWritingGuide(@Param('id') id: string) {
+    try {
+      const guide = await this.writingGuideService.getOrGenerateGuide(id);
+      if (!guide) {
+        throw new HttpException('Question not found', HttpStatus.NOT_FOUND);
+      }
+      return guide;
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      const message = error instanceof Error ? error.message : 'AI generation failed';
+      console.error('[writing-guide] Error:', message);
+      throw new HttpException('Writing guide generation failed', HttpStatus.SERVICE_UNAVAILABLE);
     }
   }
 }

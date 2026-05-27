@@ -16,7 +16,8 @@
     "build": "turbo run build",
     "check": "turbo run build typecheck",
     "dev": "turbo run dev",
-    "typecheck": "turbo run typecheck"
+    "typecheck": "turbo run typecheck",
+    "deploy:web": "pnpm --filter @ielts-writing-ai-grader/web build && wrangler pages deploy apps/web/dist --project-name ielts-writing-ai-grader"
   },
   "devDependencies": {
     "@types/node": "^25.9.1",

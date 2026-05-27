@@ -49,3 +49,14 @@ export function getTypeLabel(type: string): string {
 export function getTaskLabel(task: WritingQuestionTask): string {
   return task === 'task1' ? 'Task 1' : 'Task 2'
 }
+
+export interface WritingGuideSection {
+  title: string
+  content: string
+}
+
+export interface WritingGuideResponse {
+  questionId: string
+  sections: WritingGuideSection[]
+  generatedAt: string
+}

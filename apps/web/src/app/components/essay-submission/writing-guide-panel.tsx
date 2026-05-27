@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { WritingQuestion } from "../writing-questions";
+import type { WritingGuideResponse } from "@ielts-writing-ai-grader/contracts";
+import { fetchWritingGuide } from "../../api-client";
 import { ScrollArea } from "../ui/scroll-area";
 import {
   Dialog,
@@ -13,6 +15,46 @@ interface WritingGuidePanelProps {
 
 export function WritingGuidePanel({ question }: WritingGuidePanelProps) {
   const [imageZoomed, setImageZoomed] = useState(false);
+  const [guide, setGuide] = useState<WritingGuideResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const cacheRef = useRef<Map<string, WritingGuideResponse>>(new Map());
+
+  useEffect(() => {
+    if (!question) {
+      setGuide(null);
+      setError(false);
+      return;
+    }
+
+    const cached = cacheRef.current.get(question.id);
+    if (cached) {
+      setGuide(cached);
+      setError(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    setError(false);
+    setGuide(null);
+
+    fetchWritingGuide(question.id)
+      .then((data) => {
+        if (cancelled) return;
+        cacheRef.current.set(question.id, data);
+        setGuide(data);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [question?.id]);
 
   if (!question) {
     return (
@@ -69,11 +111,27 @@ export function WritingGuidePanel({ question }: WritingGuidePanelProps) {
 
         {/* Writing guide */}
         <div className="space-y-4">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">
-            Hướng dẫn viết bài
-          </h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">
+              Hướng dẫn viết bài
+            </h3>
+            {guide && !error && (
+              <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-medium text-green-700 dark:bg-green-900/30 dark:text-green-300">
+                Theo đề bài
+              </span>
+            )}
+            {error && (
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                Hướng dẫn chung
+              </span>
+            )}
+          </div>
 
-          {isTask1 ? (
+          {loading ? (
+            <GuideSkeleton />
+          ) : guide && !error ? (
+            <AIGuide sections={guide.sections} />
+          ) : isTask1 ? (
             <Task1Guide questionType={question.type} />
           ) : (
             <Task2Guide questionType={question.type} />
@@ -81,6 +139,39 @@ export function WritingGuidePanel({ question }: WritingGuidePanelProps) {
         </div>
       </div>
     </ScrollArea>
+  );
+}
+
+function GuideSkeleton() {
+  return (
+    <div className="space-y-4">
+      <p className="text-xs text-muted-foreground animate-pulse">
+        Đang tạo hướng dẫn...
+      </p>
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i} className="space-y-2">
+          <div className="h-4 w-32 animate-pulse rounded bg-muted" />
+          <div className="ml-2 space-y-1.5 border-l-2 border-muted pl-2">
+            <div className="h-3 w-full animate-pulse rounded bg-muted" />
+            <div className="h-3 w-3/4 animate-pulse rounded bg-muted" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AIGuide({ sections }: { sections: { title: string; content: string }[] }) {
+  const colors = ["text-emerald-600", "text-blue-600", "text-orange-600", "text-purple-600"];
+
+  return (
+    <div className="space-y-4 text-sm">
+      {sections.map((section, i) => (
+        <GuideSection key={i} title={section.title} color={colors[i % colors.length]}>
+          <p className="whitespace-pre-line">{section.content}</p>
+        </GuideSection>
+      ))}
+    </div>
   );
 }
 
