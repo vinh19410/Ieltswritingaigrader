@@ -1,41 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, FileText, ListChecks, Loader2, AlertCircle } from "lucide-react";
-import { getTaskLabel, getTypeLabel, TYPE_LABEL_MAP } from "@ielts-writing-ai-grader/contracts";
+import { getTaskLabel, getTypeLabel } from "@ielts-writing-ai-grader/contracts";
 import { Badge } from "./ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { fetchWritingQuestions } from "../api-client";
-import { TASK_2_QUESTIONS, type WritingQuestion, type WritingTaskType } from "./writing-questions";
+import { FALLBACK_TASK1_QUESTIONS, FALLBACK_TASK2_QUESTIONS, type WritingQuestion, type WritingTaskType } from "./writing-questions";
 
 interface QuestionSelectionProps {
   onSelectQuestion: (question: WritingQuestion) => void;
 }
 
 const PAGE_SIZE = 12;
-const ALL_TYPES = Object.keys(TYPE_LABEL_MAP);
-
-const FALLBACK_TASK1_QUESTIONS: WritingQuestion[] = [
-  {
-    id: "fallback-task1-housing",
-    task: "task1",
-    type: "bar chart",
-    title: "Housing tenure chart",
-    prompt: "The chart below shows the percentage of households in owned and rented accommodation in England and Wales between 1918 and 2011.",
-  },
-  {
-    id: "fallback-task1-recycling",
-    task: "task1",
-    type: "process",
-    title: "Plastic bottle recycling",
-    prompt: "The diagram below shows the process of recycling plastic bottles.",
-  },
-  {
-    id: "fallback-task1-museum",
-    task: "task1",
-    type: "table",
-    title: "Museum visitor table",
-    prompt: "The table below shows the number of visitors to Ashdown Museum during the year before and after it was refurbished.",
-  },
-];
+const TASK1_TYPES = ['bar chart', 'line graph', 'pie chart', 'table', 'map', 'process', 'mixed'];
+const TASK2_TYPES = ['agree or disagree', 'discussion', 'causes, problems and solutions', 'advantages and disadvantages', 'two-part question', 'positive or negative development'];
 
 export function QuestionSelection({ onSelectQuestion }: QuestionSelectionProps) {
   const [activeTask, setActiveTask] = useState<WritingTaskType>("task1");
@@ -47,7 +24,6 @@ export function QuestionSelection({ onSelectQuestion }: QuestionSelectionProps) 
   const [error, setError] = useState<string | null>(null);
 
   const loadQuestions = useCallback(async (task: WritingTaskType, type: string | null, pageOffset: number) => {
-    if (task === "task2") return;
     setLoading(true);
     setError(null);
     try {
@@ -69,9 +45,7 @@ export function QuestionSelection({ onSelectQuestion }: QuestionSelectionProps) 
   }, []);
 
   useEffect(() => {
-    if (activeTask === "task1") {
-      loadQuestions(activeTask, activeType, offset);
-    }
+    loadQuestions(activeTask, activeType, offset);
   }, [activeTask, activeType, offset, loadQuestions]);
 
   function handleTaskChange(task: string) {
@@ -85,10 +59,12 @@ export function QuestionSelection({ onSelectQuestion }: QuestionSelectionProps) 
     setOffset(0);
   }
 
-  const displayQuestions = activeTask === "task2" ? TASK_2_QUESTIONS : questions;
-  const showPagination = activeTask === "task1" && total > PAGE_SIZE;
+  const displayQuestions = questions;
+  const showPagination = total > PAGE_SIZE;
   const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
   const totalPages = Math.ceil(total / PAGE_SIZE);
+  const activeTypes = activeTask === "task1" ? TASK1_TYPES : TASK2_TYPES;
+  const fallbackQuestions = activeTask === "task1" ? FALLBACK_TASK1_QUESTIONS : FALLBACK_TASK2_QUESTIONS;
 
   return (
     <section className="mx-auto w-full max-w-5xl space-y-6">
@@ -112,38 +88,83 @@ export function QuestionSelection({ onSelectQuestion }: QuestionSelectionProps) 
         </TabsList>
 
         <TabsContent value="task1" className="mt-4 space-y-4">
-          <QuestionTypeFilter activeType={activeType} onFilter={handleTypeFilter} />
-          {loading && <LoadingState />}
-          {error && (
-            <>
-              <ErrorState message={error} />
-              <QuestionGrid questions={FALLBACK_TASK1_QUESTIONS} onSelect={onSelectQuestion} />
-            </>
-          )}
-          {!loading && !error && (
-            <>
-              <QuestionGrid questions={displayQuestions} onSelect={onSelectQuestion} />
-              {showPagination && (
-                <PaginationControls
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  onPrev={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}
-                  onNext={() => setOffset((o) => o + PAGE_SIZE)}
-                />
-              )}
-            </>
-          )}
+          <QuestionTabContent
+            types={activeTypes}
+            activeType={activeType}
+            onFilter={handleTypeFilter}
+            loading={loading}
+            error={error}
+            questions={displayQuestions}
+            fallbackQuestions={fallbackQuestions}
+            showPagination={showPagination}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPrev={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}
+            onNext={() => setOffset((o) => o + PAGE_SIZE)}
+            onSelect={onSelectQuestion}
+          />
         </TabsContent>
 
-        <TabsContent value="task2" className="mt-4">
-          <QuestionGrid questions={TASK_2_QUESTIONS} onSelect={onSelectQuestion} />
+        <TabsContent value="task2" className="mt-4 space-y-4">
+          <QuestionTabContent
+            types={activeTypes}
+            activeType={activeType}
+            onFilter={handleTypeFilter}
+            loading={loading}
+            error={error}
+            questions={displayQuestions}
+            fallbackQuestions={fallbackQuestions}
+            showPagination={showPagination}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPrev={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}
+            onNext={() => setOffset((o) => o + PAGE_SIZE)}
+            onSelect={onSelectQuestion}
+          />
         </TabsContent>
       </Tabs>
     </section>
   );
 }
 
-function QuestionTypeFilter({ activeType, onFilter }: { activeType: string | null; onFilter: (t: string | null) => void }) {
+function QuestionTabContent({
+  types, activeType, onFilter, loading, error, questions, fallbackQuestions,
+  showPagination, currentPage, totalPages, onPrev, onNext, onSelect,
+}: {
+  types: string[]; activeType: string | null; onFilter: (t: string | null) => void;
+  loading: boolean; error: string | null;
+  questions: WritingQuestion[]; fallbackQuestions: WritingQuestion[];
+  showPagination: boolean; currentPage: number; totalPages: number;
+  onPrev: () => void; onNext: () => void; onSelect: (q: WritingQuestion) => void;
+}) {
+  return (
+    <>
+      <QuestionTypeFilter types={types} activeType={activeType} onFilter={onFilter} />
+      {loading && <LoadingState />}
+      {error && (
+        <>
+          <ErrorState message={error} />
+          <QuestionGrid questions={fallbackQuestions} onSelect={onSelect} />
+        </>
+      )}
+      {!loading && !error && (
+        <>
+          <QuestionGrid questions={questions} onSelect={onSelect} />
+          {showPagination && (
+            <PaginationControls
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPrev={onPrev}
+              onNext={onNext}
+            />
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function QuestionTypeFilter({ types, activeType, onFilter }: { types: string[]; activeType: string | null; onFilter: (t: string | null) => void }) {
   return (
     <div className="flex flex-wrap gap-2">
       <button
@@ -153,7 +174,7 @@ function QuestionTypeFilter({ activeType, onFilter }: { activeType: string | nul
       >
         All
       </button>
-      {ALL_TYPES.map((type) => (
+      {types.map((type) => (
         <button
           key={type}
           type="button"

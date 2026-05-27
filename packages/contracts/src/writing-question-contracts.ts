@@ -24,6 +24,7 @@ export const writingQuestionsListResponseSchema = z.object({
 export type WritingQuestionsListResponse = z.infer<typeof writingQuestionsListResponseSchema>
 
 export const TYPE_LABEL_MAP: Record<string, string> = {
+  // Task 1 graph types
   'bar chart': 'Bar Chart',
   'line graph': 'Line Graph',
   'pie chart': 'Pie Chart',
@@ -32,6 +33,13 @@ export const TYPE_LABEL_MAP: Record<string, string> = {
   'process': 'Process',
   'mixed': 'Mixed',
   'unknown': 'Other',
+  // Task 2 essay types
+  'agree or disagree': 'Agree/Disagree',
+  'discussion': 'Discussion',
+  'causes, problems and solutions': 'Causes & Solutions',
+  'advantages and disadvantages': 'Advantages/Disadvantages',
+  'two-part question': 'Two-Part Question',
+  'positive or negative development': 'Positive/Negative',
 }
 
 export function getTypeLabel(type: string): string {
