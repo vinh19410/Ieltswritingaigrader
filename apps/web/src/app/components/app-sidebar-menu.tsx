@@ -113,8 +113,8 @@ export function AppSidebarMenu({
                       onClick={() => handleNavigate(item.value)}
                       className="h-12 cursor-pointer rounded-lg px-3"
                     >
-                      <Icon className="size-4" />
-                      <span className="flex min-w-0 flex-col items-start leading-tight">
+                      <Icon className="size-4 shrink-0" />
+                      <span className="flex min-w-0 flex-col items-start leading-tight group-data-[collapsible=icon]:hidden">
                         <span className="truncate">{item.label}</span>
                         <span className="truncate text-xs font-normal text-sidebar-foreground/60">
                           {item.description}
