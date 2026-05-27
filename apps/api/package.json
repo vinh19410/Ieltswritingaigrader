@@ -8,6 +8,7 @@
     "start": "node dist/main.js",
     "start:prod": "node dist/main.js",
     "crawl:youpass-task1": "nest start --entryFile cli -- crawl-youpass",
+    "crawl:youpass-task2": "nest start --entryFile cli -- crawl-youpass-task2",
     "import:writing-questions": "nest start --entryFile cli -- import",
     "test:writing-questions-importer": "node --test dist/writing-question-importer/*.test.js",
     "typecheck": "tsc --noEmit"
