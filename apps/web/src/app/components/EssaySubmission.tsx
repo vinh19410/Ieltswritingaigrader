@@ -107,6 +107,13 @@ export function EssaySubmission({
 
         <div className="space-y-2">
           <Label>Question/Prompt</Label>
+          {selectedQuestion?.imageUrl && (
+            <img
+              src={selectedQuestion.imageUrl}
+              alt={selectedQuestion.title}
+              className="w-full rounded-md border object-contain max-h-72"
+            />
+          )}
           <Textarea
             placeholder="Enter the IELTS question or prompt..."
             value={question}
