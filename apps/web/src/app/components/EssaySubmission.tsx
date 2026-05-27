@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
-import { Textarea } from "./ui/textarea";
-import { Label } from "./ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
-import { ArrowLeft, Upload, FileText } from "lucide-react";
+import { ArrowLeft, Send, Sparkles } from "lucide-react";
 import {
-  TASK_2_QUESTIONS,
   type WritingQuestion,
   type WritingTaskType,
 } from "./writing-questions";
+import { WritingGuidePanel } from "./essay-submission/writing-guide-panel";
+import { VocabularyPanel } from "./essay-submission/vocabulary-panel";
+import { WritingTimer } from "./essay-submission/writing-timer";
+import {
+  StructuredEssayForm,
+  getDefaultSections,
+  type EssaySection,
+} from "./essay-submission/structured-essay-form";
 
 interface EssaySubmissionProps {
   onSubmit: (essay: { task: string; type: string; content: string; question: string }) => void;
@@ -25,15 +29,16 @@ export function EssaySubmission({
   const [taskType, setTaskType] = useState<WritingTaskType>(selectedQuestion?.task ?? "task2");
   const [essayType, setEssayType] = useState<string>(selectedQuestion?.type ?? "opinion");
   const [question, setQuestion] = useState<string>(selectedQuestion?.prompt ?? "");
-  const [content, setContent] = useState<string>("");
+  const [sections, setSections] = useState<EssaySection[]>(
+    getDefaultSections(selectedQuestion?.task ?? "task2")
+  );
 
   useEffect(() => {
     if (!selectedQuestion) return;
-
     setTaskType(selectedQuestion.task);
     setEssayType(selectedQuestion.type);
     setQuestion(selectedQuestion.prompt);
-    setContent("");
+    setSections(getDefaultSections(selectedQuestion.task));
   }, [selectedQuestion]);
 
   const hasPreselectedQuestion = selectedQuestion !== null;
@@ -44,133 +49,124 @@ export function EssaySubmission({
     setTaskType(nextTaskType);
     setEssayType(nextTaskType === "task1" ? "report" : "opinion");
     setQuestion("");
+    setSections(getDefaultSections(nextTaskType));
   };
 
   const handleSubmit = () => {
-    if (!content.trim() || !question.trim()) return;
-    onSubmit({ task: taskType, type: essayType, content, question });
+    const fullContent = sections.map((s) => s.content.trim()).join("\n\n");
+    if (!fullContent.trim() || !question.trim()) return;
+    onSubmit({ task: taskType, type: essayType, content: fullContent, question });
   };
 
-  const suggestedQuestions = TASK_2_QUESTIONS;
+  const totalWords = sections.reduce(
+    (sum, s) => sum + s.content.split(/\s+/).filter((w) => w.length > 0).length,
+    0
+  );
+
+  const displayQuestion = selectedQuestion ?? (question
+    ? { id: "custom", task: taskType, type: essayType, title: "Custom", prompt: question }
+    : null);
 
   return (
-    <Card className="mx-auto w-full max-w-4xl overflow-hidden">
-      <CardHeader className="px-4 sm:px-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="space-y-1.5">
-            <CardTitle>Submit Your Essay</CardTitle>
-            <CardDescription>
-              Get instant feedback with band scores across all 4 IELTS criteria
-            </CardDescription>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onChooseDifferentQuestion}
-            className="w-full sm:w-auto"
-          >
-            <ArrowLeft className="mr-2 size-4" />
-            Choose question
-          </Button>
+    <div className="flex h-[calc(100vh-4rem)] w-full gap-0 overflow-hidden">
+      {/* Left Panel — Writing Guide */}
+      <aside className="hidden w-80 shrink-0 border-r bg-muted/20 lg:block">
+        <div className="flex h-12 items-center border-b px-4">
+          <h2 className="text-sm font-semibold">Hướng dẫn viết bài</h2>
         </div>
-      </CardHeader>
-      <CardContent className="space-y-6 px-4 sm:px-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="min-w-0 space-y-2">
-            <Label>Task Type</Label>
-            <Select value={taskType} onValueChange={handleTaskTypeChange} disabled={hasPreselectedQuestion}>
-              <SelectTrigger className="min-w-0">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="task1">Task 1 - Report/Description</SelectItem>
-                <SelectItem value="task2">Task 2 - Essay</SelectItem>
-              </SelectContent>
-            </Select>
+        <div className="h-[calc(100%-3rem)]">
+          <WritingGuidePanel question={displayQuestion as WritingQuestion | null} />
+        </div>
+      </aside>
+
+      {/* Center Panel — Essay Form */}
+      <main className="flex min-w-0 flex-1 flex-col">
+        {/* Top bar */}
+        <div className="flex h-12 items-center justify-between border-b px-4">
+          <div className="flex items-center gap-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onChooseDifferentQuestion}
+              className="gap-1.5"
+            >
+              <ArrowLeft className="size-3.5" />
+              <span className="hidden sm:inline">Chọn đề khác</span>
+            </Button>
+
+            {!hasPreselectedQuestion && (
+              <div className="flex items-center gap-2">
+                <Select value={taskType} onValueChange={handleTaskTypeChange}>
+                  <SelectTrigger className="h-8 w-[140px] text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="task1">Task 1</SelectItem>
+                    <SelectItem value="task2">Task 2</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                {taskType === "task2" && (
+                  <Select value={essayType} onValueChange={setEssayType}>
+                    <SelectTrigger className="h-8 w-[160px] text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="opinion">Opinion</SelectItem>
+                      <SelectItem value="discussion">Discussion</SelectItem>
+                      <SelectItem value="advantages">Advantages/Disadvantages</SelectItem>
+                      <SelectItem value="problem-solution">Problem-Solution</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+            )}
           </div>
 
-          {taskType === "task2" && (
-            <div className="min-w-0 space-y-2">
-              <Label>Essay Type</Label>
-              <Select value={essayType} onValueChange={setEssayType} disabled={hasPreselectedQuestion}>
-                <SelectTrigger className="min-w-0">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="opinion">Opinion</SelectItem>
-                  <SelectItem value="discussion">Discussion</SelectItem>
-                  <SelectItem value="advantages">Advantages/Disadvantages</SelectItem>
-                  <SelectItem value="problem-solution">Problem-Solution</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <Label>Question/Prompt</Label>
-          {selectedQuestion?.imageUrl && (
-            <img
-              src={selectedQuestion.imageUrl}
-              alt={selectedQuestion.title}
-              className="w-full rounded-md border object-contain max-h-72"
-            />
-          )}
-          <Textarea
-            placeholder="Enter the IELTS question or prompt..."
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            className="min-h-[100px] max-w-full"
-            readOnly={hasPreselectedQuestion}
-            disabled={hasPreselectedQuestion}
-          />
-          {!hasPreselectedQuestion && (
-          <div className="flex flex-wrap gap-2 mt-2">
-            {suggestedQuestions.map((q, idx) => (
-              <Button
-                key={q.id}
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setQuestion(q.prompt);
-                  setEssayType(q.type);
-                }}
-                className="text-xs"
-              >
-                <FileText className="w-3 h-3 mr-1" />
-                Sample {idx + 1}
-              </Button>
-            ))}
-          </div>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label>Your Essay</Label>
+          <div className="flex items-center gap-4">
+            <WritingTimer />
             <span className="text-xs text-muted-foreground">
-              {content.split(/\s+/).filter(w => w.length > 0).length} words
+              <span className="font-medium tabular-nums">{totalWords}</span> từ
             </span>
           </div>
-          <Textarea
-            placeholder="Paste or type your essay here..."
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            className="min-h-[300px] max-w-full font-mono"
+        </div>
+
+        {/* Essay sections */}
+        <div className="flex-1 overflow-y-auto px-4 py-4">
+          <StructuredEssayForm
+            taskType={taskType}
+            sections={sections}
+            onChange={setSections}
           />
         </div>
 
-        <Button
-          onClick={handleSubmit}
-          disabled={!content.trim() || !question.trim()}
-          className="w-full"
-          size="lg"
-        >
-          <Upload className="w-4 h-4 mr-2" />
-          Grade My Essay
-        </Button>
-      </CardContent>
-    </Card>
+        {/* Bottom action bar */}
+        <div className="flex items-center justify-between border-t px-4 py-3">
+          <Button
+            onClick={handleSubmit}
+            disabled={totalWords < 50 || !question.trim()}
+            className="gap-2"
+            size="lg"
+          >
+            <Sparkles className="size-4" />
+            Chấm điểm
+          </Button>
+          <Button variant="outline" size="lg" disabled={totalWords < 50 || !question.trim()}>
+            <Send className="mr-2 size-4" />
+            Sửa bài với AI
+          </Button>
+        </div>
+      </main>
+
+      {/* Right Panel — Vocabulary */}
+      <aside className="hidden w-72 shrink-0 border-l bg-muted/20 xl:block">
+        <div className="flex h-12 items-center border-b px-4">
+          <h2 className="text-sm font-semibold">Tra từ vựng</h2>
+        </div>
+        <div className="p-4">
+          <VocabularyPanel />
+        </div>
+      </aside>
+    </div>
   );
 }

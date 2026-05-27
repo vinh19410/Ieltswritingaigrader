@@ -91,18 +91,18 @@ export function AppShell() {
 
           <div className="mx-auto flex min-w-0 w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-5 md:px-8 md:py-8">
             <header className="hidden border-b pb-5 md:block">
-              <div className="flex items-start justify-between gap-6">
-                <div className="max-w-3xl space-y-2">
+              <div className="max-w-3xl space-y-2">
+                <div className="flex items-center gap-2">
+                  <SidebarTrigger className="size-9" />
                   <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
                     <GraduationCap className="size-4 text-primary" />
                     IELTS Writing AI Grader
                   </div>
-                  <h1 className="text-3xl font-bold md:text-4xl">Essay feedback workspace</h1>
-                  <p className="text-muted-foreground">
-                    Get instant, detailed feedback on your IELTS essays with band scores and personalized improvement plans.
-                  </p>
                 </div>
-                <SidebarTrigger className="mt-1 size-9" />
+                <h1 className="text-3xl font-bold md:text-4xl">Essay feedback workspace</h1>
+                <p className="text-muted-foreground">
+                  Get instant, detailed feedback on your IELTS essays with band scores and personalized improvement plans.
+                </p>
               </div>
             </header>
 
