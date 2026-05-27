@@ -167,6 +167,39 @@ function QuestionTypeFilter({ activeType, onFilter }: { activeType: string | nul
   );
 }
 
+function WritingCard({ question, onSelect }: { question: WritingQuestion; onSelect: (q: WritingQuestion) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(question)}
+      className="group flex flex-col justify-between rounded-lg border bg-card p-5 text-left shadow-sm transition hover:border-primary hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      <span className="min-w-0 space-y-3 overflow-hidden">
+        <span className="flex flex-wrap items-center gap-2">
+          <Badge>{getTaskLabel(question.task)}</Badge>
+          <Badge variant="outline">{getTypeLabel(question.type)}</Badge>
+        </span>
+        {question.imageUrl && (
+          <img
+            src={question.imageUrl}
+            alt={question.title}
+            className="h-32 w-full rounded-md border object-cover"
+            loading="lazy"
+          />
+        )}
+        <span className="block min-w-0">
+          <span className="block text-lg font-semibold line-clamp-2">{question.title}</span>
+        </span>
+      </span>
+      <span className="mt-4 flex items-center gap-2 text-sm font-medium text-primary">
+        <FileText className="size-4" />
+        Select question
+        <ArrowRight className="size-4 transition group-hover:translate-x-1" />
+      </span>
+    </button>
+  );
+}
+
 function QuestionGrid({ questions, onSelect }: { questions: WritingQuestion[]; onSelect: (q: WritingQuestion) => void }) {
   if (questions.length === 0) {
     return <p className="py-8 text-center text-muted-foreground">No questions found.</p>;
@@ -175,38 +208,7 @@ function QuestionGrid({ questions, onSelect }: { questions: WritingQuestion[]; o
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       {questions.map((question) => (
-        <button
-          key={question.id}
-          type="button"
-          onClick={() => onSelect(question)}
-          className="group flex min-h-[260px] flex-col justify-between rounded-lg border bg-card p-5 text-left shadow-sm transition hover:border-primary hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          <span className="space-y-3">
-            <span className="flex flex-wrap items-center gap-2">
-              <Badge>{getTaskLabel(question.task)}</Badge>
-              <Badge variant="outline">{getTypeLabel(question.type)}</Badge>
-            </span>
-            {question.imageUrl && (
-              <img
-                src={question.imageUrl}
-                alt={question.title}
-                className="h-32 w-full rounded-md border object-cover"
-                loading="lazy"
-              />
-            )}
-            <span className="block space-y-1">
-              <span className="block text-lg font-semibold">{question.title}</span>
-              <span className="block text-sm leading-6 text-muted-foreground line-clamp-3">
-                {question.prompt}
-              </span>
-            </span>
-          </span>
-          <span className="mt-4 flex items-center gap-2 text-sm font-medium text-primary">
-            <FileText className="size-4" />
-            Select question
-            <ArrowRight className="size-4 transition group-hover:translate-x-1" />
-          </span>
-        </button>
+        <WritingCard key={question.id} question={question} onSelect={onSelect} />
       ))}
     </div>
   );
