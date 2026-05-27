@@ -36,7 +36,10 @@ export function EssaySubmission({
     setContent("");
   }, [selectedQuestion]);
 
+  const hasPreselectedQuestion = selectedQuestion !== null;
+
   const handleTaskTypeChange = (value: string) => {
+    if (hasPreselectedQuestion) return;
     const nextTaskType = value as WritingTaskType;
     setTaskType(nextTaskType);
     setEssayType(nextTaskType === "task1" ? "report" : "opinion");
@@ -76,7 +79,7 @@ export function EssaySubmission({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="min-w-0 space-y-2">
             <Label>Task Type</Label>
-            <Select value={taskType} onValueChange={handleTaskTypeChange}>
+            <Select value={taskType} onValueChange={handleTaskTypeChange} disabled={hasPreselectedQuestion}>
               <SelectTrigger className="min-w-0">
                 <SelectValue />
               </SelectTrigger>
@@ -90,7 +93,7 @@ export function EssaySubmission({
           {taskType === "task2" && (
             <div className="min-w-0 space-y-2">
               <Label>Essay Type</Label>
-              <Select value={essayType} onValueChange={setEssayType}>
+              <Select value={essayType} onValueChange={setEssayType} disabled={hasPreselectedQuestion}>
                 <SelectTrigger className="min-w-0">
                   <SelectValue />
                 </SelectTrigger>
@@ -119,7 +122,10 @@ export function EssaySubmission({
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             className="min-h-[100px] max-w-full"
+            readOnly={hasPreselectedQuestion}
+            disabled={hasPreselectedQuestion}
           />
+          {!hasPreselectedQuestion && (
           <div className="flex flex-wrap gap-2 mt-2">
             {suggestedQuestions.map((q, idx) => (
               <Button
@@ -137,6 +143,7 @@ export function EssaySubmission({
               </Button>
             ))}
           </div>
+          )}
         </div>
 
         <div className="space-y-2">
