@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import type { WritingQuestion } from "../writing-questions";
-import type { WritingGuideResponse } from "@ielts-writing-ai-grader/contracts";
+import type { WritingGuideResponse, WritingGuideSection } from "@ielts-writing-ai-grader/contracts";
 import { fetchWritingGuide } from "../../api-client";
 import { ScrollArea } from "../ui/scroll-area";
 import {
@@ -161,14 +161,27 @@ function GuideSkeleton() {
   );
 }
 
-function AIGuide({ sections }: { sections: { title: string; content: string }[] }) {
+function AIGuide({ sections }: { sections: WritingGuideSection[] }) {
   const colors = ["text-emerald-600", "text-blue-600", "text-orange-600", "text-purple-600"];
 
   return (
     <div className="space-y-4 text-sm">
       {sections.map((section, i) => (
         <GuideSection key={i} title={section.title} color={colors[i % colors.length]}>
-          <p className="whitespace-pre-line">{section.content}</p>
+          {section.content && (
+            <p className="text-muted-foreground mb-2">{section.content}</p>
+          )}
+          {section.items && section.items.length > 0 && (
+            <ul className="space-y-1.5">
+              {section.items.map((item, j) => (
+                <li key={j} className="text-muted-foreground">
+                  <span className="font-medium text-foreground">{item.label}</span>{" "}
+                  {item.text}
+                </li>
+              ))}
+            </ul>
+          )}
+          {!section.items && !section.content && null}
         </GuideSection>
       ))}
     </div>

@@ -1,9 +1,9 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { Db, ObjectId } from 'mongodb';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import OpenAI from 'openai';
 import { ConfigService } from '@nestjs/config';
 import { MONGO_DB } from '../database/database.constants';
-import type { WritingGuideResponse, WritingGuideSection } from '@ielts-writing-ai-grader/contracts';
+import type { WritingGuideResponse, WritingGuideSection, WritingGuideItem } from '@ielts-writing-ai-grader/contracts';
 
 interface WritingQuestionDoc {
   _id: ObjectId;
@@ -19,17 +19,17 @@ interface WritingQuestionDoc {
 
 @Injectable()
 export class WritingGuideService {
-  private readonly genAI: GoogleGenerativeAI;
+  private readonly openai: OpenAI;
 
   constructor(
     @Inject(MONGO_DB) private readonly db: Db,
     private readonly configService: ConfigService,
   ) {
-    const apiKey = this.configService.get<string>('GEMINI_API_KEY');
+    const apiKey = this.configService.get<string>('OPENAI_API_KEY');
     if (!apiKey) {
-      throw new Error('GEMINI_API_KEY environment variable is required');
+      throw new Error('OPENAI_API_KEY environment variable is required');
     }
-    this.genAI = new GoogleGenerativeAI(apiKey);
+    this.openai = new OpenAI({ apiKey });
   }
 
   async getOrGenerateGuide(questionId: string): Promise<WritingGuideResponse | null> {
@@ -65,17 +65,19 @@ export class WritingGuideService {
   }
 
   private async generateWithAI(question: WritingQuestionDoc): Promise<WritingGuideSection[]> {
-    const model = this.genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
     const prompt = this.buildPrompt(question);
 
-    const result = await model.generateContent({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
-        responseMimeType: 'application/json',
-      },
+    const response = await this.openai.chat.completions.create({
+      model: 'gpt-5.4-mini',
+      messages: [{ role: 'user', content: prompt }],
+      response_format: { type: 'json_object' },
+      max_completion_tokens: 1024,
     });
 
-    const text = result.response.text();
+    const text = response.choices[0]?.message?.content;
+    if (!text) {
+      throw new Error('Empty response from OpenAI');
+    }
 
     let parsed: unknown;
     try {
@@ -84,42 +86,61 @@ export class WritingGuideService {
       throw new Error(`Failed to parse AI response as JSON: ${text.slice(0, 200)}`);
     }
 
-    if (!Array.isArray(parsed) || parsed.length === 0) {
+    const sections = Array.isArray(parsed) ? parsed : (parsed as { sections?: unknown }).sections;
+    if (!Array.isArray(sections) || sections.length === 0) {
       throw new Error('Invalid AI response format: expected non-empty array');
     }
 
-    return (parsed as WritingGuideSection[]).map((s) => ({ title: String(s.title), content: String(s.content) }));
+    return (sections as Array<{ title: string; content?: string; items?: WritingGuideItem[] }>).map((s) => {
+      const section: WritingGuideSection = { title: String(s.title), content: String(s.content ?? '') };
+      if (Array.isArray(s.items) && s.items.length > 0) {
+        section.items = s.items.map((item) => ({ label: String(item.label), text: String(item.text) }));
+      }
+      return section;
+    });
   }
 
   private buildPrompt(question: WritingQuestionDoc): string {
     if (question.task === 'task1') {
-      return `Bạn là giáo viên IELTS Writing. Dựa vào đề bài Task 1 sau, hãy viết hướng dẫn cụ thể cho học sinh gồm 4 phần.
-Trả về JSON array gồm 4 objects, mỗi object có "title" và "content".
+      return `Bạn là giáo viên IELTS Writing. Viết hướng dẫn NGẮN GỌN cho đề Task 1 sau.
+Trả về JSON: {"sections": [{title, content, items: [{label, text}]}]}
 
-Cấu trúc:
-1. Introduction - Cách paraphrase đề bài này cụ thể
-2. Overview - Những xu hướng/đặc điểm nổi bật cần nêu
-3. Body 1 - Nhóm dữ liệu nào nên mô tả trước, cách triển khai
-4. Body 2 - Nhóm dữ liệu còn lại, cách so sánh
+Quy tắc:
+- content: tối đa 15 từ
+- label: tối đa 5 từ
+- text: tối đa 20 từ
+- Mỗi phần 2-3 items
+
+4 phần:
+1. Giải thích đề
+2. Định hướng viết Introduction
+3. Định hướng viết Overview
+4. Phân chia BODY
 
 Đề bài: ${question.prompt}
 Loại biểu đồ: ${question.type}
 
-Viết bằng tiếng Việt, giữ nguyên thuật ngữ IELTS bằng tiếng Anh (Introduction, Overview, Body).`;
+Viết tiếng Việt, giữ thuật ngữ IELTS tiếng Anh.`;
     }
 
-    return `Bạn là giáo viên IELTS Writing. Dựa vào đề bài Task 2 sau, hãy viết hướng dẫn cụ thể cho học sinh gồm 4 phần.
-Trả về JSON array gồm 4 objects, mỗi object có "title" và "content".
+    return `Bạn là giáo viên IELTS Writing. Viết hướng dẫn NGẮN GỌN cho đề Task 2 sau.
+Trả về JSON: {"sections": [{title, content, items: [{label, text}]}]}
 
-Cấu trúc:
-1. Introduction - Cách paraphrase và nêu quan điểm cho đề này
-2. Body 1 - Ý chính cần triển khai, gợi ý lập luận
-3. Body 2 - Ý phụ hoặc phản biện, gợi ý lập luận
-4. Conclusion - Cách kết bài phù hợp với dạng đề này
+Quy tắc:
+- content: tối đa 15 từ
+- label: tối đa 5 từ
+- text: tối đa 20 từ
+- Mỗi phần 2-3 items
+
+4 phần:
+1. Phân tích đề
+2. Định hướng viết Introduction
+3. Định hướng viết Body
+4. Định hướng viết Conclusion
 
 Đề bài: ${question.prompt}
 Dạng đề: ${question.type}
 
-Viết bằng tiếng Việt, giữ nguyên thuật ngữ IELTS bằng tiếng Anh (Introduction, Body, Conclusion).`;
+Viết tiếng Việt, giữ thuật ngữ IELTS tiếng Anh.`;
   }
 }

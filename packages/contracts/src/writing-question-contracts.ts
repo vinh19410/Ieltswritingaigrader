@@ -50,9 +50,15 @@ export function getTaskLabel(task: WritingQuestionTask): string {
   return task === 'task1' ? 'Task 1' : 'Task 2'
 }
 
+export interface WritingGuideItem {
+  label: string
+  text: string
+}
+
 export interface WritingGuideSection {
   title: string
   content: string
+  items?: WritingGuideItem[]
 }
 
 export interface WritingGuideResponse {
