@@ -5,8 +5,11 @@ import {
   HttpCode,
   HttpStatus,
   BadRequestException,
+  UseGuards,
 } from '@nestjs/common';
 import { gradingRequestSchema } from '@ielts-writing-ai-grader/contracts';
+import { AuthGuard } from '../auth/auth.guard';
+import { UserId } from '../auth/user-id.decorator';
 import { GradingService } from './grading.service';
 
 @Controller()
@@ -15,7 +18,8 @@ export class GradingController {
 
   @Post('grading')
   @HttpCode(HttpStatus.OK)
-  async submitGrading(@Body() body: unknown) {
+  @UseGuards(AuthGuard)
+  async submitGrading(@Body() body: unknown, @UserId() userId: string) {
     const parsed = gradingRequestSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -26,6 +30,6 @@ export class GradingController {
       });
     }
 
-    return this.gradingService.gradeEssay(parsed.data);
+    return this.gradingService.gradeEssay(parsed.data, userId);
   }
 }

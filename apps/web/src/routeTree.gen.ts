@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TrackingRouteImport } from './routes/tracking'
 import { Route as SubmitRouteImport } from './routes/submit'
+import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as ResultsRouteImport } from './routes/results'
 import { Route as QuestionsRouteImport } from './routes/questions'
 import { Route as PlansRouteImport } from './routes/plans'
@@ -25,6 +27,16 @@ const TrackingRoute = TrackingRouteImport.update({
 const SubmitRoute = SubmitRouteImport.update({
   id: '/submit',
   path: '/submit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignUpRoute = SignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResultsRoute = ResultsRouteImport.update({
@@ -59,6 +71,8 @@ export interface FileRoutesByFullPath {
   '/plans': typeof PlansRoute
   '/questions': typeof QuestionsRoute
   '/results': typeof ResultsRoute
+  '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
   '/submit': typeof SubmitRoute
   '/tracking': typeof TrackingRoute
 }
@@ -68,6 +82,8 @@ export interface FileRoutesByTo {
   '/plans': typeof PlansRoute
   '/questions': typeof QuestionsRoute
   '/results': typeof ResultsRoute
+  '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
   '/submit': typeof SubmitRoute
   '/tracking': typeof TrackingRoute
 }
@@ -78,6 +94,8 @@ export interface FileRoutesById {
   '/plans': typeof PlansRoute
   '/questions': typeof QuestionsRoute
   '/results': typeof ResultsRoute
+  '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
   '/submit': typeof SubmitRoute
   '/tracking': typeof TrackingRoute
 }
@@ -89,6 +107,8 @@ export interface FileRouteTypes {
     | '/plans'
     | '/questions'
     | '/results'
+    | '/sign-in'
+    | '/sign-up'
     | '/submit'
     | '/tracking'
   fileRoutesByTo: FileRoutesByTo
@@ -98,6 +118,8 @@ export interface FileRouteTypes {
     | '/plans'
     | '/questions'
     | '/results'
+    | '/sign-in'
+    | '/sign-up'
     | '/submit'
     | '/tracking'
   id:
@@ -107,6 +129,8 @@ export interface FileRouteTypes {
     | '/plans'
     | '/questions'
     | '/results'
+    | '/sign-in'
+    | '/sign-up'
     | '/submit'
     | '/tracking'
   fileRoutesById: FileRoutesById
@@ -117,6 +141,8 @@ export interface RootRouteChildren {
   PlansRoute: typeof PlansRoute
   QuestionsRoute: typeof QuestionsRoute
   ResultsRoute: typeof ResultsRoute
+  SignInRoute: typeof SignInRoute
+  SignUpRoute: typeof SignUpRoute
   SubmitRoute: typeof SubmitRoute
   TrackingRoute: typeof TrackingRoute
 }
@@ -135,6 +161,20 @@ declare module '@tanstack/react-router' {
       path: '/submit'
       fullPath: '/submit'
       preLoaderRoute: typeof SubmitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-up': {
+      id: '/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof SignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/results': {
@@ -181,6 +221,8 @@ const rootRouteChildren: RootRouteChildren = {
   PlansRoute: PlansRoute,
   QuestionsRoute: QuestionsRoute,
   ResultsRoute: ResultsRoute,
+  SignInRoute: SignInRoute,
+  SignUpRoute: SignUpRoute,
   SubmitRoute: SubmitRoute,
   TrackingRoute: TrackingRoute,
 }

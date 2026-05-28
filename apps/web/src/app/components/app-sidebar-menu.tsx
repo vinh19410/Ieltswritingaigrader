@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { UserButton } from "@clerk/clerk-react";
 import {
   BookOpen,
   CreditCard,
@@ -82,13 +83,18 @@ export function AppSidebarMenu({
   return (
     <Sidebar collapsible="icon" className="border-sidebar-border">
       <SidebarHeader className="gap-3 p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-            <GraduationCap className="size-5" />
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex size-10 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+              <GraduationCap className="size-5" />
+            </div>
+            <div className="min-w-0 group-data-[collapsible=icon]:hidden">
+              <p className="truncate font-semibold">IELTS Writing</p>
+              <p className="truncate text-xs text-sidebar-foreground/65">AI Grader</p>
+            </div>
           </div>
-          <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-            <p className="truncate font-semibold">IELTS Writing</p>
-            <p className="truncate text-xs text-sidebar-foreground/65">AI Grader</p>
+          <div className="group-data-[collapsible=icon]:hidden">
+            <UserButton />
           </div>
         </div>
       </SidebarHeader>

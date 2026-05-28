@@ -26,11 +26,12 @@ export class GradingService {
     this.openai = new OpenAI({ apiKey, timeout: 25_000 });
   }
 
-  async gradeEssay(request: GradingRequest): Promise<GradingResponse> {
+  async gradeEssay(request: GradingRequest, userId: string): Promise<GradingResponse> {
     const { essay } = request;
     const wordCount = essay.content.split(/\s+/).filter((w) => w.length > 0).length;
 
     const essayDoc = {
+      userId,
       content: essay.content,
       question: essay.question,
       task: essay.task,
@@ -80,6 +81,7 @@ export class GradingService {
     const gradingResult: GradingResponse = { ...validated.data, essay };
 
     await this.db.collection('grading_results').insertOne({
+      userId,
       essayId,
       overallBand: gradingResult.overallBand,
       taskResponse: gradingResult.taskResponse,

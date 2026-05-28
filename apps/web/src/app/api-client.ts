@@ -2,6 +2,20 @@ import type { WritingQuestionsListResponse, WritingGuideResponse, EssaySubmissio
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001'
 
+type TokenGetter = () => Promise<string | null>
+let tokenGetter: TokenGetter | null = null
+
+export function setTokenGetter(fn: TokenGetter) {
+  tokenGetter = fn
+}
+
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  if (!tokenGetter) return {}
+  const token = await tokenGetter()
+  if (!token) return {}
+  return { Authorization: `Bearer ${token}` }
+}
+
 export interface FetchWritingQuestionsParams {
   task?: 'task1' | 'task2'
   type?: string
@@ -43,9 +57,10 @@ export async function fetchWritingGuide(questionId: string, options: FetchOption
 }
 
 export async function submitForGrading(essay: EssaySubmission): Promise<GradingResponse> {
+  const authHeaders = await getAuthHeaders()
   const res = await fetch(`${API_BASE_URL}/grading`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders },
     body: JSON.stringify({ essay }),
   })
   if (!res.ok) {

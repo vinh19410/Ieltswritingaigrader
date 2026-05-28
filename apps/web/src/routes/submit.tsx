@@ -1,6 +1,7 @@
+import { useAuth } from "@clerk/clerk-react";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { submitForGrading } from "../app/api-client";
 import { useAppFlowStore, type EssaySubmissionPayload } from "../app/app-flow-store";
@@ -12,6 +13,14 @@ export const Route = createFileRoute("/submit")({
 
 function SubmitRoute() {
   const navigate = useNavigate();
+  const { isSignedIn, isLoaded } = useAuth();
+
+  useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      void navigate({ to: "/sign-in" });
+    }
+  }, [isLoaded, isSignedIn, navigate]);
+
   const pendingEssayRef = useRef<EssaySubmissionPayload | null>(null);
   const selectedQuestion = useAppFlowStore((state) => state.selectedQuestion);
   const setGradingResult = useAppFlowStore((state) => state.setGradingResult);
@@ -41,6 +50,8 @@ function SubmitRoute() {
     pendingEssayRef.current = essay;
     gradingMutation.mutate();
   };
+
+  if (!isLoaded || !isSignedIn) return null;
 
   return (
     <EssaySubmission

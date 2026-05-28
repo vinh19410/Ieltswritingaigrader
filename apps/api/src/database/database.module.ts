@@ -9,6 +9,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongoClient, Db } from 'mongodb';
 import { databaseConfig } from '../config/database-config';
 import { MONGO_CLIENT, MONGO_DB } from './database.constants';
+import { EnsureIndexesService } from './ensure-indexes.service';
 
 @Global()
 @Module({
@@ -39,6 +40,7 @@ import { MONGO_CLIENT, MONGO_DB } from './database.constants';
       },
       inject: [MONGO_CLIENT, ConfigService],
     },
+    EnsureIndexesService,
   ],
   exports: [MONGO_CLIENT, MONGO_DB],
 })

@@ -1,0 +1,24 @@
+import { Injectable, Inject, OnModuleInit, Logger } from '@nestjs/common';
+import { Db } from 'mongodb';
+import { MONGO_DB } from './database.constants';
+
+@Injectable()
+export class EnsureIndexesService implements OnModuleInit {
+  private readonly logger = new Logger(EnsureIndexesService.name);
+
+  constructor(@Inject(MONGO_DB) private readonly db: Db) {}
+
+  async onModuleInit(): Promise<void> {
+    await Promise.all([
+      this.db.collection('essays').createIndex(
+        { userId: 1, submittedAt: -1 },
+        { background: true },
+      ),
+      this.db.collection('grading_results').createIndex(
+        { userId: 1, gradedAt: -1 },
+        { background: true },
+      ),
+    ]);
+    this.logger.log('Database indexes ensured');
+  }
+}
