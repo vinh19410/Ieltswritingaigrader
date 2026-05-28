@@ -9,16 +9,20 @@ export class EnsureIndexesService implements OnModuleInit {
   constructor(@Inject(MONGO_DB) private readonly db: Db) {}
 
   async onModuleInit(): Promise<void> {
-    await Promise.all([
-      this.db.collection('essays').createIndex(
-        { userId: 1, submittedAt: -1 },
-        { background: true },
-      ),
-      this.db.collection('grading_results').createIndex(
-        { userId: 1, gradedAt: -1 },
-        { background: true },
-      ),
-    ]);
-    this.logger.log('Database indexes ensured');
+    try {
+      await Promise.all([
+        this.db.collection('essays').createIndex(
+          { userId: 1, submittedAt: -1 },
+          { background: true },
+        ),
+        this.db.collection('grading_results').createIndex(
+          { userId: 1, gradedAt: -1 },
+          { background: true },
+        ),
+      ]);
+      this.logger.log('Database indexes ensured');
+    } catch (err) {
+      this.logger.warn('Failed to ensure indexes — will retry on next startup', err);
+    }
   }
 }

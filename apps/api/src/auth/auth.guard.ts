@@ -10,7 +10,11 @@ import type { Request } from 'express';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(private readonly configService: ConfigService) {}
+  private readonly clerkSecretKey: string;
+
+  constructor(private readonly configService: ConfigService) {
+    this.clerkSecretKey = this.configService.getOrThrow<string>('CLERK_SECRET_KEY');
+  }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
@@ -24,11 +28,17 @@ export class AuthGuard implements CanActivate {
 
     try {
       const payload = await verifyToken(token, {
-        secretKey: this.configService.getOrThrow<string>('CLERK_SECRET_KEY'),
+        secretKey: this.clerkSecretKey,
       });
+
+      if (!payload.sub) {
+        throw new UnauthorizedException('Token missing subject claim');
+      }
+
       (request as Request & { userId: string }).userId = payload.sub;
       return true;
-    } catch {
+    } catch (err) {
+      if (err instanceof UnauthorizedException) throw err;
       throw new UnauthorizedException('Invalid token');
     }
   }
