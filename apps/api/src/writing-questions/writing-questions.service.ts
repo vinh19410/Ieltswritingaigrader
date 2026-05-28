@@ -1,5 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { Db } from 'mongodb';
+import { Db, ObjectId } from 'mongodb';
 import { MONGO_DB } from '../database/database.constants';
 import type { WritingQuestionResponse } from '@ielts-writing-ai-grader/contracts';
 
@@ -65,6 +65,19 @@ export class WritingQuestionsService {
     const items = docs.map((doc) => this.mapDocToResponse(doc as unknown as WritingQuestionDoc));
 
     return { items, total };
+  }
+
+  async findOneById(id: string): Promise<WritingQuestionResponse | null> {
+    if (!ObjectId.isValid(id)) return null;
+
+    const collection = this.db.collection('writing_questions');
+    const doc = await collection.findOne(
+      { _id: new ObjectId(id), status: PUBLIC_WRITING_QUESTION_STATUS },
+      { projection: { _id: 1, task: 1, type: 1, title: 1, prompt: 1, imageUrl: 1, sourceUrl: 1, tags: 1 } },
+    );
+
+    if (!doc) return null;
+    return this.mapDocToResponse(doc as unknown as WritingQuestionDoc);
   }
 
   private mapDocToResponse(doc: WritingQuestionDoc): WritingQuestionResponse {

@@ -31,6 +31,22 @@ export class WritingQuestionsController {
     }
   }
 
+  @Get('writing-questions/:id')
+  async getWritingQuestion(@Param('id') id: string) {
+    try {
+      const question = await this.writingQuestionsService.findOneById(id);
+      if (!question) {
+        throw new HttpException('Question not found', HttpStatus.NOT_FOUND);
+      }
+      return question;
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      const message = error instanceof Error ? error.message : 'MongoDB connection failed';
+      console.error('[writing-questions] MongoDB error:', message);
+      throw new HttpException('Service temporarily unavailable', HttpStatus.SERVICE_UNAVAILABLE);
+    }
+  }
+
   @Get('writing-questions/:id/writing-guide')
   async getWritingGuide(@Param('id') id: string) {
     try {

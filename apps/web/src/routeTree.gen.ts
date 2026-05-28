@@ -16,11 +16,11 @@ import { Route as AuthSsoCallbackRouteImport } from './routes/_auth/sso-callback
 import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
 import { Route as AppTrackingRouteImport } from './routes/_app/tracking'
-import { Route as AppSubmitRouteImport } from './routes/_app/submit'
 import { Route as AppResultsRouteImport } from './routes/_app/results'
 import { Route as AppQuestionsRouteImport } from './routes/_app/questions'
 import { Route as AppPlansRouteImport } from './routes/_app/plans'
 import { Route as AppDrillsRouteImport } from './routes/_app/drills'
+import { Route as AppSubmitQuestionIdRouteImport } from './routes/_app/submit.$questionId'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
@@ -55,11 +55,6 @@ const AppTrackingRoute = AppTrackingRouteImport.update({
   path: '/tracking',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSubmitRoute = AppSubmitRouteImport.update({
-  id: '/submit',
-  path: '/submit',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppResultsRoute = AppResultsRouteImport.update({
   id: '/results',
   path: '/results',
@@ -80,6 +75,11 @@ const AppDrillsRoute = AppDrillsRouteImport.update({
   path: '/drills',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSubmitQuestionIdRoute = AppSubmitQuestionIdRouteImport.update({
+  id: '/submit/$questionId',
+  path: '/submit/$questionId',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -87,11 +87,11 @@ export interface FileRoutesByFullPath {
   '/plans': typeof AppPlansRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
-  '/submit': typeof AppSubmitRoute
   '/tracking': typeof AppTrackingRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/sso-callback': typeof AuthSsoCallbackRoute
+  '/submit/$questionId': typeof AppSubmitQuestionIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
@@ -99,11 +99,11 @@ export interface FileRoutesByTo {
   '/plans': typeof AppPlansRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
-  '/submit': typeof AppSubmitRoute
   '/tracking': typeof AppTrackingRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/sso-callback': typeof AuthSsoCallbackRoute
+  '/submit/$questionId': typeof AppSubmitQuestionIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -113,12 +113,12 @@ export interface FileRoutesById {
   '/_app/plans': typeof AppPlansRoute
   '/_app/questions': typeof AppQuestionsRoute
   '/_app/results': typeof AppResultsRoute
-  '/_app/submit': typeof AppSubmitRoute
   '/_app/tracking': typeof AppTrackingRoute
   '/_auth/sign-in': typeof AuthSignInRoute
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_auth/sso-callback': typeof AuthSsoCallbackRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/submit/$questionId': typeof AppSubmitQuestionIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -128,11 +128,11 @@ export interface FileRouteTypes {
     | '/plans'
     | '/questions'
     | '/results'
-    | '/submit'
     | '/tracking'
     | '/sign-in'
     | '/sign-up'
     | '/sso-callback'
+    | '/submit/$questionId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -140,11 +140,11 @@ export interface FileRouteTypes {
     | '/plans'
     | '/questions'
     | '/results'
-    | '/submit'
     | '/tracking'
     | '/sign-in'
     | '/sign-up'
     | '/sso-callback'
+    | '/submit/$questionId'
   id:
     | '__root__'
     | '/_app'
@@ -153,12 +153,12 @@ export interface FileRouteTypes {
     | '/_app/plans'
     | '/_app/questions'
     | '/_app/results'
-    | '/_app/submit'
     | '/_app/tracking'
     | '/_auth/sign-in'
     | '/_auth/sign-up'
     | '/_auth/sso-callback'
     | '/_app/'
+    | '/_app/submit/$questionId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -217,13 +217,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTrackingRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/submit': {
-      id: '/_app/submit'
-      path: '/submit'
-      fullPath: '/submit'
-      preLoaderRoute: typeof AppSubmitRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/results': {
       id: '/_app/results'
       path: '/results'
@@ -252,6 +245,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDrillsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/submit/$questionId': {
+      id: '/_app/submit/$questionId'
+      path: '/submit/$questionId'
+      fullPath: '/submit/$questionId'
+      preLoaderRoute: typeof AppSubmitQuestionIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -260,9 +260,9 @@ interface AppRouteChildren {
   AppPlansRoute: typeof AppPlansRoute
   AppQuestionsRoute: typeof AppQuestionsRoute
   AppResultsRoute: typeof AppResultsRoute
-  AppSubmitRoute: typeof AppSubmitRoute
   AppTrackingRoute: typeof AppTrackingRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppSubmitQuestionIdRoute: typeof AppSubmitQuestionIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -270,9 +270,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppPlansRoute: AppPlansRoute,
   AppQuestionsRoute: AppQuestionsRoute,
   AppResultsRoute: AppResultsRoute,
-  AppSubmitRoute: AppSubmitRoute,
   AppTrackingRoute: AppTrackingRoute,
   AppIndexRoute: AppIndexRoute,
+  AppSubmitQuestionIdRoute: AppSubmitQuestionIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

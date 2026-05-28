@@ -21,7 +21,7 @@ export function AppShell() {
     activeSection === "submit" || activeSection === "results" ? "questions" : activeSection;
 
   const navigateToSection = (section: AppSection) => {
-    void navigate({ to: APP_SECTION_ROUTES[section] });
+    void navigate({ to: APP_SECTION_ROUTES[section] as string });
   };
 
   return (

@@ -13,7 +13,7 @@ function QuestionsRoute() {
 
   const handleQuestionSelect = (question: WritingQuestion) => {
     setSelectedQuestion(question);
-    void navigate({ to: "/submit" });
+    void navigate({ to: "/submit/$questionId", params: { questionId: question.id } });
   };
 
   return <QuestionSelection onSelectQuestion={handleQuestionSelect} />;
