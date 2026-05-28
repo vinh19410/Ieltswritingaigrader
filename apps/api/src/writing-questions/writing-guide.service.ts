@@ -5,12 +5,15 @@ import { ConfigService } from '@nestjs/config';
 import { MONGO_DB } from '../database/database.constants';
 import type { WritingGuideResponse, WritingGuideSection, WritingGuideItem } from '@ielts-writing-ai-grader/contracts';
 
+const PUBLIC_WRITING_QUESTION_STATUS = 'published';
+
 interface WritingQuestionDoc {
   _id: ObjectId;
   task: string;
   type: string;
   title: string;
   prompt: string;
+  status?: string;
   writingGuide?: {
     sections: WritingGuideSection[];
     generatedAt: Date;
@@ -42,7 +45,10 @@ export class WritingGuideService {
       return null;
     }
 
-    const doc = await collection.findOne({ _id: objectId });
+    const doc = await collection.findOne({
+      _id: objectId,
+      status: PUBLIC_WRITING_QUESTION_STATUS,
+    });
     if (!doc) return null;
 
     if (doc.writingGuide) {
@@ -57,7 +63,7 @@ export class WritingGuideService {
 
     const now = new Date();
     await collection.updateOne(
-      { _id: objectId },
+      { _id: objectId, status: PUBLIC_WRITING_QUESTION_STATUS },
       { $set: { writingGuide: { sections, generatedAt: now } } },
     );
 

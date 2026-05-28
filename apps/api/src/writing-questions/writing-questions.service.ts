@@ -6,6 +6,7 @@ import type { WritingQuestionResponse } from '@ielts-writing-ai-grader/contracts
 const ALLOWED_TASKS = ['task1', 'task2'] as const;
 const MAX_LIMIT = 50;
 const DEFAULT_LIMIT = 20;
+const PUBLIC_WRITING_QUESTION_STATUS = 'published';
 
 interface WritingQuestionDoc {
   _id: unknown;
@@ -15,6 +16,7 @@ interface WritingQuestionDoc {
   prompt: string;
   imageUrl?: string;
   sourceUrl?: string;
+  status?: string;
   tags: string[];
 }
 
@@ -31,7 +33,9 @@ export class WritingQuestionsService {
     const limit = Math.min(Math.max(1, params.limit ?? DEFAULT_LIMIT), MAX_LIMIT);
     const offset = Math.max(0, params.offset ?? 0);
 
-    const filter: Record<string, string> = {};
+    const filter: Record<string, string> = {
+      status: PUBLIC_WRITING_QUESTION_STATUS,
+    };
 
     if (params.task && ALLOWED_TASKS.includes(params.task as typeof ALLOWED_TASKS[number])) {
       filter.task = params.task;
