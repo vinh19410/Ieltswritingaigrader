@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { submitForGrading } from "../../app/api-client";
 import { useAppFlowStore, type EssaySubmissionPayload } from "../../app/app-flow-store";
 import { EssaySubmission } from "../../app/components/EssaySubmission";
+import { RecentAttemptsInline } from "../../app/components/recent-attempts-inline";
 import { writingQuestionQueryOptions } from "../../app/server-state-query-options";
 import type { WritingQuestion } from "../../app/components/writing-questions";
 
@@ -125,11 +126,14 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
   };
 
   return (
-    <EssaySubmission
-      selectedQuestion={selectedQuestion}
-      isGrading={isPending}
-      onChooseDifferentQuestion={() => void navigate({ to: "/questions" })}
-      onSubmit={submit}
-    />
+    <>
+      <EssaySubmission
+        selectedQuestion={selectedQuestion}
+        isGrading={isPending}
+        onChooseDifferentQuestion={() => void navigate({ to: "/questions" })}
+        onSubmit={submit}
+      />
+      <RecentAttemptsInline questionId={questionId} />
+    </>
   );
 }

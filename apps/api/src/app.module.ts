@@ -6,6 +6,7 @@ import { DatabaseModule } from './database/database.module';
 import { GradingModule } from './grading/grading.module';
 import { WritingQuestionsModule } from './writing-questions/writing-questions.module';
 import { AiUsageLogModule } from './ai-usage-log/ai-usage-log.module';
+import { SubmissionsModule } from './submissions/submissions.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { AiUsageLogModule } from './ai-usage-log/ai-usage-log.module';
     AiUsageLogModule,
     GradingModule,
     WritingQuestionsModule,
+    SubmissionsModule,
   ],
   controllers: [AppController],
 })

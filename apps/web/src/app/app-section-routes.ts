@@ -1,4 +1,4 @@
-export type AppSection = "questions" | "submit" | "results" | "tracking" | "drills";
+export type AppSection = "questions" | "submit" | "results" | "tracking" | "drills" | "submissions";
 
 export const APP_SECTION_ROUTES = {
   questions: "/questions",
@@ -6,12 +6,17 @@ export const APP_SECTION_ROUTES = {
   results: "/results",
   tracking: "/tracking",
   drills: "/drills",
+  submissions: "/submissions",
 } as const satisfies Record<AppSection, string>;
 
 export type AppSectionRoute = (typeof APP_SECTION_ROUTES)[AppSection];
 
 export function getAppSectionFromPathname(pathname: string): AppSection {
   const normalizedPath = pathname.replace(/\/+$/, "") || "/";
+
+  if (normalizedPath === "/submissions" || normalizedPath.startsWith("/submissions/")) {
+    return "submissions";
+  }
 
   for (const [section, route] of Object.entries(APP_SECTION_ROUTES)) {
     if (normalizedPath === route || normalizedPath.startsWith(`${route}/`)) {

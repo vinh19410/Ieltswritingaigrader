@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse } from '@ielts-writing-ai-grader/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail } from '@ielts-writing-ai-grader/contracts'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001'
 
@@ -75,5 +75,53 @@ export async function submitForGrading(essay: EssaySubmission): Promise<GradingR
     const err = await res.json().catch(() => ({}))
     throw new Error((err as { message?: string }).message ?? `Grading failed: ${res.status}`)
   }
+  return res.json()
+}
+
+export async function fetchSubmissions(
+  params: { page?: number; limit?: number } = {},
+  options: FetchOptions = {},
+): Promise<PaginatedResponse<SubmissionListItem>> {
+  const authHeaders = await getAuthHeaders()
+  const searchParams = new URLSearchParams()
+  if (params.page) searchParams.set('page', String(params.page))
+  if (params.limit) searchParams.set('limit', String(params.limit))
+
+  const res = await fetch(`${API_BASE_URL}/submissions?${searchParams}`, {
+    headers: authHeaders,
+    signal: options.signal,
+  })
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json()
+}
+
+export async function fetchQuestionSubmissions(
+  questionId: string,
+  params: { page?: number; limit?: number } = {},
+  options: FetchOptions = {},
+): Promise<PaginatedResponse<SubmissionListItem>> {
+  const authHeaders = await getAuthHeaders()
+  const searchParams = new URLSearchParams()
+  if (params.page) searchParams.set('page', String(params.page))
+  if (params.limit) searchParams.set('limit', String(params.limit))
+
+  const res = await fetch(`${API_BASE_URL}/submissions/question/${encodeURIComponent(questionId)}?${searchParams}`, {
+    headers: authHeaders,
+    signal: options.signal,
+  })
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json()
+}
+
+export async function fetchSubmissionDetail(
+  id: string,
+  options: FetchOptions = {},
+): Promise<SubmissionDetail> {
+  const authHeaders = await getAuthHeaders()
+  const res = await fetch(`${API_BASE_URL}/submissions/${encodeURIComponent(id)}`, {
+    headers: authHeaders,
+    signal: options.signal,
+  })
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
   return res.json()
 }

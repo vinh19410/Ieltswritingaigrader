@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, type FetchWritingQuestionsParams } from "./api-client";
+import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, type FetchWritingQuestionsParams } from "./api-client";
 
 function shouldFetchWritingGuide(questionId: string | null | undefined) {
   return Boolean(questionId && questionId !== "custom" && !questionId.startsWith("fallback-"));
@@ -35,5 +35,32 @@ export function writingGuideQueryOptions(questionId: string | null | undefined) 
     enabled,
     retry: false,
     staleTime: 30 * 60 * 1000,
+  });
+}
+
+export function submissionsQueryOptions(page: number, limit: number) {
+  return queryOptions({
+    queryKey: ["submissions", page, limit] as const,
+    queryFn: ({ signal }) => fetchSubmissions({ page, limit }, { signal }),
+    retry: false,
+    staleTime: 60 * 1000,
+  });
+}
+
+export function questionSubmissionsQueryOptions(questionId: string, page: number, limit: number) {
+  return queryOptions({
+    queryKey: ["submissions", "question", questionId, page, limit] as const,
+    queryFn: ({ signal }) => fetchQuestionSubmissions(questionId, { page, limit }, { signal }),
+    retry: false,
+    staleTime: 60 * 1000,
+  });
+}
+
+export function submissionDetailQueryOptions(id: string) {
+  return queryOptions({
+    queryKey: ["submission", id] as const,
+    queryFn: ({ signal }) => fetchSubmissionDetail(id, { signal }),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
   });
 }

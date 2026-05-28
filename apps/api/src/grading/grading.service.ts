@@ -38,6 +38,7 @@ export class GradingService {
       question: essay.question,
       task: essay.task,
       type: essay.type,
+      ...(essay.questionId && { questionId: essay.questionId }),
       wordCount,
       submittedAt: new Date(),
     };

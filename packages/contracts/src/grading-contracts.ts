@@ -14,6 +14,7 @@ export const essaySubmissionSchema = z.object({
   question: z.string().min(1).max(2000),
   task: z.enum(['task1', 'task2']),
   type: essayTypeSchema,
+  questionId: z.string().optional(),
 })
 
 export type EssaySubmission = z.infer<typeof essaySubmissionSchema>

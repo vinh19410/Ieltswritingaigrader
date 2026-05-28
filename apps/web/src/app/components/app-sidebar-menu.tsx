@@ -4,6 +4,7 @@ import {
   BookOpen,
   Crown,
   GraduationCap,
+  History,
   ListChecks,
   Sparkles,
   TrendingUp,
@@ -39,6 +40,12 @@ const navigationItems: {
     label: "Questions",
     description: "Pick a prompt",
     icon: ListChecks,
+  },
+  {
+    value: "submissions",
+    label: "My History",
+    description: "Past essays",
+    icon: History,
   },
   {
     value: "tracking",
