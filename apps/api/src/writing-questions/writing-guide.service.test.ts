@@ -28,6 +28,7 @@ describe('WritingGuideService', () => {
     const service = new WritingGuideService(
       { collection: () => collection } as never,
       { get: () => 'test-value' } as never,
+      { logUsage: () => {} } as never,
     );
 
     const result = await service.getOrGenerateGuide(questionId.toString());

@@ -5,12 +5,14 @@ import { AuthModule } from './auth/auth.module';
 import { DatabaseModule } from './database/database.module';
 import { GradingModule } from './grading/grading.module';
 import { WritingQuestionsModule } from './writing-questions/writing-questions.module';
+import { AiUsageLogModule } from './ai-usage-log/ai-usage-log.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),
     AuthModule,
     DatabaseModule,
+    AiUsageLogModule,
     GradingModule,
     WritingQuestionsModule,
   ],

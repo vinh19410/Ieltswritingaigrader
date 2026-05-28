@@ -4,6 +4,7 @@ import OpenAI from 'openai';
 import { ConfigService } from '@nestjs/config';
 import { MONGO_DB } from '../database/database.constants';
 import type { WritingGuideResponse, WritingGuideSection, WritingGuideItem } from '@ielts-writing-ai-grader/contracts';
+import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 
 const PUBLIC_WRITING_QUESTION_STATUS = 'published';
 
@@ -27,6 +28,7 @@ export class WritingGuideService {
   constructor(
     @Inject(MONGO_DB) private readonly db: Db,
     private readonly configService: ConfigService,
+    private readonly aiUsageLogService: AiUsageLogService,
   ) {
     const apiKey = this.configService.get<string>('OPENAI_API_KEY');
     if (!apiKey) {
@@ -72,12 +74,44 @@ export class WritingGuideService {
 
   private async generateWithAI(question: WritingQuestionDoc): Promise<WritingGuideSection[]> {
     const prompt = this.buildPrompt(question);
+    const startTime = Date.now();
 
-    const response = await this.openai.chat.completions.create({
+    let response: OpenAI.Chat.Completions.ChatCompletion;
+    try {
+      response = await this.openai.chat.completions.create({
+        model: 'gpt-5.4-mini',
+        messages: [{ role: 'user', content: prompt }],
+        response_format: { type: 'json_object' },
+        max_completion_tokens: 1024,
+      });
+    } catch (err) {
+      const latencyMs = Date.now() - startTime;
+      this.aiUsageLogService.logUsage({
+        userId: 'system',
+        type: 'writing_guide',
+        referenceId: question._id,
+        model: 'gpt-5.4-mini',
+        promptTokens: 0,
+        completionTokens: 0,
+        totalTokens: 0,
+        latencyMs,
+        success: false,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      throw err;
+    }
+
+    const latencyMs = Date.now() - startTime;
+    this.aiUsageLogService.logUsage({
+      userId: 'system',
+      type: 'writing_guide',
+      referenceId: question._id,
       model: 'gpt-5.4-mini',
-      messages: [{ role: 'user', content: prompt }],
-      response_format: { type: 'json_object' },
-      max_completion_tokens: 1024,
+      promptTokens: response.usage?.prompt_tokens ?? 0,
+      completionTokens: response.usage?.completion_tokens ?? 0,
+      totalTokens: response.usage?.total_tokens ?? 0,
+      latencyMs,
+      success: true,
     });
 
     const text = response.choices[0]?.message?.content;

@@ -19,6 +19,14 @@ export class EnsureIndexesService implements OnModuleInit {
           { userId: 1, gradedAt: -1 },
           { background: true },
         ),
+        this.db.collection('ai_usage_logs').createIndex(
+          { userId: 1, createdAt: -1 },
+          { background: true },
+        ),
+        this.db.collection('ai_usage_logs').createIndex(
+          { createdAt: -1, model: 1 },
+          { background: true },
+        ),
       ]);
       this.logger.log('Database indexes ensured');
     } catch (err) {

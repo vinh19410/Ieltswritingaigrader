@@ -9,6 +9,7 @@ import {
   gradingResponseSchema,
 } from '@ielts-writing-ai-grader/contracts';
 import { buildGradingPrompt } from './grading-prompt-builder';
+import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 
 @Injectable()
 export class GradingService {
@@ -18,6 +19,7 @@ export class GradingService {
   constructor(
     @Inject(MONGO_DB) private readonly db: Db,
     private readonly configService: ConfigService,
+    private readonly aiUsageLogService: AiUsageLogService,
   ) {
     const apiKey = this.configService.get<string>('OPENAI_API_KEY');
     if (!apiKey) {
@@ -44,6 +46,7 @@ export class GradingService {
     const { system, user } = buildGradingPrompt(essay.task, essay.type, essay.question, essay.content);
 
     let aiText: string;
+    const startTime = Date.now();
     try {
       const response = await this.openai.chat.completions.create({
         model: 'gpt-5.4-mini',
@@ -54,8 +57,34 @@ export class GradingService {
         response_format: { type: 'json_object' },
         max_completion_tokens: 3072,
       });
+      const latencyMs = Date.now() - startTime;
       aiText = response.choices[0]?.message?.content ?? '';
+
+      this.aiUsageLogService.logUsage({
+        userId,
+        type: 'grading',
+        referenceId: essayId,
+        model: 'gpt-5.4-mini',
+        promptTokens: response.usage?.prompt_tokens ?? 0,
+        completionTokens: response.usage?.completion_tokens ?? 0,
+        totalTokens: response.usage?.total_tokens ?? 0,
+        latencyMs,
+        success: true,
+      });
     } catch (err) {
+      const latencyMs = Date.now() - startTime;
+      this.aiUsageLogService.logUsage({
+        userId,
+        type: 'grading',
+        referenceId: essayId,
+        model: 'gpt-5.4-mini',
+        promptTokens: 0,
+        completionTokens: 0,
+        totalTokens: 0,
+        latencyMs,
+        success: false,
+        error: err instanceof Error ? err.message : String(err),
+      });
       this.logger.error('OpenAI grading request failed', err);
       throw new InternalServerErrorException('Essay grading failed. Please try again later.');
     }
