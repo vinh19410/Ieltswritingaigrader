@@ -42,7 +42,8 @@ export function EssaySubmission({
     setEssayType(selectedQuestion.type as EssayType);
     setQuestion(selectedQuestion.prompt);
     setSections(getDefaultSections(selectedQuestion.task));
-  }, [selectedQuestion]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedQuestion?.id]);
 
   const hasPreselectedQuestion = selectedQuestion !== null;
 
