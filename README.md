@@ -4,10 +4,11 @@ Turborepo workspace for an IELTS Writing AI Grader prototype. The original web d
 
 ## What This Repo Is
 
-- A monorepo with a Vite/React web app, a small API scaffold, an internal writing-question importer, and shared contracts.
-- Web flow: choose question -> submit essay -> mock grading results -> progress dashboard -> drills -> plans.
+- A monorepo with a Vite/React web app, a NestJS API, an internal writing-question importer, and shared contracts.
+- Web flow: choose question -> submit essay -> API grading result -> progress dashboard -> drills -> plans.
 - Web entry path: `apps/web/index.html` -> `apps/web/src/main.tsx` -> `apps/web/src/router.tsx` -> `apps/web/src/routes/`.
-- API scaffold: `apps/api/src/main.ts` (NestJS)
+- Web state: TanStack Query owns API state; Zustand owns memory-only selected-question/result flow state.
+- API entry path: `apps/api/src/main.ts` -> `apps/api/src/app.module.ts`.
 
 ## Requirements
 
@@ -49,7 +50,7 @@ pnpm --filter @ielts-writing-ai-grader/api test:writing-questions-importer
 
 ## Writing Question Importer
 
-The API workspace includes an internal CLI for importing local writing-question JSON exports into MongoDB Atlas as `draft` records only. The web app does not read these records yet.
+The API workspace includes an internal CLI for importing local writing-question JSON exports into MongoDB Atlas as `draft` records only. Public web question reads filter for `published` records, so importer drafts stay hidden until a review/publish flow exists.
 
 Set local env values without committing sensitive values:
 
@@ -77,10 +78,10 @@ pnpm --filter @ielts-writing-ai-grader/api import:writing-questions -- --input <
 ```text
 apps/
   web/
-    src/main.tsx         # App bootstrap and RouterProvider mount
+    src/main.tsx         # App bootstrap, QueryClientProvider, and RouterProvider mount
     src/router.tsx       # TanStack Router instance
     src/routes/          # File-based section routes
-    src/app/             # Sidebar shell and transient essay flow state
+    src/app/             # Sidebar shell, query helpers, and transient flow store
     src/app/components/  # Feature views and shared UI primitives
     src/styles/          # Tailwind v4 + theme CSS
   api/
@@ -100,12 +101,11 @@ docs/                    # Project docs
 
 ## Current Prototype Limits
 
-- The API is scaffold-only; it is not a production grading service.
+- The API is not production-ready; local grading needs MongoDB and OpenAI runtime configuration.
 - No user accounts.
-- Persistence exists only for internal draft writing-question imports; essay history and web question data are still not persisted.
+- Essay submissions and grading results can be written by the API, but there is no user-facing essay history or account-scoped persistence.
 - No real essay upload handling.
-- No real grading model; `generateMockGrading` uses word count plus randomness.
-- URL routes exist for app sections, but selected question and grading state are still transient browser state.
+- URL routes exist for app sections, but selected question and displayable latest grading result are still transient browser memory state.
 - Progress, drills, and pricing are static demo content.
 - No payment integration, CI, root test script, lint script, or deploy config.
 - No live YouPass crawler, Cloudflare bypass, auto-publish flow, or public sample-answer exposure.
@@ -122,5 +122,5 @@ docs/                    # Project docs
 
 ## Open Questions
 
-- Should the placeholder API become the real grading boundary next, or stay scaffold-only while the web demo is refined?
-- Should the demo keep the mock grading flow until persistence exists?
+- Should the current API grading path become the production boundary after hardening?
+- Should selected question and draft essay state stay memory-only until user accounts exist?

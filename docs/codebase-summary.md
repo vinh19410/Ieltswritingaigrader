@@ -1,10 +1,10 @@
 # Codebase Summary
 
-Last updated: 2026-05-26
+Last updated: 2026-05-28
 
 ## Snapshot
 
-This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product behavior remains the Vite/React web demo, now using TanStack Router for URL-backed app sections. A scaffold-only Hono API, API-local MongoDB writing-question importer, and shared contract package exist for future backend work. There is still no user auth, essay-history persistence, upload pipeline, or deployment adapter.
+This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product behavior is a Vite/React web app with TanStack Router for URL-backed sections, TanStack Query for server state, and Zustand for memory-only writing-flow state. The API is a NestJS service with MongoDB-backed published writing questions and a server-side grading path; the web app calls it for writing questions, writing guides, and grading, and falls back to local question/guide UI when requests fail. Importer drafts stay hidden from public question reads. There is still no user auth, essay-history persistence, upload pipeline, or deployment adapter.
 
 ## Repo Shape
 
@@ -18,6 +18,10 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/index.html` | Web app bootstrap shell |
 | `apps/web/vite.config.ts` | Vite plugins, TanStack Router generation, `@` alias, fixed local dev port, and `figma:asset/*` resolver |
 | `apps/web/src/main.tsx` | React mount point for `RouterProvider` |
+| `apps/web/src/app/query-client.ts` | TanStack Query client defaults |
+| `apps/web/src/app/server-state-query-options.ts` | Shared query option helpers for writing questions and writing guides |
+| `apps/web/src/app/app-flow-store.ts` | Zustand store for selected question and displayable latest grading result |
+| `apps/web/src/app/api-client.ts` | HTTP client for writing questions, writing guide, and grading requests |
 | `apps/web/src/router.tsx` | TanStack Router instance and router type registration |
 | `apps/web/src/routeTree.gen.ts` | Generated TanStack file route tree; do not hand-edit |
 | `apps/web/src/routes/` | File-based section routes for Questions, Submit, Results, Progress, Drills, and Plans |
@@ -26,7 +30,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/components/app-sidebar-menu.tsx` | Top-level sidebar navigation for visible app sections |
 | `apps/web/src/app/components/` | Feature views, question data, mock data, and local UI primitives |
 | `apps/web/src/styles/` | Tailwind v4 + theme CSS |
-| `apps/api/src/index.ts` | Hono API scaffold with health and placeholder grading routes |
+| `apps/api/src/main.ts` | NestJS bootstrap with CORS and the API server entry point |
 | `apps/api/src/writing-question-importer/` | Internal CLI modules for local writing-question JSON imports into MongoDB draft records |
 | `packages/contracts/src/` | Shared Zod schemas and inferred request/response types |
 | `.env.example` | Placeholder MongoDB env names; no real sensitive values |
@@ -41,24 +45,25 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 3. `apps/web/src/main.tsx` mounts `RouterProvider`.
 4. `apps/web/src/router.tsx` creates a TanStack Router from the generated route tree.
 5. The root route renders the sidebar shell and route outlet.
-6. `/questions` shows the available Task 1 and Task 2 prompts.
-7. Selecting a question navigates to `/submit` with that prompt stored in transient shell state.
-8. `generateMockGrading` returns a synthetic result and navigates to `/results`.
-9. Results, Progress, Drills, and Plans sections render static or locally generated demo content.
+6. `/questions` loads published Task 1 and Task 2 prompts through React Query, then falls back to local question cards if the API is unavailable.
+7. Selecting a question stores it in Zustand and navigates to `/submit`.
+8. `/submit` uses a React Query mutation to POST grading input to the API and stores displayable grading fields in Zustand before navigating to `/results`.
+9. The writing guide panel loads per-question guidance through React Query and falls back to generic Task 1 or Task 2 guidance when the API request fails.
+10. Results, Progress, Drills, and Plans sections render static or locally generated demo content.
 
 ## Core Feature Modules
 
 | File | Purpose |
 | --- | --- |
-| `apps/web/src/app/components/question-selection.tsx` | Question-first prompt selection screen |
-| `apps/web/src/app/components/writing-questions.ts` | Shared Task 1 and Task 2 question definitions |
-| `apps/web/src/app/components/EssaySubmission.tsx` | Task selector, prompt input, essay textarea, submit button |
+| `apps/web/src/app/components/question-selection.tsx` | Question-first prompt selection screen with API fallback cards |
+| `apps/web/src/app/components/writing-questions.ts` | Shared Task 1 and Task 2 question definitions plus fallback prompts |
+| `apps/web/src/app/components/essay-submission/writing-guide-panel.tsx` | Per-question writing guide panel with API and generic fallback states |
+| `apps/web/src/app/components/EssaySubmission.tsx` | Task selector, prompt input, essay textarea, submit button, and grading mutation trigger |
 | `apps/web/src/app/components/GradingResults.tsx` | Overall band, per-criterion cards, error examples, drill CTA |
 | `apps/web/src/app/components/ErrorTracking.tsx` | Static Recharts dashboard for progress and error distribution |
 | `apps/web/src/app/components/DrillExercises.tsx` | Local multiple-choice practice flow with score tracking |
 | `apps/web/src/app/components/SubscriptionPlans.tsx` | Static B2C/B2B pricing cards |
 | `apps/web/src/app/components/app-sidebar-menu.tsx` | Sidebar items for Questions, Progress, Drills, Plans, and the current draft status panel |
-| `apps/web/src/app/components/mockData.ts` | Mock grading logic and canned feedback data |
 
 ## API Importer Modules
 
@@ -79,6 +84,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 
 - React 18 on Vite 6 in `apps/web`.
 - TanStack Router file-based routing for app section URLs.
+- TanStack React Query for writing-question reads, writing-guide reads, and grading mutation lifecycle.
+- Zustand for memory-only writing-flow state.
 - Tailwind CSS v4 via `@tailwindcss/vite`.
 - Radix UI primitives under `apps/web/src/app/components/ui/`.
 - shadcn-style component wrappers.
@@ -114,33 +121,41 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 
 ## Current Risks
 
-- Mock grading is randomized, so repeated submits can produce different bands and error counts.
-- Results are not tied to persisted user history.
+- Server-side grading still depends on configured runtime services and is not a production launch guarantee.
+- Browser results are not tied to persisted user history.
 - Progress and drills are demo data, not analytics derived from essay input.
 - `apps/web/vite.config.ts` includes a custom `figma:asset/*` resolver, but the referenced asset directory is absent.
 - `release-manifest.json` is large and should be treated as generated metadata unless a later workflow proves otherwise.
-- `apps/api` is a scaffold only; `/grading` validates shape and returns a placeholder response.
-- Imported writing questions are draft-only and not consumed by the web app.
+- The API is live but still needs production hardening before shipping.
+- Imported writing questions are draft-only and hidden from public web reads until a publish workflow exists.
 - Real source exports and Atlas connection values must stay local.
 
 ## High-Signal File Notes
 
-- `apps/web/src/app/app-shell.tsx` owns selected question and current grading result state.
-- `apps/web/src/app/app-flow-context.tsx` exposes shell state and flow actions to route components.
+- `apps/web/src/app/query-client.ts` sets the TanStack Query defaults for retries and focus refetching.
+- `apps/web/src/app/server-state-query-options.ts` centralizes query keys and fetchers for server state.
+- `apps/web/src/app/app-flow-store.ts` owns only the selected question and displayable grading result fields; essay text is stripped before storage.
+- `apps/web/src/app/api-client.ts` is the single HTTP client for writing-question, writing-guide, and grading requests.
+- `apps/web/src/app/app-shell.tsx` reads flow state and maps internal routes to sidebar highlighting.
 - `apps/web/src/app/app-section-routes.ts` maps visible sections and internal writing-flow screens to URL paths.
 - `apps/web/src/routes/*.tsx` render app sections through TanStack Router file routes.
 - `apps/web/src/app/components/app-sidebar-menu.tsx` owns the top-level navigation presentation.
 - `apps/web/src/app/components/question-selection.tsx` is the initial writing flow screen.
+- `apps/web/src/app/components/essay-submission/writing-guide-panel.tsx` shows API-backed guidance and generic fallbacks when the request fails.
+- `apps/web/src/app/components/question-selection.tsx` shows API-backed prompts and fallback cards when the question query fails.
 - `apps/web/src/app/components/EssaySubmission.tsx` receives the selected prompt and disables submit until prompt and essay text exist.
 - `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit.
 - `apps/web/src/app/components/ErrorTracking.tsx` and `apps/web/src/app/components/DrillExercises.tsx` are self-contained demo modules.
 - `apps/web/src/styles/theme.css` is the active runtime theme source, not `default_shadcn_theme.css`.
-- `packages/contracts/src/grading-contracts.ts` is the shared boundary for the placeholder API grading payload.
+- `packages/contracts/src/grading-contracts.ts` is the shared boundary for the API grading payload.
 - `apps/api/src/writing-question-importer/run-writing-question-import.ts` is the importer orchestration boundary.
+- `apps/api/src/main.ts` bootstraps the NestJS API server.
+- `apps/api/src/writing-questions/writing-questions.controller.ts` and `apps/api/src/grading/grading.controller.ts` expose the web-facing API routes.
+- `apps/api/src/writing-questions/writing-questions.service.ts` filters public question reads to `status: "published"`.
 - `apps/api/src/writing-question-importer/writing-question-repository.ts` is the MongoDB persistence boundary for draft question records.
 
 ## Open Questions
 
 - Should `release-manifest.json` stay tracked as a generated artifact or be documented as external metadata only?
 - Should the missing `src/assets` directory be created in a future cleanup pass?
-- Should the web app start calling the API scaffold, or should mock grading stay fully client-side until the real service exists?
+- Should the current API grading path become the production boundary after hardening?

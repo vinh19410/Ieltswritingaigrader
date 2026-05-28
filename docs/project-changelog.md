@@ -1,5 +1,15 @@
 # Project Changelog
 
+## 2026-05-28
+
+- Added TanStack Query to the web app for writing-question reads, writing-guide reads, and grading mutation lifecycle.
+- Added a memory-only Zustand writing-flow store for selected question and displayable latest grading result.
+- Stripped essay text before storing grading result state in the browser flow store.
+- Replaced the app flow context with route-level store actions and mutation handling.
+- Preserved local question and writing-guide fallbacks when API requests fail.
+- Filtered public writing-question and writing-guide API reads to published records only.
+- Updated project docs for the React Query/Zustand state boundary and current NestJS API reality.
+
 ## 2026-05-26
 
 - Added an API-local writing-question importer CLI for local JSON files.

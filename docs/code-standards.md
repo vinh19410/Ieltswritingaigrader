@@ -1,6 +1,6 @@
 # Code Standards
 
-Last updated: 2026-05-26
+Last updated: 2026-05-28
 
 ## Purpose
 
@@ -21,10 +21,12 @@ These standards describe the current codebase shape and the conventions to prese
 
 | Area | Pattern |
 | --- | --- |
-| App shell | TanStack Router root route renders a sidebar shell with transient flow state |
+| App shell | TanStack Router root route renders a sidebar shell and reads memory-only flow state |
 | Feature views | Self-contained presentational components |
 | Mock data | Local helper module with canned/demo data |
-| API scaffold | Small Hono server with explicit placeholder responses |
+| Server state | TanStack Query query option helpers own API read keys and mutation lifecycle |
+| Flow state | Zustand owns selected question and displayable latest grading result fields only |
+| API | NestJS server with contracts, MongoDB access, writing questions, writing guides, and grading |
 | API importer | Small NodeNext modules with sanitized CLI summary output and MongoDB behind explicit apply mode |
 | Shared contracts | Zod schemas with inferred TypeScript types |
 | Styling | Tailwind v4 plus CSS variables in theme CSS |
@@ -43,10 +45,15 @@ These standards describe the current codebase shape and the conventions to prese
 
 - Keep app state shallow unless persistence is required.
 - Keep selected question and grading result state transient until persistence is explicitly added.
+- Use TanStack Query for API reads, cache state, request cancellation, loading, errors, and grading mutation lifecycle.
+- Use Zustand only for local cross-route writing-flow state.
+- Keep essay draft text in component state; do not move it to Zustand or browser storage without explicit product decision.
+- Keep raw API responses out of Zustand; strip essay text before storing the displayable result needed by `/results`.
 - Avoid adding new `any` usage.
 - Keep mock/demo data isolated in helper modules.
 - If data becomes real, replace the mock layer with a clearly named service or API module.
 - Keep imported writing questions draft-only until a review/publish flow exists.
+- Public question and guide API reads must filter to `status: "published"`; never expose importer drafts directly.
 - Do not make random results look deterministic in docs or UI copy.
 
 ## Styling Standards
@@ -59,7 +66,7 @@ These standards describe the current codebase shape and the conventions to prese
 
 ## Dependency Standards
 
-- Prefer existing stack pieces first: React, Vite, Tailwind v4, Radix, lucide-react, Recharts, Hono, and Zod.
+- Prefer existing stack pieces first: React, Vite, Tailwind v4, Radix, lucide-react, Recharts, TanStack Router, TanStack Query, Zustand, NestJS, MongoDB, OpenAI, and Zod.
 - Use the official MongoDB driver for API-local Atlas access; do not add Mongoose unless a later data model needs it.
 - Add dependencies only when a real runtime need exists.
 - Do not assume every dependency in `package.json` is part of the active app surface.
@@ -71,7 +78,7 @@ These standards describe the current codebase shape and the conventions to prese
 ## Current Code Quality Notes
 
 - `apps/web` enables `strictNullChecks` because TanStack Router requires it.
-- `generateMockGrading` uses `Math.random`, so its output changes across runs.
+- The web writing flow calls the API for grading; progress and drill screens still use static/demo data.
 - Some feature files are large enough that future cleanup could split them.
 - The repo has build and typecheck scripts, plus an API-local importer test script. There is still no root lint or root test script.
 
@@ -84,6 +91,6 @@ These standards describe the current codebase shape and the conventions to prese
 
 ## Open Questions
 
-- Should the repo introduce a type model for grading results before any backend work?
+- Should the repo introduce a separate web-facing grading-result contract that omits essay text?
 - Should large feature components be modularized in a future cleanup pass?
 - Should lint and test tooling be added now that the workspace has a root task graph?

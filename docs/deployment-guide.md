@@ -1,10 +1,10 @@
 # Deployment Guide
 
-Last updated: 2026-05-26
+Last updated: 2026-05-28
 
 ## Current Reality
 
-There is no deployment config in the repository snapshot. The repo builds through Turborepo. The web app remains a static Vite bundle, and the API is a Node/Hono scaffold that is not production-ready. MongoDB Atlas env values are currently needed only for the internal writing-question importer.
+There is no deployment config in the repository snapshot. The repo builds through Turborepo. The web app remains a static Vite bundle, and the API is a NestJS service that is not production-ready. MongoDB and OpenAI env values are needed for full API grading behavior; MongoDB Atlas env values are also used by the internal writing-question importer. Public question reads expose only `published` records.
 
 ## Verified Commands
 
@@ -23,7 +23,7 @@ pnpm run typecheck
 - No CI workflow.
 - No hosting adapter.
 - No deployment environment variable schema.
-- Scaffolded API server process only.
+- NestJS API server process only.
 - API-local importer env placeholders in `.env.example`.
 
 ## Manual Static Deployment Path
@@ -37,7 +37,7 @@ pnpm run typecheck
 
 - Any static host should work if it can serve Vite output.
 - If a future routing layer is added, the host must support SPA fallback.
-- The current API scaffold needs a separate Node runtime before it can be deployed.
+- The current API needs a separate Node runtime before it can be deployed.
 - Real grading will need explicit environment, CORS, and sensitive-value handling before launch.
 - MongoDB Atlas connection values are local operator-sensitive values for importer use. Do not commit `.env`; use least-privilege database users.
 
@@ -59,5 +59,5 @@ pnpm run typecheck
 ## Open Questions
 
 - Which deployment target should become the default when the app is ready to ship?
-- Should deployment stay static-only until the API has real grading behavior?
+- Should deployment stay static-only until the API grading path is hardened?
 - Should CI be introduced before the first external deployment?
