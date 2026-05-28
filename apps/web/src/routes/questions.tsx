@@ -1,13 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useAppFlowStore } from "../app/app-flow-store";
 import { QuestionSelection } from "../app/components/question-selection";
-import { useAppFlow } from "../app/app-flow-context";
+import type { WritingQuestion } from "../app/components/writing-questions";
 
 export const Route = createFileRoute("/questions")({
   component: QuestionsRoute,
 });
 
 function QuestionsRoute() {
-  const { handleQuestionSelect } = useAppFlow();
+  const navigate = useNavigate();
+  const setSelectedQuestion = useAppFlowStore((state) => state.setSelectedQuestion);
+
+  const handleQuestionSelect = (question: WritingQuestion) => {
+    setSelectedQuestion(question);
+    void navigate({ to: "/submit" });
+  };
 
   return <QuestionSelection onSelectQuestion={handleQuestionSelect} />;
 }

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, FileText, ListChecks, Loader2, AlertCircle } from "lucide-react";
 import { getTaskLabel, getTypeLabel } from "@ielts-writing-ai-grader/contracts";
 import { Badge } from "./ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
-import { fetchWritingQuestions } from "../api-client";
+import { writingQuestionsQueryOptions } from "../server-state-query-options";
 import { FALLBACK_TASK1_QUESTIONS, FALLBACK_TASK2_QUESTIONS, type WritingQuestion, type WritingTaskType } from "./writing-questions";
 
 interface QuestionSelectionProps {
@@ -17,36 +18,13 @@ const TASK2_TYPES = ['agree or disagree', 'discussion', 'causes, problems and so
 export function QuestionSelection({ onSelectQuestion }: QuestionSelectionProps) {
   const [activeTask, setActiveTask] = useState<WritingTaskType>("task1");
   const [activeType, setActiveType] = useState<string | null>(null);
-  const [questions, setQuestions] = useState<WritingQuestion[]>([]);
-  const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadQuestions = useCallback(async (task: WritingTaskType, type: string | null, pageOffset: number) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await fetchWritingQuestions({
-        task,
-        type: type ?? undefined,
-        limit: PAGE_SIZE,
-        offset: pageOffset,
-      });
-      setQuestions(data.items as WritingQuestion[]);
-      setTotal(data.total);
-    } catch {
-      setError("Could not load questions. Please check that the API is running.");
-      setQuestions([]);
-      setTotal(0);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadQuestions(activeTask, activeType, offset);
-  }, [activeTask, activeType, offset, loadQuestions]);
+  const questionsQuery = useQuery(writingQuestionsQueryOptions({
+    task: activeTask,
+    type: activeType ?? undefined,
+    limit: PAGE_SIZE,
+    offset,
+  }));
 
   function handleTaskChange(task: string) {
     setActiveTask(task as WritingTaskType);
@@ -59,12 +37,16 @@ export function QuestionSelection({ onSelectQuestion }: QuestionSelectionProps) 
     setOffset(0);
   }
 
-  const displayQuestions = questions;
+  const displayQuestions = questionsQuery.data?.items ?? [];
+  const total = questionsQuery.data?.total ?? 0;
   const showPagination = total > PAGE_SIZE;
   const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
   const totalPages = Math.ceil(total / PAGE_SIZE);
   const activeTypes = activeTask === "task1" ? TASK1_TYPES : TASK2_TYPES;
   const fallbackQuestions = activeTask === "task1" ? FALLBACK_TASK1_QUESTIONS : FALLBACK_TASK2_QUESTIONS;
+  const error = questionsQuery.isError
+    ? "Could not load questions. Please check that the API is running."
+    : null;
 
   return (
     <section className="mx-auto w-full max-w-5xl space-y-6">
@@ -92,7 +74,7 @@ export function QuestionSelection({ onSelectQuestion }: QuestionSelectionProps) 
             types={activeTypes}
             activeType={activeType}
             onFilter={handleTypeFilter}
-            loading={loading}
+            loading={questionsQuery.isPending}
             error={error}
             questions={displayQuestions}
             fallbackQuestions={fallbackQuestions}
@@ -110,7 +92,7 @@ export function QuestionSelection({ onSelectQuestion }: QuestionSelectionProps) 
             types={activeTypes}
             activeType={activeType}
             onFilter={handleTypeFilter}
-            loading={loading}
+            loading={questionsQuery.isPending}
             error={error}
             questions={displayQuestions}
             fallbackQuestions={fallbackQuestions}

@@ -7,7 +7,7 @@ import {
   PenLine,
   TrendingUp,
 } from "lucide-react";
-import type { GradingResult } from "../app-flow-context";
+import type { GradingResult } from "../app-flow-store";
 import type { AppSection } from "../app-section-routes";
 import type { WritingQuestion } from "./writing-questions";
 import {
@@ -26,7 +26,7 @@ import {
   useSidebar,
 } from "./ui/sidebar";
 
-export type { GradingResult } from "../app-flow-context";
+export type { GradingResult } from "../app-flow-store";
 export type { AppSection } from "../app-section-routes";
 
 const navigationItems: {

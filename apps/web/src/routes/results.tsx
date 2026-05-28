@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useAppFlow } from "../app/app-flow-context";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useAppFlowStore } from "../app/app-flow-store";
 import { GradingResults } from "../app/components/GradingResults";
 
 export const Route = createFileRoute("/results")({
@@ -7,7 +7,9 @@ export const Route = createFileRoute("/results")({
 });
 
 function ResultsRoute() {
-  const { gradingResult, handleNewEssay, handleViewDrills } = useAppFlow();
+  const navigate = useNavigate();
+  const gradingResult = useAppFlowStore((state) => state.gradingResult);
+  const resetFlow = useAppFlowStore((state) => state.resetFlow);
 
   if (!gradingResult) {
     return (
@@ -20,8 +22,11 @@ function ResultsRoute() {
   return (
     <GradingResults
       result={gradingResult}
-      onNewEssay={handleNewEssay}
-      onViewDrills={handleViewDrills}
+      onNewEssay={() => {
+        resetFlow();
+        void navigate({ to: "/questions" });
+      }}
+      onViewDrills={() => void navigate({ to: "/drills" })}
     />
   );
 }

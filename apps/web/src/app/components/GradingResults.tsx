@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Alert, AlertDescription } from "./ui/alert";
 import { CheckCircle2, AlertCircle, XCircle, TrendingUp, BookOpen } from "lucide-react";
 import { Button } from "./ui/button";
+import type { GradingResult } from "../app-flow-store";
 
 interface Score {
   band: number;
@@ -12,25 +13,6 @@ interface Score {
   strengths: string[];
   weaknesses: string[];
   suggestions: string[];
-}
-
-interface GradingResult {
-  overallBand: number;
-  taskResponse: Score;
-  coherenceCohesion: Score;
-  lexicalResource: Score;
-  grammaticalRange: Score;
-  essay: {
-    task: string;
-    type: string;
-    content: string;
-    question: string;
-  };
-  errors: {
-    category: string;
-    count: number;
-    examples: { text: string; correction: string; explanation: string }[];
-  }[];
 }
 
 interface GradingResultsProps {

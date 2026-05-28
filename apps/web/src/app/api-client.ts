@@ -2,15 +2,20 @@ import type { WritingQuestionsListResponse, WritingGuideResponse, EssaySubmissio
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001'
 
-interface FetchWritingQuestionsParams {
+export interface FetchWritingQuestionsParams {
   task?: 'task1' | 'task2'
   type?: string
   limit?: number
   offset?: number
 }
 
+interface FetchOptions {
+  signal?: AbortSignal
+}
+
 export async function fetchWritingQuestions(
   params: FetchWritingQuestionsParams = {},
+  options: FetchOptions = {},
 ): Promise<WritingQuestionsListResponse> {
   const searchParams = new URLSearchParams()
 
@@ -20,7 +25,7 @@ export async function fetchWritingQuestions(
   if (params.offset) searchParams.set('offset', String(params.offset))
 
   const url = `${API_BASE_URL}/writing-questions?${searchParams}`
-  const res = await fetch(url)
+  const res = await fetch(url, { signal: options.signal })
 
   if (!res.ok) {
     throw new Error(`API error: ${res.status}`)
@@ -29,8 +34,10 @@ export async function fetchWritingQuestions(
   return res.json()
 }
 
-export async function fetchWritingGuide(questionId: string): Promise<WritingGuideResponse> {
-  const res = await fetch(`${API_BASE_URL}/writing-questions/${questionId}/writing-guide`)
+export async function fetchWritingGuide(questionId: string, options: FetchOptions = {}): Promise<WritingGuideResponse> {
+  const res = await fetch(`${API_BASE_URL}/writing-questions/${questionId}/writing-guide`, {
+    signal: options.signal,
+  })
   if (!res.ok) throw new Error(`API error: ${res.status}`)
   return res.json()
 }

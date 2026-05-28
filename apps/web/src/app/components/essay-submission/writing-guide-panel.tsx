@@ -1,7 +1,8 @@
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import type { WritingQuestion } from "../writing-questions";
 import type { WritingGuideResponse, WritingGuideSection } from "@ielts-writing-ai-grader/contracts";
-import { fetchWritingGuide } from "../../api-client";
+import { writingGuideQueryOptions } from "../../server-state-query-options";
 import { ScrollArea } from "../ui/scroll-area";
 import {
   Dialog,
@@ -15,46 +16,10 @@ interface WritingGuidePanelProps {
 
 export function WritingGuidePanel({ question }: WritingGuidePanelProps) {
   const [imageZoomed, setImageZoomed] = useState(false);
-  const [guide, setGuide] = useState<WritingGuideResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
-  const cacheRef = useRef<Map<string, WritingGuideResponse>>(new Map());
-
-  useEffect(() => {
-    if (!question) {
-      setGuide(null);
-      setError(false);
-      return;
-    }
-
-    const cached = cacheRef.current.get(question.id);
-    if (cached) {
-      setGuide(cached);
-      setError(false);
-      return;
-    }
-
-    let cancelled = false;
-    setLoading(true);
-    setError(false);
-    setGuide(null);
-
-    fetchWritingGuide(question.id)
-      .then((data) => {
-        if (cancelled) return;
-        cacheRef.current.set(question.id, data);
-        setGuide(data);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setError(true);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => { cancelled = true; };
-  }, [question?.id]);
+  const guideQuery = useQuery(writingGuideQueryOptions(question?.id));
+  const guide: WritingGuideResponse | null = guideQuery.data ?? null;
+  const loading = guideQuery.isLoading;
+  const error = guideQuery.isError;
 
   if (!question) {
     return (

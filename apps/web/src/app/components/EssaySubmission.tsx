@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { ArrowLeft, Send, Sparkles, Loader2 } from "lucide-react";
+import type { EssaySubmission as EssaySubmissionPayload, EssayType } from "@ielts-writing-ai-grader/contracts";
 import {
   type WritingQuestion,
   type WritingTaskType,
@@ -16,7 +17,7 @@ import {
 } from "./essay-submission/structured-essay-form";
 
 interface EssaySubmissionProps {
-  onSubmit: (essay: { task: string; type: string; content: string; question: string }) => void;
+  onSubmit: (essay: EssaySubmissionPayload) => void;
   selectedQuestion: WritingQuestion | null;
   isGrading?: boolean;
   onChooseDifferentQuestion: () => void;
@@ -29,7 +30,7 @@ export function EssaySubmission({
   onChooseDifferentQuestion,
 }: EssaySubmissionProps) {
   const [taskType, setTaskType] = useState<WritingTaskType>(selectedQuestion?.task ?? "task2");
-  const [essayType, setEssayType] = useState<string>(selectedQuestion?.type ?? "opinion");
+  const [essayType, setEssayType] = useState<EssayType>((selectedQuestion?.type as EssayType | undefined) ?? "opinion");
   const [question, setQuestion] = useState<string>(selectedQuestion?.prompt ?? "");
   const [sections, setSections] = useState<EssaySection[]>(
     getDefaultSections(selectedQuestion?.task ?? "task2")
@@ -38,7 +39,7 @@ export function EssaySubmission({
   useEffect(() => {
     if (!selectedQuestion) return;
     setTaskType(selectedQuestion.task);
-    setEssayType(selectedQuestion.type);
+    setEssayType(selectedQuestion.type as EssayType);
     setQuestion(selectedQuestion.prompt);
     setSections(getDefaultSections(selectedQuestion.task));
   }, [selectedQuestion]);
@@ -109,7 +110,7 @@ export function EssaySubmission({
                 </Select>
 
                 {taskType === "task2" && (
-                  <Select value={essayType} onValueChange={setEssayType}>
+                  <Select value={essayType} onValueChange={(value) => setEssayType(value as EssayType)}>
                     <SelectTrigger className="h-8 w-[160px] text-xs">
                       <SelectValue />
                     </SelectTrigger>
