@@ -2,11 +2,13 @@ import type { ComponentType } from "react";
 import { UserButton } from "@clerk/clerk-react";
 import {
   BookOpen,
-  CreditCard,
+  Crown,
   GraduationCap,
   ListChecks,
+  Sparkles,
   TrendingUp,
 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import type { AppSection } from "../app-section-routes";
 import {
   Sidebar,
@@ -49,12 +51,6 @@ const navigationItems: {
     label: "Drills",
     description: "Targeted practice",
     icon: BookOpen,
-  },
-  {
-    value: "plans",
-    label: "Plans",
-    description: "Pricing options",
-    icon: CreditCard,
   },
 ];
 
@@ -123,7 +119,16 @@ export function AppSidebarMenu({
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-4 group-data-[collapsible=icon]:p-2">
+      <SidebarFooter className="gap-3 p-4 group-data-[collapsible=icon]:p-2">
+        <Link
+          to="/plans"
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 px-3 py-2.5 text-sm font-medium text-white transition-all hover:from-blue-700 hover:to-purple-700 group-data-[collapsible=icon]:p-2"
+        >
+          <Crown className="size-4 shrink-0" />
+          <span className="group-data-[collapsible=icon]:hidden">Upgrade to Pro</span>
+          <Sparkles className="size-3.5 shrink-0 group-data-[collapsible=icon]:hidden" />
+        </Link>
+
         <UserButton
           showName={!isCollapsed}
           appearance={{
@@ -139,6 +144,17 @@ export function AppSidebarMenu({
             },
           }}
         />
+
+        <div className="space-y-1.5 rounded-lg bg-sidebar-accent/50 p-2.5 text-xs group-data-[collapsible=icon]:hidden">
+          <div className="flex items-center justify-between">
+            <span className="text-sidebar-foreground/70">Current Band</span>
+            <span className="font-semibold text-sidebar-foreground">7.0</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-sidebar-foreground/70">Essays Remaining</span>
+            <span className="font-semibold text-sidebar-foreground">5 / 5</span>
+          </div>
+        </div>
       </SidebarFooter>
 
       <SidebarRail />

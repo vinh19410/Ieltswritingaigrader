@@ -9,19 +9,24 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as FullscreenRouteImport } from './routes/_fullscreen'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as FullscreenPlansRouteImport } from './routes/_fullscreen/plans'
 import { Route as AuthSsoCallbackRouteImport } from './routes/_auth/sso-callback'
 import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
 import { Route as AppTrackingRouteImport } from './routes/_app/tracking'
 import { Route as AppResultsRouteImport } from './routes/_app/results'
 import { Route as AppQuestionsRouteImport } from './routes/_app/questions'
-import { Route as AppPlansRouteImport } from './routes/_app/plans'
 import { Route as AppDrillsRouteImport } from './routes/_app/drills'
 import { Route as AppSubmitQuestionIdRouteImport } from './routes/_app/submit.$questionId'
 
+const FullscreenRoute = FullscreenRouteImport.update({
+  id: '/_fullscreen',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
   getParentRoute: () => rootRouteImport,
@@ -34,6 +39,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AppRoute,
+} as any)
+const FullscreenPlansRoute = FullscreenPlansRouteImport.update({
+  id: '/plans',
+  path: '/plans',
+  getParentRoute: () => FullscreenRoute,
 } as any)
 const AuthSsoCallbackRoute = AuthSsoCallbackRouteImport.update({
   id: '/sso-callback',
@@ -65,11 +75,6 @@ const AppQuestionsRoute = AppQuestionsRouteImport.update({
   path: '/questions',
   getParentRoute: () => AppRoute,
 } as any)
-const AppPlansRoute = AppPlansRouteImport.update({
-  id: '/plans',
-  path: '/plans',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppDrillsRoute = AppDrillsRouteImport.update({
   id: '/drills',
   path: '/drills',
@@ -84,39 +89,40 @@ const AppSubmitQuestionIdRoute = AppSubmitQuestionIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/drills': typeof AppDrillsRoute
-  '/plans': typeof AppPlansRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
   '/tracking': typeof AppTrackingRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/sso-callback': typeof AuthSsoCallbackRoute
+  '/plans': typeof FullscreenPlansRoute
   '/submit/$questionId': typeof AppSubmitQuestionIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/drills': typeof AppDrillsRoute
-  '/plans': typeof AppPlansRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
   '/tracking': typeof AppTrackingRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/sso-callback': typeof AuthSsoCallbackRoute
+  '/plans': typeof FullscreenPlansRoute
   '/submit/$questionId': typeof AppSubmitQuestionIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
+  '/_fullscreen': typeof FullscreenRouteWithChildren
   '/_app/drills': typeof AppDrillsRoute
-  '/_app/plans': typeof AppPlansRoute
   '/_app/questions': typeof AppQuestionsRoute
   '/_app/results': typeof AppResultsRoute
   '/_app/tracking': typeof AppTrackingRoute
   '/_auth/sign-in': typeof AuthSignInRoute
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_auth/sso-callback': typeof AuthSsoCallbackRoute
+  '/_fullscreen/plans': typeof FullscreenPlansRoute
   '/_app/': typeof AppIndexRoute
   '/_app/submit/$questionId': typeof AppSubmitQuestionIdRoute
 }
@@ -125,38 +131,39 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/drills'
-    | '/plans'
     | '/questions'
     | '/results'
     | '/tracking'
     | '/sign-in'
     | '/sign-up'
     | '/sso-callback'
+    | '/plans'
     | '/submit/$questionId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/drills'
-    | '/plans'
     | '/questions'
     | '/results'
     | '/tracking'
     | '/sign-in'
     | '/sign-up'
     | '/sso-callback'
+    | '/plans'
     | '/submit/$questionId'
   id:
     | '__root__'
     | '/_app'
     | '/_auth'
+    | '/_fullscreen'
     | '/_app/drills'
-    | '/_app/plans'
     | '/_app/questions'
     | '/_app/results'
     | '/_app/tracking'
     | '/_auth/sign-in'
     | '/_auth/sign-up'
     | '/_auth/sso-callback'
+    | '/_fullscreen/plans'
     | '/_app/'
     | '/_app/submit/$questionId'
   fileRoutesById: FileRoutesById
@@ -164,10 +171,18 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
+  FullscreenRoute: typeof FullscreenRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/_fullscreen': {
+      id: '/_fullscreen'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof FullscreenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_auth': {
       id: '/_auth'
       path: ''
@@ -188,6 +203,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_fullscreen/plans': {
+      id: '/_fullscreen/plans'
+      path: '/plans'
+      fullPath: '/plans'
+      preLoaderRoute: typeof FullscreenPlansRouteImport
+      parentRoute: typeof FullscreenRoute
     }
     '/_auth/sso-callback': {
       id: '/_auth/sso-callback'
@@ -231,13 +253,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppQuestionsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/plans': {
-      id: '/_app/plans'
-      path: '/plans'
-      fullPath: '/plans'
-      preLoaderRoute: typeof AppPlansRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/drills': {
       id: '/_app/drills'
       path: '/drills'
@@ -257,7 +272,6 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppDrillsRoute: typeof AppDrillsRoute
-  AppPlansRoute: typeof AppPlansRoute
   AppQuestionsRoute: typeof AppQuestionsRoute
   AppResultsRoute: typeof AppResultsRoute
   AppTrackingRoute: typeof AppTrackingRoute
@@ -267,7 +281,6 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppDrillsRoute: AppDrillsRoute,
-  AppPlansRoute: AppPlansRoute,
   AppQuestionsRoute: AppQuestionsRoute,
   AppResultsRoute: AppResultsRoute,
   AppTrackingRoute: AppTrackingRoute,
@@ -291,9 +304,22 @@ const AuthRouteChildren: AuthRouteChildren = {
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
+interface FullscreenRouteChildren {
+  FullscreenPlansRoute: typeof FullscreenPlansRoute
+}
+
+const FullscreenRouteChildren: FullscreenRouteChildren = {
+  FullscreenPlansRoute: FullscreenPlansRoute,
+}
+
+const FullscreenRouteWithChildren = FullscreenRoute._addFileChildren(
+  FullscreenRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
+  FullscreenRoute: FullscreenRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
