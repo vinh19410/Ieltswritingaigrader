@@ -1,9 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useAppFlowStore } from "../app/app-flow-store";
-import { QuestionSelection } from "../app/components/question-selection";
-import type { WritingQuestion } from "../app/components/writing-questions";
+import { useAppFlowStore } from "../../app/app-flow-store";
+import { QuestionSelection } from "../../app/components/question-selection";
+import type { WritingQuestion } from "../../app/components/writing-questions";
 
-export const Route = createFileRoute("/questions")({
+export const Route = createFileRoute("/_app/questions")({
   component: QuestionsRoute,
 });
 

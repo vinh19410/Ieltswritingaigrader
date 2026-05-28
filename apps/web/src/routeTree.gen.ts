@@ -9,95 +9,116 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as TrackingRouteImport } from './routes/tracking'
-import { Route as SubmitRouteImport } from './routes/submit'
-import { Route as SignUpRouteImport } from './routes/sign-up'
-import { Route as SignInRouteImport } from './routes/sign-in'
-import { Route as ResultsRouteImport } from './routes/results'
-import { Route as QuestionsRouteImport } from './routes/questions'
-import { Route as PlansRouteImport } from './routes/plans'
-import { Route as DrillsRouteImport } from './routes/drills'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthRouteImport } from './routes/_auth'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AuthSsoCallbackRouteImport } from './routes/_auth/sso-callback'
+import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
+import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
+import { Route as AppTrackingRouteImport } from './routes/_app/tracking'
+import { Route as AppSubmitRouteImport } from './routes/_app/submit'
+import { Route as AppResultsRouteImport } from './routes/_app/results'
+import { Route as AppQuestionsRouteImport } from './routes/_app/questions'
+import { Route as AppPlansRouteImport } from './routes/_app/plans'
+import { Route as AppDrillsRouteImport } from './routes/_app/drills'
 
-const TrackingRoute = TrackingRouteImport.update({
-  id: '/tracking',
-  path: '/tracking',
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SubmitRoute = SubmitRouteImport.update({
-  id: '/submit',
-  path: '/submit',
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SignUpRoute = SignUpRouteImport.update({
-  id: '/sign-up',
-  path: '/sign-up',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SignInRoute = SignInRouteImport.update({
-  id: '/sign-in',
-  path: '/sign-in',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResultsRoute = ResultsRouteImport.update({
-  id: '/results',
-  path: '/results',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const QuestionsRoute = QuestionsRouteImport.update({
-  id: '/questions',
-  path: '/questions',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PlansRoute = PlansRouteImport.update({
-  id: '/plans',
-  path: '/plans',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DrillsRoute = DrillsRouteImport.update({
-  id: '/drills',
-  path: '/drills',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const IndexRoute = IndexRouteImport.update({
+const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
+} as any)
+const AuthSsoCallbackRoute = AuthSsoCallbackRouteImport.update({
+  id: '/sso-callback',
+  path: '/sso-callback',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSignUpRoute = AuthSignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSignInRoute = AuthSignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AppTrackingRoute = AppTrackingRouteImport.update({
+  id: '/tracking',
+  path: '/tracking',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSubmitRoute = AppSubmitRouteImport.update({
+  id: '/submit',
+  path: '/submit',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppResultsRoute = AppResultsRouteImport.update({
+  id: '/results',
+  path: '/results',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppQuestionsRoute = AppQuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlansRoute = AppPlansRouteImport.update({
+  id: '/plans',
+  path: '/plans',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDrillsRoute = AppDrillsRouteImport.update({
+  id: '/drills',
+  path: '/drills',
+  getParentRoute: () => AppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/drills': typeof DrillsRoute
-  '/plans': typeof PlansRoute
-  '/questions': typeof QuestionsRoute
-  '/results': typeof ResultsRoute
-  '/sign-in': typeof SignInRoute
-  '/sign-up': typeof SignUpRoute
-  '/submit': typeof SubmitRoute
-  '/tracking': typeof TrackingRoute
+  '/': typeof AppIndexRoute
+  '/drills': typeof AppDrillsRoute
+  '/plans': typeof AppPlansRoute
+  '/questions': typeof AppQuestionsRoute
+  '/results': typeof AppResultsRoute
+  '/submit': typeof AppSubmitRoute
+  '/tracking': typeof AppTrackingRoute
+  '/sign-in': typeof AuthSignInRoute
+  '/sign-up': typeof AuthSignUpRoute
+  '/sso-callback': typeof AuthSsoCallbackRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/drills': typeof DrillsRoute
-  '/plans': typeof PlansRoute
-  '/questions': typeof QuestionsRoute
-  '/results': typeof ResultsRoute
-  '/sign-in': typeof SignInRoute
-  '/sign-up': typeof SignUpRoute
-  '/submit': typeof SubmitRoute
-  '/tracking': typeof TrackingRoute
+  '/': typeof AppIndexRoute
+  '/drills': typeof AppDrillsRoute
+  '/plans': typeof AppPlansRoute
+  '/questions': typeof AppQuestionsRoute
+  '/results': typeof AppResultsRoute
+  '/submit': typeof AppSubmitRoute
+  '/tracking': typeof AppTrackingRoute
+  '/sign-in': typeof AuthSignInRoute
+  '/sign-up': typeof AuthSignUpRoute
+  '/sso-callback': typeof AuthSsoCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/drills': typeof DrillsRoute
-  '/plans': typeof PlansRoute
-  '/questions': typeof QuestionsRoute
-  '/results': typeof ResultsRoute
-  '/sign-in': typeof SignInRoute
-  '/sign-up': typeof SignUpRoute
-  '/submit': typeof SubmitRoute
-  '/tracking': typeof TrackingRoute
+  '/_app': typeof AppRouteWithChildren
+  '/_auth': typeof AuthRouteWithChildren
+  '/_app/drills': typeof AppDrillsRoute
+  '/_app/plans': typeof AppPlansRoute
+  '/_app/questions': typeof AppQuestionsRoute
+  '/_app/results': typeof AppResultsRoute
+  '/_app/submit': typeof AppSubmitRoute
+  '/_app/tracking': typeof AppTrackingRoute
+  '/_auth/sign-in': typeof AuthSignInRoute
+  '/_auth/sign-up': typeof AuthSignUpRoute
+  '/_auth/sso-callback': typeof AuthSsoCallbackRoute
+  '/_app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -107,10 +128,11 @@ export interface FileRouteTypes {
     | '/plans'
     | '/questions'
     | '/results'
-    | '/sign-in'
-    | '/sign-up'
     | '/submit'
     | '/tracking'
+    | '/sign-in'
+    | '/sign-up'
+    | '/sso-callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -118,113 +140,160 @@ export interface FileRouteTypes {
     | '/plans'
     | '/questions'
     | '/results'
-    | '/sign-in'
-    | '/sign-up'
     | '/submit'
     | '/tracking'
+    | '/sign-in'
+    | '/sign-up'
+    | '/sso-callback'
   id:
     | '__root__'
-    | '/'
-    | '/drills'
-    | '/plans'
-    | '/questions'
-    | '/results'
-    | '/sign-in'
-    | '/sign-up'
-    | '/submit'
-    | '/tracking'
+    | '/_app'
+    | '/_auth'
+    | '/_app/drills'
+    | '/_app/plans'
+    | '/_app/questions'
+    | '/_app/results'
+    | '/_app/submit'
+    | '/_app/tracking'
+    | '/_auth/sign-in'
+    | '/_auth/sign-up'
+    | '/_auth/sso-callback'
+    | '/_app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  DrillsRoute: typeof DrillsRoute
-  PlansRoute: typeof PlansRoute
-  QuestionsRoute: typeof QuestionsRoute
-  ResultsRoute: typeof ResultsRoute
-  SignInRoute: typeof SignInRoute
-  SignUpRoute: typeof SignUpRoute
-  SubmitRoute: typeof SubmitRoute
-  TrackingRoute: typeof TrackingRoute
+  AppRoute: typeof AppRouteWithChildren
+  AuthRoute: typeof AuthRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/tracking': {
-      id: '/tracking'
-      path: '/tracking'
-      fullPath: '/tracking'
-      preLoaderRoute: typeof TrackingRouteImport
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/submit': {
-      id: '/submit'
-      path: '/submit'
-      fullPath: '/submit'
-      preLoaderRoute: typeof SubmitRouteImport
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/sign-up': {
-      id: '/sign-up'
-      path: '/sign-up'
-      fullPath: '/sign-up'
-      preLoaderRoute: typeof SignUpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sign-in': {
-      id: '/sign-in'
-      path: '/sign-in'
-      fullPath: '/sign-in'
-      preLoaderRoute: typeof SignInRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/results': {
-      id: '/results'
-      path: '/results'
-      fullPath: '/results'
-      preLoaderRoute: typeof ResultsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/questions': {
-      id: '/questions'
-      path: '/questions'
-      fullPath: '/questions'
-      preLoaderRoute: typeof QuestionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/plans': {
-      id: '/plans'
-      path: '/plans'
-      fullPath: '/plans'
-      preLoaderRoute: typeof PlansRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/drills': {
-      id: '/drills'
-      path: '/drills'
-      fullPath: '/drills'
-      preLoaderRoute: typeof DrillsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/': {
-      id: '/'
+    '/_app/': {
+      id: '/_app/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_auth/sso-callback': {
+      id: '/_auth/sso-callback'
+      path: '/sso-callback'
+      fullPath: '/sso-callback'
+      preLoaderRoute: typeof AuthSsoCallbackRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/sign-up': {
+      id: '/_auth/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof AuthSignUpRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/sign-in': {
+      id: '/_auth/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof AuthSignInRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_app/tracking': {
+      id: '/_app/tracking'
+      path: '/tracking'
+      fullPath: '/tracking'
+      preLoaderRoute: typeof AppTrackingRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/submit': {
+      id: '/_app/submit'
+      path: '/submit'
+      fullPath: '/submit'
+      preLoaderRoute: typeof AppSubmitRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/results': {
+      id: '/_app/results'
+      path: '/results'
+      fullPath: '/results'
+      preLoaderRoute: typeof AppResultsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/questions': {
+      id: '/_app/questions'
+      path: '/questions'
+      fullPath: '/questions'
+      preLoaderRoute: typeof AppQuestionsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/plans': {
+      id: '/_app/plans'
+      path: '/plans'
+      fullPath: '/plans'
+      preLoaderRoute: typeof AppPlansRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/drills': {
+      id: '/_app/drills'
+      path: '/drills'
+      fullPath: '/drills'
+      preLoaderRoute: typeof AppDrillsRouteImport
+      parentRoute: typeof AppRoute
     }
   }
 }
 
+interface AppRouteChildren {
+  AppDrillsRoute: typeof AppDrillsRoute
+  AppPlansRoute: typeof AppPlansRoute
+  AppQuestionsRoute: typeof AppQuestionsRoute
+  AppResultsRoute: typeof AppResultsRoute
+  AppSubmitRoute: typeof AppSubmitRoute
+  AppTrackingRoute: typeof AppTrackingRoute
+  AppIndexRoute: typeof AppIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppDrillsRoute: AppDrillsRoute,
+  AppPlansRoute: AppPlansRoute,
+  AppQuestionsRoute: AppQuestionsRoute,
+  AppResultsRoute: AppResultsRoute,
+  AppSubmitRoute: AppSubmitRoute,
+  AppTrackingRoute: AppTrackingRoute,
+  AppIndexRoute: AppIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
+interface AuthRouteChildren {
+  AuthSignInRoute: typeof AuthSignInRoute
+  AuthSignUpRoute: typeof AuthSignUpRoute
+  AuthSsoCallbackRoute: typeof AuthSsoCallbackRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthSignInRoute: AuthSignInRoute,
+  AuthSignUpRoute: AuthSignUpRoute,
+  AuthSsoCallbackRoute: AuthSsoCallbackRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  DrillsRoute: DrillsRoute,
-  PlansRoute: PlansRoute,
-  QuestionsRoute: QuestionsRoute,
-  ResultsRoute: ResultsRoute,
-  SignInRoute: SignInRoute,
-  SignUpRoute: SignUpRoute,
-  SubmitRoute: SubmitRoute,
-  TrackingRoute: TrackingRoute,
+  AppRoute: AppRouteWithChildren,
+  AuthRoute: AuthRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

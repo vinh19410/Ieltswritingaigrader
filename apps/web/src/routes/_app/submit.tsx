@@ -3,11 +3,11 @@ import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { submitForGrading } from "../app/api-client";
-import { useAppFlowStore, type EssaySubmissionPayload } from "../app/app-flow-store";
-import { EssaySubmission } from "../app/components/EssaySubmission";
+import { submitForGrading } from "../../app/api-client";
+import { useAppFlowStore, type EssaySubmissionPayload } from "../../app/app-flow-store";
+import { EssaySubmission } from "../../app/components/EssaySubmission";
 
-export const Route = createFileRoute("/submit")({
+export const Route = createFileRoute("/_app/submit")({
   component: SubmitRoute,
 });
 
@@ -17,7 +17,7 @@ function SubmitRoute() {
 
   useEffect(() => {
     if (isLoaded && !isSignedIn) {
-      void navigate({ to: "/sign-in" });
+      void navigate({ to: "/sign-in", search: { returnUrl: "/submit" } });
     }
   }, [isLoaded, isSignedIn, navigate]);
 

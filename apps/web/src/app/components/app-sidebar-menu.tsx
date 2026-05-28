@@ -5,12 +5,9 @@ import {
   CreditCard,
   GraduationCap,
   ListChecks,
-  PenLine,
   TrendingUp,
 } from "lucide-react";
-import type { GradingResult } from "../app-flow-store";
 import type { AppSection } from "../app-section-routes";
-import type { WritingQuestion } from "./writing-questions";
 import {
   Sidebar,
   SidebarContent,
@@ -27,7 +24,6 @@ import {
   useSidebar,
 } from "./ui/sidebar";
 
-export type { GradingResult } from "../app-flow-store";
 export type { AppSection } from "../app-section-routes";
 
 const navigationItems: {
@@ -64,16 +60,13 @@ const navigationItems: {
 
 export function AppSidebarMenu({
   activeSection,
-  gradingResult,
-  selectedQuestion,
   onNavigate,
 }: {
   activeSection: AppSection;
-  gradingResult: GradingResult | null;
-  selectedQuestion: WritingQuestion | null;
   onNavigate: (value: AppSection) => void;
 }) {
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpenMobile, state } = useSidebar();
+  const isCollapsed = state === "collapsed";
 
   const handleNavigate = (value: AppSection) => {
     onNavigate(value);
@@ -83,18 +76,13 @@ export function AppSidebarMenu({
   return (
     <Sidebar collapsible="icon" className="border-sidebar-border">
       <SidebarHeader className="gap-3 p-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-              <GraduationCap className="size-5" />
-            </div>
-            <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-              <p className="truncate font-semibold">IELTS Writing</p>
-              <p className="truncate text-xs text-sidebar-foreground/65">AI Grader</p>
-            </div>
+        <div className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+            <GraduationCap className="size-5" />
           </div>
-          <div className="group-data-[collapsible=icon]:hidden">
-            <UserButton />
+          <div className="min-w-0 group-data-[collapsible=icon]:hidden">
+            <p className="truncate font-semibold">IELTS Writing</p>
+            <p className="truncate text-xs text-sidebar-foreground/65">AI Grader</p>
           </div>
         </div>
       </SidebarHeader>
@@ -135,20 +123,22 @@ export function AppSidebarMenu({
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-4 group-data-[collapsible=icon]:hidden">
-        <div className="rounded-lg border border-sidebar-border bg-background px-3 py-3">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <PenLine className="size-4" />
-            Current draft
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {gradingResult
-              ? `Band ${gradingResult.overallBand.toFixed(1)} report ready`
-              : selectedQuestion
-                ? "Question selected"
-              : "Choose a question to start"}
-          </p>
-        </div>
+      <SidebarFooter className="p-4 group-data-[collapsible=icon]:p-2">
+        <UserButton
+          showName={!isCollapsed}
+          appearance={{
+            elements: {
+              rootBox: "w-full",
+              userButtonTrigger: isCollapsed
+                ? "justify-center"
+                : "w-full justify-start gap-2 rounded-lg px-2 py-2 hover:bg-sidebar-accent",
+              userButtonBox: isCollapsed
+                ? ""
+                : "w-full flex-row-reverse justify-between",
+              userButtonOuterIdentifier: "truncate text-sm font-medium text-sidebar-foreground",
+            },
+          }}
+        />
       </SidebarFooter>
 
       <SidebarRail />

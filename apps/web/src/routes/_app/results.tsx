@@ -1,8 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useAppFlowStore } from "../app/app-flow-store";
-import { GradingResults } from "../app/components/GradingResults";
+import { useAppFlowStore } from "../../app/app-flow-store";
+import { GradingResults } from "../../app/components/GradingResults";
 
-export const Route = createFileRoute("/results")({
+export const Route = createFileRoute("/_app/results")({
   component: ResultsRoute,
 });
 

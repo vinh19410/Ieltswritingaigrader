@@ -5,7 +5,6 @@ import {
   getAppSectionFromPathname,
   type AppSection,
 } from "./app-section-routes";
-import { useAppFlowStore } from "./app-flow-store";
 import { AppSidebarMenu } from "./components/app-sidebar-menu";
 import {
   SidebarInset,
@@ -16,8 +15,6 @@ import {
 export function AppShell() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const selectedQuestion = useAppFlowStore((state) => state.selectedQuestion);
-  const gradingResult = useAppFlowStore((state) => state.gradingResult);
 
   const activeSection = getAppSectionFromPathname(pathname);
   const activeSidebarSection =
@@ -31,8 +28,6 @@ export function AppShell() {
     <SidebarProvider>
       <AppSidebarMenu
         activeSection={activeSidebarSection}
-        gradingResult={gradingResult}
-        selectedQuestion={selectedQuestion}
         onNavigate={navigateToSection}
       />
 
