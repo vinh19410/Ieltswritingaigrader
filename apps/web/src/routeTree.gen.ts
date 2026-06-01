@@ -21,6 +21,7 @@ import { Route as AppTrackingRouteImport } from './routes/_app/tracking'
 import { Route as AppSubmissionsRouteImport } from './routes/_app/submissions'
 import { Route as AppResultsRouteImport } from './routes/_app/results'
 import { Route as AppQuestionsRouteImport } from './routes/_app/questions'
+import { Route as AppLeaderboardRouteImport } from './routes/_app/leaderboard'
 import { Route as AppDrillsRouteImport } from './routes/_app/drills'
 import { Route as AppSubmissionsIndexRouteImport } from './routes/_app/submissions.index'
 import { Route as AppSubmitQuestionIdRouteImport } from './routes/_app/submit.$questionId'
@@ -83,6 +84,11 @@ const AppQuestionsRoute = AppQuestionsRouteImport.update({
   path: '/questions',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLeaderboardRoute = AppLeaderboardRouteImport.update({
+  id: '/leaderboard',
+  path: '/leaderboard',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDrillsRoute = AppDrillsRouteImport.update({
   id: '/drills',
   path: '/drills',
@@ -108,6 +114,7 @@ const AppSubmissionsSubmissionIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/drills': typeof AppDrillsRoute
+  '/leaderboard': typeof AppLeaderboardRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
   '/submissions': typeof AppSubmissionsRouteWithChildren
@@ -123,6 +130,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/drills': typeof AppDrillsRoute
+  '/leaderboard': typeof AppLeaderboardRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
   '/tracking': typeof AppTrackingRoute
@@ -140,6 +148,7 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/_fullscreen': typeof FullscreenRouteWithChildren
   '/_app/drills': typeof AppDrillsRoute
+  '/_app/leaderboard': typeof AppLeaderboardRoute
   '/_app/questions': typeof AppQuestionsRoute
   '/_app/results': typeof AppResultsRoute
   '/_app/submissions': typeof AppSubmissionsRouteWithChildren
@@ -158,6 +167,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/drills'
+    | '/leaderboard'
     | '/questions'
     | '/results'
     | '/submissions'
@@ -173,6 +183,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/drills'
+    | '/leaderboard'
     | '/questions'
     | '/results'
     | '/tracking'
@@ -189,6 +200,7 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/_fullscreen'
     | '/_app/drills'
+    | '/_app/leaderboard'
     | '/_app/questions'
     | '/_app/results'
     | '/_app/submissions'
@@ -295,6 +307,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppQuestionsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/leaderboard': {
+      id: '/_app/leaderboard'
+      path: '/leaderboard'
+      fullPath: '/leaderboard'
+      preLoaderRoute: typeof AppLeaderboardRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/drills': {
       id: '/_app/drills'
       path: '/drills'
@@ -342,6 +361,7 @@ const AppSubmissionsRouteWithChildren = AppSubmissionsRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppDrillsRoute: typeof AppDrillsRoute
+  AppLeaderboardRoute: typeof AppLeaderboardRoute
   AppQuestionsRoute: typeof AppQuestionsRoute
   AppResultsRoute: typeof AppResultsRoute
   AppSubmissionsRoute: typeof AppSubmissionsRouteWithChildren
@@ -352,6 +372,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppDrillsRoute: AppDrillsRoute,
+  AppLeaderboardRoute: AppLeaderboardRoute,
   AppQuestionsRoute: AppQuestionsRoute,
   AppResultsRoute: AppResultsRoute,
   AppSubmissionsRoute: AppSubmissionsRouteWithChildren,

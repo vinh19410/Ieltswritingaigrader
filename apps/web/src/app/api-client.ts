@@ -125,3 +125,128 @@ export async function fetchSubmissionDetail(
   if (!res.ok) throw new Error(`API error: ${res.status}`)
   return res.json()
 }
+
+// --- Drills API ---
+
+export interface GenerateDrillsParams {
+  errors: { category: string; count: number; examples: { text: string; correction: string; explanation: string }[] }[]
+  difficulty?: number
+  submissionId?: string
+}
+
+export async function generateDrills(params: GenerateDrillsParams): Promise<{ ok: boolean; questionIds: string[]; generatedCount: number }> {
+  const authHeaders = await getAuthHeaders()
+  const res = await fetch(`${API_BASE_URL}/drills/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders },
+    body: JSON.stringify(params),
+  })
+  if (!res.ok) throw new Error(`Drill generation failed: ${res.status}`)
+  return res.json()
+}
+
+export interface FetchDrillsParams {
+  category?: string
+  type?: string
+  difficulty?: number
+  limit?: number
+  skip?: number
+}
+
+export async function fetchDrills(params: FetchDrillsParams = {}, options: FetchOptions = {}) {
+  const authHeaders = await getAuthHeaders()
+  const searchParams = new URLSearchParams()
+  if (params.category) searchParams.set('category', params.category)
+  if (params.type) searchParams.set('type', params.type)
+  if (params.difficulty) searchParams.set('difficulty', String(params.difficulty))
+  if (params.limit) searchParams.set('limit', String(params.limit))
+  if (params.skip) searchParams.set('skip', String(params.skip))
+
+  const res = await fetch(`${API_BASE_URL}/drills?${searchParams}`, {
+    headers: authHeaders,
+    signal: options.signal,
+  })
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json() as Promise<{ ok: boolean; questions: DrillQuestionDoc[] }>
+}
+
+export async function fetchDrillStats(options: FetchOptions = {}) {
+  const authHeaders = await getAuthHeaders()
+  const res = await fetch(`${API_BASE_URL}/drills/stats`, {
+    headers: authHeaders,
+    signal: options.signal,
+  })
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json() as Promise<{ ok: boolean; stats: DrillStatsDoc | null }>
+}
+
+export async function fetchReviewQueue(limit = 10, options: FetchOptions = {}) {
+  const authHeaders = await getAuthHeaders()
+  const res = await fetch(`${API_BASE_URL}/drills/review-queue?limit=${limit}`, {
+    headers: authHeaders,
+    signal: options.signal,
+  })
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json() as Promise<{ ok: boolean; questions: DrillQuestionDoc[] }>
+}
+
+export async function fetchLeaderboard(limit = 20, skip = 0, options: FetchOptions = {}) {
+  const authHeaders = await getAuthHeaders()
+  const res = await fetch(`${API_BASE_URL}/drills/leaderboard?limit=${limit}&skip=${skip}`, {
+    headers: authHeaders,
+    signal: options.signal,
+  })
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json() as Promise<{ ok: boolean; entries: LeaderboardEntryDoc[] }>
+}
+
+export async function submitDrillAnswer(questionId: string, answer: string, timeTakenMs?: number) {
+  const authHeaders = await getAuthHeaders()
+  const res = await fetch(`${API_BASE_URL}/drills/${encodeURIComponent(questionId)}/answer`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders },
+    body: JSON.stringify({ answer, timeTakenMs }),
+  })
+  if (!res.ok) throw new Error(`Answer submission failed: ${res.status}`)
+  return res.json() as Promise<DrillAnswerResult>
+}
+
+export interface DrillQuestionDoc {
+  _id: string
+  type: 'mcq' | 'fill_blank' | 'error_correction'
+  category: string
+  difficulty: number
+  prompt: string
+  context?: string
+  options?: string[]
+  correctAnswer: string
+  explanation: string
+  createdAt: string
+}
+
+export interface DrillStatsDoc {
+  userId: string
+  xp: number
+  level: number
+  currentStreak: number
+  longestStreak: number
+  badges: { id: string; name: string; description: string; icon: string; earnedAt: string }[]
+  categoryMastery: Record<string, number>
+  totalDrillsCompleted: number
+}
+
+export interface LeaderboardEntryDoc {
+  userId: string
+  xp: number
+  level: number
+  currentStreak: number
+}
+
+export interface DrillAnswerResult {
+  ok: boolean
+  isCorrect: boolean
+  correctAnswer: string
+  explanation: string
+  xpEarned: number
+  newBadges: { id: string; name: string; description: string; icon: string }[]
+}

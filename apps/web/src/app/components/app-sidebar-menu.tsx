@@ -7,6 +7,7 @@ import {
   History,
   ListChecks,
   Sparkles,
+  Trophy,
   TrendingUp,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -58,6 +59,12 @@ const navigationItems: {
     label: "Drills",
     description: "Targeted practice",
     icon: BookOpen,
+  },
+  {
+    value: "leaderboard",
+    label: "Leaderboard",
+    description: "Top performers",
+    icon: Trophy,
   },
 ];
 

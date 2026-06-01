@@ -1,4 +1,4 @@
-export type AppSection = "questions" | "submit" | "results" | "tracking" | "drills" | "submissions";
+export type AppSection = "questions" | "submit" | "results" | "tracking" | "drills" | "submissions" | "leaderboard";
 
 export const APP_SECTION_ROUTES = {
   questions: "/questions",
@@ -7,6 +7,7 @@ export const APP_SECTION_ROUTES = {
   tracking: "/tracking",
   drills: "/drills",
   submissions: "/submissions",
+  leaderboard: "/leaderboard",
 } as const satisfies Record<AppSection, string>;
 
 export type AppSectionRoute = (typeof APP_SECTION_ROUTES)[AppSection];
