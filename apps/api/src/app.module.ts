@@ -7,6 +7,7 @@ import { GradingModule } from './grading/grading.module';
 import { WritingQuestionsModule } from './writing-questions/writing-questions.module';
 import { AiUsageLogModule } from './ai-usage-log/ai-usage-log.module';
 import { SubmissionsModule } from './submissions/submissions.module';
+import { DrillsModule } from './drills/drills.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { SubmissionsModule } from './submissions/submissions.module';
     GradingModule,
     WritingQuestionsModule,
     SubmissionsModule,
+    DrillsModule,
   ],
   controllers: [AppController],
 })
