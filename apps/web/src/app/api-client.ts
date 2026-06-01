@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest } from '@ielts-writing-ai-grader/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest } from '@ielts-writing-ai-grader/contracts'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001'
 
@@ -158,6 +158,60 @@ export async function updateUserSettings(data: UpdateUserSettingsRequest): Promi
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...authHeaders },
     body: JSON.stringify(data),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { message?: string }).message ?? `API error: ${res.status}`)
+  }
+  return res.json()
+}
+
+export async function fetchOnboardingStatus(options: FetchOptions = {}): Promise<OnboardingStatus> {
+  const authHeaders = await getAuthHeaders()
+  const res = await fetch(`${API_BASE_URL}/onboarding/status`, {
+    headers: authHeaders,
+    signal: options.signal,
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { message?: string }).message ?? `API error: ${res.status}`)
+  }
+  return res.json()
+}
+
+export async function submitEntryTest(content: string): Promise<EntryTestResponse> {
+  const authHeaders = await getAuthHeaders()
+  const res = await fetch(`${API_BASE_URL}/onboarding/entry-test`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders },
+    body: JSON.stringify({ content }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { message?: string }).message ?? `API error: ${res.status}`)
+  }
+  return res.json()
+}
+
+export async function completeOnboarding(data: CompleteOnboardingRequest): Promise<{ success: boolean }> {
+  const authHeaders = await getAuthHeaders()
+  const res = await fetch(`${API_BASE_URL}/onboarding/complete`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { message?: string }).message ?? `API error: ${res.status}`)
+  }
+  return res.json()
+}
+
+export async function skipOnboarding(): Promise<{ success: boolean }> {
+  const authHeaders = await getAuthHeaders()
+  const res = await fetch(`${API_BASE_URL}/onboarding/skip`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders },
   })
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))

@@ -10,6 +10,7 @@ import { AiUsageLogModule } from './ai-usage-log/ai-usage-log.module';
 import { SubmissionsModule } from './submissions/submissions.module';
 import { UserSettingsModule } from './user-settings/user-settings.module';
 import { TrackingModule } from './tracking/tracking.module';
+import { OnboardingModule } from './onboarding/onboarding.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { TrackingModule } from './tracking/tracking.module';
     SubmissionsModule,
     UserSettingsModule,
     TrackingModule,
+    OnboardingModule,
   ],
   controllers: [AppController],
 })

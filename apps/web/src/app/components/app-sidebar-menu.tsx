@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { UserButton } from "@clerk/clerk-react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Crown,
   GraduationCap,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import type { AppSection } from "../app-section-routes";
+import { userSettingsQueryOptions } from "../server-state-query-options";
 import {
   Sidebar,
   SidebarContent,
@@ -77,6 +79,7 @@ export function AppSidebarMenu({
 }) {
   const { isMobile, setOpenMobile, state } = useSidebar();
   const isCollapsed = state === "collapsed";
+  const { data: settings } = useQuery(userSettingsQueryOptions());
 
   const handleNavigate = (value: AppSection) => {
     onNavigate(value);
@@ -160,10 +163,12 @@ export function AppSidebarMenu({
         />
 
         <div className="space-y-1.5 rounded-lg bg-sidebar-accent/50 p-2.5 text-xs group-data-[collapsible=icon]:hidden">
-          <div className="flex items-center justify-between">
-            <span className="text-sidebar-foreground/70">Current Band</span>
-            <span className="font-semibold text-sidebar-foreground">7.0</span>
-          </div>
+          {settings?.currentBand != null && (
+            <div className="flex items-center justify-between">
+              <span className="text-sidebar-foreground/70">Current Band</span>
+              <span className="font-semibold text-sidebar-foreground">{settings.currentBand.toFixed(1)}</span>
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <span className="text-sidebar-foreground/70">Essays Remaining</span>
             <span className="font-semibold text-sidebar-foreground">5 / 5</span>

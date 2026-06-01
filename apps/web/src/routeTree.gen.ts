@@ -22,6 +22,7 @@ import { Route as AppSubmissionsRouteImport } from './routes/_app/submissions'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppResultsRouteImport } from './routes/_app/results'
 import { Route as AppQuestionsRouteImport } from './routes/_app/questions'
+import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
 import { Route as AppLeaderboardRouteImport } from './routes/_app/leaderboard'
 import { Route as AppSubmissionsIndexRouteImport } from './routes/_app/submissions.index'
 import { Route as AppSubmitQuestionIdRouteImport } from './routes/_app/submit.$questionId'
@@ -89,6 +90,11 @@ const AppQuestionsRoute = AppQuestionsRouteImport.update({
   path: '/questions',
   getParentRoute: () => AppRoute,
 } as any)
+const AppOnboardingRoute = AppOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppLeaderboardRoute = AppLeaderboardRouteImport.update({
   id: '/leaderboard',
   path: '/leaderboard',
@@ -114,6 +120,7 @@ const AppSubmissionsSubmissionIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/leaderboard': typeof AppLeaderboardRoute
+  '/onboarding': typeof AppOnboardingRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
   '/settings': typeof AppSettingsRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/leaderboard': typeof AppLeaderboardRoute
+  '/onboarding': typeof AppOnboardingRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
   '/settings': typeof AppSettingsRoute
@@ -148,6 +156,7 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/_fullscreen': typeof FullscreenRouteWithChildren
   '/_app/leaderboard': typeof AppLeaderboardRoute
+  '/_app/onboarding': typeof AppOnboardingRoute
   '/_app/questions': typeof AppQuestionsRoute
   '/_app/results': typeof AppResultsRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -167,6 +176,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/leaderboard'
+    | '/onboarding'
     | '/questions'
     | '/results'
     | '/settings'
@@ -183,6 +193,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/leaderboard'
+    | '/onboarding'
     | '/questions'
     | '/results'
     | '/settings'
@@ -200,6 +211,7 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/_fullscreen'
     | '/_app/leaderboard'
+    | '/_app/onboarding'
     | '/_app/questions'
     | '/_app/results'
     | '/_app/settings'
@@ -314,6 +326,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppQuestionsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/onboarding': {
+      id: '/_app/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof AppOnboardingRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/leaderboard': {
       id: '/_app/leaderboard'
       path: '/leaderboard'
@@ -361,6 +380,7 @@ const AppSubmissionsRouteWithChildren = AppSubmissionsRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppLeaderboardRoute: typeof AppLeaderboardRoute
+  AppOnboardingRoute: typeof AppOnboardingRoute
   AppQuestionsRoute: typeof AppQuestionsRoute
   AppResultsRoute: typeof AppResultsRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -372,6 +392,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppLeaderboardRoute: AppLeaderboardRoute,
+  AppOnboardingRoute: AppOnboardingRoute,
   AppQuestionsRoute: AppQuestionsRoute,
   AppResultsRoute: AppResultsRoute,
   AppSettingsRoute: AppSettingsRoute,

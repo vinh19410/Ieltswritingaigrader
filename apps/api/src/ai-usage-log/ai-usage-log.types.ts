@@ -1,11 +1,11 @@
 import { ObjectId } from 'mongodb';
 
-export type AiUsageType = 'grading' | 'writing_guide';
+export type AiUsageType = 'grading' | 'writing_guide' | 'entry-test';
 
 export interface AiUsageLogEntry {
   userId: string;
   type: AiUsageType;
-  referenceId: ObjectId;
+  referenceId?: ObjectId;
   model: string;
   promptTokens: number;
   completionTokens: number;
@@ -19,7 +19,7 @@ export interface AiUsageLogEntry {
 export interface LogAiUsageParams {
   userId: string;
   type: AiUsageType;
-  referenceId: ObjectId;
+  referenceId?: ObjectId;
   model: string;
   promptTokens: number;
   completionTokens: number;

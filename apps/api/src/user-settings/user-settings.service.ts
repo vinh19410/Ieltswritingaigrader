@@ -10,17 +10,25 @@ export class UserSettingsService {
   async getSettings(userId: string): Promise<UserSettings> {
     const doc = await this.db.collection('user_settings').findOne({ userId });
     if (!doc) {
-      return { targetBand: null };
+      return { targetBand: null, currentBand: null, onboardingCompleted: false };
     }
-    return { targetBand: doc.targetBand ?? null };
+    return {
+      targetBand: doc.targetBand ?? null,
+      currentBand: doc.currentBand ?? null,
+      onboardingCompleted: doc.onboardingCompleted ?? false,
+    };
   }
 
   async updateSettings(userId: string, data: UpdateUserSettingsRequest): Promise<UserSettings> {
+    const setFields: Record<string, unknown> = { updatedAt: new Date() };
+    if (data.targetBand !== undefined) setFields.targetBand = data.targetBand;
+    if (data.currentBand !== undefined) setFields.currentBand = data.currentBand;
+
     await this.db.collection('user_settings').updateOne(
       { userId },
-      { $set: { targetBand: data.targetBand, updatedAt: new Date() } },
+      { $set: setFields },
       { upsert: true },
     );
-    return { targetBand: data.targetBand };
+    return this.getSettings(userId);
   }
 }

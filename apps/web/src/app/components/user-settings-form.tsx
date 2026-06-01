@@ -37,9 +37,14 @@ export function UserSettingsForm() {
     },
   });
 
-  const handleChange = (value: string) => {
+  const handleTargetChange = (value: string) => {
     const targetBand = value === "null" ? null : parseFloat(value);
     mutation.mutate({ targetBand });
+  };
+
+  const handleCurrentChange = (value: string) => {
+    const currentBand = value === "null" ? null : parseFloat(value);
+    mutation.mutate({ currentBand });
   };
 
   if (isLoading) {
@@ -50,26 +55,48 @@ export function UserSettingsForm() {
     );
   }
 
-  const currentValue = data?.targetBand != null ? String(data.targetBand) : "null";
+  const targetValue = data?.targetBand != null ? String(data.targetBand) : "null";
+  const currentValue = data?.currentBand != null ? String(data.currentBand) : "null";
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Target Band Score</CardTitle>
-        <CardDescription>Set your target IELTS band score to track progress towards your goal.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Select value={currentValue} onValueChange={handleChange} disabled={mutation.isPending}>
-          <SelectTrigger className="w-48">
-            <SelectValue placeholder="Select target band" />
-          </SelectTrigger>
-          <SelectContent>
-            {BAND_OPTIONS.map(opt => (
-              <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </CardContent>
-    </Card>
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Current Band Score</CardTitle>
+          <CardDescription>Your current IELTS Writing band score.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Select value={currentValue} onValueChange={handleCurrentChange} disabled={mutation.isPending}>
+            <SelectTrigger className="w-48">
+              <SelectValue placeholder="Select current band" />
+            </SelectTrigger>
+            <SelectContent>
+              {BAND_OPTIONS.map(opt => (
+                <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Target Band Score</CardTitle>
+          <CardDescription>Set your target IELTS band score to track progress towards your goal.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Select value={targetValue} onValueChange={handleTargetChange} disabled={mutation.isPending}>
+            <SelectTrigger className="w-48">
+              <SelectValue placeholder="Select target band" />
+            </SelectTrigger>
+            <SelectContent>
+              {BAND_OPTIONS.map(opt => (
+                <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
