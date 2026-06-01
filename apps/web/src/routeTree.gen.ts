@@ -22,6 +22,7 @@ import { Route as AppSubmissionsRouteImport } from './routes/_app/submissions'
 import { Route as AppResultsRouteImport } from './routes/_app/results'
 import { Route as AppQuestionsRouteImport } from './routes/_app/questions'
 import { Route as AppDrillsRouteImport } from './routes/_app/drills'
+import { Route as AppSubmissionsIndexRouteImport } from './routes/_app/submissions.index'
 import { Route as AppSubmitQuestionIdRouteImport } from './routes/_app/submit.$questionId'
 import { Route as AppSubmissionsSubmissionIdRouteImport } from './routes/_app/submissions.$submissionId'
 
@@ -87,6 +88,11 @@ const AppDrillsRoute = AppDrillsRouteImport.update({
   path: '/drills',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSubmissionsIndexRoute = AppSubmissionsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSubmissionsRoute,
+} as any)
 const AppSubmitQuestionIdRoute = AppSubmitQuestionIdRouteImport.update({
   id: '/submit/$questionId',
   path: '/submit/$questionId',
@@ -112,13 +118,13 @@ export interface FileRoutesByFullPath {
   '/plans': typeof FullscreenPlansRoute
   '/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
   '/submit/$questionId': typeof AppSubmitQuestionIdRoute
+  '/submissions/': typeof AppSubmissionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/drills': typeof AppDrillsRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
-  '/submissions': typeof AppSubmissionsRouteWithChildren
   '/tracking': typeof AppTrackingRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
@@ -126,6 +132,7 @@ export interface FileRoutesByTo {
   '/plans': typeof FullscreenPlansRoute
   '/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
   '/submit/$questionId': typeof AppSubmitQuestionIdRoute
+  '/submissions': typeof AppSubmissionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -144,6 +151,7 @@ export interface FileRoutesById {
   '/_app/': typeof AppIndexRoute
   '/_app/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
   '/_app/submit/$questionId': typeof AppSubmitQuestionIdRoute
+  '/_app/submissions/': typeof AppSubmissionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -160,13 +168,13 @@ export interface FileRouteTypes {
     | '/plans'
     | '/submissions/$submissionId'
     | '/submit/$questionId'
+    | '/submissions/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/drills'
     | '/questions'
     | '/results'
-    | '/submissions'
     | '/tracking'
     | '/sign-in'
     | '/sign-up'
@@ -174,6 +182,7 @@ export interface FileRouteTypes {
     | '/plans'
     | '/submissions/$submissionId'
     | '/submit/$questionId'
+    | '/submissions'
   id:
     | '__root__'
     | '/_app'
@@ -191,6 +200,7 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/submissions/$submissionId'
     | '/_app/submit/$questionId'
+    | '/_app/submissions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -292,6 +302,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDrillsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/submissions/': {
+      id: '/_app/submissions/'
+      path: '/'
+      fullPath: '/submissions/'
+      preLoaderRoute: typeof AppSubmissionsIndexRouteImport
+      parentRoute: typeof AppSubmissionsRoute
+    }
     '/_app/submit/$questionId': {
       id: '/_app/submit/$questionId'
       path: '/submit/$questionId'
@@ -311,10 +328,12 @@ declare module '@tanstack/react-router' {
 
 interface AppSubmissionsRouteChildren {
   AppSubmissionsSubmissionIdRoute: typeof AppSubmissionsSubmissionIdRoute
+  AppSubmissionsIndexRoute: typeof AppSubmissionsIndexRoute
 }
 
 const AppSubmissionsRouteChildren: AppSubmissionsRouteChildren = {
   AppSubmissionsSubmissionIdRoute: AppSubmissionsSubmissionIdRoute,
+  AppSubmissionsIndexRoute: AppSubmissionsIndexRoute,
 }
 
 const AppSubmissionsRouteWithChildren = AppSubmissionsRoute._addFileChildren(
