@@ -1,45 +1,65 @@
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Progress } from "./ui/progress";
 import { Badge } from "./ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, Legend } from "recharts";
-import { TrendingDown, TrendingUp, Target, AlertTriangle } from "lucide-react";
-import { Button } from "./ui/button";
+import { TrendingDown, TrendingUp, Target, AlertTriangle, Loader2 } from "lucide-react";
+import { trackingProgressQueryOptions } from "../server-state-query-options";
 
-interface ErrorStats {
-  category: string;
-  count: number;
-  trend: "up" | "down" | "stable";
-  lastEssays: number[];
-}
+const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
 
 export function ErrorTracking() {
-  const errorStats: ErrorStats[] = [
-    { category: "Subject-Verb Agreement", count: 12, trend: "down", lastEssays: [4, 3, 2, 3, 0] },
-    { category: "Article Usage (a/an/the)", count: 18, trend: "stable", lastEssays: [4, 3, 4, 4, 3] },
-    { category: "Cohesive Devices Overuse", count: 8, trend: "down", lastEssays: [3, 2, 2, 1, 0] },
-    { category: "Comma Splices", count: 15, trend: "up", lastEssays: [2, 2, 3, 4, 4] },
-    { category: "Word Choice/Collocation", count: 22, trend: "stable", lastEssays: [5, 4, 4, 5, 4] },
-    { category: "Tense Consistency", count: 10, trend: "down", lastEssays: [3, 3, 2, 1, 1] },
-  ];
+  const { data, isLoading, error } = useQuery(trackingProgressQueryOptions());
 
-  const pieData = errorStats.map(e => ({ name: e.category, value: e.count }));
-  const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
+  if (isLoading) {
+    return (
+      <div className="w-full max-w-6xl mx-auto flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
-  const progressData = [
-    { essay: "Essay 1", band: 5.5 },
-    { essay: "Essay 2", band: 6.0 },
-    { essay: "Essay 3", band: 6.0 },
-    { essay: "Essay 4", band: 6.5 },
-    { essay: "Essay 5", band: 7.0 },
-  ];
+  if (error || !data) {
+    return (
+      <div className="w-full max-w-6xl mx-auto flex items-center justify-center py-20">
+        <p className="text-destructive">Failed to load tracking data. Please try again later.</p>
+      </div>
+    );
+  }
 
-  const criteriaProgress = [
-    { name: "Task Response", essay1: 5.5, essay2: 6.0, essay3: 6.5, essay4: 7.0, essay5: 7.0 },
-    { name: "Coherence", essay1: 6.0, essay2: 6.0, essay3: 6.5, essay4: 6.5, essay5: 7.5 },
-    { name: "Lexical", essay1: 5.5, essay2: 5.5, essay3: 6.0, essay4: 6.5, essay5: 7.0 },
-    { name: "Grammar", essay1: 5.0, essay2: 5.5, essay3: 6.0, essay4: 6.0, essay5: 6.5 },
-  ];
+  if (data.totalSubmissions === 0) {
+    return (
+      <div className="w-full max-w-6xl mx-auto flex flex-col items-center justify-center py-20 space-y-4">
+        <Target className="w-16 h-16 text-muted-foreground" />
+        <h3 className="text-xl font-semibold">No submissions yet</h3>
+        <p className="text-muted-foreground text-center max-w-md">
+          Start practicing to see your progress. Submit your first essay to begin tracking your improvement.
+        </p>
+      </div>
+    );
+  }
+
+  const pieData = data.errorBreakdown.map(e => ({ name: e.category, value: e.count }));
+
+  const progressData = data.bandHistory.map(h => ({
+    essay: new Date(h.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+    band: h.band,
+  }));
+
+  const criteriaChartData = data.criteriaProgress.map(c => {
+    const row: Record<string, string | number> = { name: c.name };
+    c.submissions.forEach((s, i) => { row[`essay${i + 1}`] = s.band; });
+    return row;
+  });
+
+  const maxSubmissions = Math.max(...data.criteriaProgress.map(c => c.submissions.length), 0);
+  const barColors = ["#8884d8", "#82ca9d", "#ffc658", "#ff7c7c", "#a28bf4"];
+
+  const topError = data.errorBreakdown[0];
+  const maxErrorCount = data.errorBreakdown.length > 0
+    ? Math.max(...data.errorBreakdown.map(e => e.count))
+    : 1;
 
   return (
     <div className="w-full max-w-6xl mx-auto space-y-6">
@@ -49,7 +69,7 @@ export function ErrorTracking() {
           <p className="text-muted-foreground">Monitor your recurring mistakes and improvement over time</p>
         </div>
         <Badge variant="secondary" className="text-lg px-4 py-2">
-          5 Essays Analyzed
+          {data.totalSubmissions} Essays Analyzed
         </Badge>
       </div>
 
@@ -60,11 +80,13 @@ export function ErrorTracking() {
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">
-              <div className="text-3xl font-bold">7.0</div>
-              <div className="flex items-center text-green-600 text-sm">
-                <TrendingUp className="w-4 h-4 mr-1" />
-                +1.5 from start
-              </div>
+              <div className="text-3xl font-bold">{data.overallBand ?? '—'}</div>
+              {data.bandImprovement !== 0 && (
+                <div className={`flex items-center text-sm ${data.bandImprovement > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  {data.bandImprovement > 0 ? <TrendingUp className="w-4 h-4 mr-1" /> : <TrendingDown className="w-4 h-4 mr-1" />}
+                  {data.bandImprovement > 0 ? '+' : ''}{data.bandImprovement.toFixed(1)} from start
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -75,11 +97,15 @@ export function ErrorTracking() {
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">
-              <div className="text-3xl font-bold">47</div>
-              <div className="flex items-center text-green-600 text-sm">
-                <TrendingDown className="w-4 h-4 mr-1" />
-                -32% this month
-              </div>
+              <div className="text-3xl font-bold">{data.totalErrors}</div>
+              {data.errorReduction !== 0 && (
+                <div className={`flex items-center text-sm ${data.errorReduction > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  <TrendingDown className="w-4 h-4 mr-1" />
+                  {data.errorReduction > 0
+                    ? `-${Math.round(data.errorReduction)}% reduction`
+                    : `increased by ${Math.abs(Math.round(data.errorReduction))}%`}
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -90,13 +116,15 @@ export function ErrorTracking() {
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">
-              <div className="text-3xl font-bold">8.0</div>
-              <div className="flex items-center text-blue-600 text-sm">
-                <Target className="w-4 h-4 mr-1" />
-                86% complete
-              </div>
+              <div className="text-3xl font-bold">{data.targetBand ?? '—'}</div>
+              {data.targetBand && (
+                <div className="flex items-center text-blue-600 text-sm">
+                  <Target className="w-4 h-4 mr-1" />
+                  {Math.round(data.targetProgress)}% complete
+                </div>
+              )}
             </div>
-            <Progress value={86} className="mt-2" />
+            {data.targetBand && <Progress value={data.targetProgress} className="mt-2" />}
           </CardContent>
         </Card>
       </div>
@@ -113,7 +141,7 @@ export function ErrorTracking() {
             <Card>
               <CardHeader>
                 <CardTitle>Error Distribution</CardTitle>
-                <CardDescription>Total errors by category (last 5 essays)</CardDescription>
+                <CardDescription>Total errors by category</CardDescription>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
@@ -128,7 +156,7 @@ export function ErrorTracking() {
                       fill="#8884d8"
                       dataKey="value"
                     >
-                      {pieData.map((entry, index) => (
+                      {pieData.map((_entry, index) => (
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
                     </Pie>
@@ -145,7 +173,7 @@ export function ErrorTracking() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {errorStats.map((stat, idx) => (
+                  {data.errorBreakdown.map((stat, idx) => (
                     <div key={idx} className="space-y-1">
                       <div className="flex items-center justify-between text-sm">
                         <span className="font-medium">{stat.category}</span>
@@ -162,7 +190,7 @@ export function ErrorTracking() {
                           )}
                         </div>
                       </div>
-                      <Progress value={(stat.count / 25) * 100} className="h-2" />
+                      <Progress value={(stat.count / maxErrorCount) * 100} className="h-2" />
                     </div>
                   ))}
                 </div>
@@ -175,7 +203,7 @@ export function ErrorTracking() {
           <Card>
             <CardHeader>
               <CardTitle>Overall Band Score Progress</CardTitle>
-              <CardDescription>Your improvement trajectory over the last 5 essays</CardDescription>
+              <CardDescription>Your improvement trajectory</CardDescription>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={350}>
@@ -200,17 +228,15 @@ export function ErrorTracking() {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={350}>
-                <BarChart data={criteriaProgress}>
+                <BarChart data={criteriaChartData}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="name" />
                   <YAxis domain={[4, 9]} />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="essay1" fill="#8884d8" name="Essay 1" />
-                  <Bar dataKey="essay2" fill="#82ca9d" name="Essay 2" />
-                  <Bar dataKey="essay3" fill="#ffc658" name="Essay 3" />
-                  <Bar dataKey="essay4" fill="#ff7c7c" name="Essay 4" />
-                  <Bar dataKey="essay5" fill="#a28bf4" name="Essay 5" />
+                  {Array.from({ length: maxSubmissions }, (_, i) => (
+                    <Bar key={i} dataKey={`essay${i + 1}`} fill={barColors[i % barColors.length]} name={`Essay ${i + 1}`} />
+                  ))}
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -218,25 +244,28 @@ export function ErrorTracking() {
         </TabsContent>
       </Tabs>
 
-      <Card className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
-        <CardHeader>
-          <CardTitle className="text-blue-900 dark:text-blue-100">Next Steps</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-orange-600 mt-0.5 flex-shrink-0" />
-            <div>
-              <div className="font-medium text-blue-900 dark:text-blue-100">Focus on Comma Splices</div>
-              <div className="text-sm text-blue-700 dark:text-blue-300">
-                This error is trending up. Complete the targeted drill exercises to improve.
+      {topError && (
+        <Card className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
+          <CardHeader>
+            <CardTitle className="text-blue-900 dark:text-blue-100">Next Steps</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-orange-600 mt-0.5 flex-shrink-0" />
+              <div>
+                <div className="font-medium text-blue-900 dark:text-blue-100">Focus on {topError.category}</div>
+                <div className="text-sm text-blue-700 dark:text-blue-300">
+                  {topError.trend === 'up'
+                    ? 'This error is trending up. Review your past submissions to improve.'
+                    : topError.trend === 'down'
+                      ? 'Good progress! Keep working on reducing this error further.'
+                      : 'This is your most common error. Focus on it in your next essay.'}
+                </div>
               </div>
-              <Button variant="link" className="px-0 h-auto text-blue-600 dark:text-blue-400">
-                Start Drill →
-              </Button>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

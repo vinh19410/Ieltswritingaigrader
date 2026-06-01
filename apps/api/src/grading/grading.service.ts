@@ -2,6 +2,7 @@ import { Injectable, Inject, InternalServerErrorException, Logger } from '@nestj
 import { Db } from 'mongodb';
 import OpenAI from 'openai';
 import { ConfigService } from '@nestjs/config';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MONGO_DB } from '../database/database.constants';
 import {
   type GradingRequest,
@@ -10,7 +11,6 @@ import {
 } from '@ielts-writing-ai-grader/contracts';
 import { buildGradingPrompt } from './grading-prompt-builder';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
-import { DrillsService } from '../drills/drills.service';
 
 @Injectable()
 export class GradingService {
@@ -21,7 +21,7 @@ export class GradingService {
     @Inject(MONGO_DB) private readonly db: Db,
     private readonly configService: ConfigService,
     private readonly aiUsageLogService: AiUsageLogService,
-    private readonly drillsService: DrillsService,
+    private readonly eventEmitter: EventEmitter2,
   ) {
     const apiKey = this.configService.get<string>('OPENAI_API_KEY');
     if (!apiKey) {
@@ -125,42 +125,8 @@ export class GradingService {
       gradedAt: new Date(),
     });
 
-    // Fire-and-forget: auto-generate drills if category has insufficient questions
-    if (gradingResult.errors.length > 0) {
-      this.triggerDrillGeneration(gradingResult.errors, userId, essayId.toHexString());
-    }
+    this.eventEmitter.emit('grading.completed', { userId });
 
     return gradingResult;
-  }
-
-  private triggerDrillGeneration(
-    errors: GradingResponse['errors'],
-    userId: string,
-    submissionId: string,
-  ): void {
-    const MIN_DRILLS_PER_CATEGORY = 10;
-
-    Promise.resolve().then(async () => {
-      try {
-        const categoriesNeedingDrills: typeof errors = [];
-
-        for (const error of errors) {
-          const count = await this.drillsService.countByCategory(error.category);
-          if (count < MIN_DRILLS_PER_CATEGORY) {
-            categoriesNeedingDrills.push(error);
-          }
-        }
-
-        if (categoriesNeedingDrills.length === 0) return;
-
-        await this.drillsService.generateDrills(
-          { errors: categoriesNeedingDrills, difficulty: 3, submissionId },
-          userId,
-        );
-        this.logger.log(`Auto-generated drills for ${categoriesNeedingDrills.length} categories`);
-      } catch (err) {
-        this.logger.warn('Auto drill generation failed (non-blocking)', err);
-      }
-    });
   }
 }

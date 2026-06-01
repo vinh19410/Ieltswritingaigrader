@@ -26,10 +26,6 @@ function ResultsRoute() {
         resetFlow();
         void navigate({ to: "/questions" });
       }}
-      onViewDrills={() => {
-        const topCategory = gradingResult.errors?.[0]?.category;
-        void navigate({ to: "/drills", search: topCategory ? { category: topCategory } : {} });
-      }}
     />
   );
 }

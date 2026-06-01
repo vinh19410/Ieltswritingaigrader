@@ -1,11 +1,11 @@
 import type { ComponentType } from "react";
 import { UserButton } from "@clerk/clerk-react";
 import {
-  BookOpen,
   Crown,
   GraduationCap,
   History,
   ListChecks,
+  Settings,
   Sparkles,
   Trophy,
   TrendingUp,
@@ -55,16 +55,16 @@ const navigationItems: {
     icon: TrendingUp,
   },
   {
-    value: "drills",
-    label: "Drills",
-    description: "Targeted practice",
-    icon: BookOpen,
-  },
-  {
     value: "leaderboard",
     label: "Leaderboard",
     description: "Top performers",
     icon: Trophy,
+  },
+  {
+    value: "settings",
+    label: "Settings",
+    description: "Preferences",
+    icon: Settings,
   },
 ];
 

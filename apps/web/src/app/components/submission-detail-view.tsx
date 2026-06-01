@@ -38,10 +38,6 @@ export function SubmissionDetailView({ submission }: SubmissionDetailViewProps) 
         <GradingResults
           result={submission.gradingResult as GradingResult}
           onNewEssay={() => void navigate({ to: "/questions" })}
-          onViewDrills={() => {
-            const topCategory = (submission.gradingResult as GradingResult)?.errors?.[0]?.category;
-            void navigate({ to: "/drills", search: topCategory ? { category: topCategory } : {} });
-          }}
         />
       ) : (
         <div className="text-center py-8 text-muted-foreground">

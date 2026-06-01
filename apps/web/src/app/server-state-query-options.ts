@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, type FetchWritingQuestionsParams } from "./api-client";
+import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, type FetchWritingQuestionsParams } from "./api-client";
 
 function shouldFetchWritingGuide(questionId: string | null | undefined) {
   return Boolean(questionId && questionId !== "custom" && !questionId.startsWith("fallback-"));
@@ -60,6 +60,24 @@ export function submissionDetailQueryOptions(id: string) {
   return queryOptions({
     queryKey: ["submission", id] as const,
     queryFn: ({ signal }) => fetchSubmissionDetail(id, { signal }),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function trackingProgressQueryOptions() {
+  return queryOptions({
+    queryKey: ['tracking', 'progress'] as const,
+    queryFn: ({ signal }) => fetchTrackingProgress({ signal }),
+    retry: false,
+    staleTime: 60 * 1000,
+  });
+}
+
+export function userSettingsQueryOptions() {
+  return queryOptions({
+    queryKey: ['user-settings'] as const,
+    queryFn: ({ signal }) => fetchUserSettings({ signal }),
     retry: false,
     staleTime: 5 * 60 * 1000,
   });

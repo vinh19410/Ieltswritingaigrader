@@ -1,5 +1,5 @@
 import { useAuth } from "@clerk/clerk-react";
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, ErrorComponent, useNavigate } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -40,6 +40,7 @@ function useGradingMutation() {
   const navigate = useNavigate();
   const setGradingResult = useAppFlowStore((state) => state.setGradingResult);
   const pendingEssayRef = useRef<EssaySubmissionPayload | null>(null);
+  const queryClient = useQueryClient();
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -55,6 +56,7 @@ function useGradingMutation() {
     retry: false,
     onSuccess: (result) => {
       setGradingResult(result);
+      queryClient.invalidateQueries({ queryKey: ['tracking', 'progress'] });
       void navigate({ to: "/results" });
     },
     onError: (err) => {

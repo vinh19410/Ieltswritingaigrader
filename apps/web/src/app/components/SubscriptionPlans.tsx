@@ -14,7 +14,7 @@ export function SubscriptionPlans() {
       features: [
         "5 essays graded per month",
         "Basic error tracking",
-        "Access to drill exercises",
+        "Access to practice exercises",
         "Band score breakdown",
         "Email support"
       ],
@@ -28,7 +28,7 @@ export function SubscriptionPlans() {
       features: [
         "20 essays graded per month",
         "Advanced error analytics",
-        "Unlimited drill exercises",
+        "Unlimited practice exercises",
         "Progress tracking & trends",
         "Personalized study plan",
         "Priority email support",
@@ -44,7 +44,7 @@ export function SubscriptionPlans() {
       features: [
         "Unlimited essay grading",
         "AI-powered study recommendations",
-        "Custom drill creation",
+        "Custom exercise creation",
         "Historical essay comparison",
         "Advanced analytics dashboard",
         "1-on-1 tutor consultation (monthly)",

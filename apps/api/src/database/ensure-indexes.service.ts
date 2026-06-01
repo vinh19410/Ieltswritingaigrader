@@ -35,29 +35,13 @@ export class EnsureIndexesService implements OnModuleInit {
           { createdAt: -1, model: 1 },
           { background: true },
         ),
-        this.db.collection('drill_questions').createIndex(
-          { category: 1, difficulty: 1, type: 1 },
-          { background: true },
-        ),
-        this.db.collection('drill_questions').createIndex(
-          { sourceUserId: 1, createdAt: -1 },
-          { background: true },
-        ),
-        this.db.collection('drill_progress').createIndex(
-          { userId: 1, questionId: 1 },
-          { background: true, unique: true },
-        ),
-        this.db.collection('drill_progress').createIndex(
-          { userId: 1, nextReviewAt: 1 },
-          { background: true },
-        ),
-        this.db.collection('drill_user_stats').createIndex(
+        this.db.collection('user_settings').createIndex(
           { userId: 1 },
-          { background: true, unique: true },
+          { unique: true, background: true },
         ),
-        this.db.collection('drill_user_stats').createIndex(
-          { xp: -1 },
-          { background: true },
+        this.db.collection('user_progress_stats').createIndex(
+          { userId: 1 },
+          { unique: true, background: true },
         ),
       ]);
       this.logger.log('Database indexes ensured');

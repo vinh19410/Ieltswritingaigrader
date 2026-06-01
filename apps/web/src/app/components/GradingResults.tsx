@@ -3,7 +3,7 @@ import { Badge } from "./ui/badge";
 import { Progress } from "./ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Alert, AlertDescription } from "./ui/alert";
-import { CheckCircle2, AlertCircle, XCircle, TrendingUp, BookOpen } from "lucide-react";
+import { CheckCircle2, AlertCircle, XCircle, TrendingUp } from "lucide-react";
 import { Button } from "./ui/button";
 import type { GradingResult } from "../app-flow-store";
 
@@ -18,10 +18,9 @@ interface Score {
 interface GradingResultsProps {
   result: GradingResult;
   onNewEssay: () => void;
-  onViewDrills: () => void;
 }
 
-export function GradingResults({ result, onNewEssay, onViewDrills }: GradingResultsProps) {
+export function GradingResults({ result, onNewEssay }: GradingResultsProps) {
   const getBandColor = (band: number) => {
     if (band >= 8) return "bg-green-500";
     if (band >= 7) return "bg-blue-500";
@@ -194,10 +193,6 @@ export function GradingResults({ result, onNewEssay, onViewDrills }: GradingResu
                 </div>
               ))}
             </div>
-            <Button onClick={onViewDrills} variant="outline" className="w-full mt-4">
-              <BookOpen className="w-4 h-4 mr-2" />
-              Practice These Errors with Targeted Drills
-            </Button>
           </CardContent>
         </Card>
       )}
@@ -205,9 +200,6 @@ export function GradingResults({ result, onNewEssay, onViewDrills }: GradingResu
       <div className="flex gap-3">
         <Button onClick={onNewEssay} variant="default" className="flex-1">
           Submit Another Essay
-        </Button>
-        <Button onClick={onViewDrills} variant="outline" className="flex-1">
-          View Practice Drills
         </Button>
       </div>
     </div>
