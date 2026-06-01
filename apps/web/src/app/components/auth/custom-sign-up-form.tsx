@@ -1,7 +1,7 @@
 import { useSignUp } from "@clerk/clerk-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { GraduationCap, Mail, Lock, User, Eye, EyeOff } from "lucide-react";
+import { GraduationCap, Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -18,7 +18,6 @@ export function CustomSignUpForm() {
   const navigate = useNavigate();
 
   const [step, setStep] = useState<Step>("form");
-  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -33,7 +32,7 @@ export function CustomSignUpForm() {
     e.preventDefault();
     setError("");
 
-    if (!name || !email || !password || !confirmPassword) {
+    if (!email || !password || !confirmPassword) {
       setError("Please fill in all fields");
       return;
     }
@@ -57,11 +56,14 @@ export function CustomSignUpForm() {
 
     setIsSubmitting(true);
     try {
-      const nameParts = name.trim().split(" ");
-      const firstName = nameParts[0];
-      const lastName = nameParts.slice(1).join(" ") || undefined;
+      await signUp.create({ emailAddress: email, password });
 
-      await signUp.create({ firstName, lastName, emailAddress: email, password });
+      if (signUp.status === "complete") {
+        await setActive({ session: signUp.createdSessionId });
+        void navigate({ to: "/questions" });
+        return;
+      }
+
       await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
       setStep("verify");
     } catch (err: unknown) {
@@ -210,22 +212,6 @@ export function CustomSignUpForm() {
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
-
-          <div className="space-y-2">
-            <Label htmlFor="name">Full Name</Label>
-            <div className="relative">
-              <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input
-                id="name"
-                type="text"
-                placeholder="John Doe"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="pl-10"
-                disabled={isSubmitting}
-              />
-            </div>
-          </div>
 
           <div className="space-y-2">
             <Label htmlFor="signup-email">Email</Label>
