@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { OnboardingWizard } from "../../app/components/onboarding/onboarding-wizard";
 
-export const Route = createFileRoute("/_onboarding/")({
+export const Route = createFileRoute("/onboarding/")({
   component: OnboardingPage,
 });
 

@@ -1,4 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { useAuth } from "@clerk/clerk-react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { AppShell } from "../app/app-shell";
 import { AuthTokenProvider } from "../app/auth-token-provider";
 import { OnboardingGuard } from "../app/components/onboarding-guard";
@@ -8,6 +10,17 @@ export const Route = createFileRoute("/_app")({
 });
 
 function AppLayout() {
+  const { isSignedIn, isLoaded } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      void navigate({ to: "/sign-in" });
+    }
+  }, [isLoaded, isSignedIn, navigate]);
+
+  if (!isLoaded || !isSignedIn) return null;
+
   return (
     <AuthTokenProvider>
       <OnboardingGuard />

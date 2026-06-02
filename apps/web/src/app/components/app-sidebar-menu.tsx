@@ -147,6 +147,7 @@ export function AppSidebarMenu({
         </Link>
 
         <UserButton
+          afterSignOutUrl="/sign-in"
           showName={!isCollapsed}
           appearance={{
             elements: {

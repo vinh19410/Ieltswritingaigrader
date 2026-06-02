@@ -5,7 +5,7 @@ import { AuthTokenProvider } from "../app/auth-token-provider";
 import { onboardingStatusQueryOptions } from "../app/server-state-query-options";
 import { useEffect } from "react";
 
-export const Route = createFileRoute("/_onboarding")({
+export const Route = createFileRoute("/onboarding")({
   component: OnboardingLayout,
 });
 
