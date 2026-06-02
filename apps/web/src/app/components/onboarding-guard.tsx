@@ -11,12 +11,8 @@ export function OnboardingGuard() {
   useEffect(() => {
     if (isLoading || !data) return;
 
-    const isOnboardingRoute = pathname === "/onboarding";
-
-    if (!data.completed && !isOnboardingRoute) {
+    if (!data.completed && pathname !== "/onboarding") {
       void navigate({ to: "/onboarding" });
-    } else if (data.completed && isOnboardingRoute) {
-      void navigate({ to: "/questions" });
     }
   }, [data, isLoading, pathname, navigate]);
 

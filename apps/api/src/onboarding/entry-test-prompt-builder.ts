@@ -13,7 +13,9 @@ Base your assessment on:
 - Lexical resource (vocabulary range and accuracy)
 - Grammatical range and accuracy
 
-Be fair but realistic in your assessment.`;
+Be fair but realistic in your assessment.
+
+Important: This is a short diagnostic essay (150-250 words). The limited length makes it difficult for writers to fully demonstrate their abilities. Grade conservatively — when in doubt between two band levels, choose the lower one.`;
 
   const user = essayContent;
 

@@ -132,6 +132,15 @@ export class OnboardingService {
       throw new InternalServerErrorException('Entry test grading failed. Please try again later.');
     }
 
+    validated.data.estimatedBand = this.applyEntryTestDeduction(validated.data.estimatedBand);
+
     return validated.data;
+  }
+
+  private applyEntryTestDeduction(rawBand: number): number {
+    const deduction = rawBand > 6.0 ? 1.0 : 0.5;
+    const adjusted = rawBand - deduction;
+    const floored = Math.max(4.0, adjusted);
+    return Math.round(floored * 2) / 2;
   }
 }

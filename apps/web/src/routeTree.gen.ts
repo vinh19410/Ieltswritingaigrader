@@ -9,9 +9,11 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as OnboardingRouteImport } from './routes/_onboarding'
 import { Route as FullscreenRouteImport } from './routes/_fullscreen'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as OnboardingIndexRouteImport } from './routes/_onboarding/index'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as FullscreenPlansRouteImport } from './routes/_fullscreen/plans'
 import { Route as AuthSsoCallbackRouteImport } from './routes/_auth/sso-callback'
@@ -22,12 +24,15 @@ import { Route as AppSubmissionsRouteImport } from './routes/_app/submissions'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppResultsRouteImport } from './routes/_app/results'
 import { Route as AppQuestionsRouteImport } from './routes/_app/questions'
-import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
 import { Route as AppLeaderboardRouteImport } from './routes/_app/leaderboard'
 import { Route as AppSubmissionsIndexRouteImport } from './routes/_app/submissions.index'
 import { Route as AppSubmitQuestionIdRouteImport } from './routes/_app/submit.$questionId'
 import { Route as AppSubmissionsSubmissionIdRouteImport } from './routes/_app/submissions.$submissionId'
 
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/_onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FullscreenRoute = FullscreenRouteImport.update({
   id: '/_fullscreen',
   getParentRoute: () => rootRouteImport,
@@ -39,6 +44,11 @@ const AuthRoute = AuthRouteImport.update({
 const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => OnboardingRoute,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
@@ -90,11 +100,6 @@ const AppQuestionsRoute = AppQuestionsRouteImport.update({
   path: '/questions',
   getParentRoute: () => AppRoute,
 } as any)
-const AppOnboardingRoute = AppOnboardingRouteImport.update({
-  id: '/onboarding',
-  path: '/onboarding',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppLeaderboardRoute = AppLeaderboardRouteImport.update({
   id: '/leaderboard',
   path: '/leaderboard',
@@ -120,7 +125,7 @@ const AppSubmissionsSubmissionIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/leaderboard': typeof AppLeaderboardRoute
-  '/onboarding': typeof AppOnboardingRoute
+  '/onboarding': typeof OnboardingIndexRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
   '/settings': typeof AppSettingsRoute
@@ -137,7 +142,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/leaderboard': typeof AppLeaderboardRoute
-  '/onboarding': typeof AppOnboardingRoute
+  '/onboarding': typeof OnboardingIndexRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
   '/settings': typeof AppSettingsRoute
@@ -155,8 +160,8 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/_fullscreen': typeof FullscreenRouteWithChildren
+  '/_onboarding': typeof OnboardingRouteWithChildren
   '/_app/leaderboard': typeof AppLeaderboardRoute
-  '/_app/onboarding': typeof AppOnboardingRoute
   '/_app/questions': typeof AppQuestionsRoute
   '/_app/results': typeof AppResultsRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -166,6 +171,7 @@ export interface FileRoutesById {
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_auth/sso-callback': typeof AuthSsoCallbackRoute
   '/_fullscreen/plans': typeof FullscreenPlansRoute
+  '/_onboarding/': typeof OnboardingIndexRoute
   '/_app/': typeof AppIndexRoute
   '/_app/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
   '/_app/submit/$questionId': typeof AppSubmitQuestionIdRoute
@@ -210,8 +216,8 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_auth'
     | '/_fullscreen'
+    | '/_onboarding'
     | '/_app/leaderboard'
-    | '/_app/onboarding'
     | '/_app/questions'
     | '/_app/results'
     | '/_app/settings'
@@ -221,6 +227,7 @@ export interface FileRouteTypes {
     | '/_auth/sign-up'
     | '/_auth/sso-callback'
     | '/_fullscreen/plans'
+    | '/_onboarding/'
     | '/_app/'
     | '/_app/submissions/$submissionId'
     | '/_app/submit/$questionId'
@@ -231,6 +238,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
   FullscreenRoute: typeof FullscreenRouteWithChildren
+  OnboardingRoute: typeof OnboardingRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -255,6 +263,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_onboarding': {
+      id: '/_onboarding'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_onboarding/': {
+      id: '/_onboarding/'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingIndexRouteImport
+      parentRoute: typeof OnboardingRoute
     }
     '/_app/': {
       id: '/_app/'
@@ -326,13 +348,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppQuestionsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/onboarding': {
-      id: '/_app/onboarding'
-      path: '/onboarding'
-      fullPath: '/onboarding'
-      preLoaderRoute: typeof AppOnboardingRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/leaderboard': {
       id: '/_app/leaderboard'
       path: '/leaderboard'
@@ -380,7 +395,6 @@ const AppSubmissionsRouteWithChildren = AppSubmissionsRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppLeaderboardRoute: typeof AppLeaderboardRoute
-  AppOnboardingRoute: typeof AppOnboardingRoute
   AppQuestionsRoute: typeof AppQuestionsRoute
   AppResultsRoute: typeof AppResultsRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -392,7 +406,6 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppLeaderboardRoute: AppLeaderboardRoute,
-  AppOnboardingRoute: AppOnboardingRoute,
   AppQuestionsRoute: AppQuestionsRoute,
   AppResultsRoute: AppResultsRoute,
   AppSettingsRoute: AppSettingsRoute,
@@ -430,10 +443,23 @@ const FullscreenRouteWithChildren = FullscreenRoute._addFileChildren(
   FullscreenRouteChildren,
 )
 
+interface OnboardingRouteChildren {
+  OnboardingIndexRoute: typeof OnboardingIndexRoute
+}
+
+const OnboardingRouteChildren: OnboardingRouteChildren = {
+  OnboardingIndexRoute: OnboardingIndexRoute,
+}
+
+const OnboardingRouteWithChildren = OnboardingRoute._addFileChildren(
+  OnboardingRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
   FullscreenRoute: FullscreenRouteWithChildren,
+  OnboardingRoute: OnboardingRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

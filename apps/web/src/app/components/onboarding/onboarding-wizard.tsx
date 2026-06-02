@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { completeOnboarding, skipOnboarding } from "../../api-client";
+import { StepChoosePath } from "./step-choose-path";
 import { StepCurrentBand } from "./step-current-band";
 import { StepEntryTest } from "./step-entry-test";
 import { StepTargetBand } from "./step-target-band";
@@ -9,12 +10,12 @@ import { StepCompletion } from "./step-completion";
 import { Button } from "../ui/button";
 import { Card, CardContent } from "../ui/card";
 
-type WizardStep = "current-band" | "entry-test" | "target-band" | "completion";
+type WizardStep = "choose-path" | "current-band" | "entry-test" | "target-band" | "completion";
 
 export function OnboardingWizard() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [step, setStep] = useState<WizardStep>("current-band");
+  const [step, setStep] = useState<WizardStep>("choose-path");
   const [currentBand, setCurrentBand] = useState<number | null>(null);
   const [targetBand, setTargetBand] = useState<number | null>(null);
   const [source, setSource] = useState<"manual" | "entry-test">("manual");
@@ -60,7 +61,7 @@ export function OnboardingWizard() {
     completeMutation.mutate({ currentBand, targetBand, source });
   };
 
-  const stepIndex = { "current-band": 0, "entry-test": 0, "target-band": 1, "completion": 2 }[step];
+  const stepIndex = { "choose-path": 0, "current-band": 0, "entry-test": 0, "target-band": 1, "completion": 2 }[step];
 
   return (
     <Card className="border-0 shadow-lg">
@@ -86,17 +87,24 @@ export function OnboardingWizard() {
           </Button>
         </div>
 
+        {step === "choose-path" && (
+          <StepChoosePath
+            onChooseEntryTest={() => setStep("entry-test")}
+            onChooseSelfSelect={() => setStep("current-band")}
+          />
+        )}
+
         {step === "current-band" && (
           <StepCurrentBand
             onSelectBand={handleSelectBand}
-            onStartEntryTest={() => setStep("entry-test")}
+            onBack={() => setStep("choose-path")}
           />
         )}
 
         {step === "entry-test" && (
           <StepEntryTest
             onResult={handleEntryTestResult}
-            onBack={() => setStep("current-band")}
+            onBack={() => setStep("choose-path")}
           />
         )}
 
@@ -104,7 +112,7 @@ export function OnboardingWizard() {
           <StepTargetBand
             currentBand={currentBand!}
             onSelectTarget={handleSelectTarget}
-            onBack={() => setStep("current-band")}
+            onBack={() => setStep(source === "entry-test" ? "choose-path" : "current-band")}
           />
         )}
 

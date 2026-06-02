@@ -1,19 +1,28 @@
+import { ArrowLeft } from "lucide-react";
 import { Button } from "../ui/button";
 
 const BAND_OPTIONS = [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
 
 interface StepCurrentBandProps {
   onSelectBand: (band: number) => void;
-  onStartEntryTest: () => void;
+  onBack: () => void;
 }
 
-export function StepCurrentBand({ onSelectBand, onStartEntryTest }: StepCurrentBandProps) {
+export function StepCurrentBand({ onSelectBand, onBack }: StepCurrentBandProps) {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h2 className="text-2xl font-bold">What's your current band?</h2>
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" />
+          Quay lại
+        </button>
+        <h2 className="text-2xl font-bold">Band hiện tại của bạn?</h2>
         <p className="text-muted-foreground">
-          Select your current IELTS Writing band score, or take a quick test to find out.
+          Chọn band IELTS Writing hiện tại của bạn.
         </p>
       </div>
 
@@ -28,16 +37,6 @@ export function StepCurrentBand({ onSelectBand, onStartEntryTest }: StepCurrentB
             {band.toFixed(1)}
           </Button>
         ))}
-      </div>
-
-      <div className="pt-2 text-center">
-        <button
-          type="button"
-          className="text-sm text-primary underline-offset-4 hover:underline"
-          onClick={onStartEntryTest}
-        >
-          I don't know my level — take a quick test
-        </button>
       </div>
     </div>
   );
