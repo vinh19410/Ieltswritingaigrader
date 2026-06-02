@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AuthModule } from './auth/auth.module';
 import { DatabaseModule } from './database/database.module';
@@ -11,11 +13,18 @@ import { SubmissionsModule } from './submissions/submissions.module';
 import { UserSettingsModule } from './user-settings/user-settings.module';
 import { TrackingModule } from './tracking/tracking.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
+import { QuotaModule } from './quota/quota.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),
     EventEmitterModule.forRoot(),
+    ThrottlerModule.forRoot([
+      {
+        ttl: parseInt(process.env.THROTTLE_TTL ?? '60000', 10),
+        limit: parseInt(process.env.THROTTLE_LIMIT ?? '60', 10),
+      },
+    ]),
     AuthModule,
     DatabaseModule,
     AiUsageLogModule,
@@ -25,7 +34,14 @@ import { OnboardingModule } from './onboarding/onboarding.module';
     UserSettingsModule,
     TrackingModule,
     OnboardingModule,
+    QuotaModule,
   ],
   controllers: [AppController],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
 })
 export class AppModule {}

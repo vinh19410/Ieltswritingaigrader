@@ -35,7 +35,7 @@ export class AuthGuard implements CanActivate {
         throw new UnauthorizedException('Token missing subject claim');
       }
 
-      (request as Request & { userId: string }).userId = payload.sub;
+      (request as unknown as import('./authenticated-request.interface').AuthenticatedRequest).userId = payload.sub;
       return true;
     } catch (err) {
       if (err instanceof UnauthorizedException) throw err;
