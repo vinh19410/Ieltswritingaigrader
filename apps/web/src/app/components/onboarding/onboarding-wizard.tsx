@@ -9,6 +9,7 @@ import { StepTargetBand } from "./step-target-band";
 import { StepCompletion } from "./step-completion";
 import { Button } from "../ui/button";
 import { Card, CardContent } from "../ui/card";
+import { AlertCircle } from "lucide-react";
 
 type WizardStep = "choose-path" | "current-band" | "entry-test" | "target-band" | "completion";
 
@@ -123,6 +124,15 @@ export function OnboardingWizard() {
             onComplete={handleComplete}
             isPending={completeMutation.isPending}
           />
+        )}
+
+        {(completeMutation.isError || skipMutation.isError) && (
+          <div className="mt-4 flex items-start gap-2 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <span>
+              {completeMutation.error?.message || skipMutation.error?.message || "Đã xảy ra lỗi. Vui lòng thử lại."}
+            </span>
+          </div>
         )}
       </CardContent>
     </Card>
