@@ -9,12 +9,14 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as OnboardingRouteImport } from './routes/_onboarding'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as FullscreenRouteImport } from './routes/_fullscreen'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppRouteImport } from './routes/_app'
-import { Route as OnboardingIndexRouteImport } from './routes/_onboarding/index'
-import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
 import { Route as FullscreenPlansRouteImport } from './routes/_fullscreen/plans'
 import { Route as AuthSsoCallbackRouteImport } from './routes/_auth/sso-callback'
 import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
@@ -29,8 +31,19 @@ import { Route as AppSubmissionsIndexRouteImport } from './routes/_app/submissio
 import { Route as AppSubmitQuestionIdRouteImport } from './routes/_app/submit.$questionId'
 import { Route as AppSubmissionsSubmissionIdRouteImport } from './routes/_app/submissions.$submissionId'
 
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnboardingRoute = OnboardingRouteImport.update({
-  id: '/_onboarding',
+  id: '/onboarding',
+  path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FullscreenRoute = FullscreenRouteImport.update({
@@ -45,15 +58,15 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => OnboardingRoute,
-} as any)
-const AppIndexRoute = AppIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppRoute,
 } as any)
 const FullscreenPlansRoute = FullscreenPlansRouteImport.update({
   id: '/plans',
@@ -123,9 +136,11 @@ const AppSubmissionsSubmissionIdRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AppIndexRoute
+  '/': typeof IndexRoute
+  '/onboarding': typeof OnboardingRouteWithChildren
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/leaderboard': typeof AppLeaderboardRoute
-  '/onboarding': typeof OnboardingIndexRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
   '/settings': typeof AppSettingsRoute
@@ -135,14 +150,16 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof AuthSignUpRoute
   '/sso-callback': typeof AuthSsoCallbackRoute
   '/plans': typeof FullscreenPlansRoute
+  '/onboarding/': typeof OnboardingIndexRoute
   '/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
   '/submit/$questionId': typeof AppSubmitQuestionIdRoute
   '/submissions/': typeof AppSubmissionsIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof AppIndexRoute
+  '/': typeof IndexRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/leaderboard': typeof AppLeaderboardRoute
-  '/onboarding': typeof OnboardingIndexRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
   '/settings': typeof AppSettingsRoute
@@ -151,16 +168,20 @@ export interface FileRoutesByTo {
   '/sign-up': typeof AuthSignUpRoute
   '/sso-callback': typeof AuthSsoCallbackRoute
   '/plans': typeof FullscreenPlansRoute
+  '/onboarding': typeof OnboardingIndexRoute
   '/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
   '/submit/$questionId': typeof AppSubmitQuestionIdRoute
   '/submissions': typeof AppSubmissionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/_fullscreen': typeof FullscreenRouteWithChildren
-  '/_onboarding': typeof OnboardingRouteWithChildren
+  '/onboarding': typeof OnboardingRouteWithChildren
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/_app/leaderboard': typeof AppLeaderboardRoute
   '/_app/questions': typeof AppQuestionsRoute
   '/_app/results': typeof AppResultsRoute
@@ -171,8 +192,7 @@ export interface FileRoutesById {
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_auth/sso-callback': typeof AuthSsoCallbackRoute
   '/_fullscreen/plans': typeof FullscreenPlansRoute
-  '/_onboarding/': typeof OnboardingIndexRoute
-  '/_app/': typeof AppIndexRoute
+  '/onboarding/': typeof OnboardingIndexRoute
   '/_app/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
   '/_app/submit/$questionId': typeof AppSubmitQuestionIdRoute
   '/_app/submissions/': typeof AppSubmissionsIndexRoute
@@ -181,8 +201,10 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/leaderboard'
     | '/onboarding'
+    | '/privacy'
+    | '/terms'
+    | '/leaderboard'
     | '/questions'
     | '/results'
     | '/settings'
@@ -192,14 +214,16 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/sso-callback'
     | '/plans'
+    | '/onboarding/'
     | '/submissions/$submissionId'
     | '/submit/$questionId'
     | '/submissions/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/privacy'
+    | '/terms'
     | '/leaderboard'
-    | '/onboarding'
     | '/questions'
     | '/results'
     | '/settings'
@@ -208,15 +232,19 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/sso-callback'
     | '/plans'
+    | '/onboarding'
     | '/submissions/$submissionId'
     | '/submit/$questionId'
     | '/submissions'
   id:
     | '__root__'
+    | '/'
     | '/_app'
     | '/_auth'
     | '/_fullscreen'
-    | '/_onboarding'
+    | '/onboarding'
+    | '/privacy'
+    | '/terms'
     | '/_app/leaderboard'
     | '/_app/questions'
     | '/_app/results'
@@ -227,22 +255,45 @@ export interface FileRouteTypes {
     | '/_auth/sign-up'
     | '/_auth/sso-callback'
     | '/_fullscreen/plans'
-    | '/_onboarding/'
-    | '/_app/'
+    | '/onboarding/'
     | '/_app/submissions/$submissionId'
     | '/_app/submit/$questionId'
     | '/_app/submissions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
   FullscreenRoute: typeof FullscreenRouteWithChildren
   OnboardingRoute: typeof OnboardingRouteWithChildren
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_fullscreen': {
       id: '/_fullscreen'
       path: ''
@@ -264,26 +315,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_onboarding': {
-      id: '/_onboarding'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof OnboardingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_onboarding/': {
-      id: '/_onboarding/'
-      path: '/onboarding'
-      fullPath: '/onboarding'
-      preLoaderRoute: typeof OnboardingIndexRouteImport
-      parentRoute: typeof OnboardingRoute
-    }
-    '/_app/': {
-      id: '/_app/'
+    '/': {
+      id: '/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/': {
+      id: '/onboarding/'
+      path: '/'
+      fullPath: '/onboarding/'
+      preLoaderRoute: typeof OnboardingIndexRouteImport
+      parentRoute: typeof OnboardingRoute
     }
     '/_fullscreen/plans': {
       id: '/_fullscreen/plans'
@@ -400,7 +444,6 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppSubmissionsRoute: typeof AppSubmissionsRouteWithChildren
   AppTrackingRoute: typeof AppTrackingRoute
-  AppIndexRoute: typeof AppIndexRoute
   AppSubmitQuestionIdRoute: typeof AppSubmitQuestionIdRoute
 }
 
@@ -411,7 +454,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppSubmissionsRoute: AppSubmissionsRouteWithChildren,
   AppTrackingRoute: AppTrackingRoute,
-  AppIndexRoute: AppIndexRoute,
   AppSubmitQuestionIdRoute: AppSubmitQuestionIdRoute,
 }
 
@@ -456,10 +498,13 @@ const OnboardingRouteWithChildren = OnboardingRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
   FullscreenRoute: FullscreenRouteWithChildren,
   OnboardingRoute: OnboardingRouteWithChildren,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
