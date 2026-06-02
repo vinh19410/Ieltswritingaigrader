@@ -1,6 +1,8 @@
-# IELTS Writing AI Grader
+# WriteBuddy — IELTS Writing AI Grader
 
-Turborepo workspace for an IELTS Writing AI Grader prototype. The original web design source is the Figma file at https://www.figma.com/design/dire7HIOWQCrB7Bu8IE6Eg/IELTS-Writing-AI-Grader.
+> AI-powered IELTS writing feedback, instantly.
+
+Turborepo workspace for WriteBuddy, an AI-powered IELTS Writing grader targeting the Vietnam market. The original web design source is the Figma file at https://www.figma.com/design/dire7HIOWQCrB7Bu8IE6Eg/IELTS-Writing-AI-Grader.
 
 ## What This Repo Is
 
@@ -113,6 +115,7 @@ docs/                    # Project docs
 ## Docs
 
 - [Project overview and PDR](./docs/project-overview-pdr.md)
+- [Marketing overview](./docs/marketing-overview.md)
 - [Codebase summary](./docs/codebase-summary.md)
 - [Code standards](./docs/code-standards.md)
 - [System architecture](./docs/system-architecture.md)

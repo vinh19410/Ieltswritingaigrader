@@ -1,10 +1,20 @@
 # Project Overview and PDR
 
-Last updated: 2026-05-28
+Last updated: 2026-06-02
 
 ## Overview
 
-IELTS Writing AI Grader is a prototype for grading IELTS Writing Task 1 and Task 2 essays. The current repo is a pnpm/Turborepo workspace with a Vite + React SPA built from a Figma Make export, a NestJS API, MongoDB-backed published writing-question/grading paths, and shared contracts. It shows the full product story in the UI, but progress, drills, pricing, auth, and production readiness are still demo or future work.
+**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners paste IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace with a Vite + React SPA, a NestJS API, MongoDB-backed writing-question/grading paths, and shared contracts. Progress, drills, pricing, auth, and production readiness are still demo or future work.
+
+## Brand
+
+| Element | Value |
+|---------|-------|
+| Name | WriteBuddy |
+| Tagline | "AI-powered IELTS writing feedback, instantly" |
+| Industry | EdTech — IELTS Test Preparation |
+| Market | Vietnam (primary), Southeast Asia (future) |
+| Model | Free Trial + Subscription (B2C + B2B) |
 
 ## Product Goal
 
@@ -35,9 +45,10 @@ IELTS Writing AI Grader is a prototype for grading IELTS Writing Task 1 and Task
 
 ## Primary Users
 
-- IELTS learners who want quick feedback on writing.
-- Teachers or tutors who want a future batch-review workflow.
-- Product/design stakeholders reviewing the demo experience.
+- IELTS learners in Vietnam (18-30, students/workers preparing for study abroad or immigration)
+- Self-learners studying independently without center enrollment
+- Teachers or tutors who want AI-assisted batch-review workflow (B2B)
+- Product/design stakeholders reviewing the demo experience
 
 ## Functional Requirements
 

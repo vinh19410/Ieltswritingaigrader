@@ -82,6 +82,7 @@ We keep all important docs in `./docs` folder and keep updating them, structure 
 ```
 ./docs
 ├── project-overview-pdr.md
+├── marketing-overview.md
 ├── code-standards.md
 ├── codebase-summary.md
 ├── design-guidelines.md

@@ -1,10 +1,14 @@
 # Project Roadmap
 
-Last updated: 2026-05-28
+Last updated: 2026-06-02
+
+## Brand
+
+**WriteBuddy** — "AI-powered IELTS writing feedback, instantly"
 
 ## Status
 
-Current state: prototype initialization and monorepo groundwork complete. Frontend prototype cleanup includes the sidebar shell, question-first writing flow, internal submit/results routes, URL-backed app sections through TanStack Router, TanStack Query for API state, and Zustand for transient writing-flow state. The web app calls the NestJS API for published questions, writing guides, and grading, with local fallbacks for question and guide API failures. Importer drafts stay hidden from public reads. The API is not production-hardened and there is still no user account or user-facing essay history.
+Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, internal submit/results routes, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state. The web app calls the NestJS API for published questions, writing guides, and grading. The API is not production-hardened. No user account or user-facing essay history yet. Marketing documentation initialized.
 
 ## Roadmap
 
@@ -20,6 +24,8 @@ Current state: prototype initialization and monorepo groundwork complete. Fronte
 | 7. Pricing and billing | Pending | Wire plan selection to a payment flow |
 | 8. Teacher workflow | Pending | Support educator-facing review and cohort features |
 | 9. Production launch prep | Pending | Add deploy, observability, and QA gates |
+| 10. Brand and marketing | In Progress | WriteBuddy brand, landing page, social presence |
+| 11. Public launch | Pending | Beta + public launch in Vietnam market |
 
 ## Near-Term Priorities
 
@@ -32,6 +38,15 @@ Current state: prototype initialization and monorepo groundwork complete. Fronte
 - Decide whether transient route state should become persisted essay history.
 - Add automated coverage for question/guide fallback branches and flow reset behavior.
 
+## Marketing Milestones (Target: July-August 2026)
+
+| Week | Milestone |
+|------|-----------|
+| W1-2 (June) | Brand finalization — logo, accent color, domain registration |
+| W3-4 (June) | Landing page + waitlist + social profiles (Facebook, TikTok, YouTube) |
+| W5-6 (July) | Beta launch — invite-only, collect feedback from IELTS learners |
+| W7-8 (July-Aug) | Public launch — content marketing push, Facebook group seeding |
+
 ## Longer-Term Priorities
 
 - Make grading deterministic enough for automated regression tests.
@@ -39,6 +54,9 @@ Current state: prototype initialization and monorepo groundwork complete. Fronte
 - Replace static drill and pricing content with data-backed content.
 - Build the review/publish workflow for imported draft question-bank data.
 - Add deployment and CI documentation once a target platform exists.
+- Build SEO content pipeline (Vietnamese IELTS writing tips blog).
+- Establish KOL/KOC partnerships with IELTS teachers in Vietnam.
+- Launch referral program after initial traction.
 
 ## Success Signals
 
