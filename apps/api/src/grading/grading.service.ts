@@ -50,49 +50,65 @@ export class GradingService {
 
     let aiText: string;
     const startTime = Date.now();
-    try {
-      const response = await this.openai.chat.completions.create({
-        model: 'gpt-5.4-mini',
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user },
-        ],
-        response_format: { type: 'json_object' },
-        max_completion_tokens: 3072,
-      });
-      const latencyMs = Date.now() - startTime;
-      aiText = response.choices[0]?.message?.content ?? '';
+    const maxAttempts = 2;
+    let lastErr: unknown;
 
-      this.aiUsageLogService.logUsage({
-        userId,
-        type: 'grading',
-        referenceId: essayId,
-        model: 'gpt-5.4-mini',
-        promptTokens: response.usage?.prompt_tokens ?? 0,
-        completionTokens: response.usage?.completion_tokens ?? 0,
-        totalTokens: response.usage?.total_tokens ?? 0,
-        latencyMs,
-        success: true,
-      });
-    } catch (err) {
-      const latencyMs = Date.now() - startTime;
-      this.aiUsageLogService.logUsage({
-        userId,
-        type: 'grading',
-        referenceId: essayId,
-        model: 'gpt-5.4-mini',
-        promptTokens: 0,
-        completionTokens: 0,
-        totalTokens: 0,
-        latencyMs,
-        success: false,
-        error: err instanceof Error ? err.message : String(err),
-      });
-      this.logger.error('OpenAI grading request failed', err);
-      throw new InternalServerErrorException('Essay grading failed. Please try again later.');
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const response = await this.openai.chat.completions.create({
+          model: 'gpt-5.4-mini',
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content: user },
+          ],
+          response_format: { type: 'json_object' },
+          max_completion_tokens: 3072,
+        });
+        const latencyMs = Date.now() - startTime;
+        aiText = response.choices[0]?.message?.content ?? '';
+
+        this.aiUsageLogService.logUsage({
+          userId,
+          type: 'grading',
+          referenceId: essayId,
+          model: 'gpt-5.4-mini',
+          promptTokens: response.usage?.prompt_tokens ?? 0,
+          completionTokens: response.usage?.completion_tokens ?? 0,
+          totalTokens: response.usage?.total_tokens ?? 0,
+          latencyMs,
+          success: true,
+        });
+        lastErr = null;
+        break;
+      } catch (err) {
+        lastErr = err;
+        const isRetryable =
+          err instanceof Error &&
+          (err.message.includes('timeout') ||
+            err.message.includes('5') ||
+            ('status' in err && typeof (err as { status: unknown }).status === 'number' && (err as { status: number }).status >= 500));
+        if (!isRetryable || attempt === maxAttempts) {
+          const latencyMs = Date.now() - startTime;
+          this.aiUsageLogService.logUsage({
+            userId,
+            type: 'grading',
+            referenceId: essayId,
+            model: 'gpt-5.4-mini',
+            promptTokens: 0,
+            completionTokens: 0,
+            totalTokens: 0,
+            latencyMs,
+            success: false,
+            error: err instanceof Error ? err.message : String(err),
+          });
+          this.logger.error(`OpenAI grading failed after ${attempt} attempt(s)`, err);
+          throw new InternalServerErrorException('Essay grading failed. Please try again later.');
+        }
+        this.logger.warn(`OpenAI attempt ${attempt} failed, retrying...`);
+      }
     }
 
-    if (!aiText) {
+    if (lastErr || !aiText!) {
       throw new InternalServerErrorException('Essay grading failed. Please try again later.');
     }
 
