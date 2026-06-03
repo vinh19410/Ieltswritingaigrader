@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-import { ArrowLeft, Send, Sparkles, Loader2 } from "lucide-react";
+import { ArrowLeft, Sparkles, Loader2 } from "lucide-react";
 import type { EssaySubmission as EssaySubmissionPayload, EssayType } from "@writebuddy/contracts";
 import {
   type WritingQuestion,
@@ -72,7 +72,15 @@ export function EssaySubmission({
     : null);
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] w-full gap-0 overflow-hidden">
+    <div className="relative flex h-[calc(100vh-4rem)] w-full gap-0 overflow-hidden">
+      {isGrading && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/60 backdrop-blur-[2px]">
+          <div className="flex flex-col items-center gap-3">
+            <Loader2 className="size-8 animate-spin text-primary" />
+            <p className="text-sm font-medium text-muted-foreground">Đang chấm điểm...</p>
+          </div>
+        </div>
+      )}
       {/* Left Panel — Writing Guide */}
       <aside className="hidden w-80 shrink-0 border-r bg-muted/20 lg:block">
         <div className="flex h-12 items-center border-b px-4">
@@ -154,10 +162,6 @@ export function EssaySubmission({
           >
             {isGrading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
             {isGrading ? "Đang chấm điểm..." : "Chấm điểm"}
-          </Button>
-          <Button variant="outline" size="lg" disabled={totalWords < 50 || !question.trim()}>
-            <Send className="mr-2 size-4" />
-            Sửa bài với AI
           </Button>
         </div>
       </main>
