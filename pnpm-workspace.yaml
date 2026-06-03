@@ -6,6 +6,7 @@ allowBuilds:
   '@nestjs/core': true
   '@tailwindcss/oxide': true
   esbuild: true
+  msgpackr-extract: true
 minimumReleaseAgeExclude:
   - '@tanstack/react-router@1.170.8'
   - '@tanstack/router-core@1.171.6'

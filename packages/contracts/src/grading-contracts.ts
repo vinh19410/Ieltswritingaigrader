@@ -62,3 +62,19 @@ export const gradingResponseSchema = z.object({
 })
 
 export type GradingResponse = z.infer<typeof gradingResponseSchema>
+
+export const gradingSubmitResponseSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('completed'), result: gradingResponseSchema }),
+  z.object({ status: z.literal('queued'), jobId: z.string(), estimatedWaitMinutes: z.number() }),
+  z.object({ status: z.literal('rejected'), code: z.literal('DAILY_LIMIT_REACHED'), resetAt: z.string() }),
+])
+
+export type GradingSubmitResponse = z.infer<typeof gradingSubmitResponseSchema>
+
+export const gradingJobStatusSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('processing') }),
+  z.object({ status: z.literal('completed'), result: gradingResponseSchema }),
+  z.object({ status: z.literal('failed'), error: z.string() }),
+])
+
+export type GradingJobStatus = z.infer<typeof gradingJobStatusSchema>

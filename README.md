@@ -17,6 +17,7 @@ Turborepo workspace for WriteBuddy, an AI-powered IELTS Writing grader targeting
 - Node.js `>=20.19`; this is required by the current TanStack Router packages.
 - `pnpm` is the canonical package manager.
 - `pnpm-lock.yaml` is the canonical lockfile.
+- Redis (for BullMQ job queue). Run locally via Docker: `docker compose up redis -d`
 
 ## Install
 

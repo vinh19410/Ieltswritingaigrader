@@ -14,6 +14,8 @@ import { UserSettingsModule } from './user-settings/user-settings.module';
 import { TrackingModule } from './tracking/tracking.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { QuotaModule } from './quota/quota.module';
+import { QueueModule } from './queue/queue.module';
+import { ThrottleConfigModule } from './throttle-config/throttle-config.module';
 
 @Module({
   imports: [
@@ -35,6 +37,8 @@ import { QuotaModule } from './quota/quota.module';
     TrackingModule,
     OnboardingModule,
     QuotaModule,
+    QueueModule,
+    ThrottleConfigModule,
   ],
   controllers: [AppController],
   providers: [

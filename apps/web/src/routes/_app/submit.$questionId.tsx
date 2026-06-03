@@ -42,6 +42,7 @@ function useGradingMutation() {
   const navigate = useNavigate();
   const setGradingResult = useAppFlowStore((state) => state.setGradingResult);
   const setQuotaInfo = useAppFlowStore((state) => state.setQuotaInfo);
+  const startPolling = useAppFlowStore((state) => state.startPolling);
   const pendingEssayRef = useRef<EssaySubmissionPayload | null>(null);
   const queryClient = useQueryClient();
 
@@ -58,6 +59,12 @@ function useGradingMutation() {
     gcTime: 0,
     retry: false,
     onSuccess: (result) => {
+      if ('queued' in result) {
+        startPolling(result.jobId);
+        sessionStorage.setItem('gradingJobId', result.jobId);
+        void navigate({ to: "/results" });
+        return;
+      }
       setGradingResult(result.data);
       setQuotaInfo(result.quota);
       queryClient.invalidateQueries({ queryKey: ['tracking', 'progress'] });

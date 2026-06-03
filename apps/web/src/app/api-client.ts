@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest } from '@writebuddy/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, GradingJobStatus } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001'
@@ -76,7 +76,15 @@ export interface GradingWithQuota {
   quota: QuotaInfo | null
 }
 
-export async function submitForGrading(essay: EssaySubmission): Promise<GradingWithQuota> {
+export interface GradingQueuedResult {
+  queued: true
+  jobId: string
+  estimatedWaitMinutes: number
+}
+
+export type GradingSubmitResult = GradingWithQuota | GradingQueuedResult
+
+export async function submitForGrading(essay: EssaySubmission): Promise<GradingSubmitResult> {
   const authHeaders = await getAuthHeaders()
   const res = await fetch(`${API_BASE_URL}/grading`, {
     method: 'POST',
@@ -87,7 +95,7 @@ export async function submitForGrading(essay: EssaySubmission): Promise<GradingW
     if (res.status === 429) {
       const err = await res.json().catch(() => ({}))
       const quotaErr = err as { code?: string; remaining?: number; resetAt?: string }
-      if (quotaErr.code === 'QUOTA_EXCEEDED') {
+      if (quotaErr.code === 'QUOTA_EXCEEDED' || quotaErr.code === 'DAILY_LIMIT_REACHED') {
         const error = new QuotaExceededError(quotaErr.resetAt ?? '')
         throw error
       }
@@ -96,9 +104,15 @@ export async function submitForGrading(essay: EssaySubmission): Promise<GradingW
     throw new Error((err as { message?: string }).message ?? `Grading failed: ${res.status}`)
   }
 
+  const body = await res.json()
+
+  if (body.status === 'queued') {
+    return { queued: true, jobId: body.jobId, estimatedWaitMinutes: body.estimatedWaitMinutes }
+  }
+
+  // status === 'completed'
   const quota = parseQuotaHeaders(res)
-  const data: GradingResponse = await res.json()
-  return { data, quota }
+  return { data: body.result, quota }
 }
 
 export class QuotaExceededError extends Error {
@@ -108,6 +122,13 @@ export class QuotaExceededError extends Error {
     this.name = 'QuotaExceededError'
     this.resetAt = resetAt
   }
+}
+
+export async function pollGradingJob(jobId: string): Promise<GradingJobStatus> {
+  const authHeaders = await getAuthHeaders()
+  const res = await fetch(`${API_BASE_URL}/grading/${jobId}`, { headers: authHeaders })
+  if (!res.ok) throw new Error(`Poll failed: ${res.status}`)
+  return res.json()
 }
 
 function parseQuotaHeaders(res: Response): QuotaInfo | null {

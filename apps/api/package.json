@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@clerk/backend": "^3.4.13",
-    "@writebuddy/contracts": "workspace:*",
+    "@nestjs/bullmq": "^11.0.4",
     "@nestjs/common": "^11.1.24",
     "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.1.24",
@@ -23,6 +23,9 @@
     "@nestjs/platform-express": "^11.1.24",
     "@nestjs/throttler": "^6.5.0",
     "@sentry/node": "^10.55.0",
+    "@writebuddy/contracts": "workspace:*",
+    "bullmq": "^5.78.0",
+    "ioredis": "^5.11.0",
     "mongodb": "^7.0.0",
     "nest-commander": "^3.20.1",
     "openai": "^5.8.0",
