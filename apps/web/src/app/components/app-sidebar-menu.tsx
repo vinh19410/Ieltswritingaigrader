@@ -15,7 +15,7 @@ import { Link } from "@tanstack/react-router";
 import { PRICING_TIERS } from "@writebuddy/contracts";
 import type { AppSection } from "../app-section-routes";
 import { useAppFlowStore } from "../app-flow-store";
-import { userSettingsQueryOptions } from "../server-state-query-options";
+import { userSettingsQueryOptions, quotaQueryOptions } from "../server-state-query-options";
 import {
   Sidebar,
   SidebarContent,
@@ -82,8 +82,12 @@ export function AppSidebarMenu({
   const { isMobile, setOpenMobile, state } = useSidebar();
   const isCollapsed = state === "collapsed";
   const { data: settings } = useQuery(userSettingsQueryOptions());
+  const { data: quotaData } = useQuery(quotaQueryOptions());
   const quotaInfo = useAppFlowStore((s) => s.quotaInfo);
   const dailyLimit = PRICING_TIERS.free.dailyGradingLimit;
+
+  const displayRemaining = quotaInfo?.remaining ?? quotaData?.remaining ?? dailyLimit;
+  const displayTotal = quotaInfo?.total ?? quotaData?.total ?? dailyLimit;
 
   const handleNavigate = (value: AppSection) => {
     onNavigate(value);
@@ -177,7 +181,7 @@ export function AppSidebarMenu({
           <div className="flex items-center justify-between">
             <span className="text-sidebar-foreground/70">Essays Remaining</span>
             <span className="font-semibold text-sidebar-foreground">
-              {quotaInfo ? `${quotaInfo.remaining} / ${quotaInfo.total}` : `${dailyLimit} / ${dailyLimit}`}
+              {displayRemaining} / {displayTotal}
             </span>
           </div>
         </div>

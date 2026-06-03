@@ -84,6 +84,16 @@ export interface GradingQueuedResult {
 
 export type GradingSubmitResult = GradingWithQuota | GradingQueuedResult
 
+export async function fetchQuota(options: FetchOptions = {}): Promise<QuotaInfo> {
+  const authHeaders = await getAuthHeaders()
+  const res = await fetch(`${API_BASE_URL}/quota`, {
+    headers: authHeaders,
+    signal: options.signal,
+  })
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json()
+}
+
 export async function submitForGrading(essay: EssaySubmission): Promise<GradingSubmitResult> {
   const authHeaders = await getAuthHeaders()
   const res = await fetch(`${API_BASE_URL}/grading`, {

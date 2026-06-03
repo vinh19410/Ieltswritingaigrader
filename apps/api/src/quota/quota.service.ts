@@ -52,6 +52,23 @@ export class QuotaService {
     };
   }
 
+  async getUsage(userId: string): Promise<{ used: number; remaining: number; total: number; resetAt: Date }> {
+    const now = new Date();
+    const dateKey = now.toISOString().slice(0, 10);
+    const resetAt = new Date(`${dateKey}T00:00:00.000Z`);
+    resetAt.setUTCDate(resetAt.getUTCDate() + 1);
+
+    const doc = await this.collection.findOne({ userId, date: dateKey });
+    const used = doc ? (doc as unknown as { count: number }).count : 0;
+
+    return {
+      used,
+      remaining: Math.max(0, FREE_DAILY_GRADING_LIMIT - used),
+      total: FREE_DAILY_GRADING_LIMIT,
+      resetAt,
+    };
+  }
+
   async releaseSlot(userId: string): Promise<void> {
     const dateKey = new Date().toISOString().slice(0, 10);
     await this.collection.updateOne(

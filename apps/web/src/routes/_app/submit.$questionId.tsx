@@ -68,11 +68,13 @@ function useGradingMutation() {
       setGradingResult(result.data);
       setQuotaInfo(result.quota);
       queryClient.invalidateQueries({ queryKey: ['tracking', 'progress'] });
+      queryClient.invalidateQueries({ queryKey: ['quota'] });
       void navigate({ to: "/results" });
     },
     onError: (err) => {
       if (err instanceof QuotaExceededError) {
         setQuotaInfo({ remaining: 0, resetAt: err.resetAt, total: PRICING_TIERS.free.dailyGradingLimit });
+        queryClient.invalidateQueries({ queryKey: ['quota'] });
         toast.error("Đã hết lượt chấm hôm nay");
         return;
       }
