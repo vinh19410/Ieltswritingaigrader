@@ -1,10 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Badge } from "./ui/badge";
-import { Progress } from "./ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
-import { Alert, AlertDescription } from "./ui/alert";
 import { CheckCircle2, AlertCircle, XCircle, TrendingUp } from "lucide-react";
 import { Button } from "./ui/button";
+import { RadialScoreDisplay } from "./radial-score-display";
 import type { GradingResult } from "../app-flow-store";
 
 interface Score {
@@ -20,41 +19,55 @@ interface GradingResultsProps {
   onNewEssay: () => void;
 }
 
-export function GradingResults({ result, onNewEssay }: GradingResultsProps) {
-  const getBandColor = (band: number) => {
-    if (band >= 8) return "bg-green-500";
-    if (band >= 7) return "bg-blue-500";
-    if (band >= 6) return "bg-yellow-500";
-    if (band >= 5) return "bg-orange-500";
-    return "bg-red-500";
-  };
+function getBandColor(band: number) {
+  if (band >= 8) return "bg-green-500";
+  if (band >= 7) return "bg-blue-500";
+  if (band >= 6) return "bg-yellow-500";
+  if (band >= 5) return "bg-orange-500";
+  return "bg-red-500";
+}
 
-  const getBandLabel = (band: number) => {
-    if (band >= 8) return "Excellent";
-    if (band >= 7) return "Good";
-    if (band >= 6) return "Competent";
-    if (band >= 5) return "Modest";
-    return "Needs Improvement";
-  };
+function getBandLabel(band: number) {
+  if (band >= 8) return "Excellent";
+  if (band >= 7) return "Good";
+  if (band >= 6) return "Competent";
+  if (band >= 5) return "Modest";
+  return "Needs Improvement";
+}
 
-  const renderScore = (title: string, score: Score) => (
+function CriteriaBar({ label, band }: { label: string; band: number }) {
+  const percentage = (band / 9) * 100;
+  const colorClass = getBandColor(band);
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-medium">{label}</span>
+        <span className="text-sm font-bold tabular-nums">{band.toFixed(1)}</span>
+      </div>
+      <div className="h-2.5 w-full rounded-full bg-muted/50 overflow-hidden">
+        <div
+          className={`h-full rounded-full transition-all duration-700 ease-out ${colorClass}`}
+          style={{ width: `${percentage}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function ScoreDetail({ title, score }: { title: string; score: Score }) {
+  return (
     <Card>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg">{title}</CardTitle>
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="text-lg px-3 py-1">
-              {score.band.toFixed(1)}
-            </Badge>
-            <span className="text-sm text-muted-foreground">{getBandLabel(score.band)}</span>
-          </div>
+          <Badge variant="secondary" className="text-lg px-3 py-1">
+            {score.band.toFixed(1)}
+          </Badge>
         </div>
-        <Progress value={(score.band / 9) * 100} className="h-2" />
       </CardHeader>
       <CardContent className="space-y-4">
-        <div>
-          <p className="text-sm text-muted-foreground mb-2">{score.description}</p>
-        </div>
+        <p className="text-sm text-muted-foreground">{score.description}</p>
 
         {score.strengths.length > 0 && (
           <div className="space-y-1">
@@ -100,45 +113,36 @@ export function GradingResults({ result, onNewEssay }: GradingResultsProps) {
       </CardContent>
     </Card>
   );
+}
 
+export function GradingResults({ result, onNewEssay }: GradingResultsProps) {
   return (
     <div className="w-full max-w-6xl mx-auto space-y-6">
-      <Card className={`border-2 ${getBandColor(result.overallBand)}`}>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Overall Band Score</CardTitle>
-              <CardDescription>
-                Based on all four assessment criteria
-              </CardDescription>
+      {/* Score Overview Card */}
+      <Card>
+        <CardContent className="pt-6">
+          <div className="flex flex-col md:flex-row items-center gap-8">
+            {/* Radial overall score */}
+            <div className="flex flex-col items-center gap-1">
+              <RadialScoreDisplay score={result.overallBand} size={180} />
+              <span className="text-base font-semibold mt-1">Overall Band</span>
+              <span className="text-sm text-muted-foreground">
+                {getBandLabel(result.overallBand)}
+              </span>
             </div>
-            <div className="text-right">
-              <div className="text-5xl font-bold">{result.overallBand.toFixed(1)}</div>
-              <div className="text-sm text-muted-foreground">{getBandLabel(result.overallBand)}</div>
+
+            {/* Criteria bars */}
+            <div className="flex-1 w-full space-y-4">
+              <CriteriaBar label="Task Response" band={result.taskResponse.band} />
+              <CriteriaBar label="Coherence & Cohesion" band={result.coherenceCohesion.band} />
+              <CriteriaBar label="Lexical Resource" band={result.lexicalResource.band} />
+              <CriteriaBar label="Grammatical Range & Accuracy" band={result.grammaticalRange.band} />
             </div>
           </div>
-        </CardHeader>
+        </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className={`rounded-lg p-4 ${getBandColor(result.taskResponse.band)} bg-opacity-10`}>
-          <div className="text-sm font-medium mb-1">Task Response</div>
-          <div className="text-2xl font-bold">{result.taskResponse.band.toFixed(1)}</div>
-        </div>
-        <div className={`rounded-lg p-4 ${getBandColor(result.coherenceCohesion.band)} bg-opacity-10`}>
-          <div className="text-sm font-medium mb-1">Coherence & Cohesion</div>
-          <div className="text-2xl font-bold">{result.coherenceCohesion.band.toFixed(1)}</div>
-        </div>
-        <div className={`rounded-lg p-4 ${getBandColor(result.lexicalResource.band)} bg-opacity-10`}>
-          <div className="text-sm font-medium mb-1">Lexical Resource</div>
-          <div className="text-2xl font-bold">{result.lexicalResource.band.toFixed(1)}</div>
-        </div>
-        <div className={`rounded-lg p-4 ${getBandColor(result.grammaticalRange.band)} bg-opacity-10`}>
-          <div className="text-sm font-medium mb-1">Grammatical Range & Accuracy</div>
-          <div className="text-2xl font-bold">{result.grammaticalRange.band.toFixed(1)}</div>
-        </div>
-      </div>
-
+      {/* Detailed Tabs */}
       <Tabs defaultValue="taskResponse" className="w-full">
         <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="taskResponse">Task Response</TabsTrigger>
@@ -147,19 +151,20 @@ export function GradingResults({ result, onNewEssay }: GradingResultsProps) {
           <TabsTrigger value="grammar">Grammar</TabsTrigger>
         </TabsList>
         <TabsContent value="taskResponse" className="mt-4">
-          {renderScore("Task Response", result.taskResponse)}
+          <ScoreDetail title="Task Response" score={result.taskResponse} />
         </TabsContent>
         <TabsContent value="coherence" className="mt-4">
-          {renderScore("Coherence & Cohesion", result.coherenceCohesion)}
+          <ScoreDetail title="Coherence & Cohesion" score={result.coherenceCohesion} />
         </TabsContent>
         <TabsContent value="lexical" className="mt-4">
-          {renderScore("Lexical Resource", result.lexicalResource)}
+          <ScoreDetail title="Lexical Resource" score={result.lexicalResource} />
         </TabsContent>
         <TabsContent value="grammar" className="mt-4">
-          {renderScore("Grammatical Range & Accuracy", result.grammaticalRange)}
+          <ScoreDetail title="Grammatical Range & Accuracy" score={result.grammaticalRange} />
         </TabsContent>
       </Tabs>
 
+      {/* Common Errors */}
       {result.errors.length > 0 && (
         <Card>
           <CardHeader>
