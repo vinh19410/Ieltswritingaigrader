@@ -1,7 +1,7 @@
 import { useSignUp } from "@clerk/clerk-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { GraduationCap, Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { GraduationCap, Mail, Lock, Eye, EyeOff, User } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -18,6 +18,8 @@ export function CustomSignUpForm() {
   const navigate = useNavigate();
 
   const [step, setStep] = useState<Step>("form");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -32,7 +34,7 @@ export function CustomSignUpForm() {
     e.preventDefault();
     setError("");
 
-    if (!email || !password || !confirmPassword) {
+    if (!email || !password || !confirmPassword || !firstName.trim() || !lastName.trim()) {
       setError("Please fill in all fields");
       return;
     }
@@ -56,7 +58,7 @@ export function CustomSignUpForm() {
 
     setIsSubmitting(true);
     try {
-      await signUp.create({ emailAddress: email, password });
+      await signUp.create({ emailAddress: email, password, firstName: firstName.trim(), lastName: lastName.trim() });
 
       if (signUp.status === "complete") {
         await setActive({ session: signUp.createdSessionId });
@@ -212,6 +214,39 @@ export function CustomSignUpForm() {
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="signup-firstname">First Name</Label>
+              <div className="relative">
+                <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="signup-firstname"
+                  type="text"
+                  placeholder="First name"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  className="pl-10"
+                  disabled={isSubmitting}
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="signup-lastname">Last Name</Label>
+              <div className="relative">
+                <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="signup-lastname"
+                  type="text"
+                  placeholder="Last name"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  className="pl-10"
+                  disabled={isSubmitting}
+                />
+              </div>
+            </div>
+          </div>
 
           <div className="space-y-2">
             <Label htmlFor="signup-email">Email</Label>
