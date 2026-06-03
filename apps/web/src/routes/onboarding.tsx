@@ -34,7 +34,7 @@ function OnboardingLayoutInner() {
         <header className="sticky top-0 z-20 flex items-center justify-center border-b bg-background/95 px-4 py-3 backdrop-blur">
           <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
             <GraduationCap className="size-4 text-primary" />
-            IELTS Writing AI Grader
+            WriteBuddy
           </div>
         </header>
         <main className="flex flex-1 flex-col items-center justify-center p-4">
@@ -62,7 +62,7 @@ function OnboardingLayoutInner() {
       <header className="sticky top-0 z-20 flex items-center justify-center border-b bg-background/95 px-4 py-3 backdrop-blur">
         <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
           <GraduationCap className="size-4 text-primary" />
-          IELTS Writing AI Grader
+          WriteBuddy
         </div>
       </header>
 

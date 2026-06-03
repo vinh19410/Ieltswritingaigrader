@@ -1,7 +1,7 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { Db, ObjectId } from 'mongodb';
 import { MONGO_DB } from '../database/database.constants';
-import type { WritingQuestionResponse } from '@ielts-writing-ai-grader/contracts';
+import type { WritingQuestionResponse } from '@writebuddy/contracts';
 
 const ALLOWED_TASKS = ['task1', 'task2'] as const;
 const MAX_LIMIT = 50;

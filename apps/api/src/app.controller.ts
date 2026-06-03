@@ -16,7 +16,7 @@ export class AppController {
 
     return {
       ok: true,
-      service: 'ielts-writing-ai-grader-api',
+      service: 'writebuddy-api',
       mongo,
       uptime: Math.floor(process.uptime()),
     };

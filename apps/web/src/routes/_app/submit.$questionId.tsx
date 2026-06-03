@@ -4,9 +4,11 @@ import { createFileRoute, ErrorComponent, useNavigate } from "@tanstack/react-ro
 import { Loader2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { submitForGrading } from "../../app/api-client";
+import { PRICING_TIERS } from "@writebuddy/contracts";
+import { submitForGrading, QuotaExceededError } from "../../app/api-client";
 import { useAppFlowStore, type EssaySubmissionPayload } from "../../app/app-flow-store";
 import { EssaySubmission } from "../../app/components/EssaySubmission";
+import { QuotaUsageBanner } from "../../app/components/quota-usage-banner";
 import { RecentAttemptsInline } from "../../app/components/recent-attempts-inline";
 import { writingQuestionQueryOptions } from "../../app/server-state-query-options";
 import type { WritingQuestion } from "../../app/components/writing-questions";
@@ -39,6 +41,7 @@ function SubmitError({ error }: { error: Error }) {
 function useGradingMutation() {
   const navigate = useNavigate();
   const setGradingResult = useAppFlowStore((state) => state.setGradingResult);
+  const setQuotaInfo = useAppFlowStore((state) => state.setQuotaInfo);
   const pendingEssayRef = useRef<EssaySubmissionPayload | null>(null);
   const queryClient = useQueryClient();
 
@@ -55,11 +58,17 @@ function useGradingMutation() {
     gcTime: 0,
     retry: false,
     onSuccess: (result) => {
-      setGradingResult(result);
+      setGradingResult(result.data);
+      setQuotaInfo(result.quota);
       queryClient.invalidateQueries({ queryKey: ['tracking', 'progress'] });
       void navigate({ to: "/results" });
     },
     onError: (err) => {
+      if (err instanceof QuotaExceededError) {
+        setQuotaInfo({ remaining: 0, resetAt: err.resetAt, total: PRICING_TIERS.free.dailyGradingLimit });
+        toast.error("Đã hết lượt chấm hôm nay");
+        return;
+      }
       toast.error(err instanceof Error ? err.message : "Grading failed. Please try again.");
     },
   });
@@ -94,21 +103,26 @@ function SubmitRoute() {
 
 function CustomSubmitView() {
   const navigate = useNavigate();
+  const quotaInfo = useAppFlowStore((state) => state.quotaInfo);
   const { submit, isPending } = useGradingMutation();
 
   return (
-    <EssaySubmission
-      selectedQuestion={null}
-      isGrading={isPending}
-      onChooseDifferentQuestion={() => void navigate({ to: "/questions" })}
-      onSubmit={submit}
-    />
+    <div className="space-y-4">
+      {quotaInfo && quotaInfo.remaining === 0 && <QuotaUsageBanner quota={quotaInfo} />}
+      <EssaySubmission
+        selectedQuestion={null}
+        isGrading={isPending}
+        onChooseDifferentQuestion={() => void navigate({ to: "/questions" })}
+        onSubmit={submit}
+      />
+    </div>
   );
 }
 
 function QuestionSubmitView({ questionId }: { questionId: string }) {
   const navigate = useNavigate();
   const cachedQuestion = useAppFlowStore((state) => state.selectedQuestion);
+  const quotaInfo = useAppFlowStore((state) => state.quotaInfo);
   const { submit, isPending } = useGradingMutation();
 
   const { data: question } = useSuspenseQuery({
@@ -128,7 +142,8 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
   };
 
   return (
-    <>
+    <div className="space-y-4">
+      {quotaInfo && quotaInfo.remaining === 0 && <QuotaUsageBanner quota={quotaInfo} />}
       <EssaySubmission
         selectedQuestion={selectedQuestion}
         isGrading={isPending}
@@ -136,6 +151,6 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
         onSubmit={submit}
       />
       <RecentAttemptsInline questionId={questionId} />
-    </>
+    </div>
   );
 }

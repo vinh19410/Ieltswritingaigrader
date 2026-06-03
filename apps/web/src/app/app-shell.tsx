@@ -35,7 +35,7 @@ export function AppShell() {
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur md:hidden">
           <SidebarTrigger className="size-9" />
           <div className="min-w-0">
-            <p className="truncate font-semibold">IELTS Writing AI Grader</p>
+            <p className="truncate font-semibold">WriteBuddy</p>
             <p className="truncate text-xs text-muted-foreground">Essay workspace</p>
           </div>
         </header>
@@ -47,7 +47,7 @@ export function AppShell() {
                 <SidebarTrigger className="size-9" />
                 <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
                   <GraduationCap className="size-4 text-primary" />
-                  IELTS Writing AI Grader
+                  WriteBuddy
                 </div>
               </div>
               <h1 className="text-3xl font-bold md:text-4xl">Essay feedback workspace</h1>

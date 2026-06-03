@@ -1,5 +1,5 @@
 {
-  "name": "ielts-writing-ai-grader",
+  "name": "writebuddy",
   "private": true,
   "version": "0.0.1",
   "packageManager": "pnpm@11.2.2",
@@ -17,7 +17,7 @@
     "check": "turbo run build typecheck",
     "dev": "turbo run dev",
     "typecheck": "turbo run typecheck",
-    "deploy:web": "pnpm --filter @ielts-writing-ai-grader/web build && wrangler pages deploy apps/web/dist --project-name ielts-writing-ai-grader"
+    "deploy:web": "pnpm --filter @writebuddy/web build && wrangler pages deploy apps/web/dist --project-name writebuddy"
   },
   "devDependencies": {
     "@types/node": "^25.9.1",

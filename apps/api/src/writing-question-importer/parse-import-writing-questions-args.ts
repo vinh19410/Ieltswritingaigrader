@@ -73,7 +73,7 @@ function stripLeadingArgumentSeparator(argv: string[]): string[] {
 
 export const importWritingQuestionsUsage = [
   'Usage:',
-  '  pnpm --filter @ielts-writing-ai-grader/api import:writing-questions -- --input <file> [--apply] [--source-name <name>] [--collection <name>]',
+  '  pnpm --filter @writebuddy/api import:writing-questions -- --input <file> [--apply] [--source-name <name>] [--collection <name>]',
   '',
   'Options:',
   '  --input <file>        Local JSON file with an array or { "records": [...] }',

@@ -83,7 +83,7 @@ export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
         </div>
         <CardTitle className="text-2xl">Welcome Back</CardTitle>
         <CardDescription>
-          Sign in to your IELTS Writing AI Grader account
+          Sign in to your WriteBuddy account
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

@@ -23,9 +23,6 @@ importers:
       '@clerk/backend':
         specifier: ^3.4.13
         version: 3.4.13(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@ielts-writing-ai-grader/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
       '@nestjs/common':
         specifier: ^11.1.24
         version: 11.1.24(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -47,6 +44,9 @@ importers:
       '@sentry/node':
         specifier: ^10.55.0
         version: 10.55.0
+      '@writebuddy/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       mongodb:
         specifier: ^7.0.0
         version: 7.2.0
@@ -189,6 +189,9 @@ importers:
       '@tanstack/react-router':
         specifier: ^1.170.8
         version: 1.170.8(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@writebuddy/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       canvas-confetti:
         specifier: 1.9.4
         version: 1.9.4

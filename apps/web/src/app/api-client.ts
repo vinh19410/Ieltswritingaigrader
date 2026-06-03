@@ -1,4 +1,5 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest } from '@ielts-writing-ai-grader/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest } from '@writebuddy/contracts'
+import { PRICING_TIERS } from '@writebuddy/contracts'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001'
 
@@ -64,7 +65,18 @@ export async function fetchWritingGuide(questionId: string, options: FetchOption
   return res.json()
 }
 
-export async function submitForGrading(essay: EssaySubmission): Promise<GradingResponse> {
+export interface QuotaInfo {
+  remaining: number
+  resetAt: string
+  total: number
+}
+
+export interface GradingWithQuota {
+  data: GradingResponse
+  quota: QuotaInfo | null
+}
+
+export async function submitForGrading(essay: EssaySubmission): Promise<GradingWithQuota> {
   const authHeaders = await getAuthHeaders()
   const res = await fetch(`${API_BASE_URL}/grading`, {
     method: 'POST',
@@ -72,10 +84,41 @@ export async function submitForGrading(essay: EssaySubmission): Promise<GradingR
     body: JSON.stringify({ essay }),
   })
   if (!res.ok) {
+    if (res.status === 429) {
+      const err = await res.json().catch(() => ({}))
+      const quotaErr = err as { code?: string; remaining?: number; resetAt?: string }
+      if (quotaErr.code === 'QUOTA_EXCEEDED') {
+        const error = new QuotaExceededError(quotaErr.resetAt ?? '')
+        throw error
+      }
+    }
     const err = await res.json().catch(() => ({}))
     throw new Error((err as { message?: string }).message ?? `Grading failed: ${res.status}`)
   }
-  return res.json()
+
+  const quota = parseQuotaHeaders(res)
+  const data: GradingResponse = await res.json()
+  return { data, quota }
+}
+
+export class QuotaExceededError extends Error {
+  public resetAt: string
+  constructor(resetAt: string) {
+    super('Đã hết lượt chấm hôm nay')
+    this.name = 'QuotaExceededError'
+    this.resetAt = resetAt
+  }
+}
+
+function parseQuotaHeaders(res: Response): QuotaInfo | null {
+  const remaining = res.headers.get('X-RateLimit-Remaining')
+  const resetAt = res.headers.get('X-RateLimit-Reset')
+  if (remaining === null) return null
+  return {
+    remaining: parseInt(remaining, 10),
+    resetAt: resetAt ?? '',
+    total: PRICING_TIERS.free.dailyGradingLimit,
+  }
 }
 
 export async function fetchSubmissions(

@@ -3,7 +3,7 @@ import { Card, CardContent } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { PaginatedResponse, SubmissionListItem } from "@ielts-writing-ai-grader/contracts";
+import type { PaginatedResponse, SubmissionListItem } from "@writebuddy/contracts";
 
 interface SubmissionHistoryListProps {
   data: PaginatedResponse<SubmissionListItem>;

@@ -9,7 +9,7 @@ function PrivacyPage() {
     <div className="min-h-screen">
       <header className="border-b px-6 py-4">
         <Link to="/" className="text-xl font-bold hover:underline">
-          IELTS Writing AI Grader
+          WriteBuddy
         </Link>
       </header>
       <main className="max-w-3xl mx-auto px-6 py-12">

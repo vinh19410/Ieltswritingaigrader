@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { ArrowLeft, Send, Sparkles, Loader2 } from "lucide-react";
-import type { EssaySubmission as EssaySubmissionPayload, EssayType } from "@ielts-writing-ai-grader/contracts";
+import type { EssaySubmission as EssaySubmissionPayload, EssayType } from "@writebuddy/contracts";
 import {
   type WritingQuestion,
   type WritingTaskType,

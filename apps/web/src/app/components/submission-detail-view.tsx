@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "./ui/button";
 import { ArrowLeft } from "lucide-react";
 import { GradingResults } from "./GradingResults";
-import type { SubmissionDetail } from "@ielts-writing-ai-grader/contracts";
+import type { SubmissionDetail } from "@writebuddy/contracts";
 import type { GradingResult } from "../app-flow-store";
 
 interface SubmissionDetailViewProps {

@@ -3,7 +3,7 @@ import { Db } from 'mongodb';
 import { OnEvent } from '@nestjs/event-emitter';
 import { MONGO_DB } from '../database/database.constants';
 import { UserSettingsService } from '../user-settings/user-settings.service';
-import type { TrackingProgressResponse } from '@ielts-writing-ai-grader/contracts';
+import type { TrackingProgressResponse } from '@writebuddy/contracts';
 
 @Injectable()
 export class TrackingStatsService {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { WritingQuestion } from "../writing-questions";
-import type { WritingGuideResponse, WritingGuideSection } from "@ielts-writing-ai-grader/contracts";
+import type { WritingGuideResponse, WritingGuideSection } from "@writebuddy/contracts";
 import { writingGuideQueryOptions } from "../../server-state-query-options";
 import { ScrollArea } from "../ui/scroll-area";
 import {

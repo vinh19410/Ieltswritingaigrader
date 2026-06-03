@@ -22,7 +22,7 @@ function FullscreenLayout() {
         </button>
         <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
           <GraduationCap className="size-4 text-primary" />
-          IELTS Writing AI Grader
+          WriteBuddy
         </div>
       </header>
 

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { gradingResponseSchema, type GradingRequest } from '@ielts-writing-ai-grader/contracts';
+import { gradingResponseSchema, type GradingRequest } from '@writebuddy/contracts';
 
 const mockEssay: GradingRequest = {
   essay: {

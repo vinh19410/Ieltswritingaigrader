@@ -47,7 +47,7 @@ Build output goes to each workspace `dist/` folder.
 ```bash
 pnpm run typecheck
 pnpm run check
-pnpm --filter @ielts-writing-ai-grader/api test:writing-questions-importer
+pnpm --filter @writebuddy/api test:writing-questions-importer
 ```
 
 ## Writing Question Importer
@@ -66,13 +66,13 @@ The importer loads these values from the shell environment, `apps/api/.env`, or 
 Dry-run is the default and connects to MongoDB only to count existing hashes:
 
 ```bash
-pnpm --filter @ielts-writing-ai-grader/api import:writing-questions -- --input <file>
+pnpm --filter @writebuddy/api import:writing-questions -- --input <file>
 ```
 
 Apply mode is the only write path:
 
 ```bash
-pnpm --filter @ielts-writing-ai-grader/api import:writing-questions -- --input <file> --apply
+pnpm --filter @writebuddy/api import:writing-questions -- --input <file> --apply
 ```
 
 ## Project Structure

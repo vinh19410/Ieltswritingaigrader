@@ -1,7 +1,7 @@
 import { Controller, Get, Query, UseGuards, BadRequestException } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard';
 import { AiUsageStatsService } from './ai-usage-stats.service';
-import type { UsageStatsResponse } from '@ielts-writing-ai-grader/contracts';
+import type { UsageStatsResponse } from '@writebuddy/contracts';
 
 @Controller('admin')
 @UseGuards(AuthGuard)

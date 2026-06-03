@@ -1,7 +1,7 @@
 import { Injectable, Inject, NotFoundException } from '@nestjs/common';
 import { Db, ObjectId } from 'mongodb';
 import { MONGO_DB } from '../database/database.constants';
-import type { SubmissionListItem, SubmissionDetail, PaginatedResponse } from '@ielts-writing-ai-grader/contracts';
+import type { SubmissionListItem, SubmissionDetail, PaginatedResponse } from '@writebuddy/contracts';
 
 @Injectable()
 export class SubmissionsService {

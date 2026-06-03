@@ -1,4 +1,4 @@
-import type { WritingQuestionTask } from '@ielts-writing-ai-grader/contracts'
+import type { WritingQuestionTask } from '@writebuddy/contracts'
 
 export type WritingTaskType = WritingQuestionTask
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, FileText, ListChecks, Loader2, AlertCircle } from "lucide-react";
-import { getTaskLabel, getTypeLabel } from "@ielts-writing-ai-grader/contracts";
+import { getTaskLabel, getTypeLabel } from "@writebuddy/contracts";
 import { Badge } from "./ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { writingQuestionsQueryOptions } from "../server-state-query-options";

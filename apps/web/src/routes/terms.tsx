@@ -9,7 +9,7 @@ function TermsPage() {
     <div className="min-h-screen">
       <header className="border-b px-6 py-4">
         <Link to="/" className="text-xl font-bold hover:underline">
-          IELTS Writing AI Grader
+          WriteBuddy
         </Link>
       </header>
       <main className="max-w-3xl mx-auto px-6 py-12">
@@ -19,7 +19,7 @@ function TermsPage() {
           <div>
             <h2 className="text-lg font-semibold text-foreground mb-2">1. Mô tả dịch vụ</h2>
             <p>
-              IELTS Writing AI Grader là công cụ sử dụng trí tuệ nhân tạo để chấm
+              WriteBuddy là công cụ sử dụng trí tuệ nhân tạo để chấm
               điểm bài viết IELTS Writing. Dịch vụ cung cấp phản hồi tham khảo và
               không thay thế cho giám khảo IELTS chính thức.
             </p>

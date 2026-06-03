@@ -5,7 +5,7 @@ import OpenAI from 'openai';
 import { MONGO_DB } from '../database/database.constants';
 import { UserSettingsService } from '../user-settings/user-settings.service';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
-import { entryTestResponseSchema, type EntryTestResponse, type OnboardingStatus } from '@ielts-writing-ai-grader/contracts';
+import { entryTestResponseSchema, type EntryTestResponse, type OnboardingStatus } from '@writebuddy/contracts';
 import { buildEntryTestPrompt } from './entry-test-prompt-builder';
 
 @Injectable()

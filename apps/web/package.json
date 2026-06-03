@@ -1,5 +1,5 @@
 {
-  "name": "@ielts-writing-ai-grader/web",
+  "name": "@writebuddy/web",
   "private": true,
   "version": "0.0.1",
   "type": "module",
@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@writebuddy/contracts": "workspace:*",
     "@clerk/clerk-react": "^5.61.3",
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",

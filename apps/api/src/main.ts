@@ -20,7 +20,11 @@ async function bootstrap() {
   const origin = corsOrigin
     ? corsOrigin.split(',').map((s) => s.trim())
     : '*';
-  app.enableCors({ origin, credentials: true });
+  app.enableCors({
+    origin,
+    credentials: true,
+    exposedHeaders: ['X-RateLimit-Remaining', 'X-RateLimit-Reset'],
+  });
 
   app.useGlobalFilters(new GlobalExceptionFilter(), new ZodExceptionFilter());
   const port = process.env.PORT ?? 9001;

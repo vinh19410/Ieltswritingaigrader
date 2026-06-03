@@ -6,7 +6,7 @@ export function LandingPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <header className="border-b px-6 py-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold">IELTS Writing AI Grader</h1>
+        <h1 className="text-xl font-bold">WriteBuddy</h1>
         <div className="flex gap-3">
           <Link to="/sign-in">
             <Button variant="ghost">Đăng nhập</Button>
@@ -67,7 +67,7 @@ export function LandingPage() {
             Chính sách bảo mật
           </Link>
         </div>
-        <p>&copy; 2026 IELTS Writing AI Grader</p>
+        <p>&copy; 2026 WriteBuddy</p>
       </footer>
     </div>
   );

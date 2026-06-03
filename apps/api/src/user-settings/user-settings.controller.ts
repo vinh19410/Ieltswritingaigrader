@@ -2,7 +2,7 @@ import { Controller, Get, Patch, Body, UseGuards, BadRequestException } from '@n
 import { AuthGuard } from '../auth/auth.guard';
 import { UserId } from '../auth/user-id.decorator';
 import { UserSettingsService } from './user-settings.service';
-import { updateUserSettingsRequestSchema } from '@ielts-writing-ai-grader/contracts';
+import { updateUserSettingsRequestSchema } from '@writebuddy/contracts';
 
 @Controller('user-settings')
 @UseGuards(AuthGuard)

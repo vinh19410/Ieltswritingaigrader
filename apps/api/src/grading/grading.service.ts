@@ -8,7 +8,7 @@ import {
   type GradingRequest,
   type GradingResponse,
   gradingResponseSchema,
-} from '@ielts-writing-ai-grader/contracts';
+} from '@writebuddy/contracts';
 import { buildGradingPrompt } from './grading-prompt-builder';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 

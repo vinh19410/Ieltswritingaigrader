@@ -3,7 +3,7 @@ import { Db, ObjectId } from 'mongodb';
 import OpenAI from 'openai';
 import { ConfigService } from '@nestjs/config';
 import { MONGO_DB } from '../database/database.constants';
-import type { WritingGuideResponse, WritingGuideSection, WritingGuideItem } from '@ielts-writing-ai-grader/contracts';
+import type { WritingGuideResponse, WritingGuideSection, WritingGuideItem } from '@writebuddy/contracts';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 
 const PUBLIC_WRITING_QUESTION_STATUS = 'published';

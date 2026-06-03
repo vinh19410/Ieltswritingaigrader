@@ -2,7 +2,7 @@ import { Injectable, Inject } from '@nestjs/common';
 import { Db } from 'mongodb';
 import { MONGO_DB } from '../database/database.constants';
 import { computeCost } from './model-pricing';
-import type { UsageStatsResponse, UsageStatEntry } from '@ielts-writing-ai-grader/contracts';
+import type { UsageStatsResponse, UsageStatEntry } from '@writebuddy/contracts';
 
 @Injectable()
 export class AiUsageStatsService {

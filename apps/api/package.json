@@ -1,5 +1,5 @@
 {
-  "name": "@ielts-writing-ai-grader/api",
+  "name": "@writebuddy/api",
   "private": true,
   "version": "0.0.1",
   "scripts": {
@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@clerk/backend": "^3.4.13",
-    "@ielts-writing-ai-grader/contracts": "workspace:*",
+    "@writebuddy/contracts": "workspace:*",
     "@nestjs/common": "^11.1.24",
     "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.1.24",

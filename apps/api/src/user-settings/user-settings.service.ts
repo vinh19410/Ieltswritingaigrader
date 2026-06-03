@@ -1,7 +1,7 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { Db } from 'mongodb';
 import { MONGO_DB } from '../database/database.constants';
-import type { UserSettings, UpdateUserSettingsRequest } from '@ielts-writing-ai-grader/contracts';
+import type { UserSettings, UpdateUserSettingsRequest } from '@writebuddy/contracts';
 
 @Injectable()
 export class UserSettingsService {

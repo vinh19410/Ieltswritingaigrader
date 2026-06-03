@@ -7,7 +7,7 @@ import {
   BadRequestException,
   UseGuards,
 } from '@nestjs/common';
-import { gradingRequestSchema } from '@ielts-writing-ai-grader/contracts';
+import { gradingRequestSchema } from '@writebuddy/contracts';
 import { AuthGuard } from '../auth/auth.guard';
 import { QuotaGuard } from '../quota/quota.guard';
 import { QuotaService } from '../quota/quota.service';
@@ -28,6 +28,7 @@ export class GradingController {
     const parsed = gradingRequestSchema.safeParse(body);
 
     if (!parsed.success) {
+      await this.quotaService.releaseSlot(userId);
       throw new BadRequestException({
         ok: false,
         message: 'Invalid grading request',

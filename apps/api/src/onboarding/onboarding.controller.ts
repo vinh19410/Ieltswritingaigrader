@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Body, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard';
 import { OnboardingService } from './onboarding.service';
-import { entryTestRequestSchema, completeOnboardingRequestSchema } from '@ielts-writing-ai-grader/contracts';
+import { entryTestRequestSchema, completeOnboardingRequestSchema } from '@writebuddy/contracts';
 import type { Request } from 'express';
 
 @Controller('onboarding')

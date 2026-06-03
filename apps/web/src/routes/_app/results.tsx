@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useAppFlowStore } from "../../app/app-flow-store";
 import { GradingResults } from "../../app/components/GradingResults";
+import { QuotaUsageBanner } from "../../app/components/quota-usage-banner";
 
 export const Route = createFileRoute("/_app/results")({
   component: ResultsRoute,
@@ -9,6 +10,7 @@ export const Route = createFileRoute("/_app/results")({
 function ResultsRoute() {
   const navigate = useNavigate();
   const gradingResult = useAppFlowStore((state) => state.gradingResult);
+  const quotaInfo = useAppFlowStore((state) => state.quotaInfo);
   const resetFlow = useAppFlowStore((state) => state.resetFlow);
 
   if (!gradingResult) {
@@ -20,12 +22,15 @@ function ResultsRoute() {
   }
 
   return (
-    <GradingResults
-      result={gradingResult}
-      onNewEssay={() => {
-        resetFlow();
-        void navigate({ to: "/questions" });
-      }}
-    />
+    <div className="space-y-4">
+      {quotaInfo && <QuotaUsageBanner quota={quotaInfo} />}
+      <GradingResults
+        result={gradingResult}
+        onNewEssay={() => {
+          resetFlow();
+          void navigate({ to: "/questions" });
+        }}
+      />
+    </div>
   );
 }
