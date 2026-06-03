@@ -8,9 +8,10 @@ import { PRICING_TIERS } from "@writebuddy/contracts";
 import { submitForGrading, QuotaExceededError } from "../../app/api-client";
 import { useAppFlowStore, type EssaySubmissionPayload } from "../../app/app-flow-store";
 import { EssaySubmission } from "../../app/components/EssaySubmission";
+import { QuotaBlockedView } from "../../app/components/quota-blocked-view";
 import { QuotaUsageBanner } from "../../app/components/quota-usage-banner";
 import { RecentAttemptsInline } from "../../app/components/recent-attempts-inline";
-import { writingQuestionQueryOptions } from "../../app/server-state-query-options";
+import { quotaQueryOptions, writingQuestionQueryOptions } from "../../app/server-state-query-options";
 import type { WritingQuestion } from "../../app/components/writing-questions";
 
 export const Route = createFileRoute("/_app/submit/$questionId")({
@@ -112,12 +113,16 @@ function SubmitRoute() {
 
 function CustomSubmitView() {
   const navigate = useNavigate();
-  const quotaInfo = useAppFlowStore((state) => state.quotaInfo);
   const { submit, isPending } = useGradingMutation();
+  const { data: quota } = useSuspenseQuery({ ...quotaQueryOptions(), staleTime: 0 });
+
+  if (quota.remaining === 0) {
+    return <QuotaBlockedView resetAt={quota.resetAt} />;
+  }
 
   return (
     <div className="space-y-4">
-      {quotaInfo && quotaInfo.remaining === 0 && <QuotaUsageBanner quota={quotaInfo} />}
+      {quota.remaining === 1 && <QuotaUsageBanner quota={quota} />}
       <EssaySubmission
         selectedQuestion={null}
         isGrading={isPending}
@@ -131,13 +136,17 @@ function CustomSubmitView() {
 function QuestionSubmitView({ questionId }: { questionId: string }) {
   const navigate = useNavigate();
   const cachedQuestion = useAppFlowStore((state) => state.selectedQuestion);
-  const quotaInfo = useAppFlowStore((state) => state.quotaInfo);
   const { submit, isPending } = useGradingMutation();
+  const { data: quota } = useSuspenseQuery({ ...quotaQueryOptions(), staleTime: 0 });
 
   const { data: question } = useSuspenseQuery({
     ...writingQuestionQueryOptions(questionId),
     initialData: cachedQuestion?.id === questionId ? cachedQuestion : undefined,
   });
+
+  if (quota.remaining === 0) {
+    return <QuotaBlockedView resetAt={quota.resetAt} />;
+  }
 
   const selectedQuestion: WritingQuestion = {
     id: question.id,
@@ -152,7 +161,7 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
 
   return (
     <div className="space-y-4">
-      {quotaInfo && quotaInfo.remaining === 0 && <QuotaUsageBanner quota={quotaInfo} />}
+      {quota.remaining === 1 && <QuotaUsageBanner quota={quota} />}
       <EssaySubmission
         selectedQuestion={selectedQuestion}
         isGrading={isPending}
