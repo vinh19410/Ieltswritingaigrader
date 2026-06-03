@@ -100,7 +100,7 @@ flowchart TD
 ### Writing Question Importer Layer
 
 - `apps/api/src/writing-question-importer/` contains an internal CLI for local JSON imports.
-- `pnpm --filter @ielts-writing-ai-grader/api import:writing-questions -- --input <file>` runs dry-run mode.
+- `pnpm --filter @writebuddy/api import:writing-questions -- --input <file>` runs dry-run mode.
 - `--apply` is required before documents are written.
 - Imported documents are forced to `status: "draft"` in MongoDB collection `writing_questions` by default.
 - Dry-run parses local files, connects to MongoDB, and counts existing `contentHash` matches without writes or index creation.

@@ -81,7 +81,7 @@ Last updated: 2026-06-02
 ### Email Capture Triggers
 
 - After 1st free grading: "Save your progress — create free account"
-- After 2nd grading: "Unlock unlimited gradings for 79k/thang"
+- After 2nd grading: "Unlock unlimited gradings for 59k/thang"
 - Blog content upgrades: downloadable versions behind email
 - Exit intent popup: "Nhan bai mau band 7 mien phi"
 

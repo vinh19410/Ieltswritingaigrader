@@ -50,12 +50,13 @@ WriteBuddy is an AI-powered IELTS Writing grader that gives learners instant ban
 
 **Free Trial + Subscription**
 
-| Tier | Features | Price (draft) |
-|------|----------|---------------|
-| Free | 2 gradings/day, basic band score | $0 |
-| Student | Unlimited gradings, drill exercises, progress tracking | 79k VND/mo (~$3) |
-| Pro | Everything + Vietnamese error explanations, writing guides, detailed analysis | 149k VND/mo (~$6) |
-| Center/B2B | Multi-student dashboard, batch grading, API access | Custom pricing |
+| Tier | Features | Price |
+|------|----------|-------|
+| Free | 3 gradings/day, band score cơ bản | 0đ |
+| Student | Unlimited gradings, full feedback, drills, guides | 59,000đ/tháng |
+| Student Annual | Same as Student | 499,000đ/năm (~42k/mo) |
+| Pro (sắp ra mắt) | + Vietnamese explanations, detailed analysis, history | 119,000đ/tháng |
+| Center/B2B | Multi-student dashboard, batch grading, API | Custom |
 
 ## Competitive Positioning
 
@@ -80,7 +81,7 @@ WriteBuddy is an AI-powered IELTS Writing grader that gives learners instant ban
 
 ### Market Gaps WriteBuddy Exploits
 
-1. **Price gap** — Prep Edu costs $120-350+; global tools $14-19/mo. WriteBuddy at 79-149k VND/mo (~$3-6) undercuts everyone.
+1. **Price gap** — Prep Edu costs $120-350+; global tools $14-19/mo. WriteBuddy at 59-119k VND/mo (~$2.4-4.8) undercuts everyone.
 2. **Language gap** — Most AI graders have zero Vietnamese explanation. Band 5-6 learners struggle with English-only feedback.
 3. **Standalone gap** — No pure "paste essay, get score" tool with Vietnamese UX exists as standalone.
 4. **Task 1 gap** — Many competitors only cover Task 2. Full Task 1 + Task 2 is a differentiator.
@@ -89,7 +90,7 @@ WriteBuddy is an AI-powered IELTS Writing grader that gives learners instant ban
 
 | Dimension | Strategy |
 |-----------|----------|
-| Price | Freemium: 2 free essays/day, Pro at 79-149k VND/mo |
+| Price | Freemium: 3 free gradings/day, Student at 59k VND/mo, Pro at 119k VND/mo |
 | Language | Vietnamese feedback explanations + bilingual band descriptors |
 | Focus | IELTS Writing only (Task 1 + Task 2), don't dilute |
 | Moat risk | Prep Edu could unbundle AI tool — speed to market matters |

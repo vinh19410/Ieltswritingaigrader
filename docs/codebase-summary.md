@@ -110,8 +110,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - Local web dev port: `9000`.
 - Local API default port: `9001`.
 - Root typecheck command: `pnpm run typecheck`.
-- API importer test command: `pnpm --filter @ielts-writing-ai-grader/api test:writing-questions-importer`.
-- API importer dry-run command: `pnpm --filter @ielts-writing-ai-grader/api import:writing-questions -- --input <file>`.
+- API importer test command: `pnpm --filter @writebuddy/api test:writing-questions-importer`.
+- API importer dry-run command: `pnpm --filter @writebuddy/api import:writing-questions -- --input <file>`.
 - API importer write command: add `--apply`.
 - Web output directory: `apps/web/dist/`.
 - API output directory: `apps/api/dist/`.

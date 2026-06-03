@@ -1,6 +1,6 @@
 # Competitive Analysis: Vietnam IELTS AI Writing Market
 
-**Date:** 2026-06-02 | **Product:** WriteBuddy (79-149k VND/mo)
+**Date:** 2026-06-02 | **Product:** WriteBuddy (59-119k VND/mo)
 
 ---
 
@@ -98,12 +98,12 @@ Feature Depth (high)
     |    *
     |
     |_________________________________ Price (high)
-   Free   79-149k    ~170k    500k    1M+    5M+ VND/mo
+   Free   59-119k    ~170k    500k    1M+    5M+ VND/mo
 ```
 
 | Competitor | Price/mo (VND equiv) | Task 1 | Task 2 | Vietnamese FB | Standalone | Progress Track |
 |-----------|---------------------|--------|--------|--------------|-----------|---------------|
-| **WriteBuddy** | 79-149k | Yes | Yes | Yes | Yes | Planned |
+| **WriteBuddy** | 59-119k | Yes | Yes | Yes | Yes | Planned |
 | Prep Edu | Bundled (1.5-5M course) | Yes | Yes | Yes | No | Yes |
 | Writing9 | ~60k (annual) / 200k (weekly) | Yes | Yes | No | Yes | No |
 | IELTSWriting.ai | ~170k | Yes | Yes | No | Yes | Yes |
@@ -119,7 +119,7 @@ Feature Depth (high)
 
 2. **Vietnamese feedback is the moat.** No global competitor (Writing9, UpScore, IELTSWriting.ai) offers feedback in Vietnamese. This is the #1 differentiator for learners at band 4.0-5.5 who struggle reading English corrections. Lean hard on this in all messaging.
 
-3. **Price between Writing9 annual and IELTSWriting.ai monthly.** At 79-149k VND/mo, WriteBuddy undercuts IELTSWriting.ai while being easier to commit to than Writing9's weekly plan. Position as "gia ca phai chang" (affordable) vs. 5M+ courses.
+3. **Price between Writing9 annual and IELTSWriting.ai monthly.** At 59-119k VND/mo, WriteBuddy undercuts IELTSWriting.ai while being easier to commit to than Writing9's weekly plan. Position as "gia ca phai chang" (affordable) vs. 5M+ courses.
 
 4. **Content strategy: Vietnamese essay samples + AI grading demo.** ZIM/Prep succeed with content. Publish free sample graded essays (showing AI feedback in Vietnamese) as blog posts. Each post is an SEO asset + product demo simultaneously.
 

@@ -9,9 +9,9 @@ Last updated: 2026-06-02
 - **Pain points:** Can't afford 1-on-1 tutoring (300-500k/session). Gets essays back from teachers after 1 week. No idea why Task 2 body paragraphs score low on Coherence & Cohesion. Practices alone at night after classes.
 - **Goals:** Score 6.5 overall by Dec 2026 for Australian masters application. Needs Writing specifically — other skills already 6.5+.
 - **Digital behavior:** Zalo groups, TikTok IELTS creators, Facebook IELTS communities, YouTube (IELTS Simon, ZIM). Studies on phone + laptop.
-- **Objections:** "Is AI feedback accurate enough vs a real teacher?" Price-sensitive — 79k/mo is acceptable only if clearly better than free tools.
+- **Objections:** "Is AI feedback accurate enough vs a real teacher?" Price-sensitive — 59k/mo is acceptable only if clearly better than free tools.
 - **WriteBuddy fit:** Instant criterion-level feedback at midnight when no teacher available. Band-score breakdown shows exactly where to improve. Drill exercises target weak criteria.
-- **Tier:** Student (79k VND/mo)
+- **Tier:** Student (59k VND/mo)
 
 ---
 
@@ -24,7 +24,7 @@ Last updated: 2026-06-02
 - **Digital behavior:** LinkedIn, Reddit (r/ImmigrationCanada), Facebook IELTS groups, podcast learner. Desktop-first, uses during lunch breaks.
 - **Objections:** "Will this actually get me from 6.0 to 7.0?" Wants proof of effectiveness. Willing to pay more for features that save time.
 - **WriteBuddy fit:** Submit essays anytime — no scheduling. Detailed error patterns across submissions show progress trajectory. Pro tier vocabulary/grammar drill targeting band 7 requirements.
-- **Tier:** Pro (149k VND/mo)
+- **Tier:** Pro (119k VND/mo — sắp ra mắt)
 
 ---
 
@@ -35,9 +35,9 @@ Last updated: 2026-06-02
 - **Pain points:** Extremely tight budget — unemployed/underemployed. Relies on free YouTube + Facebook resources. Writes essays but has zero feedback loop — doesn't know if improving. Overwhelmed by conflicting advice online.
 - **Goals:** Hit 6.0 within 6 months to qualify for multinational company HR screening.
 - **Digital behavior:** Facebook IELTS free-resource groups, YouTube binge learner, Zalo study groups. Mobile-only most of the time.
-- **Objections:** "79k/mo is still money when unemployed." Needs to see value from free tier before converting. Skeptical of paid tools after wasting money on low-quality courses.
+- **Objections:** "59k/mo is still money when unemployed." Needs to see value from free tier before converting. Skeptical of paid tools after wasting money on low-quality courses.
 - **WriteBuddy fit:** Free tier gives basic band score feedback — breaks the zero-feedback cycle. Sees specific weak areas without paying. Converts to Student tier once she trusts the scoring accuracy.
-- **Tier:** Free → Student (79k VND/mo) after trust built
+- **Tier:** Free → Student (59k VND/mo) after trust built
 
 ---
 
@@ -58,7 +58,7 @@ Last updated: 2026-06-02
 
 | Persona | Segment | Band Gap | Key Driver | Tier | CAC Sensitivity |
 |---------|---------|----------|-----------|------|-----------------|
-| Minh Anh | Student | 5.5→6.5 | Deadline pressure | Student 79k | High |
-| Quoc Huy | Professional | 6.0→7.0 | Time scarcity | Pro 149k | Medium |
-| Thanh Tam | Self-learner | 5.0→6.0 | Zero feedback loop | Free→Student | Very High |
+| Minh Anh | Student | 5.5→6.5 | Deadline pressure | Student 59k | High |
+| Quoc Huy | Professional | 6.0→7.0 | Time scarcity | Pro 119k (sắp ra mắt) | Medium |
+| Thanh Tam | Self-learner | 5.0→6.0 | Zero feedback loop | Free→Student 59k | Very High |
 | Van Duc | B2B Center | N/A | Operational scale | Custom | Low (ROI-driven) |
