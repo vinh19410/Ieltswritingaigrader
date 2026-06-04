@@ -28,7 +28,7 @@ async function bootstrap() {
 
   app.useGlobalFilters(new GlobalExceptionFilter(), new ZodExceptionFilter());
   const port = process.env.PORT ?? 9001;
-  await app.listen(port, '0.0.0.0');
+  await app.listen(port);
   console.log(`API listening on http://localhost:${port}`);
 }
 bootstrap();
