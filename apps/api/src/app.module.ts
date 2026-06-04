@@ -17,6 +17,10 @@ import { QuotaModule } from './quota/quota.module';
 import { QueueModule } from './queue/queue.module';
 import { ThrottleConfigModule } from './throttle-config/throttle-config.module';
 import { LeaderboardModule } from './leaderboard/leaderboard.module';
+import { PaymentModule } from './payment/payment.module';
+import { SubscriptionModule } from './subscription/subscription.module';
+import { NotificationModule } from './notification/notification.module';
+import { SchedulerModule } from './scheduler/scheduler.module';
 
 @Module({
   imports: [
@@ -41,6 +45,10 @@ import { LeaderboardModule } from './leaderboard/leaderboard.module';
     QueueModule,
     ThrottleConfigModule,
     LeaderboardModule,
+    PaymentModule,
+    SubscriptionModule,
+    NotificationModule,
+    SchedulerModule,
   ],
   controllers: [AppController],
   providers: [

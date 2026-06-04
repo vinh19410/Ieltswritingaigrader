@@ -25,7 +25,11 @@ function parseRedisUrl(url: string) {
       },
       inject: [ConfigService],
     }),
-    BullModule.registerQueue({ name: 'grading' }),
+    BullModule.registerQueue(
+      { name: 'grading' },
+      { name: 'expire-orders' },
+      { name: 'subscription-lifecycle' },
+    ),
   ],
   exports: [BullModule],
 })

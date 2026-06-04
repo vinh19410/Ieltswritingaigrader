@@ -47,6 +47,41 @@ export class EnsureIndexesService implements OnModuleInit {
           { userId: 1 },
           { unique: true, background: true },
         ),
+        // Payment orders
+        this.db.collection('orders').createIndex(
+          { orderCode: 1 },
+          { unique: true, background: true },
+        ),
+        this.db.collection('orders').createIndex(
+          { userId: 1, status: 1 },
+          { background: true },
+        ),
+        this.db.collection('orders').createIndex(
+          { status: 1, expiresAt: 1 },
+          { background: true },
+        ),
+        // Subscriptions
+        this.db.collection('subscriptions').createIndex(
+          { userId: 1 },
+          { unique: true, background: true },
+        ),
+        this.db.collection('subscriptions').createIndex(
+          { status: 1, endDate: 1 },
+          { background: true },
+        ),
+        // Transactions
+        this.db.collection('transactions').createIndex(
+          { userId: 1, transactionDate: -1 },
+          { background: true },
+        ),
+        this.db.collection('transactions').createIndex(
+          { sepayId: 1 },
+          { unique: true, background: true },
+        ),
+        this.db.collection('transactions').createIndex(
+          { orderId: 1 },
+          { background: true },
+        ),
       ]);
       this.logger.log('Database indexes ensured');
     } catch (err) {

@@ -18,6 +18,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
 import { Route as FullscreenPlansRouteImport } from './routes/_fullscreen/plans'
+import { Route as FullscreenCheckoutRouteImport } from './routes/_fullscreen/checkout'
 import { Route as AuthSsoCallbackRouteImport } from './routes/_auth/sso-callback'
 import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
@@ -71,6 +72,11 @@ const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
 const FullscreenPlansRoute = FullscreenPlansRouteImport.update({
   id: '/plans',
   path: '/plans',
+  getParentRoute: () => FullscreenRoute,
+} as any)
+const FullscreenCheckoutRoute = FullscreenCheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
   getParentRoute: () => FullscreenRoute,
 } as any)
 const AuthSsoCallbackRoute = AuthSsoCallbackRouteImport.update({
@@ -149,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/sso-callback': typeof AuthSsoCallbackRoute
+  '/checkout': typeof FullscreenCheckoutRoute
   '/plans': typeof FullscreenPlansRoute
   '/onboarding/': typeof OnboardingIndexRoute
   '/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
@@ -167,6 +174,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/sso-callback': typeof AuthSsoCallbackRoute
+  '/checkout': typeof FullscreenCheckoutRoute
   '/plans': typeof FullscreenPlansRoute
   '/onboarding': typeof OnboardingIndexRoute
   '/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
@@ -191,6 +199,7 @@ export interface FileRoutesById {
   '/_auth/sign-in': typeof AuthSignInRoute
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_auth/sso-callback': typeof AuthSsoCallbackRoute
+  '/_fullscreen/checkout': typeof FullscreenCheckoutRoute
   '/_fullscreen/plans': typeof FullscreenPlansRoute
   '/onboarding/': typeof OnboardingIndexRoute
   '/_app/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
@@ -213,6 +222,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/sso-callback'
+    | '/checkout'
     | '/plans'
     | '/onboarding/'
     | '/submissions/$submissionId'
@@ -231,6 +241,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/sso-callback'
+    | '/checkout'
     | '/plans'
     | '/onboarding'
     | '/submissions/$submissionId'
@@ -254,6 +265,7 @@ export interface FileRouteTypes {
     | '/_auth/sign-in'
     | '/_auth/sign-up'
     | '/_auth/sso-callback'
+    | '/_fullscreen/checkout'
     | '/_fullscreen/plans'
     | '/onboarding/'
     | '/_app/submissions/$submissionId'
@@ -334,6 +346,13 @@ declare module '@tanstack/react-router' {
       path: '/plans'
       fullPath: '/plans'
       preLoaderRoute: typeof FullscreenPlansRouteImport
+      parentRoute: typeof FullscreenRoute
+    }
+    '/_fullscreen/checkout': {
+      id: '/_fullscreen/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof FullscreenCheckoutRouteImport
       parentRoute: typeof FullscreenRoute
     }
     '/_auth/sso-callback': {
@@ -474,10 +493,12 @@ const AuthRouteChildren: AuthRouteChildren = {
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
 interface FullscreenRouteChildren {
+  FullscreenCheckoutRoute: typeof FullscreenCheckoutRoute
   FullscreenPlansRoute: typeof FullscreenPlansRoute
 }
 
 const FullscreenRouteChildren: FullscreenRouteChildren = {
+  FullscreenCheckoutRoute: FullscreenCheckoutRoute,
   FullscreenPlansRoute: FullscreenPlansRoute,
 }
 

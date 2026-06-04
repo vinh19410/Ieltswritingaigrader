@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, GradingJobStatus, LeaderboardQuery, LeaderboardResponse } from '@writebuddy/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, GradingJobStatus, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001'
@@ -313,4 +313,75 @@ export async function fetchLeaderboard(
   if (!res.ok) throw new Error(`API error: ${res.status}`)
   return res.json()
 }
+
+// Payment API
+
+export async function createOrder(body: CreateOrderRequest): Promise<CreateOrderResponse> {
+  const res = await fetch(`${API_BASE_URL}/payment/orders`, {
+    method: 'POST',
+    headers: { ...(await getAuthHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new Error('Failed to create order')
+  return res.json()
+}
+
+export async function getOrderStatus(orderId: string): Promise<OrderStatusResponse> {
+  const res = await fetch(`${API_BASE_URL}/payment/orders/${orderId}`, {
+    headers: await getAuthHeaders(),
+  })
+  if (!res.ok) throw new Error('Failed to get order status')
+  return res.json()
+}
+
+export async function cancelOrder(orderId: string): Promise<void> {
+  const res = await fetch(`${API_BASE_URL}/payment/orders/${orderId}/cancel`, {
+    method: 'POST',
+    headers: await getAuthHeaders(),
+  })
+  if (!res.ok) throw new Error('Failed to cancel order')
+}
+
+export function getOrderStreamUrl(orderId: string): string {
+  return `${API_BASE_URL}/payment/orders/${orderId}/stream`
+}
+
+export { getAuthHeaders }
+
+// Subscription API
+
+export async function getSubscription(): Promise<SubscriptionResponse | null> {
+  const res = await fetch(`${API_BASE_URL}/subscription`, {
+    headers: await getAuthHeaders(),
+  })
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error('Failed to get subscription')
+  return res.json()
+}
+
+export async function toggleAutoRenew(autoRenew: boolean): Promise<void> {
+  const res = await fetch(`${API_BASE_URL}/subscription`, {
+    method: 'PATCH',
+    headers: { ...(await getAuthHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ autoRenew }),
+  })
+  if (!res.ok) throw new Error('Failed to toggle auto-renew')
+}
+
+export async function cancelSubscription(): Promise<void> {
+  const res = await fetch(`${API_BASE_URL}/subscription/cancel`, {
+    method: 'POST',
+    headers: await getAuthHeaders(),
+  })
+  if (!res.ok) throw new Error('Failed to cancel subscription')
+}
+
+export async function getTransactionHistory(): Promise<TransactionResponse[]> {
+  const res = await fetch(`${API_BASE_URL}/subscription/transactions`, {
+    headers: await getAuthHeaders(),
+  })
+  if (!res.ok) throw new Error('Failed to get transaction history')
+  return res.json()
+}
+
 

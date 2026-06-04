@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
@@ -7,6 +8,7 @@ import { PRICING_TIERS } from "@writebuddy/contracts";
 
 export function SubscriptionPlans() {
   const [annual, setAnnual] = useState(false);
+  const navigate = useNavigate();
 
   const freeTier = PRICING_TIERS.free;
   const studentTier = PRICING_TIERS.student;
@@ -103,7 +105,13 @@ export function SubscriptionPlans() {
                 </li>
               ))}
             </ul>
-            <Button className="w-full" disabled title="Sắp ra mắt">
+            <Button
+              className="w-full"
+              onClick={() => void navigate({
+                to: "/checkout",
+                search: { tier: "student", period: annual ? "yearly" : "monthly" },
+              })}
+            >
               Nâng cấp
             </Button>
           </CardContent>
@@ -112,7 +120,7 @@ export function SubscriptionPlans() {
 
       <div className="text-center space-y-3">
         <p className="text-sm text-muted-foreground">
-          Tất cả gói bao gồm 7 ngày dùng thử miễn phí
+          Thanh toán qua chuyển khoản ngân hàng (VietQR)
         </p>
         <p className="text-sm text-muted-foreground">
           Giải pháp cho trung tâm?{" "}
