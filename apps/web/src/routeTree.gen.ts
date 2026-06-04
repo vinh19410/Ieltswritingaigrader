@@ -23,9 +23,9 @@ import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
 import { Route as AppTrackingRouteImport } from './routes/_app/tracking'
 import { Route as AppSubmissionsRouteImport } from './routes/_app/submissions'
-import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppResultsRouteImport } from './routes/_app/results'
 import { Route as AppQuestionsRouteImport } from './routes/_app/questions'
+import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppLeaderboardRouteImport } from './routes/_app/leaderboard'
 import { Route as AppSubmissionsIndexRouteImport } from './routes/_app/submissions.index'
 import { Route as AppSubmitQuestionIdRouteImport } from './routes/_app/submit.$questionId'
@@ -98,11 +98,6 @@ const AppSubmissionsRoute = AppSubmissionsRouteImport.update({
   path: '/submissions',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppResultsRoute = AppResultsRouteImport.update({
   id: '/results',
   path: '/results',
@@ -111,6 +106,11 @@ const AppResultsRoute = AppResultsRouteImport.update({
 const AppQuestionsRoute = AppQuestionsRouteImport.update({
   id: '/questions',
   path: '/questions',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProfileRoute = AppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => AppRoute,
 } as any)
 const AppLeaderboardRoute = AppLeaderboardRouteImport.update({
@@ -141,9 +141,9 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/leaderboard': typeof AppLeaderboardRoute
+  '/profile': typeof AppProfileRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
-  '/settings': typeof AppSettingsRoute
   '/submissions': typeof AppSubmissionsRouteWithChildren
   '/tracking': typeof AppTrackingRoute
   '/sign-in': typeof AuthSignInRoute
@@ -160,9 +160,9 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/leaderboard': typeof AppLeaderboardRoute
+  '/profile': typeof AppProfileRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
-  '/settings': typeof AppSettingsRoute
   '/tracking': typeof AppTrackingRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
@@ -183,9 +183,9 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/_app/leaderboard': typeof AppLeaderboardRoute
+  '/_app/profile': typeof AppProfileRoute
   '/_app/questions': typeof AppQuestionsRoute
   '/_app/results': typeof AppResultsRoute
-  '/_app/settings': typeof AppSettingsRoute
   '/_app/submissions': typeof AppSubmissionsRouteWithChildren
   '/_app/tracking': typeof AppTrackingRoute
   '/_auth/sign-in': typeof AuthSignInRoute
@@ -205,9 +205,9 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/leaderboard'
+    | '/profile'
     | '/questions'
     | '/results'
-    | '/settings'
     | '/submissions'
     | '/tracking'
     | '/sign-in'
@@ -224,9 +224,9 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/leaderboard'
+    | '/profile'
     | '/questions'
     | '/results'
-    | '/settings'
     | '/tracking'
     | '/sign-in'
     | '/sign-up'
@@ -246,9 +246,9 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/_app/leaderboard'
+    | '/_app/profile'
     | '/_app/questions'
     | '/_app/results'
-    | '/_app/settings'
     | '/_app/submissions'
     | '/_app/tracking'
     | '/_auth/sign-in'
@@ -371,13 +371,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSubmissionsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/settings': {
-      id: '/_app/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/results': {
       id: '/_app/results'
       path: '/results'
@@ -390,6 +383,13 @@ declare module '@tanstack/react-router' {
       path: '/questions'
       fullPath: '/questions'
       preLoaderRoute: typeof AppQuestionsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/profile': {
+      id: '/_app/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AppProfileRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/leaderboard': {
@@ -439,9 +439,9 @@ const AppSubmissionsRouteWithChildren = AppSubmissionsRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppLeaderboardRoute: typeof AppLeaderboardRoute
+  AppProfileRoute: typeof AppProfileRoute
   AppQuestionsRoute: typeof AppQuestionsRoute
   AppResultsRoute: typeof AppResultsRoute
-  AppSettingsRoute: typeof AppSettingsRoute
   AppSubmissionsRoute: typeof AppSubmissionsRouteWithChildren
   AppTrackingRoute: typeof AppTrackingRoute
   AppSubmitQuestionIdRoute: typeof AppSubmitQuestionIdRoute
@@ -449,9 +449,9 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppLeaderboardRoute: AppLeaderboardRoute,
+  AppProfileRoute: AppProfileRoute,
   AppQuestionsRoute: AppQuestionsRoute,
   AppResultsRoute: AppResultsRoute,
-  AppSettingsRoute: AppSettingsRoute,
   AppSubmissionsRoute: AppSubmissionsRouteWithChildren,
   AppTrackingRoute: AppTrackingRoute,
   AppSubmitQuestionIdRoute: AppSubmitQuestionIdRoute,

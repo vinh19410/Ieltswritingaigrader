@@ -1,12 +1,10 @@
 import type { ComponentType } from "react";
-import { UserButton } from "@clerk/clerk-react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Crown,
   GraduationCap,
   History,
   ListChecks,
-  Settings,
   Sparkles,
   Trophy,
   TrendingUp,
@@ -16,6 +14,7 @@ import { PRICING_TIERS } from "@writebuddy/contracts";
 import type { AppSection } from "../app-section-routes";
 import { useAppFlowStore } from "../app-flow-store";
 import { userSettingsQueryOptions, quotaQueryOptions } from "../server-state-query-options";
+import { AccountMenu } from "./account-menu";
 import {
   Sidebar,
   SidebarContent,
@@ -63,12 +62,6 @@ const navigationItems: {
     label: "Leaderboard",
     description: "Top performers",
     icon: Trophy,
-  },
-  {
-    value: "settings",
-    label: "Settings",
-    description: "Preferences",
-    icon: Settings,
   },
 ];
 
@@ -154,22 +147,7 @@ export function AppSidebarMenu({
           <Sparkles className="size-3.5 shrink-0 group-data-[collapsible=icon]:hidden" />
         </Link>
 
-        <UserButton
-          afterSignOutUrl="/sign-in"
-          showName={!isCollapsed}
-          appearance={{
-            elements: {
-              rootBox: "w-full",
-              userButtonTrigger: isCollapsed
-                ? "justify-center"
-                : "w-full justify-start gap-2 rounded-lg px-2 py-2 hover:bg-sidebar-accent",
-              userButtonBox: isCollapsed
-                ? ""
-                : "w-full flex-row-reverse justify-between",
-              userButtonOuterIdentifier: "truncate text-sm font-medium text-sidebar-foreground",
-            },
-          }}
-        />
+        <AccountMenu />
 
         <div className="space-y-1.5 rounded-lg bg-sidebar-accent/50 p-2.5 text-xs group-data-[collapsible=icon]:hidden">
           {settings?.currentBand != null && (
