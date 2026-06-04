@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
-import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, type FetchWritingQuestionsParams } from "./api-client";
+import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, type FetchWritingQuestionsParams } from "./api-client";
+import type { LeaderboardTab, LeaderboardPeriod, LeaderboardTask } from "@writebuddy/contracts";
 
 function shouldFetchWritingGuide(questionId: string | null | undefined) {
   return Boolean(questionId && questionId !== "custom" && !questionId.startsWith("fallback-"));
@@ -96,6 +97,20 @@ export function quotaQueryOptions() {
   return queryOptions({
     queryKey: ['quota'] as const,
     queryFn: ({ signal }) => fetchQuota({ signal }),
+    retry: false,
+    staleTime: 60 * 1000,
+  });
+}
+
+export function leaderboardQueryOptions(
+  tab: LeaderboardTab,
+  period: LeaderboardPeriod,
+  task: LeaderboardTask,
+  skip: number,
+) {
+  return queryOptions({
+    queryKey: ['leaderboard', tab, period, task, skip] as const,
+    queryFn: ({ signal }) => fetchLeaderboard({ tab, period, task, skip }, { signal }),
     retry: false,
     staleTime: 60 * 1000,
   });

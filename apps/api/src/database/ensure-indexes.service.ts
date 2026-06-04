@@ -27,6 +27,10 @@ export class EnsureIndexesService implements OnModuleInit {
           { essayId: 1 },
           { background: true, unique: true },
         ),
+        this.db.collection('grading_results').createIndex(
+          { gradedAt: -1, userId: 1 },
+          { background: true },
+        ),
         this.db.collection('ai_usage_logs').createIndex(
           { userId: 1, createdAt: -1 },
           { background: true },

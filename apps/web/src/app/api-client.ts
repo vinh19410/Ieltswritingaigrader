@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, GradingJobStatus } from '@writebuddy/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, GradingJobStatus, LeaderboardQuery, LeaderboardResponse } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001'
@@ -291,6 +291,26 @@ export async function skipOnboarding(): Promise<{ success: boolean }> {
     const err = await res.json().catch(() => ({}))
     throw new Error((err as { message?: string }).message ?? `API error: ${res.status}`)
   }
+  return res.json()
+}
+
+export async function fetchLeaderboard(
+  params: Partial<LeaderboardQuery> = {},
+  options: FetchOptions = {},
+): Promise<LeaderboardResponse> {
+  const authHeaders = await getAuthHeaders()
+  const searchParams = new URLSearchParams()
+  if (params.tab) searchParams.set('tab', params.tab)
+  if (params.period) searchParams.set('period', params.period)
+  if (params.task) searchParams.set('task', params.task)
+  if (params.limit) searchParams.set('limit', String(params.limit))
+  if (params.skip !== undefined) searchParams.set('skip', String(params.skip))
+
+  const res = await fetch(`${API_BASE_URL}/leaderboard?${searchParams}`, {
+    headers: authHeaders,
+    signal: options.signal,
+  })
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
   return res.json()
 }
 

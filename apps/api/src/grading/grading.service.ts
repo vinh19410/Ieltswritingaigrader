@@ -131,6 +131,7 @@ export class GradingService {
     await this.db.collection('grading_results').insertOne({
       userId,
       essayId,
+      task: essay.task,
       overallBand: gradingResult.overallBand,
       taskResponse: gradingResult.taskResponse,
       coherenceCohesion: gradingResult.coherenceCohesion,

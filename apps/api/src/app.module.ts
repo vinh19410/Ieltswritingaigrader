@@ -16,6 +16,7 @@ import { OnboardingModule } from './onboarding/onboarding.module';
 import { QuotaModule } from './quota/quota.module';
 import { QueueModule } from './queue/queue.module';
 import { ThrottleConfigModule } from './throttle-config/throttle-config.module';
+import { LeaderboardModule } from './leaderboard/leaderboard.module';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { ThrottleConfigModule } from './throttle-config/throttle-config.module';
     QuotaModule,
     QueueModule,
     ThrottleConfigModule,
+    LeaderboardModule,
   ],
   controllers: [AppController],
   providers: [
