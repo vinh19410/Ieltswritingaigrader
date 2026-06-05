@@ -178,7 +178,7 @@ export class PaymentService {
       acc: this.sepayAccountNumber,
       amount: amount.toString(),
       des: orderCode,
-      template: 'compact',
+      template: 'compact2',
     });
     return `https://qr.sepay.vn/img?${params.toString()}`;
   }

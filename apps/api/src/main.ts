@@ -17,9 +17,10 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   const corsOrigin = process.env.CORS_ORIGIN;
+  // wildcard + credentials is rejected by browsers; require explicit origins in prod
   const origin = corsOrigin
     ? corsOrigin.split(',').map((s) => s.trim())
-    : '*';
+    : ['http://localhost:9000', 'http://localhost:5173'];
   app.enableCors({
     origin,
     credentials: true,

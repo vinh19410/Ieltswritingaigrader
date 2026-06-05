@@ -5,7 +5,7 @@ export const sepayWebhookSchema = z.object({
   gateway: z.string(),
   transactionDate: z.string(),
   accountNumber: z.string(),
-  subAccount: z.string().optional(),
+  subAccount: z.string().nullable().optional(),
   content: z.string(),
   transferType: z.enum(['in', 'out']),
   transferAmount: z.number().positive(),
