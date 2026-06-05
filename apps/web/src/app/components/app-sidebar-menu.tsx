@@ -13,6 +13,7 @@ import { Link } from "@tanstack/react-router";
 import { PRICING_TIERS } from "@writebuddy/contracts";
 import type { AppSection } from "../app-section-routes";
 import { useAppFlowStore } from "../app-flow-store";
+import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
 import { userSettingsQueryOptions, quotaQueryOptions } from "../server-state-query-options";
 import { AccountMenu } from "./account-menu";
 import {
@@ -74,6 +75,7 @@ export function AppSidebarMenu({
 }) {
   const { isMobile, setOpenMobile, state } = useSidebar();
   const isCollapsed = state === "collapsed";
+  const hasActiveSub = useHasActiveSubscription();
   const { data: settings } = useQuery(userSettingsQueryOptions());
   const { data: quotaData } = useQuery(quotaQueryOptions());
   const quotaInfo = useAppFlowStore((s) => s.quotaInfo);
@@ -138,14 +140,16 @@ export function AppSidebarMenu({
       </SidebarContent>
 
       <SidebarFooter className="gap-3 p-4 group-data-[collapsible=icon]:p-2">
-        <Link
-          to="/plans"
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 px-3 py-2.5 text-sm font-medium text-white transition-all hover:from-blue-700 hover:to-purple-700 group-data-[collapsible=icon]:p-2"
-        >
-          <Crown className="size-4 shrink-0" />
-          <span className="group-data-[collapsible=icon]:hidden">Upgrade to Pro</span>
-          <Sparkles className="size-3.5 shrink-0 group-data-[collapsible=icon]:hidden" />
-        </Link>
+        {!hasActiveSub && (
+          <Link
+            to="/plans"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 px-3 py-2.5 text-sm font-medium text-white transition-all hover:from-blue-700 hover:to-purple-700 group-data-[collapsible=icon]:p-2"
+          >
+            <Crown className="size-4 shrink-0" />
+            <span className="group-data-[collapsible=icon]:hidden">Upgrade to Pro</span>
+            <Sparkles className="size-3.5 shrink-0 group-data-[collapsible=icon]:hidden" />
+          </Link>
+        )}
 
         <AccountMenu />
 
@@ -156,12 +160,14 @@ export function AppSidebarMenu({
               <span className="font-semibold text-sidebar-foreground">{settings.currentBand.toFixed(1)}</span>
             </div>
           )}
-          <div className="flex items-center justify-between">
-            <span className="text-sidebar-foreground/70">Essays Remaining</span>
-            <span className="font-semibold text-sidebar-foreground">
-              {displayRemaining} / {displayTotal}
-            </span>
-          </div>
+          {!hasActiveSub && (
+            <div className="flex items-center justify-between">
+              <span className="text-sidebar-foreground/70">Essays Remaining</span>
+              <span className="font-semibold text-sidebar-foreground">
+                {displayRemaining} / {displayTotal}
+              </span>
+            </div>
+          )}
         </div>
       </SidebarFooter>
 

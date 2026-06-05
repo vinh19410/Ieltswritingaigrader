@@ -3,6 +3,7 @@ import { Button } from "./ui/button";
 import { AlertCircle, AlertTriangle, Info } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import type { QuotaInfo } from "../api-client";
+import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
 
 interface QuotaUsageBannerProps {
   quota: QuotaInfo;
@@ -10,6 +11,9 @@ interface QuotaUsageBannerProps {
 
 export function QuotaUsageBanner({ quota }: QuotaUsageBannerProps) {
   const { remaining, total, resetAt } = quota;
+  const hasActiveSub = useHasActiveSubscription();
+
+  if (hasActiveSub) return null;
 
   if (remaining > 1) {
     return (

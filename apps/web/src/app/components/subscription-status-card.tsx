@@ -68,6 +68,34 @@ export function SubscriptionStatusCard() {
     );
   }
 
+  if (subscription.status === "expired") {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CreditCard className="size-5" />
+            Gói đăng ký
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center gap-2">
+            <Badge variant="destructive">Hết hạn</Badge>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Gói Student đã hết hạn. Gia hạn để tiếp tục sử dụng đầy đủ tính năng.
+          </p>
+          <Button
+            size="sm"
+            onClick={() => void navigate({ to: "/plans" })}
+          >
+            <ArrowUpRight className="size-4 mr-1" />
+            Gia hạn
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   const statusMap = {
     active: { label: "Đang hoạt động", variant: "default" as const },
     cancelled: { label: "Đã hủy", variant: "secondary" as const },

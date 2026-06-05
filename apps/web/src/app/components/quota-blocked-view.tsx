@@ -1,6 +1,7 @@
 import { Lock } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "./ui/button";
+import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
 
 interface QuotaBlockedViewProps {
   resetAt: string;
@@ -9,6 +10,7 @@ interface QuotaBlockedViewProps {
 export function QuotaBlockedView({ resetAt }: QuotaBlockedViewProps) {
   const resetTime = formatResetTime(resetAt);
   const resetDate = formatResetDate(resetAt);
+  const hasActiveSub = useHasActiveSubscription();
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">
@@ -27,9 +29,11 @@ export function QuotaBlockedView({ resetAt }: QuotaBlockedViewProps) {
         </div>
 
         <div className="flex flex-col items-center gap-3">
-          <Button asChild size="lg">
-            <Link to="/plans">Nâng cấp để chấm không giới hạn</Link>
-          </Button>
+          {!hasActiveSub && (
+            <Button asChild size="lg">
+              <Link to="/plans">Nâng cấp để chấm không giới hạn</Link>
+            </Button>
+          )}
           <Link
             to="/questions"
             className="text-sm text-muted-foreground hover:text-foreground"
