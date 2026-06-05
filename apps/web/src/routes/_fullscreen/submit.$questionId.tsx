@@ -9,12 +9,10 @@ import { submitForGrading, QuotaExceededError } from "../../app/api-client";
 import { useAppFlowStore, type EssaySubmissionPayload } from "../../app/app-flow-store";
 import { EssaySubmission } from "../../app/components/EssaySubmission";
 import { QuotaBlockedView } from "../../app/components/quota-blocked-view";
-import { QuotaUsageBanner } from "../../app/components/quota-usage-banner";
-import { RecentAttemptsInline } from "../../app/components/recent-attempts-inline";
 import { quotaQueryOptions, writingQuestionQueryOptions } from "../../app/server-state-query-options";
 import type { WritingQuestion } from "../../app/components/writing-questions";
 
-export const Route = createFileRoute("/_app/submit/$questionId")({
+export const Route = createFileRoute("/_fullscreen/submit/$questionId")({
   component: SubmitRoute,
   pendingComponent: SubmitPending,
   errorComponent: SubmitError,
@@ -121,15 +119,12 @@ function CustomSubmitView() {
   }
 
   return (
-    <div className="space-y-4">
-      {quota.remaining === 1 && <QuotaUsageBanner quota={quota} />}
-      <EssaySubmission
-        selectedQuestion={null}
-        isGrading={isPending}
-        onChooseDifferentQuestion={() => void navigate({ to: "/questions" })}
-        onSubmit={submit}
-      />
-    </div>
+    <EssaySubmission
+      selectedQuestion={null}
+      isGrading={isPending}
+      onChooseDifferentQuestion={() => void navigate({ to: "/questions" })}
+      onSubmit={submit}
+    />
   );
 }
 
@@ -160,15 +155,11 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
   };
 
   return (
-    <div className="space-y-4">
-      {quota.remaining === 1 && <QuotaUsageBanner quota={quota} />}
-      <EssaySubmission
-        selectedQuestion={selectedQuestion}
-        isGrading={isPending}
-        onChooseDifferentQuestion={() => void navigate({ to: "/questions" })}
-        onSubmit={submit}
-      />
-      <RecentAttemptsInline questionId={questionId} />
-    </div>
+    <EssaySubmission
+      selectedQuestion={selectedQuestion}
+      isGrading={isPending}
+      onChooseDifferentQuestion={() => void navigate({ to: "/questions" })}
+      onSubmit={submit}
+    />
   );
 }

@@ -29,7 +29,7 @@ import { Route as AppQuestionsRouteImport } from './routes/_app/questions'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppLeaderboardRouteImport } from './routes/_app/leaderboard'
 import { Route as AppSubmissionsIndexRouteImport } from './routes/_app/submissions.index'
-import { Route as AppSubmitQuestionIdRouteImport } from './routes/_app/submit.$questionId'
+import { Route as FullscreenSubmitQuestionIdRouteImport } from './routes/_fullscreen/submit.$questionId'
 import { Route as AppSubmissionsSubmissionIdRouteImport } from './routes/_app/submissions.$submissionId'
 
 const TermsRoute = TermsRouteImport.update({
@@ -129,11 +129,12 @@ const AppSubmissionsIndexRoute = AppSubmissionsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppSubmissionsRoute,
 } as any)
-const AppSubmitQuestionIdRoute = AppSubmitQuestionIdRouteImport.update({
-  id: '/submit/$questionId',
-  path: '/submit/$questionId',
-  getParentRoute: () => AppRoute,
-} as any)
+const FullscreenSubmitQuestionIdRoute =
+  FullscreenSubmitQuestionIdRouteImport.update({
+    id: '/submit/$questionId',
+    path: '/submit/$questionId',
+    getParentRoute: () => FullscreenRoute,
+  } as any)
 const AppSubmissionsSubmissionIdRoute =
   AppSubmissionsSubmissionIdRouteImport.update({
     id: '/$submissionId',
@@ -159,7 +160,7 @@ export interface FileRoutesByFullPath {
   '/plans': typeof FullscreenPlansRoute
   '/onboarding/': typeof OnboardingIndexRoute
   '/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
-  '/submit/$questionId': typeof AppSubmitQuestionIdRoute
+  '/submit/$questionId': typeof FullscreenSubmitQuestionIdRoute
   '/submissions/': typeof AppSubmissionsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -178,7 +179,7 @@ export interface FileRoutesByTo {
   '/plans': typeof FullscreenPlansRoute
   '/onboarding': typeof OnboardingIndexRoute
   '/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
-  '/submit/$questionId': typeof AppSubmitQuestionIdRoute
+  '/submit/$questionId': typeof FullscreenSubmitQuestionIdRoute
   '/submissions': typeof AppSubmissionsIndexRoute
 }
 export interface FileRoutesById {
@@ -203,7 +204,7 @@ export interface FileRoutesById {
   '/_fullscreen/plans': typeof FullscreenPlansRoute
   '/onboarding/': typeof OnboardingIndexRoute
   '/_app/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
-  '/_app/submit/$questionId': typeof AppSubmitQuestionIdRoute
+  '/_fullscreen/submit/$questionId': typeof FullscreenSubmitQuestionIdRoute
   '/_app/submissions/': typeof AppSubmissionsIndexRoute
 }
 export interface FileRouteTypes {
@@ -269,7 +270,7 @@ export interface FileRouteTypes {
     | '/_fullscreen/plans'
     | '/onboarding/'
     | '/_app/submissions/$submissionId'
-    | '/_app/submit/$questionId'
+    | '/_fullscreen/submit/$questionId'
     | '/_app/submissions/'
   fileRoutesById: FileRoutesById
 }
@@ -425,12 +426,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSubmissionsIndexRouteImport
       parentRoute: typeof AppSubmissionsRoute
     }
-    '/_app/submit/$questionId': {
-      id: '/_app/submit/$questionId'
+    '/_fullscreen/submit/$questionId': {
+      id: '/_fullscreen/submit/$questionId'
       path: '/submit/$questionId'
       fullPath: '/submit/$questionId'
-      preLoaderRoute: typeof AppSubmitQuestionIdRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof FullscreenSubmitQuestionIdRouteImport
+      parentRoute: typeof FullscreenRoute
     }
     '/_app/submissions/$submissionId': {
       id: '/_app/submissions/$submissionId'
@@ -463,7 +464,6 @@ interface AppRouteChildren {
   AppResultsRoute: typeof AppResultsRoute
   AppSubmissionsRoute: typeof AppSubmissionsRouteWithChildren
   AppTrackingRoute: typeof AppTrackingRoute
-  AppSubmitQuestionIdRoute: typeof AppSubmitQuestionIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -473,7 +473,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppResultsRoute: AppResultsRoute,
   AppSubmissionsRoute: AppSubmissionsRouteWithChildren,
   AppTrackingRoute: AppTrackingRoute,
-  AppSubmitQuestionIdRoute: AppSubmitQuestionIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -495,11 +494,13 @@ const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 interface FullscreenRouteChildren {
   FullscreenCheckoutRoute: typeof FullscreenCheckoutRoute
   FullscreenPlansRoute: typeof FullscreenPlansRoute
+  FullscreenSubmitQuestionIdRoute: typeof FullscreenSubmitQuestionIdRoute
 }
 
 const FullscreenRouteChildren: FullscreenRouteChildren = {
   FullscreenCheckoutRoute: FullscreenCheckoutRoute,
   FullscreenPlansRoute: FullscreenPlansRoute,
+  FullscreenSubmitQuestionIdRoute: FullscreenSubmitQuestionIdRoute,
 }
 
 const FullscreenRouteWithChildren = FullscreenRoute._addFileChildren(
