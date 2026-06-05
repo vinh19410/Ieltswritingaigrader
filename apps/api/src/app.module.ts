@@ -21,6 +21,7 @@ import { PaymentModule } from './payment/payment.module';
 import { SubscriptionModule } from './subscription/subscription.module';
 import { NotificationModule } from './notification/notification.module';
 import { SchedulerModule } from './scheduler/scheduler.module';
+import { VocabularyModule } from './vocabulary/vocabulary.module';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { SchedulerModule } from './scheduler/scheduler.module';
     SubscriptionModule,
     NotificationModule,
     SchedulerModule,
+    VocabularyModule,
   ],
   controllers: [AppController],
   providers: [

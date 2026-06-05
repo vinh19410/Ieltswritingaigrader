@@ -82,6 +82,11 @@ export class EnsureIndexesService implements OnModuleInit {
           { orderId: 1 },
           { background: true },
         ),
+        // Vocabulary cache
+        this.db.collection('vocabulary_cache').createIndex(
+          { word: 1, direction: 1 },
+          { unique: true, background: true },
+        ),
       ]);
       this.logger.log('Database indexes ensured');
     } catch (err) {
