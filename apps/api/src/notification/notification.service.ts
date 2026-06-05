@@ -66,7 +66,7 @@ export class NotificationService {
       .send({
         from: this.fromEmail,
         to: email,
-        subject: 'WriteBuddy — Gói Student sắp hết hạn',
+        subject: 'WriteBuddy — Gói Premium sắp hết hạn',
         html: renewalReminderTemplate(endDate),
       })
       .catch((err) => this.logger.error('Reminder email failed', err));

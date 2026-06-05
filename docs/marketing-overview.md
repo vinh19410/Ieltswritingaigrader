@@ -53,8 +53,8 @@ WriteBuddy is an AI-powered IELTS Writing grader that gives learners instant ban
 | Tier | Features | Price |
 |------|----------|-------|
 | Free | 3 gradings/day, band score cơ bản | 0đ |
-| Student | Unlimited gradings, full feedback, drills, guides | 59,000đ/tháng |
-| Student Annual | Same as Student | 499,000đ/năm (~42k/mo) |
+| Premium | Unlimited gradings, full feedback, drills, guides | 59,000đ/tháng |
+| Premium Annual | Same as Premium | 499,000đ/năm (~42k/mo) |
 | Pro (sắp ra mắt) | + Vietnamese explanations, detailed analysis, history | 119,000đ/tháng |
 | Center/B2B | Multi-student dashboard, batch grading, API | Custom |
 
@@ -90,7 +90,7 @@ WriteBuddy is an AI-powered IELTS Writing grader that gives learners instant ban
 
 | Dimension | Strategy |
 |-----------|----------|
-| Price | Freemium: 3 free gradings/day, Student at 59k VND/mo, Pro at 119k VND/mo |
+| Price | Freemium: 3 free gradings/day, Premium at 59k VND/mo, Pro at 119k VND/mo |
 | Language | Vietnamese feedback explanations + bilingual band descriptors |
 | Focus | IELTS Writing only (Task 1 + Task 2), don't dilute |
 | Moat risk | Prep Edu could unbundle AI tool — speed to market matters |

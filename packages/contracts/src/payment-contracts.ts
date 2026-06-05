@@ -2,7 +2,7 @@ export type OrderStatus = 'pending' | 'completed' | 'expired' | 'cancelled';
 export type OrderPeriod = 'monthly' | 'yearly';
 
 export interface CreateOrderRequest {
-  tier: 'student';
+  tier: 'premium';
   period: OrderPeriod;
 }
 

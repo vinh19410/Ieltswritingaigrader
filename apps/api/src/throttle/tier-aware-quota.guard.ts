@@ -29,7 +29,7 @@ export class TierAwareQuotaGuard implements CanActivate {
     const user = await this.usersCollection.findOne({ clerkId: userId });
     const tier = (user?.tier as string) ?? 'free';
 
-    if (tier === 'student') {
+    if (tier === 'premium') {
       return this.throttleGuard.canActivate(context);
     }
 

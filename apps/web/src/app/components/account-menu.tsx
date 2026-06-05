@@ -1,6 +1,7 @@
 import { useUser, useClerk } from "@clerk/clerk-react";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronsUpDown, LogOut, User } from "lucide-react";
+import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import {
   DropdownMenu,
@@ -19,6 +20,7 @@ export function AccountMenu() {
   const navigate = useNavigate();
   const { state } = useSidebar();
   const isCollapsed = state === "collapsed";
+  const hasActiveSub = useHasActiveSubscription();
 
   const fullName =
     [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
@@ -50,9 +52,16 @@ export function AccountMenu() {
           {!isCollapsed && (
             <>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-sidebar-foreground">
-                  {fullName}
-                </p>
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-sm font-medium text-sidebar-foreground">
+                    {fullName}
+                  </p>
+                  {hasActiveSub && (
+                    <span className="shrink-0 rounded-full bg-gradient-to-r from-purple-500 to-blue-500 px-2 py-0.5 text-[10px] font-semibold text-white">
+                      Premium
+                    </span>
+                  )}
+                </div>
                 <p className="truncate text-xs text-sidebar-foreground/60">
                   {email}
                 </p>

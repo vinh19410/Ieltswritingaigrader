@@ -11,7 +11,7 @@ export interface ThrottleConfig {
 }
 
 const DEFAULT_CONFIG: ThrottleConfig = {
-  plan: 'student',
+  plan: 'premium',
   instantLimit: 8,
   dailySoftCap: 20,
   cooldownMinutes: 3,
@@ -40,7 +40,7 @@ export class ThrottleConfigService implements OnModuleInit {
       return this.cachedConfig;
     }
 
-    const doc = await this.collection.findOne({ plan: 'student' });
+    const doc = await this.collection.findOne({ plan: 'premium' });
     if (doc) {
       this.cachedConfig = {
         plan: doc.plan as string,
@@ -58,7 +58,7 @@ export class ThrottleConfigService implements OnModuleInit {
   }
 
   private async ensureDefaults(): Promise<void> {
-    const existing = await this.collection.findOne({ plan: 'student' });
+    const existing = await this.collection.findOne({ plan: 'premium' });
     if (!existing) {
       await this.collection.insertOne({
         ...DEFAULT_CONFIG,

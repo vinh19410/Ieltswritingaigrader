@@ -15,7 +15,7 @@ interface CheckoutSearch {
 
 export const Route = createFileRoute("/_fullscreen/checkout")({
   validateSearch: (search: Record<string, unknown>): CheckoutSearch => ({
-    tier: (search.tier as string) || "student",
+    tier: (search.tier as string) || "premium",
     period: (search.period as string) || "monthly",
   }),
   component: CheckoutPage,
@@ -36,7 +36,7 @@ function CheckoutPage() {
 
     async function initOrder() {
       try {
-        const result = await createOrder({ tier: "student", period: period as OrderPeriod });
+        const result = await createOrder({ tier: tier as 'premium', period: period as OrderPeriod });
         if (!cancelled) {
           setOrder(result);
           setState("qr_displayed");

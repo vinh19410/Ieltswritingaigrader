@@ -11,12 +11,12 @@ export function SubscriptionPlans() {
   const navigate = useNavigate();
 
   const freeTier = PRICING_TIERS.free;
-  const studentTier = PRICING_TIERS.student;
+  const premiumTier = PRICING_TIERS.premium;
 
-  const studentPrice = annual
+  const premiumPrice = annual
     ? `499,000đ`
     : `59,000đ`;
-  const studentPeriod = annual ? "năm" : "tháng";
+  const premiumPeriod = annual ? "năm" : "tháng";
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-8">
@@ -85,11 +85,11 @@ export function SubscriptionPlans() {
             </Badge>
           </div>
           <CardHeader>
-            <CardTitle>{studentTier.name}</CardTitle>
+            <CardTitle>{premiumTier.name}</CardTitle>
             <div className="pt-4">
               <div className="flex items-baseline gap-1">
-                <span className="text-4xl font-bold">{studentPrice}</span>
-                <span className="text-muted-foreground">/ {studentPeriod}</span>
+                <span className="text-4xl font-bold">{premiumPrice}</span>
+                <span className="text-muted-foreground">/ {premiumPeriod}</span>
               </div>
               <p className={`text-sm text-muted-foreground mt-1 transition-opacity ${annual ? "opacity-100" : "opacity-0"}`}>
                 ~42,000đ/tháng
@@ -98,7 +98,7 @@ export function SubscriptionPlans() {
           </CardHeader>
           <CardContent className="space-y-4">
             <ul className="space-y-2">
-              {studentTier.features.map((feature, i) => (
+              {premiumTier.features.map((feature, i) => (
                 <li key={i} className="flex items-start gap-2">
                   <Check className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
                   <span className="text-sm">{feature}</span>
@@ -109,7 +109,7 @@ export function SubscriptionPlans() {
               className="w-full"
               onClick={() => void navigate({
                 to: "/checkout",
-                search: { tier: "student", period: annual ? "yearly" : "monthly" },
+                search: { tier: "premium", period: annual ? "yearly" : "monthly" },
               })}
             >
               Nâng cấp

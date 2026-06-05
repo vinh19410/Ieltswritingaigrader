@@ -13,7 +13,7 @@ export function CheckoutSuccessView() {
       <div className="space-y-2">
         <h2 className="text-2xl font-bold">Thanh toán thành công!</h2>
         <p className="text-muted-foreground">
-          Bạn đã là thành viên Student. Tận hưởng đầy đủ tính năng của WriteBuddy.
+          Bạn đã là thành viên Premium. Tận hưởng đầy đủ tính năng của WriteBuddy.
         </p>
       </div>
       <Button onClick={() => void navigate({ to: "/" })} size="lg">

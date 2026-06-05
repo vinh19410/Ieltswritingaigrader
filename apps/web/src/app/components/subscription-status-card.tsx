@@ -54,7 +54,7 @@ export function SubscriptionStatusCard() {
             <Badge variant="secondary">Miễn phí</Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            Nâng cấp lên Student để sử dụng đầy đủ tính năng.
+            Nâng cấp lên Premium để sử dụng đầy đủ tính năng.
           </p>
           <Button
             size="sm"
@@ -82,7 +82,7 @@ export function SubscriptionStatusCard() {
             <Badge variant="destructive">Hết hạn</Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            Gói Student đã hết hạn. Gia hạn để tiếp tục sử dụng đầy đủ tính năng.
+            Gói Premium đã hết hạn. Gia hạn để tiếp tục sử dụng đầy đủ tính năng.
           </p>
           <Button
             size="sm"
@@ -120,7 +120,7 @@ export function SubscriptionStatusCard() {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-center gap-2">
-          <Badge>Student</Badge>
+          <Badge>Premium</Badge>
           <Badge variant={status.variant}>{status.label}</Badge>
           <span className="text-sm text-muted-foreground">• {periodLabel}</span>
         </div>
@@ -166,7 +166,7 @@ export function SubscriptionStatusCard() {
 
         {showCancelConfirm && (
           <div className="rounded-lg border border-destructive/50 bg-destructive/5 p-4 space-y-3">
-            <p className="text-sm font-medium">Bạn có chắc muốn hủy gói Student?</p>
+            <p className="text-sm font-medium">Bạn có chắc muốn hủy gói Premium?</p>
             <p className="text-xs text-muted-foreground">
               Bạn vẫn có thể sử dụng đến ngày {endDate}. Sau đó sẽ chuyển về gói miễn phí.
             </p>
@@ -195,7 +195,7 @@ export function SubscriptionStatusCard() {
             size="sm"
             onClick={() => void navigate({
               to: "/checkout",
-              search: { tier: "student", period: subscription.period },
+              search: { tier: "premium", period: subscription.period },
             })}
           >
             Gia hạn

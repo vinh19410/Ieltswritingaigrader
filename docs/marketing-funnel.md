@@ -119,9 +119,9 @@ Last updated: 2026-06-02
 
 ### Pricing Page Optimization
 
-- Default highlight on "Student" tier (best value framing)
+- Default highlight on "Premium" tier (best value framing)
 - Annual pricing toggle showing 20% savings
-- "Phobien nhat" badge on Student tier
+- "Phobien nhat" badge on Premium tier
 - Comparison: "Re hon 1 ly ca phe moi ngay" (cheaper than 1 coffee/day)
 - Money-back guarantee 7 days
 - Payment: MoMo, ZaloPay, bank transfer, Visa (local methods first)
@@ -176,8 +176,8 @@ Last updated: 2026-06-02
 ### Upsell Path
 
 ```
-Free → Student: Hit daily limit + see locked Vietnamese feedback
-Student → Pro: Want detailed analysis + writing guides + priority grading
+Free → Premium: Hit daily limit + see locked Vietnamese feedback
+Premium → Pro: Want detailed analysis + writing guides + priority grading
 Pro → B2B: Teachers/centers needing multi-student dashboard
 ```
 
@@ -195,7 +195,7 @@ Pro → B2B: Teachers/centers needing multi-student dashboard
 |-------|--------|--------|-------|
 | TOFU → MOFU | Visit-to-signup | 8-12% | Visitor creates free account |
 | MOFU → BOFU | Signup-to-trial | 40-50% | Uses at least 1 free grading |
-| BOFU → Customer | Trial-to-paid | 10-15% | Converts to Student/Pro |
+| BOFU → Customer | Trial-to-paid | 10-15% | Converts to Premium/Pro |
 | Retention | Month 1 churn | <15% | Paid users staying |
 | Referral | Viral coefficient | 0.3+ | Each user brings 0.3 new users |
 

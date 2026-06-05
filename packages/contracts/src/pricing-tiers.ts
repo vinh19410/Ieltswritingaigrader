@@ -12,9 +12,9 @@ export const PRICING_TIERS = {
       'Bài tập luyện viết cơ bản',
     ],
   },
-  student: {
-    id: 'student',
-    name: 'Student',
+  premium: {
+    id: 'premium',
+    name: 'Premium',
     price: 59000,
     currency: 'VND',
     period: 'month',
@@ -37,7 +37,7 @@ export const PRICING_TIERS = {
     dailyGradingLimit: null,
     available: false,
     features: [
-      'Tất cả tính năng Student',
+      'Tất cả tính năng Premium',
       'Giải thích lỗi bằng tiếng Việt',
       'Phân tích chi tiết nâng cao',
       'Theo dõi tiến độ',

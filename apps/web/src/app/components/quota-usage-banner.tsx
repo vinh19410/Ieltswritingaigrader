@@ -48,7 +48,7 @@ export function QuotaUsageBanner({ quota }: QuotaUsageBannerProps) {
           <p className="text-sm">Lượt chấm miễn phí sẽ reset lúc {resetTime}</p>
         </div>
         <Button asChild size="sm" className="w-fit">
-          <Link to="/plans">Nâng cấp Student — 59,000đ/tháng</Link>
+          <Link to="/plans">Nâng cấp Premium — 59,000đ/tháng</Link>
         </Button>
       </AlertDescription>
     </Alert>
