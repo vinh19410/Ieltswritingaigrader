@@ -67,7 +67,7 @@ export function StructuredEssayForm({ sections, onChange }: StructuredEssayFormP
             onChange={(e) => handleSectionChange(section.id, e.target.value)}
             onFocus={() => setFocusedSection(section.id)}
             onBlur={() => setFocusedSection(null)}
-            className="min-h-[100px] resize-y text-sm"
+            className="min-h-[100px] max-h-[300px] resize-y overflow-y-auto text-sm"
           />
         </div>
       ))}

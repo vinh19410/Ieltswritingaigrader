@@ -122,7 +122,6 @@ function CustomSubmitView() {
     <EssaySubmission
       selectedQuestion={null}
       isGrading={isPending}
-      onChooseDifferentQuestion={() => void navigate({ to: "/questions" })}
       onSubmit={submit}
     />
   );
@@ -158,7 +157,6 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
     <EssaySubmission
       selectedQuestion={selectedQuestion}
       isGrading={isPending}
-      onChooseDifferentQuestion={() => void navigate({ to: "/questions" })}
       onSubmit={submit}
     />
   );

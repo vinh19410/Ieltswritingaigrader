@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-import { ArrowLeft, Sparkles, Loader2 } from "lucide-react";
+import { Sparkles, Loader2 } from "lucide-react";
 import type { EssaySubmission as EssaySubmissionPayload, EssayType } from "@writebuddy/contracts";
 import {
   type WritingQuestion,
@@ -20,14 +20,12 @@ interface EssaySubmissionProps {
   onSubmit: (essay: EssaySubmissionPayload) => void;
   selectedQuestion: WritingQuestion | null;
   isGrading?: boolean;
-  onChooseDifferentQuestion: () => void;
 }
 
 export function EssaySubmission({
   onSubmit,
   selectedQuestion,
   isGrading = false,
-  onChooseDifferentQuestion,
 }: EssaySubmissionProps) {
   const [taskType, setTaskType] = useState<WritingTaskType>(selectedQuestion?.task ?? "task2");
   const [essayType, setEssayType] = useState<EssayType>((selectedQuestion?.type as EssayType | undefined) ?? "opinion");
@@ -96,16 +94,6 @@ export function EssaySubmission({
         {/* Top bar */}
         <div className="flex h-12 items-center justify-between border-b px-4">
           <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onChooseDifferentQuestion}
-              className="gap-1.5"
-            >
-              <ArrowLeft className="size-3.5" />
-              <span className="hidden sm:inline">Chọn đề khác</span>
-            </Button>
-
             {!hasPreselectedQuestion && (
               <div className="flex items-center gap-2">
                 <Select value={taskType} onValueChange={handleTaskTypeChange}>
