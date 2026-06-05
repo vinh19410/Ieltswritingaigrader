@@ -29,6 +29,7 @@ function CheckoutPage() {
   const [state, setState] = useState<CheckoutState>("loading");
   const [order, setOrder] = useState<CreateOrderResponse | null>(null);
   const [error, setError] = useState<string>("");
+  const [orderKey, setOrderKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,7 +51,7 @@ function CheckoutPage() {
 
     initOrder();
     return () => { cancelled = true; };
-  }, [tier, period]);
+  }, [tier, period, orderKey]);
 
   useEffect(() => {
     if (!order || state !== "qr_displayed") return;
@@ -171,7 +172,7 @@ function CheckoutPage() {
       {state === "expired" && (
         <div className="text-center space-y-3">
           <p className="text-destructive font-medium">Đơn hàng đã hết hạn</p>
-          <Button onClick={() => window.location.reload()}>
+          <Button onClick={() => { setState("loading"); setOrder(null); setOrderKey((k) => k + 1); }}>
             Tạo đơn mới
           </Button>
         </div>

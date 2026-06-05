@@ -10,11 +10,31 @@ export function setTokenGetter(fn: TokenGetter) {
   tokenGetter = fn
 }
 
+const baseHeaders: Record<string, string> = {
+  'ngrok-skip-browser-warning': '1',
+}
+
 async function getAuthHeaders(): Promise<Record<string, string>> {
-  if (!tokenGetter) return {}
+  if (!tokenGetter) return { ...baseHeaders }
   const token = await tokenGetter()
-  if (!token) return {}
-  return { Authorization: `Bearer ${token}` }
+  if (!token) return { ...baseHeaders }
+  return { ...baseHeaders, Authorization: `Bearer ${token}` }
+}
+
+function handleUnauthorized(res: Response): void {
+  if (res.status === 401) {
+    window.location.href = '/sign-in'
+  }
+}
+
+async function authFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const merged = {
+    ...init,
+    headers: { ...baseHeaders, ...init?.headers },
+  }
+  const res = await fetch(input, merged)
+  handleUnauthorized(res)
+  return res
 }
 
 export interface FetchWritingQuestionsParams {
@@ -40,7 +60,7 @@ export async function fetchWritingQuestions(
   if (params.offset) searchParams.set('offset', String(params.offset))
 
   const url = `${API_BASE_URL}/writing-questions?${searchParams}`
-  const res = await fetch(url, { signal: options.signal })
+  const res = await authFetch(url, { signal: options.signal })
 
   if (!res.ok) {
     throw new Error(`API error: ${res.status}`)
@@ -50,7 +70,7 @@ export async function fetchWritingQuestions(
 }
 
 export async function fetchWritingQuestion(id: string, options: FetchOptions = {}): Promise<WritingQuestionResponse> {
-  const res = await fetch(`${API_BASE_URL}/writing-questions/${encodeURIComponent(id)}`, {
+  const res = await authFetch(`${API_BASE_URL}/writing-questions/${encodeURIComponent(id)}`, {
     signal: options.signal,
   })
   if (!res.ok) throw new Error(`API error: ${res.status}`)
@@ -58,7 +78,7 @@ export async function fetchWritingQuestion(id: string, options: FetchOptions = {
 }
 
 export async function fetchWritingGuide(questionId: string, options: FetchOptions = {}): Promise<WritingGuideResponse> {
-  const res = await fetch(`${API_BASE_URL}/writing-questions/${questionId}/writing-guide`, {
+  const res = await authFetch(`${API_BASE_URL}/writing-questions/${questionId}/writing-guide`, {
     signal: options.signal,
   })
   if (!res.ok) throw new Error(`API error: ${res.status}`)
@@ -86,7 +106,7 @@ export type GradingSubmitResult = GradingWithQuota | GradingQueuedResult
 
 export async function fetchQuota(options: FetchOptions = {}): Promise<QuotaInfo> {
   const authHeaders = await getAuthHeaders()
-  const res = await fetch(`${API_BASE_URL}/quota`, {
+  const res = await authFetch(`${API_BASE_URL}/quota`, {
     headers: authHeaders,
     signal: options.signal,
   })
@@ -96,7 +116,7 @@ export async function fetchQuota(options: FetchOptions = {}): Promise<QuotaInfo>
 
 export async function submitForGrading(essay: EssaySubmission): Promise<GradingSubmitResult> {
   const authHeaders = await getAuthHeaders()
-  const res = await fetch(`${API_BASE_URL}/grading`, {
+  const res = await authFetch(`${API_BASE_URL}/grading`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders },
     body: JSON.stringify({ essay }),
@@ -136,7 +156,7 @@ export class QuotaExceededError extends Error {
 
 export async function pollGradingJob(jobId: string): Promise<GradingJobStatus> {
   const authHeaders = await getAuthHeaders()
-  const res = await fetch(`${API_BASE_URL}/grading/${jobId}`, { headers: authHeaders })
+  const res = await authFetch(`${API_BASE_URL}/grading/${jobId}`, { headers: authHeaders })
   if (!res.ok) throw new Error(`Poll failed: ${res.status}`)
   return res.json()
 }
@@ -161,7 +181,7 @@ export async function fetchSubmissions(
   if (params.page) searchParams.set('page', String(params.page))
   if (params.limit) searchParams.set('limit', String(params.limit))
 
-  const res = await fetch(`${API_BASE_URL}/submissions?${searchParams}`, {
+  const res = await authFetch(`${API_BASE_URL}/submissions?${searchParams}`, {
     headers: authHeaders,
     signal: options.signal,
   })
@@ -179,7 +199,7 @@ export async function fetchQuestionSubmissions(
   if (params.page) searchParams.set('page', String(params.page))
   if (params.limit) searchParams.set('limit', String(params.limit))
 
-  const res = await fetch(`${API_BASE_URL}/submissions/question/${encodeURIComponent(questionId)}?${searchParams}`, {
+  const res = await authFetch(`${API_BASE_URL}/submissions/question/${encodeURIComponent(questionId)}?${searchParams}`, {
     headers: authHeaders,
     signal: options.signal,
   })
@@ -192,7 +212,7 @@ export async function fetchSubmissionDetail(
   options: FetchOptions = {},
 ): Promise<SubmissionDetail> {
   const authHeaders = await getAuthHeaders()
-  const res = await fetch(`${API_BASE_URL}/submissions/${encodeURIComponent(id)}`, {
+  const res = await authFetch(`${API_BASE_URL}/submissions/${encodeURIComponent(id)}`, {
     headers: authHeaders,
     signal: options.signal,
   })
@@ -202,7 +222,7 @@ export async function fetchSubmissionDetail(
 
 export async function fetchTrackingProgress(options: FetchOptions = {}): Promise<TrackingProgressResponse> {
   const authHeaders = await getAuthHeaders()
-  const res = await fetch(`${API_BASE_URL}/tracking/progress`, {
+  const res = await authFetch(`${API_BASE_URL}/tracking/progress`, {
     headers: authHeaders,
     signal: options.signal,
   })
@@ -215,7 +235,7 @@ export async function fetchTrackingProgress(options: FetchOptions = {}): Promise
 
 export async function fetchUserSettings(options: FetchOptions = {}): Promise<UserSettings> {
   const authHeaders = await getAuthHeaders()
-  const res = await fetch(`${API_BASE_URL}/user-settings`, {
+  const res = await authFetch(`${API_BASE_URL}/user-settings`, {
     headers: authHeaders,
     signal: options.signal,
   })
@@ -228,7 +248,7 @@ export async function fetchUserSettings(options: FetchOptions = {}): Promise<Use
 
 export async function updateUserSettings(data: UpdateUserSettingsRequest): Promise<UserSettings> {
   const authHeaders = await getAuthHeaders()
-  const res = await fetch(`${API_BASE_URL}/user-settings`, {
+  const res = await authFetch(`${API_BASE_URL}/user-settings`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...authHeaders },
     body: JSON.stringify(data),
@@ -242,7 +262,7 @@ export async function updateUserSettings(data: UpdateUserSettingsRequest): Promi
 
 export async function fetchOnboardingStatus(options: FetchOptions = {}): Promise<OnboardingStatus> {
   const authHeaders = await getAuthHeaders()
-  const res = await fetch(`${API_BASE_URL}/onboarding/status`, {
+  const res = await authFetch(`${API_BASE_URL}/onboarding/status`, {
     headers: authHeaders,
     signal: options.signal,
   })
@@ -255,7 +275,7 @@ export async function fetchOnboardingStatus(options: FetchOptions = {}): Promise
 
 export async function submitEntryTest(content: string): Promise<EntryTestResponse> {
   const authHeaders = await getAuthHeaders()
-  const res = await fetch(`${API_BASE_URL}/onboarding/entry-test`, {
+  const res = await authFetch(`${API_BASE_URL}/onboarding/entry-test`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders },
     body: JSON.stringify({ content }),
@@ -269,7 +289,7 @@ export async function submitEntryTest(content: string): Promise<EntryTestRespons
 
 export async function completeOnboarding(data: CompleteOnboardingRequest): Promise<{ success: boolean }> {
   const authHeaders = await getAuthHeaders()
-  const res = await fetch(`${API_BASE_URL}/onboarding/complete`, {
+  const res = await authFetch(`${API_BASE_URL}/onboarding/complete`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders },
     body: JSON.stringify(data),
@@ -283,7 +303,7 @@ export async function completeOnboarding(data: CompleteOnboardingRequest): Promi
 
 export async function skipOnboarding(): Promise<{ success: boolean }> {
   const authHeaders = await getAuthHeaders()
-  const res = await fetch(`${API_BASE_URL}/onboarding/skip`, {
+  const res = await authFetch(`${API_BASE_URL}/onboarding/skip`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders },
   })
@@ -306,7 +326,7 @@ export async function fetchLeaderboard(
   if (params.limit) searchParams.set('limit', String(params.limit))
   if (params.skip !== undefined) searchParams.set('skip', String(params.skip))
 
-  const res = await fetch(`${API_BASE_URL}/leaderboard?${searchParams}`, {
+  const res = await authFetch(`${API_BASE_URL}/leaderboard?${searchParams}`, {
     headers: authHeaders,
     signal: options.signal,
   })
@@ -317,7 +337,7 @@ export async function fetchLeaderboard(
 // Payment API
 
 export async function createOrder(body: CreateOrderRequest): Promise<CreateOrderResponse> {
-  const res = await fetch(`${API_BASE_URL}/payment/orders`, {
+  const res = await authFetch(`${API_BASE_URL}/payment/orders`, {
     method: 'POST',
     headers: { ...(await getAuthHeaders()), 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -327,7 +347,7 @@ export async function createOrder(body: CreateOrderRequest): Promise<CreateOrder
 }
 
 export async function getOrderStatus(orderId: string): Promise<OrderStatusResponse> {
-  const res = await fetch(`${API_BASE_URL}/payment/orders/${orderId}`, {
+  const res = await authFetch(`${API_BASE_URL}/payment/orders/${orderId}`, {
     headers: await getAuthHeaders(),
   })
   if (!res.ok) throw new Error('Failed to get order status')
@@ -335,7 +355,7 @@ export async function getOrderStatus(orderId: string): Promise<OrderStatusRespon
 }
 
 export async function cancelOrder(orderId: string): Promise<void> {
-  const res = await fetch(`${API_BASE_URL}/payment/orders/${orderId}/cancel`, {
+  const res = await authFetch(`${API_BASE_URL}/payment/orders/${orderId}/cancel`, {
     method: 'POST',
     headers: await getAuthHeaders(),
   })
@@ -351,7 +371,7 @@ export { getAuthHeaders }
 // Subscription API
 
 export async function getSubscription(): Promise<SubscriptionResponse | null> {
-  const res = await fetch(`${API_BASE_URL}/subscription`, {
+  const res = await authFetch(`${API_BASE_URL}/subscription`, {
     headers: await getAuthHeaders(),
   })
   if (res.status === 404) return null
@@ -360,7 +380,7 @@ export async function getSubscription(): Promise<SubscriptionResponse | null> {
 }
 
 export async function toggleAutoRenew(autoRenew: boolean): Promise<void> {
-  const res = await fetch(`${API_BASE_URL}/subscription`, {
+  const res = await authFetch(`${API_BASE_URL}/subscription`, {
     method: 'PATCH',
     headers: { ...(await getAuthHeaders()), 'Content-Type': 'application/json' },
     body: JSON.stringify({ autoRenew }),
@@ -369,7 +389,7 @@ export async function toggleAutoRenew(autoRenew: boolean): Promise<void> {
 }
 
 export async function cancelSubscription(): Promise<void> {
-  const res = await fetch(`${API_BASE_URL}/subscription/cancel`, {
+  const res = await authFetch(`${API_BASE_URL}/subscription/cancel`, {
     method: 'POST',
     headers: await getAuthHeaders(),
   })
@@ -377,7 +397,7 @@ export async function cancelSubscription(): Promise<void> {
 }
 
 export async function getTransactionHistory(): Promise<TransactionResponse[]> {
-  const res = await fetch(`${API_BASE_URL}/subscription/transactions`, {
+  const res = await authFetch(`${API_BASE_URL}/subscription/transactions`, {
     headers: await getAuthHeaders(),
   })
   if (!res.ok) throw new Error('Failed to get transaction history')
