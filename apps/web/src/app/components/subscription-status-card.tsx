@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
@@ -8,6 +9,7 @@ import { getSubscription, toggleAutoRenew, cancelSubscription } from "../api-cli
 import { CreditCard, Calendar, ArrowUpRight } from "lucide-react";
 
 export function SubscriptionStatusCard() {
+  const { t, i18n } = useTranslation('common');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
@@ -46,22 +48,17 @@ export function SubscriptionStatusCard() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <CreditCard className="size-5" />
-            Gói đăng ký
+            {t('subscription.title')}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-2">
-            <Badge variant="secondary">Miễn phí</Badge>
+            <Badge variant="secondary">{t('subscription.free')}</Badge>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Nâng cấp lên Premium để sử dụng đầy đủ tính năng.
-          </p>
-          <Button
-            size="sm"
-            onClick={() => void navigate({ to: "/plans" })}
-          >
+          <p className="text-sm text-muted-foreground">{t('subscription.freeDesc')}</p>
+          <Button size="sm" onClick={() => void navigate({ to: "/plans" })}>
             <ArrowUpRight className="size-4 mr-1" />
-            Nâng cấp
+            {t('subscription.upgrade')}
           </Button>
         </CardContent>
       </Card>
@@ -74,68 +71,63 @@ export function SubscriptionStatusCard() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <CreditCard className="size-5" />
-            Gói đăng ký
+            {t('subscription.title')}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-2">
-            <Badge variant="destructive">Hết hạn</Badge>
+            <Badge variant="destructive">{t('subscription.status.expired')}</Badge>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Gói Premium đã hết hạn. Gia hạn để tiếp tục sử dụng đầy đủ tính năng.
-          </p>
-          <Button
-            size="sm"
-            onClick={() => void navigate({ to: "/plans" })}
-          >
+          <p className="text-sm text-muted-foreground">{t('subscription.expiredDesc')}</p>
+          <Button size="sm" onClick={() => void navigate({ to: "/plans" })}>
             <ArrowUpRight className="size-4 mr-1" />
-            Gia hạn
+            {t('subscription.renew')}
           </Button>
         </CardContent>
       </Card>
     );
   }
 
-  const statusMap = {
-    active: { label: "Đang hoạt động", variant: "default" as const },
-    cancelled: { label: "Đã hủy", variant: "secondary" as const },
-    expired: { label: "Hết hạn", variant: "destructive" as const },
+  const statusVariantMap = {
+    active: "default" as const,
+    cancelled: "secondary" as const,
+    expired: "destructive" as const,
   };
 
-  const status = statusMap[subscription.status] || statusMap.expired;
-  const endDate = new Date(subscription.endDate).toLocaleDateString("vi-VN", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-  const periodLabel = subscription.period === "yearly" ? "Hàng năm" : "Hàng tháng";
+  const statusVariant = statusVariantMap[subscription.status] ?? statusVariantMap.expired;
+  const statusLabel = t(`subscription.status.${subscription.status}`);
+  const endDate = new Date(subscription.endDate).toLocaleDateString(
+    i18n.language === 'vi' ? 'vi-VN' : 'en-US',
+    { year: "numeric", month: "long", day: "numeric" }
+  );
+  const periodLabel = t(`subscription.period.${subscription.period}`);
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <CreditCard className="size-5" />
-          Gói đăng ký
+          {t('subscription.title')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-center gap-2">
-          <Badge>Premium</Badge>
-          <Badge variant={status.variant}>{status.label}</Badge>
+          <Badge>{t('subscription.premium')}</Badge>
+          <Badge variant={statusVariant}>{statusLabel}</Badge>
           <span className="text-sm text-muted-foreground">• {periodLabel}</span>
         </div>
 
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Calendar className="size-4" />
-          <span>Hết hạn: {endDate}</span>
+          <span>{t('subscription.expiresOn', { date: endDate })}</span>
         </div>
 
         {subscription.status === "active" && (
           <div className="flex items-center justify-between rounded-lg border p-3">
             <div>
-              <p className="text-sm font-medium">Tự động gia hạn</p>
+              <p className="text-sm font-medium">{t('subscription.autoRenew.label')}</p>
               <p className="text-xs text-muted-foreground">
-                {subscription.autoRenew ? "Bạn sẽ nhận nhắc nhở gia hạn trước khi hết hạn" : "Gói sẽ hết hạn và chuyển về miễn phí"}
+                {subscription.autoRenew ? t('subscription.autoRenew.on') : t('subscription.autoRenew.off')}
               </p>
             </div>
             <button
@@ -160,15 +152,15 @@ export function SubscriptionStatusCard() {
             className="text-destructive hover:text-destructive"
             onClick={() => setShowCancelConfirm(true)}
           >
-            Hủy gói
+            {t('subscription.cancel')}
           </Button>
         )}
 
         {showCancelConfirm && (
           <div className="rounded-lg border border-destructive/50 bg-destructive/5 p-4 space-y-3">
-            <p className="text-sm font-medium">Bạn có chắc muốn hủy gói Premium?</p>
+            <p className="text-sm font-medium">{t('subscription.confirmCancel.title')}</p>
             <p className="text-xs text-muted-foreground">
-              Bạn vẫn có thể sử dụng đến ngày {endDate}. Sau đó sẽ chuyển về gói miễn phí.
+              {t('subscription.confirmCancel.desc', { date: endDate })}
             </p>
             <div className="flex gap-2">
               <Button
@@ -177,14 +169,14 @@ export function SubscriptionStatusCard() {
                 onClick={() => cancelMutation.mutate()}
                 disabled={cancelMutation.isPending}
               >
-                {cancelMutation.isPending ? "Đang hủy..." : "Xác nhận hủy"}
+                {cancelMutation.isPending ? t('subscription.confirmCancel.cancelling') : t('subscription.confirmCancel.confirm')}
               </Button>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => setShowCancelConfirm(false)}
               >
-                Giữ gói
+                {t('subscription.confirmCancel.keep')}
               </Button>
             </div>
           </div>
@@ -198,7 +190,7 @@ export function SubscriptionStatusCard() {
               search: { tier: "premium", period: subscription.period },
             })}
           >
-            Gia hạn
+            {t('subscription.renew')}
           </Button>
         )}
       </CardContent>

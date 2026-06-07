@@ -1,5 +1,6 @@
 import { useUser } from "@clerk/clerk-react";
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Camera, Loader2, User, Mail } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
@@ -25,6 +26,7 @@ export function CustomProfileForm() {
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 function ProfileFormInner({ user }: { user: NonNullable<ReturnType<typeof useUser>["user"]> }) {
+  const { t } = useTranslation('common');
   const [firstName, setFirstName] = useState(user.firstName ?? "");
   const [lastName, setLastName] = useState(user.lastName ?? "");
   const [isSaving, setIsSaving] = useState(false);
@@ -38,23 +40,23 @@ function ProfileFormInner({ user }: { user: NonNullable<ReturnType<typeof useUse
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      toast.error("Please select an image file");
+      toast.error(t('profile.toast.avatarType'));
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
-      toast.error("Image must be less than 10MB");
+      toast.error(t('profile.toast.avatarSize'));
       return;
     }
 
     setIsUploading(true);
     try {
       await user.setProfileImage({ file });
-      toast.success("Avatar updated");
+      toast.success(t('profile.toast.avatarUpdated'));
     } catch (err: unknown) {
       const clerkError = err as { errors?: Array<{ longMessage?: string; message?: string }> };
       const message = clerkError.errors?.[0]?.longMessage
         || clerkError.errors?.[0]?.message
-        || "Failed to upload avatar";
+        || t('profile.toast.avatarError');
       toast.error(message);
     } finally {
       setIsUploading(false);
@@ -65,18 +67,18 @@ function ProfileFormInner({ user }: { user: NonNullable<ReturnType<typeof useUse
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!firstName.trim() || !lastName.trim()) {
-      toast.error("First name and last name are required");
+      toast.error(t('profile.toast.profileRequired'));
       return;
     }
     setIsSaving(true);
     try {
       await user.update({ firstName: firstName.trim(), lastName: lastName.trim() });
-      toast.success("Profile updated");
+      toast.success(t('profile.toast.profileUpdated'));
     } catch (err: unknown) {
       const clerkError = err as { errors?: Array<{ longMessage?: string; message?: string }> };
       const message = clerkError.errors?.[0]?.longMessage
         || clerkError.errors?.[0]?.message
-        || "Failed to update profile";
+        || t('profile.toast.profileError');
       toast.error(message);
     } finally {
       setIsSaving(false);
@@ -88,7 +90,7 @@ function ProfileFormInner({ user }: { user: NonNullable<ReturnType<typeof useUse
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Profile</CardTitle>
+        <CardTitle>{t('profile.title')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="flex items-center gap-4">
@@ -102,7 +104,7 @@ function ProfileFormInner({ user }: { user: NonNullable<ReturnType<typeof useUse
           />
           <button
             type="button"
-            aria-label="Change profile picture"
+            aria-label={t('profile.changeAvatar')}
             onClick={() => fileInputRef.current?.click()}
             disabled={isSaving || isUploading}
             className="relative group rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
@@ -131,13 +133,13 @@ function ProfileFormInner({ user }: { user: NonNullable<ReturnType<typeof useUse
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="profile-firstname">First Name</Label>
+              <Label htmlFor="profile-firstname">{t('profile.firstName')}</Label>
               <div className="relative">
                 <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="profile-firstname"
                   type="text"
-                  placeholder="First name"
+                  placeholder={t('profile.firstNamePlaceholder')}
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   className="pl-10"
@@ -146,13 +148,13 @@ function ProfileFormInner({ user }: { user: NonNullable<ReturnType<typeof useUse
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="profile-lastname">Last Name</Label>
+              <Label htmlFor="profile-lastname">{t('profile.lastName')}</Label>
               <div className="relative">
                 <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="profile-lastname"
                   type="text"
-                  placeholder="Last name"
+                  placeholder={t('profile.lastNamePlaceholder')}
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   className="pl-10"
@@ -166,10 +168,10 @@ function ProfileFormInner({ user }: { user: NonNullable<ReturnType<typeof useUse
             {isSaving ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Saving...
+                {t('profile.saving')}
               </>
             ) : (
-              "Save Changes"
+              t('profile.saveChanges')
             )}
           </Button>
         </form>

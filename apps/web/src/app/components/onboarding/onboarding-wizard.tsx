@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { completeOnboarding, skipOnboarding } from "../../api-client";
 import { StepChoosePath } from "./step-choose-path";
 import { StepCurrentBand } from "./step-current-band";
@@ -16,6 +17,7 @@ type WizardStep = "choose-path" | "current-band" | "entry-test" | "target-band" 
 export function OnboardingWizard() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { t } = useTranslation('onboarding');
   const [step, setStep] = useState<WizardStep>("choose-path");
   const [currentBand, setCurrentBand] = useState<number | null>(null);
   const [targetBand, setTargetBand] = useState<number | null>(null);
@@ -84,7 +86,7 @@ export function OnboardingWizard() {
             onClick={handleSkip}
             disabled={skipMutation.isPending}
           >
-            Skip
+            {t('wizard.skip')}
           </Button>
         </div>
 
@@ -130,7 +132,7 @@ export function OnboardingWizard() {
           <div className="mt-4 flex items-start gap-2 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
             <AlertCircle className="mt-0.5 size-4 shrink-0" />
             <span>
-              {completeMutation.error?.message || skipMutation.error?.message || "Đã xảy ra lỗi. Vui lòng thử lại."}
+              {completeMutation.error?.message || skipMutation.error?.message || t('wizard.error')}
             </span>
           </div>
         )}

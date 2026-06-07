@@ -1,6 +1,7 @@
 import { useUser, useClerk } from "@clerk/clerk-react";
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronsUpDown, LogOut, User } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { ChevronsUpDown, Globe, LogOut, User } from "lucide-react";
 import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import {
@@ -19,6 +20,11 @@ export function AccountMenu() {
   const { signOut } = useClerk();
   const navigate = useNavigate();
   const { state } = useSidebar();
+  const { t, i18n } = useTranslation('common');
+  const toggleLang = () => {
+    const next = i18n.language === 'vi' ? 'en' : 'vi';
+    i18n.changeLanguage(next);
+  };
   const isCollapsed = state === "collapsed";
   const hasActiveSub = useHasActiveSubscription();
 
@@ -99,9 +105,16 @@ export function AccountMenu() {
             className="cursor-pointer"
           >
             <User />
-            <span>Profile</span>
+            <span>{t('profile.title')}</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
+
+        <DropdownMenuSeparator />
+
+        <DropdownMenuItem onClick={toggleLang} className="cursor-pointer">
+          <Globe />
+          <span>{i18n.language === 'vi' ? t('language.switchToEn') : t('language.switchToVi')}</span>
+        </DropdownMenuItem>
 
         <DropdownMenuSeparator />
 
@@ -111,7 +124,7 @@ export function AccountMenu() {
           className="cursor-pointer"
         >
           <LogOut />
-          <span>Sign out</span>
+          <span>{t('profile.signOut')}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

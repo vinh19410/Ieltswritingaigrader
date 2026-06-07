@@ -1,0 +1,15 @@
+{
+  "brand": { "name": "IELTS Writing", "tagline": "AI Grader" },
+  "items": {
+    "questions": { "label": "Questions", "desc": "Pick a prompt" },
+    "submissions": { "label": "My History", "desc": "Past essays" },
+    "tracking": { "label": "Progress", "desc": "Error trends" },
+    "leaderboard": { "label": "Leaderboard", "desc": "Top performers" }
+  },
+  "sidebar": {
+    "workspace": "Workspace",
+    "currentBand": "Current Band",
+    "essaysRemaining": "Essays Remaining",
+    "upgradePro": "Upgrade to Pro"
+  }
+}

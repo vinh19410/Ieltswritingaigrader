@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "./ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Sparkles, Loader2 } from "lucide-react";
@@ -27,6 +28,7 @@ export function EssaySubmission({
   selectedQuestion,
   isGrading = false,
 }: EssaySubmissionProps) {
+  const { t } = useTranslation('submission');
   const [taskType, setTaskType] = useState<WritingTaskType>(selectedQuestion?.task ?? "task2");
   const [essayType, setEssayType] = useState<EssayType>((selectedQuestion?.type as EssayType | undefined) ?? "opinion");
   const [question, setQuestion] = useState<string>(selectedQuestion?.prompt ?? "");
@@ -75,14 +77,14 @@ export function EssaySubmission({
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/60 backdrop-blur-[2px]">
           <div className="flex flex-col items-center gap-3">
             <Loader2 className="size-8 animate-spin text-primary" />
-            <p className="text-sm font-medium text-muted-foreground">Đang chấm điểm...</p>
+            <p className="text-sm font-medium text-muted-foreground">{t('grading')}</p>
           </div>
         </div>
       )}
       {/* Left Panel — Writing Guide */}
       <aside className="hidden w-80 shrink-0 border-r bg-muted/20 lg:block">
         <div className="flex h-12 items-center border-b px-4">
-          <h2 className="text-sm font-semibold">Hướng dẫn viết bài</h2>
+          <h2 className="text-sm font-semibold">{t('guide.title')}</h2>
         </div>
         <div className="h-[calc(100%-3rem)]">
           <WritingGuidePanel question={displayQuestion as WritingQuestion | null} />
@@ -126,7 +128,7 @@ export function EssaySubmission({
           <div className="flex items-center gap-4">
             <WritingTimer />
             <span className="text-xs text-muted-foreground">
-              <span className="font-medium tabular-nums">{totalWords}</span> từ
+              {t('wordCountShort', { count: totalWords })}
             </span>
           </div>
         </div>
@@ -149,7 +151,7 @@ export function EssaySubmission({
             size="lg"
           >
             {isGrading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-            {isGrading ? "Đang chấm điểm..." : "Chấm điểm"}
+            {isGrading ? t('grading') : t('grade')}
           </Button>
         </div>
       </main>
@@ -157,7 +159,7 @@ export function EssaySubmission({
       {/* Right Panel — Vocabulary */}
       <aside className="hidden w-72 shrink-0 border-l bg-muted/20 xl:block">
         <div className="flex h-12 items-center border-b px-4">
-          <h2 className="text-sm font-semibold">Tra từ vựng</h2>
+          <h2 className="text-sm font-semibold">{t('vocabulary.title')}</h2>
         </div>
         <div className="p-4">
           <VocabularyPanel />

@@ -1,0 +1,56 @@
+{
+  "wizard": {
+    "next": "Tiếp theo",
+    "back": "Quay lại",
+    "skip": "Bỏ qua",
+    "finish": "Hoàn thành",
+    "error": "Đã xảy ra lỗi. Vui lòng thử lại."
+  },
+  "choosePath": {
+    "title": "Xác định trình độ của bạn",
+    "subtitle": "Chọn cách bạn muốn xác định band hiện tại",
+    "entryTest": {
+      "badge": "Khuyến nghị",
+      "title": "Làm bài test nhanh",
+      "desc": "Viết 150–250 từ, AI đánh giá chính xác trình độ của bạn (2–3 phút)",
+      "cta": "Bắt đầu"
+    },
+    "selfSelect": {
+      "title": "Tôi đã biết band",
+      "desc": "Tự chọn band hiện tại của bạn",
+      "cta": "Chọn band"
+    }
+  },
+  "currentBand": {
+    "title": "Band hiện tại của bạn?",
+    "subtitle": "Chọn band IELTS Writing hiện tại của bạn."
+  },
+  "targetBand": {
+    "title": "Band mục tiêu của bạn?",
+    "subtitle": "Band hiện tại của bạn là {{band}}. Chọn band bạn muốn đạt được."
+  },
+  "entryTest": {
+    "title": "Bài kiểm tra đầu vào nhanh",
+    "subtitle": "Viết một bài ngắn (150–250 từ) theo đề bên dưới. Chúng tôi sẽ ước tính band của bạn.",
+    "promptLabel": "Đề Task 2:",
+    "placeholder": "Viết bài của bạn ở đây...",
+    "wordCount": "{{count}} từ",
+    "aimFor": "Mục tiêu 150–250 từ",
+    "submit": "Nộp bài kiểm tra",
+    "analyzing": "Đang phân tích bài viết...",
+    "error": "Đã xảy ra lỗi. Vui lòng thử lại.",
+    "result": {
+      "title": "Band ước tính của bạn",
+      "useScore": "Dùng điểm này",
+      "adjustManually": "Chỉnh thủ công"
+    }
+  },
+  "completion": {
+    "title": "Bạn đã sẵn sàng!",
+    "subtitle": "Tóm tắt lộ trình học của bạn.",
+    "current": "Hiện tại",
+    "target": "Mục tiêu",
+    "cta": "Bắt đầu học",
+    "saving": "Đang lưu..."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "wizard": {
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip",
+    "finish": "Finish",
+    "error": "Something went wrong. Please try again."
+  },
+  "choosePath": {
+    "title": "Determine your level",
+    "subtitle": "Choose how you'd like to assess your current band",
+    "entryTest": {
+      "badge": "Recommended",
+      "title": "Quick writing test",
+      "desc": "Write 150–250 words, AI accurately assesses your level (2–3 min)",
+      "cta": "Start"
+    },
+    "selfSelect": {
+      "title": "I know my band",
+      "desc": "Select your current band manually",
+      "cta": "Select band"
+    }
+  },
+  "currentBand": {
+    "title": "What's your current band?",
+    "subtitle": "Select your current IELTS Writing band."
+  },
+  "targetBand": {
+    "title": "What's your target band?",
+    "subtitle": "Your current band is {{band}}. Select the band you're aiming for."
+  },
+  "entryTest": {
+    "title": "Quick writing test",
+    "subtitle": "Write a short response (150–250 words) to the prompt below. We'll estimate your band.",
+    "promptLabel": "Task 2 Prompt:",
+    "placeholder": "Write your response here...",
+    "wordCount": "{{count}} words",
+    "aimFor": "Aim for 150–250 words",
+    "submit": "Submit for assessment",
+    "analyzing": "Analyzing your writing...",
+    "error": "Something went wrong. Please try again.",
+    "result": {
+      "title": "Your estimated band",
+      "useScore": "Use this score",
+      "adjustManually": "Adjust manually"
+    }
+  },
+  "completion": {
+    "title": "You're all set!",
+    "subtitle": "Here's your learning path summary.",
+    "current": "Current",
+    "target": "Target",
+    "cta": "Start Learning",
+    "saving": "Saving..."
+  }
+}

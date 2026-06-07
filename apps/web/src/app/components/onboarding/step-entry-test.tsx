@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { submitEntryTest } from "../../api-client";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
@@ -14,6 +15,7 @@ interface StepEntryTestProps {
 }
 
 export function StepEntryTest({ onResult, onBack }: StepEntryTestProps) {
+  const { t } = useTranslation('onboarding');
   const [content, setContent] = useState("");
   const [result, setResult] = useState<{ estimatedBand: number; feedback: string } | null>(null);
 
@@ -28,7 +30,7 @@ export function StepEntryTest({ onResult, onBack }: StepEntryTestProps) {
     return (
       <div className="space-y-6">
         <div className="space-y-2">
-          <h2 className="text-2xl font-bold">Your estimated band</h2>
+          <h2 className="text-2xl font-bold">{t('entryTest.result.title')}</h2>
           <p className="text-muted-foreground">{result.feedback}</p>
         </div>
 
@@ -42,10 +44,10 @@ export function StepEntryTest({ onResult, onBack }: StepEntryTestProps) {
 
         <div className="flex gap-3">
           <Button className="flex-1" onClick={() => onResult(result.estimatedBand)}>
-            Use this score
+            {t('entryTest.result.useScore')}
           </Button>
           <Button variant="outline" onClick={onBack}>
-            Adjust manually
+            {t('entryTest.result.adjustManually')}
           </Button>
         </div>
       </div>
@@ -60,16 +62,14 @@ export function StepEntryTest({ onResult, onBack }: StepEntryTestProps) {
           className="mb-2 flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
           onClick={onBack}
         >
-          <ArrowLeft className="size-4" /> Back
+          <ArrowLeft className="size-4" /> {t('wizard.back')}
         </button>
-        <h2 className="text-2xl font-bold">Quick writing test</h2>
-        <p className="text-muted-foreground">
-          Write a short response (150–250 words) to the prompt below. We'll estimate your band.
-        </p>
+        <h2 className="text-2xl font-bold">{t('entryTest.title')}</h2>
+        <p className="text-muted-foreground">{t('entryTest.subtitle')}</p>
       </div>
 
       <div className="rounded-lg border bg-muted/50 p-4">
-        <p className="text-sm font-medium">Task 2 Prompt:</p>
+        <p className="text-sm font-medium">{t('entryTest.promptLabel')}</p>
         <p className="mt-1 text-sm italic">{ENTRY_TEST_PROMPT}</p>
       </div>
 
@@ -77,12 +77,12 @@ export function StepEntryTest({ onResult, onBack }: StepEntryTestProps) {
         <Textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          placeholder="Write your response here..."
+          placeholder={t('entryTest.placeholder')}
           className="min-h-[200px] resize-none"
         />
         <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>{wordCount} words</span>
-          <span>Aim for 150–250 words</span>
+          <span>{t('entryTest.wordCount', { count: wordCount })}</span>
+          <span>{t('entryTest.aimFor')}</span>
         </div>
       </div>
 
@@ -94,17 +94,15 @@ export function StepEntryTest({ onResult, onBack }: StepEntryTestProps) {
         {mutation.isPending ? (
           <>
             <Loader2 className="mr-2 size-4 animate-spin" />
-            Analyzing your writing...
+            {t('entryTest.analyzing')}
           </>
         ) : (
-          "Submit for assessment"
+          t('entryTest.submit')
         )}
       </Button>
 
       {mutation.isError && (
-        <p className="text-sm text-destructive">
-          Something went wrong. Please try again.
-        </p>
+        <p className="text-sm text-destructive">{t('entryTest.error')}</p>
       )}
     </div>
   );

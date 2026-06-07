@@ -1,0 +1,156 @@
+{
+  "actions": { "back": "Quay lại", "next": "Tiếp theo", "save": "Lưu", "cancel": "Hủy", "retry": "Thử lại", "close": "Đóng" },
+  "status": { "loading": "Đang tải...", "error": "Đã xảy ra lỗi", "empty": "Chưa có gì ở đây" },
+  "subscription": { "premium": "Premium", "free": "Miễn phí", "upgrade": "Nâng cấp Pro" },
+  "profile": { "title": "Hồ sơ", "signOut": "Đăng xuất" },
+  "language": { "switchToVi": "Tiếng Việt", "switchToEn": "English" },
+  "quota": {
+    "blocked": {
+      "title": "Đã đạt giới hạn ngày",
+      "desc": "Bạn đã dùng hết {{limit}} bài miễn phí hôm nay. Nâng cấp Pro để chấm không giới hạn.",
+      "upgradeCta": "Nâng cấp Pro",
+      "resetNote": "Quota miễn phí reset lúc nửa đêm."
+    },
+    "banner": {
+      "remaining": "Còn {{remaining}}/{{total}} bài hôm nay",
+      "upgrade": "Nâng cấp không giới hạn"
+    }
+  },
+  "errorBoundary": {
+    "title": "Đã xảy ra lỗi",
+    "desc": "Lỗi không mong muốn. Vui lòng tải lại trang.",
+    "retry": "Tải lại"
+  },
+  "renewal": {
+    "expiringSoon": "Gói Pro của bạn hết hạn sau {{days}} ngày.",
+    "renew": "Gia hạn ngay"
+  },
+  "pagination": {
+    "previous": "Trước",
+    "next": "Tiếp",
+    "page": "Trang {{current}} / {{total}}"
+  },
+  "leaderboard": {
+    "title": "Bảng xếp hạng",
+    "tabs": {
+      "highest_band": "Band cao nhất",
+      "most_improved": "Tiến bộ nhất",
+      "most_active": "Tích cực nhất"
+    },
+    "period": {
+      "weekly": "Tuần này",
+      "monthly": "Tháng này",
+      "all_time": "Mọi thời đại"
+    },
+    "task": {
+      "all": "Tất cả",
+      "task1": "Task 1",
+      "task2": "Task 2"
+    },
+    "columns": {
+      "rank": "Hạng",
+      "user": "Người dùng",
+      "band": "Band",
+      "improvement": "Tiến bộ",
+      "submissions": "Bài nộp"
+    },
+    "you": "(Bạn)",
+    "empty": {
+      "title": "Chưa có xếp hạng cho kỳ này.",
+      "subtitle": "Nộp bài và trở thành người đầu tiên trên bảng xếp hạng!"
+    },
+    "error": "Không thể tải bảng xếp hạng."
+  },
+  "questions": {
+    "badge": "Câu hỏi IELTS Writing",
+    "title": "Chọn câu hỏi trước",
+    "subtitle": "Chọn đề Task 1 hoặc Task 2, sau đó viết và nộp bài ở màn hình tiếp theo.",
+    "selectQuestion": "Chọn câu hỏi",
+    "all": "Tất cả",
+    "noResults": "Không tìm thấy câu hỏi.",
+    "loading": "Đang tải câu hỏi...",
+    "error": "Không thể tải câu hỏi. Vui lòng kiểm tra API đang chạy."
+  },
+  "grading": {
+    "overall": "Band tổng thể",
+    "strengths": "Điểm mạnh",
+    "improvements": "Cần cải thiện",
+    "suggestions": "Gợi ý",
+    "commonErrors": "Lỗi thường gặp",
+    "commonErrorsDesc": "Theo dõi lỗi thường xuyên và nhận luyện tập có mục tiêu",
+    "instances": "{{count}} trường hợp",
+    "newEssay": "Nộp bài khác",
+    "bandLabel": {
+      "excellent": "Xuất sắc",
+      "good": "Tốt",
+      "competent": "Khá",
+      "modest": "Trung bình",
+      "needsImprovement": "Cần cải thiện"
+    }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "free": "Miễn phí",
+    "upgrade": "Nâng cấp Pro",
+    "title": "Gói đăng ký",
+    "status": {
+      "active": "Đang hoạt động",
+      "cancelled": "Đã hủy",
+      "expired": "Hết hạn"
+    },
+    "period": {
+      "yearly": "Hàng năm",
+      "monthly": "Hàng tháng"
+    },
+    "expiresOn": "Hết hạn: {{date}}",
+    "autoRenew": {
+      "label": "Tự động gia hạn",
+      "on": "Bạn sẽ nhận nhắc nhở gia hạn trước khi hết hạn",
+      "off": "Gói sẽ hết hạn và chuyển về miễn phí"
+    },
+    "cancel": "Hủy gói",
+    "confirmCancel": {
+      "title": "Hủy gói Premium?",
+      "desc": "Bạn vẫn có thể sử dụng đến ngày {{date}}. Sau đó sẽ chuyển về gói miễn phí.",
+      "confirm": "Xác nhận hủy",
+      "cancelling": "Đang hủy...",
+      "keep": "Giữ gói"
+    },
+    "renew": "Gia hạn",
+    "freeDesc": "Nâng cấp lên Premium để sử dụng đầy đủ tính năng.",
+    "expiredDesc": "Gói Premium đã hết hạn. Gia hạn để tiếp tục sử dụng đầy đủ tính năng."
+  },
+  "profile": {
+    "title": "Hồ sơ",
+    "signOut": "Đăng xuất",
+    "firstName": "Tên",
+    "lastName": "Họ",
+    "firstNamePlaceholder": "Tên",
+    "lastNamePlaceholder": "Họ",
+    "saveChanges": "Lưu thay đổi",
+    "saving": "Đang lưu...",
+    "changeAvatar": "Đổi ảnh đại diện",
+    "toast": {
+      "avatarUpdated": "Đã cập nhật ảnh đại diện",
+      "avatarError": "Không thể tải ảnh lên",
+      "avatarType": "Vui lòng chọn file ảnh",
+      "avatarSize": "Ảnh phải nhỏ hơn 10MB",
+      "profileUpdated": "Đã cập nhật hồ sơ",
+      "profileError": "Không thể cập nhật hồ sơ",
+      "profileRequired": "Tên và họ là bắt buộc"
+    }
+  },
+  "settings": {
+    "currentBand": "Band hiện tại",
+    "currentBandDesc": "Band IELTS Writing hiện tại của bạn.",
+    "targetBand": "Band mục tiêu",
+    "targetBandDesc": "Đặt band mục tiêu để theo dõi tiến độ hướng đến mục tiêu.",
+    "selectCurrentBand": "Chọn band hiện tại",
+    "selectTargetBand": "Chọn band mục tiêu",
+    "notSet": "Chưa đặt",
+    "toast": {
+      "saved": "Đã lưu cài đặt",
+      "error": "Không thể lưu cài đặt"
+    }
+  }
+}

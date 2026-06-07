@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
@@ -27,14 +28,6 @@ function getBandColor(band: number) {
   return "bg-red-500";
 }
 
-function getBandLabel(band: number) {
-  if (band >= 8) return "Excellent";
-  if (band >= 7) return "Good";
-  if (band >= 6) return "Competent";
-  if (band >= 5) return "Modest";
-  return "Needs Improvement";
-}
-
 function CriteriaBar({ label, band }: { label: string; band: number }) {
   const percentage = (band / 9) * 100;
   const colorClass = getBandColor(band);
@@ -56,6 +49,8 @@ function CriteriaBar({ label, band }: { label: string; band: number }) {
 }
 
 function ScoreDetail({ title, score }: { title: string; score: Score }) {
+  const { t } = useTranslation('common');
+
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -73,7 +68,7 @@ function ScoreDetail({ title, score }: { title: string; score: Score }) {
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-sm font-medium text-green-600">
               <CheckCircle2 className="w-4 h-4" />
-              Strengths
+              {t('grading.strengths')}
             </div>
             <ul className="space-y-1 ml-6">
               {score.strengths.map((s, i) => (
@@ -87,7 +82,7 @@ function ScoreDetail({ title, score }: { title: string; score: Score }) {
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-sm font-medium text-orange-600">
               <AlertCircle className="w-4 h-4" />
-              Areas for Improvement
+              {t('grading.improvements')}
             </div>
             <ul className="space-y-1 ml-6">
               {score.weaknesses.map((w, i) => (
@@ -101,7 +96,7 @@ function ScoreDetail({ title, score }: { title: string; score: Score }) {
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-sm font-medium text-blue-600">
               <TrendingUp className="w-4 h-4" />
-              Suggestions
+              {t('grading.suggestions')}
             </div>
             <ul className="space-y-1 ml-6">
               {score.suggestions.map((s, i) => (
@@ -115,7 +110,17 @@ function ScoreDetail({ title, score }: { title: string; score: Score }) {
   );
 }
 
+function getBandLabel(band: number, t: (key: string) => string) {
+  if (band >= 8) return t('grading.bandLabel.excellent');
+  if (band >= 7) return t('grading.bandLabel.good');
+  if (band >= 6) return t('grading.bandLabel.competent');
+  if (band >= 5) return t('grading.bandLabel.modest');
+  return t('grading.bandLabel.needsImprovement');
+}
+
 export function GradingResults({ result, onNewEssay }: GradingResultsProps) {
+  const { t } = useTranslation(['common', 'submission']);
+
   return (
     <div className="w-full max-w-6xl mx-auto space-y-6">
       {/* Score Overview Card */}
@@ -125,18 +130,18 @@ export function GradingResults({ result, onNewEssay }: GradingResultsProps) {
             {/* Radial overall score */}
             <div className="flex flex-col items-center gap-1">
               <RadialScoreDisplay score={result.overallBand} size={180} />
-              <span className="text-base font-semibold mt-1">Overall Band</span>
+              <span className="text-base font-semibold mt-1">{t('common:grading.overall')}</span>
               <span className="text-sm text-muted-foreground">
-                {getBandLabel(result.overallBand)}
+                {getBandLabel(result.overallBand, t)}
               </span>
             </div>
 
             {/* Criteria bars */}
             <div className="flex-1 w-full space-y-4">
-              <CriteriaBar label="Task Response" band={result.taskResponse.band} />
-              <CriteriaBar label="Coherence & Cohesion" band={result.coherenceCohesion.band} />
-              <CriteriaBar label="Lexical Resource" band={result.lexicalResource.band} />
-              <CriteriaBar label="Grammatical Range & Accuracy" band={result.grammaticalRange.band} />
+              <CriteriaBar label={t('submission:grading.criteria.taskResponse')} band={result.taskResponse.band} />
+              <CriteriaBar label={t('submission:grading.criteria.coherenceCohesion')} band={result.coherenceCohesion.band} />
+              <CriteriaBar label={t('submission:grading.criteria.lexicalResource')} band={result.lexicalResource.band} />
+              <CriteriaBar label={t('submission:grading.criteria.grammaticalRange')} band={result.grammaticalRange.band} />
             </div>
           </div>
         </CardContent>
@@ -145,22 +150,22 @@ export function GradingResults({ result, onNewEssay }: GradingResultsProps) {
       {/* Detailed Tabs */}
       <Tabs defaultValue="taskResponse" className="w-full">
         <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="taskResponse">Task Response</TabsTrigger>
-          <TabsTrigger value="coherence">Coherence</TabsTrigger>
-          <TabsTrigger value="lexical">Lexical</TabsTrigger>
-          <TabsTrigger value="grammar">Grammar</TabsTrigger>
+          <TabsTrigger value="taskResponse">{t('submission:grading.criteria.taskResponse')}</TabsTrigger>
+          <TabsTrigger value="coherence">{t('submission:grading.criteria.coherenceCohesion')}</TabsTrigger>
+          <TabsTrigger value="lexical">{t('submission:grading.criteria.lexicalResource')}</TabsTrigger>
+          <TabsTrigger value="grammar">{t('submission:grading.criteria.grammaticalRange')}</TabsTrigger>
         </TabsList>
         <TabsContent value="taskResponse" className="mt-4">
-          <ScoreDetail title="Task Response" score={result.taskResponse} />
+          <ScoreDetail title={t('submission:grading.criteria.taskResponse')} score={result.taskResponse} />
         </TabsContent>
         <TabsContent value="coherence" className="mt-4">
-          <ScoreDetail title="Coherence & Cohesion" score={result.coherenceCohesion} />
+          <ScoreDetail title={t('submission:grading.criteria.coherenceCohesion')} score={result.coherenceCohesion} />
         </TabsContent>
         <TabsContent value="lexical" className="mt-4">
-          <ScoreDetail title="Lexical Resource" score={result.lexicalResource} />
+          <ScoreDetail title={t('submission:grading.criteria.lexicalResource')} score={result.lexicalResource} />
         </TabsContent>
         <TabsContent value="grammar" className="mt-4">
-          <ScoreDetail title="Grammatical Range & Accuracy" score={result.grammaticalRange} />
+          <ScoreDetail title={t('submission:grading.criteria.grammaticalRange')} score={result.grammaticalRange} />
         </TabsContent>
       </Tabs>
 
@@ -168,10 +173,8 @@ export function GradingResults({ result, onNewEssay }: GradingResultsProps) {
       {result.errors.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Common Errors Detected</CardTitle>
-            <CardDescription>
-              Track your recurring mistakes and get targeted practice
-            </CardDescription>
+            <CardTitle>{t('common:grading.commonErrors')}</CardTitle>
+            <CardDescription>{t('common:grading.commonErrorsDesc')}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
@@ -179,7 +182,7 @@ export function GradingResults({ result, onNewEssay }: GradingResultsProps) {
                 <div key={idx} className="border rounded-lg p-4">
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="font-medium">{errorCat.category}</h4>
-                    <Badge variant="destructive">{errorCat.count} instances</Badge>
+                    <Badge variant="destructive">{t('common:grading.instances', { count: errorCat.count })}</Badge>
                   </div>
                   <div className="space-y-2">
                     {errorCat.examples.slice(0, 2).map((ex, i) => (
@@ -204,7 +207,7 @@ export function GradingResults({ result, onNewEssay }: GradingResultsProps) {
 
       <div className="flex gap-3">
         <Button onClick={onNewEssay} variant="default" className="flex-1">
-          Submit Another Essay
+          {t('common:grading.newEssay')}
         </Button>
       </div>
     </div>

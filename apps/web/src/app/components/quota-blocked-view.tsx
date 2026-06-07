@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Lock } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "./ui/button";
@@ -8,8 +9,9 @@ interface QuotaBlockedViewProps {
 }
 
 export function QuotaBlockedView({ resetAt }: QuotaBlockedViewProps) {
-  const resetTime = formatResetTime(resetAt);
-  const resetDate = formatResetDate(resetAt);
+  const { t, i18n } = useTranslation('common');
+  const resetTime = formatResetTime(resetAt, i18n.language);
+  const resetDate = formatResetDate(resetAt, i18n.language);
   const hasActiveSub = useHasActiveSubscription();
 
   return (
@@ -20,10 +22,10 @@ export function QuotaBlockedView({ resetAt }: QuotaBlockedViewProps) {
         </div>
 
         <div className="space-y-2">
-          <h2 className="text-xl font-semibold">Đã hết lượt chấm hôm nay</h2>
+          <h2 className="text-xl font-semibold">{t('quota.blocked.title')}</h2>
           <p className="text-muted-foreground">
-            Bạn đã sử dụng hết 3 lượt chấm miễn phí. Lượt mới vào lúc{" "}
-            <span className="font-medium">{resetTime}</span> ngày{" "}
+            {t('quota.blocked.desc', { limit: 3 })}{" "}
+            <span className="font-medium">{resetTime}</span>{" "}
             <span className="font-medium">{resetDate}</span>.
           </p>
         </div>
@@ -31,14 +33,14 @@ export function QuotaBlockedView({ resetAt }: QuotaBlockedViewProps) {
         <div className="flex flex-col items-center gap-3">
           {!hasActiveSub && (
             <Button asChild size="lg">
-              <Link to="/plans">Nâng cấp để chấm không giới hạn</Link>
+              <Link to="/plans">{t('quota.blocked.upgradeCta')}</Link>
             </Button>
           )}
           <Link
             to="/questions"
             className="text-sm text-muted-foreground hover:text-foreground"
           >
-            ← Quay lại danh sách đề
+            ← {t('actions.back')}
           </Link>
         </div>
       </div>
@@ -46,22 +48,22 @@ export function QuotaBlockedView({ resetAt }: QuotaBlockedViewProps) {
   );
 }
 
-function formatResetTime(resetAt: string): string {
+function formatResetTime(resetAt: string, lang: string): string {
   if (!resetAt) return "00:00";
   const date = new Date(resetAt);
   if (isNaN(date.getTime())) return "00:00";
-  return date.toLocaleTimeString("vi-VN", {
+  return date.toLocaleTimeString(lang === 'vi' ? 'vi-VN' : 'en-US', {
     hour: "2-digit",
     minute: "2-digit",
     timeZone: "Asia/Ho_Chi_Minh",
   });
 }
 
-function formatResetDate(resetAt: string): string {
+function formatResetDate(resetAt: string, lang: string): string {
   if (!resetAt) return "";
   const date = new Date(resetAt);
   if (isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("vi-VN", {
+  return date.toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US', {
     day: "2-digit",
     month: "2-digit",
     timeZone: "Asia/Ho_Chi_Minh",

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { ArrowRight, FileText, ListChecks, Loader2, AlertCircle } from "lucide-react";
 import { getTaskLabel, getTypeLabel } from "@writebuddy/contracts";
 import { Badge } from "./ui/badge";
@@ -16,6 +17,7 @@ const TASK1_TYPES = ['bar chart', 'line graph', 'pie chart', 'table', 'map', 'pr
 const TASK2_TYPES = ['agree or disagree', 'discussion', 'causes, problems and solutions', 'advantages and disadvantages', 'two-part question', 'positive or negative development'];
 
 export function QuestionSelection({ onSelectQuestion }: QuestionSelectionProps) {
+  const { t } = useTranslation('common');
   const [activeTask, setActiveTask] = useState<WritingTaskType>("task1");
   const [activeType, setActiveType] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
@@ -45,7 +47,7 @@ export function QuestionSelection({ onSelectQuestion }: QuestionSelectionProps) 
   const activeTypes = activeTask === "task1" ? TASK1_TYPES : TASK2_TYPES;
   const fallbackQuestions = activeTask === "task1" ? FALLBACK_TASK1_QUESTIONS : FALLBACK_TASK2_QUESTIONS;
   const error = questionsQuery.isError
-    ? "Could not load questions. Please check that the API is running."
+    ? t('questions.error')
     : null;
 
   return (
@@ -53,13 +55,11 @@ export function QuestionSelection({ onSelectQuestion }: QuestionSelectionProps) 
       <div className="space-y-3">
         <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
           <ListChecks className="size-4 text-primary" />
-          IELTS writing questions
+          {t('questions.badge')}
         </div>
         <div className="max-w-3xl space-y-2">
-          <h2 className="text-2xl font-bold md:text-3xl">Choose a question first</h2>
-          <p className="text-muted-foreground">
-            Pick a Task 1 or Task 2 prompt, then write and submit your essay on the next screen.
-          </p>
+          <h2 className="text-2xl font-bold md:text-3xl">{t('questions.title')}</h2>
+          <p className="text-muted-foreground">{t('questions.subtitle')}</p>
         </div>
       </div>
 
@@ -147,6 +147,7 @@ function QuestionTabContent({
 }
 
 function QuestionTypeFilter({ types, activeType, onFilter }: { types: string[]; activeType: string | null; onFilter: (t: string | null) => void }) {
+  const { t } = useTranslation('common');
   return (
     <div className="flex flex-wrap gap-2">
       <button
@@ -154,7 +155,7 @@ function QuestionTypeFilter({ types, activeType, onFilter }: { types: string[]; 
         onClick={() => onFilter(null)}
         className={`rounded-full border px-3 py-1 text-sm transition ${!activeType ? "border-primary bg-primary text-primary-foreground" : "hover:border-primary"}`}
       >
-        All
+        {t('questions.all')}
       </button>
       {types.map((type) => (
         <button
@@ -171,6 +172,7 @@ function QuestionTypeFilter({ types, activeType, onFilter }: { types: string[]; 
 }
 
 function WritingCard({ question, onSelect }: { question: WritingQuestion; onSelect: (q: WritingQuestion) => void }) {
+  const { t } = useTranslation('common');
   return (
     <button
       type="button"
@@ -196,7 +198,7 @@ function WritingCard({ question, onSelect }: { question: WritingQuestion; onSele
       </span>
       <span className="mt-4 flex items-center gap-2 text-sm font-medium text-primary">
         <FileText className="size-4" />
-        Select question
+        {t('questions.selectQuestion')}
         <ArrowRight className="size-4 transition group-hover:translate-x-1" />
       </span>
     </button>
@@ -204,8 +206,9 @@ function WritingCard({ question, onSelect }: { question: WritingQuestion; onSele
 }
 
 function QuestionGrid({ questions, onSelect }: { questions: WritingQuestion[]; onSelect: (q: WritingQuestion) => void }) {
+  const { t } = useTranslation('common');
   if (questions.length === 0) {
-    return <p className="py-8 text-center text-muted-foreground">No questions found.</p>;
+    return <p className="py-8 text-center text-muted-foreground">{t('questions.noResults')}</p>;
   }
 
   return (
@@ -218,24 +221,26 @@ function QuestionGrid({ questions, onSelect }: { questions: WritingQuestion[]; o
 }
 
 function PaginationControls({ currentPage, totalPages, onPrev, onNext }: { currentPage: number; totalPages: number; onPrev: () => void; onNext: () => void }) {
+  const { t } = useTranslation('common');
   return (
     <div className="flex items-center justify-center gap-4 pt-2">
       <button type="button" onClick={onPrev} disabled={currentPage <= 1} className="rounded-md border px-4 py-2 text-sm disabled:opacity-40">
-        Previous
+        {t('pagination.previous')}
       </button>
-      <span className="text-sm text-muted-foreground">Page {currentPage} of {totalPages}</span>
+      <span className="text-sm text-muted-foreground">{t('pagination.page', { current: currentPage, total: totalPages })}</span>
       <button type="button" onClick={onNext} disabled={currentPage >= totalPages} className="rounded-md border px-4 py-2 text-sm disabled:opacity-40">
-        Next
+        {t('pagination.next')}
       </button>
     </div>
   );
 }
 
 function LoadingState() {
+  const { t } = useTranslation('common');
   return (
     <div className="flex items-center justify-center py-12">
       <Loader2 className="size-6 animate-spin text-primary" />
-      <span className="ml-2 text-muted-foreground">Loading questions...</span>
+      <span className="ml-2 text-muted-foreground">{t('questions.loading')}</span>
     </div>
   );
 }

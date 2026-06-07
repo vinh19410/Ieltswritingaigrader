@@ -1,0 +1,35 @@
+{
+  "title": "Error Tracking & Progress",
+  "subtitle": "Monitor your recurring mistakes and improvement over time",
+  "stats": {
+    "overallProgress": "Overall Progress",
+    "errorsFixed": "Errors Fixed",
+    "targetBand": "Target Band",
+    "essaysAnalyzed": "{{count}} Essays Analyzed",
+    "fromStart": "{{value}} from start",
+    "complete": "{{pct}}% complete"
+  },
+  "tabs": { "errors": "Error Breakdown", "progress": "Band Progress", "criteria": "By Criteria" },
+  "charts": {
+    "errorDistribution": "Error Distribution",
+    "errorDistributionDesc": "Total errors by category",
+    "errorCategories": "Error Categories",
+    "errorCategoriesDesc": "Frequency and trends",
+    "bandProgress": "Overall Band Score Progress",
+    "bandProgressDesc": "Your improvement trajectory",
+    "criteriaProgress": "Progress by Assessment Criteria",
+    "criteriaProgressDesc": "Track improvement across all 4 IELTS criteria"
+  },
+  "nextSteps": {
+    "title": "Next Steps",
+    "focusOn": "Focus on {{category}}",
+    "trendUp": "This error is trending up. Review your past submissions to improve.",
+    "trendDown": "Good progress! Keep working on reducing this error further.",
+    "trendStable": "This is your most common error. Focus on it in your next essay."
+  },
+  "empty": {
+    "title": "No submissions yet",
+    "desc": "Start practicing to see your progress. Submit your first essay to begin tracking your improvement."
+  },
+  "error": "Failed to load tracking data. Please try again later."
+}

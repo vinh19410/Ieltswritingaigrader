@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { X, AlertTriangle } from "lucide-react";
 import { Button } from "./ui/button";
 import { getSubscription } from "../api-client";
@@ -8,6 +9,7 @@ import { getSubscription } from "../api-client";
 const DISMISS_KEY = "renewal_banner_dismissed";
 
 export function RenewalReminderBanner() {
+  const { t, i18n } = useTranslation('common');
   const navigate = useNavigate();
   const [dismissed, setDismissed] = useState(
     () => sessionStorage.getItem(DISMISS_KEY) === "true",
@@ -20,7 +22,6 @@ export function RenewalReminderBanner() {
 
   if (dismissed || !subscription) return null;
 
-  // Show banner only for active subs expiring within 3 days
   const endDate = new Date(subscription.endDate);
   const daysLeft = Math.ceil((endDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
 
@@ -31,7 +32,7 @@ export function RenewalReminderBanner() {
     setDismissed(true);
   };
 
-  const dateFormatted = endDate.toLocaleDateString("vi-VN", {
+  const dateFormatted = endDate.toLocaleDateString(i18n.language === 'vi' ? 'vi-VN' : 'en-US', {
     month: "long",
     day: "numeric",
   });
@@ -40,7 +41,7 @@ export function RenewalReminderBanner() {
     <div className="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-900 dark:bg-amber-950">
       <AlertTriangle className="size-5 shrink-0 text-amber-600" />
       <p className="flex-1 text-sm text-amber-900 dark:text-amber-200">
-        Gói Premium của bạn sẽ hết hạn vào {dateFormatted}. Gia hạn ngay để tiếp tục sử dụng.
+        {t('renewal.expiringSoon', { days: daysLeft })} {dateFormatted}.
       </p>
       <Button
         size="sm"
@@ -51,7 +52,7 @@ export function RenewalReminderBanner() {
           search: { tier: "premium", period: subscription.period },
         })}
       >
-        Gia hạn
+        {t('renewal.renew')}
       </Button>
       <button
         type="button"

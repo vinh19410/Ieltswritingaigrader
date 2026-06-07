@@ -1,0 +1,15 @@
+{
+  "brand": { "name": "IELTS Writing", "tagline": "AI Chấm Bài" },
+  "items": {
+    "questions": { "label": "Câu hỏi", "desc": "Chọn đề bài" },
+    "submissions": { "label": "Lịch sử", "desc": "Bài đã nộp" },
+    "tracking": { "label": "Tiến độ", "desc": "Xu hướng lỗi" },
+    "leaderboard": { "label": "Xếp hạng", "desc": "Top học viên" }
+  },
+  "sidebar": {
+    "workspace": "Không gian làm việc",
+    "currentBand": "Band hiện tại",
+    "essaysRemaining": "Bài còn lại",
+    "upgradePro": "Nâng cấp Pro"
+  }
+}

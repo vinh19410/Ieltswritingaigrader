@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { Card, CardContent } from "./ui/card";
 import { Badge } from "./ui/badge";
@@ -19,6 +20,7 @@ function getBandColor(band: number) {
 }
 
 export function SubmissionHistoryList({ data, onPageChange }: SubmissionHistoryListProps) {
+  const { t } = useTranslation('common');
   const { items, page, totalPages } = data;
 
   return (
@@ -77,10 +79,10 @@ export function SubmissionHistoryList({ data, onPageChange }: SubmissionHistoryL
             disabled={page <= 1}
           >
             <ChevronLeft className="h-4 w-4" />
-            Previous
+            {t('pagination.previous')}
           </Button>
           <span className="text-sm text-muted-foreground">
-            Page {page} of {totalPages}
+            {t('pagination.page', { current: page, total: totalPages })}
           </span>
           <Button
             variant="outline"
@@ -88,7 +90,7 @@ export function SubmissionHistoryList({ data, onPageChange }: SubmissionHistoryL
             onClick={() => onPageChange(page + 1)}
             disabled={page >= totalPages}
           >
-            Next
+            {t('pagination.next')}
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>

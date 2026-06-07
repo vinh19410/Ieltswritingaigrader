@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Progress } from "./ui/progress";
 import { Badge } from "./ui/badge";
@@ -10,6 +11,7 @@ import { trackingProgressQueryOptions } from "../server-state-query-options";
 const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
 
 export function ErrorTracking() {
+  const { t } = useTranslation('tracking');
   const { data, isLoading, error } = useQuery(trackingProgressQueryOptions());
 
   if (isLoading) {
@@ -23,7 +25,7 @@ export function ErrorTracking() {
   if (error || !data) {
     return (
       <div className="w-full max-w-6xl mx-auto flex items-center justify-center py-20">
-        <p className="text-destructive">Failed to load tracking data. Please try again later.</p>
+        <p className="text-destructive">{t('error')}</p>
       </div>
     );
   }
@@ -32,10 +34,8 @@ export function ErrorTracking() {
     return (
       <div className="w-full max-w-6xl mx-auto flex flex-col items-center justify-center py-20 space-y-4">
         <Target className="w-16 h-16 text-muted-foreground" />
-        <h3 className="text-xl font-semibold">No submissions yet</h3>
-        <p className="text-muted-foreground text-center max-w-md">
-          Start practicing to see your progress. Submit your first essay to begin tracking your improvement.
-        </p>
+        <h3 className="text-xl font-semibold">{t('empty.title')}</h3>
+        <p className="text-muted-foreground text-center max-w-md">{t('empty.desc')}</p>
       </div>
     );
   }
@@ -65,18 +65,18 @@ export function ErrorTracking() {
     <div className="w-full max-w-6xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Error Tracking & Progress</h2>
-          <p className="text-muted-foreground">Monitor your recurring mistakes and improvement over time</p>
+          <h2 className="text-2xl font-bold">{t('title')}</h2>
+          <p className="text-muted-foreground">{t('subtitle')}</p>
         </div>
         <Badge variant="secondary" className="text-lg px-4 py-2">
-          {data.totalSubmissions} Essays Analyzed
+          {t('stats.essaysAnalyzed', { count: data.totalSubmissions })}
         </Badge>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Overall Progress</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('stats.overallProgress')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">
@@ -84,7 +84,7 @@ export function ErrorTracking() {
               {data.bandImprovement !== 0 && (
                 <div className={`flex items-center text-sm ${data.bandImprovement > 0 ? 'text-green-600' : 'text-red-600'}`}>
                   {data.bandImprovement > 0 ? <TrendingUp className="w-4 h-4 mr-1" /> : <TrendingDown className="w-4 h-4 mr-1" />}
-                  {data.bandImprovement > 0 ? '+' : ''}{data.bandImprovement.toFixed(1)} from start
+                  {data.bandImprovement > 0 ? '+' : ''}{data.bandImprovement.toFixed(1)} {t('stats.fromStart', { value: '' }).replace(' ', '')}
                 </div>
               )}
             </div>
@@ -93,7 +93,7 @@ export function ErrorTracking() {
 
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Errors Fixed</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('stats.errorsFixed')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">
@@ -112,7 +112,7 @@ export function ErrorTracking() {
 
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Target Band</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('stats.targetBand')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">
@@ -120,7 +120,7 @@ export function ErrorTracking() {
               {data.targetBand && (
                 <div className="flex items-center text-blue-600 text-sm">
                   <Target className="w-4 h-4 mr-1" />
-                  {Math.round(data.targetProgress)}% complete
+                  {t('stats.complete', { pct: Math.round(data.targetProgress) })}
                 </div>
               )}
             </div>
@@ -131,17 +131,17 @@ export function ErrorTracking() {
 
       <Tabs defaultValue="errors" className="w-full">
         <TabsList>
-          <TabsTrigger value="errors">Error Breakdown</TabsTrigger>
-          <TabsTrigger value="progress">Band Progress</TabsTrigger>
-          <TabsTrigger value="criteria">By Criteria</TabsTrigger>
+          <TabsTrigger value="errors">{t('tabs.errors')}</TabsTrigger>
+          <TabsTrigger value="progress">{t('tabs.progress')}</TabsTrigger>
+          <TabsTrigger value="criteria">{t('tabs.criteria')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="errors" className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
-                <CardTitle>Error Distribution</CardTitle>
-                <CardDescription>Total errors by category</CardDescription>
+                <CardTitle>{t('charts.errorDistribution')}</CardTitle>
+                <CardDescription>{t('charts.errorDistributionDesc')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
@@ -168,8 +168,8 @@ export function ErrorTracking() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Error Categories</CardTitle>
-                <CardDescription>Frequency and trends</CardDescription>
+                <CardTitle>{t('charts.errorCategories')}</CardTitle>
+                <CardDescription>{t('charts.errorCategoriesDesc')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -202,8 +202,8 @@ export function ErrorTracking() {
         <TabsContent value="progress">
           <Card>
             <CardHeader>
-              <CardTitle>Overall Band Score Progress</CardTitle>
-              <CardDescription>Your improvement trajectory</CardDescription>
+              <CardTitle>{t('charts.bandProgress')}</CardTitle>
+              <CardDescription>{t('charts.bandProgressDesc')}</CardDescription>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={350}>
@@ -223,8 +223,8 @@ export function ErrorTracking() {
         <TabsContent value="criteria">
           <Card>
             <CardHeader>
-              <CardTitle>Progress by Assessment Criteria</CardTitle>
-              <CardDescription>Track improvement across all 4 IELTS criteria</CardDescription>
+              <CardTitle>{t('charts.criteriaProgress')}</CardTitle>
+              <CardDescription>{t('charts.criteriaProgressDesc')}</CardDescription>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={350}>
@@ -247,19 +247,21 @@ export function ErrorTracking() {
       {topError && (
         <Card className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
           <CardHeader>
-            <CardTitle className="text-blue-900 dark:text-blue-100">Next Steps</CardTitle>
+            <CardTitle className="text-blue-900 dark:text-blue-100">{t('nextSteps.title')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             <div className="flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-orange-600 mt-0.5 flex-shrink-0" />
               <div>
-                <div className="font-medium text-blue-900 dark:text-blue-100">Focus on {topError.category}</div>
+                <div className="font-medium text-blue-900 dark:text-blue-100">
+                  {t('nextSteps.focusOn', { category: topError.category })}
+                </div>
                 <div className="text-sm text-blue-700 dark:text-blue-300">
                   {topError.trend === 'up'
-                    ? 'This error is trending up. Review your past submissions to improve.'
+                    ? t('nextSteps.trendUp')
                     : topError.trend === 'down'
-                      ? 'Good progress! Keep working on reducing this error further.'
-                      : 'This is your most common error. Focus on it in your next essay.'}
+                      ? t('nextSteps.trendDown')
+                      : t('nextSteps.trendStable')}
                 </div>
               </div>
             </div>

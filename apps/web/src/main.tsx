@@ -1,4 +1,5 @@
 
+import './i18n'
 import * as Sentry from "@sentry/react";
 import { ClerkProvider } from "@clerk/clerk-react";
 import { QueryClientProvider } from "@tanstack/react-query";

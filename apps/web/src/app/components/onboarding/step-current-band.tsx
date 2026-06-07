@@ -1,4 +1,5 @@
 import { ArrowLeft } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Button } from "../ui/button";
 
 const BAND_OPTIONS = [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
@@ -9,6 +10,8 @@ interface StepCurrentBandProps {
 }
 
 export function StepCurrentBand({ onSelectBand, onBack }: StepCurrentBandProps) {
+  const { t } = useTranslation('onboarding');
+
   return (
     <div className="space-y-6">
       <div className="space-y-2">
@@ -18,12 +21,10 @@ export function StepCurrentBand({ onSelectBand, onBack }: StepCurrentBandProps) 
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-4" />
-          Quay lại
+          {t('wizard.back')}
         </button>
-        <h2 className="text-2xl font-bold">Band hiện tại của bạn?</h2>
-        <p className="text-muted-foreground">
-          Chọn band IELTS Writing hiện tại của bạn.
-        </p>
+        <h2 className="text-2xl font-bold">{t('currentBand.title')}</h2>
+        <p className="text-muted-foreground">{t('currentBand.subtitle')}</p>
       </div>
 
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">

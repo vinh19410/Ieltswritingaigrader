@@ -1,0 +1,156 @@
+{
+  "actions": { "back": "Back", "next": "Next", "save": "Save", "cancel": "Cancel", "retry": "Retry", "close": "Close" },
+  "status": { "loading": "Loading...", "error": "Something went wrong", "empty": "Nothing here yet" },
+  "subscription": { "premium": "Premium", "free": "Free", "upgrade": "Upgrade to Pro" },
+  "profile": { "title": "Profile", "signOut": "Sign out" },
+  "language": { "switchToVi": "Tiếng Việt", "switchToEn": "English" },
+  "quota": {
+    "blocked": {
+      "title": "Daily limit reached",
+      "desc": "You've used all {{limit}} free essays today. Upgrade to Pro for unlimited grading.",
+      "upgradeCta": "Upgrade to Pro",
+      "resetNote": "Free quota resets at midnight."
+    },
+    "banner": {
+      "remaining": "{{remaining}} of {{total}} essays remaining today",
+      "upgrade": "Upgrade for unlimited"
+    }
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "desc": "An unexpected error occurred. Please refresh the page.",
+    "retry": "Refresh"
+  },
+  "renewal": {
+    "expiringSoon": "Your Pro subscription expires in {{days}} days.",
+    "renew": "Renew now"
+  },
+  "pagination": {
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{current}} of {{total}}"
+  },
+  "leaderboard": {
+    "title": "Leaderboard",
+    "tabs": {
+      "highest_band": "Highest Band",
+      "most_improved": "Most Improved",
+      "most_active": "Most Active"
+    },
+    "period": {
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "all_time": "All Time"
+    },
+    "task": {
+      "all": "All Tasks",
+      "task1": "Task 1",
+      "task2": "Task 2"
+    },
+    "columns": {
+      "rank": "Rank",
+      "user": "User",
+      "band": "Band",
+      "improvement": "Improvement",
+      "submissions": "Submissions"
+    },
+    "you": "(You)",
+    "empty": {
+      "title": "No rankings yet for this period.",
+      "subtitle": "Submit an essay and be the first on the leaderboard!"
+    },
+    "error": "Failed to load leaderboard."
+  },
+  "questions": {
+    "badge": "IELTS writing questions",
+    "title": "Choose a question first",
+    "subtitle": "Pick a Task 1 or Task 2 prompt, then write and submit your essay on the next screen.",
+    "selectQuestion": "Select question",
+    "all": "All",
+    "noResults": "No questions found.",
+    "loading": "Loading questions...",
+    "error": "Could not load questions. Please check that the API is running."
+  },
+  "grading": {
+    "overall": "Overall Band",
+    "strengths": "Strengths",
+    "improvements": "Areas for Improvement",
+    "suggestions": "Suggestions",
+    "commonErrors": "Common Errors Detected",
+    "commonErrorsDesc": "Track your recurring mistakes and get targeted practice",
+    "instances": "{{count}} instances",
+    "newEssay": "Submit Another Essay",
+    "bandLabel": {
+      "excellent": "Excellent",
+      "good": "Good",
+      "competent": "Competent",
+      "modest": "Modest",
+      "needsImprovement": "Needs Improvement"
+    }
+  },
+  "subscription": {
+    "premium": "Premium",
+    "free": "Free",
+    "upgrade": "Upgrade to Pro",
+    "title": "Subscription",
+    "status": {
+      "active": "Active",
+      "cancelled": "Cancelled",
+      "expired": "Expired"
+    },
+    "period": {
+      "yearly": "Yearly",
+      "monthly": "Monthly"
+    },
+    "expiresOn": "Expires: {{date}}",
+    "autoRenew": {
+      "label": "Auto-renew",
+      "on": "You'll be reminded to renew before expiry",
+      "off": "Plan will expire and revert to free"
+    },
+    "cancel": "Cancel plan",
+    "confirmCancel": {
+      "title": "Cancel Premium?",
+      "desc": "You can still use until {{date}}. After that it reverts to the free plan.",
+      "confirm": "Confirm cancel",
+      "cancelling": "Cancelling...",
+      "keep": "Keep plan"
+    },
+    "renew": "Renew",
+    "freeDesc": "Upgrade to Premium for full access.",
+    "expiredDesc": "Your Premium plan expired. Renew to regain full access."
+  },
+  "profile": {
+    "title": "Profile",
+    "signOut": "Sign out",
+    "firstName": "First Name",
+    "lastName": "Last Name",
+    "firstNamePlaceholder": "First name",
+    "lastNamePlaceholder": "Last name",
+    "saveChanges": "Save Changes",
+    "saving": "Saving...",
+    "changeAvatar": "Change profile picture",
+    "toast": {
+      "avatarUpdated": "Avatar updated",
+      "avatarError": "Failed to upload avatar",
+      "avatarType": "Please select an image file",
+      "avatarSize": "Image must be less than 10MB",
+      "profileUpdated": "Profile updated",
+      "profileError": "Failed to update profile",
+      "profileRequired": "First name and last name are required"
+    }
+  },
+  "settings": {
+    "currentBand": "Current Band Score",
+    "currentBandDesc": "Your current IELTS Writing band score.",
+    "targetBand": "Target Band Score",
+    "targetBandDesc": "Set your target IELTS band score to track progress towards your goal.",
+    "selectCurrentBand": "Select current band",
+    "selectTargetBand": "Select target band",
+    "notSet": "Not set",
+    "toast": {
+      "saved": "Settings saved",
+      "error": "Failed to save settings"
+    }
+  }
+}

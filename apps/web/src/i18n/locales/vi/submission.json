@@ -1,0 +1,31 @@
+{
+  "essayPlaceholder": "Viết bài luận của bạn ở đây...",
+  "submit": "Nộp bài",
+  "submitting": "Đang nộp...",
+  "wordCount": "{{count}} từ",
+  "guide": { "title": "Hướng dẫn viết", "loading": "Đang tải..." },
+  "vocabulary": { "title": "Từ vựng", "lookup": "Tra từ", "searching": "Đang tra..." },
+  "history": {
+    "title": "Lịch sử nộp bài",
+    "empty": "Chưa có bài nộp",
+    "band": "Band {{score}}",
+    "date": "Nộp {{date}}"
+  },
+  "grading": {
+    "title": "Kết quả chấm bài",
+    "overall": "Band tổng thể",
+    "criteria": {
+      "taskResponse": "Task Response",
+      "coherenceCohesion": "Coherence & Cohesion",
+      "lexicalResource": "Lexical Resource",
+      "grammaticalRange": "Grammatical Range & Accuracy"
+    }
+  },
+  "toast": {
+    "submitSuccess": "Nộp bài thành công!",
+    "submitError": "Nộp bài thất bại. Vui lòng thử lại."
+  },
+  "grade": "Chấm điểm",
+  "grading": "Đang chấm điểm...",
+  "wordCountShort": "{{count}} từ"
+}

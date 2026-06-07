@@ -1,0 +1,35 @@
+{
+  "title": "Theo dõi lỗi & Tiến độ",
+  "subtitle": "Theo dõi những lỗi thường xuyên mắc phải và sự tiến bộ theo thời gian",
+  "stats": {
+    "overallProgress": "Tiến độ tổng thể",
+    "errorsFixed": "Lỗi đã sửa",
+    "targetBand": "Band mục tiêu",
+    "essaysAnalyzed": "{{count}} bài đã phân tích",
+    "fromStart": "{{value}} so với ban đầu",
+    "complete": "{{pct}}% hoàn thành"
+  },
+  "tabs": { "errors": "Phân tích lỗi", "progress": "Tiến độ Band", "criteria": "Theo tiêu chí" },
+  "charts": {
+    "errorDistribution": "Phân phối lỗi",
+    "errorDistributionDesc": "Tổng lỗi theo danh mục",
+    "errorCategories": "Danh mục lỗi",
+    "errorCategoriesDesc": "Tần suất và xu hướng",
+    "bandProgress": "Tiến độ điểm Band tổng thể",
+    "bandProgressDesc": "Quỹ đạo cải thiện của bạn",
+    "criteriaProgress": "Tiến độ theo tiêu chí đánh giá",
+    "criteriaProgressDesc": "Theo dõi cải thiện trên cả 4 tiêu chí IELTS"
+  },
+  "nextSteps": {
+    "title": "Bước tiếp theo",
+    "focusOn": "Tập trung vào {{category}}",
+    "trendUp": "Lỗi này đang tăng. Xem lại bài nộp trước để cải thiện.",
+    "trendDown": "Tiến bộ tốt! Tiếp tục giảm lỗi này thêm.",
+    "trendStable": "Đây là lỗi thường gặp nhất. Tập trung vào nó trong bài tiếp theo."
+  },
+  "empty": {
+    "title": "Chưa có bài nộp",
+    "desc": "Bắt đầu luyện tập để xem tiến độ. Nộp bài đầu tiên để bắt đầu theo dõi."
+  },
+  "error": "Không thể tải dữ liệu. Vui lòng thử lại sau."
+}

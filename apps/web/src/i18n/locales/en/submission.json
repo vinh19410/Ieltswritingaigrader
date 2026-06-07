@@ -1,0 +1,31 @@
+{
+  "essayPlaceholder": "Write your essay here...",
+  "submit": "Submit Essay",
+  "submitting": "Submitting...",
+  "wordCount": "{{count}} words",
+  "guide": { "title": "Writing Guide", "loading": "Loading guide..." },
+  "vocabulary": { "title": "Vocabulary", "lookup": "Look up", "searching": "Searching..." },
+  "history": {
+    "title": "Submission History",
+    "empty": "No submissions yet",
+    "band": "Band {{score}}",
+    "date": "Submitted {{date}}"
+  },
+  "grading": {
+    "title": "Grading Results",
+    "overall": "Overall Band",
+    "criteria": {
+      "taskResponse": "Task Response",
+      "coherenceCohesion": "Coherence & Cohesion",
+      "lexicalResource": "Lexical Resource",
+      "grammaticalRange": "Grammatical Range & Accuracy"
+    }
+  },
+  "toast": {
+    "submitSuccess": "Essay submitted successfully!",
+    "submitError": "Failed to submit essay. Please try again."
+  },
+  "grade": "Grade Essay",
+  "grading": "Grading...",
+  "wordCountShort": "{{count}} words"
+}

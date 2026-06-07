@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button } from "./ui/button";
 
 export function ErrorBoundaryFallback({
@@ -7,15 +8,17 @@ export function ErrorBoundaryFallback({
   error: Error;
   resetErrorBoundary?: () => void;
 }) {
+  const { t } = useTranslation('common');
+
   return (
     <div className="flex min-h-screen items-center justify-center p-6">
       <div className="text-center max-w-md">
-        <h1 className="text-2xl font-bold mb-4">Đã xảy ra lỗi</h1>
+        <h1 className="text-2xl font-bold mb-4">{t('errorBoundary.title')}</h1>
         <p className="text-muted-foreground mb-6">
-          {error.message || "Có lỗi không mong muốn. Vui lòng thử lại."}
+          {error.message || t('errorBoundary.desc')}
         </p>
         {resetErrorBoundary && (
-          <Button onClick={resetErrorBoundary}>Thử lại</Button>
+          <Button onClick={resetErrorBoundary}>{t('errorBoundary.retry')}</Button>
         )}
       </div>
     </div>

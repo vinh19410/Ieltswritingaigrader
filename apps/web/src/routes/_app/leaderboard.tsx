@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Tabs, TabsList, TabsTrigger } from "@/app/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/components/ui/table";
@@ -17,13 +18,14 @@ export const Route = createFileRoute("/_app/leaderboard")({
 
 const PAGE_SIZE = 20;
 
-const TAB_CONFIG: { value: LeaderboardTab; label: string; icon: typeof Trophy }[] = [
-  { value: "highest_band", label: "Highest Band", icon: Trophy },
-  { value: "most_improved", label: "Most Improved", icon: TrendingUp },
-  { value: "most_active", label: "Most Active", icon: Activity },
+const TAB_CONFIG: { value: LeaderboardTab; icon: typeof Trophy }[] = [
+  { value: "highest_band", icon: Trophy },
+  { value: "most_improved", icon: TrendingUp },
+  { value: "most_active", icon: Activity },
 ];
 
 function LeaderboardRoute() {
+  const { t } = useTranslation('common');
   const [tab, setTab] = useState<LeaderboardTab>("highest_band");
   const [period, setPeriod] = useState<LeaderboardPeriod>("monthly");
   const [task, setTask] = useState<LeaderboardTask>("all");
@@ -34,16 +36,24 @@ function LeaderboardRoute() {
 
   const totalPages = data ? Math.ceil(data.total / PAGE_SIZE) : 0;
 
+  function getValueLabel(tabValue: LeaderboardTab): string {
+    switch (tabValue) {
+      case "highest_band": return t('leaderboard.columns.band');
+      case "most_improved": return t('leaderboard.columns.improvement');
+      case "most_active": return t('leaderboard.columns.submissions');
+    }
+  }
+
   return (
     <div className="w-full max-w-4xl mx-auto space-y-6">
-      <h2 className="text-2xl font-bold">Leaderboard</h2>
+      <h2 className="text-2xl font-bold">{t('leaderboard.title')}</h2>
 
       <Tabs value={tab} onValueChange={(v) => { setTab(v as LeaderboardTab); setPage(0); }}>
         <TabsList className="grid w-full grid-cols-3">
-          {TAB_CONFIG.map(({ value, label, icon: Icon }) => (
+          {TAB_CONFIG.map(({ value, icon: Icon }) => (
             <TabsTrigger key={value} value={value} className="flex items-center gap-1.5">
               <Icon className="h-4 w-4" />
-              <span className="hidden sm:inline">{label}</span>
+              <span className="hidden sm:inline">{t(`leaderboard.tabs.${value}`)}</span>
             </TabsTrigger>
           ))}
         </TabsList>
@@ -55,9 +65,9 @@ function LeaderboardRoute() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="weekly">Weekly</SelectItem>
-            <SelectItem value="monthly">Monthly</SelectItem>
-            <SelectItem value="all_time">All Time</SelectItem>
+            <SelectItem value="weekly">{t('leaderboard.period.weekly')}</SelectItem>
+            <SelectItem value="monthly">{t('leaderboard.period.monthly')}</SelectItem>
+            <SelectItem value="all_time">{t('leaderboard.period.all_time')}</SelectItem>
           </SelectContent>
         </Select>
 
@@ -66,15 +76,15 @@ function LeaderboardRoute() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Tasks</SelectItem>
-            <SelectItem value="task1">Task 1</SelectItem>
-            <SelectItem value="task2">Task 2</SelectItem>
+            <SelectItem value="all">{t('leaderboard.task.all')}</SelectItem>
+            <SelectItem value="task1">{t('leaderboard.task.task1')}</SelectItem>
+            <SelectItem value="task2">{t('leaderboard.task.task2')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       {isLoading && <LeaderboardSkeleton />}
-      {isError && <p className="text-muted-foreground">Failed to load leaderboard.</p>}
+      {isError && <p className="text-muted-foreground">{t('leaderboard.error')}</p>}
       {data && data.entries.length === 0 && <EmptyState />}
       {data && data.entries.length > 0 && (
         <>
@@ -83,8 +93,8 @@ function LeaderboardRoute() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-16">Rank</TableHead>
-                  <TableHead>User</TableHead>
+                  <TableHead className="w-16">{t('leaderboard.columns.rank')}</TableHead>
+                  <TableHead>{t('leaderboard.columns.user')}</TableHead>
                   <TableHead className="text-right">{getValueLabel(tab)}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -122,7 +132,7 @@ function LeaderboardRoute() {
                     <AvatarImage src={data.currentUser.avatarUrl ?? undefined} />
                     <AvatarFallback>{data.currentUser.displayName[0]}</AvatarFallback>
                   </Avatar>
-                  <span className="font-medium text-sm">{data.currentUser.displayName} (You)</span>
+                  <span className="font-medium text-sm">{data.currentUser.displayName} {t('leaderboard.you')}</span>
                 </div>
                 <div className="text-right text-sm">
                   <span className="font-semibold">{formatValue(data.currentUser.value, tab)}</span>
@@ -138,7 +148,7 @@ function LeaderboardRoute() {
                 <ChevronLeft className="h-4 w-4" />
               </Button>
               <span className="text-sm text-muted-foreground">
-                Page {page + 1} of {totalPages}
+                {t('pagination.page', { current: page + 1, total: totalPages })}
               </span>
               <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}>
                 <ChevronRight className="h-4 w-4" />
@@ -152,6 +162,7 @@ function LeaderboardRoute() {
 }
 
 function LeaderboardRowDesktop({ entry, isCurrentUser }: { entry: LeaderboardEntry; isCurrentUser: boolean }) {
+  const { t } = useTranslation('common');
   return (
     <TableRow className={isCurrentUser ? "bg-primary/5 border-l-2 border-l-primary" : ""}>
       <TableCell className="font-medium">{getRankDisplay(entry.rank)}</TableCell>
@@ -163,7 +174,7 @@ function LeaderboardRowDesktop({ entry, isCurrentUser }: { entry: LeaderboardEnt
           </Avatar>
           <span className="text-sm">
             {entry.displayName}
-            {isCurrentUser && <span className="text-muted-foreground ml-1">(You)</span>}
+            {isCurrentUser && <span className="text-muted-foreground ml-1">{t('leaderboard.you')}</span>}
           </span>
         </div>
       </TableCell>
@@ -173,6 +184,7 @@ function LeaderboardRowDesktop({ entry, isCurrentUser }: { entry: LeaderboardEnt
 }
 
 function LeaderboardCardMobile({ entry, tab, isCurrentUser }: { entry: LeaderboardEntry; tab: LeaderboardTab; isCurrentUser: boolean }) {
+  const { t } = useTranslation('common');
   return (
     <div className={`flex items-center gap-3 p-3 border rounded-lg ${isCurrentUser ? "bg-primary/5 border-l-2 border-l-primary" : ""}`}>
       <span className="font-medium text-sm w-8">{getRankDisplay(entry.rank)}</span>
@@ -183,7 +195,7 @@ function LeaderboardCardMobile({ entry, tab, isCurrentUser }: { entry: Leaderboa
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate">
           {entry.displayName}
-          {isCurrentUser && <span className="text-muted-foreground ml-1">(You)</span>}
+          {isCurrentUser && <span className="text-muted-foreground ml-1">{t('leaderboard.you')}</span>}
         </p>
       </div>
       <span className="font-semibold text-sm">{formatValue(entry.value, tab)}</span>
@@ -207,11 +219,12 @@ function LeaderboardSkeleton() {
 }
 
 function EmptyState() {
+  const { t } = useTranslation('common');
   return (
     <div className="text-center py-12">
       <Trophy className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
-      <p className="text-muted-foreground">No rankings yet for this period.</p>
-      <p className="text-sm text-muted-foreground mt-1">Submit an essay and be the first on the leaderboard!</p>
+      <p className="text-muted-foreground">{t('leaderboard.empty.title')}</p>
+      <p className="text-sm text-muted-foreground mt-1">{t('leaderboard.empty.subtitle')}</p>
     </div>
   );
 }
@@ -221,14 +234,6 @@ function getRankDisplay(rank: number): string {
   if (rank === 2) return "🥈";
   if (rank === 3) return "🥉";
   return `#${rank}`;
-}
-
-function getValueLabel(tab: LeaderboardTab): string {
-  switch (tab) {
-    case "highest_band": return "Band";
-    case "most_improved": return "Improvement";
-    case "most_active": return "Submissions";
-  }
 }
 
 function formatValue(value: number, tab: LeaderboardTab): string {

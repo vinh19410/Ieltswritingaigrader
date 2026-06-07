@@ -1,5 +1,6 @@
 import { Button } from "../ui/button";
 import { ArrowLeft } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 const BAND_OPTIONS = [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
 
@@ -10,6 +11,7 @@ interface StepTargetBandProps {
 }
 
 export function StepTargetBand({ currentBand, onSelectTarget, onBack }: StepTargetBandProps) {
+  const { t } = useTranslation('onboarding');
   const availableBands = BAND_OPTIONS.filter((b) => b > currentBand);
 
   return (
@@ -20,12 +22,11 @@ export function StepTargetBand({ currentBand, onSelectTarget, onBack }: StepTarg
           className="mb-2 flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
           onClick={onBack}
         >
-          <ArrowLeft className="size-4" /> Back
+          <ArrowLeft className="size-4" /> {t('wizard.back')}
         </button>
-        <h2 className="text-2xl font-bold">What's your target band?</h2>
+        <h2 className="text-2xl font-bold">{t('targetBand.title')}</h2>
         <p className="text-muted-foreground">
-          Your current band is <span className="font-semibold">{currentBand.toFixed(1)}</span>.
-          Select the band you're aiming for.
+          {t('targetBand.subtitle', { band: currentBand.toFixed(1) })}
         </p>
       </div>
 

@@ -1,5 +1,14 @@
 # Project Changelog
 
+## 2026-06-07
+
+- Added react-i18next with EN/VI locale support to the web app.
+- Default locale is `vi`, persisted in localStorage under key `locale`.
+- Language switcher added to AccountMenu dropdown (Globe icon, toggles EN↔VI).
+- Created 12 locale JSON files (6 namespaces × 2 locales): common, nav, onboarding, tracking, submission, auth.
+- Migrated all UI strings in: sidebar, landing page, onboarding wizard, tracking page, essay submission, grading results, submission history, leaderboard, question selection, quota views, error boundary, renewal banner, profile form, subscription card, user settings.
+- IELTS question content, AI grading feedback, and NestJS error messages intentionally kept in English.
+
 ## 2026-05-28
 
 - Added TanStack Query to the web app for writing-question reads, writing-guide reads, and grading mutation lifecycle.
