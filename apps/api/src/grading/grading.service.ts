@@ -27,7 +27,8 @@ export class GradingService {
     if (!apiKey) {
       throw new Error('OPENAI_API_KEY environment variable is required');
     }
-    this.openai = new OpenAI({ apiKey, timeout: 25_000 });
+    const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
+    this.openai = new OpenAI({ apiKey, baseURL, timeout: 25_000 });
   }
 
   async gradeEssay(request: GradingRequest, userId: string): Promise<GradingResponse> {

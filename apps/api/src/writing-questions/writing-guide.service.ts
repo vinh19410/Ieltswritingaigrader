@@ -34,7 +34,8 @@ export class WritingGuideService {
     if (!apiKey) {
       throw new Error('OPENAI_API_KEY environment variable is required');
     }
-    this.openai = new OpenAI({ apiKey });
+    const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
+    this.openai = new OpenAI({ apiKey, baseURL });
   }
 
   async getOrGenerateGuide(questionId: string): Promise<WritingGuideResponse | null> {
