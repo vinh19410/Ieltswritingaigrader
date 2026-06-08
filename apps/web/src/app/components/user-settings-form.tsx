@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { updateUserSettings } from "../api-client";
 import { userSettingsQueryOptions } from "../server-state-query-options";
@@ -6,22 +7,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Loader2 } from "lucide-react";
 
-const BAND_OPTIONS = [
-  { value: "null", label: "Not set" },
-  { value: "4", label: "4.0" },
-  { value: "4.5", label: "4.5" },
-  { value: "5", label: "5.0" },
-  { value: "5.5", label: "5.5" },
-  { value: "6", label: "6.0" },
-  { value: "6.5", label: "6.5" },
-  { value: "7", label: "7.0" },
-  { value: "7.5", label: "7.5" },
-  { value: "8", label: "8.0" },
-  { value: "8.5", label: "8.5" },
-  { value: "9", label: "9.0" },
-];
+const BAND_VALUES = ["null", "4", "4.5", "5", "5.5", "6", "6.5", "7", "7.5", "8", "8.5", "9"];
+const BAND_LABELS: Record<string, string> = {
+  "null": "Not set",
+  "4": "4.0", "4.5": "4.5", "5": "5.0", "5.5": "5.5",
+  "6": "6.0", "6.5": "6.5", "7": "7.0", "7.5": "7.5",
+  "8": "8.0", "8.5": "8.5", "9": "9.0",
+};
 
 export function UserSettingsForm() {
+  const { t } = useTranslation('common');
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery(userSettingsQueryOptions());
 
@@ -30,10 +25,10 @@ export function UserSettingsForm() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-settings'] });
       queryClient.invalidateQueries({ queryKey: ['tracking', 'progress'] });
-      toast.success("Settings saved");
+      toast.success(t('settings.toast.saved'));
     },
     onError: (err) => {
-      toast.error(err instanceof Error ? err.message : "Failed to save settings");
+      toast.error(err instanceof Error ? err.message : t('settings.toast.error'));
     },
   });
 
@@ -58,20 +53,25 @@ export function UserSettingsForm() {
   const targetValue = data?.targetBand != null ? String(data.targetBand) : "null";
   const currentValue = data?.currentBand != null ? String(data.currentBand) : "null";
 
+  const bandOptions = BAND_VALUES.map(v => ({
+    value: v,
+    label: v === "null" ? t('settings.notSet') : BAND_LABELS[v],
+  }));
+
   return (
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>Current Band Score</CardTitle>
-          <CardDescription>Your current IELTS Writing band score.</CardDescription>
+          <CardTitle>{t('settings.currentBand')}</CardTitle>
+          <CardDescription>{t('settings.currentBandDesc')}</CardDescription>
         </CardHeader>
         <CardContent>
           <Select value={currentValue} onValueChange={handleCurrentChange} disabled={mutation.isPending}>
             <SelectTrigger className="w-48">
-              <SelectValue placeholder="Select current band" />
+              <SelectValue placeholder={t('settings.selectCurrentBand')} />
             </SelectTrigger>
             <SelectContent>
-              {BAND_OPTIONS.map(opt => (
+              {bandOptions.map(opt => (
                 <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
               ))}
             </SelectContent>
@@ -81,16 +81,16 @@ export function UserSettingsForm() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Target Band Score</CardTitle>
-          <CardDescription>Set your target IELTS band score to track progress towards your goal.</CardDescription>
+          <CardTitle>{t('settings.targetBand')}</CardTitle>
+          <CardDescription>{t('settings.targetBandDesc')}</CardDescription>
         </CardHeader>
         <CardContent>
           <Select value={targetValue} onValueChange={handleTargetChange} disabled={mutation.isPending}>
             <SelectTrigger className="w-48">
-              <SelectValue placeholder="Select target band" />
+              <SelectValue placeholder={t('settings.selectTargetBand')} />
             </SelectTrigger>
             <SelectContent>
-              {BAND_OPTIONS.map(opt => (
+              {bandOptions.map(opt => (
                 <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
               ))}
             </SelectContent>

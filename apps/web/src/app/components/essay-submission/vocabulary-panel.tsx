@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
-import { Search, Loader2, RotateCcw } from "lucide-react";
+import { Search, Loader2 } from "lucide-react";
 import { lookupVocabulary } from "../../api-client";
 import type { VocabularyDirection, VocabularyLookupResponse } from "@writebuddy/contracts";
 import { VocabularyResultDisplay } from "./vocabulary-result-display";
@@ -98,13 +98,9 @@ export function VocabularyPanel() {
         {mutation.isPending && <LoadingSkeleton />}
         {mutation.isError && (
           <div className="flex flex-col items-center gap-2 text-center">
-            <p className="text-xs text-destructive">
-              {mutation.error?.message ?? "Đã xảy ra lỗi"}
+            <p className="text-xs text-muted-foreground">
+              Từ này chưa có trong từ điển
             </p>
-            <Button variant="ghost" size="sm" onClick={handleLookup}>
-              <RotateCcw className="size-3 mr-1" />
-              Thử lại
-            </Button>
           </div>
         )}
         {!mutation.isPending && !mutation.isError && result && (
