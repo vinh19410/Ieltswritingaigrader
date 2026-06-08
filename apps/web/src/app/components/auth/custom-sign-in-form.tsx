@@ -1,6 +1,7 @@
 import { useSignIn } from "@clerk/clerk-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { GraduationCap, Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
@@ -14,6 +15,7 @@ interface CustomSignInFormProps {
 }
 
 export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
+  const { t } = useTranslation('auth');
   const { isLoaded, signIn, setActive } = useSignIn();
   const navigate = useNavigate();
 
@@ -28,12 +30,12 @@ export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
     setError("");
 
     if (!email || !password) {
-      setError("Please fill in all fields");
+      setError(t('signIn.errors.fillAll'));
       return;
     }
 
     if (!email.includes("@")) {
-      setError("Please enter a valid email address");
+      setError(t('signIn.errors.invalidEmail'));
       return;
     }
 
@@ -51,7 +53,7 @@ export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
       const clerkError = err as { errors?: Array<{ longMessage?: string; message?: string }> };
       const message = clerkError.errors?.[0]?.longMessage
         || clerkError.errors?.[0]?.message
-        || "Sign in failed. Please try again.";
+        || t('signIn.errors.signInFailed');
       setError(message);
     } finally {
       setIsSubmitting(false);
@@ -69,7 +71,7 @@ export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
       });
     } catch (err: unknown) {
       const clerkError = err as { errors?: Array<{ message?: string }> };
-      setError(clerkError.errors?.[0]?.message || "Google sign in failed.");
+      setError(clerkError.errors?.[0]?.message || t('signIn.errors.googleFailed'));
     }
   };
 
@@ -81,9 +83,9 @@ export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
             <GraduationCap className="w-10 h-10 text-primary-foreground" />
           </div>
         </div>
-        <CardTitle className="text-2xl">Welcome Back</CardTitle>
+        <CardTitle className="text-2xl">{t('signIn.title')}</CardTitle>
         <CardDescription>
-          Sign in to your WriteBuddy account
+          {t('signIn.subtitle')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -95,13 +97,13 @@ export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t('signIn.email')}</Label>
             <div className="relative">
               <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
                 id="email"
                 type="email"
-                placeholder="your.email@example.com"
+                placeholder={t('signIn.emailPlaceholder')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="pl-10"
@@ -112,7 +114,7 @@ export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t('signIn.password')}</Label>
               <Button
                 type="button"
                 variant="link"
@@ -123,7 +125,7 @@ export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
                   }
                 }}
               >
-                Forgot password?
+                {t('signIn.forgotPassword')}
               </Button>
             </div>
             <div className="relative">
@@ -131,7 +133,7 @@ export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
               <Input
                 id="password"
                 type={showPassword ? "text" : "password"}
-                placeholder="Enter your password"
+                placeholder={t('signIn.passwordPlaceholder')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="pl-10 pr-10"
@@ -152,7 +154,7 @@ export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
           </div>
 
           <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
-            {isSubmitting ? "Signing in..." : "Sign In"}
+            {isSubmitting ? t('signIn.submitting') : t('signIn.submit')}
           </Button>
         </form>
 
@@ -162,7 +164,7 @@ export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
           </div>
           <div className="relative flex justify-center text-xs uppercase">
             <span className="bg-card px-2 text-muted-foreground">
-              Or continue with
+              {t('signIn.orContinueWith')}
             </span>
           </div>
         </div>
@@ -191,17 +193,17 @@ export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
               d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
             />
           </svg>
-          Continue with Google
+          {t('signIn.continueWithGoogle')}
         </Button>
 
         <div className="text-center text-sm">
-          <span className="text-muted-foreground">Don't have an account? </span>
+          <span className="text-muted-foreground">{t('signIn.noAccount')}{' '}</span>
           <Button
             variant="link"
             className="px-0 h-auto"
             onClick={() => void navigate({ to: "/sign-up" })}
           >
-            Sign up
+            {t('signIn.signUpLink')}
           </Button>
         </div>
       </CardContent>

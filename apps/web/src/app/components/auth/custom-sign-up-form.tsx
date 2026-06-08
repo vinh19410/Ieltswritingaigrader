@@ -1,6 +1,7 @@
 import { useSignUp } from "@clerk/clerk-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { GraduationCap, Mail, Lock, Eye, EyeOff, User } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
@@ -14,6 +15,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "../ui/input-otp";
 type Step = "form" | "verify";
 
 export function CustomSignUpForm() {
+  const { t } = useTranslation('auth');
   const { isLoaded, signUp, setActive } = useSignUp();
   const navigate = useNavigate();
 
@@ -35,23 +37,23 @@ export function CustomSignUpForm() {
     setError("");
 
     if (!email || !password || !confirmPassword || !firstName.trim() || !lastName.trim()) {
-      setError("Please fill in all fields");
+      setError(t('signUp.errors.fillAll'));
       return;
     }
     if (!email.includes("@")) {
-      setError("Please enter a valid email address");
+      setError(t('signUp.errors.invalidEmail'));
       return;
     }
     if (password.length < 8) {
-      setError("Password must be at least 8 characters long");
+      setError(t('signUp.errors.passwordLength'));
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      setError(t('signUp.errors.passwordMismatch'));
       return;
     }
     if (!agreedToTerms) {
-      setError("Please accept the terms and conditions");
+      setError(t('signUp.errors.acceptTerms'));
       return;
     }
     if (!isLoaded) return;
@@ -72,7 +74,7 @@ export function CustomSignUpForm() {
       const clerkError = err as { errors?: Array<{ longMessage?: string; message?: string }> };
       const message = clerkError.errors?.[0]?.longMessage
         || clerkError.errors?.[0]?.message
-        || "Sign up failed. Please try again.";
+        || t('signUp.errors.signUpFailed');
       setError(message);
     } finally {
       setIsSubmitting(false);
@@ -84,7 +86,7 @@ export function CustomSignUpForm() {
     setError("");
 
     if (code.length < 6) {
-      setError("Please enter the full verification code");
+      setError(t('verify.errors.incompleteCode'));
       return;
     }
     if (!isLoaded) return;
@@ -101,7 +103,7 @@ export function CustomSignUpForm() {
       const clerkError = err as { errors?: Array<{ longMessage?: string; message?: string }> };
       const message = clerkError.errors?.[0]?.longMessage
         || clerkError.errors?.[0]?.message
-        || "Verification failed. Please try again.";
+        || t('verify.errors.verifyFailed');
       setError(message);
     } finally {
       setIsSubmitting(false);
@@ -114,7 +116,7 @@ export function CustomSignUpForm() {
     try {
       await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
     } catch {
-      setError("Failed to resend code. Please try again.");
+      setError(t('verify.errors.resendFailed'));
     }
   };
 
@@ -128,7 +130,7 @@ export function CustomSignUpForm() {
       });
     } catch (err: unknown) {
       const clerkError = err as { errors?: Array<{ message?: string }> };
-      setError(clerkError.errors?.[0]?.message || "Google sign up failed.");
+      setError(clerkError.errors?.[0]?.message || t('signUp.errors.googleFailed'));
     }
   };
 
@@ -141,9 +143,9 @@ export function CustomSignUpForm() {
               <Mail className="w-10 h-10 text-primary-foreground" />
             </div>
           </div>
-          <CardTitle className="text-2xl">Verify Your Email</CardTitle>
+          <CardTitle className="text-2xl">{t('verify.title')}</CardTitle>
           <CardDescription>
-            We sent a verification code to {email}
+            {t('verify.subtitle', { email })}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -168,7 +170,7 @@ export function CustomSignUpForm() {
             </div>
 
             <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
-              {isSubmitting ? "Verifying..." : "Verify Email"}
+              {isSubmitting ? t('verify.submitting') : t('verify.submit')}
             </Button>
           </form>
 
@@ -179,14 +181,14 @@ export function CustomSignUpForm() {
               onClick={handleResendCode}
               disabled={isSubmitting}
             >
-              Resend code
+              {t('verify.resendCode')}
             </Button>
             <Button
               variant="link"
               className="px-0 h-auto"
               onClick={() => { setStep("form"); setError(""); setCode(""); }}
             >
-              Back to sign up
+              {t('verify.backToSignUp')}
             </Button>
           </div>
         </CardContent>
@@ -202,9 +204,9 @@ export function CustomSignUpForm() {
             <GraduationCap className="w-10 h-10 text-primary-foreground" />
           </div>
         </div>
-        <CardTitle className="text-2xl">Create Account</CardTitle>
+        <CardTitle className="text-2xl">{t('signUp.title')}</CardTitle>
         <CardDescription>
-          Start your IELTS journey with AI-powered feedback
+          {t('signUp.subtitle')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -217,13 +219,13 @@ export function CustomSignUpForm() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="signup-firstname">First Name</Label>
+              <Label htmlFor="signup-firstname">{t('signUp.firstName')}</Label>
               <div className="relative">
                 <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="signup-firstname"
                   type="text"
-                  placeholder="First name"
+                  placeholder={t('signUp.firstNamePlaceholder')}
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   className="pl-10"
@@ -232,13 +234,13 @@ export function CustomSignUpForm() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="signup-lastname">Last Name</Label>
+              <Label htmlFor="signup-lastname">{t('signUp.lastName')}</Label>
               <div className="relative">
                 <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="signup-lastname"
                   type="text"
-                  placeholder="Last name"
+                  placeholder={t('signUp.lastNamePlaceholder')}
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   className="pl-10"
@@ -249,13 +251,13 @@ export function CustomSignUpForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="signup-email">Email</Label>
+            <Label htmlFor="signup-email">{t('signUp.email')}</Label>
             <div className="relative">
               <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
                 id="signup-email"
                 type="email"
-                placeholder="your.email@example.com"
+                placeholder={t('signUp.emailPlaceholder')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="pl-10"
@@ -265,13 +267,13 @@ export function CustomSignUpForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="signup-password">Password</Label>
+            <Label htmlFor="signup-password">{t('signUp.password')}</Label>
             <div className="relative">
               <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
                 id="signup-password"
                 type={showPassword ? "text" : "password"}
-                placeholder="Create a strong password"
+                placeholder={t('signUp.passwordPlaceholder')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="pl-10 pr-10"
@@ -286,18 +288,18 @@ export function CustomSignUpForm() {
               </button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Must be at least 8 characters long
+              {t('signUp.passwordHint')}
             </p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="confirm-password">Confirm Password</Label>
+            <Label htmlFor="confirm-password">{t('signUp.confirmPassword')}</Label>
             <div className="relative">
               <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
                 id="confirm-password"
                 type={showConfirmPassword ? "text" : "password"}
-                placeholder="Confirm your password"
+                placeholder={t('signUp.confirmPasswordPlaceholder')}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className="pl-10 pr-10"
@@ -323,12 +325,12 @@ export function CustomSignUpForm() {
               htmlFor="terms"
               className="text-sm text-muted-foreground leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
             >
-              I agree to the Terms of Service and Privacy Policy
+              {t('signUp.terms')}
             </label>
           </div>
 
           <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
-            {isSubmitting ? "Creating account..." : "Create Account"}
+            {isSubmitting ? t('signUp.submitting') : t('signUp.submit')}
           </Button>
         </form>
 
@@ -338,7 +340,7 @@ export function CustomSignUpForm() {
           </div>
           <div className="relative flex justify-center text-xs uppercase">
             <span className="bg-card px-2 text-muted-foreground">
-              Or continue with
+              {t('signUp.orContinueWith')}
             </span>
           </div>
         </div>
@@ -367,17 +369,17 @@ export function CustomSignUpForm() {
               d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
             />
           </svg>
-          Continue with Google
+          {t('signUp.continueWithGoogle')}
         </Button>
 
         <div className="text-center text-sm">
-          <span className="text-muted-foreground">Already have an account? </span>
+          <span className="text-muted-foreground">{t('signUp.hasAccount')}{' '}</span>
           <Button
             variant="link"
             className="px-0 h-auto"
             onClick={() => void navigate({ to: "/sign-in" })}
           >
-            Sign in
+            {t('signUp.signInLink')}
           </Button>
         </div>
       </CardContent>
