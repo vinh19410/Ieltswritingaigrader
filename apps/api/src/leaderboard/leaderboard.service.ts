@@ -240,7 +240,11 @@ export class LeaderboardService {
           const response = await this.clerkClient.users.getUserList({ userId: batch, limit: batchSize });
 
           for (const user of response.data) {
-            const displayName = [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Anonymous';
+            const displayName =
+              [user.firstName, user.lastName].filter(Boolean).join(' ') ||
+              user.username ||
+              user.primaryEmailAddress?.emailAddress?.split('@')[0] ||
+              'Anonymous';
             const avatarUrl = user.imageUrl ?? null;
             const entry = { displayName, avatarUrl };
             result.set(user.id, entry);
@@ -248,10 +252,20 @@ export class LeaderboardService {
           }
         }
 
-        // Fill missing users
-        for (const id of uncached) {
-          if (!result.has(id)) {
-            const entry = { displayName: 'Anonymous', avatarUrl: null };
+        // Fill missing users – check local identity store before falling back to Anonymous
+        const clerkMissing = uncached.filter((id) => !result.has(id));
+        if (clerkMissing.length > 0) {
+          const localIdentities = await this.db
+            .collection('leaderboard_user_identities')
+            .find({ userId: { $in: clerkMissing } })
+            .toArray();
+          const localMap = new Map(localIdentities.map((u: any) => [u.userId, u]));
+
+          for (const id of clerkMissing) {
+            const local = localMap.get(id);
+            const entry = local
+              ? { displayName: local.displayName, avatarUrl: local.avatarUrl ?? null }
+              : { displayName: 'Anonymous', avatarUrl: null };
             result.set(id, entry);
             newUsers.set(id, entry);
           }
