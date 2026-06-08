@@ -7,6 +7,7 @@ allowBuilds:
   '@tailwindcss/oxide': true
   esbuild: true
   msgpackr-extract: true
+  sharp: true
 minimumReleaseAgeExclude:
   - '@tanstack/react-router@1.170.8'
   - '@tanstack/router-core@1.171.6'

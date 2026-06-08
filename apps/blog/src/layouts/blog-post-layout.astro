@@ -1,0 +1,48 @@
+---
+import SiteHeader from '../components/site-header.astro'
+import SiteFooter from '../components/site-footer.astro'
+import BaseLayout from './base-layout.astro'
+
+interface Props {
+  title: string
+  description: string
+  ogImage?: string
+  canonicalUrl?: string
+  publishedAt: Date
+  updatedAt?: Date
+}
+
+const { title, description, ogImage, canonicalUrl, publishedAt, updatedAt } = Astro.props
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? 'https://blog.writebuddy.io.vn'
+const canonical = canonicalUrl ?? `${siteUrl}${Astro.url.pathname}`
+const ogImageUrl = ogImage ?? `${siteUrl}/og-default.png`
+---
+<BaseLayout title={title} description={description} ogImage={ogImage} canonicalUrl={canonical} ogType="article">
+  <script type="application/ld+json" set:html={JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": title,
+    "description": description,
+    "image": ogImageUrl,
+    "datePublished": publishedAt.toISOString(),
+    "dateModified": (updatedAt ?? publishedAt).toISOString(),
+    "author": {
+      "@type": "Organization",
+      "name": "WriteBuddy",
+      "url": "https://writebuddy.io.vn"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "WriteBuddy",
+      "url": "https://writebuddy.io.vn"
+    },
+    "mainEntityOfPage": canonical
+  })} />
+  <SiteHeader />
+  <main class="max-w-3xl mx-auto px-4 py-12">
+    <article class="prose prose-invert prose-lg max-w-none">
+      <slot />
+    </article>
+  </main>
+  <SiteFooter />
+</BaseLayout>

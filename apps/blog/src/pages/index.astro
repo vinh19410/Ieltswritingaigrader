@@ -1,0 +1,40 @@
+---
+import { getCollection } from 'astro:content'
+import PageLayout from '../layouts/page-layout.astro'
+
+const posts = (await getCollection('posts', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf())
+---
+<PageLayout
+  title="Blog IELTS Writing"
+  description="Hướng dẫn IELTS Writing cho người Việt — tips, chiến lược, và phân tích lỗi sai thường gặp."
+>
+  <div class="mb-10">
+    <h1 class="text-3xl font-bold text-foreground mb-2">Blog IELTS Writing</h1>
+    <p class="text-muted-foreground">Hướng dẫn thực tế cho người học IELTS Writing tại Việt Nam.</p>
+  </div>
+  <ul class="space-y-8">
+    {posts.map(post => (
+      <li class="border border-border rounded-lg p-6 hover:border-primary/50 transition-colors">
+        <a href={`/${post.id}`} class="block group">
+          <h2 class="text-xl font-semibold text-foreground group-hover:text-primary transition-colors mb-2">
+            {post.data.title}
+          </h2>
+          <p class="text-muted-foreground text-sm mb-3">{post.data.description}</p>
+          <div class="flex items-center gap-4 text-xs text-muted-foreground">
+            <time datetime={post.data.publishedAt.toISOString()}>
+              {post.data.publishedAt.toLocaleDateString('vi-VN', { year: 'numeric', month: 'long', day: 'numeric' })}
+            </time>
+            {post.data.tags.length > 0 && (
+              <div class="flex gap-2">
+                {post.data.tags.map(tag => (
+                  <span class="bg-muted text-muted-foreground px-2 py-0.5 rounded">{tag}</span>
+                ))}
+              </div>
+            )}
+          </div>
+        </a>
+      </li>
+    ))}
+  </ul>
+</PageLayout>

@@ -1,0 +1,41 @@
+---
+import '../styles/global.css'
+
+interface Props {
+  title: string
+  description: string
+  ogImage?: string
+  canonicalUrl?: string
+  ogType?: 'website' | 'article'
+}
+
+const { title, description, ogImage, canonicalUrl, ogType = 'website' } = Astro.props
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? 'https://blog.writebuddy.io.vn'
+const canonical = canonicalUrl ?? `${siteUrl}${Astro.url.pathname}`
+const ogImageUrl = ogImage ?? `${siteUrl}/og-default.png`
+---
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} | WriteBuddy Blog</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content="vi_VN" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="alternate" hreflang="vi" href={canonical} />
+    <link rel="alternate" hreflang="x-default" href={canonical} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body class="bg-background text-foreground min-h-screen font-[Inter,sans-serif]">
+    <slot />
+  </body>
+</html>

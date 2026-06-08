@@ -1,0 +1,38 @@
+---
+import { getCollection, render } from 'astro:content'
+import BlogPostLayout from '../layouts/blog-post-layout.astro'
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts', ({ data }) => !data.draft)
+  return posts.map(post => ({
+    params: { slug: post.id },
+    props: { post },
+  }))
+}
+
+const { post } = Astro.props
+const { Content } = await render(post)
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? 'https://blog.writebuddy.io.vn'
+const canonical = `${siteUrl}/${post.id}/`
+---
+<BlogPostLayout
+  title={post.data.title}
+  description={post.data.description}
+  ogImage={post.data.ogImage}
+  canonicalUrl={canonical}
+  publishedAt={post.data.publishedAt}
+  updatedAt={post.data.updatedAt}
+>
+  <h1>{post.data.title}</h1>
+  <p class="text-muted-foreground not-prose text-sm mb-8">
+    <time datetime={post.data.publishedAt.toISOString()}>
+      {post.data.publishedAt.toLocaleDateString('vi-VN', { year: 'numeric', month: 'long', day: 'numeric' })}
+    </time>
+    {post.data.tags.length > 0 && (
+      <span class="ml-3">
+        {post.data.tags.join(' · ')}
+      </span>
+    )}
+  </p>
+  <Content />
+</BlogPostLayout>
