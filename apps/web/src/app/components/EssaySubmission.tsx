@@ -9,7 +9,7 @@ import {
   type WritingTaskType,
 } from "./writing-questions";
 import { WritingGuidePanel } from "./essay-submission/writing-guide-panel";
-import { VocabularyPanel } from "./essay-submission/vocabulary-panel";
+import { CollocationSuggestionsPanel } from "./essay-submission/collocation-suggestions-panel";
 import { WritingTimer } from "./essay-submission/writing-timer";
 import {
   StructuredEssayForm,
@@ -156,13 +156,13 @@ export function EssaySubmission({
         </div>
       </main>
 
-      {/* Right Panel — Vocabulary */}
+      {/* Right Panel — Collocations */}
       <aside className="hidden w-72 shrink-0 border-l bg-muted/20 xl:block">
         <div className="flex h-12 items-center border-b px-4">
-          <h2 className="text-sm font-semibold">{t('vocabulary.title')}</h2>
+          <h2 className="text-sm font-semibold">Collocations</h2>
         </div>
-        <div className="p-4">
-          <VocabularyPanel />
+        <div className="h-[calc(100%-3rem)]">
+          <CollocationSuggestionsPanel question={displayQuestion as WritingQuestion | null} />
         </div>
       </aside>
     </div>

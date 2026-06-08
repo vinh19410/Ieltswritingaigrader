@@ -1,12 +1,14 @@
 import { Controller, Get, Query, Param, HttpException, HttpStatus } from '@nestjs/common';
 import { WritingQuestionsService } from './writing-questions.service';
 import { WritingGuideService } from './writing-guide.service';
+import { CollocationService } from './collocation.service';
 
 @Controller()
 export class WritingQuestionsController {
   constructor(
     private readonly writingQuestionsService: WritingQuestionsService,
     private readonly writingGuideService: WritingGuideService,
+    private readonly collocationService: CollocationService,
   ) {}
 
   @Get('writing-questions')
@@ -60,6 +62,22 @@ export class WritingQuestionsController {
       const message = error instanceof Error ? error.message : 'AI generation failed';
       console.error('[writing-guide] Error:', message);
       throw new HttpException('Writing guide generation failed', HttpStatus.SERVICE_UNAVAILABLE);
+    }
+  }
+
+  @Get('writing-questions/:id/collocations')
+  async getCollocationSuggestions(@Param('id') id: string) {
+    try {
+      const result = await this.collocationService.getOrGenerateSuggestions(id);
+      if (!result) {
+        throw new HttpException('Question not found', HttpStatus.NOT_FOUND);
+      }
+      return result;
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      const message = error instanceof Error ? error.message : 'AI generation failed';
+      console.error('[collocations] Error:', message);
+      throw new HttpException('Collocation generation failed', HttpStatus.SERVICE_UNAVAILABLE);
     }
   }
 }

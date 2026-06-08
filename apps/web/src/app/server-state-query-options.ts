@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, type FetchWritingQuestionsParams } from "./api-client";
+import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, type FetchWritingQuestionsParams } from "./api-client";
 import type { LeaderboardTab, LeaderboardPeriod, LeaderboardTask } from "@writebuddy/contracts";
 
 function shouldFetchWritingGuide(questionId: string | null | undefined) {
@@ -113,5 +113,20 @@ export function leaderboardQueryOptions(
     queryFn: ({ signal }) => fetchLeaderboard({ tab, period, task, skip }, { signal }),
     retry: false,
     staleTime: 60 * 1000,
+  });
+}
+
+export function collocationSuggestionsQueryOptions(questionId: string | null | undefined) {
+  const enabled = Boolean(questionId && questionId !== "custom" && !questionId.startsWith("fallback-"));
+
+  return queryOptions({
+    queryKey: ['collocations', questionId] as const,
+    queryFn: ({ signal }) => {
+      if (!questionId) throw new Error('Question id required');
+      return fetchCollocations(questionId, { signal });
+    },
+    enabled,
+    retry: false,
+    staleTime: 30 * 60 * 1000,
   });
 }

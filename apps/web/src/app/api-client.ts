@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, GradingJobStatus, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, VocabularyLookupRequest, VocabularyLookupResponse } from '@writebuddy/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, GradingJobStatus, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001'
@@ -404,21 +404,13 @@ export async function getTransactionHistory(): Promise<TransactionResponse[]> {
   return res.json()
 }
 
-// Vocabulary API
+// Collocation API
 
-export async function lookupVocabulary(body: VocabularyLookupRequest): Promise<VocabularyLookupResponse> {
-  const res = await authFetch(`${API_BASE_URL}/vocabulary/lookup`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+export async function fetchCollocations(questionId: string, options: FetchOptions = {}): Promise<CollocationSuggestionsResponse> {
+  const res = await authFetch(`${API_BASE_URL}/writing-questions/${encodeURIComponent(questionId)}/collocations`, {
+    signal: options.signal,
   })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    const msg = typeof (err as { message?: unknown }).message === 'string'
-      ? (err as { message: string }).message
-      : 'Tra cứu từ vựng thất bại, vui lòng thử lại'
-    throw new Error(msg)
-  }
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
   return res.json()
 }
 

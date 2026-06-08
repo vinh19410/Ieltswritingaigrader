@@ -1,6 +1,6 @@
 import { ObjectId } from 'mongodb';
 
-export type AiUsageType = 'grading' | 'writing_guide' | 'entry-test' | 'vocabulary';
+export type AiUsageType = 'grading' | 'writing_guide' | 'entry-test' | 'vocabulary' | 'collocation_suggestions';
 
 export interface AiUsageLogEntry {
   userId: string;
