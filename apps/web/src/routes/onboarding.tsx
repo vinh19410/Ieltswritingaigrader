@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { GraduationCap, AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, RefreshCw } from "lucide-react";
+import { WriteBuddyIcon } from "../app/components/writebuddy-logo";
 import { AuthTokenProvider } from "../app/auth-token-provider";
 import { onboardingStatusQueryOptions } from "../app/server-state-query-options";
 import { useEffect } from "react";
@@ -33,7 +34,7 @@ function OnboardingLayoutInner() {
       <div className="flex min-h-screen flex-col bg-muted/30">
         <header className="sticky top-0 z-20 flex items-center justify-center border-b bg-background/95 px-4 py-3 backdrop-blur">
           <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
-            <GraduationCap className="size-4 text-primary" />
+            <WriteBuddyIcon size={16} />
             WriteBuddy
           </div>
         </header>
@@ -61,7 +62,7 @@ function OnboardingLayoutInner() {
     <div className="flex min-h-screen flex-col bg-muted/30">
       <header className="sticky top-0 z-20 flex items-center justify-center border-b bg-background/95 px-4 py-3 backdrop-blur">
         <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
-          <GraduationCap className="size-4 text-primary" />
+          <WriteBuddyIcon size={16} />
           WriteBuddy
         </div>
       </header>

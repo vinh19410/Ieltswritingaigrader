@@ -2,7 +2,8 @@ import { useSignUp } from "@clerk/clerk-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { GraduationCap, Mail, Lock, Eye, EyeOff, User } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, User } from "lucide-react";
+import { WriteBuddyIcon } from "../writebuddy-logo";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -200,9 +201,7 @@ export function CustomSignUpForm() {
     <Card className="w-full max-w-md">
       <CardHeader className="space-y-1 text-center">
         <div className="flex justify-center mb-4">
-          <div className="w-16 h-16 rounded-full bg-primary flex items-center justify-center">
-            <GraduationCap className="w-10 h-10 text-primary-foreground" />
-          </div>
+          <WriteBuddyIcon size={64} />
         </div>
         <CardTitle className="text-2xl">{t('signUp.title')}</CardTitle>
         <CardDescription>

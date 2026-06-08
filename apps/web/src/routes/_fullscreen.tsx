@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, GraduationCap } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { WriteBuddyIcon } from "../app/components/writebuddy-logo";
 
 export const Route = createFileRoute("/_fullscreen")({
   component: FullscreenLayout,
@@ -21,7 +22,7 @@ function FullscreenLayout() {
           Back
         </button>
         <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
-          <GraduationCap className="size-4 text-primary" />
+          <WriteBuddyIcon size={16} />
           WriteBuddy
         </div>
       </header>

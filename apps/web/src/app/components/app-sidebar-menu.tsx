@@ -3,13 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   Crown,
-  GraduationCap,
   History,
   ListChecks,
   Sparkles,
   Trophy,
   TrendingUp,
 } from "lucide-react";
+import { WriteBuddyIcon } from "./writebuddy-logo";
 import { Link } from "@tanstack/react-router";
 import { PRICING_TIERS } from "@writebuddy/contracts";
 import type { AppSection } from "../app-section-routes";
@@ -74,9 +74,7 @@ export function AppSidebarMenu({
     <Sidebar collapsible="icon" className="border-sidebar-border">
       <SidebarHeader className="gap-3 p-4">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-            <GraduationCap className="size-5" />
-          </div>
+          <WriteBuddyIcon size={40} />
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
             <p className="truncate font-semibold">{t('brand.name')}</p>
             <p className="truncate text-xs text-sidebar-foreground/65">{t('brand.tagline')}</p>

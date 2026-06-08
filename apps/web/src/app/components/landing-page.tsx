@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BookOpen, BarChart3, Target, Zap } from "lucide-react";
 import { Button } from "./ui/button";
+import { WriteBuddyLogo } from "./writebuddy-logo";
 
 export function LandingPage() {
   const { t } = useTranslation('auth');
@@ -9,7 +10,7 @@ export function LandingPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <header className="border-b px-6 py-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold">WriteBuddy</h1>
+        <WriteBuddyLogo size={32} />
         <div className="flex gap-3">
           <Link to="/sign-in">
             <Button variant="ghost">{t('landing.signIn')}</Button>
