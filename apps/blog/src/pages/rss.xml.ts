@@ -17,6 +17,15 @@ export async function GET(context: APIContext) {
         description: post.data.description,
         link: `/${post.id}/`,
       })),
-    customData: `<language>vi</language>`,
+    customData: `
+  <language>vi</language>
+  <copyright>© ${new Date().getFullYear()} WriteBuddy</copyright>
+  <ttl>60</ttl>
+  <image>
+    <url>https://blog.writebuddy.io.vn/favicon.svg</url>
+    <title>WriteBuddy Blog</title>
+    <link>https://blog.writebuddy.io.vn</link>
+  </image>
+`,
   })
 }
