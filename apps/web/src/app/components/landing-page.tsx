@@ -11,6 +11,15 @@ export function LandingPage() {
     <div className="min-h-screen flex flex-col">
       <header className="border-b px-6 py-4 flex items-center justify-between">
         <WriteBuddyLogo size={32} />
+        <div className="flex items-center gap-6">
+          <a
+            href="https://blog.writebuddy.io.vn"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Blog
+          </a>
         <div className="flex gap-3">
           <Link to="/sign-in">
             <Button variant="ghost">{t('landing.signIn')}</Button>
@@ -18,6 +27,7 @@ export function LandingPage() {
           <Link to="/sign-up">
             <Button>{t('landing.signUp')}</Button>
           </Link>
+        </div>
         </div>
       </header>
 
