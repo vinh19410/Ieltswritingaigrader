@@ -31,11 +31,16 @@ const ogImageUrl = ogImage ?? `${siteUrl}/og-default.png`
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="alternate" hreflang="vi" href={canonical} />
     <link rel="alternate" hreflang="x-default" href={canonical} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <!-- Must run before paint to avoid flash of wrong theme -->
+    <script is:inline>
+      const stored = localStorage.getItem('theme')
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      if (stored === 'dark' || (!stored && prefersDark)) {
+        document.documentElement.classList.add('dark')
+      }
+    </script>
   </head>
-  <body class="bg-background text-foreground min-h-screen font-[Inter,sans-serif]">
+  <body class="bg-background text-foreground min-h-screen">
     <slot />
   </body>
 </html>
