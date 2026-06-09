@@ -1,0 +1,35 @@
+---
+interface Props {
+  size?: number
+  showWordmark?: boolean
+  class?: string
+}
+
+const { size = 28, showWordmark = true, class: className } = Astro.props
+---
+<a href="/" class:list={["flex items-center gap-2.5 hover:opacity-90 transition-opacity", className]}>
+  <!-- WriteBuddy icon mark — indigo rounded square with W stroke -->
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 32 32"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+  >
+    <rect width="32" height="32" rx="7" fill="#6366F1" />
+    <path
+      d="M5.5 9L9.5 23L14 15L18.5 23L22.5 9"
+      stroke="white"
+      stroke-width="2.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+  {showWordmark && (
+    <div class="leading-tight min-w-0">
+      <span class="block font-semibold tracking-tight text-foreground text-base">WriteBuddy</span>
+      <span class="block text-muted-foreground text-xs hidden sm:block">IELTS Writing AI</span>
+    </div>
+  )}
+</a>

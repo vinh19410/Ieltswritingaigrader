@@ -1,0 +1,48 @@
+---
+import { getCollection } from 'astro:content'
+import PageLayout from '../../layouts/page-layout.astro'
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts', ({ data }) => !data.draft)
+  const tags = [...new Set(posts.flatMap(p => p.data.tags))]
+  return tags.map(tag => ({
+    params: { tag },
+    props: { tag, posts: posts.filter(p => p.data.tags.includes(tag)) },
+  }))
+}
+
+const { tag, posts } = Astro.props
+const sorted = posts.sort((a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf())
+---
+<PageLayout
+  title={`${tag} — Blog IELTS Writing`}
+  description={`Tổng hợp bài viết về ${tag} — tips và chiến lược IELTS Writing cho người Việt.`}
+>
+  <script type="application/ld+json" set:html={JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": `${tag} — Blog IELTS Writing`,
+    "url": `https://blog.writebuddy.io.vn/tag/${tag}`,
+    "inLanguage": "vi",
+    "description": `Tổng hợp bài viết về ${tag} — tips và chiến lược IELTS Writing cho người Việt.`
+  })} />
+  <div class="mb-10">
+    <h1 class="text-3xl font-bold text-foreground mb-2">{tag}</h1>
+    <p class="text-muted-foreground">{sorted.length} bài viết</p>
+  </div>
+  <ul class="space-y-8">
+    {sorted.map(post => (
+      <li class="border border-border rounded-lg p-6 hover:border-primary/50 transition-colors">
+        <a href={`/${post.id}`} class="block group">
+          <h2 class="text-xl font-semibold text-foreground group-hover:text-primary transition-colors mb-2">
+            {post.data.title}
+          </h2>
+          <p class="text-muted-foreground text-sm mb-3">{post.data.description}</p>
+          <time class="text-xs text-muted-foreground" datetime={post.data.publishedAt.toISOString()}>
+            {post.data.publishedAt.toLocaleDateString('vi-VN', { year: 'numeric', month: 'long', day: 'numeric' })}
+          </time>
+        </a>
+      </li>
+    ))}
+  </ul>
+</PageLayout>
