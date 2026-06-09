@@ -3,15 +3,26 @@ import { getCollection, render } from 'astro:content'
 import BlogPostLayout from '../layouts/blog-post-layout.astro'
 
 export async function getStaticPaths() {
-  const posts = await getCollection('posts', ({ data }) => !data.draft)
-  return posts.map(post => ({
-    params: { slug: post.id },
-    props: { post },
-  }))
+  const allPosts = await getCollection('posts', ({ data }) => !data.draft)
+  return allPosts.map(post => {
+    const others = allPosts.filter(p => p.id !== post.id)
+    const related = others
+      .map(p => ({
+        post: p,
+        overlap: p.data.tags.filter(t => post.data.tags.includes(t)).length,
+      }))
+      .sort((a, b) => b.overlap - a.overlap || b.post.data.publishedAt.valueOf() - a.post.data.publishedAt.valueOf())
+      .slice(0, 2)
+      .map(r => r.post)
+    return {
+      params: { slug: post.id },
+      props: { post, related },
+    }
+  })
 }
 
-const { post } = Astro.props
-const { Content } = await render(post)
+const { post, related } = Astro.props
+const { Content, headings } = await render(post)
 const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? 'https://blog.writebuddy.io.vn'
 const canonical = `${siteUrl}/${post.id}/`
 ---
@@ -22,17 +33,36 @@ const canonical = `${siteUrl}/${post.id}/`
   canonicalUrl={canonical}
   publishedAt={post.data.publishedAt}
   updatedAt={post.data.updatedAt}
+  tags={post.data.tags}
+  headings={headings}
 >
   <h1>{post.data.title}</h1>
-  <p class="text-muted-foreground not-prose text-sm mb-8">
-    <time datetime={post.data.publishedAt.toISOString()}>
+  <div class="not-prose text-sm mb-8 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4 text-muted-foreground">
+    <time datetime={post.data.publishedAt.toISOString()} class="flex-shrink-0">
       {post.data.publishedAt.toLocaleDateString('vi-VN', { year: 'numeric', month: 'long', day: 'numeric' })}
     </time>
     {post.data.tags.length > 0 && (
-      <span class="ml-3">
-        {post.data.tags.join(' · ')}
-      </span>
+      <div class="flex gap-2 flex-wrap">
+        {post.data.tags.map(tag => (
+          <a href={`/tag/${tag}`} class="hover:text-primary transition-colors">{tag}</a>
+        ))}
+      </div>
     )}
-  </p>
+  </div>
   <Content />
+  {related.length > 0 && (
+    <div class="not-prose mt-12 pt-8 border-t border-border">
+      <h2 class="text-lg font-semibold text-foreground mb-4">Bài viết liên quan</h2>
+      <ul class="space-y-3">
+        {related.map(r => (
+          <li>
+            <a href={`/${r.id}`} class="group flex flex-col gap-1 p-4 rounded-lg border border-border hover:border-primary/50 transition-colors">
+              <span class="font-medium text-foreground group-hover:text-primary transition-colors">{r.data.title}</span>
+              <span class="text-sm text-muted-foreground">{r.data.description}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
 </BlogPostLayout>
