@@ -24,6 +24,7 @@ interface WritingQuestionDoc {
 @Injectable()
 export class WritingGuideService {
   private readonly openai: OpenAI;
+  private readonly model: string;
 
   constructor(
     @Inject(MONGO_DB) private readonly db: Db,
@@ -35,6 +36,7 @@ export class WritingGuideService {
       throw new Error('OPENAI_API_KEY environment variable is required');
     }
     const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
+    this.model = this.configService.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
     this.openai = new OpenAI({ apiKey, baseURL });
   }
 
@@ -80,7 +82,7 @@ export class WritingGuideService {
     let response: OpenAI.Chat.Completions.ChatCompletion;
     try {
       response = await this.openai.chat.completions.create({
-        model: 'gpt-5.4-mini',
+        model: this.model,
         messages: [{ role: 'user', content: prompt }],
         response_format: { type: 'json_object' },
         max_completion_tokens: 1024,
@@ -91,7 +93,7 @@ export class WritingGuideService {
         userId: 'system',
         type: 'writing_guide',
         referenceId: question._id,
-        model: 'gpt-5.4-mini',
+        model: this.model,
         promptTokens: 0,
         completionTokens: 0,
         totalTokens: 0,
@@ -107,7 +109,7 @@ export class WritingGuideService {
       userId: 'system',
       type: 'writing_guide',
       referenceId: question._id,
-      model: 'gpt-5.4-mini',
+      model: this.model,
       promptTokens: response.usage?.prompt_tokens ?? 0,
       completionTokens: response.usage?.completion_tokens ?? 0,
       totalTokens: response.usage?.total_tokens ?? 0,

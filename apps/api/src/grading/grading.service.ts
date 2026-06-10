@@ -15,6 +15,7 @@ import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 @Injectable()
 export class GradingService {
   private readonly openai: OpenAI;
+  private readonly model: string;
   private readonly logger = new Logger(GradingService.name);
 
   constructor(
@@ -28,6 +29,7 @@ export class GradingService {
       throw new Error('OPENAI_API_KEY environment variable is required');
     }
     const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
+    this.model = this.configService.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
     this.openai = new OpenAI({ apiKey, baseURL, timeout: 25_000 });
   }
 
@@ -57,7 +59,7 @@ export class GradingService {
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
         const response = await this.openai.chat.completions.create({
-          model: 'gpt-5.4-mini',
+          model: this.model,
           messages: [
             { role: 'system', content: system },
             { role: 'user', content: user },
@@ -72,7 +74,7 @@ export class GradingService {
           userId,
           type: 'grading',
           referenceId: essayId,
-          model: 'gpt-5.4-mini',
+          model: this.model,
           promptTokens: response.usage?.prompt_tokens ?? 0,
           completionTokens: response.usage?.completion_tokens ?? 0,
           totalTokens: response.usage?.total_tokens ?? 0,
@@ -94,7 +96,7 @@ export class GradingService {
             userId,
             type: 'grading',
             referenceId: essayId,
-            model: 'gpt-5.4-mini',
+            model: this.model,
             promptTokens: 0,
             completionTokens: 0,
             totalTokens: 0,
@@ -139,7 +141,7 @@ export class GradingService {
       lexicalResource: gradingResult.lexicalResource,
       grammaticalRange: gradingResult.grammaticalRange,
       errors: gradingResult.errors,
-      model: 'gpt-5.4-mini',
+      model: this.model,
       gradedAt: new Date(),
     });
 
