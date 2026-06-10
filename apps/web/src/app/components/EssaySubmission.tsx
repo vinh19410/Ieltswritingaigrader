@@ -16,19 +16,23 @@ import {
   getDefaultSections,
   type EssaySection,
 } from "./essay-submission/structured-essay-form";
+import { useAppFlowStore } from "../app-flow-store";
 
 interface EssaySubmissionProps {
   onSubmit: (essay: EssaySubmissionPayload) => void;
   selectedQuestion: WritingQuestion | null;
   isGrading?: boolean;
+  initialSections?: EssaySection[];
 }
 
 export function EssaySubmission({
   onSubmit,
   selectedQuestion,
   isGrading = false,
+  initialSections,
 }: EssaySubmissionProps) {
   const { t } = useTranslation('submission');
+  const setRevisionContent = useAppFlowStore((s) => s.setRevisionContent);
   const [taskType, setTaskType] = useState<WritingTaskType>(selectedQuestion?.task ?? "task2");
   const [essayType, setEssayType] = useState<EssayType>((selectedQuestion?.type as EssayType | undefined) ?? "opinion");
   const [question, setQuestion] = useState<string>(selectedQuestion?.prompt ?? "");
@@ -45,6 +49,14 @@ export function EssaySubmission({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedQuestion?.id]);
 
+  // Pre-fill sections when resuming a revision
+  useEffect(() => {
+    if (initialSections && initialSections.length > 0) {
+      setSections(initialSections);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const hasPreselectedQuestion = selectedQuestion !== null;
 
   const handleTaskTypeChange = (value: string) => {
@@ -59,6 +71,7 @@ export function EssaySubmission({
   const handleSubmit = () => {
     const fullContent = sections.map((s) => s.content.trim()).join("\n\n");
     if (!fullContent.trim() || !question.trim()) return;
+    setRevisionContent(fullContent, sections);
     onSubmit({ task: taskType, type: essayType, content: fullContent, question });
   };
 
@@ -77,7 +90,7 @@ export function EssaySubmission({
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/60 backdrop-blur-[2px]">
           <div className="flex flex-col items-center gap-3">
             <Loader2 className="size-8 animate-spin text-primary" />
-            <p className="text-sm font-medium text-muted-foreground">{t('grading')}</p>
+            <p className="text-sm font-medium text-muted-foreground">{t('gradingInProgress')}</p>
           </div>
         </div>
       )}
@@ -93,6 +106,12 @@ export function EssaySubmission({
 
       {/* Center Panel — Essay Form */}
       <main className="flex min-w-0 flex-1 flex-col">
+        {/* Revising banner */}
+        {initialSections && initialSections.length > 0 && (
+          <div className="px-4 py-2 text-sm bg-primary/10 text-primary border-b">
+            {t('revisingBanner')}
+          </div>
+        )}
         {/* Top bar */}
         <div className="flex h-12 items-center justify-between border-b px-4">
           <div className="flex items-center gap-3">
@@ -151,7 +170,7 @@ export function EssaySubmission({
             size="lg"
           >
             {isGrading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-            {isGrading ? t('grading') : t('grade')}
+            {isGrading ? t('gradingInProgress') : t('grade')}
           </Button>
         </div>
       </main>

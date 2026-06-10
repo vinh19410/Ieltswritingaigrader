@@ -37,6 +37,7 @@ export function SubmissionDetailView({ submission }: SubmissionDetailViewProps) 
       {submission.gradingResult ? (
         <GradingResults
           result={submission.gradingResult as GradingResult}
+          essayContent={submission.essay.content}
           onNewEssay={() => void navigate({ to: "/questions" })}
         />
       ) : (
