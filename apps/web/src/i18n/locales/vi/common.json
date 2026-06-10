@@ -80,6 +80,16 @@
     "commonErrorsDesc": "Theo dõi lỗi thường xuyên và nhận luyện tập có mục tiêu",
     "instances": "{{count}} trường hợp",
     "newEssay": "Nộp bài khác",
+    "reviseEssay": "Sửa lại bài viết",
+    "annotatedEssay": "Bài viết có chú thích",
+    "revisionComparison": "So sánh điểm (sau khi sửa bài)",
+    "criteria": {
+      "overall": "Tổng điểm",
+      "taskResponse": "Đáp ứng yêu cầu",
+      "coherence": "Liên kết",
+      "lexical": "Từ vựng",
+      "grammar": "Ngữ pháp"
+    },
     "bandLabel": {
       "excellent": "Xuất sắc",
       "good": "Tốt",

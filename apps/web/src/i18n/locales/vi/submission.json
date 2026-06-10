@@ -26,6 +26,7 @@
     "submitError": "Nộp bài thất bại. Vui lòng thử lại."
   },
   "grade": "Chấm điểm",
-  "grading": "Đang chấm điểm...",
-  "wordCountShort": "{{count}} từ"
+  "gradingInProgress": "Đang chấm điểm...",
+  "wordCountShort": "{{count}} từ",
+  "revisingBanner": "Bạn đang sửa bài — chỉnh sửa và nộp lại để xem điểm mới"
 }

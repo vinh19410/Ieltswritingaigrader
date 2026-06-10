@@ -26,6 +26,7 @@
     "submitError": "Failed to submit essay. Please try again."
   },
   "grade": "Grade Essay",
-  "grading": "Grading...",
-  "wordCountShort": "{{count}} words"
+  "gradingInProgress": "Grading...",
+  "wordCountShort": "{{count}} words",
+  "revisingBanner": "Revising your essay — edit sections and resubmit to see your new score"
 }
