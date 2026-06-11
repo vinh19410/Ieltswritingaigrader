@@ -18,6 +18,9 @@ function ResultsRoute() {
   const resetFlow = useAppFlowStore((state) => state.resetFlow);
   const gradingPolling = useAppFlowStore((state) => state.gradingPolling);
   const gradingJobId = useAppFlowStore((state) => state.gradingJobId);
+  const essayContent = useAppFlowStore((state) => state.revisionEssayContent);
+  const previousResult = useAppFlowStore((state) => state.previousGradingResult);
+  const selectedQuestion = useAppFlowStore((state) => state.selectedQuestion);
 
   if (gradingPolling && gradingJobId) {
     return <PollingView jobId={gradingJobId} />;
@@ -31,11 +34,24 @@ function ResultsRoute() {
     );
   }
 
+  const onReviseEssay = selectedQuestion
+    ? () => {
+        void navigate({
+          to: '/submit/$questionId',
+          params: { questionId: selectedQuestion.id },
+          search: { revise: true },
+        });
+      }
+    : undefined;
+
   return (
     <div className="space-y-4">
       {quotaInfo && <QuotaUsageBanner quota={quotaInfo} />}
       <GradingResults
         result={gradingResult}
+        essayContent={essayContent ?? undefined}
+        previousResult={previousResult}
+        onReviseEssay={onReviseEssay}
         onNewEssay={() => {
           resetFlow();
           void navigate({ to: "/questions" });
@@ -59,8 +75,10 @@ function PollingView({ jobId }: { jobId: string }) {
         failCountRef.current = 0;
 
         if (result.status === 'completed') {
+          const isRevision = sessionStorage.getItem('gradingIsRevision') === 'true';
+          sessionStorage.removeItem('gradingIsRevision');
           sessionStorage.removeItem('gradingJobId');
-          setGradingResult(result.result);
+          setGradingResult(result.result, isRevision);
           if (intervalRef.current) clearInterval(intervalRef.current);
           return;
         }

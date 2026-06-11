@@ -2,9 +2,12 @@ import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
-import { CheckCircle2, AlertCircle, XCircle, TrendingUp } from "lucide-react";
+import { CheckCircle2, AlertCircle, TrendingUp, ChevronsUpDown, Pencil, XCircle } from "lucide-react";
 import { Button } from "./ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
 import { RadialScoreDisplay } from "./radial-score-display";
+import { EssayAnnotationView, getUnmatchedErrors } from "./essay-annotation-view";
+import { ScoreDeltaCard } from "./score-delta-card";
 import type { GradingResult } from "../app-flow-store";
 
 interface Score {
@@ -18,6 +21,9 @@ interface Score {
 interface GradingResultsProps {
   result: GradingResult;
   onNewEssay: () => void;
+  onReviseEssay?: () => void;
+  essayContent?: string;
+  previousResult?: GradingResult | null;
 }
 
 function getBandColor(band: number) {
@@ -118,11 +124,16 @@ function getBandLabel(band: number, t: (key: string) => string) {
   return t('grading.bandLabel.needsImprovement');
 }
 
-export function GradingResults({ result, onNewEssay }: GradingResultsProps) {
+export function GradingResults({ result, onNewEssay, onReviseEssay, essayContent, previousResult }: GradingResultsProps) {
   const { t } = useTranslation(['common', 'submission']);
 
   return (
     <div className="w-full max-w-6xl mx-auto space-y-6">
+      {/* Score Delta (revision comparison) */}
+      {previousResult && (
+        <ScoreDeltaCard previous={previousResult} current={result} />
+      )}
+
       {/* Score Overview Card */}
       <Card>
         <CardContent className="pt-6">
@@ -147,6 +158,25 @@ export function GradingResults({ result, onNewEssay }: GradingResultsProps) {
         </CardContent>
       </Card>
 
+      {/* Annotated Essay */}
+      {essayContent && result.errors.length > 0 && (
+        <Collapsible defaultOpen>
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" size="sm" className="w-full justify-between">
+              {t('common:grading.annotatedEssay')}
+              <ChevronsUpDown className="h-4 w-4" />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <Card>
+              <CardContent className="pt-4">
+                <EssayAnnotationView content={essayContent} errors={result.errors} />
+              </CardContent>
+            </Card>
+          </CollapsibleContent>
+        </Collapsible>
+      )}
+
       {/* Detailed Tabs */}
       <Tabs defaultValue="taskResponse" className="w-full">
         <TabsList className="grid w-full grid-cols-4">
@@ -169,8 +199,12 @@ export function GradingResults({ result, onNewEssay }: GradingResultsProps) {
         </TabsContent>
       </Tabs>
 
-      {/* Common Errors */}
-      {result.errors.length > 0 && (
+      {/* Common Errors — only show categories with ≥1 unmatched example */}
+      {(() => {
+        const visibleErrors = essayContent
+          ? getUnmatchedErrors(essayContent, result.errors)
+          : result.errors;
+        return visibleErrors.length > 0 ? (
         <Card>
           <CardHeader>
             <CardTitle>{t('common:grading.commonErrors')}</CardTitle>
@@ -178,7 +212,7 @@ export function GradingResults({ result, onNewEssay }: GradingResultsProps) {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {result.errors.map((errorCat, idx) => (
+              {visibleErrors.map((errorCat, idx) => (
                 <div key={idx} className="border rounded-lg p-4">
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="font-medium">{errorCat.category}</h4>
@@ -203,9 +237,16 @@ export function GradingResults({ result, onNewEssay }: GradingResultsProps) {
             </div>
           </CardContent>
         </Card>
-      )}
+        ) : null;
+      })()}
 
       <div className="flex gap-3">
+        {onReviseEssay && (
+          <Button onClick={onReviseEssay} variant="outline" className="flex-1">
+            <Pencil className="w-4 h-4 mr-2" />
+            {t('common:grading.reviseEssay')}
+          </Button>
+        )}
         <Button onClick={onNewEssay} variant="default" className="flex-1">
           {t('common:grading.newEssay')}
         </Button>

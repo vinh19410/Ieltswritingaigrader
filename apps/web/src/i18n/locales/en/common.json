@@ -80,6 +80,16 @@
     "commonErrorsDesc": "Track your recurring mistakes and get targeted practice",
     "instances": "{{count}} instances",
     "newEssay": "Submit Another Essay",
+    "reviseEssay": "Revise Essay",
+    "annotatedEssay": "Annotated Essay",
+    "revisionComparison": "Score Comparison (After Revision)",
+    "criteria": {
+      "overall": "Overall",
+      "taskResponse": "Task Response",
+      "coherence": "Coherence",
+      "lexical": "Lexical",
+      "grammar": "Grammar"
+    },
     "bandLabel": {
       "excellent": "Excellent",
       "good": "Good",

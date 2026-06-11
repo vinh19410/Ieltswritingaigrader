@@ -11,6 +11,7 @@ import { buildEntryTestPrompt } from './entry-test-prompt-builder';
 @Injectable()
 export class OnboardingService {
   private readonly openai: OpenAI;
+  private readonly model: string;
   private readonly logger = new Logger(OnboardingService.name);
 
   constructor(
@@ -24,6 +25,7 @@ export class OnboardingService {
       throw new Error('OPENAI_API_KEY environment variable is required');
     }
     const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
+    this.model = this.configService.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
     this.openai = new OpenAI({ apiKey, baseURL, timeout: 25_000 });
   }
 
@@ -77,7 +79,7 @@ export class OnboardingService {
     const startTime = Date.now();
     try {
       const response = await this.openai.chat.completions.create({
-        model: 'gpt-5.4-mini',
+        model: this.model,
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: user },
@@ -91,7 +93,7 @@ export class OnboardingService {
       this.aiUsageLogService.logUsage({
         userId,
         type: 'entry-test',
-        model: 'gpt-5.4-mini',
+        model: this.model,
         promptTokens: response.usage?.prompt_tokens ?? 0,
         completionTokens: response.usage?.completion_tokens ?? 0,
         totalTokens: response.usage?.total_tokens ?? 0,
@@ -103,7 +105,7 @@ export class OnboardingService {
       this.aiUsageLogService.logUsage({
         userId,
         type: 'entry-test',
-        model: 'gpt-5.4-mini',
+        model: this.model,
         promptTokens: 0,
         completionTokens: 0,
         totalTokens: 0,

@@ -13,6 +13,9 @@ import { quotaQueryOptions, writingQuestionQueryOptions } from "../../app/server
 import type { WritingQuestion } from "../../app/components/writing-questions";
 
 export const Route = createFileRoute("/_fullscreen/submit/$questionId")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    revise: search.revise === 'true',
+  }),
   component: SubmitRoute,
   pendingComponent: SubmitPending,
   errorComponent: SubmitError,
@@ -37,7 +40,7 @@ function SubmitError({ error }: { error: Error }) {
   return <ErrorComponent error={error} />;
 }
 
-function useGradingMutation() {
+function useGradingMutation(isRevision: boolean) {
   const navigate = useNavigate();
   const setGradingResult = useAppFlowStore((state) => state.setGradingResult);
   const setQuotaInfo = useAppFlowStore((state) => state.setQuotaInfo);
@@ -59,12 +62,13 @@ function useGradingMutation() {
     retry: false,
     onSuccess: (result) => {
       if ('queued' in result) {
+        sessionStorage.setItem('gradingIsRevision', String(isRevision));
         startPolling(result.jobId);
         sessionStorage.setItem('gradingJobId', result.jobId);
         void navigate({ to: "/results" });
         return;
       }
-      setGradingResult(result.data);
+      setGradingResult(result.data, isRevision);
       setQuotaInfo(result.quota);
       queryClient.invalidateQueries({ queryKey: ['tracking', 'progress'] });
       queryClient.invalidateQueries({ queryKey: ['quota'] });
@@ -110,8 +114,7 @@ function SubmitRoute() {
 }
 
 function CustomSubmitView() {
-  const navigate = useNavigate();
-  const { submit, isPending } = useGradingMutation();
+  const { submit, isPending } = useGradingMutation(false);
   const { data: quota } = useSuspenseQuery({ ...quotaQueryOptions(), staleTime: 0 });
 
   if (quota.remaining === 0) {
@@ -128,9 +131,10 @@ function CustomSubmitView() {
 }
 
 function QuestionSubmitView({ questionId }: { questionId: string }) {
-  const navigate = useNavigate();
+  const { revise } = Route.useSearch();
   const cachedQuestion = useAppFlowStore((state) => state.selectedQuestion);
-  const { submit, isPending } = useGradingMutation();
+  const revisionSections = useAppFlowStore((state) => state.revisionEssaySections);
+  const { submit, isPending } = useGradingMutation(revise);
   const { data: quota } = useSuspenseQuery({ ...quotaQueryOptions(), staleTime: 0 });
 
   const { data: question } = useSuspenseQuery({
@@ -158,6 +162,7 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
       selectedQuestion={selectedQuestion}
       isGrading={isPending}
       onSubmit={submit}
+      initialSections={revise ? (revisionSections ?? undefined) : undefined}
     />
   );
 }
