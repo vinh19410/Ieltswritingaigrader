@@ -1,9 +1,13 @@
-import { defineConfig } from 'vite'
+import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+
+const require = createRequire(import.meta.url)
+const pkg = require('./package.json')
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -37,6 +41,10 @@ export default defineConfig({
   server: {
     port: 9000,
     strictPort: true,
+  },
+
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
   },
 
   // File types to support raw imports. Never add .css, .tsx, or .ts files to this.
