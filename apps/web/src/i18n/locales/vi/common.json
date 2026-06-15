@@ -150,6 +150,20 @@
       "profileRequired": "Tên và họ là bắt buộc"
     }
   },
+  "emailCapture": {
+    "modal": {
+      "title": "Lưu kết quả của bạn",
+      "desc": "Nhập email để nhận kết quả + tips IELTS hàng tuần miễn phí."
+    },
+    "inline": {
+      "title": "Nhận nhắc nhở ngày mai",
+      "desc": "Nhập email — chúng tôi sẽ nhắc bạn khi quota reset."
+    },
+    "placeholder": "email@example.com",
+    "cta": "Gửi",
+    "success": "Đã lưu! Kiểm tra email của bạn.",
+    "skip": "Bỏ qua"
+  },
   "settings": {
     "currentBand": "Band hiện tại",
     "currentBandDesc": "Band IELTS Writing hiện tại của bạn.",

@@ -150,6 +150,20 @@
       "profileRequired": "First name and last name are required"
     }
   },
+  "emailCapture": {
+    "modal": {
+      "title": "Save your results",
+      "desc": "Enter your email to receive your results + free weekly IELTS tips."
+    },
+    "inline": {
+      "title": "Get a reminder tomorrow",
+      "desc": "Enter your email — we'll remind you when your quota resets."
+    },
+    "placeholder": "email@example.com",
+    "cta": "Submit",
+    "success": "Saved! Check your email.",
+    "skip": "Skip"
+  },
   "settings": {
     "currentBand": "Current Band Score",
     "currentBandDesc": "Your current IELTS Writing band score.",
