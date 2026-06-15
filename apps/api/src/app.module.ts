@@ -22,6 +22,7 @@ import { SubscriptionModule } from './subscription/subscription.module';
 import { NotificationModule } from './notification/notification.module';
 import { SchedulerModule } from './scheduler/scheduler.module';
 import { VocabularyModule } from './vocabulary/vocabulary.module';
+import { EmailLeadsModule } from './email-leads/email-leads.module';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { VocabularyModule } from './vocabulary/vocabulary.module';
     NotificationModule,
     SchedulerModule,
     VocabularyModule,
+    EmailLeadsModule,
   ],
   controllers: [AppController],
   providers: [

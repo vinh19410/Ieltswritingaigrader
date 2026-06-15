@@ -87,6 +87,11 @@ export class EnsureIndexesService implements OnModuleInit {
           { word: 1, direction: 1 },
           { unique: true, background: true },
         ),
+        // Email leads
+        this.db.collection('email_leads').createIndex(
+          { email: 1 },
+          { unique: true, background: true },
+        ),
       ]);
       this.logger.log('Database indexes ensured');
     } catch (err) {
