@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-06-02
+Last updated: 2026-06-15
 
 ## Brand
 
@@ -8,7 +8,7 @@ Last updated: 2026-06-02
 
 ## Status
 
-Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, internal submit/results routes, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state. The web app calls the NestJS API for published questions, writing guides, and grading. The API is not production-hardened. No user account or user-facing essay history yet. Marketing documentation initialized.
+Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, internal submit/results routes, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The web app calls the NestJS API for published questions, writing guides, grading, and email signup. The API is not production-hardened. No user account or user-facing essay history yet. Marketing documentation initialized.
 
 ## Roadmap
 
@@ -18,6 +18,7 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 | 2. Workspace groundwork | Done | Move to pnpm/Turborepo with web, API, and contracts workspaces |
 | 3. Prototype cleanup | In Progress | Reduce obvious tech debt in the frontend bundle |
 | 3a. Draft question-bank importer | Done | Import local writing-question exports into MongoDB Atlas as draft-only records |
+| 3b. Email lead capture | Done | Capture user emails via post-grading modal and quota-blocked inline form |
 | 4. Real grading service | In Progress | Harden API grading and make it production-ready |
 | 5. Data model and history | Pending | Store essays, scores, and progress over time |
 | 6. Auth and account flows | Pending | Add user identity and saved progress |
@@ -29,6 +30,7 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 
 ## Near-Term Priorities
 
+- Integrate email leads with marketing automation or CRM backend for nurture sequences.
 - Decide whether the current API grading path becomes the production grading boundary after hardening.
 - Run user-provided writing-question exports through dry-run before any Atlas apply.
 - Confirm redistribution rights before any imported sample answer or source prompt can become public.
