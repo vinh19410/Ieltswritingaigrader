@@ -11,7 +11,7 @@ export function useEmailCapture() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit(email: string, source: string): Promise<void> {
+  async function submit(email: string, source: 'landing_page' | 'quota_blocked' | 'post_grading'): Promise<void> {
     setLoading(true);
     setError(null);
     try {

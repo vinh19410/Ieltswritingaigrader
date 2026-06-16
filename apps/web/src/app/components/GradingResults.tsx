@@ -9,7 +9,6 @@ import { RadialScoreDisplay } from "./radial-score-display";
 import { EssayAnnotationView, getUnmatchedErrors } from "./essay-annotation-view";
 import { ScoreDeltaCard } from "./score-delta-card";
 import type { GradingResult } from "../app-flow-store";
-import { EmailCaptureModal } from "./email-capture-modal";
 
 interface Score {
   band: number;
@@ -252,8 +251,6 @@ export function GradingResults({ result, onNewEssay, onReviseEssay, essayContent
           {t('common:grading.newEssay')}
         </Button>
       </div>
-
-      <EmailCaptureModal />
     </div>
   );
 }

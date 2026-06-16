@@ -151,9 +151,9 @@
     }
   },
   "emailCapture": {
-    "modal": {
-      "title": "Lưu kết quả của bạn",
-      "desc": "Nhập email để nhận kết quả + tips IELTS hàng tuần miễn phí."
+    "landing": {
+      "title": "Nhận tips IELTS Writing hàng tuần",
+      "desc": "Cùng 500+ học viên. Không spam."
     },
     "inline": {
       "title": "Nhận nhắc nhở ngày mai",
@@ -161,8 +161,7 @@
     },
     "placeholder": "email@example.com",
     "cta": "Gửi",
-    "success": "Đã lưu! Kiểm tra email của bạn.",
-    "skip": "Bỏ qua"
+    "success": "Đã lưu! Kiểm tra email của bạn."
   },
   "settings": {
     "currentBand": "Band hiện tại",

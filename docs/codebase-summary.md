@@ -1,10 +1,10 @@
 # Codebase Summary
 
-Last updated: 2026-06-15
+Last updated: 2026-06-16
 
 ## Snapshot
 
-This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product behavior is a Vite/React web app with TanStack Router for URL-backed sections, TanStack Query for server state, and Zustand for memory-only writing-flow state. The API is a NestJS service with MongoDB-backed published writing questions, email lead capture, and a server-side grading path; the web app calls it for writing questions, writing guides, grading, and email signup. The web app falls back to local question/guide UI when requests fail. Importer drafts stay hidden from public question reads. Email leads are captured via modal (post-grading) and inline form (quota-blocked). There is still no user auth, essay-history persistence, upload pipeline, or deployment adapter.
+This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product behavior is a Vite/React web app with TanStack Router for URL-backed sections, TanStack Query for server state, and Zustand for memory-only writing-flow state. The API is a NestJS service with MongoDB-backed published writing questions, email lead capture, and a server-side grading path; the web app calls it for writing questions, writing guides, grading, and email signup. The web app falls back to local question/guide UI when requests fail. Importer drafts stay hidden from public question reads. Email leads are captured via inline form on the landing page (unauthenticated visitors) and can be reused in quota-blocked context. There is still no user auth, essay-history persistence, upload pipeline, or deployment adapter.
 
 ## Repo Shape
 
@@ -59,13 +59,12 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/components/writing-questions.ts` | Shared Task 1 and Task 2 question definitions plus fallback prompts |
 | `apps/web/src/app/components/essay-submission/writing-guide-panel.tsx` | Per-question writing guide panel with API and generic fallback states |
 | `apps/web/src/app/components/EssaySubmission.tsx` | Task selector, prompt input, essay textarea, submit button, and grading mutation trigger |
-| `apps/web/src/app/components/GradingResults.tsx` | Overall band, per-criterion cards, error examples, drill CTA, email capture modal trigger |
+| `apps/web/src/app/components/GradingResults.tsx` | Overall band, per-criterion cards, error examples, drill CTA |
 | `apps/web/src/app/components/ErrorTracking.tsx` | Static Recharts dashboard for progress and error distribution |
 | `apps/web/src/app/components/DrillExercises.tsx` | Local multiple-choice practice flow with score tracking |
 | `apps/web/src/app/components/SubscriptionPlans.tsx` | Static B2C/B2B pricing cards |
 | `apps/web/src/app/components/app-sidebar-menu.tsx` | Sidebar items for Questions, Progress, Drills, Plans, and the current draft status panel |
-| `apps/web/src/app/components/email-capture-modal.tsx` | Modal form for email signup, triggered post-grading |
-| `apps/web/src/app/components/email-capture-inline.tsx` | Inline email form, triggered on quota-blocked view |
+| `apps/web/src/app/components/email-capture-inline.tsx` | Inline email form with `source` prop (`landing_page` \| `quota_blocked`), used on landing page |
 | `apps/web/src/app/hooks/use-email-capture.ts` | React hook for email capture mutations and state |
 
 ## API Importer Modules
@@ -157,8 +156,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/web/src/app/components/essay-submission/writing-guide-panel.tsx` shows API-backed guidance and generic fallbacks when the request fails.
 - `apps/web/src/app/components/question-selection.tsx` shows API-backed prompts and fallback cards when the question query fails.
 - `apps/web/src/app/components/EssaySubmission.tsx` receives the selected prompt and disables submit until prompt and essay text exist.
-- `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit and triggers email capture modal for lead generation.
-- `apps/web/src/app/components/email-capture-modal.tsx` and `apps/web/src/app/components/email-capture-inline.tsx` handle email signup in post-grading and quota-blocked contexts respectively.
+- `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit.
+- `apps/web/src/app/components/email-capture-inline.tsx` renders an inline email form with a `source` prop; placed after the features section on the landing page for unauthenticated visitors.
 - `apps/web/src/app/hooks/use-email-capture.ts` wraps email capture mutations with error handling and loading state.
 - `apps/web/src/app/components/ErrorTracking.tsx` and `apps/web/src/app/components/DrillExercises.tsx` are self-contained demo modules.
 - `apps/web/src/styles/theme.css` is the active runtime theme source, not `default_shadcn_theme.css`.

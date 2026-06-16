@@ -151,9 +151,9 @@
     }
   },
   "emailCapture": {
-    "modal": {
-      "title": "Save your results",
-      "desc": "Enter your email to receive your results + free weekly IELTS tips."
+    "landing": {
+      "title": "Get weekly IELTS Writing tips",
+      "desc": "Join 500+ students. No spam."
     },
     "inline": {
       "title": "Get a reminder tomorrow",
@@ -161,8 +161,7 @@
     },
     "placeholder": "email@example.com",
     "cta": "Submit",
-    "success": "Saved! Check your email.",
-    "skip": "Skip"
+    "success": "Saved! Check your email."
   },
   "settings": {
     "currentBand": "Current Band Score",

@@ -3,7 +3,6 @@ import { Lock } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "./ui/button";
 import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
-import { EmailCaptureInline } from "./email-capture-inline";
 
 interface QuotaBlockedViewProps {
   resetAt: string;
@@ -37,7 +36,6 @@ export function QuotaBlockedView({ resetAt }: QuotaBlockedViewProps) {
               <Link to="/plans">{t('quota.blocked.upgradeCta')}</Link>
             </Button>
           )}
-          {!hasActiveSub && <EmailCaptureInline />}
           <Link
             to="/questions"
             className="text-sm text-muted-foreground hover:text-foreground"

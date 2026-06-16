@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { BookOpen, BarChart3, Target, Zap } from "lucide-react";
 import { Button } from "./ui/button";
 import { WriteBuddyLogo } from "./writebuddy-logo";
+import { EmailCaptureInline } from "./email-capture-inline";
 
 export function LandingPage() {
   const { t } = useTranslation('auth');
@@ -68,6 +69,12 @@ export function LandingPage() {
               title={t('landing.features.speed.title')}
               description={t('landing.features.speed.desc')}
             />
+          </div>
+        </section>
+
+        <section className="py-16 px-6 text-center">
+          <div className="max-w-md mx-auto">
+            <EmailCaptureInline source="landing_page" />
           </div>
         </section>
       </main>

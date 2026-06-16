@@ -4,7 +4,7 @@ import { EmailLeadsService } from './email-leads.service';
 
 const emailLeadSchema = z.object({
   email: z.string().email(),
-  source: z.enum(['post_grading', 'quota_blocked']),
+  source: z.enum(['post_grading', 'quota_blocked', 'landing_page']),
 });
 
 @Controller('email-leads')
