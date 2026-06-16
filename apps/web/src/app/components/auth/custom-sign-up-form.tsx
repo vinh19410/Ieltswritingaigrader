@@ -72,8 +72,15 @@ export function CustomSignUpForm() {
       await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
       setStep("verify");
     } catch (err: unknown) {
-      const clerkError = err as { errors?: Array<{ longMessage?: string; message?: string }> };
-      const message = clerkError.errors?.[0]?.longMessage
+      const clerkError = err as { errors?: Array<{ code?: string; longMessage?: string; message?: string }> };
+      const code = clerkError.errors?.[0]?.code;
+      const clerkCodeMap: Record<string, string> = {
+        form_password_pwned: t('signUp.errors.passwordPwned'),
+        form_password_too_weak: t('signUp.errors.passwordTooWeak'),
+        form_identifier_exists: t('signUp.errors.emailExists'),
+      };
+      const message = (code && clerkCodeMap[code])
+        || clerkError.errors?.[0]?.longMessage
         || clerkError.errors?.[0]?.message
         || t('signUp.errors.signUpFailed');
       setError(message);
@@ -286,9 +293,7 @@ export function CustomSignUpForm() {
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              {t('signUp.passwordHint')}
-            </p>
+
           </div>
 
           <div className="space-y-2">
