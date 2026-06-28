@@ -1,10 +1,10 @@
 # Codebase Summary
 
-Last updated: 2026-05-28
+Last updated: 2026-06-16
 
 ## Snapshot
 
-This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product behavior is a Vite/React web app with TanStack Router for URL-backed sections, TanStack Query for server state, and Zustand for memory-only writing-flow state. The API is a NestJS service with MongoDB-backed published writing questions and a server-side grading path; the web app calls it for writing questions, writing guides, and grading, and falls back to local question/guide UI when requests fail. Importer drafts stay hidden from public question reads. There is still no user auth, essay-history persistence, upload pipeline, or deployment adapter.
+This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product behavior is a Vite/React web app with TanStack Router for URL-backed sections, TanStack Query for server state, and Zustand for memory-only writing-flow state. The API is a NestJS service with MongoDB-backed published writing questions, email lead capture, and a server-side grading path; the web app calls it for writing questions, writing guides, grading, and email signup. The web app falls back to local question/guide UI when requests fail. Importer drafts stay hidden from public question reads. Email leads are captured via inline form on the landing page (unauthenticated visitors) and can be reused in quota-blocked context. There is still no user auth, essay-history persistence, upload pipeline, or deployment adapter.
 
 ## Repo Shape
 
@@ -64,6 +64,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/components/DrillExercises.tsx` | Local multiple-choice practice flow with score tracking |
 | `apps/web/src/app/components/SubscriptionPlans.tsx` | Static B2C/B2B pricing cards |
 | `apps/web/src/app/components/app-sidebar-menu.tsx` | Sidebar items for Questions, Progress, Drills, Plans, and the current draft status panel |
+| `apps/web/src/app/components/email-capture-inline.tsx` | Inline email form with `source` prop (`landing_page` \| `quota_blocked`), used on landing page |
+| `apps/web/src/app/hooks/use-email-capture.ts` | React hook for email capture mutations and state |
 
 ## API Importer Modules
 
@@ -79,6 +81,15 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `writing-question-repository.ts` | MongoDB collection reads and unordered bulk upserts |
 | `ensure-writing-question-indexes.ts` | Unique `contentHash` and `{ task, status }` indexes |
 | `run-writing-question-import.ts` | Dry-run/apply orchestration |
+
+## API Email Leads Module
+
+| File | Purpose |
+| --- | --- |
+| `apps/api/src/email-leads/email-leads.controller.ts` | Public POST /email-leads endpoint handler |
+| `apps/api/src/email-leads/email-leads.service.ts` | MongoDB upsert logic with deduplication on email field |
+| `apps/api/src/email-leads/email-leads.module.ts` | NestJS module definition for email-leads feature |
+| `apps/api/src/email-leads/email-lead.schema.ts` | Mongoose schema with unique index on email |
 
 ## UI Stack
 
@@ -127,6 +138,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/web/vite.config.ts` includes a custom `figma:asset/*` resolver, but the referenced asset directory is absent.
 - `release-manifest.json` is large and should be treated as generated metadata unless a later workflow proves otherwise.
 - The API is live but still needs production hardening before shipping.
+- Email leads are captured but not yet integrated with a marketing automation or CRM backend.
 - Imported writing questions are draft-only and hidden from public web reads until a publish workflow exists.
 - Real source exports and Atlas connection values must stay local.
 
@@ -135,7 +147,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/web/src/app/query-client.ts` sets the TanStack Query defaults for retries and focus refetching.
 - `apps/web/src/app/server-state-query-options.ts` centralizes query keys and fetchers for server state.
 - `apps/web/src/app/app-flow-store.ts` owns only the selected question and displayable grading result fields; essay text is stripped before storage.
-- `apps/web/src/app/api-client.ts` is the single HTTP client for writing-question, writing-guide, and grading requests.
+- `apps/web/src/app/api-client.ts` is the single HTTP client for writing-question, writing-guide, grading, and email-leads requests.
 - `apps/web/src/app/app-shell.tsx` reads flow state and maps internal routes to sidebar highlighting.
 - `apps/web/src/app/app-section-routes.ts` maps visible sections and internal writing-flow screens to URL paths.
 - `apps/web/src/routes/*.tsx` render app sections through TanStack Router file routes.
@@ -145,13 +157,15 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/web/src/app/components/question-selection.tsx` shows API-backed prompts and fallback cards when the question query fails.
 - `apps/web/src/app/components/EssaySubmission.tsx` receives the selected prompt and disables submit until prompt and essay text exist.
 - `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit.
+- `apps/web/src/app/components/email-capture-inline.tsx` renders an inline email form with a `source` prop; placed after the features section on the landing page for unauthenticated visitors.
+- `apps/web/src/app/hooks/use-email-capture.ts` wraps email capture mutations with error handling and loading state.
 - `apps/web/src/app/components/ErrorTracking.tsx` and `apps/web/src/app/components/DrillExercises.tsx` are self-contained demo modules.
 - `apps/web/src/styles/theme.css` is the active runtime theme source, not `default_shadcn_theme.css`.
 - `packages/contracts/src/grading-contracts.ts` is the shared boundary for the API grading payload.
-- `apps/api/src/writing-question-importer/run-writing-question-import.ts` is the importer orchestration boundary.
 - `apps/api/src/main.ts` bootstraps the NestJS API server.
-- `apps/api/src/writing-questions/writing-questions.controller.ts` and `apps/api/src/grading/grading.controller.ts` expose the web-facing API routes.
+- `apps/api/src/writing-questions/writing-questions.controller.ts`, `apps/api/src/grading/grading.controller.ts`, and `apps/api/src/email-leads/email-leads.controller.ts` expose the web-facing API routes.
 - `apps/api/src/writing-questions/writing-questions.service.ts` filters public question reads to `status: "published"`.
+- `apps/api/src/email-leads/email-leads.service.ts` handles MongoDB upsert with deduplication on unique email index.
 - `apps/api/src/writing-question-importer/writing-question-repository.ts` is the MongoDB persistence boundary for draft question records.
 
 ## Open Questions
