@@ -15,6 +15,7 @@ function ResultsRoute() {
   const essayContent = useAppFlowStore((state) => state.revisionEssayContent);
   const previousResult = useAppFlowStore((state) => state.previousGradingResult);
   const selectedQuestion = useAppFlowStore((state) => state.selectedQuestion);
+  const resultQuestionSummary = useAppFlowStore((state) => state.resultQuestionSummary);
 
   if (!gradingResult) {
     return (
@@ -39,6 +40,7 @@ function ResultsRoute() {
       {quotaInfo && <QuotaUsageBanner quota={quotaInfo} />}
       <GradingResults
         result={gradingResult}
+        question={resultQuestionSummary ?? selectedQuestion}
         essayContent={essayContent ?? undefined}
         previousResult={previousResult}
         onReviseEssay={onReviseEssay}

@@ -40,6 +40,7 @@ export function FullTestSession() {
   const task2Question = useAppFlowStore((state) => state.task2Question);
   const fullTestTimerStartedAt = useAppFlowStore((state) => state.fullTestTimerStartedAt);
   const setFullTestResult = useAppFlowStore((state) => state.setFullTestResult);
+  const setFullTestTask2Error = useAppFlowStore((state) => state.setFullTestTask2Error);
   const setFullTestElapsedSeconds = useAppFlowStore((state) => state.setFullTestElapsedSeconds);
   const setQuotaInfo = useAppFlowStore((state) => state.setQuotaInfo);
   const [step, setStep] = useState<SessionStep>("task1");
@@ -73,6 +74,7 @@ export function FullTestSession() {
       if (fullTestResponse.data.status === "completed") {
         setFullTestResult("task2", fullTestResponse.data.task2Result);
       } else {
+        setFullTestTask2Error(fullTestResponse.data.task2Error);
         toast.error(fullTestResponse.data.task2Error);
       }
 
@@ -97,6 +99,7 @@ export function FullTestSession() {
     navigate,
     queryClient,
     setFullTestResult,
+    setFullTestTask2Error,
     setQuotaInfo,
     t,
     task1Question,
@@ -147,7 +150,7 @@ export function FullTestSession() {
             <div className="flex flex-col items-center gap-3 rounded-lg border bg-card px-6 py-5 shadow-lg">
               <Loader2 className="size-8 animate-spin text-primary" />
               <p className="text-sm font-medium text-muted-foreground">
-                {gradingPhase === "task1" ? t("fullTest.session.gradingTask1") : t("fullTest.session.gradingTask2")}
+                {t("fullTest.session.gradingFullTest")}
               </p>
             </div>
           </div>

@@ -7,9 +7,10 @@ import { Badge } from "./ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { writingQuestionsQueryOptions } from "../server-state-query-options";
 import { FullTestSetup } from "./full-test-setup";
+import { CustomQuestionSetup } from "./custom-question-setup";
 import { FALLBACK_TASK1_QUESTIONS, FALLBACK_TASK2_QUESTIONS, type WritingQuestion, type WritingTaskType } from "./writing-questions";
 
-export type QuestionSelectionTab = WritingTaskType | "full-test";
+export type QuestionSelectionTab = WritingTaskType | "full-test" | "custom";
 
 interface QuestionSelectionProps {
   onSelectQuestion: (question: WritingQuestion) => void;
@@ -26,7 +27,7 @@ export function QuestionSelection({ onSelectQuestion, onStartFullTest, defaultTa
   const [activeTask, setActiveTask] = useState<QuestionSelectionTab>(defaultTab ?? "task1");
   const [activeType, setActiveType] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
-  const queryTask = activeTask === "full-test" ? "task1" : activeTask;
+  const queryTask = (activeTask === "full-test" || activeTask === "custom") ? "task1" : activeTask;
   const questionsQuery = useQuery({
     ...writingQuestionsQueryOptions({
     task: queryTask,
@@ -34,7 +35,7 @@ export function QuestionSelection({ onSelectQuestion, onStartFullTest, defaultTa
     limit: PAGE_SIZE,
     offset,
     }),
-    enabled: activeTask !== "full-test",
+    enabled: activeTask !== "full-test" && activeTask !== "custom",
   });
 
   useEffect(() => {
@@ -65,29 +66,31 @@ export function QuestionSelection({ onSelectQuestion, onStartFullTest, defaultTa
     ? t('questions.error')
     : null;
   const isFullTestTab = activeTask === "full-test";
+  const isCustomTab = activeTask === "custom";
 
   return (
     <section className="mx-auto w-full max-w-5xl space-y-6">
       <div className="space-y-3">
         <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
           <ListChecks className="size-4 text-primary" />
-          {t(isFullTestTab ? 'fullTest.badge' : 'questions.badge')}
+          {t(isFullTestTab ? 'fullTest.badge' : isCustomTab ? 'customQuestion.badge' : 'questions.badge')}
         </div>
         <div className="max-w-3xl space-y-2">
           <h2 className="text-2xl font-bold md:text-3xl">
-            {t(isFullTestTab ? 'fullTest.title' : 'questions.title')}
+            {t(isFullTestTab ? 'fullTest.title' : isCustomTab ? 'customQuestion.title' : 'questions.title')}
           </h2>
           <p className="text-muted-foreground">
-            {t(isFullTestTab ? 'fullTest.subtitle' : 'questions.subtitle')}
+            {t(isFullTestTab ? 'fullTest.subtitle' : isCustomTab ? 'customQuestion.subtitle' : 'questions.subtitle')}
           </p>
         </div>
       </div>
 
       <Tabs value={activeTask} onValueChange={handleTaskChange}>
-        <TabsList className="grid h-auto w-full grid-cols-3 gap-1 p-1">
+        <TabsList className="grid h-auto w-full grid-cols-4 gap-1 p-1">
           <TabsTrigger value="task1" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">Task 1</TabsTrigger>
           <TabsTrigger value="task2" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">Task 2</TabsTrigger>
           <TabsTrigger value="full-test" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">{t('fullTest.tab')}</TabsTrigger>
+          <TabsTrigger value="custom" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">{t('customQuestion.tab')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="task1" className="mt-4 space-y-4">
@@ -128,6 +131,10 @@ export function QuestionSelection({ onSelectQuestion, onStartFullTest, defaultTa
 
         <TabsContent value="full-test" className="mt-4 space-y-4">
           <FullTestSetup onStart={onStartFullTest} />
+        </TabsContent>
+
+        <TabsContent value="custom" className="mt-4">
+          <CustomQuestionSetup onStart={onSelectQuestion} />
         </TabsContent>
       </Tabs>
     </section>

@@ -121,7 +121,13 @@ export function EssaySubmission({
     const fullContent = sections.map((s) => s.content.trim()).join("\n\n");
     if (!fullContent.trim() || !question.trim()) return;
     setRevisionContent(fullContent, sections);
-    onSubmit({ task: taskType, type: essayType, content: fullContent, question });
+    onSubmit({
+      task: taskType,
+      type: essayType,
+      content: fullContent,
+      question,
+      ...(selectedQuestion && { questionId: selectedQuestion.id }),
+    });
   };
 
   const handleSectionsChange = (nextSections: EssaySection[]) => {

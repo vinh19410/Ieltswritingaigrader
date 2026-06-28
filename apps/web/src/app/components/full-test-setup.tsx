@@ -16,6 +16,7 @@ import {
   SetupShell,
   pickRandomQuestion,
 } from "./full-test-setup-parts";
+import { usePaywallDisabled } from "../hooks/use-paywall-disabled";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
 
@@ -33,6 +34,7 @@ export function FullTestSetup({ onStart }: FullTestSetupProps) {
   const [isRandomLoading, setIsRandomLoading] = useState(false);
   const [randomError, setRandomError] = useState<string | null>(null);
   const quotaQuery = useQuery({ ...quotaQueryOptions(), staleTime: 0 });
+  const paywallDisabled = usePaywallDisabled();
 
   const handleRandom = async () => {
     setIsRandomLoading(true);
@@ -59,7 +61,7 @@ export function FullTestSetup({ onStart }: FullTestSetupProps) {
     return <SetupShell><Loader2 className="size-6 animate-spin text-primary" /></SetupShell>;
   }
 
-  if (quotaQuery.data && quotaQuery.data.remaining < 2) {
+  if (!paywallDisabled && quotaQuery.data && quotaQuery.data.remaining < 2) {
     return (
       <SetupShell>
         <Alert>

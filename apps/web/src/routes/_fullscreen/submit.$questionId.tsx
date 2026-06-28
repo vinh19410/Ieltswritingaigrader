@@ -1,14 +1,15 @@
 import { useAuth } from "@clerk/clerk-react";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, ErrorComponent, useLocation, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, ErrorComponent, useNavigate } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { PRICING_TIERS } from "@writebuddy/contracts";
 import { submitForGrading, QuotaExceededError } from "../../app/api-client";
 import { useAppFlowStore, type EssaySubmissionPayload } from "../../app/app-flow-store";
 import { EssaySubmission } from "../../app/components/EssaySubmission";
 import { QuotaBlockedView } from "../../app/components/quota-blocked-view";
+import { usePaywallDisabled } from "../../app/hooks/use-paywall-disabled";
 import { quotaQueryOptions, writingQuestionQueryOptions } from "../../app/server-state-query-options";
 import type { WritingQuestion } from "../../app/components/writing-questions";
 
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/_fullscreen/submit/$questionId")({
 
 function SubmitPending() {
   return (
-    <div className="flex h-full items-center justify-center">
+    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center">
       <Loader2 className="size-8 animate-spin text-muted-foreground" />
     </div>
   );
@@ -97,19 +98,19 @@ function useGradingMutation(isRevision: boolean, fullTestTask2Retry: boolean) {
 
 function SubmitRoute() {
   const { questionId } = Route.useParams();
+  const { revise, fullTestTask2Retry } = Route.useSearch();
   const navigate = useNavigate();
-  const { pathname, search } = useLocation();
   const { isSignedIn, isLoaded } = useAuth();
   const returnSearch = new URLSearchParams();
 
-  if ((search as { revise?: boolean }).revise) {
+  if (revise) {
     returnSearch.set("revise", "true");
   }
-  if ((search as { fullTestTask2Retry?: boolean }).fullTestTask2Retry) {
+  if (fullTestTask2Retry) {
     returnSearch.set("fullTestTask2Retry", "true");
   }
 
-  const returnUrl = `${pathname}${returnSearch.size > 0 ? `?${returnSearch}` : ""}`;
+  const returnUrl = `/submit/${encodeURIComponent(questionId)}${returnSearch.size > 0 ? `?${returnSearch}` : ""}`;
 
   useEffect(() => {
     if (isLoaded && !isSignedIn) {
@@ -117,21 +118,31 @@ function SubmitRoute() {
     }
   }, [isLoaded, isSignedIn, navigate, returnUrl]);
 
-  if (!isLoaded || !isSignedIn) return null;
+  if (!isLoaded || !isSignedIn) return <SubmitPending />;
 
   if (questionId === "custom") {
-    return <CustomSubmitView />;
+    return (
+      <Suspense fallback={<SubmitPending />}>
+        <CustomSubmitView />
+      </Suspense>
+    );
   }
 
-  return <QuestionSubmitView questionId={questionId} />;
+  return (
+    <Suspense fallback={<SubmitPending />}>
+      <QuestionSubmitView questionId={questionId} />
+    </Suspense>
+  );
 }
 
 function CustomSubmitView() {
   const { submit, isPending } = useGradingMutation(false, false);
-  const { data: quota } = useSuspenseQuery({ ...quotaQueryOptions(), staleTime: 0 });
+  const paywallDisabled = usePaywallDisabled();
+  const quotaQuery = useQuery({ ...quotaQueryOptions(), enabled: !paywallDisabled, staleTime: 0 });
 
-  if (quota.remaining === 0) {
-    return <QuotaBlockedView resetAt={quota.resetAt} />;
+  if (!paywallDisabled && quotaQuery.isPending) return <SubmitPending />;
+  if (!paywallDisabled && quotaQuery.data?.remaining === 0) {
+    return <QuotaBlockedView resetAt={quotaQuery.data.resetAt} />;
   }
 
   return (
@@ -149,15 +160,17 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
   const cachedQuestion = useAppFlowStore((state) => state.selectedQuestion);
   const revisionSections = useAppFlowStore((state) => state.revisionEssaySections);
   const { submit, isPending } = useGradingMutation(revise, fullTestTask2Retry === true);
-  const { data: quota } = useSuspenseQuery({ ...quotaQueryOptions(), staleTime: 0 });
+  const paywallDisabled = usePaywallDisabled();
+  const quotaQuery = useQuery({ ...quotaQueryOptions(), enabled: !paywallDisabled, staleTime: 0 });
 
   const { data: question } = useSuspenseQuery({
     ...writingQuestionQueryOptions(questionId),
     initialData: cachedQuestion?.id === questionId ? cachedQuestion : undefined,
   });
 
-  if (quota.remaining === 0) {
-    return <QuotaBlockedView resetAt={quota.resetAt} />;
+  if (!paywallDisabled && quotaQuery.isPending) return <SubmitPending />;
+  if (!paywallDisabled && quotaQuery.data?.remaining === 0) {
+    return <QuotaBlockedView resetAt={quotaQuery.data.resetAt} />;
   }
 
   const selectedQuestion: WritingQuestion = {

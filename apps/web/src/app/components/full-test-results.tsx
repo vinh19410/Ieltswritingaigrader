@@ -23,6 +23,7 @@ export function FullTestResults() {
   const task2Question = useAppFlowStore((state) => state.task2Question);
   const task1Result = useAppFlowStore((state) => state.task1Result);
   const task2Result = useAppFlowStore((state) => state.task2Result);
+  const task2Error = useAppFlowStore((state) => state.task2Error);
   const resetFullTest = useAppFlowStore((state) => state.resetFullTest);
   const setSelectedQuestion = useAppFlowStore((state) => state.setSelectedQuestion);
 
@@ -79,7 +80,7 @@ export function FullTestResults() {
         <Alert>
           <AlertCircle className="size-4" />
           <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <span>{t("fullTest.results.task2Failed")}</span>
+            <span>{task2Error ?? t("fullTest.results.task2Failed")}</span>
             {task2Question && (
               <Button size="sm" variant="outline" onClick={handleRetryTask2}>
                 {t("fullTest.results.retryTask2")}

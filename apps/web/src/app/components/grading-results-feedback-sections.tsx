@@ -1,0 +1,125 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ChevronsUpDown, FilePlus2, Pencil } from "lucide-react";
+import type { GrammarError } from "@writebuddy/contracts";
+import type { QuestionSummary } from "../app-flow-store";
+import type { EssayAnnotationModel } from "./essay-annotation-view";
+import { EssayAnnotationView } from "./essay-annotation-view";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { cn } from "./ui/utils";
+
+function getTaskLabel(task: QuestionSummary["task"]): string {
+  return task === "task1" ? "Task 1" : "Task 2";
+}
+
+export function QuestionSummarySection({ question }: { question: QuestionSummary }) {
+  const { t } = useTranslation("common");
+  const [expanded, setExpanded] = useState(false);
+  const shouldCollapse = question.prompt.length > 260;
+
+  return (
+    <Card className="h-full">
+      <CardHeader className="pb-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <CardTitle className="text-lg">{t("grading.questionSummary")}</CardTitle>
+            <h2 className="text-base font-semibold leading-snug">{question.title}</h2>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="secondary">{getTaskLabel(question.task)}</Badge>
+            <Badge variant="outline">{question.type}</Badge>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <p
+          className={cn(
+            "text-sm leading-relaxed text-muted-foreground",
+            shouldCollapse && !expanded && "max-h-24 overflow-hidden"
+          )}
+        >
+          {question.prompt}
+        </p>
+        {shouldCollapse && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-8 px-2"
+            onClick={() => setExpanded((current) => !current)}
+          >
+            <ChevronsUpDown className="mr-2 h-4 w-4" />
+            {expanded ? t("grading.showLess") : t("grading.showMore")}
+          </Button>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function AnnotatedEssaySection({
+  content,
+  errors,
+  model,
+  activeAnnotationId,
+}: {
+  content: string;
+  errors: GrammarError[];
+  model: EssayAnnotationModel;
+  activeAnnotationId: string | null;
+}) {
+  const { t } = useTranslation("common");
+
+  return (
+    <Card className="h-full">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between gap-3">
+          <CardTitle className="text-lg">{t("grading.annotatedEssay")}</CardTitle>
+          {model.matchedCount > 0 && (
+            <Badge variant="destructive">{t("grading.instances", { count: model.matchedCount })}</Badge>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {model.matchedCount === 0 && (
+          <p className="rounded-md border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+            {t("grading.noMatchedAnnotations")}
+          </p>
+        )}
+        <EssayAnnotationView
+          content={content}
+          errors={errors}
+          model={model}
+          activeAnnotationId={activeAnnotationId}
+        />
+      </CardContent>
+    </Card>
+  );
+}
+
+export function ResultActionsSection({
+  onNewEssay,
+  onReviseEssay,
+}: {
+  onNewEssay: () => void;
+  onReviseEssay?: () => void;
+}) {
+  const { t } = useTranslation("common");
+
+  return (
+    <div className="flex flex-col gap-3 xl:col-span-2 sm:flex-row">
+      {onReviseEssay && (
+        <Button onClick={onReviseEssay} variant="outline" className="w-full sm:flex-1">
+          <Pencil className="mr-2 h-4 w-4" />
+          {t("grading.reviseEssay")}
+        </Button>
+      )}
+      <Button onClick={onNewEssay} variant="default" className="w-full sm:flex-1">
+        <FilePlus2 className="mr-2 h-4 w-4" />
+        {t("grading.newEssay")}
+      </Button>
+    </div>
+  );
+}

@@ -97,6 +97,7 @@
       "submitAll": "Nộp bài Full Test",
       "gradingTask1": "Đang chấm Task 1...",
       "gradingTask2": "Đang chấm Task 2...",
+      "gradingFullTest": "Đang chấm Full Test...",
       "timeWarning": "Còn dưới 5 phút!"
     },
     "results": {
@@ -122,6 +123,13 @@
     "newEssay": "Nộp bài khác",
     "reviseEssay": "Sửa lại bài viết",
     "annotatedEssay": "Bài viết có chú thích",
+    "questionSummary": "Tóm tắt đề bài",
+    "inlineErrors": "Lỗi inline",
+    "noMatchedAnnotations": "Chưa khớp được chú thích inline trong bài. Hãy xem lỗi ở bên cạnh bài viết.",
+    "notFoundInEssay": "Không tìm thấy trong bài",
+    "correction": "Gợi ý sửa",
+    "showMore": "Xem thêm",
+    "showLess": "Thu gọn",
     "revisionComparison": "So sánh điểm (sau khi sửa bài)",
     "criteria": {
       "overall": "Tổng điểm",
@@ -202,6 +210,22 @@
     "placeholder": "email@example.com",
     "cta": "Gửi",
     "success": "Đã lưu! Kiểm tra email của bạn."
+  },
+  "customQuestion": {
+    "tab": "Đề custom",
+    "badge": "Câu hỏi tự nhập",
+    "title": "Luyện viết với đề tự chọn",
+    "subtitle": "Nhập câu hỏi bên dưới, đính kèm hình ảnh nếu cần, rồi bắt đầu viết.",
+    "taskLabel": "Loại task",
+    "promptLabel": "Nội dung câu hỏi",
+    "promptPlaceholder": "Dán hoặc nhập câu hỏi IELTS vào đây…",
+    "promptCharCount": "{{count}}/2000",
+    "imageLabel": "Hình ảnh đính kèm (tuỳ chọn)",
+    "imageDropHint": "Kéo thả hoặc bấm để tải lên",
+    "imageAccept": "PNG, JPG, JPEG, WEBP — tối đa 5 MB",
+    "imageTooBig": "Hình ảnh phải nhỏ hơn 5 MB.",
+    "imageRemove": "Xoá hình",
+    "startCta": "Bắt đầu viết"
   },
   "settings": {
     "currentBand": "Band hiện tại",
