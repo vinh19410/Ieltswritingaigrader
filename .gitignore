@@ -59,7 +59,7 @@ GoogleService-Info.plist
 repomix-output.xml
 release-manifest.json
 .serena/cache
-plans/**/*
+# plans/**/*
 !plans/templates/*
 screenshots/*
 docs/screenshots/*
