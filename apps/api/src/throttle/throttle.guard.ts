@@ -49,19 +49,13 @@ export class ThrottleGuard implements CanActivate {
       );
     }
 
-    // Increment count atomically
     await this.collection.findOneAndUpdate(
       { userId, date: dateKey },
       { $inc: { count: 1 }, $setOnInsert: { createdAt: new Date() } },
       { upsert: true, returnDocument: 'after' },
     );
 
-    if (currentCount < config.instantLimit) {
-      (request as any).throttleMode = 'instant';
-    } else {
-      (request as any).throttleMode = 'queued';
-      (request as any).throttleConfig = config;
-    }
+    (request as any).throttleMode = 'instant';
 
     return true;
   }

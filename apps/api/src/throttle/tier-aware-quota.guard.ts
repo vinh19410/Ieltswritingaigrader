@@ -23,6 +23,13 @@ export class TierAwareQuotaGuard implements CanActivate {
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // TODO: remove before re-enabling paywall
+    if (process.env.PAYWALL_DISABLED === 'true') {
+      const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+      (request as any).throttleMode = 'instant';
+      return true;
+    }
+
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const userId = request.userId;
 

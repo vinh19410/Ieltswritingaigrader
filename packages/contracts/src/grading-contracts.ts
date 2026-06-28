@@ -10,7 +10,7 @@ export const essayTypeSchema = z.enum([
 export type EssayType = z.infer<typeof essayTypeSchema>
 
 export const essaySubmissionSchema = z.object({
-  content: z.string().min(1).max(5000),
+  content: z.string().max(5000),
   question: z.string().min(1).max(2000),
   task: z.enum(['task1', 'task2']),
   type: essayTypeSchema,
@@ -63,18 +63,9 @@ export const gradingResponseSchema = z.object({
 
 export type GradingResponse = z.infer<typeof gradingResponseSchema>
 
-export const gradingSubmitResponseSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('completed'), result: gradingResponseSchema }),
-  z.object({ status: z.literal('queued'), jobId: z.string(), estimatedWaitMinutes: z.number() }),
-  z.object({ status: z.literal('rejected'), code: z.literal('DAILY_LIMIT_REACHED'), resetAt: z.string() }),
-])
+export const gradingSubmitResponseSchema = z.object({
+  status: z.literal('completed'),
+  result: gradingResponseSchema,
+})
 
 export type GradingSubmitResponse = z.infer<typeof gradingSubmitResponseSchema>
-
-export const gradingJobStatusSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('processing') }),
-  z.object({ status: z.literal('completed'), result: gradingResponseSchema }),
-  z.object({ status: z.literal('failed'), error: z.string() }),
-])
-
-export type GradingJobStatus = z.infer<typeof gradingJobStatusSchema>

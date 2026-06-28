@@ -87,10 +87,9 @@ export class GradingService {
       } catch (err) {
         lastErr = err;
         const isRetryable =
-          err instanceof Error &&
-          (err.message.includes('timeout') ||
-            err.message.includes('5') ||
-            ('status' in err && typeof (err as { status: unknown }).status === 'number' && (err as { status: number }).status >= 500));
+          err instanceof OpenAI.APIConnectionTimeoutError ||
+          err instanceof OpenAI.APIConnectionError ||
+          (err instanceof OpenAI.APIError && err.status !== undefined && err.status >= 500);
         if (!isRetryable || attempt === maxAttempts) {
           const latencyMs = Date.now() - startTime;
           this.aiUsageLogService.logUsage({
