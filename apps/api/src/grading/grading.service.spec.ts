@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { gradingResponseSchema, type GradingRequest } from '@writebuddy/contracts';
+import { buildGradingPrompt } from './grading-prompt-builder';
 
 const mockEssay: GradingRequest = {
   essay: {
@@ -102,5 +103,21 @@ describe('GradingService - Schema Validation', () => {
     };
     const result = gradingResponseSchema.safeParse(badResponse);
     assert.equal(result.success, false);
+  });
+
+  it('should keep AI grading feedback bounded enough for a complete JSON response', () => {
+    const { system } = buildGradingPrompt(
+      'task2',
+      'opinion',
+      'Some people think technology has made life better. To what extent do you agree?',
+      mockEssay.essay.content,
+    );
+
+    assert.match(system, /exactly 2 specific strengths/);
+    assert.match(system, /exactly 2 specific weaknesses/);
+    assert.match(system, /exactly 2 actionable improvement tips/);
+    assert.match(system, /Keep each description under 35 words/);
+    assert.match(system, /Identify 2-3 error categories with maximum 1 example each/);
+    assert.match(system, /Keep quoted essay text under 18 words per error example/);
   });
 });

@@ -12,6 +12,8 @@ import {
 import { buildGradingPrompt } from './grading-prompt-builder';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 
+const GRADING_MAX_COMPLETION_TOKENS = 4096;
+
 @Injectable()
 export class GradingService {
   private readonly openai: OpenAI;
@@ -52,7 +54,28 @@ export class GradingService {
 
     const { system, user } = buildGradingPrompt(essay.task, essay.type, essay.question, essay.content);
 
-    let aiText: string;
+    let aiText = '';
+    const aiUsage = {
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+      latencyMs: 0,
+      finishReason: null as string | null,
+    };
+    const logUsage = (success: boolean, error?: string): void => {
+      this.aiUsageLogService.logUsage({
+        userId,
+        type: 'grading',
+        referenceId: essayId,
+        model: this.model,
+        promptTokens: aiUsage.promptTokens,
+        completionTokens: aiUsage.completionTokens,
+        totalTokens: aiUsage.totalTokens,
+        latencyMs: aiUsage.latencyMs,
+        success,
+        ...(error && { error }),
+      });
+    };
     const startTime = Date.now();
     const maxAttempts = 2;
     let lastErr: unknown;
@@ -66,22 +89,15 @@ export class GradingService {
             { role: 'user', content: user },
           ],
           response_format: { type: 'json_object' },
-          max_completion_tokens: 3072,
+          max_completion_tokens: GRADING_MAX_COMPLETION_TOKENS,
         });
-        const latencyMs = Date.now() - startTime;
-        aiText = response.choices[0]?.message?.content ?? '';
-
-        this.aiUsageLogService.logUsage({
-          userId,
-          type: 'grading',
-          referenceId: essayId,
-          model: this.model,
-          promptTokens: response.usage?.prompt_tokens ?? 0,
-          completionTokens: response.usage?.completion_tokens ?? 0,
-          totalTokens: response.usage?.total_tokens ?? 0,
-          latencyMs,
-          success: true,
-        });
+        const choice = response.choices[0];
+        aiUsage.latencyMs = Date.now() - startTime;
+        aiUsage.promptTokens = response.usage?.prompt_tokens ?? 0;
+        aiUsage.completionTokens = response.usage?.completion_tokens ?? 0;
+        aiUsage.totalTokens = response.usage?.total_tokens ?? 0;
+        aiUsage.finishReason = choice?.finish_reason ?? null;
+        aiText = choice?.message?.content ?? '';
         lastErr = null;
         break;
       } catch (err) {
@@ -91,19 +107,8 @@ export class GradingService {
           err instanceof OpenAI.APIConnectionError ||
           (err instanceof OpenAI.APIError && err.status !== undefined && err.status >= 500);
         if (!isRetryable || attempt === maxAttempts) {
-          const latencyMs = Date.now() - startTime;
-          this.aiUsageLogService.logUsage({
-            userId,
-            type: 'grading',
-            referenceId: essayId,
-            model: this.model,
-            promptTokens: 0,
-            completionTokens: 0,
-            totalTokens: 0,
-            latencyMs,
-            success: false,
-            error: err instanceof Error ? err.message : String(err),
-          });
+          aiUsage.latencyMs = Date.now() - startTime;
+          logUsage(false, err instanceof Error ? err.message : String(err));
           this.logger.error(`OpenAI grading failed after ${attempt} attempt(s)`, err);
           throw new InternalServerErrorException('Essay grading failed. Please try again later.');
         }
@@ -111,7 +116,19 @@ export class GradingService {
       }
     }
 
-    if (lastErr || !aiText!) {
+    if (lastErr || !aiText) {
+      logUsage(false, 'OpenAI returned an empty grading response.');
+      this.logger.error(
+        `OpenAI grading returned empty response: finishReason=${aiUsage.finishReason ?? 'unknown'}, completionTokens=${aiUsage.completionTokens}`,
+      );
+      throw new InternalServerErrorException('Essay grading failed. Please try again later.');
+    }
+
+    if (aiUsage.finishReason && aiUsage.finishReason !== 'stop') {
+      logUsage(false, `OpenAI ended grading response with finish_reason=${aiUsage.finishReason}.`);
+      this.logger.error(
+        `OpenAI grading ended before completion: finishReason=${aiUsage.finishReason}, completionTokens=${aiUsage.completionTokens}, responseChars=${aiText.length}`,
+      );
       throw new InternalServerErrorException('Essay grading failed. Please try again later.');
     }
 
@@ -119,33 +136,50 @@ export class GradingService {
     try {
       parsed = JSON.parse(aiText);
     } catch {
-      this.logger.error(`Failed to parse AI response as JSON: ${aiText.slice(0, 200)}`);
+      logUsage(false, 'AI grading response was not valid JSON.');
+      this.logger.error(
+        `Failed to parse AI grading response as JSON: finishReason=${aiUsage.finishReason ?? 'unknown'}, completionTokens=${aiUsage.completionTokens}, responseChars=${aiText.length}`,
+      );
       throw new InternalServerErrorException('Essay grading failed. Please try again later.');
     }
 
     const validated = gradingResponseSchema.omit({ essay: true }).safeParse(parsed);
     if (!validated.success) {
-      this.logger.error(`AI response validation failed: ${validated.error.message}`);
+      const issues = validated.error.issues
+        .slice(0, 5)
+        .map((issue) => `${issue.path.join('.') || '<root>'}: ${issue.message}`)
+        .join('; ');
+      logUsage(false, `AI grading response schema invalid: ${issues}`);
+      this.logger.error(
+        `AI grading response validation failed: ${issues}; finishReason=${aiUsage.finishReason ?? 'unknown'}, completionTokens=${aiUsage.completionTokens}, responseChars=${aiText.length}`,
+      );
       throw new InternalServerErrorException('Essay grading failed. Please try again later.');
     }
 
     const gradingResult: GradingResponse = { ...validated.data, essay };
 
-    await this.db.collection('grading_results').insertOne({
-      userId,
-      essayId,
-      task: essay.task,
-      overallBand: gradingResult.overallBand,
-      taskResponse: gradingResult.taskResponse,
-      coherenceCohesion: gradingResult.coherenceCohesion,
-      lexicalResource: gradingResult.lexicalResource,
-      grammaticalRange: gradingResult.grammaticalRange,
-      errors: gradingResult.errors,
-      model: this.model,
-      gradedAt: new Date(),
-    });
+    try {
+      await this.db.collection('grading_results').insertOne({
+        userId,
+        essayId,
+        task: essay.task,
+        overallBand: gradingResult.overallBand,
+        taskResponse: gradingResult.taskResponse,
+        coherenceCohesion: gradingResult.coherenceCohesion,
+        lexicalResource: gradingResult.lexicalResource,
+        grammaticalRange: gradingResult.grammaticalRange,
+        errors: gradingResult.errors,
+        model: this.model,
+        gradedAt: new Date(),
+      });
+    } catch (err) {
+      logUsage(false, 'Failed to persist grading result after AI response validation.');
+      this.logger.error('Failed to persist grading result after AI response validation', err);
+      throw err;
+    }
 
     this.eventEmitter.emit('grading.completed', { userId });
+    logUsage(true);
 
     return gradingResult;
   }
