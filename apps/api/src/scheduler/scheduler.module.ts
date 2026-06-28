@@ -20,17 +20,22 @@ export class SchedulerModule implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
-    await this.setupRepeatableJobs(this.orderQueue, [
-      { name: 'expire', opts: { repeat: { every: 60_000 } } },
-    ]);
+    try {
+      await this.setupRepeatableJobs(this.orderQueue, [
+        { name: 'expire', opts: { repeat: { every: 60_000 } } },
+      ]);
 
-    await this.setupRepeatableJobs(this.subQueue, [
-      { name: 'check-expiry', opts: { repeat: { pattern: '5 0 * * *' } } },
-      { name: 'send-reminders', opts: { repeat: { pattern: '0 9 * * *' } } },
-      { name: 'reconcile-tiers', opts: { repeat: { pattern: '30 0 * * *' } } },
-    ]);
+      await this.setupRepeatableJobs(this.subQueue, [
+        { name: 'check-expiry', opts: { repeat: { pattern: '5 0 * * *' } } },
+        { name: 'send-reminders', opts: { repeat: { pattern: '0 9 * * *' } } },
+        { name: 'reconcile-tiers', opts: { repeat: { pattern: '30 0 * * *' } } },
+      ]);
 
-    this.logger.log('Scheduler repeatable jobs registered');
+      this.logger.log('Scheduler repeatable jobs registered');
+    } catch (err) {
+      // Redis OOM or connection failure at startup — app continues, jobs won't run until Redis recovers
+      this.logger.error('Failed to register repeatable jobs', (err as Error).message);
+    }
   }
 
   private async setupRepeatableJobs(

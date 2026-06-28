@@ -99,3 +99,4 @@ external/
 worktrees/
 Ieltswritingaigraderfigma/
 dump/
+.agent/
