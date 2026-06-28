@@ -17,12 +17,17 @@ import {
   type EssaySection,
 } from "./essay-submission/structured-essay-form";
 import { useAppFlowStore } from "../app-flow-store";
+import { cn } from "./ui/utils";
 
 interface EssaySubmissionProps {
   onSubmit: (essay: EssaySubmissionPayload) => void;
   selectedQuestion: WritingQuestion | null;
   isGrading?: boolean;
   initialSections?: EssaySection[];
+  hideSubmitButton?: boolean;
+  hideWritingTimer?: boolean;
+  editorClassName?: string;
+  onSectionsChange?: (sections: EssaySection[]) => void;
 }
 
 export function EssaySubmission({
@@ -30,6 +35,10 @@ export function EssaySubmission({
   selectedQuestion,
   isGrading = false,
   initialSections,
+  hideSubmitButton = false,
+  hideWritingTimer = false,
+  editorClassName,
+  onSectionsChange,
 }: EssaySubmissionProps) {
   const { t } = useTranslation('submission');
   const setRevisionContent = useAppFlowStore((s) => s.setRevisionContent);
@@ -49,7 +58,6 @@ export function EssaySubmission({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedQuestion?.id]);
 
-  // Pre-fill sections when resuming a revision
   useEffect(() => {
     if (initialSections && initialSections.length > 0) {
       setSections(initialSections);
@@ -75,6 +83,11 @@ export function EssaySubmission({
     onSubmit({ task: taskType, type: essayType, content: fullContent, question });
   };
 
+  const handleSectionsChange = (nextSections: EssaySection[]) => {
+    setSections(nextSections);
+    onSectionsChange?.(nextSections);
+  };
+
   const totalWords = sections.reduce(
     (sum, s) => sum + s.content.split(/\s+/).filter((w) => w.length > 0).length,
     0
@@ -85,7 +98,7 @@ export function EssaySubmission({
     : null);
 
   return (
-    <div className="relative flex h-[calc(100vh-4rem)] w-full gap-0 overflow-hidden">
+    <div className={cn("relative flex h-[calc(100vh-4rem)] w-full gap-0 overflow-hidden", editorClassName)}>
       {isGrading && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/60 backdrop-blur-[2px]">
           <div className="flex flex-col items-center gap-3">
@@ -94,7 +107,6 @@ export function EssaySubmission({
           </div>
         </div>
       )}
-      {/* Left Panel — Writing Guide */}
       <aside className="hidden w-80 shrink-0 border-r bg-muted/20 lg:block">
         <div className="flex h-12 items-center border-b px-4">
           <h2 className="text-sm font-semibold">{t('guide.title')}</h2>
@@ -104,15 +116,12 @@ export function EssaySubmission({
         </div>
       </aside>
 
-      {/* Center Panel — Essay Form */}
       <main className="flex min-w-0 flex-1 flex-col">
-        {/* Revising banner */}
         {initialSections && initialSections.length > 0 && (
           <div className="px-4 py-2 text-sm bg-primary/10 text-primary border-b">
             {t('revisingBanner')}
           </div>
         )}
-        {/* Top bar */}
         <div className="flex h-12 items-center justify-between border-b px-4">
           <div className="flex items-center gap-3">
             {!hasPreselectedQuestion && (
@@ -145,37 +154,36 @@ export function EssaySubmission({
           </div>
 
           <div className="flex items-center gap-4">
-            <WritingTimer />
+            {!hideWritingTimer && <WritingTimer />}
             <span className="text-xs text-muted-foreground">
               {t('wordCountShort', { count: totalWords })}
             </span>
           </div>
         </div>
 
-        {/* Essay sections */}
         <div className="flex-1 overflow-y-auto px-4 py-4">
           <StructuredEssayForm
             taskType={taskType}
             sections={sections}
-            onChange={setSections}
+            onChange={handleSectionsChange}
           />
         </div>
 
-        {/* Bottom action bar */}
-        <div className="flex items-center justify-between border-t px-4 py-3">
-          <Button
-            onClick={handleSubmit}
-            disabled={isGrading || totalWords < 50 || !question.trim()}
-            className="gap-2"
-            size="lg"
-          >
-            {isGrading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-            {isGrading ? t('gradingInProgress') : t('grade')}
-          </Button>
-        </div>
+        {!hideSubmitButton && (
+          <div className="flex items-center justify-between border-t px-4 py-3">
+            <Button
+              onClick={handleSubmit}
+              disabled={isGrading || totalWords < 50 || !question.trim()}
+              className="gap-2"
+              size="lg"
+            >
+              {isGrading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+              {isGrading ? t('gradingInProgress') : t('grade')}
+            </Button>
+          </div>
+        )}
       </main>
 
-      {/* Right Panel — Collocations */}
       <aside className="hidden w-72 shrink-0 border-l bg-muted/20 xl:block">
         <div className="flex h-12 items-center border-b px-4">
           <h2 className="text-sm font-semibold">Collocations</h2>

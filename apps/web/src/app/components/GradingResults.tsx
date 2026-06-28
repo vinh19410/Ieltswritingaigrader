@@ -179,11 +179,11 @@ export function GradingResults({ result, onNewEssay, onReviseEssay, essayContent
 
       {/* Detailed Tabs */}
       <Tabs defaultValue="taskResponse" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="taskResponse">{t('submission:grading.criteria.taskResponse')}</TabsTrigger>
-          <TabsTrigger value="coherence">{t('submission:grading.criteria.coherenceCohesion')}</TabsTrigger>
-          <TabsTrigger value="lexical">{t('submission:grading.criteria.lexicalResource')}</TabsTrigger>
-          <TabsTrigger value="grammar">{t('submission:grading.criteria.grammaticalRange')}</TabsTrigger>
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 md:grid-cols-4">
+          <TabsTrigger value="taskResponse" className="whitespace-normal px-2 py-2 text-xs sm:text-sm">{t('submission:grading.criteria.taskResponse')}</TabsTrigger>
+          <TabsTrigger value="coherence" className="whitespace-normal px-2 py-2 text-xs sm:text-sm">{t('submission:grading.criteria.coherenceCohesion')}</TabsTrigger>
+          <TabsTrigger value="lexical" className="whitespace-normal px-2 py-2 text-xs sm:text-sm">{t('submission:grading.criteria.lexicalResource')}</TabsTrigger>
+          <TabsTrigger value="grammar" className="whitespace-normal px-2 py-2 text-xs sm:text-sm">{t('submission:grading.criteria.grammaticalRange')}</TabsTrigger>
         </TabsList>
         <TabsContent value="taskResponse" className="mt-4">
           <ScoreDetail title={t('submission:grading.criteria.taskResponse')} score={result.taskResponse} />

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Textarea } from "../ui/textarea";
 import { Label } from "../ui/label";
 
@@ -18,21 +19,22 @@ export interface EssaySection {
 export function getDefaultSections(taskType: "task1" | "task2"): EssaySection[] {
   if (taskType === "task1") {
     return [
-      { id: "introduction", label: "Introduction", placeholder: "Paraphrase đề bài và giới thiệu tổng quan...", content: "" },
-      { id: "overview", label: "Overview", placeholder: "Nêu 2-3 xu hướng/đặc điểm nổi bật nhất...", content: "" },
-      { id: "body1", label: "Body 1", placeholder: "Mô tả chi tiết nhóm dữ liệu thứ nhất...", content: "" },
-      { id: "body2", label: "Body 2", placeholder: "Mô tả chi tiết nhóm dữ liệu thứ hai...", content: "" },
+      { id: "introduction", label: "Introduction", placeholder: "", content: "" },
+      { id: "overview", label: "Overview", placeholder: "", content: "" },
+      { id: "body1", label: "Body 1", placeholder: "", content: "" },
+      { id: "body2", label: "Body 2", placeholder: "", content: "" },
     ];
   }
   return [
-    { id: "introduction", label: "Introduction", placeholder: "Paraphrase đề bài và nêu quan điểm...", content: "" },
-    { id: "body1", label: "Body 1", placeholder: "Luận điểm chính + ví dụ...", content: "" },
-    { id: "body2", label: "Body 2", placeholder: "Luận điểm phụ hoặc phản biện + ví dụ...", content: "" },
-    { id: "conclusion", label: "Conclusion", placeholder: "Tóm tắt và nhấn mạnh quan điểm...", content: "" },
+    { id: "introduction", label: "Introduction", placeholder: "", content: "" },
+    { id: "body1", label: "Body 1", placeholder: "", content: "" },
+    { id: "body2", label: "Body 2", placeholder: "", content: "" },
+    { id: "conclusion", label: "Conclusion", placeholder: "", content: "" },
   ];
 }
 
-export function StructuredEssayForm({ sections, onChange }: StructuredEssayFormProps) {
+export function StructuredEssayForm({ taskType, sections, onChange }: StructuredEssayFormProps) {
+  const { t } = useTranslation("submission");
   const [focusedSection, setFocusedSection] = useState<string | null>(null);
 
   const handleSectionChange = (id: string, value: string) => {
@@ -54,15 +56,17 @@ export function StructuredEssayForm({ sections, onChange }: StructuredEssayFormP
                 focusedSection === section.id ? "text-primary" : ""
               }`}
             >
-              {section.label}
+              {t(`structured.${taskType}.${section.id}.label`, { defaultValue: section.label })}
             </Label>
             <span className="text-xs text-muted-foreground">
-              {section.content.split(/\s+/).filter((w) => w.length > 0).length} từ
+              {t("structured.sectionWordCount", {
+                count: section.content.split(/\s+/).filter((w) => w.length > 0).length,
+              })}
             </span>
           </div>
           <Textarea
             id={section.id}
-            placeholder={section.placeholder}
+            placeholder={t(`structured.${taskType}.${section.id}.placeholder`, { defaultValue: section.placeholder })}
             value={section.content}
             onChange={(e) => handleSectionChange(section.id, e.target.value)}
             onFocus={() => setFocusedSection(section.id)}
@@ -73,7 +77,7 @@ export function StructuredEssayForm({ sections, onChange }: StructuredEssayFormP
       ))}
 
       <div className="flex items-center justify-between rounded-md bg-muted/50 px-3 py-2">
-        <span className="text-xs font-medium text-muted-foreground">Tổng số từ</span>
+        <span className="text-xs font-medium text-muted-foreground">{t("structured.totalWords")}</span>
         <span className={`text-sm font-semibold tabular-nums ${
           totalWords < 150 ? "text-orange-600" : totalWords >= 250 ? "text-emerald-600" : ""
         }`}>

@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
+  ClipboardList,
   Crown,
   History,
   ListChecks,
@@ -15,6 +16,7 @@ import { PRICING_TIERS } from "@writebuddy/contracts";
 import type { AppSection } from "../app-section-routes";
 import { useAppFlowStore } from "../app-flow-store";
 import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
+import { usePaywallDisabled } from "../hooks/use-paywall-disabled";
 import { userSettingsQueryOptions, quotaQueryOptions, trackingProgressQueryOptions } from "../server-state-query-options";
 import { AccountMenu } from "./account-menu";
 import {
@@ -40,6 +42,7 @@ const navigationItems: {
   icon: ComponentType<{ className?: string }>;
 }[] = [
   { value: "questions", icon: ListChecks },
+  { value: "full-test", icon: ClipboardList },
   { value: "submissions", icon: History },
   { value: "tracking", icon: TrendingUp },
   { value: "leaderboard", icon: Trophy },
@@ -56,6 +59,7 @@ export function AppSidebarMenu({
   const { t } = useTranslation('nav');
   const isCollapsed = state === "collapsed";
   const hasActiveSub = useHasActiveSubscription();
+  const paywallDisabled = usePaywallDisabled();
   const { data: settings } = useQuery(userSettingsQueryOptions());
   const { data: quotaData } = useQuery(quotaQueryOptions());
   const { data: trackingData } = useQuery(trackingProgressQueryOptions());
@@ -119,7 +123,7 @@ export function AppSidebarMenu({
       </SidebarContent>
 
       <SidebarFooter className="gap-3 p-4 group-data-[collapsible=icon]:p-2">
-        {!hasActiveSub && (
+        {!paywallDisabled && !hasActiveSub && (
           <Link
             to="/plans"
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 px-3 py-2.5 text-sm font-medium text-white transition-all hover:from-blue-700 hover:to-purple-700 group-data-[collapsible=icon]:p-2"
@@ -141,7 +145,7 @@ export function AppSidebarMenu({
               </span>
             </div>
           )}
-          {!hasActiveSub && (
+          {!paywallDisabled && !hasActiveSub && (
             <div className="flex items-center justify-between">
               <span className="text-sidebar-foreground/70">{t('sidebar.essaysRemaining')}</span>
               <span className="font-semibold text-sidebar-foreground">

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, FileText, ListChecks, Loader2, AlertCircle } from "lucide-react";
@@ -6,30 +6,45 @@ import { getTaskLabel, getTypeLabel } from "@writebuddy/contracts";
 import { Badge } from "./ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { writingQuestionsQueryOptions } from "../server-state-query-options";
+import { FullTestSetup } from "./full-test-setup";
 import { FALLBACK_TASK1_QUESTIONS, FALLBACK_TASK2_QUESTIONS, type WritingQuestion, type WritingTaskType } from "./writing-questions";
+
+export type QuestionSelectionTab = WritingTaskType | "full-test";
 
 interface QuestionSelectionProps {
   onSelectQuestion: (question: WritingQuestion) => void;
+  onStartFullTest: (task1Question: WritingQuestion, task2Question: WritingQuestion) => void;
+  defaultTab?: QuestionSelectionTab;
 }
 
 const PAGE_SIZE = 12;
 const TASK1_TYPES = ['bar chart', 'line graph', 'pie chart', 'table', 'map', 'process', 'mixed'];
 const TASK2_TYPES = ['agree or disagree', 'discussion', 'causes, problems and solutions', 'advantages and disadvantages', 'two-part question', 'positive or negative development'];
 
-export function QuestionSelection({ onSelectQuestion }: QuestionSelectionProps) {
+export function QuestionSelection({ onSelectQuestion, onStartFullTest, defaultTab }: QuestionSelectionProps) {
   const { t } = useTranslation('common');
-  const [activeTask, setActiveTask] = useState<WritingTaskType>("task1");
+  const [activeTask, setActiveTask] = useState<QuestionSelectionTab>(defaultTab ?? "task1");
   const [activeType, setActiveType] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
-  const questionsQuery = useQuery(writingQuestionsQueryOptions({
-    task: activeTask,
+  const queryTask = activeTask === "full-test" ? "task1" : activeTask;
+  const questionsQuery = useQuery({
+    ...writingQuestionsQueryOptions({
+    task: queryTask,
     type: activeType ?? undefined,
     limit: PAGE_SIZE,
     offset,
-  }));
+    }),
+    enabled: activeTask !== "full-test",
+  });
+
+  useEffect(() => {
+    setActiveTask(defaultTab ?? "task1");
+    setActiveType(null);
+    setOffset(0);
+  }, [defaultTab]);
 
   function handleTaskChange(task: string) {
-    setActiveTask(task as WritingTaskType);
+    setActiveTask(task as QuestionSelectionTab);
     setActiveType(null);
     setOffset(0);
   }
@@ -44,29 +59,35 @@ export function QuestionSelection({ onSelectQuestion }: QuestionSelectionProps) 
   const showPagination = total > PAGE_SIZE;
   const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
   const totalPages = Math.ceil(total / PAGE_SIZE);
-  const activeTypes = activeTask === "task1" ? TASK1_TYPES : TASK2_TYPES;
-  const fallbackQuestions = activeTask === "task1" ? FALLBACK_TASK1_QUESTIONS : FALLBACK_TASK2_QUESTIONS;
+  const activeTypes = queryTask === "task1" ? TASK1_TYPES : TASK2_TYPES;
+  const fallbackQuestions = queryTask === "task1" ? FALLBACK_TASK1_QUESTIONS : FALLBACK_TASK2_QUESTIONS;
   const error = questionsQuery.isError
     ? t('questions.error')
     : null;
+  const isFullTestTab = activeTask === "full-test";
 
   return (
     <section className="mx-auto w-full max-w-5xl space-y-6">
       <div className="space-y-3">
         <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
           <ListChecks className="size-4 text-primary" />
-          {t('questions.badge')}
+          {t(isFullTestTab ? 'fullTest.badge' : 'questions.badge')}
         </div>
         <div className="max-w-3xl space-y-2">
-          <h2 className="text-2xl font-bold md:text-3xl">{t('questions.title')}</h2>
-          <p className="text-muted-foreground">{t('questions.subtitle')}</p>
+          <h2 className="text-2xl font-bold md:text-3xl">
+            {t(isFullTestTab ? 'fullTest.title' : 'questions.title')}
+          </h2>
+          <p className="text-muted-foreground">
+            {t(isFullTestTab ? 'fullTest.subtitle' : 'questions.subtitle')}
+          </p>
         </div>
       </div>
 
       <Tabs value={activeTask} onValueChange={handleTaskChange}>
-        <TabsList className="w-full sm:w-fit">
-          <TabsTrigger value="task1">Task 1</TabsTrigger>
-          <TabsTrigger value="task2">Task 2</TabsTrigger>
+        <TabsList className="grid h-auto w-full grid-cols-3 gap-1 p-1">
+          <TabsTrigger value="task1" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">Task 1</TabsTrigger>
+          <TabsTrigger value="task2" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">Task 2</TabsTrigger>
+          <TabsTrigger value="full-test" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">{t('fullTest.tab')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="task1" className="mt-4 space-y-4">
@@ -103,6 +124,10 @@ export function QuestionSelection({ onSelectQuestion }: QuestionSelectionProps) 
             onNext={() => setOffset((o) => o + PAGE_SIZE)}
             onSelect={onSelectQuestion}
           />
+        </TabsContent>
+
+        <TabsContent value="full-test" className="mt-4 space-y-4">
+          <FullTestSetup onStart={onStartFullTest} />
         </TabsContent>
       </Tabs>
     </section>
@@ -205,7 +230,7 @@ function WritingCard({ question, onSelect }: { question: WritingQuestion; onSele
   );
 }
 
-function QuestionGrid({ questions, onSelect }: { questions: WritingQuestion[]; onSelect: (q: WritingQuestion) => void }) {
+export function QuestionGrid({ questions, onSelect }: { questions: WritingQuestion[]; onSelect: (q: WritingQuestion) => void }) {
   const { t } = useTranslation('common');
   if (questions.length === 0) {
     return <p className="py-8 text-center text-muted-foreground">{t('questions.noResults')}</p>;

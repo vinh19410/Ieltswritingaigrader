@@ -28,5 +28,45 @@
   "grade": "Chấm điểm",
   "gradingInProgress": "Đang chấm điểm...",
   "wordCountShort": "{{count}} từ",
-  "revisingBanner": "Bạn đang sửa bài — chỉnh sửa và nộp lại để xem điểm mới"
+  "revisingBanner": "Bạn đang sửa bài — chỉnh sửa và nộp lại để xem điểm mới",
+  "structured": {
+    "sectionWordCount": "{{count}} từ",
+    "totalWords": "Tổng số từ",
+    "task1": {
+      "introduction": {
+        "label": "Mở bài",
+        "placeholder": "Diễn đạt lại đề bài và giới thiệu bài báo cáo..."
+      },
+      "overview": {
+        "label": "Tổng quan",
+        "placeholder": "Nêu 2-3 xu hướng hoặc đặc điểm nổi bật nhất..."
+      },
+      "body1": {
+        "label": "Thân bài 1",
+        "placeholder": "Mô tả chi tiết nhóm dữ liệu thứ nhất..."
+      },
+      "body2": {
+        "label": "Thân bài 2",
+        "placeholder": "Mô tả chi tiết nhóm dữ liệu thứ hai..."
+      }
+    },
+    "task2": {
+      "introduction": {
+        "label": "Mở bài",
+        "placeholder": "Diễn đạt lại đề bài và nêu quan điểm..."
+      },
+      "body1": {
+        "label": "Thân bài 1",
+        "placeholder": "Luận điểm chính kèm giải thích và ví dụ..."
+      },
+      "body2": {
+        "label": "Thân bài 2",
+        "placeholder": "Luận điểm phụ, sắc thái hoặc phản biện..."
+      },
+      "conclusion": {
+        "label": "Kết bài",
+        "placeholder": "Tóm tắt câu trả lời và nhấn mạnh quan điểm..."
+      }
+    }
+  }
 }

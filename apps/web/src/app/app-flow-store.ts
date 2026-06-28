@@ -6,39 +6,69 @@ import type { EssaySection } from "./components/essay-submission/structured-essa
 
 export type EssaySubmissionPayload = EssaySubmission;
 export type GradingResult = Omit<GradingResponse, "essay">;
+export type FullTestTask = "task1" | "task2";
+
+export const FULL_TEST_TIMER_STORAGE_KEY = "wb_full_test_start";
 
 type AppFlowState = {
   selectedQuestion: WritingQuestion | null;
   gradingResult: GradingResult | null;
   quotaInfo: QuotaInfo | null;
-  gradingJobId: string | null;
-  gradingPolling: boolean;
   revisionEssayContent: string | null;
   revisionEssaySections: EssaySection[] | null;
   previousGradingResult: GradingResult | null;
+  task1Question: WritingQuestion | null;
+  task2Question: WritingQuestion | null;
+  task1Result: GradingResult | null;
+  task2Result: GradingResult | null;
+  elapsedSeconds: number;
+  fullTestTimerStartedAt: number | null;
   setSelectedQuestion: (question: WritingQuestion) => void;
   setGradingResult: (result: GradingResponse, isRevision?: boolean) => void;
   setRevisionContent: (content: string, sections: EssaySection[]) => void;
   setQuotaInfo: (quota: QuotaInfo | null) => void;
-  startPolling: (jobId: string) => void;
-  stopPolling: () => void;
+  setFullTestQuestions: (task1Question: WritingQuestion, task2Question: WritingQuestion) => void;
+  setFullTestResult: (task: FullTestTask, result: GradingResponse) => void;
+  setFullTestElapsedSeconds: (seconds: number) => void;
   clearGradingResult: () => void;
   resetFlow: () => void;
+  resetFullTest: () => void;
 };
 
 function toDisplayGradingResult({ essay: _essay, ...result }: GradingResponse): GradingResult {
   return result;
 }
 
+function persistFullTestTimerStartedAt(startedAt: number | null): void {
+  if (typeof window === "undefined") return;
+  if (startedAt === null) {
+    window.localStorage.removeItem(FULL_TEST_TIMER_STORAGE_KEY);
+    return;
+  }
+  window.localStorage.setItem(FULL_TEST_TIMER_STORAGE_KEY, String(startedAt));
+}
+
+function readFullTestTimerStartedAt(): number | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.localStorage.getItem(FULL_TEST_TIMER_STORAGE_KEY);
+  if (!raw) return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 export const useAppFlowStore = create<AppFlowState>((set) => ({
   selectedQuestion: null,
   gradingResult: null,
   quotaInfo: null,
-  gradingJobId: null,
-  gradingPolling: false,
   revisionEssayContent: null,
   revisionEssaySections: null,
   previousGradingResult: null,
+  task1Question: null,
+  task2Question: null,
+  task1Result: null,
+  task2Result: null,
+  elapsedSeconds: 0,
+  fullTestTimerStartedAt: readFullTestTimerStartedAt(),
   setSelectedQuestion: (question) => set({
     selectedQuestion: question,
     gradingResult: null,
@@ -49,22 +79,45 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
   setGradingResult: (result, isRevision = false) => set((state) => ({
     previousGradingResult: isRevision ? state.gradingResult : null,
     gradingResult: toDisplayGradingResult(result),
-    gradingPolling: false,
-    gradingJobId: null,
   })),
   setRevisionContent: (content, sections) => set({ revisionEssayContent: content, revisionEssaySections: sections }),
   setQuotaInfo: (quota) => set({ quotaInfo: quota }),
-  startPolling: (jobId) => set({ gradingJobId: jobId, gradingPolling: true }),
-  stopPolling: () => set({ gradingPolling: false, gradingJobId: null }),
+  setFullTestQuestions: (task1Question, task2Question) => {
+    const startedAt = Date.now();
+    persistFullTestTimerStartedAt(startedAt);
+    set({
+      task1Question,
+      task2Question,
+      task1Result: null,
+      task2Result: null,
+      elapsedSeconds: 0,
+      fullTestTimerStartedAt: startedAt,
+    });
+  },
+  setFullTestResult: (task, result) => set(
+    task === "task1"
+      ? { task1Result: toDisplayGradingResult(result) }
+      : { task2Result: toDisplayGradingResult(result) }
+  ),
+  setFullTestElapsedSeconds: (seconds) => set({ elapsedSeconds: seconds }),
   clearGradingResult: () => set({ gradingResult: null }),
   resetFlow: () => set({
     selectedQuestion: null,
     gradingResult: null,
     quotaInfo: null,
-    gradingJobId: null,
-    gradingPolling: false,
     revisionEssayContent: null,
     revisionEssaySections: null,
     previousGradingResult: null,
   }),
+  resetFullTest: () => {
+    persistFullTestTimerStartedAt(null);
+    set({
+      task1Question: null,
+      task2Question: null,
+      task1Result: null,
+      task2Result: null,
+      elapsedSeconds: 0,
+      fullTestTimerStartedAt: null,
+    });
+  },
 }));

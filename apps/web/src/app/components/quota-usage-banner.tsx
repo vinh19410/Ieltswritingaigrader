@@ -5,6 +5,7 @@ import { AlertCircle, AlertTriangle, Info } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import type { QuotaInfo } from "../api-client";
 import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
+import { usePaywallDisabled } from "../hooks/use-paywall-disabled";
 
 interface QuotaUsageBannerProps {
   quota: QuotaInfo;
@@ -14,7 +15,9 @@ export function QuotaUsageBanner({ quota }: QuotaUsageBannerProps) {
   const { t, i18n } = useTranslation('common');
   const { remaining, total, resetAt } = quota;
   const hasActiveSub = useHasActiveSubscription();
+  const paywallDisabled = usePaywallDisabled();
 
+  if (paywallDisabled) return null;
   if (hasActiveSub) return null;
 
   if (remaining > 1) {

@@ -71,6 +71,46 @@
     "loading": "Đang tải câu hỏi...",
     "error": "Không thể tải câu hỏi. Vui lòng kiểm tra API đang chạy."
   },
+  "fullTest": {
+    "tab": "Full Test",
+    "badge": "60 phút · Task 1 + Task 2",
+    "title": "Thi thử IELTS Writing đủ 2 phần",
+    "subtitle": "Chọn đề Task 1 và Task 2 rồi làm bài trong một phiên 60 phút như phòng thi.",
+    "setup": {
+      "title": "Chọn chế độ Full Test",
+      "manualLabel": "Tự chọn đề",
+      "manualDesc": "Bạn tự chọn đề Task 1 và Task 2.",
+      "randomLabel": "Random (Hệ thống chọn)",
+      "randomDesc": "Hệ thống tự chọn ngẫu nhiên 2 đề cho bạn.",
+      "confirmTitle": "Xác nhận đề thi",
+      "task1Label": "Task 1",
+      "task2Label": "Task 2",
+      "startCta": "Bắt đầu Full Test",
+      "quotaWarning": "Bạn cần ít nhất 2 lượt chấm để làm Full Test.",
+      "pickTask1": "Chọn đề Task 1",
+      "pickTask2": "Chọn đề Task 2",
+      "randomFailed": "Không thể chọn đề ngẫu nhiên."
+    },
+    "session": {
+      "nextTask": "Tiếp theo: Task 2",
+      "backTask1": "Quay lại Task 1",
+      "submitAll": "Nộp bài Full Test",
+      "gradingTask1": "Đang chấm Task 1...",
+      "gradingTask2": "Đang chấm Task 2...",
+      "timeWarning": "Còn dưới 5 phút!"
+    },
+    "results": {
+      "title": "Kết quả Full Test",
+      "average": "Trung bình",
+      "task1Tab": "Task 1",
+      "task2Tab": "Task 2",
+      "retry": "Làm lại",
+      "viewHistory": "Xem lịch sử",
+      "task2Failed": "Không thể chấm Task 2. Vui lòng nộp lại.",
+      "retryTask2": "Nộp lại Task 2",
+      "empty": "Chưa có kết quả Full Test."
+    }
+  },
   "grading": {
     "overall": "Band tổng thể",
     "strengths": "Điểm mạnh",

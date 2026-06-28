@@ -18,6 +18,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
 import { Route as FullscreenPlansRouteImport } from './routes/_fullscreen/plans'
+import { Route as FullscreenFullTestRouteImport } from './routes/_fullscreen/full-test'
 import { Route as FullscreenCheckoutRouteImport } from './routes/_fullscreen/checkout'
 import { Route as AuthSsoCallbackRouteImport } from './routes/_auth/sso-callback'
 import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
@@ -30,6 +31,7 @@ import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppLeaderboardRouteImport } from './routes/_app/leaderboard'
 import { Route as AppSubmissionsIndexRouteImport } from './routes/_app/submissions.index'
 import { Route as FullscreenSubmitQuestionIdRouteImport } from './routes/_fullscreen/submit.$questionId'
+import { Route as FullscreenFullTestResultsRouteImport } from './routes/_fullscreen/full-test.results'
 import { Route as AppSubmissionsSubmissionIdRouteImport } from './routes/_app/submissions.$submissionId'
 
 const TermsRoute = TermsRouteImport.update({
@@ -72,6 +74,11 @@ const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
 const FullscreenPlansRoute = FullscreenPlansRouteImport.update({
   id: '/plans',
   path: '/plans',
+  getParentRoute: () => FullscreenRoute,
+} as any)
+const FullscreenFullTestRoute = FullscreenFullTestRouteImport.update({
+  id: '/full-test',
+  path: '/full-test',
   getParentRoute: () => FullscreenRoute,
 } as any)
 const FullscreenCheckoutRoute = FullscreenCheckoutRouteImport.update({
@@ -135,6 +142,12 @@ const FullscreenSubmitQuestionIdRoute =
     path: '/submit/$questionId',
     getParentRoute: () => FullscreenRoute,
   } as any)
+const FullscreenFullTestResultsRoute =
+  FullscreenFullTestResultsRouteImport.update({
+    id: '/results',
+    path: '/results',
+    getParentRoute: () => FullscreenFullTestRoute,
+  } as any)
 const AppSubmissionsSubmissionIdRoute =
   AppSubmissionsSubmissionIdRouteImport.update({
     id: '/$submissionId',
@@ -157,9 +170,11 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof AuthSignUpRoute
   '/sso-callback': typeof AuthSsoCallbackRoute
   '/checkout': typeof FullscreenCheckoutRoute
+  '/full-test': typeof FullscreenFullTestRouteWithChildren
   '/plans': typeof FullscreenPlansRoute
   '/onboarding/': typeof OnboardingIndexRoute
   '/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
+  '/full-test/results': typeof FullscreenFullTestResultsRoute
   '/submit/$questionId': typeof FullscreenSubmitQuestionIdRoute
   '/submissions/': typeof AppSubmissionsIndexRoute
 }
@@ -176,9 +191,11 @@ export interface FileRoutesByTo {
   '/sign-up': typeof AuthSignUpRoute
   '/sso-callback': typeof AuthSsoCallbackRoute
   '/checkout': typeof FullscreenCheckoutRoute
+  '/full-test': typeof FullscreenFullTestRouteWithChildren
   '/plans': typeof FullscreenPlansRoute
   '/onboarding': typeof OnboardingIndexRoute
   '/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
+  '/full-test/results': typeof FullscreenFullTestResultsRoute
   '/submit/$questionId': typeof FullscreenSubmitQuestionIdRoute
   '/submissions': typeof AppSubmissionsIndexRoute
 }
@@ -201,9 +218,11 @@ export interface FileRoutesById {
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_auth/sso-callback': typeof AuthSsoCallbackRoute
   '/_fullscreen/checkout': typeof FullscreenCheckoutRoute
+  '/_fullscreen/full-test': typeof FullscreenFullTestRouteWithChildren
   '/_fullscreen/plans': typeof FullscreenPlansRoute
   '/onboarding/': typeof OnboardingIndexRoute
   '/_app/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
+  '/_fullscreen/full-test/results': typeof FullscreenFullTestResultsRoute
   '/_fullscreen/submit/$questionId': typeof FullscreenSubmitQuestionIdRoute
   '/_app/submissions/': typeof AppSubmissionsIndexRoute
 }
@@ -224,9 +243,11 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/sso-callback'
     | '/checkout'
+    | '/full-test'
     | '/plans'
     | '/onboarding/'
     | '/submissions/$submissionId'
+    | '/full-test/results'
     | '/submit/$questionId'
     | '/submissions/'
   fileRoutesByTo: FileRoutesByTo
@@ -243,9 +264,11 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/sso-callback'
     | '/checkout'
+    | '/full-test'
     | '/plans'
     | '/onboarding'
     | '/submissions/$submissionId'
+    | '/full-test/results'
     | '/submit/$questionId'
     | '/submissions'
   id:
@@ -267,9 +290,11 @@ export interface FileRouteTypes {
     | '/_auth/sign-up'
     | '/_auth/sso-callback'
     | '/_fullscreen/checkout'
+    | '/_fullscreen/full-test'
     | '/_fullscreen/plans'
     | '/onboarding/'
     | '/_app/submissions/$submissionId'
+    | '/_fullscreen/full-test/results'
     | '/_fullscreen/submit/$questionId'
     | '/_app/submissions/'
   fileRoutesById: FileRoutesById
@@ -347,6 +372,13 @@ declare module '@tanstack/react-router' {
       path: '/plans'
       fullPath: '/plans'
       preLoaderRoute: typeof FullscreenPlansRouteImport
+      parentRoute: typeof FullscreenRoute
+    }
+    '/_fullscreen/full-test': {
+      id: '/_fullscreen/full-test'
+      path: '/full-test'
+      fullPath: '/full-test'
+      preLoaderRoute: typeof FullscreenFullTestRouteImport
       parentRoute: typeof FullscreenRoute
     }
     '/_fullscreen/checkout': {
@@ -433,6 +465,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FullscreenSubmitQuestionIdRouteImport
       parentRoute: typeof FullscreenRoute
     }
+    '/_fullscreen/full-test/results': {
+      id: '/_fullscreen/full-test/results'
+      path: '/results'
+      fullPath: '/full-test/results'
+      preLoaderRoute: typeof FullscreenFullTestResultsRouteImport
+      parentRoute: typeof FullscreenFullTestRoute
+    }
     '/_app/submissions/$submissionId': {
       id: '/_app/submissions/$submissionId'
       path: '/$submissionId'
@@ -491,14 +530,27 @@ const AuthRouteChildren: AuthRouteChildren = {
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
+interface FullscreenFullTestRouteChildren {
+  FullscreenFullTestResultsRoute: typeof FullscreenFullTestResultsRoute
+}
+
+const FullscreenFullTestRouteChildren: FullscreenFullTestRouteChildren = {
+  FullscreenFullTestResultsRoute: FullscreenFullTestResultsRoute,
+}
+
+const FullscreenFullTestRouteWithChildren =
+  FullscreenFullTestRoute._addFileChildren(FullscreenFullTestRouteChildren)
+
 interface FullscreenRouteChildren {
   FullscreenCheckoutRoute: typeof FullscreenCheckoutRoute
+  FullscreenFullTestRoute: typeof FullscreenFullTestRouteWithChildren
   FullscreenPlansRoute: typeof FullscreenPlansRoute
   FullscreenSubmitQuestionIdRoute: typeof FullscreenSubmitQuestionIdRoute
 }
 
 const FullscreenRouteChildren: FullscreenRouteChildren = {
   FullscreenCheckoutRoute: FullscreenCheckoutRoute,
+  FullscreenFullTestRoute: FullscreenFullTestRouteWithChildren,
   FullscreenPlansRoute: FullscreenPlansRoute,
   FullscreenSubmitQuestionIdRoute: FullscreenSubmitQuestionIdRoute,
 }

@@ -3,6 +3,7 @@ import { Lock } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "./ui/button";
 import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
+import { usePaywallDisabled } from "../hooks/use-paywall-disabled";
 
 interface QuotaBlockedViewProps {
   resetAt: string;
@@ -13,6 +14,9 @@ export function QuotaBlockedView({ resetAt }: QuotaBlockedViewProps) {
   const resetTime = formatResetTime(resetAt, i18n.language);
   const resetDate = formatResetDate(resetAt, i18n.language);
   const hasActiveSub = useHasActiveSubscription();
+  const paywallDisabled = usePaywallDisabled();
+
+  if (paywallDisabled) return null;
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">
