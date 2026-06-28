@@ -4,7 +4,7 @@ Last updated: 2026-06-28
 
 ## Overview
 
-The repo is a pnpm/Turborepo workspace. The user-facing product flow runs through the Vite/React web app. TanStack Router maps visible app sections and internal writing-flow screens to URL routes, TanStack Query owns API-backed server state, and Zustand owns memory-only selected-question/display-result flow state. A NestJS API exposes published writing-question, writing-guide, collocation, sample-essay, grading, Full Test grading, and email-lead endpoints backed by MongoDB and OpenAI runtime configuration. Importer drafts stay hidden from public question reads. Clerk-backed auth and quota guards exist, and Full Test is a completed prototype flow with browser-persisted session state and a 2-credit grading boundary, but there is still no durable essay history for the demo flow, queue, billing, or deployment adapter.
+The repo is a pnpm/Turborepo workspace. The user-facing product flow runs through the Vite/React web app. TanStack Router maps visible app sections and internal writing-flow screens to URL routes, TanStack Query owns API-backed server state, and Zustand owns memory-only selected-question/display-result flow state plus browser-persisted Full Test demo state. A NestJS API exposes published writing-question, writing-guide, collocation, sample-essay, grading, Full Test grading, and email-lead endpoints backed by MongoDB and OpenAI runtime configuration. Importer drafts stay hidden from public question reads. Clerk-backed auth and quota guards exist, and Full Test is a completed prototype flow with browser-persisted session/result state and a 2-credit grading boundary, but there is still no durable essay history for the demo flow, queue, billing, or deployment adapter.
 
 ## Architecture Diagram
 
@@ -55,7 +55,7 @@ flowchart TD
 
 - `apps/web/src/app/App.tsx` renders the root app shell.
 - `apps/web/src/app/app-shell.tsx` hosts the sidebar shell and reads flow state for sidebar status.
-- `apps/web/src/app/app-flow-store.ts` owns selected question, displayable latest grading result fields, and persisted Full Test pair/timer state.
+- `apps/web/src/app/app-flow-store.ts` owns selected question, displayable latest grading result fields, and persisted Full Test pair/timer/result/error state.
 - The sidebar shows Questions, Full Test, Submissions, Tracking, Leaderboard, and Plans as top-level sections.
 - The sidebar highlights Questions while users are on internal `/submit` and `/results` writing-flow routes.
 - The initial Questions route navigates to Submit after a prompt is selected.
@@ -72,14 +72,14 @@ flowchart TD
 - `/questions` writes selected question to Zustand before navigating to `/submit`.
 - `/questions?tab=full-test` persists the Full Test pair and timer start before navigating to `/full-test`.
 - `/submit` writes successful grading results through the flow store, which keeps only display-safe fields before navigating to `/results`.
-- `/full-test` and `/full-test/results` reuse the same in-memory grading result store for the two-task demo flow.
+- `/full-test` and `/full-test/results` reuse the same display-safe grading result store for the two-task demo flow.
 
 ### Feature Layer
 
 - The question selection component loads Task 1 and Task 2 prompts through React Query, exposes the Full Test setup tab, and shows local fallback cards when the API fails.
 - The Full Test setup component supports manual or random Task 1 + Task 2 selection and blocks when the user has fewer than 2 credits left.
 - The Full Test session component renders the fullscreen two-task writing flow with a shared 60-minute countdown and submit overlay.
-- The Full Test results component renders dual task results, the average band summary, and the Task 2 retry path.
+- The Full Test results component renders dual task results, the average band summary, and the exact Task 2 retry error when a partial response occurs.
 - The essay submission component captures the selected prompt, task type, essay type, essay body, and optional read-only model-answer mode.
 - The writing guide panel loads per-question writing guidance through React Query and shows generic guide content when the API fails.
 - The collocation panel loads per-question English collocations with Vietnamese meanings through React Query and shows generic fallback groups when the API fails or returns malformed legacy data.
@@ -93,7 +93,7 @@ flowchart TD
 - TanStack Query owns writing-question reads, writing-guide reads, collocation reads, sample-essay reads, and grading mutation loading/error lifecycle.
 - Zustand owns only selected question and displayable latest grading result fields.
 - Component state owns filters, pagination offset, essay sections, timer, modal, and vocabulary search.
-- Full Test persists the chosen question pair and timer start in browser storage; normal essay text is still not copied into Zustand.
+- Full Test persists the chosen question pair, timer start, display-safe task results, and Task 2 partial error in browser storage; normal essay text is still not copied into Zustand.
 
 ### API Layer
 
@@ -106,6 +106,7 @@ flowchart TD
 - Sample essay first generation uses the existing lazy cache pattern; concurrent cold-cache requests can duplicate AI calls until a lock or in-progress marker is added.
 - `POST /grading` validates the shared request schema and delegates to server-side grading.
 - `POST /grading/full-test` validates the shared Full Test request schema, grades Task 1 then Task 2 in sequence, and is decorated with `@QuotaCost(2)`.
+- Grading output generation uses bounded JSON feedback and logs invalid AI output metadata such as finish reason, token counts, and response length.
 - Local development defaults the API to port `9001`.
 - The API needs MongoDB and OpenAI env values for full local grading behavior.
 
@@ -148,7 +149,8 @@ flowchart TD
 12. `/questions?tab=full-test` opens the Full Test setup tab and persists the selected Task 1 and Task 2 pair.
 13. `/full-test` uses a shared 60-minute timer, Task 1 and Task 2 writing steps, and a submit overlay while grading runs.
 14. `POST /grading/full-test` returns either a completed dual-result payload or a partial payload when Task 2 fails after Task 1 succeeds.
-15. User can move to drills or reset flow for a new question.
+15. Partial Full Test results persist the display-safe Task 1 result and Task 2 error so the retry path survives a reload.
+16. User can move to drills or reset flow for a new question.
 
 ## API Data Flow
 
@@ -185,7 +187,7 @@ flowchart TD
 
 - A backend boundary exists and is product-integrated, but it is not production-hardened.
 - MongoDB stores draft writing questions, published question records, API grading records, and auth-scoped quota/progress records, but durable history semantics still need hardening.
-- No durable essay-history, billing, or public question-bank persistence exists yet; the Full Test browser session is persisted only for the current demo flow.
+- No durable essay-history, billing, or public question-bank persistence exists yet; the Full Test browser session and display-safe result state are persisted only for the current demo flow.
 - API contracts exist for grading, writing-question, collocation, sample-essay, and related payloads.
 - Auth exists through Clerk-backed web/API boundaries; no payment boundary exists yet.
 - No file-upload pipeline exists yet.

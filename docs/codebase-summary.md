@@ -4,7 +4,7 @@ Last updated: 2026-06-28
 
 ## Snapshot
 
-This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product is a Vite/React web app with TanStack Router for URL-backed sections, TanStack Query for server state, Zustand for memory-only writing-flow state, and Clerk-backed auth. The API is a NestJS service with MongoDB-backed published writing questions, writing guides, collocation suggestions, sample essays, email lead capture, quota-guarded grading paths for both normal essays and Full Test mode, and auth-scoped progress/quota records. The web app falls back to local question/guide/collocation UI when requests fail. Importer drafts stay hidden from public question reads. Email leads are captured via inline form on the landing page and can be reused in quota-blocked context. Durable essay-history persistence for the demo flow, upload processing, payments, and deployment are still incomplete.
+This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product is a Vite/React web app with TanStack Router for URL-backed sections, TanStack Query for server state, Zustand for writing-flow state, and Clerk-backed auth. The API is a NestJS service with MongoDB-backed published writing questions, writing guides, collocation suggestions, sample essays, email lead capture, quota-guarded grading paths for both normal essays and Full Test mode, and auth-scoped progress/quota records. Full Test persists browser-local question pair, timer, display-safe results, and partial Task 2 error state for the demo flow. The web app falls back to local question/guide/collocation UI when requests fail. Importer drafts stay hidden from public question reads. Email leads are captured via inline form on the landing page and can be reused in quota-blocked context. Durable essay-history persistence for the demo flow, upload processing, payments, and deployment are still incomplete.
 
 ## Repo Shape
 
@@ -20,7 +20,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/main.tsx` | React mount point for the router provider |
 | `apps/web/src/app/query-client.ts` | TanStack Query client defaults |
 | `apps/web/src/app/server-state-query-options.ts` | Shared query option helpers for writing questions, writing guides, collocations, and sample essays |
-| `apps/web/src/app/app-flow-store.ts` | Zustand store for selected question, displayable latest grading result, and persisted Full Test session state |
+| `apps/web/src/app/app-flow-store.ts` | Zustand store for selected question, displayable latest grading result, and persisted Full Test demo state |
 | `apps/web/src/app/api-client.ts` | HTTP client for writing questions, writing guides, collocations, sample essays, grading, Full Test grading, and email-leads requests |
 | `apps/web/src/router.tsx` | TanStack Router instance and router type registration |
 | `apps/web/src/routeTree.gen.ts` | Generated TanStack file route tree; do not hand-edit |
@@ -50,9 +50,10 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 7. Selecting a question stores it in Zustand and navigates to `/submit`.
 8. `/questions?tab=full-test` opens the Full Test setup tab, lets the user pick manual or random task pairs, and persists the pair plus timer start before `/full-test`.
 9. `/full-test` restores the persisted pair and runs a shared 60-minute two-task session before calling the Full Test grading endpoint.
-10. `/submit` uses a React Query mutation to POST grading input to the API and stores displayable grading fields in Zustand before navigating to `/results`.
-11. The writing guide panel loads per-question guidance through React Query and falls back to generic Task 1 or Task 2 guidance when the API request fails.
-12. Results, Progress, Drills, Plans, and the fullscreen Full Test results screen render static or locally generated demo content.
+10. Full Test grading persists display-safe task results and the Task 2 partial error message for the retry path.
+11. `/submit` uses a React Query mutation to POST grading input to the API and stores displayable grading fields in Zustand before navigating to `/results`.
+12. The writing guide panel loads per-question guidance through React Query and falls back to generic Task 1 or Task 2 guidance when the API request fails.
+13. Results, Progress, Drills, Plans, and the fullscreen Full Test results screen render static or locally generated demo content.
 
 ## Core Feature Modules
 
@@ -143,7 +144,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - Server-side grading still depends on configured runtime services and is not a production launch guarantee.
 - Browser results are not tied to persisted user history.
 - Progress and drills are demo data, not analytics derived from essay input.
-- Full Test uses a browser-persisted session and a shared quota boundary, but its result state is still not durable history.
+- Full Test uses browser-persisted demo state and a shared quota boundary, but its results are still not durable history.
 - `apps/web/vite.config.ts` includes a custom `figma:asset/*` resolver, but the referenced asset directory is absent.
 - `release-manifest.json` is large and should be treated as generated metadata unless a later workflow proves otherwise.
 - The API is live but still needs production hardening before shipping.
@@ -155,7 +156,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 
 - `apps/web/src/app/query-client.ts` sets the TanStack Query defaults for retries and focus refetching.
 - `apps/web/src/app/server-state-query-options.ts` centralizes query keys and fetchers for server state.
-- `apps/web/src/app/app-flow-store.ts` owns the selected question, displayable grading result fields, and persisted Full Test pair/timer state; essay text is stripped before storage.
+- `apps/web/src/app/app-flow-store.ts` owns the selected question, displayable grading result fields, and persisted Full Test pair/timer/result/error state; essay text is stripped before storage.
 - `apps/web/src/app/api-client.ts` is the single HTTP client for writing-question, writing-guide, collocation, sample-essay, grading, Full Test grading, and email-leads requests.
 - `apps/web/src/app/app-shell.tsx` reads flow state and maps internal routes to sidebar highlighting.
 - `apps/web/src/app/app-section-routes.ts` maps visible sections and internal writing-flow screens to URL paths.
@@ -165,7 +166,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/web/src/app/components/question-selection.tsx` is the initial writing flow screen.
 - `apps/web/src/app/components/full-test-setup.tsx` blocks when quota remaining is below 2 and can fetch random task pairs from the API.
 - `apps/web/src/app/components/full-test-session.tsx` persists the start timestamp in `localStorage` and uses a single 60-minute timer across both tasks.
-- `apps/web/src/app/components/full-test-results.tsx` shows the partial Task 2 retry path without discarding Task 1 state.
+- `apps/web/src/app/components/full-test-results.tsx` shows the partial Task 2 retry path with the server error message without discarding Task 1 state.
 - `apps/web/src/app/components/essay-submission/writing-guide-panel.tsx` shows API-backed guidance and generic fallbacks when the request fails.
 - `apps/web/src/app/components/essay-submission/collocation-suggestions-panel.tsx` shows API-backed English collocations with Vietnamese meanings and generic fallbacks when the request fails or malformed legacy data is returned.
 - `apps/web/src/app/components/question-selection.tsx` shows API-backed prompts and fallback cards when the question query fails.
@@ -179,6 +180,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `packages/contracts/src/grading-contracts.ts` is the shared boundary for the API grading payload and Full Test grading request/response shapes.
 - `apps/api/src/main.ts` bootstraps the NestJS API server.
 - `apps/api/src/grading/grading.controller.ts` exposes `POST /grading/full-test` with `@QuotaCost(2)` and partial-result behavior when Task 2 fails after Task 1 succeeds.
+- `apps/api/src/grading/grading.service.ts` caps grading feedback verbosity and logs invalid AI output metadata before returning the generic grading failure message.
 - `apps/api/src/writing-questions/writing-questions.controller.ts`, `apps/api/src/grading/grading.controller.ts`, and `apps/api/src/email-leads/email-leads.controller.ts` expose the web-facing API routes.
 - `apps/api/src/writing-questions/writing-questions.service.ts` filters public question reads to `status: "published"`.
 - `apps/api/src/writing-questions/sample-essay.service.ts` lazily generates and caches sectioned model answers for published questions.
@@ -191,4 +193,4 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - Should `release-manifest.json` stay tracked as a generated artifact or be documented as external metadata only?
 - Should the missing `src/assets` directory be created in a future cleanup pass?
 - Should the current API grading path become the production boundary after hardening?
-- Should Full Test keep its browser-persisted setup state once the app gains durable history?
+- Should Full Test keep its browser-persisted demo state once the app gains durable history?

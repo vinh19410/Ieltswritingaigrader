@@ -25,7 +25,7 @@ These standards describe the current codebase shape and the conventions to prese
 | Feature views | Self-contained presentational components |
 | Mock data | Local helper module with canned/demo data |
 | Server state | TanStack Query query option helpers own API read keys and mutation lifecycle |
-| Flow state | Zustand owns selected question and displayable latest grading result fields only |
+| Flow state | Zustand owns selected question, displayable latest grading result fields, and Full Test demo state |
 | API | NestJS server with contracts, MongoDB access, writing questions, writing guides, and grading |
 | API importer | Small NodeNext modules with sanitized CLI summary output and MongoDB behind explicit apply mode |
 | Shared contracts | Zod schemas with inferred TypeScript types |
@@ -44,12 +44,12 @@ These standards describe the current codebase shape and the conventions to prese
 ## State And Data Standards
 
 - Keep app state shallow unless persistence is required.
-- Keep selected question and grading result state transient until persistence is explicitly added.
+- Keep selected question and normal grading result state transient until persistence is explicitly added.
 - Use TanStack Query for API reads, cache state, request cancellation, loading, errors, and grading mutation lifecycle.
 - Use Zustand only for local cross-route writing-flow state.
 - Keep essay draft text in component state; do not move it to Zustand or browser storage without explicit product decision.
 - Keep raw API responses out of Zustand; strip essay text before storing the displayable result needed by `/results`.
-- Treat the Full Test setup/session pair as a browser-persisted demo flow, not durable history.
+- Treat the Full Test setup/session pair and display-safe result/error state as a browser-persisted demo flow, not durable history.
 - Avoid adding new `any` usage.
 - Keep mock/demo data isolated in helper modules.
 - If data becomes real, replace the mock layer with a clearly named service or API module.

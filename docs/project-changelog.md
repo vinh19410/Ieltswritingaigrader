@@ -16,6 +16,9 @@
 - Quota and throttle guards now read quota-cost metadata, release reservations on validation or Task 1 failure, and clamp reservation release at zero.
 - Tracking stats recompute now coalesces back-to-back grading completion events.
 - Auth return URLs are sanitized and preserve Full Test retry query params through TanStack `navigate({ href })`.
+- Hardened grading output generation with tighter feedback length caps, a larger response budget, and invalid-output diagnostics for finish reason, token usage, and response length.
+- Full Test partial results now persist the display-safe Task 1 result plus Task 2 error message, and the results screen shows the exact Task 2 retry message after reload.
+- Fixed fullscreen submit route rendering when paywall is disabled by skipping quota fetch gating and preserving the original submit return URL during auth redirects.
 
 ## 2026-06-07
 
