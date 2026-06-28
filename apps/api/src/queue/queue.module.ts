@@ -21,7 +21,13 @@ function parseRedisUrl(url: string) {
           'REDIS_URL',
           'redis://localhost:6379',
         );
-        return { connection: parseRedisUrl(redisUrl) };
+        return {
+          connection: parseRedisUrl(redisUrl),
+          defaultJobOptions: {
+            removeOnComplete: { count: 50 },  // keep last 50 completed jobs per queue
+            removeOnFail: { count: 100 },     // keep last 100 failed jobs for debugging
+          },
+        };
       },
       inject: [ConfigService],
     }),
