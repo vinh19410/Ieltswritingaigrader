@@ -8,7 +8,7 @@ Last updated: 2026-06-28
 
 ## Status
 
-Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, internal submit/results routes, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state, Clerk-backed auth, a completed Full Test demo flow with fullscreen session/results routes, and submit-page model-answer mode for real selected prompts. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The web app calls the NestJS API for published questions, writing guides, sample essays, grading, email signup, and Full Test grading. The API is not production-hardened. Durable user-facing essay history is still incomplete. Marketing documentation initialized.
+Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, internal submit/results routes, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state, Clerk-backed auth, a completed Full Test demo flow with fullscreen session/results routes, and submit-page model-answer plus Vietnamese-meaning collocation suggestions for real selected prompts. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The web app calls the NestJS API for published questions, writing guides, collocations, sample essays, grading, email signup, and Full Test grading. The API is not production-hardened. Durable user-facing essay history is still incomplete. Marketing documentation initialized.
 
 ## Roadmap
 
@@ -34,6 +34,7 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 - Integrate email leads with marketing automation or CRM backend for nurture sequences.
 - Decide whether the Full Test flow stays demo-only or becomes the next persisted learning workflow.
 - Decide whether sample essay generation needs first-request concurrency control before production traffic.
+- Add focused tests for collocation cache validation and web fallback rendering.
 - Stabilize the importer test command, which currently exits 0 without running any tests.
 - Decide whether the current API grading path becomes the production grading boundary after hardening.
 - Run user-provided writing-question exports through dry-run before any Atlas apply.

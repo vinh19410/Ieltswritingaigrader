@@ -2,6 +2,9 @@
 
 ## 2026-06-28
 
+- Changed collocation suggestions from plain strings to `{ phrase, meaning }` objects across shared contracts, API generation/cache validation, and web rendering.
+- Collocation badges now show Vietnamese meanings under English phrases and copy only the English phrase.
+- Collocation cache reads now reject legacy or malformed item shapes before returning them, forcing regeneration instead of serving contract-breaking data.
 - Added sample essay mode on the submit page: a model-answer switch lazily fetches/generated cached sectioned sample essays and restores the user draft when toggled off.
 - Added shared sample essay contracts and `GET /writing-questions/:id/sample-essay`, backed by MongoDB cache and OpenAI first-generation flow.
 - Sample essay generation now logs AI usage as `sample_essay` and validates exact Task 1/Task 2 section ids before caching.

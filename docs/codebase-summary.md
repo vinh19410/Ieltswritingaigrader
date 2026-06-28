@@ -4,7 +4,7 @@ Last updated: 2026-06-28
 
 ## Snapshot
 
-This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product is a Vite/React web app with TanStack Router for URL-backed sections, TanStack Query for server state, Zustand for memory-only writing-flow state, and Clerk-backed auth. The API is a NestJS service with MongoDB-backed published writing questions, writing guides, sample essays, email lead capture, quota-guarded grading paths for both normal essays and Full Test mode, and auth-scoped progress/quota records. The web app falls back to local question/guide UI when requests fail. Importer drafts stay hidden from public question reads. Email leads are captured via inline form on the landing page and can be reused in quota-blocked context. Durable essay-history persistence for the demo flow, upload processing, payments, and deployment are still incomplete.
+This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product is a Vite/React web app with TanStack Router for URL-backed sections, TanStack Query for server state, Zustand for memory-only writing-flow state, and Clerk-backed auth. The API is a NestJS service with MongoDB-backed published writing questions, writing guides, collocation suggestions, sample essays, email lead capture, quota-guarded grading paths for both normal essays and Full Test mode, and auth-scoped progress/quota records. The web app falls back to local question/guide/collocation UI when requests fail. Importer drafts stay hidden from public question reads. Email leads are captured via inline form on the landing page and can be reused in quota-blocked context. Durable essay-history persistence for the demo flow, upload processing, payments, and deployment are still incomplete.
 
 ## Repo Shape
 
@@ -19,9 +19,9 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/vite.config.ts` | Vite plugins, TanStack Router generation, `@` alias, fixed local dev port, and `figma:asset/*` resolver |
 | `apps/web/src/main.tsx` | React mount point for the router provider |
 | `apps/web/src/app/query-client.ts` | TanStack Query client defaults |
-| `apps/web/src/app/server-state-query-options.ts` | Shared query option helpers for writing questions, writing guides, and sample essays |
+| `apps/web/src/app/server-state-query-options.ts` | Shared query option helpers for writing questions, writing guides, collocations, and sample essays |
 | `apps/web/src/app/app-flow-store.ts` | Zustand store for selected question, displayable latest grading result, and persisted Full Test session state |
-| `apps/web/src/app/api-client.ts` | HTTP client for writing questions, writing guides, sample essays, grading, Full Test grading, and email-leads requests |
+| `apps/web/src/app/api-client.ts` | HTTP client for writing questions, writing guides, collocations, sample essays, grading, Full Test grading, and email-leads requests |
 | `apps/web/src/router.tsx` | TanStack Router instance and router type registration |
 | `apps/web/src/routeTree.gen.ts` | Generated TanStack file route tree; do not hand-edit |
 | `apps/web/src/routes/` | File-based section routes for Questions, Submit, Results, Progress, Drills, Plans, and fullscreen Full Test routes |
@@ -64,6 +64,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/components/full-test-session.tsx` | Fullscreen two-task session with shared timer and submission flow |
 | `apps/web/src/app/components/full-test-results.tsx` | Dual-result view with average band and Task 2 retry path |
 | `apps/web/src/app/components/essay-submission/writing-guide-panel.tsx` | Per-question writing guide panel with API and generic fallback states |
+| `apps/web/src/app/components/essay-submission/collocation-suggestions-panel.tsx` | Per-question collocation panel with Vietnamese glosses, phrase-only copy, and generic fallback states |
 | `apps/web/src/app/components/EssaySubmission.tsx` | Task selector, prompt input, essay textarea, model-answer mode, submit button, and grading mutation trigger |
 | `apps/web/src/app/components/GradingResults.tsx` | Overall band, per-criterion cards, error examples, drill CTA |
 | `apps/web/src/app/components/ErrorTracking.tsx` | Static Recharts dashboard for progress and error distribution |
@@ -101,7 +102,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 
 - React 18 on Vite 6 in `apps/web`.
 - TanStack Router file-based routing for app section URLs.
-- TanStack React Query for writing-question reads, writing-guide reads, and grading mutation lifecycle.
+- TanStack React Query for writing-question reads, writing-guide reads, collocation reads, and grading mutation lifecycle.
 - Zustand for memory-only writing-flow state.
 - Tailwind CSS v4 via `@tailwindcss/vite`.
 - Radix UI primitives under `apps/web/src/app/components/ui/`.
@@ -155,7 +156,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/web/src/app/query-client.ts` sets the TanStack Query defaults for retries and focus refetching.
 - `apps/web/src/app/server-state-query-options.ts` centralizes query keys and fetchers for server state.
 - `apps/web/src/app/app-flow-store.ts` owns the selected question, displayable grading result fields, and persisted Full Test pair/timer state; essay text is stripped before storage.
-- `apps/web/src/app/api-client.ts` is the single HTTP client for writing-question, writing-guide, sample-essay, grading, Full Test grading, and email-leads requests.
+- `apps/web/src/app/api-client.ts` is the single HTTP client for writing-question, writing-guide, collocation, sample-essay, grading, Full Test grading, and email-leads requests.
 - `apps/web/src/app/app-shell.tsx` reads flow state and maps internal routes to sidebar highlighting.
 - `apps/web/src/app/app-section-routes.ts` maps visible sections and internal writing-flow screens to URL paths.
 - `apps/web/src/routes/*.tsx` render app sections through TanStack Router file routes.
@@ -166,6 +167,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/web/src/app/components/full-test-session.tsx` persists the start timestamp in `localStorage` and uses a single 60-minute timer across both tasks.
 - `apps/web/src/app/components/full-test-results.tsx` shows the partial Task 2 retry path without discarding Task 1 state.
 - `apps/web/src/app/components/essay-submission/writing-guide-panel.tsx` shows API-backed guidance and generic fallbacks when the request fails.
+- `apps/web/src/app/components/essay-submission/collocation-suggestions-panel.tsx` shows API-backed English collocations with Vietnamese meanings and generic fallbacks when the request fails or malformed legacy data is returned.
 - `apps/web/src/app/components/question-selection.tsx` shows API-backed prompts and fallback cards when the question query fails.
 - `apps/web/src/app/components/EssaySubmission.tsx` receives the selected prompt, handles model-answer mode, and disables submit until prompt and essay text exist.
 - `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit.
@@ -180,6 +182,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/api/src/writing-questions/writing-questions.controller.ts`, `apps/api/src/grading/grading.controller.ts`, and `apps/api/src/email-leads/email-leads.controller.ts` expose the web-facing API routes.
 - `apps/api/src/writing-questions/writing-questions.service.ts` filters public question reads to `status: "published"`.
 - `apps/api/src/writing-questions/sample-essay.service.ts` lazily generates and caches sectioned model answers for published questions.
+- `apps/api/src/writing-questions/collocation.service.ts` lazily generates and caches collocation groups with `{ phrase, meaning }` items for published questions.
 - `apps/api/src/email-leads/email-leads.service.ts` handles MongoDB upsert with deduplication on unique email index.
 - `apps/api/src/writing-question-importer/writing-question-repository.ts` is the MongoDB persistence boundary for draft question records.
 
