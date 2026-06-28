@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, type FetchWritingQuestionsParams } from "./api-client";
+import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, type FetchWritingQuestionsParams } from "./api-client";
 import type { LeaderboardTab, LeaderboardPeriod, LeaderboardTask } from "@writebuddy/contracts";
 
 function shouldFetchWritingGuide(questionId: string | null | undefined) {
@@ -36,6 +36,16 @@ export function writingGuideQueryOptions(questionId: string | null | undefined) 
     enabled,
     retry: false,
     staleTime: 30 * 60 * 1000,
+  });
+}
+
+export function sampleEssayQueryOptions(questionId: string) {
+  return queryOptions({
+    queryKey: ["sample-essay", questionId] as const,
+    queryFn: ({ signal }) => fetchSampleEssay(questionId, { signal }),
+    enabled: false,
+    retry: false,
+    staleTime: Infinity,
   });
 }
 

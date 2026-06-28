@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "Contract & Backend"
-status: pending
+status: completed
 priority: P2
 dependencies: []
 ---
@@ -99,11 +99,18 @@ Prompt for task1 uses ids: `introduction`, `overview`, `body1`, `body2`.
 
 ## Success Criteria
 
-- [ ] `GET /writing-questions/:id/sample-essay` returns sections on first call (generates + caches)
-- [ ] Second call returns cached data (no AI call)
-- [ ] `WritingQuestionResponse` contract unchanged
-- [ ] AI usage logged with type `'sample_essay'`
-- [ ] TypeScript build passes with no errors
+- [x] `GET /writing-questions/:id/sample-essay` returns sections on first call (generates + caches)
+- [x] Second call returns cached data (no AI call)
+- [x] `WritingQuestionResponse` contract unchanged
+- [x] AI usage logged with type `'sample_essay'`
+- [x] TypeScript build passes with no errors
+
+## Completion Notes
+
+- Added `SampleEssayResponse` as an additive contract and re-exported it.
+- Added exact section-id validation for Task 1/Task 2 sample essays, including duplicate/extra id rejection.
+- Added focused Node test-runner coverage for cached sample essays and malformed section ids.
+- Verified with `pnpm --filter @writebuddy/contracts build`, `pnpm --filter @writebuddy/api build`, and `pnpm exec tsx --test src/writing-questions/*.test.ts`.
 
 ## Risk Assessment
 

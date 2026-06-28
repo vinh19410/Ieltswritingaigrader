@@ -10,6 +10,7 @@ import { Label } from "../ui/label";
 import { Button } from "../ui/button";
 import { Separator } from "../ui/separator";
 import { Alert, AlertDescription } from "../ui/alert";
+import { sanitizeAuthReturnUrl } from "../../auth-return-url";
 
 interface CustomSignInFormProps {
   returnUrl?: string;
@@ -19,6 +20,7 @@ export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
   const { t } = useTranslation('auth');
   const { isLoaded, signIn, setActive } = useSignIn();
   const navigate = useNavigate();
+  const safeReturnUrl = sanitizeAuthReturnUrl(returnUrl);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -48,7 +50,7 @@ export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
 
       if (result.status === "complete") {
         await setActive({ session: result.createdSessionId });
-        void navigate({ to: returnUrl || "/questions" });
+        void navigate({ href: safeReturnUrl });
       }
     } catch (err: unknown) {
       const clerkError = err as { errors?: Array<{ longMessage?: string; message?: string }> };
@@ -68,7 +70,7 @@ export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
       await signIn.authenticateWithRedirect({
         strategy: "oauth_google",
         redirectUrl: "/sso-callback",
-        redirectUrlComplete: returnUrl || "/questions",
+        redirectUrlComplete: safeReturnUrl,
       });
     } catch (err: unknown) {
       const clerkError = err as { errors?: Array<{ message?: string }> };

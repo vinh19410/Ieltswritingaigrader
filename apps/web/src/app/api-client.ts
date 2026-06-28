@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse } from '@writebuddy/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001'
@@ -85,6 +85,14 @@ export async function fetchWritingGuide(questionId: string, options: FetchOption
   return res.json()
 }
 
+export async function fetchSampleEssay(questionId: string, options: FetchOptions = {}): Promise<SampleEssayResponse> {
+  const res = await authFetch(`${API_BASE_URL}/writing-questions/${encodeURIComponent(questionId)}/sample-essay`, {
+    signal: options.signal,
+  })
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json()
+}
+
 export interface QuotaInfo {
   remaining: number
   resetAt: string
@@ -93,6 +101,11 @@ export interface QuotaInfo {
 
 export interface GradingWithQuota {
   data: GradingResponse
+  quota: QuotaInfo | null
+}
+
+export interface FullTestGradingWithQuota {
+  data: FullTestGradingSubmitResponse
   quota: QuotaInfo | null
 }
 
@@ -129,6 +142,33 @@ export async function submitForGrading(essay: EssaySubmission): Promise<GradingW
   const body = await res.json()
   const quota = parseQuotaHeaders(res)
   return { data: body.result, quota }
+}
+
+export async function submitFullTestForGrading(
+  task1: EssaySubmission,
+  task2: EssaySubmission,
+): Promise<FullTestGradingWithQuota> {
+  const authHeaders = await getAuthHeaders()
+  const res = await authFetch(`${API_BASE_URL}/grading/full-test`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders },
+    body: JSON.stringify({ essays: { task1, task2 } }),
+  })
+  if (!res.ok) {
+    if (res.status === 429) {
+      const err = await res.json().catch(() => ({}))
+      const quotaErr = err as { code?: string; resetAt?: string }
+      if (quotaErr.code === 'QUOTA_EXCEEDED' || quotaErr.code === 'DAILY_LIMIT_REACHED') {
+        throw new QuotaExceededError(quotaErr.resetAt ?? '')
+      }
+    }
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { message?: string }).message ?? `Full test grading failed: ${res.status}`)
+  }
+
+  const body = await res.json()
+  const quota = parseQuotaHeaders(res)
+  return { data: body as FullTestGradingSubmitResponse, quota }
 }
 
 export class QuotaExceededError extends Error {

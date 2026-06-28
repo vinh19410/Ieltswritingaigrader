@@ -1,7 +1,7 @@
 ---
 phase: 5
 title: "i18n & Polish"
-status: pending
+status: completed
 priority: P2
 dependencies: [4]
 ---
@@ -78,8 +78,8 @@ Add Vietnamese and English i18n strings for all new UI text introduced in phases
 
 ## Success Criteria
 
-- [ ] All new UI strings have vi + en translations with no hardcoded Vietnamese in component code
-- [ ] "Full Test" appears in the sidebar navigation
-- [ ] Sidebar nav link opens `/questions` with Full Test tab active
-- [ ] Timer shows `MM:SS` (e.g., `60:00` → `00:00`)
-- [ ] `pnpm run typecheck` passes
+- [x] All new UI strings have vi + en translations with no hardcoded Vietnamese in component code
+- [x] "Full Test" appears in the sidebar navigation
+- [x] Sidebar nav link opens `/questions` with Full Test tab active
+- [x] Timer shows `MM:SS` (e.g., `60:00` → `00:00`)
+- [x] `pnpm run typecheck` passes

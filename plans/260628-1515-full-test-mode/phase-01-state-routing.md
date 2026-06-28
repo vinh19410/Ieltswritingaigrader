@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "State & Routing"
-status: pending
+status: completed
 priority: P1
 dependencies: []
 ---
@@ -56,7 +56,7 @@ type FullTestState = {
 
 ## Success Criteria
 
-- [ ] `useAppFlowStore` exposes `task1Question`, `task2Question`, `task1Result`, `task2Result`, `elapsedSeconds`, and their setters/resetters
-- [ ] `/full-test` route exists and redirects to `/questions` when questions are not set
-- [ ] `/full-test/results` route exists and redirects to `/questions` when results are not set
-- [ ] TypeScript compiles without errors (`pnpm run typecheck`)
+- [x] `useAppFlowStore` exposes `task1Question`, `task2Question`, `task1Result`, `task2Result`, `elapsedSeconds`, and their setters/resetters
+- [x] `/full-test` route exists and redirects to `/questions` when questions are not set
+- [x] `/full-test/results` route exists and redirects to `/questions` when results are not set
+- [x] TypeScript compiles without errors (`pnpm run typecheck`)

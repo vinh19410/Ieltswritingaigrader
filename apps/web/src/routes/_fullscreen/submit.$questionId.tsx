@@ -1,6 +1,6 @@
 import { useAuth } from "@clerk/clerk-react";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, ErrorComponent, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, ErrorComponent, useLocation, useNavigate } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -98,13 +98,24 @@ function useGradingMutation(isRevision: boolean, fullTestTask2Retry: boolean) {
 function SubmitRoute() {
   const { questionId } = Route.useParams();
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const { isSignedIn, isLoaded } = useAuth();
+  const returnSearch = new URLSearchParams();
+
+  if ((search as { revise?: boolean }).revise) {
+    returnSearch.set("revise", "true");
+  }
+  if ((search as { fullTestTask2Retry?: boolean }).fullTestTask2Retry) {
+    returnSearch.set("fullTestTask2Retry", "true");
+  }
+
+  const returnUrl = `${pathname}${returnSearch.size > 0 ? `?${returnSearch}` : ""}`;
 
   useEffect(() => {
     if (isLoaded && !isSignedIn) {
-      void navigate({ to: "/sign-in", search: { returnUrl: `/submit/${questionId}` } });
+      void navigate({ to: "/sign-in", search: { returnUrl } });
     }
-  }, [isLoaded, isSignedIn, navigate, questionId]);
+  }, [isLoaded, isSignedIn, navigate, returnUrl]);
 
   if (!isLoaded || !isSignedIn) return null;
 
@@ -128,6 +139,7 @@ function CustomSubmitView() {
       selectedQuestion={null}
       isGrading={isPending}
       onSubmit={submit}
+      isRevision={false}
     />
   );
 }
@@ -165,6 +177,8 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
       isGrading={isPending}
       onSubmit={submit}
       initialSections={revise ? (revisionSections ?? undefined) : undefined}
+      isRevision={revise}
+      enableSampleMode={fullTestTask2Retry !== true}
     />
   );
 }

@@ -1,7 +1,7 @@
 ---
 phase: 4
 title: "Results & Integration"
-status: pending
+status: completed
 priority: P2
 dependencies: [3]
 ---
@@ -48,14 +48,14 @@ Build the `/full-test/results` page that displays both grading results side-by-s
 
 3. **`resetFullTest` action**: Clear `task1Question`, `task2Question`, `task1Result`, `task2Result`, `fullTestTimerStartedAt` in store AND remove `localStorage` key `wb_full_test_start`. Called when user starts a new essay.
 
-4. **Quota invalidation**: After both grading calls complete in phase 3, call `queryClient.invalidateQueries({ queryKey: ['quota'] })` once (already done in `useGradingMutation` — replicate the same pattern in the full-test submit handler).
+4. **Quota invalidation**: After the full-test grading request completes in phase 3, call `queryClient.invalidateQueries({ queryKey: ['quota'] })` once (already done in `useGradingMutation` — replicate the same pattern in the full-test submit handler).
 
 ## Success Criteria
 
-- [ ] Both task results rendered on `/full-test/results`
-- [ ] Average band computed and displayed
-- [ ] Mobile: tabs to switch between Task 1 and Task 2 results
-- [ ] Desktop: two-column layout
-- [ ] Partial result (task2 null) shows task1 only + retry CTA
-- [ ] "Làm lại" resets full-test state and returns to `/questions`
-- [ ] Quota cache invalidated after session completes
+- [x] Both task results rendered on `/full-test/results`
+- [x] Average band computed and displayed
+- [x] Mobile: tabs to switch between Task 1 and Task 2 results
+- [x] Desktop: two-column layout
+- [x] Partial result (task2 null) shows task1 only + retry CTA
+- [x] "Làm lại" resets full-test state and returns to `/questions`
+- [x] Quota cache invalidated after session completes

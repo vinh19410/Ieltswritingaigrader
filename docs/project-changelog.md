@@ -1,5 +1,19 @@
 # Project Changelog
 
+## 2026-06-28
+
+- Added sample essay mode on the submit page: a model-answer switch lazily fetches/generated cached sectioned sample essays and restores the user draft when toggled off.
+- Added shared sample essay contracts and `GET /writing-questions/:id/sample-essay`, backed by MongoDB cache and OpenAI first-generation flow.
+- Sample essay generation now logs AI usage as `sample_essay` and validates exact Task 1/Task 2 section ids before caching.
+- Added Full Test mode in the web app with a sidebar entry, `/questions?tab=full-test` deep link, and fullscreen `/full-test` / `/full-test/results` routes.
+- Full Test supports manual or random Task 1 + Task 2 selection, persists the chosen pair and timer start in browser storage, and uses a shared 60-minute countdown across both essays.
+- The fullscreen session now runs Task 1 and Task 2 writing steps, submits both essays together, and shows a grading overlay while the request is in flight.
+- The results screen now shows dual task results, an average band summary, responsive desktop/mobile layouts, and a retry path when Task 2 grading fails after Task 1 succeeds.
+- Added shared Full Test grading contracts and `POST /grading/full-test`, which reserves 2 credits atomically through `@QuotaCost(2)`.
+- Quota and throttle guards now read quota-cost metadata, release reservations on validation or Task 1 failure, and clamp reservation release at zero.
+- Tracking stats recompute now coalesces back-to-back grading completion events.
+- Auth return URLs are sanitized and preserve Full Test retry query params through TanStack `navigate({ href })`.
+
 ## 2026-06-07
 
 - Added react-i18next with EN/VI locale support to the web app.

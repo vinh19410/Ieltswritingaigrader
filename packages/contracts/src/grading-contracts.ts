@@ -25,6 +25,15 @@ export const gradingRequestSchema = z.object({
 
 export type GradingRequest = z.infer<typeof gradingRequestSchema>
 
+export const fullTestGradingRequestSchema = z.object({
+  essays: z.object({
+    task1: essaySubmissionSchema.extend({ task: z.literal('task1') }),
+    task2: essaySubmissionSchema.extend({ task: z.literal('task2') }),
+  }),
+})
+
+export type FullTestGradingRequest = z.infer<typeof fullTestGradingRequestSchema>
+
 export const criteriaScoreSchema = z.object({
   band: z.number().min(4).max(9).refine(v => v % 0.5 === 0, 'Band must be in 0.5 increments'),
   description: z.string(),
@@ -69,3 +78,18 @@ export const gradingSubmitResponseSchema = z.object({
 })
 
 export type GradingSubmitResponse = z.infer<typeof gradingSubmitResponseSchema>
+
+export const fullTestGradingSubmitResponseSchema = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('completed'),
+    task1Result: gradingResponseSchema,
+    task2Result: gradingResponseSchema,
+  }),
+  z.object({
+    status: z.literal('partial'),
+    task1Result: gradingResponseSchema,
+    task2Error: z.string(),
+  }),
+])
+
+export type FullTestGradingSubmitResponse = z.infer<typeof fullTestGradingSubmitResponseSchema>

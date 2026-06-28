@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "Essay Session & Timer"
-status: pending
+status: completed
 priority: P1
 dependencies: [1, 2]
 ---
@@ -47,23 +47,23 @@ Timer state is local to `<FullTestSession>` — a `useRef<NodeJS.Timeout>` ticks
    - **Task 1 step**: Render `<EssaySubmission>` in non-submit mode; bottom bar has "Tiếp theo: Task 2 →"; clicking saves `task1Sections`, advances to `'task2'`
    - **Task 2 step**: Same but bottom bar has "Nộp bài Full Test" button
    - **`handleTimeUp`**: If step is `'task1'`, auto-advance to task2 (content may be empty); if step is `'task2'`, call `handleSubmit` — empty essays are submitted as-is; AI returns low band or error which is shown in results
-   - **`handleSubmit`**: Set step to `'submitting'`, call `submitForGrading` for task1 then task2 sequentially, store both results via `setFullTestResult`, navigate to `/full-test/results`
+   - **`handleSubmit`**: Set step to `'submitting'`, call `POST /grading/full-test` once, store returned task results via `setFullTestResult`, navigate to `/full-test/results`
    - On `QuotaExceededError` mid-session, show a toast and bail to `/questions` (edge case — quota is pre-checked at entry but handle defensively)
 
 3. **Adapt `EssaySubmission` usage**: Pass `hideSubmitButton={true}` to suppress the grade button inside the component when used in full-test mode. Add an optional `hideSubmitButton` prop to `EssaySubmission` — defaults to `false` to keep existing behavior intact.
 
-4. **Submitting overlay**: While `step === 'submitting'`, show a full-screen overlay: spinner + "Đang chấm Task 1..." / "Đang chấm Task 2..." text that updates between the two API calls.
+4. **Submitting overlay**: While `step === 'submitting'`, show a full-screen overlay: spinner + "Đang chấm Task 1..." / "Đang chấm Task 2..." text that updates between the two grading stages.
 
 ## Risk Assessment
 
 - **User navigates away mid-session**: Store retains questions; navigating back to `/full-test` resumes but timer resets to 60 min (acceptable for v1 — a fully persistent timer requires `localStorage` which adds complexity)
-- **Second grading call fails after first succeeds**: Show error toast, display partial results (task1 result only) on the results page with a retry CTA for task2 (phase 4 handles this)
+- **Partial grading response**: Show error toast or partial-result state, then display task1-only results on the results page with a retry CTA for task2 (phase 4 handles this)
 
 ## Success Criteria
 
-- [ ] 60-minute shared countdown displayed and ticking during both task steps
-- [ ] Timer turns red at ≤ 5 minutes remaining
-- [ ] "Next: Task 2" advances step without submitting, timer continues
-- [ ] Time-up auto-submits current content
-- [ ] Submitting overlay shows progress for both grading calls
-- [ ] On success, store has both `task1Result` and `task2Result`, navigation goes to `/full-test/results`
+- [x] 60-minute shared countdown displayed and ticking during both task steps
+- [x] Timer turns red at ≤ 5 minutes remaining
+- [x] "Next: Task 2" advances step without submitting, timer continues
+- [x] Time-up auto-submits current content
+- [x] Submitting overlay shows progress for both grading stages
+- [x] On success, store has both `task1Result` and `task2Result`, navigation goes to `/full-test/results`

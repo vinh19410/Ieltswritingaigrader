@@ -9,6 +9,7 @@ import type { TrackingProgressResponse } from '@writebuddy/contracts';
 export class TrackingStatsService {
   private readonly logger = new Logger(TrackingStatsService.name);
   private recomputeInFlight = new Map<string, Promise<void>>();
+  private pendingRecompute = new Set<string>();
 
   constructor(
     @Inject(MONGO_DB) private readonly db: Db,
@@ -17,9 +18,13 @@ export class TrackingStatsService {
 
   @OnEvent('grading.completed', { async: true })
   async handleGradingCompleted(payload: { userId: string }) {
-    if (this.recomputeInFlight.has(payload.userId)) return;
+    if (this.recomputeInFlight.has(payload.userId)) {
+      this.pendingRecompute.add(payload.userId);
+      return;
+    }
+
     try {
-      const promise = this.recompute(payload.userId);
+      const promise = this.recomputeUntilIdle(payload.userId);
       this.recomputeInFlight.set(payload.userId, promise);
       await promise;
     } catch (err) {
@@ -27,6 +32,13 @@ export class TrackingStatsService {
     } finally {
       this.recomputeInFlight.delete(payload.userId);
     }
+  }
+
+  private async recomputeUntilIdle(userId: string): Promise<void> {
+    do {
+      this.pendingRecompute.delete(userId);
+      await this.recompute(userId);
+    } while (this.pendingRecompute.has(userId));
   }
 
   async recompute(userId: string): Promise<void> {

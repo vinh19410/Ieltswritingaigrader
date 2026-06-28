@@ -29,6 +29,9 @@
   "gradingInProgress": "Grading...",
   "wordCountShort": "{{count}} words",
   "revisingBanner": "Revising your essay — edit sections and resubmit to see your new score",
+  "sampleMode": "Model answer",
+  "sampleLoading": "Loading model answer...",
+  "sampleFetchError": "Failed to load model answer. Please try again.",
   "structured": {
     "sectionWordCount": "{{count}} words",
     "totalWords": "Total words",

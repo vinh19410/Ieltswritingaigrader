@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Button } from "./ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Sparkles, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import type { EssaySubmission as EssaySubmissionPayload, EssayType } from "@writebuddy/contracts";
 import {
   type WritingQuestion,
@@ -17,7 +19,11 @@ import {
   type EssaySection,
 } from "./essay-submission/structured-essay-form";
 import { useAppFlowStore } from "../app-flow-store";
+import { sampleEssayQueryOptions } from "../server-state-query-options";
+import { Switch } from "./ui/switch";
 import { cn } from "./ui/utils";
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "./ui/resizable";
+import { useMediaQuery } from "../hooks/use-media-query";
 
 interface EssaySubmissionProps {
   onSubmit: (essay: EssaySubmissionPayload) => void;
@@ -28,6 +34,27 @@ interface EssaySubmissionProps {
   hideWritingTimer?: boolean;
   editorClassName?: string;
   onSectionsChange?: (sections: EssaySection[]) => void;
+  isRevision?: boolean;
+  enableSampleMode?: boolean;
+}
+
+function cloneSections(sections: EssaySection[]): EssaySection[] {
+  return sections.map((section) => ({ ...section }));
+}
+
+function fillSampleSections(
+  taskType: WritingTaskType,
+  sampleSections: Array<{ id: string; content: string }>,
+): EssaySection[] {
+  const samplesById = new Map(sampleSections.map((section) => [section.id, section.content]));
+  return getDefaultSections(taskType).map((section) => ({
+    ...section,
+    content: samplesById.get(section.id) ?? "",
+  }));
+}
+
+function canFetchSampleEssay(selectedQuestion: WritingQuestion | null): selectedQuestion is WritingQuestion {
+  return Boolean(selectedQuestion && selectedQuestion.id !== "custom" && !selectedQuestion.id.startsWith("fallback-"));
 }
 
 export function EssaySubmission({
@@ -39,15 +66,24 @@ export function EssaySubmission({
   hideWritingTimer = false,
   editorClassName,
   onSectionsChange,
+  isRevision = false,
+  enableSampleMode = true,
 }: EssaySubmissionProps) {
   const { t } = useTranslation('submission');
+  const queryClient = useQueryClient();
   const setRevisionContent = useAppFlowStore((s) => s.setRevisionContent);
+  const isLg = useMediaQuery("(min-width: 1024px)");
+  const isXl = useMediaQuery("(min-width: 1280px)");
   const [taskType, setTaskType] = useState<WritingTaskType>(selectedQuestion?.task ?? "task2");
   const [essayType, setEssayType] = useState<EssayType>((selectedQuestion?.type as EssayType | undefined) ?? "opinion");
   const [question, setQuestion] = useState<string>(selectedQuestion?.prompt ?? "");
   const [sections, setSections] = useState<EssaySection[]>(
     getDefaultSections(selectedQuestion?.task ?? "task2")
   );
+  const [isSampleMode, setIsSampleMode] = useState(false);
+  const [isFetchingSample, setIsFetchingSample] = useState(false);
+  const userSectionsSnapshot = useRef<EssaySection[] | null>(null);
+  const sampleRequestId = useRef(0);
 
   useEffect(() => {
     if (!selectedQuestion) return;
@@ -55,6 +91,10 @@ export function EssaySubmission({
     setEssayType(selectedQuestion.type as EssayType);
     setQuestion(selectedQuestion.prompt);
     setSections(getDefaultSections(selectedQuestion.task));
+    setIsSampleMode(false);
+    setIsFetchingSample(false);
+    userSectionsSnapshot.current = null;
+    sampleRequestId.current += 1;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedQuestion?.id]);
 
@@ -66,6 +106,7 @@ export function EssaySubmission({
   }, []);
 
   const hasPreselectedQuestion = selectedQuestion !== null;
+  const showSampleSwitch = enableSampleMode && !isRevision && canFetchSampleEssay(selectedQuestion);
 
   const handleTaskTypeChange = (value: string) => {
     if (hasPreselectedQuestion) return;
@@ -88,6 +129,43 @@ export function EssaySubmission({
     onSectionsChange?.(nextSections);
   };
 
+  const handleSampleToggle = async (on: boolean) => {
+    if (!canFetchSampleEssay(selectedQuestion) || isFetchingSample) return;
+
+    if (!on) {
+      if (userSectionsSnapshot.current) {
+        handleSectionsChange(cloneSections(userSectionsSnapshot.current));
+      }
+      userSectionsSnapshot.current = null;
+      setIsSampleMode(false);
+      return;
+    }
+
+    userSectionsSnapshot.current = cloneSections(sections);
+    const requestId = sampleRequestId.current + 1;
+    sampleRequestId.current = requestId;
+    setIsSampleMode(true);
+    setIsFetchingSample(true);
+
+    try {
+      const data = await queryClient.fetchQuery(sampleEssayQueryOptions(selectedQuestion.id));
+      if (sampleRequestId.current !== requestId) return;
+      handleSectionsChange(fillSampleSections(taskType, data.sections));
+    } catch {
+      if (sampleRequestId.current !== requestId) return;
+      if (userSectionsSnapshot.current) {
+        handleSectionsChange(cloneSections(userSectionsSnapshot.current));
+      }
+      userSectionsSnapshot.current = null;
+      setIsSampleMode(false);
+      toast.error(t('sampleFetchError'));
+    } finally {
+      if (sampleRequestId.current === requestId) {
+        setIsFetchingSample(false);
+      }
+    }
+  };
+
   const totalWords = sections.reduce(
     (sum, s) => sum + s.content.split(/\s+/).filter((w) => w.length > 0).length,
     0
@@ -97,8 +175,13 @@ export function EssaySubmission({
     ? { id: "custom", task: taskType, type: essayType, title: "Custom", prompt: question }
     : null);
 
+  const editorDefaultSize = isXl ? 56 : isLg ? 78 : 100;
+
   return (
-    <div className={cn("relative flex h-[calc(100vh-4rem)] w-full gap-0 overflow-hidden", editorClassName)}>
+    <ResizablePanelGroup
+      direction="horizontal"
+      className={cn("relative h-[calc(100vh-4rem)] w-full overflow-hidden", editorClassName)}
+    >
       {isGrading && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/60 backdrop-blur-[2px]">
           <div className="flex flex-col items-center gap-3">
@@ -107,91 +190,126 @@ export function EssaySubmission({
           </div>
         </div>
       )}
-      <aside className="hidden w-80 shrink-0 border-r bg-muted/20 lg:block">
-        <div className="flex h-12 items-center border-b px-4">
-          <h2 className="text-sm font-semibold">{t('guide.title')}</h2>
-        </div>
-        <div className="h-[calc(100%-3rem)]">
-          <WritingGuidePanel question={displayQuestion as WritingQuestion | null} />
-        </div>
-      </aside>
 
-      <main className="flex min-w-0 flex-1 flex-col">
-        {initialSections && initialSections.length > 0 && (
-          <div className="px-4 py-2 text-sm bg-primary/10 text-primary border-b">
-            {t('revisingBanner')}
-          </div>
-        )}
-        <div className="flex h-12 items-center justify-between border-b px-4">
-          <div className="flex items-center gap-3">
-            {!hasPreselectedQuestion && (
-              <div className="flex items-center gap-2">
-                <Select value={taskType} onValueChange={handleTaskTypeChange}>
-                  <SelectTrigger className="h-8 w-[140px] text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="task1">Task 1</SelectItem>
-                    <SelectItem value="task2">Task 2</SelectItem>
-                  </SelectContent>
-                </Select>
+      {isLg && (
+        <>
+          <ResizablePanel id="guide" defaultSize={22} minSize={15}>
+            <aside className="flex h-full w-full flex-col border-r bg-muted/20">
+              <div className="flex h-12 items-center border-b px-4">
+                <h2 className="text-sm font-semibold">{t('guide.title')}</h2>
+              </div>
+              <div className="h-[calc(100%-3rem)]">
+                <WritingGuidePanel question={displayQuestion as WritingQuestion | null} />
+              </div>
+            </aside>
+          </ResizablePanel>
+          <ResizableHandle withHandle />
+        </>
+      )}
 
-                {taskType === "task2" && (
-                  <Select value={essayType} onValueChange={(value) => setEssayType(value as EssayType)}>
-                    <SelectTrigger className="h-8 w-[160px] text-xs">
+      <ResizablePanel id="editor" defaultSize={editorDefaultSize} minSize={40}>
+        <main className="flex h-full min-w-0 flex-col">
+          {initialSections && initialSections.length > 0 && (
+            <div className="px-4 py-2 text-sm bg-primary/10 text-primary border-b">
+              {t('revisingBanner')}
+            </div>
+          )}
+          <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-3">
+              {!hasPreselectedQuestion && (
+                <div className="flex items-center gap-2">
+                  <Select value={taskType} onValueChange={handleTaskTypeChange}>
+                    <SelectTrigger className="h-8 w-[140px] text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="opinion">Opinion</SelectItem>
-                      <SelectItem value="discussion">Discussion</SelectItem>
-                      <SelectItem value="advantages">Advantages/Disadvantages</SelectItem>
-                      <SelectItem value="problem-solution">Problem-Solution</SelectItem>
+                      <SelectItem value="task1">Task 1</SelectItem>
+                      <SelectItem value="task2">Task 2</SelectItem>
                     </SelectContent>
                   </Select>
-                )}
+
+                  {taskType === "task2" && (
+                    <Select value={essayType} onValueChange={(value) => setEssayType(value as EssayType)}>
+                      <SelectTrigger className="h-8 w-[160px] text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="opinion">Opinion</SelectItem>
+                        <SelectItem value="discussion">Discussion</SelectItem>
+                        <SelectItem value="advantages">Advantages/Disadvantages</SelectItem>
+                        <SelectItem value="problem-solution">Problem-Solution</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+              )}
+              {showSampleSwitch && (
+                <div className={cn("flex h-8 min-w-0 items-center gap-2", !hasPreselectedQuestion && "border-l pl-3")}>
+                  <Switch
+                    id="sample-mode"
+                    checked={isSampleMode}
+                    disabled={isFetchingSample}
+                    onCheckedChange={handleSampleToggle}
+                  />
+                  <label
+                    htmlFor="sample-mode"
+                    className="flex cursor-pointer select-none items-center gap-1.5 text-xs text-muted-foreground"
+                  >
+                    {isFetchingSample && <Loader2 className="size-3 shrink-0 animate-spin" />}
+                    <span className="truncate">{isFetchingSample ? t('sampleLoading') : t('sampleMode')}</span>
+                  </label>
+                </div>
+              )}
+            </div>
+
+            <div className="flex shrink-0 items-center gap-4">
+              {!hideWritingTimer && <WritingTimer />}
+              <span className="text-xs text-muted-foreground">
+                {t('wordCountShort', { count: totalWords })}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-4 py-4">
+            <StructuredEssayForm
+              taskType={taskType}
+              sections={sections}
+              onChange={handleSectionsChange}
+              readOnly={isSampleMode}
+            />
+          </div>
+
+          {!hideSubmitButton && (
+            <div className="flex items-center justify-between border-t px-4 py-3">
+              <Button
+                onClick={handleSubmit}
+                disabled={isGrading || isSampleMode || totalWords < 50 || !question.trim()}
+                className="gap-2"
+                size="lg"
+              >
+                {isGrading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                {isGrading ? t('gradingInProgress') : t('grade')}
+              </Button>
+            </div>
+          )}
+        </main>
+      </ResizablePanel>
+
+      {isXl && (
+        <>
+          <ResizableHandle withHandle />
+          <ResizablePanel id="collocations" defaultSize={22} minSize={15}>
+            <aside className="flex h-full w-full flex-col border-l bg-muted/20">
+              <div className="flex h-12 items-center border-b px-4">
+                <h2 className="text-sm font-semibold">Collocations</h2>
               </div>
-            )}
-          </div>
-
-          <div className="flex items-center gap-4">
-            {!hideWritingTimer && <WritingTimer />}
-            <span className="text-xs text-muted-foreground">
-              {t('wordCountShort', { count: totalWords })}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-4 py-4">
-          <StructuredEssayForm
-            taskType={taskType}
-            sections={sections}
-            onChange={handleSectionsChange}
-          />
-        </div>
-
-        {!hideSubmitButton && (
-          <div className="flex items-center justify-between border-t px-4 py-3">
-            <Button
-              onClick={handleSubmit}
-              disabled={isGrading || totalWords < 50 || !question.trim()}
-              className="gap-2"
-              size="lg"
-            >
-              {isGrading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-              {isGrading ? t('gradingInProgress') : t('grade')}
-            </Button>
-          </div>
-        )}
-      </main>
-
-      <aside className="hidden w-72 shrink-0 border-l bg-muted/20 xl:block">
-        <div className="flex h-12 items-center border-b px-4">
-          <h2 className="text-sm font-semibold">Collocations</h2>
-        </div>
-        <div className="h-[calc(100%-3rem)]">
-          <CollocationSuggestionsPanel question={displayQuestion as WritingQuestion | null} />
-        </div>
-      </aside>
-    </div>
+              <div className="h-[calc(100%-3rem)]">
+                <CollocationSuggestionsPanel question={displayQuestion as WritingQuestion | null} />
+              </div>
+            </aside>
+          </ResizablePanel>
+        </>
+      )}
+    </ResizablePanelGroup>
   );
 }

@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Frontend UI"
-status: pending
+status: completed
 priority: P2
 dependencies: [1]
 ---
@@ -208,14 +208,21 @@ Rebuild from `getDefaultSections` (preserves label/placeholder), fill content fr
 
 ## Success Criteria
 
-- [ ] Switch renders for preselected question, hidden for custom question and revision mode
-- [ ] Toggle ON triggers API fetch with loading indicator
-- [ ] After fetch, sections filled with sample content, inputs read-only
-- [ ] Toggle OFF restores user's exact draft
-- [ ] Error during fetch shows toast, switch reverts to OFF
-- [ ] Submit button disabled in sample mode
-- [ ] Changing question resets switch to OFF
-- [ ] TypeScript typecheck passes
+- [x] Switch renders for preselected question, hidden for custom question and revision mode
+- [x] Toggle ON triggers API fetch with loading indicator
+- [x] After fetch, sections filled with sample content, inputs read-only
+- [x] Toggle OFF restores user's exact draft
+- [x] Error during fetch shows toast, switch reverts to OFF
+- [x] Submit button disabled in sample mode
+- [x] Changing question resets switch to OFF
+- [x] TypeScript typecheck passes
+
+## Completion Notes
+
+- Added lazy `sampleEssayQueryOptions` and `fetchSampleEssay` client helper.
+- Added model-answer switch with draft snapshot restore, stale response guard, and full-test opt-out.
+- Kept model-answer content selectable with `readOnly` textareas rather than disabled textareas.
+- Verified with `pnpm --filter @writebuddy/web typecheck` and root `pnpm run check`.
 
 ## Risk Assessment
 

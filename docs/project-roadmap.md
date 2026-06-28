@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-06-15
+Last updated: 2026-06-28
 
 ## Brand
 
@@ -8,7 +8,7 @@ Last updated: 2026-06-15
 
 ## Status
 
-Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, internal submit/results routes, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The web app calls the NestJS API for published questions, writing guides, grading, and email signup. The API is not production-hardened. No user account or user-facing essay history yet. Marketing documentation initialized.
+Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, internal submit/results routes, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state, Clerk-backed auth, a completed Full Test demo flow with fullscreen session/results routes, and submit-page model-answer mode for real selected prompts. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The web app calls the NestJS API for published questions, writing guides, sample essays, grading, email signup, and Full Test grading. The API is not production-hardened. Durable user-facing essay history is still incomplete. Marketing documentation initialized.
 
 ## Roadmap
 
@@ -19,6 +19,7 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 | 3. Prototype cleanup | In Progress | Reduce obvious tech debt in the frontend bundle |
 | 3a. Draft question-bank importer | Done | Import local writing-question exports into MongoDB Atlas as draft-only records |
 | 3b. Email lead capture | Done | Capture user emails via post-grading modal and quota-blocked inline form |
+| 3c. Full Test mode | Done | Add the fullscreen 60-minute two-task mock exam flow |
 | 4. Real grading service | In Progress | Harden API grading and make it production-ready |
 | 5. Data model and history | Pending | Store essays, scores, and progress over time |
 | 6. Auth and account flows | Pending | Add user identity and saved progress |
@@ -31,6 +32,9 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 ## Near-Term Priorities
 
 - Integrate email leads with marketing automation or CRM backend for nurture sequences.
+- Decide whether the Full Test flow stays demo-only or becomes the next persisted learning workflow.
+- Decide whether sample essay generation needs first-request concurrency control before production traffic.
+- Stabilize the importer test command, which currently exits 0 without running any tests.
 - Decide whether the current API grading path becomes the production grading boundary after hardening.
 - Run user-provided writing-question exports through dry-run before any Atlas apply.
 - Confirm redistribution rights before any imported sample answer or source prompt can become public.
@@ -52,6 +56,7 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 ## Longer-Term Priorities
 
 - Make grading deterministic enough for automated regression tests.
+- Decide whether Full Test submissions should become persisted history or stay transient demo state.
 - Add persistence for essay history and progress.
 - Replace static drill and pricing content with data-backed content.
 - Build the review/publish workflow for imported draft question-bank data.
@@ -65,6 +70,7 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 - The README matches the actual setup commands.
 - Docs stay aligned with the live codebase.
 - A real grading flow can be introduced through the API/contracts boundary without rewriting the whole app shell.
+- Full Test can be expanded from the current demo flow without changing the contract boundary again.
 - Draft question imports can be verified and deduped before any future publish flow.
 - The product story becomes honest about which parts are live and which are demo-only.
 
@@ -72,11 +78,14 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 
 - API-backed grading may be mistaken for production-ready behavior.
 - A large prototype cleanup could drift into unnecessary scope.
+- Full Test may be mistaken for persisted user history even though its browser state is still session-bound.
+- Sample essay first generation may issue duplicate AI calls under concurrent cache misses until a locking strategy exists.
 - The API grading path could be mistaken for hardened production grading if docs and route messages drift.
 - Draft imported content could be mistaken as rights-cleared or public if future UI work skips a review/publish gate.
 
 ## Open Questions
 
-- Should selected question and draft essay state remain memory-only until auth exists?
+- Should selected question and draft essay state remain memory-only until durable history exists?
 - Is the priority hardening backend grading, adding automated UI tests, or polishing frontend demo behavior?
+- Should Full Test persist its selected pair and results after the demo phase?
 - Should the current pricing and teacher views remain in scope if the product stays learner-only?

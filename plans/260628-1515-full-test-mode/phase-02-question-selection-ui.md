@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Question Selection UI"
-status: pending
+status: completed
 priority: P1
 dependencies: [1]
 ---
@@ -52,10 +52,10 @@ After confirming, call `setFullTestQuestions(t1, t2)` then navigate to `/full-te
 
 ## Success Criteria
 
-- [ ] "Full Test" tab visible on `/questions`
-- [ ] Mode picker shows two options: manual and random
-- [ ] Manual path: user picks one Task 1 and one Task 2 question
-- [ ] Random path: questions are auto-assigned without user picking
-- [ ] Confirm step shows both question titles before starting
-- [ ] Quota < 2 shows blocking message
-- [ ] On start, store has `task1Question` and `task2Question` set, then navigates to `/full-test`
+- [x] "Full Test" tab visible on `/questions`
+- [x] Mode picker shows two options: manual and random
+- [x] Manual path: user picks one Task 1 and one Task 2 question
+- [x] Random path: questions are auto-assigned without user picking
+- [x] Confirm step shows both question titles before starting
+- [x] Quota < 2 shows blocking message
+- [x] On start, store has `task1Question` and `task2Question` set, then navigates to `/full-test`

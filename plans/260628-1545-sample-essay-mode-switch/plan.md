@@ -1,7 +1,7 @@
 ---
 title: "Sample Essay Mode Switch on Submit Page"
 description: "Toggle switch on the essay submission page to view a model answer in read-only mode, with automatic user-content restore on toggle off"
-status: pending
+status: completed
 priority: P2
 branch: "develop"
 tags: ["submit-page", "sample-essay", "ux"]
@@ -22,12 +22,12 @@ Add a toggle switch to `EssaySubmission` that lets users view an AI-generated mo
 
 | Phase | Name | Status |
 |-------|------|--------|
-| 1 | [Contract & Backend](./phase-01-contract-backend.md) | Pending |
-| 2 | [Frontend UI](./phase-02-frontend-ui.md) | Pending |
+| 1 | [Contract & Backend](./phase-01-contract-backend.md) | Complete |
+| 2 | [Frontend UI](./phase-02-frontend-ui.md) | Complete |
 
 ## Acceptance Criteria
 
-- Switch visible only when `selectedQuestion.sampleSections` is non-empty
+- Switch visible only for real selected API questions; sample content comes from `GET /writing-questions/:id/sample-essay`
 - Toggle ON: sections fill with sample content, inputs read-only, submit button disabled
 - Toggle OFF: user's prior draft is restored from ref snapshot
 - Question change resets switch to OFF
@@ -63,3 +63,9 @@ Add a toggle switch to `EssaySubmission` that lets users view an AI-generated mo
 - phase-02 rewritten: fetch via `queryClient.fetchQuery`, `isRevision` prop, loading state
 - No stale references to `sampleSections` in `WritingQuestionResponse` remain
 - No contradictions found
+
+### Completion Results (2026-06-28)
+- Phase 1 complete: additive sample essay contract, lazy MongoDB-backed `SampleEssayService`, public endpoint, AI usage type, and focused service tests.
+- Phase 2 complete: submit-page model-answer switch, lazy fetch, loading label, read-only model-answer view, draft restore, revision/custom/full-test/fallback hiding, and stale fetch guard.
+- Verification passed: contracts build, API build, web typecheck, writing-question service tests, and root `pnpm run check`.
+- Reviewer issues fixed: full-test Task 2 retry hiding, in-flight fetch race, exact fresh/cached backend section-id validation, and copyable read-only textareas.

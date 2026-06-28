@@ -7,6 +7,7 @@ interface StructuredEssayFormProps {
   taskType: "task1" | "task2";
   sections: EssaySection[];
   onChange: (sections: EssaySection[]) => void;
+  readOnly?: boolean;
 }
 
 export interface EssaySection {
@@ -33,7 +34,7 @@ export function getDefaultSections(taskType: "task1" | "task2"): EssaySection[] 
   ];
 }
 
-export function StructuredEssayForm({ taskType, sections, onChange }: StructuredEssayFormProps) {
+export function StructuredEssayForm({ taskType, sections, onChange, readOnly = false }: StructuredEssayFormProps) {
   const { t } = useTranslation("submission");
   const [focusedSection, setFocusedSection] = useState<string | null>(null);
 
@@ -71,7 +72,9 @@ export function StructuredEssayForm({ taskType, sections, onChange }: Structured
             onChange={(e) => handleSectionChange(section.id, e.target.value)}
             onFocus={() => setFocusedSection(section.id)}
             onBlur={() => setFocusedSection(null)}
-            className="min-h-[100px] max-h-[300px] resize-y overflow-y-auto text-sm"
+            readOnly={readOnly}
+            data-readonly={readOnly ? "true" : undefined}
+            className="min-h-[100px] max-h-[300px] resize-y overflow-y-auto text-sm data-[readonly=true]:cursor-default data-[readonly=true]:bg-muted/30 data-[readonly=true]:opacity-90"
           />
         </div>
       ))}

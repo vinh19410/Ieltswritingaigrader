@@ -1,6 +1,7 @@
 import { useAuth } from "@clerk/clerk-react";
 import { createFileRoute, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { sanitizeAuthReturnUrl } from "../app/auth-return-url";
 
 export const Route = createFileRoute("/_auth")({
   component: AuthLayout,
@@ -11,11 +12,11 @@ function AuthLayout() {
   const navigate = useNavigate();
   const { search } = useLocation();
   const returnUrl = (search as { returnUrl?: string }).returnUrl;
-  const safeReturnUrl = returnUrl?.startsWith("/") ? returnUrl : "/questions";
+  const safeReturnUrl = sanitizeAuthReturnUrl(returnUrl);
 
   useEffect(() => {
     if (isLoaded && isSignedIn) {
-      void navigate({ to: safeReturnUrl });
+      void navigate({ href: safeReturnUrl });
     }
   }, [isLoaded, isSignedIn, navigate, safeReturnUrl]);
 

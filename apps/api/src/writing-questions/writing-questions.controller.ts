@@ -2,6 +2,7 @@ import { Controller, Get, Query, Param, HttpException, HttpStatus } from '@nestj
 import { WritingQuestionsService } from './writing-questions.service';
 import { WritingGuideService } from './writing-guide.service';
 import { CollocationService } from './collocation.service';
+import { SampleEssayService } from './sample-essay.service';
 
 @Controller()
 export class WritingQuestionsController {
@@ -9,6 +10,7 @@ export class WritingQuestionsController {
     private readonly writingQuestionsService: WritingQuestionsService,
     private readonly writingGuideService: WritingGuideService,
     private readonly collocationService: CollocationService,
+    private readonly sampleEssayService: SampleEssayService,
   ) {}
 
   @Get('writing-questions')
@@ -78,6 +80,22 @@ export class WritingQuestionsController {
       const message = error instanceof Error ? error.message : 'AI generation failed';
       console.error('[collocations] Error:', message);
       throw new HttpException('Collocation generation failed', HttpStatus.SERVICE_UNAVAILABLE);
+    }
+  }
+
+  @Get('writing-questions/:id/sample-essay')
+  async getSampleEssay(@Param('id') id: string) {
+    try {
+      const sampleEssay = await this.sampleEssayService.getOrGenerateSampleEssay(id);
+      if (!sampleEssay) {
+        throw new HttpException('Question not found', HttpStatus.NOT_FOUND);
+      }
+      return sampleEssay;
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      const message = error instanceof Error ? error.message : 'AI generation failed';
+      console.error('[sample-essay] Error:', message);
+      throw new HttpException('Sample essay generation failed', HttpStatus.SERVICE_UNAVAILABLE);
     }
   }
 }

@@ -1,6 +1,6 @@
 # Code Standards
 
-Last updated: 2026-05-28
+Last updated: 2026-06-28
 
 ## Purpose
 
@@ -49,11 +49,14 @@ These standards describe the current codebase shape and the conventions to prese
 - Use Zustand only for local cross-route writing-flow state.
 - Keep essay draft text in component state; do not move it to Zustand or browser storage without explicit product decision.
 - Keep raw API responses out of Zustand; strip essay text before storing the displayable result needed by `/results`.
+- Treat the Full Test setup/session pair as a browser-persisted demo flow, not durable history.
 - Avoid adding new `any` usage.
 - Keep mock/demo data isolated in helper modules.
 - If data becomes real, replace the mock layer with a clearly named service or API module.
 - Keep imported writing questions draft-only until a review/publish flow exists.
 - Public question and guide API reads must filter to `status: "published"`; never expose importer drafts directly.
+- Treat `packages/contracts/src/grading-contracts.ts` as the shared boundary for both normal grading and Full Test grading request/response shapes.
+- `POST /grading/full-test` reserves 2 credits with `@QuotaCost(2)`; do not document it as a single-credit operation.
 - Do not make random results look deterministic in docs or UI copy.
 
 ## Styling Standards
@@ -86,7 +89,7 @@ These standards describe the current codebase shape and the conventions to prese
 
 - Do not document fake backend behavior as live functionality.
 - Do not add plan references in code comments or file names.
-- Do not assume upload, auth, payments, or persistence exist.
+- Do not assume upload, payments, or durable essay-history persistence exist; auth exists but still needs production-hardening context.
 - Do not expose imported sample answers or raw payloads through public routes without explicit rights and publish workflow.
 
 ## Open Questions

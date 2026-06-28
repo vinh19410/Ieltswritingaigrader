@@ -29,6 +29,9 @@
   "gradingInProgress": "Đang chấm điểm...",
   "wordCountShort": "{{count}} từ",
   "revisingBanner": "Bạn đang sửa bài — chỉnh sửa và nộp lại để xem điểm mới",
+  "sampleMode": "Bài mẫu",
+  "sampleLoading": "Đang tải bài mẫu...",
+  "sampleFetchError": "Không tải được bài mẫu. Vui lòng thử lại.",
   "structured": {
     "sectionWordCount": "{{count}} từ",
     "totalWords": "Tổng số từ",

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft, Loader2, Send, StepForward } from "lucide-react";
 import { toast } from "sonner";
 import { PRICING_TIERS, type EssayType } from "@writebuddy/contracts";
-import { QuotaExceededError, submitForGrading } from "../api-client";
+import { QuotaExceededError, submitFullTestForGrading } from "../api-client";
 import { useAppFlowStore, type EssaySubmissionPayload } from "../app-flow-store";
 import { EssaySubmission } from "./EssaySubmission";
 import { FullTestCountdownTimer } from "./full-test-countdown-timer";
@@ -60,18 +60,21 @@ export function FullTestSession() {
     didSubmitRef.current = true;
     setStep("submitting");
 
-    let task1Completed = false;
     try {
       setGradingPhase("task1");
-      const task1Response = await submitForGrading(toEssayPayload(task1Question, task1Sections));
-      setFullTestResult("task1", task1Response.data);
-      if (task1Response.quota) setQuotaInfo(task1Response.quota);
-      task1Completed = true;
+      const fullTestResponse = await submitFullTestForGrading(
+        toEssayPayload(task1Question, task1Sections),
+        toEssayPayload(task2Question, task2Sections),
+      );
+      setFullTestResult("task1", fullTestResponse.data.task1Result);
+      if (fullTestResponse.quota) setQuotaInfo(fullTestResponse.quota);
 
       setGradingPhase("task2");
-      const task2Response = await submitForGrading(toEssayPayload(task2Question, task2Sections));
-      setFullTestResult("task2", task2Response.data);
-      if (task2Response.quota) setQuotaInfo(task2Response.quota);
+      if (fullTestResponse.data.status === "completed") {
+        setFullTestResult("task2", fullTestResponse.data.task2Result);
+      } else {
+        toast.error(fullTestResponse.data.task2Error);
+      }
 
       queryClient.invalidateQueries({ queryKey: ["tracking", "progress"] });
       queryClient.invalidateQueries({ queryKey: ["quota"] });
@@ -87,10 +90,6 @@ export function FullTestSession() {
         toast.error(error instanceof Error ? error.message : t("status.error"));
       }
 
-      if (task1Completed) {
-        void navigate({ to: "/full-test/results" });
-        return;
-      }
       setStep(gradingPhase);
     }
   }, [
@@ -163,6 +162,7 @@ export function FullTestSession() {
             onSubmit={() => undefined}
             hideSubmitButton
             hideWritingTimer
+            enableSampleMode={false}
             editorClassName="h-full min-h-0"
           />
         )}

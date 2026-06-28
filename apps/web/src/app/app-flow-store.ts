@@ -9,6 +9,12 @@ export type GradingResult = Omit<GradingResponse, "essay">;
 export type FullTestTask = "task1" | "task2";
 
 export const FULL_TEST_TIMER_STORAGE_KEY = "wb_full_test_start";
+const FULL_TEST_SESSION_STORAGE_KEY = "wb_full_test_session";
+
+type PersistedFullTestSession = {
+  task1Question: WritingQuestion;
+  task2Question: WritingQuestion;
+};
 
 type AppFlowState = {
   selectedQuestion: WritingQuestion | null;
@@ -56,6 +62,32 @@ function readFullTestTimerStartedAt(): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function persistFullTestSession(session: PersistedFullTestSession | null): void {
+  if (typeof window === "undefined") return;
+  if (session === null) {
+    window.localStorage.removeItem(FULL_TEST_SESSION_STORAGE_KEY);
+    return;
+  }
+  window.localStorage.setItem(FULL_TEST_SESSION_STORAGE_KEY, JSON.stringify(session));
+}
+
+function readFullTestSession(): PersistedFullTestSession | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.localStorage.getItem(FULL_TEST_SESSION_STORAGE_KEY);
+  if (!raw) return null;
+
+  try {
+    const parsed = JSON.parse(raw) as Partial<PersistedFullTestSession>;
+    return parsed.task1Question && parsed.task2Question
+      ? { task1Question: parsed.task1Question, task2Question: parsed.task2Question }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+const persistedFullTestSession = readFullTestSession();
+
 export const useAppFlowStore = create<AppFlowState>((set) => ({
   selectedQuestion: null,
   gradingResult: null,
@@ -63,8 +95,8 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
   revisionEssayContent: null,
   revisionEssaySections: null,
   previousGradingResult: null,
-  task1Question: null,
-  task2Question: null,
+  task1Question: persistedFullTestSession?.task1Question ?? null,
+  task2Question: persistedFullTestSession?.task2Question ?? null,
   task1Result: null,
   task2Result: null,
   elapsedSeconds: 0,
@@ -85,6 +117,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
   setFullTestQuestions: (task1Question, task2Question) => {
     const startedAt = Date.now();
     persistFullTestTimerStartedAt(startedAt);
+    persistFullTestSession({ task1Question, task2Question });
     set({
       task1Question,
       task2Question,
@@ -111,6 +144,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
   }),
   resetFullTest: () => {
     persistFullTestTimerStartedAt(null);
+    persistFullTestSession(null);
     set({
       task1Question: null,
       task2Question: null,
