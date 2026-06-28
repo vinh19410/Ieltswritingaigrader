@@ -30,7 +30,8 @@ export class GradingService {
     }
     const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
     this.model = this.configService.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
-    this.openai = new OpenAI({ apiKey, baseURL, timeout: 25_000 });
+    // 13s * 2 retry attempts = 26s max, stays under Render's 30s HTTP gateway timeout
+    this.openai = new OpenAI({ apiKey, baseURL, timeout: 13_000 });
   }
 
   async gradeEssay(request: GradingRequest, userId: string): Promise<GradingResponse> {
