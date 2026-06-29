@@ -96,31 +96,73 @@ ${SCORING_CALIBRATION_RULES}
 
 For each criterion provide:
 - band: number (4.0–9.0, 0.5 increments)
-- description: 1-2 sentence justification referencing the band descriptor that matches (in Vietnamese)
-- strengths: array of 2-3 specific strengths with examples from the essay (in Vietnamese)
-- weaknesses: array of 2-3 specific weaknesses with examples from the essay (in Vietnamese)
-- suggestions: array of 2-3 actionable improvement tips (in Vietnamese)
+- description: 1 short sentence justification referencing the matching band descriptor (in Vietnamese)
+- strengths: exactly 2 specific strengths with examples from the essay (in Vietnamese)
+- weaknesses: exactly 2 specific weaknesses with examples from the essay (in Vietnamese)
+- suggestions: exactly 2 actionable improvement tips (in Vietnamese)
 
 Also identify grammar/vocabulary errors:
 - category: error type name (in English)
 - count: how many instances found
-- examples: array of {text, correction, explanation} (explanation in Vietnamese)
+- examples: array of {"text", "correction", "explanation"} (explanation in Vietnamese)
+- text MUST be copied verbatim from the Essay section as one contiguous substring
+- Do not use ellipses, paraphrases, rewritten wording, or text copied only from the Question
 
 Return ONLY valid JSON in this exact format:
 {
   "overallBand": <number>,
-  "taskResponse": {band, description, strengths, weaknesses, suggestions},
-  "coherenceCohesion": {band, description, strengths, weaknesses, suggestions},
-  "lexicalResource": {band, description, strengths, weaknesses, suggestions},
-  "grammaticalRange": {band, description, strengths, weaknesses, suggestions},
-  "errors": [{category, count, examples: [{text, correction, explanation}]}]
+  "taskResponse": {
+    "band": <number>,
+    "description": "<Vietnamese sentence>",
+    "strengths": ["<Vietnamese string>", "<Vietnamese string>"],
+    "weaknesses": ["<Vietnamese string>", "<Vietnamese string>"],
+    "suggestions": ["<Vietnamese string>", "<Vietnamese string>"]
+  },
+  "coherenceCohesion": {
+    "band": <number>,
+    "description": "<Vietnamese sentence>",
+    "strengths": ["<Vietnamese string>", "<Vietnamese string>"],
+    "weaknesses": ["<Vietnamese string>", "<Vietnamese string>"],
+    "suggestions": ["<Vietnamese string>", "<Vietnamese string>"]
+  },
+  "lexicalResource": {
+    "band": <number>,
+    "description": "<Vietnamese sentence>",
+    "strengths": ["<Vietnamese string>", "<Vietnamese string>"],
+    "weaknesses": ["<Vietnamese string>", "<Vietnamese string>"],
+    "suggestions": ["<Vietnamese string>", "<Vietnamese string>"]
+  },
+  "grammaticalRange": {
+    "band": <number>,
+    "description": "<Vietnamese sentence>",
+    "strengths": ["<Vietnamese string>", "<Vietnamese string>"],
+    "weaknesses": ["<Vietnamese string>", "<Vietnamese string>"],
+    "suggestions": ["<Vietnamese string>", "<Vietnamese string>"]
+  },
+  "errors": [
+    {
+      "category": "<English category>",
+      "count": <integer>,
+      "examples": [
+        {
+          "text": "<exact contiguous quote copied from the essay>",
+          "correction": "<corrected phrase>",
+          "explanation": "<Vietnamese sentence>"
+        }
+      ]
+    }
+  ]
 }
 
 Rules:
 - overallBand = average of 4 criteria bands, rounded to nearest 0.5
 - All feedback text in Vietnamese, keep IELTS terminology in English
 - Be specific — cite actual phrases/sentences from the essay as evidence
-- Identify 3-5 error categories with real examples from the essay
+- Keep each description under 35 words
+- Keep every strengths/weaknesses/suggestions item under 20 words
+- Identify all significant error categories found, with maximum 1 example each
+- Keep quoted essay text under 18 words per error example
+- Every error example text must preserve the essay's original casing, punctuation, and wording
 - REMEMBER: Score conservatively. Most essays are band 5.5-6.5.`;
 
   const user = `Task: IELTS Writing ${isTask1 ? 'Task 1' : 'Task 2'}

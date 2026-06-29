@@ -39,7 +39,7 @@ The current UI uses a clean, neutral, product-demo look: white and near-black su
 
 ## Component Patterns
 
-- Use the existing shadcn-style controls first: `Button`, `Card`, `Tabs`, `Badge`, `Select`, `Textarea`, `Progress`, `Alert`.
+- Use the existing shadcn-style controls first: `Button`, `Card`, `Tabs`, `Badge`, `Select`, `Progress`, and the matching wrappers in `apps/web/src/app/components/ui/`.
 - Keep icon usage lightweight and purposeful.
 - Keep chart color palettes consistent across progress screens.
 - Use badges for compact status and tier labels.

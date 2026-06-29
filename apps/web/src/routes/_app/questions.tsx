@@ -1,20 +1,36 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useAppFlowStore } from "../../app/app-flow-store";
-import { QuestionSelection } from "../../app/components/question-selection";
+import { QuestionSelection, type QuestionSelectionTab } from "../../app/components/question-selection";
 import type { WritingQuestion } from "../../app/components/writing-questions";
 
 export const Route = createFileRoute("/_app/questions")({
+  validateSearch: (search: Record<string, unknown>): { tab?: QuestionSelectionTab } => ({
+    tab: search.tab === "full-test" ? "full-test" : search.tab === "custom" ? "custom" : undefined,
+  }),
   component: QuestionsRoute,
 });
 
 function QuestionsRoute() {
   const navigate = useNavigate();
+  const { tab } = Route.useSearch();
   const setSelectedQuestion = useAppFlowStore((state) => state.setSelectedQuestion);
+  const setFullTestQuestions = useAppFlowStore((state) => state.setFullTestQuestions);
 
   const handleQuestionSelect = (question: WritingQuestion) => {
     setSelectedQuestion(question);
     void navigate({ to: "/submit/$questionId", params: { questionId: question.id }, search: { revise: false } });
   };
 
-  return <QuestionSelection onSelectQuestion={handleQuestionSelect} />;
+  const handleFullTestStart = (task1Question: WritingQuestion, task2Question: WritingQuestion) => {
+    setFullTestQuestions(task1Question, task2Question);
+    void navigate({ to: "/full-test" });
+  };
+
+  return (
+    <QuestionSelection
+      defaultTab={tab}
+      onSelectQuestion={handleQuestionSelect}
+      onStartFullTest={handleFullTestStart}
+    />
+  );
 }

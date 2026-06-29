@@ -15,7 +15,7 @@ interface WritingQuestionDoc {
   prompt: string;
   status?: string;
   collocationSuggestions?: {
-    groups: CollocationGroup[];
+    groups: unknown;
     generatedAt: Date;
   };
 }
@@ -55,10 +55,13 @@ export class CollocationService {
     });
     if (!doc) return null;
 
-    if (doc.collocationSuggestions) {
+    const cachedGroups = doc.collocationSuggestions
+      ? toCurrentCollocationGroups(doc.collocationSuggestions.groups)
+      : null;
+    if (doc.collocationSuggestions && cachedGroups) {
       return {
         questionId,
-        groups: doc.collocationSuggestions.groups,
+        groups: cachedGroups,
         generatedAt: doc.collocationSuggestions.generatedAt.toISOString(),
       };
     }
@@ -129,24 +132,17 @@ export class CollocationService {
     }
 
     const groups = (parsed as { groups?: unknown }).groups;
-    if (!Array.isArray(groups) || groups.length === 0) {
-      throw new Error('Invalid AI response format: expected non-empty groups array');
-    }
-
-    return (groups as Array<{ category: unknown; items: unknown }>).map((g) => ({
-      category: String(g.category),
-      items: Array.isArray(g.items) ? g.items.map(String) : [],
-    }));
+    return parseCollocationGroups(groups);
   }
 
   private buildPrompt(question: WritingQuestionDoc): string {
     if (question.task === 'task1') {
       return `Bạn là giáo viên IELTS Writing. Gợi ý collocations NGẮN GỌN cho đề Task 1 sau.
-Trả về JSON: {"groups": [{"category": "...", "items": ["...", ...]}]}
+Trả về JSON: {"groups": [{"category": "...", "items": [{"phrase": "...", "meaning": "..."}]}]}
 
 Quy tắc:
 - 5-6 groups, mỗi group 4-6 items
-- items là collocations/phrases tiếng Anh học thuật (2-5 từ)
+- items là mảng object JSON: {"phrase": "English collocation (2-5 từ)", "meaning": "nghĩa tiếng Việt ngắn gọn (≤5 từ)"}
 - category là tiếng Việt mô tả mục đích sử dụng
 
 Đề bài: ${question.prompt}
@@ -154,14 +150,62 @@ Loại biểu đồ: ${question.type}`;
     }
 
     return `Bạn là giáo viên IELTS Writing. Gợi ý collocations NGẮN GỌN cho đề Task 2 sau.
-Trả về JSON: {"groups": [{"category": "...", "items": ["...", ...]}]}
+Trả về JSON: {"groups": [{"category": "...", "items": [{"phrase": "...", "meaning": "..."}]}]}
 
 Quy tắc:
 - 5-6 groups, mỗi group 4-6 items
-- items là collocations/phrases tiếng Anh học thuật (2-5 từ)
+- items là mảng object JSON: {"phrase": "English collocation (2-5 từ)", "meaning": "nghĩa tiếng Việt ngắn gọn (≤5 từ)"}
 - category là tiếng Việt mô tả mục đích sử dụng
 
 Đề bài: ${question.prompt}
 Dạng đề: ${question.type}`;
   }
+}
+
+function toCurrentCollocationGroups(groups: unknown): CollocationGroup[] | null {
+  try {
+    return parseCollocationGroups(groups);
+  } catch {
+    return null;
+  }
+}
+
+function parseCollocationGroups(groups: unknown): CollocationGroup[] {
+  if (!Array.isArray(groups) || groups.length === 0) {
+    throw new Error('Invalid AI response format: expected non-empty groups array');
+  }
+
+  return groups.map((group) => {
+    if (!isRecord(group) || typeof group.category !== 'string') {
+      throw new Error('Invalid AI response format: expected group category');
+    }
+
+    const category = group.category.trim();
+    if (!category || !Array.isArray(group.items) || group.items.length === 0) {
+      throw new Error('Invalid AI response format: expected non-empty category and items');
+    }
+
+    return {
+      category,
+      items: group.items.map(parseCollocationItem),
+    };
+  });
+}
+
+function parseCollocationItem(item: unknown) {
+  if (!isRecord(item) || typeof item.phrase !== 'string' || typeof item.meaning !== 'string') {
+    throw new Error('Invalid AI response format: expected item phrase and meaning');
+  }
+
+  const phrase = item.phrase.trim();
+  const meaning = item.meaning.trim();
+  if (!phrase || !meaning) {
+    throw new Error('Invalid AI response format: expected non-empty item phrase and meaning');
+  }
+
+  return { phrase, meaning };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }

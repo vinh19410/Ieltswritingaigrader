@@ -7,6 +7,7 @@ interface QuotaCheckResult {
   allowed: boolean;
   remaining: number;
   resetAt: Date;
+  dateKey: string;
 }
 
 @Injectable()
@@ -25,23 +26,36 @@ export class QuotaService {
     await this.collection.createIndex({ createdAt: 1 }, { expireAfterSeconds: 7 * 24 * 60 * 60 });
   }
 
-  async reserveSlot(userId: string): Promise<QuotaCheckResult> {
+  async reserveSlots(userId: string, slotCount = 1): Promise<QuotaCheckResult> {
     const now = new Date();
     const dateKey = now.toISOString().slice(0, 10);
     const resetAt = new Date(`${dateKey}T00:00:00.000Z`);
     resetAt.setUTCDate(resetAt.getUTCDate() + 1);
+    const maxExistingCount = FREE_DAILY_GRADING_LIMIT - slotCount;
 
-    const result = await this.collection.findOneAndUpdate(
-      { userId, date: dateKey, count: { $lt: FREE_DAILY_GRADING_LIMIT } },
-      {
-        $inc: { count: 1 },
-        $setOnInsert: { createdAt: now },
-      },
-      { upsert: true, returnDocument: 'after' },
-    );
+    if (slotCount < 1 || maxExistingCount < 0) {
+      return { allowed: false, remaining: 0, resetAt, dateKey };
+    }
+
+    let result;
+    try {
+      result = await this.collection.findOneAndUpdate(
+        { userId, date: dateKey, count: { $lte: maxExistingCount } },
+        {
+          $inc: { count: slotCount },
+          $setOnInsert: { createdAt: now },
+        },
+        { upsert: true, returnDocument: 'after' },
+      );
+    } catch (err) {
+      if (isDuplicateKeyError(err)) {
+        return { allowed: false, remaining: 0, resetAt, dateKey };
+      }
+      throw err;
+    }
 
     if (!result) {
-      return { allowed: false, remaining: 0, resetAt };
+      return { allowed: false, remaining: 0, resetAt, dateKey };
     }
 
     const count = (result as unknown as { count: number }).count;
@@ -49,7 +63,12 @@ export class QuotaService {
       allowed: true,
       remaining: FREE_DAILY_GRADING_LIMIT - count,
       resetAt,
+      dateKey,
     };
+  }
+
+  async reserveSlot(userId: string): Promise<QuotaCheckResult> {
+    return this.reserveSlots(userId, 1);
   }
 
   async getUsage(userId: string): Promise<{ used: number; remaining: number; total: number; resetAt: Date }> {
@@ -69,11 +88,26 @@ export class QuotaService {
     };
   }
 
-  async releaseSlot(userId: string): Promise<void> {
-    const dateKey = new Date().toISOString().slice(0, 10);
+  async releaseSlots(userId: string, slotCount = 1, dateKey = new Date().toISOString().slice(0, 10)): Promise<void> {
+    if (slotCount < 1) return;
+
     await this.collection.updateOne(
       { userId, date: dateKey, count: { $gt: 0 } },
-      { $inc: { count: -1 } },
+      [
+        {
+          $set: {
+            count: { $max: [0, { $subtract: ['$count', slotCount] }] },
+          },
+        },
+      ],
     );
   }
+
+  async releaseSlot(userId: string): Promise<void> {
+    return this.releaseSlots(userId, 1);
+  }
+}
+
+function isDuplicateKeyError(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && 'code' in err && (err as { code?: number }).code === 11000;
 }

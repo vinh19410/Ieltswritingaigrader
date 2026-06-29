@@ -28,5 +28,47 @@
   "grade": "Grade Essay",
   "gradingInProgress": "Grading...",
   "wordCountShort": "{{count}} words",
-  "revisingBanner": "Revising your essay — edit sections and resubmit to see your new score"
+  "sampleMode": "Model answer",
+  "sampleLoading": "Loading model answer...",
+  "sampleFetchError": "Failed to load model answer. Please try again.",
+  "structured": {
+    "sectionWordCount": "{{count}} words",
+    "totalWords": "Total words",
+    "task1": {
+      "introduction": {
+        "label": "Introduction",
+        "placeholder": "Paraphrase the prompt and introduce the report..."
+      },
+      "overview": {
+        "label": "Overview",
+        "placeholder": "Summarize 2-3 key trends or standout features..."
+      },
+      "body1": {
+        "label": "Body 1",
+        "placeholder": "Describe the first group of data in detail..."
+      },
+      "body2": {
+        "label": "Body 2",
+        "placeholder": "Describe the second group of data in detail..."
+      }
+    },
+    "task2": {
+      "introduction": {
+        "label": "Introduction",
+        "placeholder": "Paraphrase the prompt and state your position..."
+      },
+      "body1": {
+        "label": "Body 1",
+        "placeholder": "Main argument with support and examples..."
+      },
+      "body2": {
+        "label": "Body 2",
+        "placeholder": "Second argument, nuance, or counterpoint..."
+      },
+      "conclusion": {
+        "label": "Conclusion",
+        "placeholder": "Summarize your answer and reinforce your position..."
+      }
+    }
+  }
 }

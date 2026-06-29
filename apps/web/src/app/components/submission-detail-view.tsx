@@ -23,20 +23,15 @@ export function SubmissionDetailView({ submission }: SubmissionDetailViewProps) 
         </Link>
       </div>
 
-      <div className="rounded-lg border p-4 space-y-2">
-        <div className="flex items-center justify-between">
-          <h3 className="font-medium">Essay</h3>
-          <span className="text-sm text-muted-foreground">
-            {submission.wordCount} words &middot; {new Date(submission.submittedAt).toLocaleDateString()}
-          </span>
-        </div>
-        <p className="text-sm text-muted-foreground font-medium">{submission.essay.question}</p>
-        <p className="text-sm whitespace-pre-wrap leading-relaxed">{submission.essay.content}</p>
-      </div>
-
       {submission.gradingResult ? (
         <GradingResults
           result={submission.gradingResult as GradingResult}
+          question={{
+            task: submission.essay.task,
+            type: submission.essay.type,
+            title: "Saved submission",
+            prompt: submission.essay.question,
+          }}
           essayContent={submission.essay.content}
           onNewEssay={() => void navigate({ to: "/questions" })}
         />

@@ -1,84 +1,184 @@
 import { useMemo } from "react";
-import type { GrammarError } from "@writebuddy/contracts";
+import { findEssayQuoteMatches, type GrammarError } from "@writebuddy/contracts";
+import { cn } from "./ui/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 
-type TextSegment = { kind: 'text'; content: string }
-type AnnotatedSegment = { kind: 'annotation'; content: string; correction: string; explanation: string }
-type Segment = TextSegment | AnnotatedSegment
+export type EssayAnnotationItem = {
+  id: string;
+  category: string;
+  categoryIndex: number;
+  exampleIndex: number;
+  text: string;
+  correction: string;
+  explanation: string;
+  matched: boolean;
+};
 
-export function normalize(s: string) {
-  return s.replace(/\n\n/g, ' ').replace(/\s+/g, ' ').trim();
+type TextSegment = { kind: "text"; content: string };
+type AnnotatedSegment = {
+  kind: "annotation";
+  id: string;
+  content: string;
+  correction: string;
+  explanation: string;
+};
+export type EssayAnnotationSegment = TextSegment | AnnotatedSegment;
+
+export type EssayAnnotationModel = {
+  segments: EssayAnnotationSegment[];
+  items: EssayAnnotationItem[];
+  matchedCount: number;
+  unmatchedCount: number;
+};
+
+function toAnnotationId(idPrefix: string, categoryIndex: number, exampleIndex: number): string {
+  const safePrefix = idPrefix.replace(/[^A-Za-z0-9_-]/g, "") || "essay";
+  return `${safePrefix}-annotation-${categoryIndex}-${exampleIndex}`;
+}
+
+export function createEssayAnnotationModel(
+  content: string,
+  errors: GrammarError[],
+  idPrefix = "essay"
+): EssayAnnotationModel {
+  const items: EssayAnnotationItem[] = [];
+  const candidates: Array<{ item: EssayAnnotationItem; content: string; start: number; end: number; order: number }> = [];
+  let itemOrder = 0;
+
+  errors.forEach((errorCategory, categoryIndex) => {
+    errorCategory.examples.forEach((example, exampleIndex) => {
+      const item: EssayAnnotationItem = {
+        id: toAnnotationId(idPrefix, categoryIndex, exampleIndex),
+        category: errorCategory.category,
+        categoryIndex,
+        exampleIndex,
+        text: example.text,
+        correction: example.correction,
+        explanation: example.explanation,
+        matched: false,
+      };
+
+      items.push(item);
+
+      findEssayQuoteMatches(content, example.text).forEach((match) => {
+        candidates.push({ item, content: match.text, start: match.start, end: match.end, order: itemOrder });
+      });
+
+      itemOrder += 1;
+    });
+  });
+
+  candidates.sort((a, b) => a.start - b.start || b.content.length - a.content.length || a.order - b.order);
+
+  const positioned: Array<{ item: EssayAnnotationItem; content: string; start: number; end: number }> = [];
+  const assignedIds = new Set<string>();
+  const occupiedRanges: Array<{ start: number; end: number }> = [];
+
+  for (const candidate of candidates) {
+    if (assignedIds.has(candidate.item.id)) continue;
+
+    const start = candidate.start;
+    const end = candidate.end;
+    const overlaps = occupiedRanges.some((range) => start < range.end && end > range.start);
+    if (overlaps) continue;
+
+    candidate.item.matched = true;
+    candidate.item.text = candidate.content;
+    assignedIds.add(candidate.item.id);
+    occupiedRanges.push({ start, end });
+    positioned.push({ item: candidate.item, content: candidate.content, start, end });
+  }
+
+  positioned.sort((a, b) => a.start - b.start);
+
+  const segments: EssayAnnotationSegment[] = [];
+  let cursor = 0;
+
+  for (const entry of positioned) {
+    if (entry.start > cursor) {
+      segments.push({ kind: "text", content: content.slice(cursor, entry.start) });
+    }
+
+    segments.push({
+      kind: "annotation",
+      id: entry.item.id,
+      content: entry.content,
+      correction: entry.item.correction,
+      explanation: entry.item.explanation,
+    });
+    cursor = entry.end;
+  }
+
+  if (cursor < content.length) {
+    segments.push({ kind: "text", content: content.slice(cursor) });
+  }
+
+  const matchedCount = items.filter((item) => item.matched).length;
+  return {
+    segments,
+    items,
+    matchedCount,
+    unmatchedCount: items.length - matchedCount,
+  };
 }
 
 export function getUnmatchedErrors(content: string, errors: GrammarError[]): GrammarError[] {
-  const nc = normalize(content);
-  return errors.filter(cat =>
-    cat.examples.some(ex => nc.indexOf(normalize(ex.text)) === -1)
-  );
-}
+  const model = createEssayAnnotationModel(content, errors);
+  return errors.flatMap((errorCategory, categoryIndex) => {
+    const examples = errorCategory.examples.filter((_, exampleIndex) => {
+      const item = model.items.find(
+        (candidate) => candidate.categoryIndex === categoryIndex && candidate.exampleIndex === exampleIndex
+      );
+      return item?.matched !== true;
+    });
 
-function buildAnnotatedSegments(content: string, errors: GrammarError[]): Segment[] {
-  const examples = errors.flatMap((e) => e.examples);
-  const normalizedContent = normalize(content);
-
-  const positioned: Array<{ text: string; correction: string; explanation: string; idx: number }> = [];
-  let searchFrom = 0;
-
-  for (const ex of examples) {
-    const normText = normalize(ex.text);
-    const idx = normalizedContent.indexOf(normText, searchFrom);
-    if (idx === -1) {
-      if (process.env.NODE_ENV === 'development') console.warn(`[annotation] not found: "${ex.text}"`);
-      continue;
-    }
-    positioned.push({ text: normText, correction: ex.correction, explanation: ex.explanation, idx });
-    searchFrom = idx + normText.length;
-  }
-
-  positioned.sort((a, b) => a.idx - b.idx);
-
-  const segments: Segment[] = [];
-  let cursor = 0;
-
-  for (const ex of positioned) {
-    if (ex.idx < cursor) continue; // skip overlap
-    if (ex.idx > cursor) segments.push({ kind: 'text', content: normalizedContent.slice(cursor, ex.idx) });
-    segments.push({ kind: 'annotation', content: ex.text, correction: ex.correction, explanation: ex.explanation });
-    cursor = ex.idx + ex.text.length;
-  }
-
-  if (cursor < normalizedContent.length) {
-    segments.push({ kind: 'text', content: normalizedContent.slice(cursor) });
-  }
-
-  return segments;
+    return examples.length > 0 ? [{ ...errorCategory, count: examples.length, examples }] : [];
+  });
 }
 
 interface EssayAnnotationViewProps {
   content: string;
   errors: GrammarError[];
+  model?: EssayAnnotationModel;
+  idPrefix?: string;
+  activeAnnotationId?: string | null;
 }
 
-export function EssayAnnotationView({ content, errors }: EssayAnnotationViewProps) {
-  const segments = useMemo(() => buildAnnotatedSegments(content, errors), [content, errors]);
+export function EssayAnnotationView({
+  content,
+  errors,
+  model,
+  idPrefix,
+  activeAnnotationId,
+}: EssayAnnotationViewProps) {
+  const generatedModel = useMemo(
+    () => createEssayAnnotationModel(content, errors, idPrefix),
+    [content, errors, idPrefix]
+  );
+  const annotationModel = model ?? generatedModel;
 
   return (
-    <p className="text-sm whitespace-pre-wrap leading-relaxed">
-      {segments.map((seg, i) =>
-        seg.kind === 'text' ? (
-          <span key={i}>{seg.content}</span>
+    <p className="text-sm whitespace-pre-wrap leading-relaxed break-words">
+      {annotationModel.segments.map((seg, i) =>
+        seg.kind === "text" ? (
+          <span key={`text-${i}`}>{seg.content}</span>
         ) : (
-          <Popover key={i}>
+          <Popover key={seg.id}>
             <PopoverTrigger asChild>
               <span
-                className="bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300 rounded px-0.5 cursor-pointer"
+                id={seg.id}
+                className={cn(
+                  "scroll-mt-24 bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300 rounded px-0.5 cursor-pointer transition",
+                  activeAnnotationId === seg.id &&
+                    "bg-yellow-100 text-red-900 ring-2 ring-primary ring-offset-2 ring-offset-background dark:bg-yellow-900/50 dark:text-yellow-50"
+                )}
                 aria-invalid="true"
-                aria-describedby={`annotation-${i}`}
+                aria-describedby={`${seg.id}-details`}
               >
                 {seg.content}
               </span>
             </PopoverTrigger>
-            <PopoverContent className="w-80 text-sm space-y-3" id={`annotation-${i}`}>
+            <PopoverContent className="w-80 text-sm space-y-3" id={`${seg.id}-details`}>
               <div className="space-y-1">
                 <div className="text-xs font-semibold text-green-700 dark:text-green-400 uppercase tracking-wide">
                   Gợi ý sửa

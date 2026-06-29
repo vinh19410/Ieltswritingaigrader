@@ -10,7 +10,7 @@ export const essayTypeSchema = z.enum([
 export type EssayType = z.infer<typeof essayTypeSchema>
 
 export const essaySubmissionSchema = z.object({
-  content: z.string().min(1).max(5000),
+  content: z.string().max(5000),
   question: z.string().min(1).max(2000),
   task: z.enum(['task1', 'task2']),
   type: essayTypeSchema,
@@ -24,6 +24,15 @@ export const gradingRequestSchema = z.object({
 })
 
 export type GradingRequest = z.infer<typeof gradingRequestSchema>
+
+export const fullTestGradingRequestSchema = z.object({
+  essays: z.object({
+    task1: essaySubmissionSchema.extend({ task: z.literal('task1') }),
+    task2: essaySubmissionSchema.extend({ task: z.literal('task2') }),
+  }),
+})
+
+export type FullTestGradingRequest = z.infer<typeof fullTestGradingRequestSchema>
 
 export const criteriaScoreSchema = z.object({
   band: z.number().min(4).max(9).refine(v => v % 0.5 === 0, 'Band must be in 0.5 increments'),
@@ -63,18 +72,24 @@ export const gradingResponseSchema = z.object({
 
 export type GradingResponse = z.infer<typeof gradingResponseSchema>
 
-export const gradingSubmitResponseSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('completed'), result: gradingResponseSchema }),
-  z.object({ status: z.literal('queued'), jobId: z.string(), estimatedWaitMinutes: z.number() }),
-  z.object({ status: z.literal('rejected'), code: z.literal('DAILY_LIMIT_REACHED'), resetAt: z.string() }),
-])
+export const gradingSubmitResponseSchema = z.object({
+  status: z.literal('completed'),
+  result: gradingResponseSchema,
+})
 
 export type GradingSubmitResponse = z.infer<typeof gradingSubmitResponseSchema>
 
-export const gradingJobStatusSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('processing') }),
-  z.object({ status: z.literal('completed'), result: gradingResponseSchema }),
-  z.object({ status: z.literal('failed'), error: z.string() }),
+export const fullTestGradingSubmitResponseSchema = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('completed'),
+    task1Result: gradingResponseSchema,
+    task2Result: gradingResponseSchema,
+  }),
+  z.object({
+    status: z.literal('partial'),
+    task1Result: gradingResponseSchema,
+    task2Error: z.string(),
+  }),
 ])
 
-export type GradingJobStatus = z.infer<typeof gradingJobStatusSchema>
+export type FullTestGradingSubmitResponse = z.infer<typeof fullTestGradingSubmitResponseSchema>

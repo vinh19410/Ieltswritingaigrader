@@ -4,17 +4,13 @@ import { MONGO_DB } from '../database/database.constants';
 
 export interface ThrottleConfig {
   plan: string;
-  instantLimit: number;
   dailySoftCap: number;
-  cooldownMinutes: number;
   enabled: boolean;
 }
 
 const DEFAULT_CONFIG: ThrottleConfig = {
   plan: 'premium',
-  instantLimit: 8,
   dailySoftCap: 20,
-  cooldownMinutes: 3,
   enabled: true,
 };
 
@@ -44,9 +40,7 @@ export class ThrottleConfigService implements OnModuleInit {
     if (doc) {
       this.cachedConfig = {
         plan: doc.plan as string,
-        instantLimit: doc.instantLimit as number,
         dailySoftCap: doc.dailySoftCap as number,
-        cooldownMinutes: doc.cooldownMinutes as number,
         enabled: doc.enabled as boolean,
       };
     } else {

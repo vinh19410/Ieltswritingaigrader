@@ -14,7 +14,7 @@ import { UserSettingsModule } from './user-settings/user-settings.module';
 import { TrackingModule } from './tracking/tracking.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { QuotaModule } from './quota/quota.module';
-import { QueueModule } from './queue/queue.module';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottleConfigModule } from './throttle-config/throttle-config.module';
 import { LeaderboardModule } from './leaderboard/leaderboard.module';
 import { PaymentModule } from './payment/payment.module';
@@ -44,7 +44,7 @@ import { EmailLeadsModule } from './email-leads/email-leads.module';
     TrackingModule,
     OnboardingModule,
     QuotaModule,
-    QueueModule,
+    ScheduleModule.forRoot(),
     ThrottleConfigModule,
     LeaderboardModule,
     PaymentModule,

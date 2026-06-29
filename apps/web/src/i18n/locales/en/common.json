@@ -71,6 +71,47 @@
     "loading": "Loading questions...",
     "error": "Could not load questions. Please check that the API is running."
   },
+  "fullTest": {
+    "tab": "Full Test",
+    "badge": "60 minutes · Task 1 + Task 2",
+    "title": "Full IELTS Writing mock test",
+    "subtitle": "Choose Task 1 and Task 2 prompts, then complete both essays in one 60-minute exam session.",
+    "setup": {
+      "title": "Choose Full Test mode",
+      "manualLabel": "Pick questions",
+      "manualDesc": "Choose your own Task 1 and Task 2 prompts.",
+      "randomLabel": "Random",
+      "randomDesc": "Let the system choose two prompts for you.",
+      "confirmTitle": "Confirm test prompts",
+      "task1Label": "Task 1",
+      "task2Label": "Task 2",
+      "startCta": "Start Full Test",
+      "quotaWarning": "You need at least 2 grading credits to start Full Test.",
+      "pickTask1": "Choose Task 1 prompt",
+      "pickTask2": "Choose Task 2 prompt",
+      "randomFailed": "Could not choose random prompts."
+    },
+    "session": {
+      "nextTask": "Next: Task 2",
+      "backTask1": "Back to Task 1",
+      "submitAll": "Submit Full Test",
+      "gradingTask1": "Grading Task 1...",
+      "gradingTask2": "Grading Task 2...",
+      "gradingFullTest": "Grading full test...",
+      "timeWarning": "Under 5 minutes left!"
+    },
+    "results": {
+      "title": "Full Test Results",
+      "average": "Average",
+      "task1Tab": "Task 1",
+      "task2Tab": "Task 2",
+      "retry": "Try again",
+      "viewHistory": "View history",
+      "task2Failed": "Task 2 could not be graded. Please resubmit it.",
+      "retryTask2": "Resubmit Task 2",
+      "empty": "No Full Test results yet."
+    }
+  },
   "grading": {
     "overall": "Overall Band",
     "strengths": "Strengths",
@@ -82,6 +123,13 @@
     "newEssay": "Submit Another Essay",
     "reviseEssay": "Revise Essay",
     "annotatedEssay": "Annotated Essay",
+    "questionSummary": "Question Summary",
+    "inlineErrors": "Inline Errors",
+    "noMatchedAnnotations": "No inline annotations were matched in the essay. Review the errors beside the essay.",
+    "notFoundInEssay": "Not found in essay",
+    "correction": "Correction",
+    "showMore": "Show more",
+    "showLess": "Show less",
     "revisionComparison": "Score Comparison (After Revision)",
     "criteria": {
       "overall": "Overall",
@@ -162,6 +210,25 @@
     "placeholder": "email@example.com",
     "cta": "Submit",
     "success": "Saved! Check your email."
+  },
+  "customQuestion": {
+    "tab": "Custom",
+    "badge": "Your own question",
+    "title": "Write from your own prompt",
+    "subtitle": "Type a question below, optionally attach a reference image, then start writing.",
+    "taskLabel": "Task type",
+    "promptLabel": "Question prompt",
+    "promptPlaceholder": "Paste or type the IELTS question here…",
+    "promptCharCount": "{{count}}/2000",
+    "imageLabel": "Reference image (optional)",
+    "imageDropHint": "Drag & drop or click to upload",
+    "imageAccept": "PNG, JPG, JPEG, WEBP — max 5 MB",
+    "imageTooBig": "Image must be under 5 MB.",
+    "imagePasteBtn": "Paste from clipboard",
+    "imagePastePermissionDenied": "Clipboard access denied. Please allow clipboard access or use drag & drop.",
+    "imagePasteConfirm": "Replace the current image with the clipboard image?",
+    "imageRemove": "Remove image",
+    "startCta": "Start Writing"
   },
   "settings": {
     "currentBand": "Current Band Score",

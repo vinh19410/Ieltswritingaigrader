@@ -5,12 +5,14 @@ import { useTranslation } from "react-i18next";
 import { X, AlertTriangle } from "lucide-react";
 import { Button } from "./ui/button";
 import { getSubscription } from "../api-client";
+import { usePaywallDisabled } from "../hooks/use-paywall-disabled";
 
 const DISMISS_KEY = "renewal_banner_dismissed";
 
 export function RenewalReminderBanner() {
   const { t, i18n } = useTranslation('common');
   const navigate = useNavigate();
+  const paywallDisabled = usePaywallDisabled();
   const [dismissed, setDismissed] = useState(
     () => sessionStorage.getItem(DISMISS_KEY) === "true",
   );
@@ -20,7 +22,7 @@ export function RenewalReminderBanner() {
     queryFn: getSubscription,
   });
 
-  if (dismissed || !subscription) return null;
+  if (paywallDisabled || dismissed || !subscription) return null;
 
   const endDate = new Date(subscription.endDate);
   const daysLeft = Math.ceil((endDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24));

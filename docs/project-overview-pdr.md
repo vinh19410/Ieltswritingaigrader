@@ -1,10 +1,10 @@
 # Project Overview and PDR
 
-Last updated: 2026-06-02
+Last updated: 2026-06-28
 
 ## Overview
 
-**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners paste IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace with a Vite + React SPA, a NestJS API, MongoDB-backed writing-question/grading paths, and shared contracts. Progress, drills, pricing, auth, and production readiness are still demo or future work.
+**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners paste IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace with a Vite + React SPA, Clerk-backed auth, a NestJS API, MongoDB-backed writing-question/grading paths, and shared contracts. Progress, drills, pricing, durable history, and production readiness are still demo or future work.
 
 ## Brand
 
@@ -26,8 +26,11 @@ Last updated: 2026-06-02
 ## In Scope Today
 
 - Question selection list for Task 1 and Task 2 prompts.
+- Custom question submit flow with read-only task/type metadata on `/submit/custom`.
 - Essay submission form after a question is selected.
 - API-backed grading result view.
+- Clerk-backed auth for protected app/API flows.
+- Full Test mode for a 60-minute Task 1 + Task 2 mock session.
 - Static progress dashboard.
 - Local drill exercises with answer feedback.
 - Static pricing cards for B2C and B2B plans.
@@ -36,7 +39,6 @@ Last updated: 2026-06-02
 
 ## Out of Scope Today
 
-- User authentication.
 - User-facing essay history storage.
 - File upload processing.
 - Payments or checkout.

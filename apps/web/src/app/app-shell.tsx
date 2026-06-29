@@ -16,13 +16,20 @@ import {
 
 export function AppShell() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
-  const activeSection = getAppSectionFromPathname(pathname);
+  const activeSection =
+    pathname === "/questions" && (search as { tab?: string }).tab === "full-test"
+      ? "full-test"
+      : getAppSectionFromPathname(pathname);
   const activeSidebarSection =
     activeSection === "submit" || activeSection === "results" ? "questions" : activeSection;
 
   const navigateToSection = (section: AppSection) => {
+    if (section === "full-test") {
+      void navigate({ to: "/questions", search: { tab: "full-test" } });
+      return;
+    }
     void navigate({ to: APP_SECTION_ROUTES[section] as string });
   };
 

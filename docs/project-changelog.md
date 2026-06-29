@@ -1,5 +1,34 @@
 # Project Changelog
 
+## 2026-06-29
+
+- Fixed inline error quote alignment so new grading results only keep examples extracted from the submitted essay, and saved results with safe ellipsis/punctuation drift can still highlight the original essay text.
+- Fixed the Full Test results route so `/full-test/results` renders the results child route instead of leaving the session grading overlay mounted after a completed API response.
+- Custom-question submit now shows read-only task/type badges on `/submit/custom`, Back returns to `/questions?tab=custom`, `/questions?tab=custom` activates the custom tab, empty direct `/submit/custom` visits redirect to the custom tab before quota lookup, and the grading payload omits the sentinel `questionId: "custom"` while regular question submissions still send real ids.
+- Custom question optional reference image now has a desktop "Paste from clipboard" button backed by the Clipboard API, with coarse-pointer hiding, confirm-before-replace, and the same 5 MB/FileReader validation and preview path as file upload.
+- Sample essay mode on the submit page now background-prefetches eligible real questions on mount so a warm cache fills instantly when the toggle is turned on.
+- The sample toggle now checks cached data first; warm hits skip the loading spinner, and cold misses still use the existing fetch-and-error fallback path.
+
+## 2026-06-28
+
+- Changed collocation suggestions from plain strings to `{ phrase, meaning }` objects across shared contracts, API generation/cache validation, and web rendering.
+- Collocation badges now show Vietnamese meanings under English phrases and copy only the English phrase.
+- Collocation cache reads now reject legacy or malformed item shapes before returning them, forcing regeneration instead of serving contract-breaking data.
+- Added sample essay mode on the submit page: a model-answer switch lazily fetches/generated cached sectioned sample essays and restores the user draft when toggled off.
+- Added shared sample essay contracts and `GET /writing-questions/:id/sample-essay`, backed by MongoDB cache and OpenAI first-generation flow.
+- Sample essay generation now logs AI usage as `sample_essay` and validates exact Task 1/Task 2 section ids before caching.
+- Added Full Test mode in the web app with a sidebar entry, `/questions?tab=full-test` deep link, and fullscreen `/full-test` / `/full-test/results` routes.
+- Full Test supports manual or random Task 1 + Task 2 selection, persists the chosen pair and timer start in browser storage, and uses a shared 60-minute countdown across both essays.
+- The fullscreen session now runs Task 1 and Task 2 writing steps, submits both essays together, and shows a grading overlay while the request is in flight.
+- The results screen now shows dual task results, an average band summary, responsive desktop/mobile layouts, and a retry path when Task 2 grading fails after Task 1 succeeds.
+- Added shared Full Test grading contracts and `POST /grading/full-test`, which reserves 2 credits atomically through `@QuotaCost(2)`.
+- Quota and throttle guards now read quota-cost metadata, release reservations on validation or Task 1 failure, and clamp reservation release at zero.
+- Tracking stats recompute now coalesces back-to-back grading completion events.
+- Auth return URLs are sanitized and preserve Full Test retry query params through TanStack `navigate({ href })`.
+- Hardened grading output generation with tighter feedback length caps, a larger response budget, and invalid-output diagnostics for finish reason, token usage, and response length.
+- Full Test partial results now persist the display-safe Task 1 result plus Task 2 error message, and the results screen shows the exact Task 2 retry message after reload.
+- Fixed fullscreen submit route rendering when paywall is disabled by skipping quota fetch gating and preserving the original submit return URL during auth redirects.
+
 ## 2026-06-07
 
 - Added react-i18next with EN/VI locale support to the web app.
