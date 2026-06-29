@@ -7,7 +7,6 @@ import {
   History,
   ListChecks,
   Sparkles,
-  Trophy,
   TrendingUp,
 } from "lucide-react";
 import { WriteBuddyIcon } from "./writebuddy-logo";
@@ -45,7 +44,6 @@ const navigationItems: {
   { value: "full-test", icon: ClipboardList },
   { value: "submissions", icon: History },
   { value: "tracking", icon: TrendingUp },
-  { value: "leaderboard", icon: Trophy },
 ];
 
 export function AppSidebarMenu({
