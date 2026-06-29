@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { GrammarError } from "@writebuddy/contracts";
+import { findEssayQuoteMatches, type GrammarError } from "@writebuddy/contracts";
 import { cn } from "./ui/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 
@@ -31,10 +31,6 @@ export type EssayAnnotationModel = {
   unmatchedCount: number;
 };
 
-export function normalize(s: string): string {
-  return s.replace(/\n\n/g, " ").replace(/\s+/g, " ").trim();
-}
-
 function toAnnotationId(idPrefix: string, categoryIndex: number, exampleIndex: number): string {
   const safePrefix = idPrefix.replace(/[^A-Za-z0-9_-]/g, "") || "essay";
   return `${safePrefix}-annotation-${categoryIndex}-${exampleIndex}`;
@@ -45,14 +41,12 @@ export function createEssayAnnotationModel(
   errors: GrammarError[],
   idPrefix = "essay"
 ): EssayAnnotationModel {
-  const normalizedContent = normalize(content);
   const items: EssayAnnotationItem[] = [];
-  const candidates: Array<{ item: EssayAnnotationItem; content: string; idx: number; order: number }> = [];
+  const candidates: Array<{ item: EssayAnnotationItem; content: string; start: number; end: number; order: number }> = [];
   let itemOrder = 0;
 
   errors.forEach((errorCategory, categoryIndex) => {
     errorCategory.examples.forEach((example, exampleIndex) => {
-      const normalizedText = normalize(example.text);
       const item: EssayAnnotationItem = {
         id: toAnnotationId(idPrefix, categoryIndex, exampleIndex),
         category: errorCategory.category,
@@ -66,49 +60,43 @@ export function createEssayAnnotationModel(
 
       items.push(item);
 
-      if (normalizedText) {
-        let searchFrom = 0;
-        let idx = normalizedContent.indexOf(normalizedText, searchFrom);
-
-        while (idx !== -1) {
-          candidates.push({ item, content: normalizedText, idx, order: itemOrder });
-          searchFrom = idx + normalizedText.length;
-          idx = normalizedContent.indexOf(normalizedText, searchFrom);
-        }
-      }
+      findEssayQuoteMatches(content, example.text).forEach((match) => {
+        candidates.push({ item, content: match.text, start: match.start, end: match.end, order: itemOrder });
+      });
 
       itemOrder += 1;
     });
   });
 
-  candidates.sort((a, b) => a.idx - b.idx || b.content.length - a.content.length || a.order - b.order);
+  candidates.sort((a, b) => a.start - b.start || b.content.length - a.content.length || a.order - b.order);
 
-  const positioned: Array<{ item: EssayAnnotationItem; content: string; idx: number }> = [];
+  const positioned: Array<{ item: EssayAnnotationItem; content: string; start: number; end: number }> = [];
   const assignedIds = new Set<string>();
   const occupiedRanges: Array<{ start: number; end: number }> = [];
 
   for (const candidate of candidates) {
     if (assignedIds.has(candidate.item.id)) continue;
 
-    const start = candidate.idx;
-    const end = candidate.idx + candidate.content.length;
+    const start = candidate.start;
+    const end = candidate.end;
     const overlaps = occupiedRanges.some((range) => start < range.end && end > range.start);
     if (overlaps) continue;
 
     candidate.item.matched = true;
+    candidate.item.text = candidate.content;
     assignedIds.add(candidate.item.id);
     occupiedRanges.push({ start, end });
-    positioned.push({ item: candidate.item, content: candidate.content, idx: candidate.idx });
+    positioned.push({ item: candidate.item, content: candidate.content, start, end });
   }
 
-  positioned.sort((a, b) => a.idx - b.idx);
+  positioned.sort((a, b) => a.start - b.start);
 
   const segments: EssayAnnotationSegment[] = [];
   let cursor = 0;
 
   for (const entry of positioned) {
-    if (entry.idx > cursor) {
-      segments.push({ kind: "text", content: normalizedContent.slice(cursor, entry.idx) });
+    if (entry.start > cursor) {
+      segments.push({ kind: "text", content: content.slice(cursor, entry.start) });
     }
 
     segments.push({
@@ -118,11 +106,11 @@ export function createEssayAnnotationModel(
       correction: entry.item.correction,
       explanation: entry.item.explanation,
     });
-    cursor = entry.idx + entry.content.length;
+    cursor = entry.end;
   }
 
-  if (cursor < normalizedContent.length) {
-    segments.push({ kind: "text", content: normalizedContent.slice(cursor) });
+  if (cursor < content.length) {
+    segments.push({ kind: "text", content: content.slice(cursor) });
   }
 
   const matchedCount = items.filter((item) => item.matched).length;

@@ -105,6 +105,8 @@ Also identify grammar/vocabulary errors:
 - category: error type name (in English)
 - count: how many instances found
 - examples: array of {"text", "correction", "explanation"} (explanation in Vietnamese)
+- text MUST be copied verbatim from the Essay section as one contiguous substring
+- Do not use ellipses, paraphrases, rewritten wording, or text copied only from the Question
 
 Return ONLY valid JSON in this exact format:
 {
@@ -143,7 +145,7 @@ Return ONLY valid JSON in this exact format:
       "count": <integer>,
       "examples": [
         {
-          "text": "<short essay quote>",
+          "text": "<exact contiguous quote copied from the essay>",
           "correction": "<corrected phrase>",
           "explanation": "<Vietnamese sentence>"
         }
@@ -158,8 +160,9 @@ Rules:
 - Be specific — cite actual phrases/sentences from the essay as evidence
 - Keep each description under 35 words
 - Keep every strengths/weaknesses/suggestions item under 20 words
-- Identify 2-3 error categories with maximum 1 example each
+- Identify all significant error categories found, with maximum 1 example each
 - Keep quoted essay text under 18 words per error example
+- Every error example text must preserve the essay's original casing, punctuation, and wording
 - REMEMBER: Score conservatively. Most essays are band 5.5-6.5.`;
 
   const user = `Task: IELTS Writing ${isTask1 ? 'Task 1' : 'Task 2'}

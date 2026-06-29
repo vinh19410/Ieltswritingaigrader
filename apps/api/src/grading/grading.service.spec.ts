@@ -1,6 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { gradingResponseSchema, type GradingRequest } from '@writebuddy/contracts';
+import {
+  alignEssayQuoteToText,
+  alignGrammarErrorsToEssay,
+  gradingResponseSchema,
+  type GradingRequest,
+} from '@writebuddy/contracts';
 import { buildGradingPrompt } from './grading-prompt-builder';
 
 const mockEssay: GradingRequest = {
@@ -117,7 +122,107 @@ describe('GradingService - Schema Validation', () => {
     assert.match(system, /exactly 2 specific weaknesses/);
     assert.match(system, /exactly 2 actionable improvement tips/);
     assert.match(system, /Keep each description under 35 words/);
-    assert.match(system, /Identify 2-3 error categories with maximum 1 example each/);
+    assert.match(system, /Identify all significant error categories found, with maximum 1 example each/);
     assert.match(system, /Keep quoted essay text under 18 words per error example/);
+  });
+});
+
+describe('grading error quote alignment', () => {
+  const repeatedEssay = [
+    'The tables below show response to a questionnaire given by two groups of people.',
+    'The tables below show response to a questionnaire given by two groups of people.',
+  ].join('\n\n');
+
+  it('aligns AI quotes with trailing ellipses to raw essay text', () => {
+    const match = alignEssayQuoteToText(
+      repeatedEssay,
+      'The tables below show response to a questionnaire...',
+    );
+
+    assert.equal(match?.text, 'The tables below show response to a questionnaire');
+  });
+
+  it('aligns whitespace, quote, dash, and case drift without rewriting the raw essay span', () => {
+    const essay = 'Students wrote: “Young people - especially teens” need support.';
+    const match = alignEssayQuoteToText(essay, '"young people — especially teens"');
+
+    assert.equal(match?.text, 'Young people - especially teens');
+  });
+
+  it('does not align a quote that is absent from the essay', () => {
+    const match = alignEssayQuoteToText(repeatedEssay, 'This essay should discuss the effects of a young population.');
+
+    assert.equal(match, null);
+  });
+
+  it('prefers token-boundary matches for short exact quotes', () => {
+    assert.deepEqual(alignEssayQuoteToText('This is wrong.', 'is'), {
+      text: 'is',
+      start: 5,
+      end: 7,
+    });
+    assert.deepEqual(alignEssayQuoteToText('candidate can improve.', 'can'), {
+      text: 'can',
+      start: 10,
+      end: 13,
+    });
+  });
+
+  it('skips short quote matches inside contractions, possessives, and hyphenated words', () => {
+    assert.deepEqual(alignEssayQuoteToText("can't can improve.", 'can'), {
+      text: 'can',
+      start: 6,
+      end: 9,
+    });
+    assert.deepEqual(alignEssayQuoteToText("students' dents appear in the paragraph.", 'dents'), {
+      text: 'dents',
+      start: 10,
+      end: 15,
+    });
+    assert.deepEqual(alignEssayQuoteToText('a can-do attitude can improve cohesion.', 'can'), {
+      text: 'can',
+      start: 18,
+      end: 21,
+    });
+  });
+
+  it('does not align punctuation-only quotes', () => {
+    assert.equal(alignEssayQuoteToText('This essay trails...', '...'), null);
+  });
+
+  it('filters non-extractable inline examples from grading errors', () => {
+    const aligned = alignGrammarErrorsToEssay(repeatedEssay, [
+      {
+        category: 'Task Misinterpretation',
+        count: 1,
+        examples: [
+          {
+            text: 'The tables below show response to a questionnaire...',
+            correction: 'Discuss the correct task.',
+            explanation: 'Quote can be aligned.',
+          },
+          {
+            text: 'This essay should discuss the effects of a young population.',
+            correction: 'Use the submitted essay text.',
+            explanation: 'Quote is not in the essay.',
+          },
+        ],
+      },
+      {
+        category: 'Hallucinated Error',
+        count: 1,
+        examples: [
+          {
+            text: 'This quote is not present anywhere.',
+            correction: 'Use the submitted essay text.',
+            explanation: 'Quote is not in the essay.',
+          },
+        ],
+      },
+    ]);
+
+    assert.equal(aligned.length, 1);
+    assert.equal(aligned[0]?.examples.length, 1);
+    assert.equal(aligned[0]?.examples[0]?.text, 'The tables below show response to a questionnaire');
   });
 });

@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MONGO_DB } from '../database/database.constants';
 import {
+  alignGrammarErrorsToEssay,
   type GradingRequest,
   type GradingResponse,
   gradingResponseSchema,
@@ -156,7 +157,11 @@ export class GradingService {
       throw new InternalServerErrorException('Essay grading failed. Please try again later.');
     }
 
-    const gradingResult: GradingResponse = { ...validated.data, essay };
+    const gradingResult: GradingResponse = {
+      ...validated.data,
+      essay,
+      errors: alignGrammarErrorsToEssay(essay.content, validated.data.errors),
+    };
 
     try {
       await this.db.collection('grading_results').insertOne({
