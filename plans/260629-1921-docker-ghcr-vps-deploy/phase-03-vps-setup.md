@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "VPS Setup"
-status: pending
+status: in-progress
 effort: "1h"
 dependencies: [2]
 ---
@@ -10,7 +10,7 @@ dependencies: [2]
 
 ## Overview
 
-One-time setup on the VPS: install Docker, create app directory, write `docker-compose.yml` referencing the GHCR image, create `.env` with production secrets, and do a first manual deploy to verify end-to-end.
+One-time setup on the VPS: install Docker, create app directory, copy the repo template `deploy/vps-docker-compose.yml` to `docker-compose.yml`, create `.env` with production secrets, log in to GHCR if needed, and do a first manual deploy to verify end-to-end.
 
 ## Prerequisites
 
@@ -35,45 +35,61 @@ mkdir -p /opt/writebuddy
 cd /opt/writebuddy
 ```
 
-### 3. Log in to Docker Hub on VPS
+### 3. Log in to GHCR on VPS
 
 ```bash
-# Use Docker Hub Access Token (read-only is sufficient for pull)
-echo "<DOCKERHUB_TOKEN>" | docker login -u <dockerhub-username> --password-stdin
+# Required when the GHCR package is private; package read scope is sufficient.
+echo "<GHCR_PAT>" | docker login ghcr.io -u <github-username> --password-stdin
 ```
 
 Credentials are saved to `~/.docker/config.json` — persists across reboots.
 
 ### 4. Create `docker-compose.yml` on VPS
 
+Copy `deploy/vps-docker-compose.yml` from the repo to `/opt/writebuddy/docker-compose.yml`.
+
 ```yaml
 # /opt/writebuddy/docker-compose.yml
 services:
   api:
-    image: <dockerhub-username>/writebuddy-api:latest
+    image: ${WRITEBUDDY_API_IMAGE:?Set WRITEBUDDY_API_IMAGE=ghcr.io/<owner>/writebuddy-api:latest}
     restart: unless-stopped
     ports:
-      - "9001:9001"
-    env_file: .env
+      - "${API_HOST_PORT:-9001}:9001"
+    env_file:
+      - .env
     depends_on:
-      - redis
-      - mongodb
+      redis:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:9001/health"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9001/health >/dev/null || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 15s
+      start_period: 20s
 
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   mongodb:
     image: mongo:7
     restart: unless-stopped
     volumes:
       - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
 volumes:
   mongodb_data:
@@ -83,6 +99,7 @@ volumes:
 
 ```bash
 # /opt/writebuddy/.env
+WRITEBUDDY_API_IMAGE=ghcr.io/<owner>/writebuddy-api:latest
 NODE_ENV=production
 PORT=9001
 MONGODB_URI=mongodb://mongodb:27017
@@ -101,6 +118,10 @@ AWS_ACCESS_KEY_ID=...
 AWS_SECRET_ACCESS_KEY=...
 AWS_S3_BUCKET=...
 AWS_REGION=...
+
+# Resend / notifications
+RESEND_API_KEY=re_...
+RESEND_FROM_EMAIL=noreply@writebuddy.vn
 ```
 
 **Never commit this file to git.**
@@ -111,6 +132,7 @@ AWS_REGION=...
 cd /opt/writebuddy
 docker compose pull
 docker compose up -d
+curl http://localhost:9001/health
 docker compose logs -f api  # watch for startup errors
 ```
 
@@ -147,9 +169,12 @@ chmod 600 ~/.ssh/authorized_keys
 
 ## Success Criteria
 
+- [x] Repo template exists at `deploy/vps-docker-compose.yml`
+- [x] Repo template renders locally with placeholder env values
+- [x] Local temporary compose smoke with API, Redis, MongoDB, and dummy required env returns `/health` with Mongo connected
 - [ ] Docker installed and running on VPS
-- [ ] `/opt/writebuddy/docker-compose.yml` and `.env` created
-- [ ] `docker compose up -d` starts all 3 services (api, redis, mongodb)
-- [ ] `curl http://localhost:9001/health` returns 200
+- [ ] `/opt/writebuddy/docker-compose.yml` and `.env` created on VPS
+- [ ] `docker compose up -d` starts all 3 services (api, redis, mongodb) on VPS
+- [ ] `curl http://localhost:9001/health` returns 200 with `"mongo":"connected"` on VPS
 - [ ] GitHub Actions SSH step can connect and run deploy command
 - [ ] End-to-end: push to `main` → new image on GHCR → VPS restarts with new image

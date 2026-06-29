@@ -74,7 +74,7 @@ These standards describe the current codebase shape and the conventions to prese
 - Add dependencies only when a real runtime need exists.
 - Do not assume every dependency in `package.json` is part of the active app surface.
 - Use `pnpm` from the repo root for install and workspace task commands.
-- Keep the root Node engine aligned with frontend dependency requirements; current floor is Node `>=20.19`.
+- Keep the root Node engine aligned with workspace dependency requirements; current floor is Node `>=22.13`.
 - Keep workspace orchestration dependencies at the root and app/package runtime dependencies in their owning workspace.
 - TanStack Router packages belong to `apps/web`; keep the Vite plugin before React in `apps/web/vite.config.ts`.
 

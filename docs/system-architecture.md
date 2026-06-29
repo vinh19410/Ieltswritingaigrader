@@ -4,7 +4,7 @@ Last updated: 2026-06-29
 
 ## Overview
 
-The repo is a pnpm/Turborepo workspace. The user-facing product flow runs through the Vite/React web app. TanStack Router maps visible app sections and internal writing-flow screens to URL routes, TanStack Query owns API-backed server state, and Zustand owns memory-only selected-question/display-result flow state plus browser-persisted Full Test demo state. A NestJS API exposes published writing-question, writing-guide, collocation, sample-essay, grading, Full Test grading, and email-lead endpoints backed by MongoDB and OpenAI runtime configuration. Importer drafts stay hidden from public question reads. The submit flow background-prefetches eligible sample essays so a warm cache fills instantly on toggle, while cold misses still follow the existing fetch-and-spinner/error path. Custom-question submit renders read-only metadata badges, routes Back to `/questions?tab=custom`, and drops the sentinel custom id from the grading payload. Clerk-backed auth and quota guards exist, and Full Test is a completed prototype flow with browser-persisted session/result state and a 2-credit grading boundary, but there is still no durable essay history for the demo flow, queue, billing, or deployment adapter.
+The repo is a pnpm/Turborepo workspace. The user-facing product flow runs through the Vite/React web app. TanStack Router maps visible app sections and internal writing-flow screens to URL routes, TanStack Query owns API-backed server state, and Zustand owns memory-only selected-question/display-result flow state plus browser-persisted Full Test demo state. A NestJS API exposes published writing-question, writing-guide, collocation, sample-essay, grading, Full Test grading, and email-lead endpoints backed by MongoDB and OpenAI runtime configuration. Importer drafts stay hidden from public question reads. The submit flow background-prefetches eligible sample essays so a warm cache fills instantly on toggle, while cold misses still follow the existing fetch-and-spinner/error path. Custom-question submit renders read-only metadata badges, routes Back to `/questions?tab=custom`, and drops the sentinel custom id from the grading payload. Clerk-backed auth and quota guards exist, and Full Test is a completed prototype flow with browser-persisted session/result state and a 2-credit grading boundary. The API now has a Docker/GHCR/VPS deployment path, but there is still no durable essay history for the demo flow, queue, billing, or web deployment adapter.
 
 ## Architecture Diagram
 
@@ -39,6 +39,9 @@ flowchart TD
   API --> DB[(MongoDB)]
   API --> CLI[writing question import CLI]
   CLI --> DB
+  API --> IMG[Docker image]
+  IMG --> GHCR[GHCR package]
+  GHCR --> VPS[VPS docker compose]
 ```
 
 ## Runtime Layers
@@ -111,6 +114,13 @@ flowchart TD
 - Grading output generation uses bounded JSON feedback and logs invalid AI output metadata such as finish reason, token counts, and response length.
 - Local development defaults the API to port `9001`.
 - The API needs MongoDB and OpenAI env values for full local grading behavior.
+
+### Deployment Layer
+
+- `apps/api/Dockerfile` builds the contracts package, builds `@writebuddy/api`, and uses `pnpm deploy --filter @writebuddy/api --prod --legacy` for a pruned production image.
+- `.github/workflows/deploy-api.yml` runs on pushes to `main`, publishes `ghcr.io/<owner>/writebuddy-api:latest` for `linux/amd64` and `linux/arm64`, then SSHes to the VPS, restarts the compose `api` service, and polls `/health`.
+- `deploy/vps-docker-compose.yml` is the production VPS template for the API, Redis, and MongoDB.
+- `/opt/writebuddy/.env` remains operator-managed and must not be committed.
 
 ### Writing Question Importer Layer
 
@@ -195,6 +205,7 @@ flowchart TD
 - API contracts exist for grading, writing-question, collocation, sample-essay, and related payloads.
 - Auth exists through Clerk-backed web/API boundaries; no payment boundary exists yet.
 - No file-upload pipeline exists yet.
+- API deployment has a Docker/GHCR/VPS path, but VPS provisioning, production secrets, domain, HTTPS, and post-deploy smoke testing remain operator responsibilities.
 
 ## Design Tradeoffs
 

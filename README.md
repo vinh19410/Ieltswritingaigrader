@@ -14,7 +14,7 @@ Turborepo workspace for WriteBuddy, an AI-powered IELTS Writing grader targeting
 
 ## Requirements
 
-- Node.js `>=20.19`; this is required by the current TanStack Router packages.
+- Node.js `>=22.13`; this matches the workspace engine and API Docker runtime.
 - `pnpm` is the canonical package manager.
 - `pnpm-lock.yaml` is the canonical lockfile.
 - Redis (for BullMQ job queue). Run locally via Docker: `docker compose up redis -d`
@@ -110,7 +110,8 @@ docs/                    # Project docs
 - No real essay upload handling.
 - URL routes exist for app sections, but selected question and displayable latest grading result are still transient browser memory state.
 - Progress, drills, and pricing are static demo content.
-- No payment integration, CI, root test script, lint script, or deploy config.
+- No root test script or lint script.
+- The API has a Docker/GHCR/VPS deploy path, but VPS setup, production secrets, and web hosting are still operator-managed.
 - No live YouPass crawler, Cloudflare bypass, auto-publish flow, or public sample-answer exposure.
 
 ## Docs

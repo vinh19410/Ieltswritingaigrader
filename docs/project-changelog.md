@@ -2,6 +2,7 @@
 
 ## 2026-06-29
 
+- Added API Docker deployment pipeline: fixed `@writebuddy` Dockerfile filters, added multi-arch GHCR GitHub Actions deploy workflow with post-deploy health polling, added VPS compose template, and documented VPS setup.
 - Fixed inline error quote alignment so new grading results only keep examples extracted from the submitted essay, and saved results with safe ellipsis/punctuation drift can still highlight the original essay text.
 - Fixed the Full Test results route so `/full-test/results` renders the results child route instead of leaving the session grading overlay mounted after a completed API response.
 - Custom-question submit now shows read-only task/type badges on `/submit/custom`, Back returns to `/questions?tab=custom`, `/questions?tab=custom` activates the custom tab, empty direct `/submit/custom` visits redirect to the custom tab before quota lookup, and the grading payload omits the sentinel `questionId: "custom"` while regular question submissions still send real ids.

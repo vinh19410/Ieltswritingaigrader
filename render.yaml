@@ -3,7 +3,7 @@ services:
     name: ielts-writing-ai-grader-api
     runtime: node
     plan: free
-    buildCommand: NODE_ENV=development pnpm install --frozen-lockfile && pnpm turbo run build --filter=@ielts-writing-ai-grader/api
+    buildCommand: NODE_ENV=development pnpm install --frozen-lockfile && pnpm turbo run build --filter=@writebuddy/api
     startCommand: node apps/api/dist/main.js
     healthCheckPath: /health
     envVars:

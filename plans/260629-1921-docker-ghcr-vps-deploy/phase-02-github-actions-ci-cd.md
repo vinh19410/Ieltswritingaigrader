@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "GitHub Actions CI/CD"
-status: pending
+status: in-progress
 effort: "1h"
 dependencies: [1]
 ---
@@ -10,7 +10,7 @@ dependencies: [1]
 
 ## Overview
 
-Create `.github/workflows/deploy-api.yml` that triggers on push to `main`, builds the Docker image using the repo root as build context, pushes to GHCR, then SSHes into VPS to pull and restart the `api` service.
+Create `.github/workflows/deploy-api.yml` that triggers on push to `main`, builds a multi-arch Docker image using the repo root as build context, pushes to GHCR, then SSHes into VPS to pull, restart, and health-check the `api` service.
 
 ## Related Code Files
 
@@ -25,8 +25,6 @@ Add these in repo Settings → Secrets and variables → Actions:
 | `VPS_HOST` | IP or domain of the VPS |
 | `VPS_USER` | SSH username (e.g. `ubuntu`, `root`) |
 | `VPS_SSH_KEY` | Private SSH key (PEM format, no passphrase) |
-| `DOCKERHUB_USERNAME` | Docker Hub username |
-| `DOCKERHUB_TOKEN` | Docker Hub Access Token (Settings → Security → New Access Token, `Read & Write`) |
 
 ## Implementation Steps
 
@@ -34,72 +32,36 @@ Add these in repo Settings → Secrets and variables → Actions:
 2. Create `deploy-api.yml` with content below
 3. Set GHCR image name to `ghcr.io/${{ github.repository_owner }}/writebuddy-api`
 4. Use `docker/build-push-action` with `cache-from`/`cache-to` via GHCR to speed up repeated builds
-5. SSH step uses `appleboy/ssh-action` — runs `docker compose pull api && docker compose up -d api` on VPS
+5. Build `linux/amd64` and `linux/arm64` so either common VPS architecture can pull the image
+6. SSH step uses `appleboy/ssh-action` — runs `docker compose pull api && docker compose up -d api`, polls `/health` until Mongo is connected, then prunes old images
 
-## Workflow File
+## Implemented Workflow
 
-```yaml
-name: Deploy API
+See `.github/workflows/deploy-api.yml`.
 
-on:
-  push:
-    branches: [main]
+Implemented behavior:
 
-env:
-  IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/writebuddy-api
-
-jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build and push
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: apps/api/Dockerfile
-          push: true
-          tags: ${{ env.IMAGE_NAME }}:latest
-          cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:cache
-          cache-to: type=registry,ref=${{ env.IMAGE_NAME }}:cache,mode=max
-
-      - name: Deploy to VPS
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          script: |
-            cd /opt/writebuddy
-            docker compose pull api
-            docker compose up -d api
-            docker image prune -f
-```
+- Triggers on pushes to `main` and manual `workflow_dispatch`
+- Skips `[skip ci]` push commits
+- Logs in to GHCR with `GITHUB_TOKEN` and `packages: write`
+- Uses QEMU + Buildx for `linux/amd64` and `linux/arm64`
+- Publishes `latest` and commit-SHA tags to `ghcr.io/<owner>/writebuddy-api`
+- Uses GHCR registry cache at `:buildcache`
+- SSHes to `/opt/writebuddy`, pulls/restarts `api`, polls `/health` until Mongo is connected, and prunes old images after success
 
 ## Notes
 
 - Build context is repo root (`.`) so `pnpm-lock.yaml`, `pnpm-workspace.yaml`, and `packages/contracts/` are available to the Dockerfile
-- `cache-from`/`cache-to` with GHCR makes subsequent builds ~3-5× faster by reusing unchanged layers
+- `cache-from`/`cache-to` with GHCR reuses unchanged layers
 - `docker image prune -f` keeps VPS disk clean after each deploy
 - **Private repo:** GHCR image is also private. `GITHUB_TOKEN` handles the push side in Actions. The VPS pull side requires a separate PAT login — done once manually in Phase 3 Step 3. The workflow SSH script (`docker compose pull api`) relies on that pre-existing VPS login.
+- The workflow health poll confirms API boot plus Mongo connectivity. It does not validate OpenAI, Clerk, Redis, Resend, SePay, or grading behavior.
 
 ## Success Criteria
 
-- [ ] Workflow file exists at `.github/workflows/deploy-api.yml`
+- [x] Workflow file exists at `.github/workflows/deploy-api.yml`
+- [x] Workflow YAML parses locally
+- [x] Workflow declares `packages: write`, GHCR login, buildx/QEMU, `linux/amd64,linux/arm64`, GHCR cache, SSH deploy, and `/health` polling
 - [ ] Push to `main` triggers the workflow
 - [ ] Image appears at `ghcr.io/<owner>/writebuddy-api:latest` in GitHub Packages
 - [ ] SSH step succeeds and new container is running on VPS

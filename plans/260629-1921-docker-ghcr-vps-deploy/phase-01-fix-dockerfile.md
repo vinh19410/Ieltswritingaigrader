@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "Fix Dockerfile"
-status: pending
+status: completed
 effort: "30m"
 ---
 
@@ -28,10 +28,11 @@ RUN pnpm deploy --filter @ielts-writing-ai-grader/api --prod /app/pruned
 1. Open `apps/api/Dockerfile`
 2. Replace all `@ielts-writing-ai-grader/contracts` → `@writebuddy/contracts`
 3. Replace all `@ielts-writing-ai-grader/api` → `@writebuddy/api`
-4. Also copy `packages/contracts` build output into the pruned deploy stage if it's a workspace dep — `pnpm deploy --prod` handles this automatically via pnpm workspace protocol, so no extra COPY needed
+4. Copy root `tsconfig.base.json` so the contracts package can build inside Docker
 5. Local verification: `docker build -f apps/api/Dockerfile -t writebuddy-api:test .` from repo root
+6. Use `pnpm deploy --legacy` for pnpm 11 workspace deploy behavior, then prune source/env/build-only files before final image copy
 
-## Fixed Dockerfile (target)
+## Implemented Dockerfile
 
 ```dockerfile
 FROM node:22-alpine AS base
@@ -39,7 +40,7 @@ RUN corepack enable && corepack prepare pnpm@11.2.2 --activate
 
 FROM base AS build
 WORKDIR /app
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
 COPY packages/contracts/package.json packages/contracts/
 RUN pnpm install --frozen-lockfile
@@ -50,9 +51,11 @@ RUN pnpm --filter @writebuddy/contracts build
 COPY apps/api/ apps/api/
 RUN pnpm --filter @writebuddy/api build
 
-RUN pnpm deploy --filter @writebuddy/api --prod /app/pruned
+RUN pnpm deploy --filter @writebuddy/api --prod --legacy /app/pruned
+# Prunes source/env/build-only files before final image copy.
 
-FROM node:22-alpine AS production
+FROM alpine:3.22 AS production
+RUN apk add --no-cache nodejs
 WORKDIR /app
 COPY --from=build /app/pruned ./
 EXPOSE 9001
@@ -61,6 +64,7 @@ CMD ["node", "dist/main.js"]
 
 ## Success Criteria
 
-- [ ] `docker build -f apps/api/Dockerfile -t writebuddy-api:test .` completes without error from repo root
-- [ ] Final image size is reasonable (< 300MB)
-- [ ] `docker run --rm writebuddy-api:test node -e "console.log('ok')"` exits 0
+- [x] `docker build -f apps/api/Dockerfile -t writebuddy-api:test .` completes without error from repo root
+- [x] Final image size is reasonable (< 300MB): `268MB`
+- [x] `docker run --rm writebuddy-api:test node -e "console.log('ok')"` exits 0
+- [x] Final image excludes API-local `.env`, `.env.*`, `local-export*.json`, app `src`, and first-party contracts source files
