@@ -4,7 +4,7 @@ Last updated: 2026-06-29
 
 ## Snapshot
 
-This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product is a Vite/React web app with TanStack Router for URL-backed sections, TanStack Query for server state, Zustand for writing-flow state, and Clerk-backed auth. The API is a NestJS service with MongoDB-backed published writing questions, writing guides, collocation suggestions, sample essays, email lead capture, quota-guarded grading paths for both normal essays and Full Test mode, and auth-scoped progress/quota records. Full Test persists browser-local question pair, timer, display-safe results, and partial Task 2 error state for the demo flow. The submit page background-prefetches eligible sample essays so warm-cache toggles render instantly, while cold misses still use the existing fetch-and-error fallback. Custom-question submit now shows read-only task/type badges on `/submit/custom`, returns Back to `/questions?tab=custom`, and omits the sentinel `questionId: "custom"` from the grading payload while regular submissions still send real ids. The custom-question reference image picker now includes a desktop clipboard-paste path with the same validation and preview flow as file upload. The web app falls back to local question/guide/collocation UI when requests fail. Importer drafts stay hidden from public question reads. Email leads are captured via inline form on the landing page and can be reused in quota-blocked context. Durable essay-history persistence for the demo flow, upload processing, payments, and deployment are still incomplete.
+This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product is a Vite/React web app with TanStack Router for URL-backed sections, TanStack Query for server state, Zustand for writing-flow state, and Clerk-backed auth. The API is a NestJS service with MongoDB-backed published writing questions, writing guides, collocation suggestions, sample essays, email lead capture, quota-guarded grading paths for both normal essays and Full Test mode, and auth-scoped progress/quota records. Full Test persists browser-local question pair, timer, display-safe results, and partial Task 2 error state for the demo flow. The submit page background-prefetches eligible sample essays so warm-cache toggles render instantly, while cold misses still use the existing fetch-and-error fallback. Custom-question submit now shows read-only task/type badges on `/submit/custom`, returns Back to `/questions?tab=custom`, and omits the sentinel `questionId: "custom"` from the grading payload while regular submissions still send real ids. The custom-question reference image picker now includes a desktop clipboard-paste path with the same validation and preview flow as file upload. The web app falls back to local question/guide/collocation UI when requests fail. Importer drafts stay hidden from public question reads. Email leads are captured via inline form on the landing page and can be reused in quota-blocked context. The API now has a Docker image, GHCR publish workflow, and VPS compose template. Durable essay-history persistence for the demo flow, upload processing, payments, and web deployment are still incomplete.
 
 ## Repo Shape
 
@@ -14,6 +14,9 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `pnpm-workspace.yaml` | Canonical pnpm workspace globs |
 | `pnpm-lock.yaml` | Canonical pnpm lockfile |
 | `turbo.json` | Build, dev, and typecheck task graph |
+| `.dockerignore` | Docker build context exclusions for dependencies, output, docs, plans, and env files |
+| `.github/workflows/deploy-api.yml` | API Docker build, GHCR push, and VPS SSH deploy workflow |
+| `deploy/vps-docker-compose.yml` | VPS compose template for API, Redis, and MongoDB |
 | `tsconfig.base.json` | Shared TypeScript defaults and workspace path aliases |
 | `apps/web/index.html` | Web app bootstrap shell |
 | `apps/web/vite.config.ts` | Vite plugins, TanStack Router generation, `@` alias, fixed local dev port, and `figma:asset/*` resolver |
@@ -128,7 +131,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 
 - Root build command: `pnpm run build` -> `turbo run build`.
 - Root dev command: `pnpm run dev` -> `turbo run dev`.
-- Required Node version: `>=20.19`.
+- Required Node version: `>=22.13`.
 - Local web dev port: `9000`.
 - Local API default port: `9001`.
 - Root typecheck command: `pnpm run typecheck`.
@@ -139,8 +142,10 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - Web output directory: `apps/web/dist/`.
 - API output directory: `apps/api/dist/`.
 - Contracts output directory: `packages/contracts/dist/`.
+- API Docker image build command: `docker build -f apps/api/Dockerfile -t writebuddy-api:test .`.
+- API deploy workflow publishes `ghcr.io/<owner>/writebuddy-api:latest` for `linux/amd64` and `linux/arm64` on pushes to `main`.
 - No root lint or root test script is defined yet.
-- No deploy config or CI config exists in the repo snapshot.
+- Web deployment remains operator-defined.
 
 ## Current Risks
 

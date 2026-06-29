@@ -3,20 +3,40 @@ RUN corepack enable && corepack prepare pnpm@11.2.2 --activate
 
 FROM base AS build
 WORKDIR /app
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
 COPY packages/contracts/package.json packages/contracts/
 RUN pnpm install --frozen-lockfile
 
 COPY packages/contracts/ packages/contracts/
-RUN pnpm --filter @ielts-writing-ai-grader/contracts build
+RUN pnpm --filter @writebuddy/contracts build
 
 COPY apps/api/ apps/api/
-RUN pnpm --filter @ielts-writing-ai-grader/api build
+RUN pnpm --filter @writebuddy/api build
 
-RUN pnpm deploy --filter @ielts-writing-ai-grader/api --prod /app/pruned
+RUN pnpm deploy --filter @writebuddy/api --prod --legacy /app/pruned
+RUN rm -rf /app/pruned/src \
+  /app/pruned/.turbo \
+  /app/pruned/.env \
+  /app/pruned/.env.* \
+  /app/pruned/local-export*.json \
+  /app/pruned/Dockerfile \
+  /app/pruned/nest-cli.json \
+  /app/pruned/tsconfig.json \
+  /app/pruned/tsconfig.build.json \
+  /app/pruned/node_modules/typescript \
+  /app/pruned/node_modules/prettier \
+  /app/pruned/node_modules/@types \
+  /app/pruned/node_modules/.pnpm/@writebuddy+contracts@*/node_modules/@writebuddy/contracts/src \
+  /app/pruned/node_modules/.pnpm/@writebuddy+contracts@*/node_modules/@writebuddy/contracts/.turbo \
+  /app/pruned/node_modules/.pnpm/@writebuddy+contracts@*/node_modules/@writebuddy/contracts/tsconfig.json \
+  /app/pruned/node_modules/.pnpm/typescript@* \
+  /app/pruned/node_modules/.pnpm/prettier@* \
+  /app/pruned/node_modules/.pnpm/@types+* && \
+  find /app/pruned/dist -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.ts.map' -o -name '*.tsbuildinfo' \) -delete
 
-FROM node:22-alpine AS production
+FROM alpine:3.22 AS production
+RUN apk add --no-cache nodejs
 WORKDIR /app
 COPY --from=build /app/pruned ./
 EXPOSE 9001
