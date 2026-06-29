@@ -26,6 +26,7 @@ Last updated: 2026-06-28
 ## In Scope Today
 
 - Question selection list for Task 1 and Task 2 prompts.
+- Custom question submit flow with read-only task/type metadata on `/submit/custom`.
 - Essay submission form after a question is selected.
 - API-backed grading result view.
 - Clerk-backed auth for protected app/API flows.

@@ -1,5 +1,14 @@
 # Project Changelog
 
+## 2026-06-29
+
+- Fixed inline error quote alignment so new grading results only keep examples extracted from the submitted essay, and saved results with safe ellipsis/punctuation drift can still highlight the original essay text.
+- Fixed the Full Test results route so `/full-test/results` renders the results child route instead of leaving the session grading overlay mounted after a completed API response.
+- Custom-question submit now shows read-only task/type badges on `/submit/custom`, Back returns to `/questions?tab=custom`, `/questions?tab=custom` activates the custom tab, empty direct `/submit/custom` visits redirect to the custom tab before quota lookup, and the grading payload omits the sentinel `questionId: "custom"` while regular question submissions still send real ids.
+- Custom question optional reference image now has a desktop "Paste from clipboard" button backed by the Clipboard API, with coarse-pointer hiding, confirm-before-replace, and the same 5 MB/FileReader validation and preview path as file upload.
+- Sample essay mode on the submit page now background-prefetches eligible real questions on mount so a warm cache fills instantly when the toggle is turned on.
+- The sample toggle now checks cached data first; warm hits skip the loading spinner, and cold misses still use the existing fetch-and-error fallback path.
+
 ## 2026-06-28
 
 - Changed collocation suggestions from plain strings to `{ phrase, meaning }` objects across shared contracts, API generation/cache validation, and web rendering.
