@@ -31,6 +31,7 @@ export function WritingGuidePanel({ question }: WritingGuidePanelProps) {
     );
   }
 
+  const isCustom = question.id === 'custom';
   const isTask1 = question.task === "task1";
 
   return (
@@ -74,34 +75,36 @@ export function WritingGuidePanel({ question }: WritingGuidePanelProps) {
           </>
         )}
 
-        {/* Writing guide */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">
-              Hướng dẫn viết bài
-            </h3>
-            {guide && !error && (
-              <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-medium text-green-700 dark:bg-green-900/30 dark:text-green-300">
-                Theo đề bài
-              </span>
-            )}
-            {error && (
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                Hướng dẫn chung
-              </span>
+        {/* Writing guide — hidden for custom questions */}
+        {!isCustom && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">
+                Hướng dẫn viết bài
+              </h3>
+              {guide && !error && (
+                <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-medium text-green-700 dark:bg-green-900/30 dark:text-green-300">
+                  Theo đề bài
+                </span>
+              )}
+              {error && (
+                <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                  Hướng dẫn chung
+                </span>
+              )}
+            </div>
+
+            {loading ? (
+              <GuideSkeleton />
+            ) : guide && !error ? (
+              <AIGuide sections={guide.sections} />
+            ) : isTask1 ? (
+              <Task1Guide questionType={question.type} />
+            ) : (
+              <Task2Guide questionType={question.type} />
             )}
           </div>
-
-          {loading ? (
-            <GuideSkeleton />
-          ) : guide && !error ? (
-            <AIGuide sections={guide.sections} />
-          ) : isTask1 ? (
-            <Task1Guide questionType={question.type} />
-          ) : (
-            <Task2Guide questionType={question.type} />
-          )}
-        </div>
+        )}
       </div>
     </ScrollArea>
   );

@@ -5,11 +5,18 @@ import { Button } from "./ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Sparkles, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import type { EssaySubmission as EssaySubmissionPayload, EssayType } from "@writebuddy/contracts";
+import {
+  getTaskLabel,
+  getTypeLabel,
+  type EssaySubmission as EssaySubmissionPayload,
+  type EssayType,
+} from "@writebuddy/contracts";
 import {
   type WritingQuestion,
   type WritingTaskType,
 } from "./writing-questions";
+import type { fetchSampleEssay } from "../api-client";
+import { Badge } from "./ui/badge";
 import { WritingGuidePanel } from "./essay-submission/writing-guide-panel";
 import { CollocationSuggestionsPanel } from "./essay-submission/collocation-suggestions-panel";
 import { WritingTimer } from "./essay-submission/writing-timer";
@@ -37,6 +44,8 @@ interface EssaySubmissionProps {
   isRevision?: boolean;
   enableSampleMode?: boolean;
 }
+
+type SampleEssayData = Awaited<ReturnType<typeof fetchSampleEssay>>;
 
 function cloneSections(sections: EssaySection[]): EssaySection[] {
   return sections.map((section) => ({ ...section }));
@@ -106,7 +115,14 @@ export function EssaySubmission({
   }, []);
 
   const hasPreselectedQuestion = selectedQuestion !== null;
+  // Custom mode keeps the configured prompt immutable once the user reaches submit.
+  const isCustomQuestion = !selectedQuestion || selectedQuestion.id === 'custom';
   const showSampleSwitch = enableSampleMode && !isRevision && canFetchSampleEssay(selectedQuestion);
+
+  useEffect(() => {
+    if (!showSampleSwitch || !selectedQuestion) return;
+    void queryClient.prefetchQuery(sampleEssayQueryOptions(selectedQuestion.id));
+  }, [queryClient, selectedQuestion?.id, showSampleSwitch]);
 
   const handleTaskTypeChange = (value: string) => {
     if (hasPreselectedQuestion) return;
@@ -126,7 +142,7 @@ export function EssaySubmission({
       type: essayType,
       content: fullContent,
       question,
-      ...(selectedQuestion && { questionId: selectedQuestion.id }),
+      ...(selectedQuestion && selectedQuestion.id !== "custom" && { questionId: selectedQuestion.id }),
     });
   };
 
@@ -151,10 +167,18 @@ export function EssaySubmission({
     const requestId = sampleRequestId.current + 1;
     sampleRequestId.current = requestId;
     setIsSampleMode(true);
+
+    const sampleEssayOptions = sampleEssayQueryOptions(selectedQuestion.id);
+    const cached = queryClient.getQueryData<SampleEssayData>(sampleEssayOptions.queryKey);
+    if (cached) {
+      handleSectionsChange(fillSampleSections(taskType, cached.sections));
+      return;
+    }
+
     setIsFetchingSample(true);
 
     try {
-      const data = await queryClient.fetchQuery(sampleEssayQueryOptions(selectedQuestion.id));
+      const data = await queryClient.fetchQuery(sampleEssayOptions);
       if (sampleRequestId.current !== requestId) return;
       handleSectionsChange(fillSampleSections(taskType, data.sections));
     } catch {
@@ -181,12 +205,12 @@ export function EssaySubmission({
     ? { id: "custom", task: taskType, type: essayType, title: "Custom", prompt: question }
     : null);
 
-  const editorDefaultSize = isXl ? 56 : isLg ? 78 : 100;
+  const editorDefaultSize = (isXl && !isCustomQuestion) ? 56 : isLg ? 78 : 100;
 
   return (
     <ResizablePanelGroup
       direction="horizontal"
-      className={cn("relative h-[calc(100vh-4rem)] w-full overflow-hidden", editorClassName)}
+      className={cn("relative h-full w-full overflow-hidden", editorClassName)}
     >
       {isGrading && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/60 backdrop-blur-[2px]">
@@ -215,11 +239,6 @@ export function EssaySubmission({
 
       <ResizablePanel id="editor" defaultSize={editorDefaultSize} minSize={40}>
         <main className="flex h-full min-w-0 flex-col">
-          {initialSections && initialSections.length > 0 && (
-            <div className="px-4 py-2 text-sm bg-primary/10 text-primary border-b">
-              {t('revisingBanner')}
-            </div>
-          )}
           <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
             <div className="flex min-w-0 flex-wrap items-center gap-3">
               {!hasPreselectedQuestion && (
@@ -247,6 +266,16 @@ export function EssaySubmission({
                       </SelectContent>
                     </Select>
                   )}
+                </div>
+              )}
+              {isCustomQuestion && hasPreselectedQuestion && (
+                <div className="flex h-8 items-center gap-2">
+                  <Badge variant="secondary" className="h-7 px-3">
+                    {getTaskLabel(taskType)}
+                  </Badge>
+                  <Badge variant="outline" className="h-7 px-3">
+                    {getTypeLabel(essayType)}
+                  </Badge>
                 </div>
               )}
               {showSampleSwitch && (
@@ -283,25 +312,24 @@ export function EssaySubmission({
               onChange={handleSectionsChange}
               readOnly={isSampleMode}
             />
+            {!hideSubmitButton && (
+              <div className="flex items-center justify-between pt-4 pb-2">
+                <Button
+                  onClick={handleSubmit}
+                  disabled={isGrading || isSampleMode || totalWords < 50 || !question.trim()}
+                  className="gap-2"
+                  size="lg"
+                >
+                  {isGrading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                  {isGrading ? t('gradingInProgress') : t('grade')}
+                </Button>
+              </div>
+            )}
           </div>
-
-          {!hideSubmitButton && (
-            <div className="flex items-center justify-between border-t px-4 py-3">
-              <Button
-                onClick={handleSubmit}
-                disabled={isGrading || isSampleMode || totalWords < 50 || !question.trim()}
-                className="gap-2"
-                size="lg"
-              >
-                {isGrading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-                {isGrading ? t('gradingInProgress') : t('grade')}
-              </Button>
-            </div>
-          )}
         </main>
       </ResizablePanel>
 
-      {isXl && (
+      {isXl && !isCustomQuestion && (
         <>
           <ResizableHandle withHandle />
           <ResizablePanel id="collocations" defaultSize={22} minSize={15}>

@@ -5,7 +5,7 @@ import type { WritingQuestion } from "../../app/components/writing-questions";
 
 export const Route = createFileRoute("/_app/questions")({
   validateSearch: (search: Record<string, unknown>): { tab?: QuestionSelectionTab } => ({
-    tab: search.tab === "full-test" ? "full-test" : undefined,
+    tab: search.tab === "full-test" ? "full-test" : search.tab === "custom" ? "custom" : undefined,
   }),
   component: QuestionsRoute,
 });

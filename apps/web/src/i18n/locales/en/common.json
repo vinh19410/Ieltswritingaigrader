@@ -224,6 +224,9 @@
     "imageDropHint": "Drag & drop or click to upload",
     "imageAccept": "PNG, JPG, JPEG, WEBP — max 5 MB",
     "imageTooBig": "Image must be under 5 MB.",
+    "imagePasteBtn": "Paste from clipboard",
+    "imagePastePermissionDenied": "Clipboard access denied. Please allow clipboard access or use drag & drop.",
+    "imagePasteConfirm": "Replace the current image with the clipboard image?",
     "imageRemove": "Remove image",
     "startCta": "Start Writing"
   },

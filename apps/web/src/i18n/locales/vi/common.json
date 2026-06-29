@@ -224,6 +224,9 @@
     "imageDropHint": "Kéo thả hoặc bấm để tải lên",
     "imageAccept": "PNG, JPG, JPEG, WEBP — tối đa 5 MB",
     "imageTooBig": "Hình ảnh phải nhỏ hơn 5 MB.",
+    "imagePasteBtn": "Dán từ clipboard",
+    "imagePastePermissionDenied": "Không có quyền truy cập clipboard. Vui lòng cho phép quyền truy cập hoặc dùng kéo thả.",
+    "imagePasteConfirm": "Thay thế hình hiện tại bằng hình từ clipboard?",
     "imageRemove": "Xoá hình",
     "startCta": "Bắt đầu viết"
   },

@@ -136,18 +136,33 @@ function SubmitRoute() {
 }
 
 function CustomSubmitView() {
+  const navigate = useNavigate();
+  const storedQuestion = useAppFlowStore((state) => state.selectedQuestion);
+  // Pass the stored custom question so submit can display prompt, image, and metadata.
+  const customQuestion = storedQuestion?.id === 'custom' ? storedQuestion : null;
   const { submit, isPending } = useGradingMutation(false, false);
   const paywallDisabled = usePaywallDisabled();
-  const quotaQuery = useQuery({ ...quotaQueryOptions(), enabled: !paywallDisabled, staleTime: 0 });
+  const quotaQuery = useQuery({
+    ...quotaQueryOptions(),
+    enabled: Boolean(customQuestion) && !paywallDisabled,
+    staleTime: 0,
+  });
+
+  useEffect(() => {
+    if (!customQuestion) {
+      void navigate({ to: "/questions", search: { tab: "custom" } });
+    }
+  }, [customQuestion, navigate]);
 
   if (!paywallDisabled && quotaQuery.isPending) return <SubmitPending />;
+  if (!customQuestion) return <SubmitPending />;
   if (!paywallDisabled && quotaQuery.data?.remaining === 0) {
     return <QuotaBlockedView resetAt={quotaQuery.data.resetAt} />;
   }
 
   return (
     <EssaySubmission
-      selectedQuestion={null}
+      selectedQuestion={customQuestion}
       isGrading={isPending}
       onSubmit={submit}
       isRevision={false}
