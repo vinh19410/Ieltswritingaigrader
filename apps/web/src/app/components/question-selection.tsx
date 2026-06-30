@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { writingQuestionsQueryOptions } from "../server-state-query-options";
 import { FullTestSetup } from "./full-test-setup";
 import { CustomQuestionSetup } from "./custom-question-setup";
+import type { EssaySubmissionPayload } from "../app-flow-store";
 import { FALLBACK_TASK1_QUESTIONS, FALLBACK_TASK2_QUESTIONS, type WritingQuestion, type WritingTaskType } from "./writing-questions";
 
 export type QuestionSelectionTab = WritingTaskType | "full-test" | "custom";
@@ -15,37 +16,63 @@ export type QuestionSelectionTab = WritingTaskType | "full-test" | "custom";
 interface QuestionSelectionProps {
   onSelectQuestion: (question: WritingQuestion) => void;
   onStartFullTest: (task1Question: WritingQuestion, task2Question: WritingQuestion) => void;
+  onSubmitCustomEssay: (essay: EssaySubmissionPayload) => void;
+  isCustomGrading?: boolean;
   defaultTab?: QuestionSelectionTab;
 }
 
 const PAGE_SIZE = 12;
-const TASK1_TYPES = ['bar chart', 'line graph', 'pie chart', 'table', 'map', 'process', 'mixed'];
-const TASK2_TYPES = ['agree or disagree', 'discussion', 'causes, problems and solutions', 'advantages and disadvantages', 'two-part question', 'positive or negative development'];
+const QUESTION_TASK_TABS: Array<{ value: WritingTaskType; label: string }> = [
+  { value: "task1", label: "Task 1" },
+  { value: "task2", label: "Task 2" },
+];
+const TASK_TYPES_BY_TASK: Record<WritingTaskType, string[]> = {
+  task1: ["bar chart", "line graph", "pie chart", "table", "map", "process", "mixed"],
+  task2: [
+    "agree or disagree",
+    "discussion",
+    "causes, problems and solutions",
+    "advantages and disadvantages",
+    "two-part question",
+    "positive or negative development",
+  ],
+};
+const FALLBACK_QUESTIONS_BY_TASK: Record<WritingTaskType, WritingQuestion[]> = {
+  task1: FALLBACK_TASK1_QUESTIONS,
+  task2: FALLBACK_TASK2_QUESTIONS,
+};
 
-export function QuestionSelection({ onSelectQuestion, onStartFullTest, defaultTab }: QuestionSelectionProps) {
-  const { t } = useTranslation('common');
-  const [activeTask, setActiveTask] = useState<QuestionSelectionTab>(defaultTab ?? "task1");
+export function QuestionSelection({
+  onSelectQuestion,
+  onStartFullTest,
+  onSubmitCustomEssay,
+  isCustomGrading = false,
+  defaultTab,
+}: QuestionSelectionProps) {
+  const { t } = useTranslation("common");
+  const [activeTab, setActiveTab] = useState<QuestionSelectionTab>(defaultTab ?? "task1");
   const [activeType, setActiveType] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
-  const queryTask = (activeTask === "full-test" || activeTask === "custom") ? "task1" : activeTask;
+  const questionTask: WritingTaskType = activeTab === "task2" ? "task2" : "task1";
+  const isQuestionTab = activeTab === "task1" || activeTab === "task2";
   const questionsQuery = useQuery({
     ...writingQuestionsQueryOptions({
-    task: queryTask,
-    type: activeType ?? undefined,
-    limit: PAGE_SIZE,
-    offset,
+      task: questionTask,
+      type: activeType ?? undefined,
+      limit: PAGE_SIZE,
+      offset,
     }),
-    enabled: activeTask !== "full-test" && activeTask !== "custom",
+    enabled: isQuestionTab,
   });
 
   useEffect(() => {
-    setActiveTask(defaultTab ?? "task1");
+    setActiveTab(defaultTab ?? "task1");
     setActiveType(null);
     setOffset(0);
   }, [defaultTab]);
 
-  function handleTaskChange(task: string) {
-    setActiveTask(task as QuestionSelectionTab);
+  function handleTabChange(tab: string) {
+    setActiveTab(tab as QuestionSelectionTab);
     setActiveType(null);
     setOffset(0);
   }
@@ -60,81 +87,71 @@ export function QuestionSelection({ onSelectQuestion, onStartFullTest, defaultTa
   const showPagination = total > PAGE_SIZE;
   const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
   const totalPages = Math.ceil(total / PAGE_SIZE);
-  const activeTypes = queryTask === "task1" ? TASK1_TYPES : TASK2_TYPES;
-  const fallbackQuestions = queryTask === "task1" ? FALLBACK_TASK1_QUESTIONS : FALLBACK_TASK2_QUESTIONS;
-  const error = questionsQuery.isError
-    ? t('questions.error')
-    : null;
-  const isFullTestTab = activeTask === "full-test";
-  const isCustomTab = activeTask === "custom";
+  const activeTypes = TASK_TYPES_BY_TASK[questionTask];
+  const fallbackQuestions = FALLBACK_QUESTIONS_BY_TASK[questionTask];
+  const error = questionsQuery.isError ? t("questions.error") : null;
+  const activeSection =
+    activeTab === "full-test" ? "fullTest" : activeTab === "custom" ? "customQuestion" : "questions";
+  const questionTabContentProps = {
+    types: activeTypes,
+    activeType,
+    onFilter: handleTypeFilter,
+    loading: questionsQuery.isPending,
+    error,
+    questions: displayQuestions,
+    fallbackQuestions,
+    showPagination,
+    currentPage,
+    totalPages,
+    onPrev: () => setOffset((currentOffset) => Math.max(0, currentOffset - PAGE_SIZE)),
+    onNext: () => setOffset((currentOffset) => currentOffset + PAGE_SIZE),
+    onSelect: onSelectQuestion,
+  };
 
   return (
     <section className="mx-auto w-full max-w-5xl space-y-6">
       <div className="space-y-3">
         <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
           <ListChecks className="size-4 text-primary" />
-          {t(isFullTestTab ? 'fullTest.badge' : isCustomTab ? 'customQuestion.badge' : 'questions.badge')}
+          {t(`${activeSection}.badge`)}
         </div>
         <div className="max-w-3xl space-y-2">
-          <h2 className="text-2xl font-bold md:text-3xl">
-            {t(isFullTestTab ? 'fullTest.title' : isCustomTab ? 'customQuestion.title' : 'questions.title')}
-          </h2>
-          <p className="text-muted-foreground">
-            {t(isFullTestTab ? 'fullTest.subtitle' : isCustomTab ? 'customQuestion.subtitle' : 'questions.subtitle')}
-          </p>
+          <h2 className="text-2xl font-bold md:text-3xl">{t(`${activeSection}.title`)}</h2>
+          <p className="text-muted-foreground">{t(`${activeSection}.subtitle`)}</p>
         </div>
       </div>
 
-      <Tabs value={activeTask} onValueChange={handleTaskChange}>
+      <Tabs value={activeTab} onValueChange={handleTabChange}>
         <TabsList className="grid h-auto w-full grid-cols-4 gap-1 p-1">
-          <TabsTrigger value="task1" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">Task 1</TabsTrigger>
-          <TabsTrigger value="task2" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">Task 2</TabsTrigger>
-          <TabsTrigger value="full-test" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">{t('fullTest.tab')}</TabsTrigger>
-          <TabsTrigger value="custom" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">{t('customQuestion.tab')}</TabsTrigger>
+          {QUESTION_TASK_TABS.map((tab) => (
+            <TabsTrigger
+              key={tab.value}
+              value={tab.value}
+              className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base"
+            >
+              {tab.label}
+            </TabsTrigger>
+          ))}
+          <TabsTrigger value="full-test" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">
+            {t("fullTest.tab")}
+          </TabsTrigger>
+          <TabsTrigger value="custom" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">
+            {t("customQuestion.tab")}
+          </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="task1" className="mt-4 space-y-4">
-          <QuestionTabContent
-            types={activeTypes}
-            activeType={activeType}
-            onFilter={handleTypeFilter}
-            loading={questionsQuery.isPending}
-            error={error}
-            questions={displayQuestions}
-            fallbackQuestions={fallbackQuestions}
-            showPagination={showPagination}
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPrev={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}
-            onNext={() => setOffset((o) => o + PAGE_SIZE)}
-            onSelect={onSelectQuestion}
-          />
-        </TabsContent>
-
-        <TabsContent value="task2" className="mt-4 space-y-4">
-          <QuestionTabContent
-            types={activeTypes}
-            activeType={activeType}
-            onFilter={handleTypeFilter}
-            loading={questionsQuery.isPending}
-            error={error}
-            questions={displayQuestions}
-            fallbackQuestions={fallbackQuestions}
-            showPagination={showPagination}
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPrev={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}
-            onNext={() => setOffset((o) => o + PAGE_SIZE)}
-            onSelect={onSelectQuestion}
-          />
-        </TabsContent>
+        {QUESTION_TASK_TABS.map((tab) => (
+          <TabsContent key={tab.value} value={tab.value} className="mt-4 space-y-4">
+            <QuestionTabContent {...questionTabContentProps} />
+          </TabsContent>
+        ))}
 
         <TabsContent value="full-test" className="mt-4 space-y-4">
           <FullTestSetup onStart={onStartFullTest} />
         </TabsContent>
 
         <TabsContent value="custom" className="mt-4">
-          <CustomQuestionSetup onStart={onSelectQuestion} />
+          <CustomQuestionSetup onSubmit={onSubmitCustomEssay} isGrading={isCustomGrading} />
         </TabsContent>
       </Tabs>
     </section>

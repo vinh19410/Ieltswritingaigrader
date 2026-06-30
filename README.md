@@ -7,7 +7,7 @@ Turborepo workspace for WriteBuddy, an AI-powered IELTS Writing grader targeting
 ## What This Repo Is
 
 - A monorepo with a Vite/React web app, a NestJS API, an internal writing-question importer, and shared contracts.
-- Web flow: choose question -> submit essay -> API grading result -> progress dashboard -> drills -> plans.
+- Web flow: choose question or use the direct custom checker / random Full Test -> submit essay -> API grading result -> progress dashboard -> drills -> plans.
 - Web entry path: `apps/web/index.html` -> `apps/web/src/main.tsx` -> `apps/web/src/router.tsx` -> `apps/web/src/routes/`.
 - Web state: TanStack Query owns API state; Zustand owns memory-only selected-question/result flow state.
 - API entry path: `apps/api/src/main.ts` -> `apps/api/src/app.module.ts`.
@@ -107,7 +107,7 @@ docs/                    # Project docs
 - The API is not production-ready; local grading needs MongoDB and OpenAI runtime configuration.
 - No user accounts.
 - Essay submissions and grading results can be written by the API, but there is no user-facing essay history or account-scoped persistence.
-- No real essay upload handling.
+- No real essay upload or OCR pipeline; the custom Task 1 prompt image is browser-only reference/preview, and handwriting/document modes are disabled placeholders.
 - URL routes exist for app sections, but selected question and displayable latest grading result are still transient browser memory state.
 - Progress, drills, and pricing are static demo content.
 - No root test script or lint script.

@@ -1,22 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
-import { AlertCircle, Loader2 } from "lucide-react";
-import { writingQuestionsQueryOptions } from "../server-state-query-options";
-import {
-  FALLBACK_TASK1_QUESTIONS,
-  FALLBACK_TASK2_QUESTIONS,
-  type WritingQuestion,
-  type WritingTaskType,
-} from "./writing-questions";
-import { QuestionGrid } from "./question-selection";
-import { Alert, AlertDescription } from "./ui/alert";
+import type { WritingQuestion } from "./writing-questions";
 import { Badge } from "./ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
-
-export function getFallbackQuestions(task: WritingTaskType): WritingQuestion[] {
-  return task === "task1" ? FALLBACK_TASK1_QUESTIONS : FALLBACK_TASK2_QUESTIONS;
-}
 
 export function pickRandomQuestion(items: WritingQuestion[], fallback: WritingQuestion[]): WritingQuestion | null {
   const pool = items.length > 0 ? items : fallback;
@@ -66,37 +51,6 @@ export function ModeCard({ icon: Icon, title, description, onClick, disabled, sp
       </Card>
     </button>
   );
-}
-
-export function QuestionPicker({ task, onSelect }: {
-  task: WritingTaskType;
-  onSelect: (question: WritingQuestion) => void;
-}) {
-  const { t } = useTranslation("common");
-  const questionsQuery = useQuery(writingQuestionsQueryOptions({ task, limit: 12 }));
-  const fallbackQuestions = getFallbackQuestions(task);
-
-  if (questionsQuery.isPending) {
-    return (
-      <div className="flex justify-center py-10">
-        <Loader2 className="size-6 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (questionsQuery.isError) {
-    return (
-      <div className="space-y-4">
-        <Alert>
-          <AlertCircle className="size-4" />
-          <AlertDescription>{t("questions.error")}</AlertDescription>
-        </Alert>
-        <QuestionGrid questions={fallbackQuestions} onSelect={onSelect} />
-      </div>
-    );
-  }
-
-  return <QuestionGrid questions={questionsQuery.data.items} onSelect={onSelect} />;
 }
 
 export function SelectedQuestionPreview({ label, question }: {

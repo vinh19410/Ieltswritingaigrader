@@ -26,12 +26,12 @@ Last updated: 2026-06-30
 ## In Scope Today
 
 - Question selection list for Task 1 and Task 2 prompts.
-- Custom question submit flow with read-only task/type metadata on `/submit/custom`.
+- Direct custom checker on `/questions?tab=custom`, with `/submit/custom` kept for backward-compatible custom revision/back navigation.
 - Essay submission form after a question is selected.
 - Standalone submit countdown on `/submit/$questionId` and `/submit/custom`, with task-based timing, final-5-minute warning, and time-up dialog.
 - API-backed grading result view.
 - Clerk-backed auth for protected app/API flows.
-- Full Test mode for a 60-minute Task 1 + Task 2 mock session.
+- Random-only Full Test mode for a 60-minute Task 1 + Task 2 mock session.
 - Static progress dashboard.
 - Local drill exercises with answer feedback.
 - Static pricing cards for B2C and B2B plans.
@@ -41,7 +41,7 @@ Last updated: 2026-06-30
 ## Out of Scope Today
 
 - User-facing essay history storage.
-- File upload processing.
+- File upload/OCR processing; Task 1 prompt images are browser-only reference previews, and handwriting/document modes are disabled placeholders.
 - Payments or checkout.
 - LMS, SSO, or enterprise integrations.
 - Real analytics pipeline.

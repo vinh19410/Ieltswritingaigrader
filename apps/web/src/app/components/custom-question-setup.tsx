@@ -1,196 +1,194 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Clipboard, ImagePlus, X } from "lucide-react";
+import { Loader2, Sparkles } from "lucide-react";
+import type { EssaySubmission, EssayType } from "@writebuddy/contracts";
+import { useAppFlowStore } from "../app-flow-store";
+import { quotaQueryOptions } from "../server-state-query-options";
+import { usePaywallDisabled } from "../hooks/use-paywall-disabled";
 import { Button } from "./ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Textarea } from "./ui/textarea";
-import type { WritingQuestion, WritingTaskType } from "./writing-questions";
+import type { WritingTaskType } from "./writing-questions";
+import {
+  StructuredEssayForm,
+  getDefaultSections,
+  type EssaySection,
+} from "./essay-submission/structured-essay-form";
+import { QuotaBlockedView } from "./quota-blocked-view";
+import { CustomQuestionPromptImageInput } from "./custom-question-prompt-image-input";
+import {
+  CustomQuestionEssaySourceSelector,
+  type CustomQuestionEssaySource,
+} from "./custom-question-essay-source-selector";
 
-const TASK1_ESSAY_TYPES = ['bar chart', 'line graph', 'pie chart', 'table', 'map', 'process', 'mixed'];
-const TASK2_ESSAY_TYPES = [
-  'opinion', 'discussion', 'agree or disagree', 'advantages and disadvantages',
-  'causes, problems and solutions', 'two-part question', 'positive or negative development',
+const TASK1_ESSAY_TYPES: EssayType[] = ["bar chart", "line graph", "pie chart", "table", "map", "process", "mixed"];
+const TASK2_ESSAY_TYPES: EssayType[] = [
+  "opinion",
+  "discussion",
+  "agree or disagree",
+  "advantages and disadvantages",
+  "causes, problems and solutions",
+  "two-part question",
+  "positive or negative development",
 ];
-const DEFAULT_ESSAY_TYPE: Record<WritingTaskType, string> = { task1: 'bar chart', task2: 'opinion' };
+const DEFAULT_ESSAY_TYPE: Record<WritingTaskType, EssayType> = { task1: "bar chart", task2: "opinion" };
 
-interface Props {
-  onStart: (question: WritingQuestion) => void;
+function countWords(content: string): number {
+  return content.split(/\s+/).filter((word) => word.length > 0).length;
 }
 
-export function CustomQuestionSetup({ onStart }: Props) {
-  const { t } = useTranslation('common');
-  const [task, setTask] = useState<WritingTaskType>('task2');
-  const [essayType, setEssayType] = useState<string>('opinion');
-  const [prompt, setPrompt] = useState('');
-  const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
-  const [imageError, setImageError] = useState<string | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const [isTouchDevice] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches,
-  );
-  const fileInputRef = useRef<HTMLInputElement>(null);
+function getTotalWords(sections: EssaySection[]): number {
+  return sections.reduce((total, section) => total + countWords(section.content), 0);
+}
 
-  const essayTypes = task === 'task1' ? TASK1_ESSAY_TYPES : TASK2_ESSAY_TYPES;
+function buildEssayContent(sections: EssaySection[]): string {
+  const content = sections.map((section) => section.content.trim()).join("\n\n");
+  return content.trim() ? content : "";
+}
+
+interface CustomQuestionSetupProps {
+  onSubmit: (essay: EssaySubmission) => void;
+  isGrading?: boolean;
+}
+
+export function CustomQuestionSetup({ onSubmit, isGrading = false }: CustomQuestionSetupProps) {
+  const { t } = useTranslation("common");
+  const [task, setTask] = useState<WritingTaskType>("task2");
+  const [essayType, setEssayType] = useState<EssayType>(DEFAULT_ESSAY_TYPE.task2);
+  const [prompt, setPrompt] = useState("");
+  const [promptImageDataUrl, setPromptImageDataUrl] = useState<string | null>(null);
+  const [sections, setSections] = useState<EssaySection[]>(getDefaultSections("task2"));
+  const [essaySource, setEssaySource] = useState<CustomQuestionEssaySource>("text");
+  const setSelectedQuestion = useAppFlowStore((state) => state.setSelectedQuestion);
+  const setRevisionContent = useAppFlowStore((state) => state.setRevisionContent);
+  const paywallDisabled = usePaywallDisabled();
+  const quotaQuery = useQuery({ ...quotaQueryOptions(), enabled: !paywallDisabled, staleTime: 0 });
+
+  const essayTypes = task === "task1" ? TASK1_ESSAY_TYPES : TASK2_ESSAY_TYPES;
+  const trimmedPrompt = prompt.trim();
+  const content = buildEssayContent(sections);
+  const totalWords = getTotalWords(sections);
+  const canSubmit = trimmedPrompt.length >= 20 && totalWords >= 50 && essaySource === "text" && !isGrading;
 
   function handleTaskChange(nextTask: WritingTaskType) {
+    if (isGrading) return;
     setTask(nextTask);
     setEssayType(DEFAULT_ESSAY_TYPE[nextTask]);
+    setSections(getDefaultSections(nextTask));
   }
 
-  function handleFileSelect(file: File) {
-    if (file.size > 5 * 1024 * 1024) {
-      setImageError(t('customQuestion.imageTooBig'));
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = (e) => setImageDataUrl(e.target?.result as string);
-    reader.readAsDataURL(file);
-    setImageError(null);
-  }
+  function handleSubmit() {
+    if (!canSubmit) return;
 
-  function handleDrop(e: React.DragEvent) {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files[0];
-    if (file?.type.startsWith('image/')) handleFileSelect(file);
-  }
-
-  async function handleClipboardPaste() {
-    try {
-      if (!navigator.clipboard?.read) {
-        throw new Error('Clipboard image read is unavailable.');
-      }
-
-      const items = await navigator.clipboard.read();
-      for (const item of items) {
-        const imageType = item.types.find((type) => type.startsWith('image/'));
-        if (!imageType) continue;
-
-        if (imageDataUrl && !window.confirm(t('customQuestion.imagePasteConfirm'))) {
-          return;
-        }
-
-        const blob = await item.getType(imageType);
-        handleFileSelect(new File([blob], 'clipboard.png', { type: imageType }));
-        return;
-      }
-
-      setImageError(t('customQuestion.imagePastePermissionDenied'));
-    } catch {
-      setImageError(t('customQuestion.imagePastePermissionDenied'));
-    }
-  }
-
-  function handleStart() {
-    onStart({
-      id: 'custom',
+    setSelectedQuestion({
+      id: "custom",
       task,
       type: essayType,
-      title: 'Custom question',
-      prompt: prompt.trim(),
-      imageUrl: imageDataUrl ?? undefined,
+      title: "Custom question",
+      prompt: trimmedPrompt,
+      ...(task === "task1" && promptImageDataUrl ? { imageUrl: promptImageDataUrl } : {}),
+    });
+    setRevisionContent(content, sections);
+    onSubmit({
+      task,
+      type: essayType,
+      question: trimmedPrompt,
+      content,
     });
   }
 
+  if (!paywallDisabled && quotaQuery.isPending) {
+    return (
+      <div className="flex justify-center py-10">
+        <Loader2 className="size-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!paywallDisabled && quotaQuery.data?.remaining === 0) {
+    return <QuotaBlockedView resetAt={quotaQuery.data.resetAt} />;
+  }
+
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <p className="text-sm font-medium">{t('customQuestion.taskLabel')}</p>
-        <div className="flex flex-wrap gap-2">
-          {(['task1', 'task2'] as WritingTaskType[]).map((taskOption) => (
-            <button
-              key={taskOption}
-              type="button"
-              onClick={() => handleTaskChange(taskOption)}
-              className={`rounded-md border px-4 py-2 text-sm font-medium transition ${task === taskOption ? 'border-primary bg-primary text-primary-foreground' : 'hover:border-primary'}`}
-            >
-              {taskOption === 'task1' ? 'Task 1' : 'Task 2'}
-            </button>
-          ))}
-          <Select value={essayType} onValueChange={setEssayType}>
-            <SelectTrigger className="min-w-40 capitalize">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {essayTypes.map((type) => (
-                <SelectItem key={type} value={type} className="capitalize">{type}</SelectItem>
+    <div className="space-y-6 rounded-lg border bg-card p-4 md:p-6">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <div className="space-y-5">
+          <div className="space-y-2">
+            <p className="text-sm font-medium">{t("customQuestion.taskLabel")}</p>
+            <div className="flex flex-wrap gap-2">
+              {(["task1", "task2"] as WritingTaskType[]).map((taskOption) => (
+                <button
+                  key={taskOption}
+                  type="button"
+                  disabled={isGrading}
+                  onClick={() => handleTaskChange(taskOption)}
+                  className={`rounded-md border px-4 py-2 text-sm font-medium transition ${task === taskOption ? "border-primary bg-primary text-primary-foreground" : "hover:border-primary"}`}
+                >
+                  {taskOption === "task1" ? "Task 1" : "Task 2"}
+                </button>
               ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <p className="text-sm font-medium">{t('customQuestion.promptLabel')}</p>
-        <Textarea
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-          placeholder={t('customQuestion.promptPlaceholder')}
-          maxLength={2000}
-          rows={5}
-        />
-        <p className="text-right text-xs text-muted-foreground">
-          {t('customQuestion.promptCharCount', { count: prompt.length })}
-        </p>
-      </div>
-
-      <div className="space-y-2">
-        <p className="text-sm font-medium">{t('customQuestion.imageLabel')}</p>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileSelect(f); }}
-        />
-        <div className={imageDataUrl ? "w-fit max-w-full space-y-2" : "space-y-2"}>
-          {imageDataUrl ? (
-            <div className="relative inline-block">
-              <img src={imageDataUrl} alt="preview" className="max-h-48 rounded-md border object-contain" />
-              <button
-                type="button"
-                onClick={() => { setImageDataUrl(null); setImageError(null); }}
-                className="absolute -right-2 -top-2 rounded-full bg-destructive p-1 text-destructive-foreground"
-                aria-label={t('customQuestion.imageRemove')}
+              <Select
+                value={essayType}
+                disabled={isGrading}
+                onValueChange={(value) => setEssayType(value as EssayType)}
               >
-                <X className="size-3" />
-              </button>
+                <SelectTrigger className="min-w-40 capitalize">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {essayTypes.map((type) => (
+                    <SelectItem key={type} value={type} className="capitalize">
+                      {type}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-          ) : (
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => fileInputRef.current?.click()}
-              onKeyDown={(e) => e.key === 'Enter' && fileInputRef.current?.click()}
-              onDrop={handleDrop}
-              onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-              onDragLeave={() => setIsDragging(false)}
-              className={`flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center transition ${isDragging ? 'border-primary bg-primary/5' : 'border-muted-foreground/25 hover:border-primary/50'}`}
-            >
-              <ImagePlus className="size-8 text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">{t('customQuestion.imageDropHint')}</p>
-              <p className="text-xs text-muted-foreground/70">{t('customQuestion.imageAccept')}</p>
-            </div>
-          )}
-          {!isTouchDevice && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleClipboardPaste}
-              className={`gap-1.5 ${imageDataUrl ? 'w-full border-dashed bg-muted/30 text-muted-foreground hover:bg-muted hover:text-foreground' : ''}`}
-            >
-              <Clipboard className="size-4" />
-              {t('customQuestion.imagePasteBtn')}
-            </Button>
-          )}
-        </div>
-        {imageError && <p className="text-sm text-destructive">{imageError}</p>}
-      </div>
+          </div>
 
-      <Button onClick={handleStart} disabled={prompt.trim().length < 20} className="w-full">
-        {t('customQuestion.startCta')}
-      </Button>
+          <div className="space-y-2">
+            <p className="text-sm font-medium">{t("customQuestion.promptLabel")}</p>
+            <Textarea
+              value={prompt}
+              onChange={(event) => setPrompt(event.target.value)}
+              placeholder={t("customQuestion.promptPlaceholder")}
+              maxLength={2000}
+              rows={6}
+              readOnly={isGrading}
+            />
+            <p className="text-right text-xs text-muted-foreground">
+              {t("customQuestion.promptCharCount", { count: prompt.length })}
+            </p>
+          </div>
+
+          {task === "task1" && (
+            <CustomQuestionPromptImageInput
+              value={promptImageDataUrl}
+              onChange={setPromptImageDataUrl}
+              disabled={isGrading}
+            />
+          )}
+
+          <CustomQuestionEssaySourceSelector value={essaySource} onChange={setEssaySource} disabled={isGrading} />
+        </div>
+
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-medium">{t("customQuestion.essayLabel")}</p>
+            <span className="text-xs text-muted-foreground">
+              {t("customQuestion.wordCount", { count: totalWords })}
+            </span>
+          </div>
+          <StructuredEssayForm taskType={task} sections={sections} onChange={setSections} readOnly={isGrading} />
+          <div className="flex justify-end">
+            <Button onClick={handleSubmit} disabled={!canSubmit} className="gap-2" size="lg">
+              {isGrading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+              {isGrading ? t("customQuestion.gradingCta") : t("customQuestion.submitCta")}
+            </Button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

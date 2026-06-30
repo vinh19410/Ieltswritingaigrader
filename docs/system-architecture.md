@@ -4,7 +4,7 @@ Last updated: 2026-06-30
 
 ## Overview
 
-The repo is a pnpm/Turborepo workspace. The user-facing product flow runs through the Vite/React web app. TanStack Router maps visible app sections and internal writing-flow screens to URL routes, TanStack Query owns API-backed server state, and Zustand owns memory-only selected-question/display-result flow state plus browser-persisted Full Test demo state. A NestJS API exposes published writing-question, writing-guide, collocation, sample-essay, grading, Full Test grading, and email-lead endpoints backed by MongoDB and OpenAI runtime configuration. Importer drafts stay hidden from public question reads. The API also has a CLI-only grading eval harness for offline model/prompt comparison against private gold fixtures; the latest calibrated `gpt-4o-mini` candidate improved score metrics but failed quote alignment, so it is not accepted. The submit flow background-prefetches eligible sample essays so a warm cache fills instantly on toggle, while cold misses still follow the existing fetch-and-spinner/error path. Standalone submit routes now use a task-based countdown in the submit editor; Task 1 starts at 20:00, Task 2 starts at 40:00, the final 5 minutes switch to destructive warning state, and time-up opens a submit-or-continue dialog. Custom-question submit renders read-only metadata badges, routes Back to `/questions?tab=custom`, and drops the sentinel custom id from the grading payload. Clerk-backed auth and quota guards exist, and Full Test is a completed prototype flow with browser-persisted session/result state and a 2-credit grading boundary while keeping its shared 60-minute timer hidden from the standalone submit editor. The API now has a Docker/GHCR/VPS deployment path, but there is still no durable essay history for the demo flow, queue, billing, or web deployment adapter.
+The repo is a pnpm/Turborepo workspace. The user-facing product flow runs through the Vite/React web app. TanStack Router maps visible app sections and internal writing-flow screens to URL routes, TanStack Query owns API-backed server state, and Zustand owns memory-only selected-question/display-result flow state plus browser-persisted Full Test demo state. A NestJS API exposes published writing-question, writing-guide, collocation, sample-essay, grading, Full Test grading, and email-lead endpoints backed by MongoDB and OpenAI runtime configuration. Importer drafts stay hidden from public question reads. The API also has a CLI-only grading eval harness for offline model/prompt comparison against private gold fixtures; the latest calibrated `gpt-4o-mini` candidate improved score metrics but failed quote alignment, so it is not accepted. The submit flow background-prefetches eligible sample essays so a warm cache fills instantly on toggle, while cold misses still follow the existing fetch-and-spinner/error path. Standalone submit routes now use a task-based countdown in the submit editor; Task 1 starts at 20:00, Task 2 starts at 40:00, the final 5 minutes switch to destructive warning state, and time-up opens a submit-or-continue dialog. Custom grading now runs directly from `/questions?tab=custom`, with browser-only Task 1 prompt image reference/preview and disabled handwriting/document source modes; the legacy `/submit/custom` route still exists for backward compatibility and renders read-only metadata badges plus Back navigation to `/questions?tab=custom`. Clerk-backed auth and quota guards exist, and Full Test is a random-only prototype flow with browser-persisted session/result state and a 2-credit grading boundary while keeping its shared 60-minute timer hidden from the standalone submit editor. The API now has a Docker/GHCR/VPS deployment path, but there is still no durable essay history for the demo flow, queue, billing, or web deployment adapter.
 
 ## Architecture Diagram
 
@@ -22,6 +22,7 @@ flowchart TD
   RT --> S[Root route + App shell]
   S --> Q[/questions QuestionSelection]
   S --> D[/submit EssaySubmission]
+  S --> CUST[/questions?tab=custom Direct custom checker]
   S --> E[/results GradingResults]
   S --> F[/tracking ErrorTracking]
   S --> G[/drills DrillExercises]
@@ -30,6 +31,7 @@ flowchart TD
   RQ --> API
   Q --> Z[Zustand flow store]
   Z --> D
+  CUST --> D
   D --> GM[React Query grading mutation]
   GM --> API
   GM --> Z
@@ -64,7 +66,7 @@ flowchart TD
 - The sidebar shows Questions, Full Test, Submissions, Tracking, Leaderboard, and Plans as top-level sections.
 - The sidebar highlights Questions while users are on internal `/submit` and `/results` writing-flow routes.
 - The initial Questions route navigates to Submit after a prompt is selected.
-- The Questions route also deep-links `?tab=full-test` into the Full Test setup panel.
+- The Questions route also deep-links `?tab=custom` into the direct custom checker and `?tab=full-test` into the random-only Full Test setup panel.
 - Submit navigates to Results after grading.
 
 ### Routing Layer
@@ -75,19 +77,20 @@ flowchart TD
 - `apps/web/src/routes/_fullscreen/full-test.tsx`, `apps/web/src/routes/_fullscreen/full-test.results.tsx`, and `apps/web/src/routes/_fullscreen/submit.$questionId.tsx` gate the fullscreen flows behind auth and persisted browser session state.
 - Routes improve navigation and deep-linking, but they do not persist normal essay state across reloads.
 - `/questions` writes selected question to Zustand before navigating to `/submit`.
-- `/questions?tab=custom` activates the custom question tab, and `/submit/custom` renders the custom submit screen with read-only metadata badges and Back navigation to `/questions?tab=custom`.
+- `/questions?tab=custom` activates the direct custom checker, and `/submit/custom` remains as the backward-compatible custom submit screen with read-only metadata badges and Back navigation to `/questions?tab=custom`.
 - Direct empty `/submit/custom` visits redirect to `/questions?tab=custom` before any quota lookup runs.
-- `/questions?tab=full-test` persists the Full Test pair and timer start before navigating to `/full-test`.
+- `/questions?tab=full-test` persists the random Full Test pair and timer start before navigating to `/full-test`.
 - `/submit` writes successful grading results through the flow store, which keeps only display-safe fields before navigating to `/results`.
 - `/full-test` and `/full-test/results` reuse the same display-safe grading result store for the two-task demo flow.
 
 ### Feature Layer
 
 - The question selection component loads Task 1 and Task 2 prompts through React Query, exposes the Full Test setup tab, and shows local fallback cards when the API fails.
-- The Full Test setup component supports manual or random Task 1 + Task 2 selection and blocks when the user has fewer than 2 credits left.
+- The Full Test setup component supports random Task 1 + Task 2 selection only and blocks when the user has fewer than 2 credits left.
 - The Full Test session component renders the fullscreen two-task writing flow with a shared 60-minute countdown and submit overlay.
 - The Full Test results component renders dual task results, the average band summary, and the exact Task 2 retry error when a partial response occurs.
-- The essay submission component captures the selected prompt, task type, essay type, essay body, and optional read-only model-answer mode, prefetches eligible sample essays in the background, shows read-only task/type badges for preconfigured custom questions, and owns the standalone task-based countdown plus time-up dialog.
+- The essay submission component captures the selected prompt, task type, essay type, essay body, and optional read-only model-answer mode, prefetches eligible sample essays in the background, shows read-only task/type badges for custom questions, and owns the standalone task-based countdown plus time-up dialog.
+- Direct custom grading reuses the shared `POST /grading` typed-text contract and mutation path, so custom submissions do not carry a `questionId`.
 - The writing guide panel loads per-question writing guidance through React Query and shows generic guide content when the API fails.
 - The collocation panel loads per-question English collocations with Vietnamese meanings through React Query and shows generic fallback groups when the API fails or returns malformed legacy data.
 - The grading results component renders the band score breakdown and error examples.
@@ -161,12 +164,12 @@ flowchart TD
 6. The writing guide panel uses React Query to load per-question guidance, with generic guide fallback on API failure.
 7. The collocation panel uses React Query to load per-question collocation groups, with generic fallback on API failure or malformed data.
 8. The submit editor background-prefetches eligible sample essays, uses a cache-first toggle path for warm hits, lazily fetches cold misses, renders the answer read-only, and restores the user's draft when model-answer mode is toggled off.
-9. `/questions?tab=custom` opens the custom question tab, and `/submit/custom` renders the custom submit screen with read-only task/type badges and Back navigation to `/questions?tab=custom`.
+9. `/questions?tab=custom` opens the direct custom checker, and `/submit/custom` remains as the backward-compatible custom submit screen with read-only task/type badges and Back navigation to `/questions?tab=custom`.
 10. Direct empty `/submit/custom` visits redirect to `/questions?tab=custom` before any quota lookup runs.
 11. Submit uses a React Query mutation to call `POST /grading` with retry disabled. When time runs out, the submit-now path bypasses the manual 50-word button threshold but still respects sample-answer mode.
 12. On success, `submit.tsx` stores displayable grading fields in Zustand and navigates to `/results`.
 13. The grading results component renders the latest in-memory result.
-14. `/questions?tab=full-test` opens the Full Test setup tab and persists the selected Task 1 and Task 2 pair.
+14. `/questions?tab=full-test` opens the random-only Full Test setup tab and persists the selected Task 1 and Task 2 pair.
 15. `/full-test` uses a shared 60-minute timer, Task 1 and Task 2 writing steps, and a submit overlay while grading runs.
 16. `POST /grading/full-test` returns either a completed dual-result payload or a partial payload when Task 2 fails after Task 1 succeeds.
 17. Partial Full Test results persist the display-safe Task 1 result and Task 2 error so the retry path survives a reload.
@@ -177,7 +180,7 @@ flowchart TD
 1. API receives `POST /grading`.
 2. Request JSON is parsed and validated by `gradingRequestSchema`.
 3. Invalid requests return a `400` payload with validation issues.
-4. Valid requests call the grading service. Custom submissions omit `questionId: "custom"` while regular question submissions carry their real ids.
+4. Valid requests call the grading service. Custom submissions omit `questionId` while regular question submissions carry their real ids.
 5. The service stores essay/grading records and returns a contract-shaped grading response.
 6. API receives `POST /grading/full-test` with two essays.
 7. The quota guard reads `@QuotaCost(2)` metadata and reserves 2 credits before the controller runs.
@@ -211,7 +214,7 @@ flowchart TD
 - No durable essay-history, billing, or public question-bank persistence exists yet; the Full Test browser session and display-safe result state are persisted only for the current demo flow.
 - API contracts exist for grading, writing-question, collocation, sample-essay, and related payloads.
 - Auth exists through Clerk-backed web/API boundaries; no payment boundary exists yet.
-- No file-upload pipeline exists yet.
+- No real file-upload or OCR pipeline exists yet; handwriting/document modes are disabled placeholders and the Task 1 prompt image is browser-only reference data.
 - API deployment has a Docker/GHCR/VPS path, but VPS provisioning, production secrets, domain, HTTPS, and post-deploy smoke testing remain operator responsibilities.
 
 ## Design Tradeoffs

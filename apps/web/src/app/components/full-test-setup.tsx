@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, ArrowLeft, Loader2, MousePointerClick, Play, Shuffle } from "lucide-react";
+import { AlertCircle, Loader2, Play, Shuffle } from "lucide-react";
 import { fetchWritingQuestions } from "../api-client";
 import { quotaQueryOptions } from "../server-state-query-options";
 import {
@@ -11,7 +11,6 @@ import {
 } from "./writing-questions";
 import {
   ModeCard,
-  QuestionPicker,
   SelectedQuestionPreview,
   SetupShell,
   pickRandomQuestion,
@@ -20,7 +19,7 @@ import { usePaywallDisabled } from "../hooks/use-paywall-disabled";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
 
-type SetupStep = "mode" | "pick-task1" | "pick-task2" | "confirm";
+type SetupStep = "mode" | "confirm";
 
 interface FullTestSetupProps {
   onStart: (task1Question: WritingQuestion, task2Question: WritingQuestion) => void;
@@ -33,19 +32,21 @@ export function FullTestSetup({ onStart }: FullTestSetupProps) {
   const [selectedTask2, setSelectedTask2] = useState<WritingQuestion | null>(null);
   const [isRandomLoading, setIsRandomLoading] = useState(false);
   const [randomError, setRandomError] = useState<string | null>(null);
-  const quotaQuery = useQuery({ ...quotaQueryOptions(), staleTime: 0 });
   const paywallDisabled = usePaywallDisabled();
+  const quotaQuery = useQuery({ ...quotaQueryOptions(), enabled: !paywallDisabled, staleTime: 0 });
 
-  const handleRandom = async () => {
+  const handleGenerateRandomPair = async () => {
     setIsRandomLoading(true);
     setRandomError(null);
     try {
-      const [task1Response, task2Response] = await Promise.all([
+      const [task1Response, task2Response] = await Promise.allSettled([
         fetchWritingQuestions({ task: "task1", limit: 20 }),
         fetchWritingQuestions({ task: "task2", limit: 20 }),
       ]);
-      const task1 = pickRandomQuestion(task1Response.items, FALLBACK_TASK1_QUESTIONS);
-      const task2 = pickRandomQuestion(task2Response.items, FALLBACK_TASK2_QUESTIONS);
+      const task1Items = task1Response.status === "fulfilled" ? task1Response.value.items : [];
+      const task2Items = task2Response.status === "fulfilled" ? task2Response.value.items : [];
+      const task1 = pickRandomQuestion(task1Items, FALLBACK_TASK1_QUESTIONS);
+      const task2 = pickRandomQuestion(task2Items, FALLBACK_TASK2_QUESTIONS);
       if (!task1 || !task2) throw new Error(t("fullTest.setup.randomFailed"));
       setSelectedTask1(task1);
       setSelectedTask2(task2);
@@ -72,51 +73,30 @@ export function FullTestSetup({ onStart }: FullTestSetupProps) {
     );
   }
 
-  if (step === "pick-task1") {
-    return (
-      <SetupShell title={t("fullTest.setup.pickTask1")}>
-        <Button variant="ghost" className="w-fit gap-2" onClick={() => setStep("mode")}>
-          <ArrowLeft className="size-4" />
-          {t("actions.back")}
-        </Button>
-        <QuestionPicker
-          task="task1"
-          onSelect={(question) => {
-            setSelectedTask1(question);
-            setStep("pick-task2");
-          }}
-        />
-      </SetupShell>
-    );
-  }
-
-  if (step === "pick-task2") {
-    return (
-      <SetupShell title={t("fullTest.setup.pickTask2")}>
-        <Button variant="ghost" className="w-fit gap-2" onClick={() => setStep("pick-task1")}>
-          <ArrowLeft className="size-4" />
-          {t("actions.back")}
-        </Button>
-        <QuestionPicker
-          task="task2"
-          onSelect={(question) => {
-            setSelectedTask2(question);
-            setStep("confirm");
-          }}
-        />
-      </SetupShell>
-    );
-  }
-
   if (step === "confirm" && selectedTask1 && selectedTask2) {
     return (
       <SetupShell title={t("fullTest.setup.confirmTitle")}>
+        {randomError && (
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription>{randomError}</AlertDescription>
+          </Alert>
+        )}
         <div className="grid gap-4 md:grid-cols-2">
           <SelectedQuestionPreview label={t("fullTest.setup.task1Label")} question={selectedTask1} />
           <SelectedQuestionPreview label={t("fullTest.setup.task2Label")} question={selectedTask2} />
         </div>
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" onClick={() => setStep("mode")}>{t("actions.back")}</Button>
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={handleGenerateRandomPair}
+            disabled={isRandomLoading}
+          >
+            {isRandomLoading ? <Loader2 className="size-4 animate-spin" /> : <Shuffle className="size-4" />}
+            {t("fullTest.setup.randomizeAgain")}
+          </Button>
           <Button className="gap-2" onClick={() => onStart(selectedTask1, selectedTask2)}>
             <Play className="size-4" />
             {t("fullTest.setup.startCta")}
@@ -134,18 +114,12 @@ export function FullTestSetup({ onStart }: FullTestSetupProps) {
           <AlertDescription>{randomError}</AlertDescription>
         </Alert>
       )}
-      <div className="grid gap-4 md:grid-cols-2">
-        <ModeCard
-          icon={MousePointerClick}
-          title={t("fullTest.setup.manualLabel")}
-          description={t("fullTest.setup.manualDesc")}
-          onClick={() => setStep("pick-task1")}
-        />
+      <div className="max-w-xl">
         <ModeCard
           icon={isRandomLoading ? Loader2 : Shuffle}
           title={t("fullTest.setup.randomLabel")}
           description={t("fullTest.setup.randomDesc")}
-          onClick={handleRandom}
+          onClick={handleGenerateRandomPair}
           disabled={isRandomLoading}
           spinning={isRandomLoading}
         />

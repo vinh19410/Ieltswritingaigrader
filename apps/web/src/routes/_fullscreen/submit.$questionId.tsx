@@ -1,16 +1,15 @@
 import { useAuth } from "@clerk/clerk-react";
-import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, ErrorComponent, useNavigate } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect } from "react";
 import { toast } from "sonner";
-import { PRICING_TIERS } from "@writebuddy/contracts";
-import { submitForGrading, QuotaExceededError } from "../../app/api-client";
-import { useAppFlowStore, type EssaySubmissionPayload } from "../../app/app-flow-store";
+import { useAppFlowStore } from "../../app/app-flow-store";
 import { EssaySubmission } from "../../app/components/EssaySubmission";
 import { QuotaBlockedView } from "../../app/components/quota-blocked-view";
 import { usePaywallDisabled } from "../../app/hooks/use-paywall-disabled";
 import { quotaQueryOptions, writingQuestionQueryOptions } from "../../app/server-state-query-options";
+import { useGradingSubmission } from "../../app/use-grading-submission";
 import type { WritingQuestion } from "../../app/components/writing-questions";
 
 export const Route = createFileRoute("/_fullscreen/submit/$questionId")({
@@ -40,60 +39,6 @@ function SubmitError({ error }: { error: Error }) {
   }, [navigate]);
 
   return <ErrorComponent error={error} />;
-}
-
-function useGradingMutation(isRevision: boolean, fullTestTask2Retry: boolean) {
-  const navigate = useNavigate();
-  const setGradingResult = useAppFlowStore((state) => state.setGradingResult);
-  const setFullTestResult = useAppFlowStore((state) => state.setFullTestResult);
-  const setQuotaInfo = useAppFlowStore((state) => state.setQuotaInfo);
-  const pendingEssayRef = useRef<EssaySubmissionPayload | null>(null);
-  const queryClient = useQueryClient();
-
-  const mutation = useMutation({
-    mutationFn: async () => {
-      const essay = pendingEssayRef.current;
-      if (!essay) throw new Error("Essay payload is missing.");
-      try {
-        return await submitForGrading(essay);
-      } finally {
-        pendingEssayRef.current = null;
-      }
-    },
-    gcTime: 0,
-    retry: false,
-    onSuccess: (result) => {
-      if (fullTestTask2Retry) {
-        setFullTestResult("task2", result.data);
-        setQuotaInfo(result.quota);
-        queryClient.invalidateQueries({ queryKey: ['tracking', 'progress'] });
-        queryClient.invalidateQueries({ queryKey: ['quota'] });
-        void navigate({ to: "/full-test/results" });
-        return;
-      }
-      setGradingResult(result.data, isRevision);
-      setQuotaInfo(result.quota);
-      queryClient.invalidateQueries({ queryKey: ['tracking', 'progress'] });
-      queryClient.invalidateQueries({ queryKey: ['quota'] });
-      void navigate({ to: "/results" });
-    },
-    onError: (err) => {
-      if (err instanceof QuotaExceededError) {
-        setQuotaInfo({ remaining: 0, resetAt: err.resetAt, total: PRICING_TIERS.free.dailyGradingLimit });
-        queryClient.invalidateQueries({ queryKey: ['quota'] });
-        toast.error("Đã hết lượt chấm hôm nay");
-        return;
-      }
-      toast.error(err instanceof Error ? err.message : "Grading failed. Please try again.");
-    },
-  });
-
-  const submit = (essay: EssaySubmissionPayload) => {
-    pendingEssayRef.current = essay;
-    mutation.mutate();
-  };
-
-  return { submit, isPending: mutation.isPending };
 }
 
 function SubmitRoute() {
@@ -136,11 +81,12 @@ function SubmitRoute() {
 }
 
 function CustomSubmitView() {
+  const { revise } = Route.useSearch();
   const navigate = useNavigate();
   const storedQuestion = useAppFlowStore((state) => state.selectedQuestion);
-  // Pass the stored custom question so submit can display prompt, image, and metadata.
-  const customQuestion = storedQuestion?.id === 'custom' ? storedQuestion : null;
-  const { submit, isPending } = useGradingMutation(false, false);
+  const revisionSections = useAppFlowStore((state) => state.revisionEssaySections);
+  const customQuestion = storedQuestion?.id === "custom" ? storedQuestion : null;
+  const { submit, isPending } = useGradingSubmission({ isRevision: revise });
   const paywallDisabled = usePaywallDisabled();
   const quotaQuery = useQuery({
     ...quotaQueryOptions(),
@@ -165,7 +111,8 @@ function CustomSubmitView() {
       selectedQuestion={customQuestion}
       isGrading={isPending}
       onSubmit={submit}
-      isRevision={false}
+      initialSections={revise ? (revisionSections ?? undefined) : undefined}
+      isRevision={revise}
     />
   );
 }
@@ -174,7 +121,10 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
   const { revise, fullTestTask2Retry } = Route.useSearch();
   const cachedQuestion = useAppFlowStore((state) => state.selectedQuestion);
   const revisionSections = useAppFlowStore((state) => state.revisionEssaySections);
-  const { submit, isPending } = useGradingMutation(revise, fullTestTask2Retry === true);
+  const { submit, isPending } = useGradingSubmission({
+    isRevision: revise,
+    fullTestTask2Retry: fullTestTask2Retry === true,
+  });
   const paywallDisabled = usePaywallDisabled();
   const quotaQuery = useQuery({ ...quotaQueryOptions(), enabled: !paywallDisabled, staleTime: 0 });
 

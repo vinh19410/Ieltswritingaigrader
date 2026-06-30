@@ -2,6 +2,9 @@
 
 ## 2026-06-30
 
+- Made Full Test random-only in the setup flow: Task 1 and Task 2 now fetch independently, fall back to local questions if either request fails or returns empty, and the old manual task-pair picker is gone.
+- Turned `/questions?tab=custom` into the primary custom checker: the tab now accepts task/type, prompt text, essay sections, and a browser-only Task 1 prompt image reference/preview, then submits through the shared typed-text grading contract without `questionId`.
+- Kept `/submit/custom` for backward compatibility only, and left handwriting/document source modes disabled as future placeholders with no upload or OCR pipeline behind them.
 - Attempted `gpt-4o-mini` grading prompt calibration with production-timeout-aligned evals. Score metrics improved, but the latest candidate missed the quote-alignment gate at 90.8%, so the prompt/runtime candidate was rolled back and the decision is `iterate-prompt`; eval timeout parity remains in the harness.
 - Generated the expanded 30-case `gpt-4o-mini --repeat 2` grading baseline report: overall MAE 0.74, within 0.5 at 50.0%, high-band MAE 1.06, low/mid MAE 0.33, and no provider/parse/schema failures.
 - Expanded the private grading calibration fixture locally with 10 additional high-band public KeenIELTS scored samples, balanced across Task 1 and Task 2; the fixture now validates at 30 cases with 17 high-band cases, but no prompt/model change has been made.
@@ -15,7 +18,7 @@
 - Fixed inline error quote alignment so new grading results only keep examples extracted from the submitted essay, and saved results with safe ellipsis/punctuation drift can still highlight the original essay text.
 - Fixed the Full Test results route so `/full-test/results` renders the results child route instead of leaving the session grading overlay mounted after a completed API response.
 - Custom-question submit now shows read-only task/type badges on `/submit/custom`, Back returns to `/questions?tab=custom`, `/questions?tab=custom` activates the custom tab, empty direct `/submit/custom` visits redirect to the custom tab before quota lookup, and the grading payload omits the sentinel `questionId: "custom"` while regular question submissions still send real ids.
-- Custom question optional reference image now has a desktop "Paste from clipboard" button backed by the Clipboard API, with coarse-pointer hiding, confirm-before-replace, and the same 5 MB/FileReader validation and preview path as file upload.
+- Custom question optional reference image now has a desktop "Paste from clipboard" button backed by the Clipboard API, with coarse-pointer hiding, confirm-before-replace, and browser-side validation/preview only.
 - Sample essay mode on the submit page now background-prefetches eligible real questions on mount so a warm cache fills instantly when the toggle is turned on.
 - The sample toggle now checks cached data first; warm hits skip the loading spinner, and cold misses still use the existing fetch-and-error fallback path.
 
@@ -28,7 +31,7 @@
 - Added shared sample essay contracts and `GET /writing-questions/:id/sample-essay`, backed by MongoDB cache and OpenAI first-generation flow.
 - Sample essay generation now logs AI usage as `sample_essay` and validates exact Task 1/Task 2 section ids before caching.
 - Added Full Test mode in the web app with a sidebar entry, `/questions?tab=full-test` deep link, and fullscreen `/full-test` / `/full-test/results` routes.
-- Full Test supports manual or random Task 1 + Task 2 selection, persists the chosen pair and timer start in browser storage, and uses a shared 60-minute countdown across both essays.
+- Full Test persists the chosen pair and timer start in browser storage, and uses a shared 60-minute countdown across both essays.
 - The fullscreen session now runs Task 1 and Task 2 writing steps, submits both essays together, and shows a grading overlay while the request is in flight.
 - The results screen now shows dual task results, an average band summary, responsive desktop/mobile layouts, and a retry path when Task 2 grading fails after Task 1 succeeds.
 - Added shared Full Test grading contracts and `POST /grading/full-test`, which reserves 2 credits atomically through `@QuotaCost(2)`.
