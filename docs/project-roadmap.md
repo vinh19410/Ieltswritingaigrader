@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-06-29
+Last updated: 2026-06-30
 
 ## Brand
 
@@ -8,7 +8,7 @@ Last updated: 2026-06-29
 
 ## Status
 
-Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, internal submit/results routes, custom-question submit metadata on `/submit/custom`, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state, Clerk-backed auth, a completed Full Test demo flow with fullscreen session/results routes, browser-persisted display-safe Full Test results/errors, submit-page model-answer plus Vietnamese-meaning collocation suggestions for real selected prompts, and a desktop clipboard-paste path for the custom-question reference image. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The web app calls the NestJS API for published questions, writing guides, collocations, sample essays, grading, email signup, and Full Test grading. The API now has a Docker/GHCR/VPS deploy path, but the grading path is still not production-hardened. Durable user-facing essay history is still incomplete. Marketing documentation initialized.
+Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, internal submit/results routes, custom-question submit metadata on `/submit/custom`, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state, Clerk-backed auth, a completed Full Test demo flow with fullscreen session/results routes, browser-persisted display-safe Full Test results/errors, a standalone task-based submit countdown on `/submit/$questionId` and `/submit/custom`, submit-page model-answer plus Vietnamese-meaning collocation suggestions for real selected prompts, and a desktop clipboard-paste path for the custom-question reference image. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The web app calls the NestJS API for published questions, writing guides, collocations, sample essays, grading, email signup, and Full Test grading. The API now has a Docker/GHCR/VPS deploy path, but the grading path is still not production-hardened. Durable user-facing essay history is still incomplete. Marketing documentation initialized.
 
 ## Roadmap
 

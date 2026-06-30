@@ -1,5 +1,9 @@
 # Project Changelog
 
+## 2026-06-30
+
+- Standalone `/submit/$questionId` and `/submit/custom` now use a task-based countdown in the submit editor: Task 1 starts at 20:00, Task 2 starts at 40:00, the final 5 minutes switch to destructive warning state, and time-up opens a Radix AlertDialog so users can submit the current draft or continue writing; forced submit bypasses the manual 50-word button threshold but still respects sample-answer mode, and Full Test keeps its shared 60-minute timer hidden.
+
 ## 2026-06-29
 
 - Added API Docker deployment pipeline: fixed `@writebuddy` Dockerfile filters, added multi-arch GHCR GitHub Actions deploy workflow with post-deploy health polling, added VPS compose template, and documented VPS setup.
