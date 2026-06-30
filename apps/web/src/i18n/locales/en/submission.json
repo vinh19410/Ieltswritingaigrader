@@ -31,6 +31,17 @@
   "sampleMode": "Model answer",
   "sampleLoading": "Loading model answer...",
   "sampleFetchError": "Failed to load model answer. Please try again.",
+  "timer": {
+    "taskTime": "Task timer",
+    "finalFiveMinutes": "Final 5 minutes",
+    "expired": "Time is up"
+  },
+  "timeUpDialog": {
+    "title": "Time is up",
+    "description": "You can submit your current draft now, or continue writing and submit later.",
+    "submitNow": "Submit now",
+    "continueWriting": "Continue writing"
+  },
   "structured": {
     "sectionWordCount": "{{count}} words",
     "totalWords": "Total words",

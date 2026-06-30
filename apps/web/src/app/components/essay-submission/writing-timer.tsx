@@ -1,54 +1,83 @@
-import { useEffect, useRef, useState } from "react";
-import { Button } from "../ui/button";
-import { Pause, Play, RotateCcw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { WritingTaskType } from "../writing-questions";
+import { cn } from "../ui/utils";
 
-export function WritingTimer() {
-  const [seconds, setSeconds] = useState(0);
-  const [isRunning, setIsRunning] = useState(true);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+const TASK_COUNTDOWN_SECONDS = {
+  task1: 20 * 60,
+  task2: 40 * 60,
+} satisfies Record<WritingTaskType, number>;
+
+const WARNING_THRESHOLD_SECONDS = 5 * 60;
+
+interface WritingTimerProps {
+  taskType: WritingTaskType;
+  resetKey: string;
+  onTimeUp: () => void;
+}
+
+function formatTime(totalSeconds: number) {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
+
+export function WritingTimer({ taskType, resetKey, onTimeUp }: WritingTimerProps) {
+  const { t } = useTranslation("submission");
+  const durationSeconds = TASK_COUNTDOWN_SECONDS[taskType];
+  const [remainingSeconds, setRemainingSeconds] = useState(durationSeconds);
+  const [didFireTimeUp, setDidFireTimeUp] = useState(false);
 
   useEffect(() => {
-    if (isRunning) {
-      intervalRef.current = setInterval(() => {
-        setSeconds((s) => s + 1);
-      }, 1000);
-    }
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [isRunning]);
+    setRemainingSeconds(durationSeconds);
+    setDidFireTimeUp(false);
+  }, [durationSeconds, resetKey]);
 
-  const formatTime = (totalSeconds: number) => {
-    const h = Math.floor(totalSeconds / 3600);
-    const m = Math.floor((totalSeconds % 3600) / 60);
-    const s = totalSeconds % 60;
-    return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
-  };
+  useEffect(() => {
+    if (remainingSeconds <= 0) return;
+
+    const intervalId = window.setInterval(() => {
+      setRemainingSeconds((seconds) => Math.max(seconds - 1, 0));
+    }, 1000);
+
+    return () => window.clearInterval(intervalId);
+  }, [remainingSeconds]);
+
+  useEffect(() => {
+    if (remainingSeconds !== 0 || didFireTimeUp) return;
+
+    setDidFireTimeUp(true);
+    onTimeUp();
+  }, [didFireTimeUp, onTimeUp, remainingSeconds]);
+
+  const isExpired = remainingSeconds === 0;
+  const isWarning = remainingSeconds <= WARNING_THRESHOLD_SECONDS && !isExpired;
 
   return (
-    <div className="flex items-center gap-2">
-      <span className="font-mono text-sm font-medium tabular-nums">
-        {formatTime(seconds)}
+    <div
+      className={cn(
+        "flex min-w-0 items-center gap-2 rounded-md px-2 py-1",
+        isWarning && "bg-destructive/10 text-destructive motion-safe:animate-pulse",
+        isExpired && "bg-destructive/10 text-destructive",
+      )}
+      aria-live="polite"
+    >
+      <span
+        className={cn(
+          "font-mono text-sm font-semibold tabular-nums",
+          !isWarning && !isExpired && "text-foreground",
+        )}
+      >
+        {formatTime(remainingSeconds)}
       </span>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-7"
-        onClick={() => setIsRunning(!isRunning)}
+      <span
+        className={cn(
+          "min-w-0 truncate text-xs font-medium",
+          !isWarning && !isExpired && "text-muted-foreground",
+        )}
       >
-        {isRunning ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-7"
-        onClick={() => {
-          setSeconds(0);
-          setIsRunning(true);
-        }}
-      >
-        <RotateCcw className="size-3.5" />
-      </Button>
+        {isExpired ? t("timer.expired") : isWarning ? t("timer.finalFiveMinutes") : t("timer.taskTime")}
+      </span>
     </div>
   );
 }
