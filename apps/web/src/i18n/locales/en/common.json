@@ -98,6 +98,7 @@
       "gradingTask1": "Grading Task 1...",
       "gradingTask2": "Grading Task 2...",
       "gradingFullTest": "Grading full test...",
+      "gradingFullTestHint": "This can take 1-2 minutes while both Task 1 and Task 2 are graded. Please keep this screen open.",
       "timeWarning": "Under 5 minutes left!"
     },
     "results": {

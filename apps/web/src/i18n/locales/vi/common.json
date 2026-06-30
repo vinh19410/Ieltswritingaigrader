@@ -98,6 +98,7 @@
       "gradingTask1": "Đang chấm Task 1...",
       "gradingTask2": "Đang chấm Task 2...",
       "gradingFullTest": "Đang chấm Full Test...",
+      "gradingFullTestHint": "Có thể mất 1-2 phút vì hệ thống chấm cả Task 1 và Task 2. Vui lòng không tắt màn hình hoặc đóng trang.",
       "timeWarning": "Còn dưới 5 phút!"
     },
     "results": {

@@ -1,7 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Button } from "./ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "./ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Sparkles, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -47,6 +57,10 @@ interface EssaySubmissionProps {
 
 type SampleEssayData = Awaited<ReturnType<typeof fetchSampleEssay>>;
 
+type BuildEssayPayloadOptions = {
+  allowIncomplete: boolean;
+};
+
 function cloneSections(sections: EssaySection[]): EssaySection[] {
   return sections.map((section) => ({ ...section }));
 }
@@ -91,6 +105,8 @@ export function EssaySubmission({
   );
   const [isSampleMode, setIsSampleMode] = useState(false);
   const [isFetchingSample, setIsFetchingSample] = useState(false);
+  const [timeUpDialogOpen, setTimeUpDialogOpen] = useState(false);
+  const [timeUpAcknowledged, setTimeUpAcknowledged] = useState(false);
   const userSectionsSnapshot = useRef<EssaySection[] | null>(null);
   const sampleRequestId = useRef(0);
 
@@ -102,10 +118,17 @@ export function EssaySubmission({
     setSections(getDefaultSections(selectedQuestion.task));
     setIsSampleMode(false);
     setIsFetchingSample(false);
+    setTimeUpDialogOpen(false);
+    setTimeUpAcknowledged(false);
     userSectionsSnapshot.current = null;
     sampleRequestId.current += 1;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedQuestion?.id]);
+
+  useEffect(() => {
+    setTimeUpDialogOpen(false);
+    setTimeUpAcknowledged(false);
+  }, [taskType]);
 
   useEffect(() => {
     if (initialSections && initialSections.length > 0) {
@@ -133,17 +156,57 @@ export function EssaySubmission({
     setSections(getDefaultSections(nextTaskType));
   };
 
-  const handleSubmit = () => {
+  const buildEssayPayload = ({ allowIncomplete }: BuildEssayPayloadOptions): EssaySubmissionPayload | null => {
     const fullContent = sections.map((s) => s.content.trim()).join("\n\n");
-    if (!fullContent.trim() || !question.trim()) return;
-    setRevisionContent(fullContent, sections);
-    onSubmit({
+    if (!question.trim()) return null;
+    if (!allowIncomplete && !fullContent.trim()) return null;
+
+    const content = fullContent.trim() ? fullContent : "";
+    setRevisionContent(content, sections);
+
+    return {
       task: taskType,
       type: essayType,
-      content: fullContent,
+      content,
       question,
       ...(selectedQuestion && selectedQuestion.id !== "custom" && { questionId: selectedQuestion.id }),
-    });
+    };
+  };
+
+  const handleSubmit = () => {
+    const payload = buildEssayPayload({ allowIncomplete: false });
+    if (!payload) return;
+
+    onSubmit(payload);
+  };
+
+  const handleTimeUp = useCallback(() => {
+    if (hideWritingTimer || timeUpAcknowledged || isGrading) return;
+    setTimeUpDialogOpen(true);
+  }, [hideWritingTimer, isGrading, timeUpAcknowledged]);
+
+  const handleTimeUpDialogOpenChange = (open: boolean) => {
+    setTimeUpDialogOpen(open);
+    if (!open) {
+      setTimeUpAcknowledged(true);
+    }
+  };
+
+  const handleContinueWriting = () => {
+    setTimeUpAcknowledged(true);
+    setTimeUpDialogOpen(false);
+  };
+
+  const handleSubmitExpiredDraft = () => {
+    if (isSampleMode) return;
+
+    setTimeUpAcknowledged(true);
+    setTimeUpDialogOpen(false);
+
+    const payload = buildEssayPayload({ allowIncomplete: true });
+    if (!payload) return;
+
+    onSubmit(payload);
   };
 
   const handleSectionsChange = (nextSections: EssaySection[]) => {
@@ -206,17 +269,38 @@ export function EssaySubmission({
     : null);
 
   const editorDefaultSize = (isXl && !isCustomQuestion) ? 56 : isLg ? 78 : 100;
+  const timerResetKey = `${selectedQuestion?.id ?? "manual"}:${isRevision ? "revision" : "draft"}`;
 
   return (
     <ResizablePanelGroup
       direction="horizontal"
       className={cn("relative h-full w-full overflow-hidden", editorClassName)}
     >
+      {!hideWritingTimer && (
+        <AlertDialog open={timeUpDialogOpen} onOpenChange={handleTimeUpDialogOpenChange}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t('timeUpDialog.title')}</AlertDialogTitle>
+              <AlertDialogDescription>{t('timeUpDialog.description')}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={handleContinueWriting}>
+                {t('timeUpDialog.continueWriting')}
+              </AlertDialogCancel>
+              <AlertDialogAction onClick={handleSubmitExpiredDraft} disabled={isGrading || isSampleMode}>
+                {t('timeUpDialog.submitNow')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+
       {isGrading && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/60 backdrop-blur-[2px]">
-          <div className="flex flex-col items-center gap-3">
+          <div aria-live="polite" role="status" className="flex max-w-sm flex-col items-center gap-2 px-6 text-center">
             <Loader2 className="size-8 animate-spin text-primary" />
             <p className="text-sm font-medium text-muted-foreground">{t('gradingInProgress')}</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">{t('gradingInProgressHint')}</p>
           </div>
         </div>
       )}
@@ -297,8 +381,14 @@ export function EssaySubmission({
               )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-4">
-              {!hideWritingTimer && <WritingTimer />}
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-3">
+              {!hideWritingTimer && (
+                <WritingTimer
+                  taskType={taskType}
+                  resetKey={timerResetKey}
+                  onTimeUp={handleTimeUp}
+                />
+              )}
               <span className="text-xs text-muted-foreground">
                 {t('wordCountShort', { count: totalWords })}
               </span>

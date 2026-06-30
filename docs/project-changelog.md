@@ -1,5 +1,14 @@
 # Project Changelog
 
+## 2026-06-30
+
+- Attempted `gpt-4o-mini` grading prompt calibration with production-timeout-aligned evals. Score metrics improved, but the latest candidate missed the quote-alignment gate at 90.8%, so the prompt/runtime candidate was rolled back and the decision is `iterate-prompt`; eval timeout parity remains in the harness.
+- Generated the expanded 30-case `gpt-4o-mini --repeat 2` grading baseline report: overall MAE 0.74, within 0.5 at 50.0%, high-band MAE 1.06, low/mid MAE 0.33, and no provider/parse/schema failures.
+- Expanded the private grading calibration fixture locally with 10 additional high-band public KeenIELTS scored samples, balanced across Task 1 and Task 2; the fixture now validates at 30 cases with 17 high-band cases, but no prompt/model change has been made.
+- Added a private-safe grading calibration audit and dataset summary for the `gpt-4o-mini` grader: high-band cases show MAE 1.21 with 0/7 within 0.5 while low/mid cases remain within 0.5, and prompt calibration remains gated on the expanded `--repeat 2` baseline.
+- Added an offline grading eval harness for model/prompt decisions: private-safe eval case schemas, synthetic smoke fixtures, ignored private/output paths, dry-run/provider runner, JSONL output handling, scoring metrics, scrubbed reports, human review template, package scripts, and focused tests. This is harness groundwork only; no production model switch or real A/B decision has happened yet, and private teacher-scored data is still required.
+- Standalone `/submit/$questionId` and `/submit/custom` now use a task-based countdown in the submit editor: Task 1 starts at 20:00, Task 2 starts at 40:00, the final 5 minutes switch to destructive warning state, and time-up opens a Radix AlertDialog so users can submit the current draft or continue writing; forced submit bypasses the manual 50-word button threshold but still respects sample-answer mode, and Full Test keeps its shared 60-minute timer hidden.
+
 ## 2026-06-29
 
 - Added API Docker deployment pipeline: fixed `@writebuddy` Dockerfile filters, added multi-arch GHCR GitHub Actions deploy workflow with post-deploy health polling, added VPS compose template, and documented VPS setup.

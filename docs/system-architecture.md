@@ -1,10 +1,10 @@
 # System Architecture
 
-Last updated: 2026-06-29
+Last updated: 2026-06-30
 
 ## Overview
 
-The repo is a pnpm/Turborepo workspace. The user-facing product flow runs through the Vite/React web app. TanStack Router maps visible app sections and internal writing-flow screens to URL routes, TanStack Query owns API-backed server state, and Zustand owns memory-only selected-question/display-result flow state plus browser-persisted Full Test demo state. A NestJS API exposes published writing-question, writing-guide, collocation, sample-essay, grading, Full Test grading, and email-lead endpoints backed by MongoDB and OpenAI runtime configuration. Importer drafts stay hidden from public question reads. The submit flow background-prefetches eligible sample essays so a warm cache fills instantly on toggle, while cold misses still follow the existing fetch-and-spinner/error path. Custom-question submit renders read-only metadata badges, routes Back to `/questions?tab=custom`, and drops the sentinel custom id from the grading payload. Clerk-backed auth and quota guards exist, and Full Test is a completed prototype flow with browser-persisted session/result state and a 2-credit grading boundary. The API now has a Docker/GHCR/VPS deployment path, but there is still no durable essay history for the demo flow, queue, billing, or web deployment adapter.
+The repo is a pnpm/Turborepo workspace. The user-facing product flow runs through the Vite/React web app. TanStack Router maps visible app sections and internal writing-flow screens to URL routes, TanStack Query owns API-backed server state, and Zustand owns memory-only selected-question/display-result flow state plus browser-persisted Full Test demo state. A NestJS API exposes published writing-question, writing-guide, collocation, sample-essay, grading, Full Test grading, and email-lead endpoints backed by MongoDB and OpenAI runtime configuration. Importer drafts stay hidden from public question reads. The API also has a CLI-only grading eval harness for offline model/prompt comparison against private gold fixtures; the latest calibrated `gpt-4o-mini` candidate improved score metrics but failed quote alignment, so it is not accepted. The submit flow background-prefetches eligible sample essays so a warm cache fills instantly on toggle, while cold misses still follow the existing fetch-and-spinner/error path. Standalone submit routes now use a task-based countdown in the submit editor; Task 1 starts at 20:00, Task 2 starts at 40:00, the final 5 minutes switch to destructive warning state, and time-up opens a submit-or-continue dialog. Custom-question submit renders read-only metadata badges, routes Back to `/questions?tab=custom`, and drops the sentinel custom id from the grading payload. Clerk-backed auth and quota guards exist, and Full Test is a completed prototype flow with browser-persisted session/result state and a 2-credit grading boundary while keeping its shared 60-minute timer hidden from the standalone submit editor. The API now has a Docker/GHCR/VPS deployment path, but there is still no durable essay history for the demo flow, queue, billing, or web deployment adapter.
 
 ## Architecture Diagram
 
@@ -36,6 +36,8 @@ flowchart TD
   Z --> E
   API --> C
   API --> O[OpenAI grading]
+  API --> EVAL[offline grading eval CLI]
+  EVAL --> O
   API --> DB[(MongoDB)]
   API --> CLI[writing question import CLI]
   CLI --> DB
@@ -85,7 +87,7 @@ flowchart TD
 - The Full Test setup component supports manual or random Task 1 + Task 2 selection and blocks when the user has fewer than 2 credits left.
 - The Full Test session component renders the fullscreen two-task writing flow with a shared 60-minute countdown and submit overlay.
 - The Full Test results component renders dual task results, the average band summary, and the exact Task 2 retry error when a partial response occurs.
-- The essay submission component captures the selected prompt, task type, essay type, essay body, and optional read-only model-answer mode, prefetches eligible sample essays in the background, and shows read-only task/type badges for preconfigured custom questions.
+- The essay submission component captures the selected prompt, task type, essay type, essay body, and optional read-only model-answer mode, prefetches eligible sample essays in the background, shows read-only task/type badges for preconfigured custom questions, and owns the standalone task-based countdown plus time-up dialog.
 - The writing guide panel loads per-question writing guidance through React Query and shows generic guide content when the API fails.
 - The collocation panel loads per-question English collocations with Vietnamese meanings through React Query and shows generic fallback groups when the API fails or returns malformed legacy data.
 - The grading results component renders the band score breakdown and error examples.
@@ -111,7 +113,11 @@ flowchart TD
 - Sample essay first generation uses the existing lazy cache pattern; concurrent cold-cache requests can duplicate AI calls until a lock or in-progress marker is added.
 - `POST /grading` validates the shared request schema and delegates to server-side grading.
 - `POST /grading/full-test` validates the shared Full Test request schema, grades Task 1 then Task 2 in sequence, and is decorated with `@QuotaCost(2)`.
-- Grading output generation uses bounded JSON feedback and logs invalid AI output metadata such as finish reason, token counts, and response length.
+- Grading output generation uses JSON mode, bounded feedback arrays, and invalid-output diagnostics such as finish reason, token counts, and response length.
+- `apps/api/src/grading-evals/` contains the CLI-only offline grading eval harness, private-safe fixture schema, ignored private/output paths, JSONL output, scrubbed report writers, and an OpenAI client timeout aligned with production grading.
+- `pnpm --filter @writebuddy/api eval:grading -- --input src/grading-evals/fixtures/sample-cases.json --dry-run` validates smoke fixtures without calling OpenAI.
+- `pnpm --filter @writebuddy/api eval:grading -- --input <file> --models <a,b>` runs provider-backed offline comparisons when `OPENAI_API_KEY` is set.
+- `pnpm --filter @writebuddy/api score:grading-eval -- --input <cases.json> --runs <output.jsonl> --report-dir <dir>` scores saved runs into Markdown, CSV, and JSON reports.
 - Local development defaults the API to port `9001`.
 - The API needs MongoDB and OpenAI env values for full local grading behavior.
 
@@ -151,13 +157,13 @@ flowchart TD
 2. On API failure, the question selection component shows local fallback cards.
 3. User chooses a prompt.
 4. `questions.tsx` stores the selected question in Zustand and navigates to `/submit`.
-5. `/submit` keeps essay draft sections in component state.
+5. `/submit` keeps essay draft sections in component state and runs the task-based countdown in the submit editor; `/submit/custom` shares the same timer behavior.
 6. The writing guide panel uses React Query to load per-question guidance, with generic guide fallback on API failure.
 7. The collocation panel uses React Query to load per-question collocation groups, with generic fallback on API failure or malformed data.
 8. The submit editor background-prefetches eligible sample essays, uses a cache-first toggle path for warm hits, lazily fetches cold misses, renders the answer read-only, and restores the user's draft when model-answer mode is toggled off.
 9. `/questions?tab=custom` opens the custom question tab, and `/submit/custom` renders the custom submit screen with read-only task/type badges and Back navigation to `/questions?tab=custom`.
 10. Direct empty `/submit/custom` visits redirect to `/questions?tab=custom` before any quota lookup runs.
-11. Submit uses a React Query mutation to call `POST /grading` with retry disabled.
+11. Submit uses a React Query mutation to call `POST /grading` with retry disabled. When time runs out, the submit-now path bypasses the manual 50-word button threshold but still respects sample-answer mode.
 12. On success, `submit.tsx` stores displayable grading fields in Zustand and navigates to `/results`.
 13. The grading results component renders the latest in-memory result.
 14. `/questions?tab=full-test` opens the Full Test setup tab and persists the selected Task 1 and Task 2 pair.
@@ -200,6 +206,7 @@ flowchart TD
 ## Current Architectural Constraints
 
 - A backend boundary exists and is product-integrated, but it is not production-hardened.
+- Production grading changes require offline eval evidence and teacher review; the latest calibrated candidate failed the quote-alignment gate.
 - MongoDB stores draft writing questions, published question records, API grading records, and auth-scoped quota/progress records, but durable history semantics still need hardening.
 - No durable essay-history, billing, or public question-bank persistence exists yet; the Full Test browser session and display-safe result state are persisted only for the current demo flow.
 - API contracts exist for grading, writing-question, collocation, sample-essay, and related payloads.

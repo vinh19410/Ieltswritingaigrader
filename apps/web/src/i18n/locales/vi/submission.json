@@ -26,11 +26,23 @@
     "submitError": "Nộp bài thất bại. Vui lòng thử lại."
   },
   "grade": "Chấm điểm",
-  "gradingInProgress": "Đang chấm điểm...",
+  "gradingInProgress": "Đang chấm bài...",
+  "gradingInProgressHint": "Quá trình này thường mất 1-2 phút. Vui lòng không tắt màn hình hoặc đóng trang.",
   "wordCountShort": "{{count}} từ",
   "sampleMode": "Bài mẫu",
   "sampleLoading": "Đang tải bài mẫu...",
   "sampleFetchError": "Không tải được bài mẫu. Vui lòng thử lại.",
+  "timer": {
+    "taskTime": "Đồng hồ làm bài",
+    "finalFiveMinutes": "Còn 5 phút cuối",
+    "expired": "Hết giờ"
+  },
+  "timeUpDialog": {
+    "title": "Đã hết giờ",
+    "description": "Bạn có thể nộp bản nháp hiện tại ngay, hoặc tiếp tục viết và nộp sau.",
+    "submitNow": "Nộp ngay",
+    "continueWriting": "Tiếp tục viết"
+  },
   "structured": {
     "sectionWordCount": "{{count}} từ",
     "totalWords": "Tổng số từ",

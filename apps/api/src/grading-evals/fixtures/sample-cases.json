@@ -1,0 +1,50 @@
+[
+  {
+    "id": "task1-band8-opinion-001",
+    "task": "task1",
+    "type": "opinion",
+    "question": "The table below shows the change in number of people engaged in various physical activities between the years 2001-2009 in Australia (in million people). Summarize the information by selecting and reporting the main features, and make comparisons where relevant",
+    "essay": "The table illustrates the number of Australians, in millions, who participated in five physical activities, namely running, aerobics, tennis, cycling, and swimming, across three years: 2001, 2005, and 2009. Overall, while participation in running, aerobics, and tennis rose over the period, the number of people engaged in cycling and swimming declined. Notably, cycling consistently attracted the largest number of participants throughout, whereas running recorded the most dramatic growth. Regarding the three activities that increased, in 2001, aerobics led this group with 1.5 million participants, slightly ahead of running at 1.4 million, while tennis attracted the fewest at 1 million. Running experienced the sharpest growth, climbing steadily to 1.7 million in 2005 before continuing to rise to 2.2 million by 2009, representing a remarkable increase of 56%. Aerobics and tennis, by contrast, grew at a considerably slower and more similar pace, reaching 1.7 million and 1.2 million respectively by the end of the period, equivalent to modest overall rises of just 11% and 15%. As for the two declining activities, cycling was the most widely practised in 2001 at 4.5 million, 0.8 million ahead of swimming. Cycling experienced the steeper overall fall, dropping to 3.1 million in 2005 before partially recovering to 3.6 million in 2009, a net decrease of 20%. Swimming followed a similar but less pronounced trajectory, peaking briefly at 3.8 million in 2005 before declining to 3.3 million, representing a 10% overall drop.",
+    "target": {
+      "overallBand": 8.5,
+      "taskResponse": 8,
+      "coherenceCohesion": 8,
+      "lexicalResource": 8,
+      "grammaticalRange": 9
+    },
+    "teacherNotes": "Synthetic smoke case, not a learner essay.",
+    "expectedIssueTags": ["limited-development", "basic-vocabulary"]
+  },
+  {
+    "id": "task1-band55-line-001",
+    "task": "task1",
+    "type": "line graph",
+    "question": "The line graph shows the number of visitors to three city museums from 2010 to 2020. Summarise the information by selecting and reporting the main features.",
+    "essay": "The line graph compare visitors in three museums between 2010 and 2020. Overall, Museum A increased steadily, while Museum B went down and Museum C stayed almost the same. In 2010, Museum A had about 200 thousand visitors, and it rose to 500 thousand in 2020. Museum B started at 450 thousand, but it decreased to 300 thousand. Museum C changed only slightly from 250 thousand to around 270 thousand.",
+    "target": {
+      "overallBand": 5.5,
+      "taskResponse": 5.5,
+      "coherenceCohesion": 6,
+      "lexicalResource": 5.5,
+      "grammaticalRange": 5
+    },
+    "teacherNotes": "Synthetic smoke case, not a learner essay.",
+    "expectedIssueTags": ["grammar-agreement", "limited-overview"]
+  },
+  {
+    "id": "task2-band7-discussion-001",
+    "task": "task2",
+    "type": "discussion",
+    "question": "Some people think public libraries are no longer necessary because information is available online. Others believe libraries still have an important role. Discuss both views and give your opinion.",
+    "essay": "It is argued that libraries have lost their value because digital information is easy to access, while others maintain that they remain essential public spaces. Online sources are certainly convenient, and students can find articles, videos, and books without travelling. Nevertheless, libraries provide reliable materials, quiet study areas, and support for people who cannot afford devices or subscriptions. In my view, libraries should modernise rather than disappear, because they combine access to knowledge with community support.",
+    "target": {
+      "overallBand": 7,
+      "taskResponse": 7,
+      "coherenceCohesion": 7,
+      "lexicalResource": 7,
+      "grammaticalRange": 7
+    },
+    "teacherNotes": "Synthetic smoke case, not a learner essay.",
+    "expectedIssueTags": ["could-extend-examples"]
+  }
+]

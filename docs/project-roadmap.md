@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-06-29
+Last updated: 2026-06-30
 
 ## Brand
 
@@ -8,7 +8,7 @@ Last updated: 2026-06-29
 
 ## Status
 
-Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, internal submit/results routes, custom-question submit metadata on `/submit/custom`, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state, Clerk-backed auth, a completed Full Test demo flow with fullscreen session/results routes, browser-persisted display-safe Full Test results/errors, submit-page model-answer plus Vietnamese-meaning collocation suggestions for real selected prompts, and a desktop clipboard-paste path for the custom-question reference image. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The web app calls the NestJS API for published questions, writing guides, collocations, sample essays, grading, email signup, and Full Test grading. The API now has a Docker/GHCR/VPS deploy path, but the grading path is still not production-hardened. Durable user-facing essay history is still incomplete. Marketing documentation initialized.
+Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, internal submit/results routes, custom-question submit metadata on `/submit/custom`, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state, Clerk-backed auth, a completed Full Test demo flow with fullscreen session/results routes, browser-persisted display-safe Full Test results/errors, a standalone task-based submit countdown on `/submit/$questionId` and `/submit/custom`, submit-page model-answer plus Vietnamese-meaning collocation suggestions for real selected prompts, and a desktop clipboard-paste path for the custom-question reference image. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The web app calls the NestJS API for published questions, writing guides, collocations, sample essays, grading, email signup, and Full Test grading. The API now has a Docker/GHCR/VPS deploy path and an offline grading eval harness with production-timeout parity. The latest `gpt-4o-mini` calibration candidate improved score metrics but failed quote alignment, so prompt calibration is still in iteration. Durable user-facing essay history is still incomplete. Marketing documentation initialized.
 
 ## Roadmap
 
@@ -38,7 +38,8 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 - Monitor grading invalid-output diagnostics before deciding on deeper grader architecture changes.
 - Complete VPS provisioning, GHCR pull access, and post-deploy smoke testing for the API deploy path.
 - Stabilize the importer test command, which currently exits 0 without running any tests.
-- Decide whether the current API grading path becomes the production grading boundary after hardening.
+- Iterate the grading calibration candidate until production-timeout-aligned automated gates pass, especially quote alignment >= 95%.
+- Decide whether the current API grading path becomes the production grading boundary after automated gates and teacher review pass.
 - Run user-provided writing-question exports through dry-run before any Atlas apply.
 - Confirm redistribution rights before any imported sample answer or source prompt can become public.
 - Keep root build and typecheck commands passing before future feature work.
@@ -83,6 +84,8 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 - Full Test may be mistaken for durable user history even though its browser state is still session-bound.
 - Sample essay first generation may issue duplicate AI calls under concurrent cache misses until a locking strategy exists.
 - The API grading path could be mistaken for hardened production grading if docs and route messages drift.
+- Grading model decisions could be made from synthetic smoke data instead of private teacher-scored eval metrics.
+- Prompt calibration currently improves score metrics but can still fail quote fidelity; quote alignment remains a hard gate before teacher review.
 - Draft imported content could be mistaken as rights-cleared or public if future UI work skips a review/publish gate.
 
 ## Open Questions

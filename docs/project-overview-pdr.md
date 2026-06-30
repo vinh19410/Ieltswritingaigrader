@@ -1,6 +1,6 @@
 # Project Overview and PDR
 
-Last updated: 2026-06-28
+Last updated: 2026-06-30
 
 ## Overview
 
@@ -28,6 +28,7 @@ Last updated: 2026-06-28
 - Question selection list for Task 1 and Task 2 prompts.
 - Custom question submit flow with read-only task/type metadata on `/submit/custom`.
 - Essay submission form after a question is selected.
+- Standalone submit countdown on `/submit/$questionId` and `/submit/custom`, with task-based timing, final-5-minute warning, and time-up dialog.
 - API-backed grading result view.
 - Clerk-backed auth for protected app/API flows.
 - Full Test mode for a 60-minute Task 1 + Task 2 mock session.
@@ -65,6 +66,7 @@ Last updated: 2026-06-28
 | FR7 | API exposes a health endpoint | Implemented |
 | FR8 | API validates a grading request shape | Implemented |
 | FR9 | User sees a question list before the submit screen | Implemented |
+| FR10 | User sees a task-based submit countdown and can submit or continue at time-up | Implemented |
 
 ## Non-Functional Requirements
 

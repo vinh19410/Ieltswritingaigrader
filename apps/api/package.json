@@ -1,7 +1,7 @@
 {
   "name": "@writebuddy/api",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.0.8",
   "scripts": {
     "build": "nest build",
     "dev": "nest start --watch",
@@ -12,7 +12,10 @@
     "import:writing-questions": "nest start --entryFile cli -- import",
     "test:writing-questions-importer": "node --test dist/writing-question-importer/*.test.js",
     "typecheck": "tsc --noEmit",
-    "seed:vocabulary": "npx tsx --env-file .env src/scripts/seed-vocabulary-cache.ts"
+    "seed:vocabulary": "npx tsx --env-file .env src/scripts/seed-vocabulary-cache.ts",
+    "eval:grading": "tsx --env-file .env src/grading-evals/run-grading-eval.ts",
+    "score:grading-eval": "tsx src/grading-evals/score-grading-eval.ts",
+    "test:grading-evals": "node --import tsx --test src/grading-evals/*.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1063.0",
