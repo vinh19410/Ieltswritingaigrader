@@ -147,10 +147,13 @@ export function FullTestSession() {
       <div className="relative min-h-0 flex-1">
         {step === "submitting" && (
           <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
-            <div className="flex flex-col items-center gap-3 rounded-lg border bg-card px-6 py-5 shadow-lg">
+            <div aria-live="polite" role="status" className="flex max-w-sm flex-col items-center gap-2 rounded-lg border bg-card px-6 py-5 text-center shadow-lg">
               <Loader2 className="size-8 animate-spin text-primary" />
               <p className="text-sm font-medium text-muted-foreground">
                 {t("fullTest.session.gradingFullTest")}
+              </p>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {t("fullTest.session.gradingFullTestHint")}
               </p>
             </div>
           </div>

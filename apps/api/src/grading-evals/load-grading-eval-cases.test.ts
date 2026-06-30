@@ -13,7 +13,7 @@ describe('loadGradingEvalCases', () => {
     const cases = await loadGradingEvalCases(resolve('src/grading-evals/fixtures/sample-cases.json'))
 
     assert.equal(cases.length, 3)
-    assert.equal(cases[0]?.id, 'task2-band6-opinion-001')
+    assert.equal(cases[0]?.id, 'task1-band8-opinion-001')
   })
 
   it('rejects duplicate case ids', async () => {

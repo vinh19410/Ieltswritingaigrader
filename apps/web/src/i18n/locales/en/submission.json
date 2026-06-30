@@ -26,7 +26,8 @@
     "submitError": "Failed to submit essay. Please try again."
   },
   "grade": "Grade Essay",
-  "gradingInProgress": "Grading...",
+  "gradingInProgress": "Grading essay...",
+  "gradingInProgressHint": "This usually takes 1-2 minutes. Please keep this screen open.",
   "wordCountShort": "{{count}} words",
   "sampleMode": "Model answer",
   "sampleLoading": "Loading model answer...",

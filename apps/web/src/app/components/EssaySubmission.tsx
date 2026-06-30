@@ -297,9 +297,10 @@ export function EssaySubmission({
 
       {isGrading && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/60 backdrop-blur-[2px]">
-          <div className="flex flex-col items-center gap-3">
+          <div aria-live="polite" role="status" className="flex max-w-sm flex-col items-center gap-2 px-6 text-center">
             <Loader2 className="size-8 animate-spin text-primary" />
             <p className="text-sm font-medium text-muted-foreground">{t('gradingInProgress')}</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">{t('gradingInProgressHint')}</p>
           </div>
         </div>
       )}

@@ -7,6 +7,8 @@ import { parseGradingEvalArgs, GradingEvalUsageError } from './parse-grading-eva
 import { writeGradingEvalOutputRows } from './write-grading-eval-output'
 import type { GradingEvalCase, GradingEvalOutputRow } from './grading-eval-contracts'
 
+export const GRADING_EVAL_OPENAI_TIMEOUT_MS = 13_000
+
 export interface RunGradingEvalResult {
   caseCount: number
   dryRun: boolean
@@ -20,7 +22,7 @@ export async function runGradingEval(
   rawArgs: string[] = process.argv.slice(2),
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<RunGradingEvalResult> {
-const args = parseGradingEvalArgs(rawArgs, env)
+  const args = parseGradingEvalArgs(rawArgs, env)
   const cases = applyLimit(await loadGradingEvalCases(args.inputPath), args.limit)
   const matrix = createRunMatrix(cases, args.modelNames, args.repeat)
 
@@ -45,6 +47,7 @@ const args = parseGradingEvalArgs(rawArgs, env)
   const openai = new OpenAI({
     apiKey: env.OPENAI_API_KEY,
     baseURL: env.OPENAI_BASE_URL,
+    timeout: GRADING_EVAL_OPENAI_TIMEOUT_MS,
   })
   const limit = pLimit(args.concurrency)
   const rows = await Promise.all(

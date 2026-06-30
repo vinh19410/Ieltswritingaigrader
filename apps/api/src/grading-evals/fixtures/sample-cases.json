@@ -1,16 +1,16 @@
 [
   {
-    "id": "task2-band6-opinion-001",
-    "task": "task2",
+    "id": "task1-band8-opinion-001",
+    "task": "task1",
     "type": "opinion",
-    "question": "Some people believe that university students should study only subjects that will be useful in the future. To what extent do you agree or disagree?",
-    "essay": "Many people think students should only choose useful subjects for their future jobs. I partly agree with this view because practical knowledge can help young people find work. However, universities should also allow students to study arts and history because these subjects build creativity and cultural understanding. If learners only focus on job skills, they may become less flexible. Therefore, useful subjects are important, but they should not be the only choice.",
+    "question": "The table below shows the change in number of people engaged in various physical activities between the years 2001-2009 in Australia (in million people). Summarize the information by selecting and reporting the main features, and make comparisons where relevant",
+    "essay": "The table illustrates the number of Australians, in millions, who participated in five physical activities, namely running, aerobics, tennis, cycling, and swimming, across three years: 2001, 2005, and 2009. Overall, while participation in running, aerobics, and tennis rose over the period, the number of people engaged in cycling and swimming declined. Notably, cycling consistently attracted the largest number of participants throughout, whereas running recorded the most dramatic growth. Regarding the three activities that increased, in 2001, aerobics led this group with 1.5 million participants, slightly ahead of running at 1.4 million, while tennis attracted the fewest at 1 million. Running experienced the sharpest growth, climbing steadily to 1.7 million in 2005 before continuing to rise to 2.2 million by 2009, representing a remarkable increase of 56%. Aerobics and tennis, by contrast, grew at a considerably slower and more similar pace, reaching 1.7 million and 1.2 million respectively by the end of the period, equivalent to modest overall rises of just 11% and 15%. As for the two declining activities, cycling was the most widely practised in 2001 at 4.5 million, 0.8 million ahead of swimming. Cycling experienced the steeper overall fall, dropping to 3.1 million in 2005 before partially recovering to 3.6 million in 2009, a net decrease of 20%. Swimming followed a similar but less pronounced trajectory, peaking briefly at 3.8 million in 2005 before declining to 3.3 million, representing a 10% overall drop.",
     "target": {
-      "overallBand": 6,
-      "taskResponse": 6,
-      "coherenceCohesion": 6,
-      "lexicalResource": 6,
-      "grammaticalRange": 6
+      "overallBand": 8.5,
+      "taskResponse": 8,
+      "coherenceCohesion": 8,
+      "lexicalResource": 8,
+      "grammaticalRange": 9
     },
     "teacherNotes": "Synthetic smoke case, not a learner essay.",
     "expectedIssueTags": ["limited-development", "basic-vocabulary"]
