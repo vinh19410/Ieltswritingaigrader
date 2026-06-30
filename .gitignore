@@ -66,6 +66,8 @@ docs/screenshots/*
 logs.txt
 test-ck
 __pycache__
+apps/api/src/grading-evals/fixtures/private/
+apps/api/src/grading-evals/output/
 
 # CK meta commands
 prompt.md

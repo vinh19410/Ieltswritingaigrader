@@ -1,0 +1,50 @@
+[
+  {
+    "id": "task2-band6-opinion-001",
+    "task": "task2",
+    "type": "opinion",
+    "question": "Some people believe that university students should study only subjects that will be useful in the future. To what extent do you agree or disagree?",
+    "essay": "Many people think students should only choose useful subjects for their future jobs. I partly agree with this view because practical knowledge can help young people find work. However, universities should also allow students to study arts and history because these subjects build creativity and cultural understanding. If learners only focus on job skills, they may become less flexible. Therefore, useful subjects are important, but they should not be the only choice.",
+    "target": {
+      "overallBand": 6,
+      "taskResponse": 6,
+      "coherenceCohesion": 6,
+      "lexicalResource": 6,
+      "grammaticalRange": 6
+    },
+    "teacherNotes": "Synthetic smoke case, not a learner essay.",
+    "expectedIssueTags": ["limited-development", "basic-vocabulary"]
+  },
+  {
+    "id": "task1-band55-line-001",
+    "task": "task1",
+    "type": "line graph",
+    "question": "The line graph shows the number of visitors to three city museums from 2010 to 2020. Summarise the information by selecting and reporting the main features.",
+    "essay": "The line graph compare visitors in three museums between 2010 and 2020. Overall, Museum A increased steadily, while Museum B went down and Museum C stayed almost the same. In 2010, Museum A had about 200 thousand visitors, and it rose to 500 thousand in 2020. Museum B started at 450 thousand, but it decreased to 300 thousand. Museum C changed only slightly from 250 thousand to around 270 thousand.",
+    "target": {
+      "overallBand": 5.5,
+      "taskResponse": 5.5,
+      "coherenceCohesion": 6,
+      "lexicalResource": 5.5,
+      "grammaticalRange": 5
+    },
+    "teacherNotes": "Synthetic smoke case, not a learner essay.",
+    "expectedIssueTags": ["grammar-agreement", "limited-overview"]
+  },
+  {
+    "id": "task2-band7-discussion-001",
+    "task": "task2",
+    "type": "discussion",
+    "question": "Some people think public libraries are no longer necessary because information is available online. Others believe libraries still have an important role. Discuss both views and give your opinion.",
+    "essay": "It is argued that libraries have lost their value because digital information is easy to access, while others maintain that they remain essential public spaces. Online sources are certainly convenient, and students can find articles, videos, and books without travelling. Nevertheless, libraries provide reliable materials, quiet study areas, and support for people who cannot afford devices or subscriptions. In my view, libraries should modernise rather than disappear, because they combine access to knowledge with community support.",
+    "target": {
+      "overallBand": 7,
+      "taskResponse": 7,
+      "coherenceCohesion": 7,
+      "lexicalResource": 7,
+      "grammaticalRange": 7
+    },
+    "teacherNotes": "Synthetic smoke case, not a learner essay.",
+    "expectedIssueTags": ["could-extend-examples"]
+  }
+]

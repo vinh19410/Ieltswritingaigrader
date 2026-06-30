@@ -2,6 +2,7 @@
 
 ## 2026-06-30
 
+- Added an offline grading eval harness for model/prompt decisions: private-safe eval case schemas, synthetic smoke fixtures, ignored private/output paths, dry-run/provider runner, JSONL output handling, scoring metrics, scrubbed reports, human review template, package scripts, and focused tests. This is harness groundwork only; no production model switch or real A/B decision has happened yet, and private teacher-scored data is still required.
 - Standalone `/submit/$questionId` and `/submit/custom` now use a task-based countdown in the submit editor: Task 1 starts at 20:00, Task 2 starts at 40:00, the final 5 minutes switch to destructive warning state, and time-up opens a Radix AlertDialog so users can submit the current draft or continue writing; forced submit bypasses the manual 50-word button threshold but still respects sample-answer mode, and Full Test keeps its shared 60-minute timer hidden.
 
 ## 2026-06-29

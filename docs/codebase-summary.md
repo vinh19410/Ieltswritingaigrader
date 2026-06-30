@@ -4,7 +4,7 @@ Last updated: 2026-06-30
 
 ## Snapshot
 
-This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product is a Vite/React web app with TanStack Router for URL-backed sections, TanStack Query for server state, Zustand for writing-flow state, and Clerk-backed auth. The API is a NestJS service with MongoDB-backed published writing questions, writing guides, collocation suggestions, sample essays, email lead capture, quota-guarded grading paths for both normal essays and Full Test mode, and auth-scoped progress/quota records. Full Test persists browser-local question pair, timer, display-safe results, and partial Task 2 error state for the demo flow. Standalone submit routes now use a task-based countdown in the submit editor: Task 1 starts at 20:00, Task 2 starts at 40:00, the final 5 minutes switch to destructive warning state, and time-up opens a submit-or-continue dialog. The submit page background-prefetches eligible sample essays so warm-cache toggles render instantly, while cold misses still use the existing fetch-and-error fallback. Custom-question submit now shows read-only task/type badges on `/submit/custom`, returns Back to `/questions?tab=custom`, and omits the sentinel `questionId: "custom"` from the grading payload while regular submissions still send real ids. The custom-question reference image picker now includes a desktop clipboard-paste path with the same validation and preview flow as file upload. The web app falls back to local question/guide/collocation UI when requests fail. Importer drafts stay hidden from public question reads. Email leads are captured via inline form on the landing page and can be reused in quota-blocked context. The API now has a Docker image, GHCR publish workflow, and VPS compose template. Durable essay-history persistence for the demo flow, upload processing, payments, and web deployment are still incomplete.
+This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product is a Vite/React web app with TanStack Router for URL-backed sections, TanStack Query for server state, Zustand for writing-flow state, and Clerk-backed auth. The API is a NestJS service with MongoDB-backed published writing questions, writing guides, collocation suggestions, sample essays, email lead capture, quota-guarded grading paths for both normal essays and Full Test mode, auth-scoped progress/quota records, and an offline grading eval harness for model/prompt comparison before production grading changes. That harness is a decision aid only; it does not mean a production model switch has happened, and private teacher-scored data is still required for a real decision. Full Test persists browser-local question pair, timer, display-safe results, and partial Task 2 error state for the demo flow. Standalone submit routes now use a task-based countdown in the submit editor: Task 1 starts at 20:00, Task 2 starts at 40:00, the final 5 minutes switch to destructive warning state, and time-up opens a submit-or-continue dialog. The submit page background-prefetches eligible sample essays so warm-cache toggles render instantly, while cold misses still use the existing fetch-and-error fallback. Custom-question submit now shows read-only task/type badges on `/submit/custom`, returns Back to `/questions?tab=custom`, and omits the sentinel `questionId: "custom"` from the grading payload while regular submissions still send real ids. The custom-question reference image picker now includes a desktop clipboard-paste path with the same validation and preview flow as file upload. The web app falls back to local question/guide/collocation UI when requests fail. Importer drafts stay hidden from public question reads. Email leads are captured via inline form on the landing page and can be reused in quota-blocked context. The API now has a Docker image, GHCR publish workflow, and VPS compose template. Durable essay-history persistence for the demo flow, upload processing, payments, and web deployment are still incomplete.
 
 ## Repo Shape
 
@@ -35,6 +35,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/styles/` | Tailwind v4 + theme CSS |
 | `apps/api/src/main.ts` | NestJS bootstrap with CORS and the API server entry point |
 | `apps/api/src/grading/` | Normal grading controller and service |
+| `apps/api/src/grading-evals/` | Offline grading eval CLI, private-safe fixture schema, metric/report helpers, and tests |
 | `apps/api/src/writing-question-importer/` | Internal CLI modules for local writing-question JSON imports into MongoDB draft records |
 | `packages/contracts/src/` | Shared Zod schemas and inferred request/response types |
 | `.env.example` | Placeholder MongoDB env names; no real sensitive values |
@@ -97,6 +98,20 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `ensure-writing-question-indexes.ts` | Unique `contentHash` and `{ task, status }` indexes |
 | `run-writing-question-import.ts` | Dry-run/apply orchestration |
 
+## API Grading Eval Modules
+
+| File | Purpose |
+| --- | --- |
+| `grading-eval-contracts.ts` | Private-safe eval case, target band, and runner output schemas |
+| `load-grading-eval-cases.ts` | Local JSON fixture reader with duplicate id and schema validation |
+| `parse-grading-eval-args.ts` | CLI args/env parser for eval runs |
+| `run-grading-eval.ts` | Offline runner that reuses `buildGradingPrompt`, supports dry-run, and writes ignored JSONL output only for real runs |
+| `call-grading-model.ts` | Isolated OpenAI Chat Completions call helper aligned with production JSON-mode grading |
+| `write-grading-eval-output.ts` | JSONL output writer/reader for raw eval rows |
+| `grading-eval-metrics.ts` | Score, reliability, evidence, latency, token, and cost aggregation |
+| `write-grading-eval-report.ts` | Scrubbed Markdown/CSV/JSON report and human review template writer |
+| `score-grading-eval.ts` | CLI scorer for stored JSONL output plus gold cases |
+
 ## API Email Leads Module
 
 | File | Purpose |
@@ -138,6 +153,9 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - Root typecheck command: `pnpm run typecheck`.
 - API importer test command: `pnpm --filter @writebuddy/api test:writing-questions-importer`.
 - That importer test command currently exits 0 but runs 0 tests.
+- API grading eval dry-run command: `pnpm --filter @writebuddy/api eval:grading -- --input src/grading-evals/fixtures/sample-cases.json --dry-run`.
+- API grading eval test command: `pnpm --filter @writebuddy/api test:grading-evals`.
+- API grading eval scorer command: `pnpm --filter @writebuddy/api score:grading-eval -- --input <cases.json> --runs <eval-output.jsonl> --report-dir <dir>`.
 - API importer dry-run command: `pnpm --filter @writebuddy/api import:writing-questions -- --input <file>`.
 - API importer write command: add `--apply`.
 - Web output directory: `apps/web/dist/`.
@@ -151,6 +169,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 ## Current Risks
 
 - Server-side grading still depends on configured runtime services and is not a production launch guarantee.
+- Model/prompt grading changes should go through the offline eval harness before production defaults change, but private teacher-scored data is still required for a real decision.
 - Browser results are not tied to persisted user history.
 - Progress and drills are demo data, not analytics derived from essay input.
 - Full Test uses browser-persisted demo state and a shared quota boundary, but its results are still not durable history.
@@ -192,6 +211,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/api/src/main.ts` bootstraps the NestJS API server.
 - `apps/api/src/grading/grading.controller.ts` exposes `POST /grading/full-test` with `@QuotaCost(2)` and partial-result behavior when Task 2 fails after Task 1 succeeds.
 - `apps/api/src/grading/grading.service.ts` caps grading feedback verbosity and logs invalid AI output metadata before returning the generic grading failure message.
+- `apps/api/src/grading-evals/run-grading-eval.ts` runs private offline grading comparisons without DB writes and supports an API-key-free dry-run.
+- `apps/api/src/grading-evals/score-grading-eval.ts` scores stored eval JSONL output into scrubbed reports without printing full essays.
 - `apps/api/src/writing-questions/writing-questions.controller.ts`, `apps/api/src/grading/grading.controller.ts`, and `apps/api/src/email-leads/email-leads.controller.ts` expose the web-facing API routes.
 - `apps/api/src/writing-questions/writing-questions.service.ts` filters public question reads to `status: "published"`.
 - `apps/api/src/writing-questions/sample-essay.service.ts` lazily generates and caches sectioned model answers for published questions.
