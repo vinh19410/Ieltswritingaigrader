@@ -40,12 +40,17 @@ export const fullTestGradingRequestSchema = z.object({
 
 export type FullTestGradingRequest = z.infer<typeof fullTestGradingRequestSchema>
 
+export const subCriteriaSchema = z.record(z.string(), z.number().min(0).max(10))
+
+export type SubCriteria = z.infer<typeof subCriteriaSchema>
+
 export const criteriaScoreSchema = z.object({
   band: z.number().min(4).max(9).refine(v => v % 0.5 === 0, 'Band must be in 0.5 increments'),
   description: z.string(),
   strengths: z.array(z.string()),
   weaknesses: z.array(z.string()),
   suggestions: z.array(z.string()),
+  subCriteria: subCriteriaSchema.optional(),
 })
 
 export type CriteriaScore = z.infer<typeof criteriaScoreSchema>
@@ -66,6 +71,15 @@ export const grammarErrorSchema = z.object({
 
 export type GrammarError = z.infer<typeof grammarErrorSchema>
 
+export const paragraphFeedbackSchema = z.object({
+  paragraph: z.enum(['introduction', 'overview', 'body1', 'body2', 'conclusion']),
+  quote: z.string(),
+  comment: z.string(),
+  rewrite: z.string(),
+})
+
+export type ParagraphFeedback = z.infer<typeof paragraphFeedbackSchema>
+
 export const gradingResponseSchema = z.object({
   overallBand: z.number().min(4).max(9).refine(v => v % 0.5 === 0, 'Band must be in 0.5 increments'),
   taskResponse: criteriaScoreSchema,
@@ -74,6 +88,7 @@ export const gradingResponseSchema = z.object({
   grammaticalRange: criteriaScoreSchema,
   essay: essaySubmissionSchema,
   errors: z.array(grammarErrorSchema),
+  paragraphFeedback: z.array(paragraphFeedbackSchema).optional(),
 })
 
 export type GradingResponse = z.infer<typeof gradingResponseSchema>

@@ -125,6 +125,7 @@ export class SubmissionsService {
             lexicalResource: grading.lexicalResource,
             grammaticalRange: grading.grammaticalRange,
             errors: grading.errors,
+            ...(grading.paragraphFeedback && { paragraphFeedback: grading.paragraphFeedback }),
           }
         : null,
       gradedAt: grading?.gradedAt?.toISOString() ?? null,

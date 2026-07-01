@@ -178,6 +178,7 @@ export class GradingService {
         lexicalResource: gradingResult.lexicalResource,
         grammaticalRange: gradingResult.grammaticalRange,
         errors: gradingResult.errors,
+        ...(gradingResult.paragraphFeedback && { paragraphFeedback: gradingResult.paragraphFeedback }),
         model: this.model,
         gradedAt: new Date(),
       });

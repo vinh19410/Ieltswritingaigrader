@@ -5,6 +5,8 @@ import {
   alignGrammarErrorsToEssay,
   fileGradingResponseSchema,
   gradingResponseSchema,
+  paragraphFeedbackSchema,
+  subCriteriaSchema,
   type GradingRequest,
 } from '@writebuddy/contracts';
 import { buildGradingPrompt } from './grading-prompt-builder';
@@ -26,6 +28,13 @@ const mockAIResponse = {
     strengths: ['Quan điểm rõ ràng', 'Có ví dụ hỗ trợ'],
     weaknesses: ['Thiếu phát triển ý', 'Ví dụ chưa cụ thể'],
     suggestions: ['Phát triển ý chi tiết hơn', 'Thêm ví dụ thực tế'],
+    subCriteria: {
+      relevanceToPrompt: 7,
+      positionClarity: 7.5,
+      ideaDevelopment: 6,
+      exampleQuality: 6,
+      wordCount: 8,
+    },
   },
   coherenceCohesion: {
     band: 6.0,
@@ -61,11 +70,42 @@ const mockAIResponse = {
       ],
     },
   ],
+  paragraphFeedback: [
+    {
+      paragraph: 'introduction',
+      quote: 'Some people believe that technology has made our lives easier.',
+      comment: 'Câu mở bài nêu đúng chủ đề nhưng cần làm rõ lập trường hơn.',
+      rewrite: 'Some people argue that technology has made daily life easier, and I strongly agree with this view.',
+    },
+    {
+      paragraph: 'body1',
+      quote: 'technology helps us communicate faster',
+      comment: 'Ý chính phù hợp nhưng phần giải thích còn ngắn.',
+      rewrite: 'Technology enables people to communicate instantly across long distances, which improves both work and personal relationships.',
+    },
+  ],
 };
 
 describe('GradingService - Schema Validation', () => {
   it('should validate a correct AI response against the schema', () => {
     const fullResponse = { ...mockAIResponse, essay: mockEssay.essay };
+    const result = gradingResponseSchema.safeParse(fullResponse);
+    assert.equal(result.success, true, `Schema validation failed: ${result.error?.message}`);
+  });
+
+  it('should validate a response without optional sub-criteria or paragraph feedback', () => {
+    const {
+      paragraphFeedback: _paragraphFeedback,
+      taskResponse,
+      ...responseWithoutParagraphFeedback
+    } = mockAIResponse;
+    const { subCriteria: _subCriteria, ...taskResponseWithoutSubCriteria } = taskResponse;
+    const fullResponse = {
+      ...responseWithoutParagraphFeedback,
+      taskResponse: taskResponseWithoutSubCriteria,
+      essay: mockEssay.essay,
+    };
+
     const result = gradingResponseSchema.safeParse(fullResponse);
     assert.equal(result.success, true, `Schema validation failed: ${result.error?.message}`);
   });
@@ -133,6 +173,44 @@ describe('GradingService - Schema Validation', () => {
 
     assert.equal(gradingResponseSchema.safeParse(response).success, false);
     assert.equal(fileGradingResponseSchema.safeParse(response).success, true);
+  });
+});
+
+describe('subCriteriaSchema', () => {
+  it('accepts a valid key-value score map', () => {
+    const result = subCriteriaSchema.safeParse({ relevanceToPrompt: 8, keyDataSelection: 7 });
+
+    assert.equal(result.success, true, `Schema validation failed: ${result.error?.message}`);
+  });
+
+  it('rejects scores above 10', () => {
+    const result = subCriteriaSchema.safeParse({ foo: 11 });
+
+    assert.equal(result.success, false);
+  });
+});
+
+describe('paragraphFeedbackSchema', () => {
+  it('accepts a valid paragraph feedback entry', () => {
+    const result = paragraphFeedbackSchema.safeParse({
+      paragraph: 'introduction',
+      quote: 'The table illustrates...',
+      comment: 'Câu mở đầu chưa nêu xu hướng chính.',
+      rewrite: 'This report details participation figures...',
+    });
+
+    assert.equal(result.success, true, `Schema validation failed: ${result.error?.message}`);
+  });
+
+  it('rejects unknown paragraph labels', () => {
+    const result = paragraphFeedbackSchema.safeParse({
+      paragraph: 'abstract',
+      quote: 'x',
+      comment: 'y',
+      rewrite: 'z',
+    });
+
+    assert.equal(result.success, false);
   });
 });
 

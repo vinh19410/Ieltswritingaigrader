@@ -8,6 +8,7 @@ import {
   ResultActionsSection,
 } from "./grading-results-feedback-sections";
 import { InlineErrorsSection } from "./grading-results-inline-errors-section";
+import { GradingParagraphFeedbackSection } from "./grading-paragraph-feedback-section";
 import { CriteriaTabsSection, OverallBandSection } from "./grading-results-score-sections";
 import { ScoreDeltaCard } from "./score-delta-card";
 
@@ -89,6 +90,7 @@ export function GradingResults({
         <InlineErrorsSection items={inlineErrorItems} onSelect={scrollToAnnotation} />
 
         <CriteriaTabsSection result={result} />
+        <GradingParagraphFeedbackSection feedback={result.paragraphFeedback} />
         <ResultActionsSection onNewEssay={onNewEssay} onReviseEssay={onReviseEssay} />
       </div>
     </div>

@@ -4,6 +4,7 @@ import { AlertCircle, CheckCircle2, TrendingUp } from "lucide-react";
 import type { GradingResult } from "../app-flow-store";
 import { Badge } from "./ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { GradingSubCriteriaGrid } from "./grading-sub-criteria-grid";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { RadialScoreDisplay } from "./radial-score-display";
 
@@ -58,6 +59,7 @@ function ScoreDetail({ title, score }: { title: string; score: CriteriaScore }) 
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
+        <GradingSubCriteriaGrid subCriteria={score.subCriteria} />
         <p className="text-sm text-muted-foreground">{score.description}</p>
         <ScoreList
           items={score.strengths}
