@@ -1,5 +1,11 @@
 # Project Changelog
 
+## 2026-07-01
+
+- Redesigned the Full Test session into an exam-like fullscreen split view: read-only prompt panel on the left, optional Task 1 image preview below the prompt, full-height textarea on the right, live word count, responsive resizable split, Task 1/Task 2 segmented switcher with `aria-pressed`, and a Submit All button.
+- Removed the embedded `EssaySubmission` and structured-section editor from the Full Test session only; it now sends trimmed plain essay strings per task, while `POST /grading/full-test` stayed unchanged.
+- Added `fullTest.session.essayPlaceholder` to the EN/VI locale files. Validation stayed green with `pnpm run typecheck` and `pnpm run check`; no durable history, upload/OCR, billing, or API contract changes.
+
 ## 2026-06-30
 
 - Made Full Test random-only in the setup flow: Task 1 and Task 2 now fetch independently, fall back to local questions if either request fails or returns empty, and the old manual task-pair picker is gone.
