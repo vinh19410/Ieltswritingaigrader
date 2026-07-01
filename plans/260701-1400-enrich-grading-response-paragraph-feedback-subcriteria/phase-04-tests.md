@@ -1,7 +1,7 @@
 ---
 phase: 4
 title: "Tests"
-status: pending
+status: completed
 priority: P2
 effort: "1.5h"
 dependencies: [1, 2, 3]
@@ -11,7 +11,7 @@ dependencies: [1, 2, 3]
 
 ## Overview
 
-Update existing test fixtures and add contract-level tests to cover the new `subCriteria` and `paragraphFeedback` fields. No new test framework needed — the project already uses Vitest for API unit tests.
+Update existing test fixtures and add contract-level tests to cover the new `subCriteria` and `paragraphFeedback` fields. No new test framework needed - the project already uses `node:test` for API unit tests.
 
 ## Related Code Files
 
@@ -80,13 +80,13 @@ describe('gradingResponseSchema', () => {
 
 ## Success Criteria
 
-- [ ] All existing tests still pass after fixture updates
-- [ ] `subCriteriaSchema` unit tests pass (valid map, score > 10 rejection)
-- [ ] `paragraphFeedbackSchema` unit tests pass (valid entry, unknown label rejection)
-- [ ] `gradingResponseSchema` roundtrip test passes with new fields present
-- [ ] `gradingResponseSchema` backward-compat test passes with new fields absent
-- [ ] `pnpm --filter @writebuddy/api test` exits 0
-- [ ] `pnpm typecheck` exits 0
+- [x] All existing tests still pass after fixture updates
+- [x] `subCriteriaSchema` unit tests pass (valid map, score > 10 rejection)
+- [x] `paragraphFeedbackSchema` unit tests pass (valid entry, unknown label rejection)
+- [x] `gradingResponseSchema` roundtrip test passes with new fields present
+- [x] `gradingResponseSchema` backward-compat test passes with new fields absent
+- [x] `pnpm --filter @writebuddy/api test` exits 0
+- [x] `pnpm typecheck` exits 0
 
 ## Risk Assessment
 

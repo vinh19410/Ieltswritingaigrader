@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "Frontend components"
-status: pending
+status: completed
 priority: P2
 effort: "4h"
 dependencies: [1]
@@ -66,14 +66,14 @@ const PARAGRAPH_LABELS: Record<string, string> = {
 
 ## Success Criteria
 
-- [ ] Sub-criteria grid appears under band score when `subCriteria` is present
-- [ ] Sub-criteria grid is absent (no empty container) when field is missing
-- [ ] Paragraph feedback section appears at bottom of results when `paragraphFeedback` is present
-- [ ] Each paragraph entry collapses/expands independently
-- [ ] Paragraph quote is visually distinct (blockquote style)
-- [ ] Rewrite suggestion is visually distinct from the comment
-- [ ] Existing results without new fields render without errors or layout shifts
-- [ ] `pnpm typecheck` passes
+- [x] Sub-criteria grid appears under band score when `subCriteria` is present
+- [x] Sub-criteria grid is absent (no empty container) when field is missing
+- [x] Paragraph feedback section appears at bottom of results when `paragraphFeedback` is present
+- [x] Each paragraph entry collapses/expands independently
+- [x] Paragraph quote is visually distinct (blockquote style)
+- [x] Rewrite suggestion is visually distinct from the comment
+- [x] Existing results without new fields render without errors or layout shifts
+- [x] `pnpm typecheck` passes
 
 ## Risk Assessment
 

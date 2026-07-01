@@ -2,6 +2,11 @@
 
 ## 2026-07-01
 
+- Expanded the shared grading contract with optional `subCriteria` score maps on criterion cards and optional top-level `paragraphFeedback` entries.
+- Rendered the optional enrichments in the web grader: sub-criteria now appear inside each criterion score card, and grading results show a Vietnamese collapsible `Phân tích từng đoạn văn` section only when paragraph feedback exists.
+- Persisted optional `paragraphFeedback` into `grading_results` and replayed it from `SubmissionsService.findOne()` so saved submission detail can restore enriched feedback after refresh.
+- Added schema/backward-compat coverage in `apps/api/src/grading/grading.service.spec.ts` and a persistence replay regression in `apps/api/src/grading/grading-result-persistence.spec.ts`.
+- Phase 2 prompt-builder/token-cap changes were intentionally left out because `plans/260630-1429-grading-calibration-improvement/plan.md` is still in progress and blocks prompt work.
 - Updated the custom question flow to use one essay textarea with total word count plus a single image/PDF/DOCX upload. Selecting a file hides the textarea; removing it returns to typed input.
 - Added `POST /grading/from-file` for multipart custom submissions. The API now accepts one file up to 10 MB, extracts image/PDF text through OpenAI, extracts DOCX with `mammoth`, trims extracted content to 8000 chars, and then reuses the existing grading service.
 - Kept typed custom submissions on the existing `POST /grading` JSON path. File extraction or validation failures release reserved quota, raw uploads are not persisted, and the multer memory upload path stays tightly limited with the workspace override pinned to `multer@^2.2.0`.

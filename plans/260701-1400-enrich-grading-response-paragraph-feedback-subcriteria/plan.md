@@ -1,7 +1,7 @@
 ---
 title: "Enrich Grading Response: Paragraph Feedback & Sub-criteria"
 description: "Add per-paragraph feedback (quote/comment/rewrite) and sub-criteria scores to grading responses, modelled on LexiBot's output format."
-status: pending
+status: blocked
 priority: P2
 effort: "8-10h"
 branch: "develop"
@@ -10,7 +10,8 @@ tags:
   - grading
   - frontend
   - contracts
-blockedBy: []
+blockedBy:
+  - "260630-1429-grading-calibration-improvement"
 blocks: []
 created: "2026-07-01T07:09:14.739Z"
 createdBy: "ck:plan"
@@ -21,7 +22,9 @@ source: skill
 
 ## Overview
 
-Current grading responses are flat, short, and lack essay anchoring. LexiBot reference data (3 sample docx files in `raw-data/lexibot/`) shows per-paragraph analysis with quotes, Vietnamese comments, and English rewrites — plus sub-criteria scores per criterion. This plan adds those two layers while keeping all new fields optional for backward compatibility.
+Current grading responses are flat, short, and lack essay anchoring. LexiBot reference data (3 sample docx files in `raw-data/lexibot/`) shows per-paragraph analysis with quotes, Vietnamese comments, and English rewrites - plus sub-criteria scores per criterion. This plan adds those two layers while keeping all new fields optional for backward compatibility.
+
+Current state: Phases 1, 3, and 4 are complete. Phase 2 is blocked by `260630-1429-grading-calibration-improvement` and stays out of merge until that plan lands.
 
 Brainstorm report: `plans/reports/brainstorm-260701-1400-enrich-grading-response-lexibot-style-report.md`
 
@@ -31,10 +34,10 @@ Brainstorm report: `plans/reports/brainstorm-260701-1400-enrich-grading-response
 
 | Phase | Name | Status |
 |-------|------|--------|
-| 1 | [Contract schema extension](./phase-01-contract-schema-extension.md) | Pending |
-| 2 | [Prompt builder update](./phase-02-prompt-builder-update.md) | Pending |
-| 3 | [Frontend components](./phase-03-frontend-components.md) | Pending |
-| 4 | [Tests](./phase-04-tests.md) | Pending |
+| 1 | [Contract schema extension](./phase-01-contract-schema-extension.md) | Completed |
+| 2 | [Prompt builder update](./phase-02-prompt-builder-update.md) | Blocked |
+| 3 | [Frontend components](./phase-03-frontend-components.md) | Completed |
+| 4 | [Tests](./phase-04-tests.md) | Completed |
 
 ## Dependencies
 
@@ -84,3 +87,26 @@ Brainstorm report: `plans/reports/brainstorm-260701-1400-enrich-grading-response
 
 #### Whole-Plan Consistency Sweep
 All phase files checked after propagation. No stale terms, no contradictions across phases. `fileGradingResponseSchema` and `fullTestGradingSubmitResponseSchema` inherit new fields automatically — no phase needs to handle them explicitly. Consistency: ✓
+
+### Session 2 — 2026-07-01
+**Trigger:** Post-implementation status sync
+**Scope:** Plan metadata, phase status, validation log
+
+#### Completed
+- [x] Phase 1 contract schema extension
+- [x] Phase 3 frontend components
+- [x] Phase 4 tests
+
+#### Verification
+- `pnpm --filter @writebuddy/api test:grading` passed, 25 tests
+- `pnpm typecheck` passed
+- `pnpm run check` passed
+- `git diff --check` passed
+- Browser smoke on `/results` confirmed enriched sections render when data is present
+
+#### Blocked
+- Phase 2 prompt builder update still blocked by `260630-1429-grading-calibration-improvement`
+- No prompt/token-cap change merged here
+
+#### Next step
+- Resume Phase 2 only after `260630-1429-grading-calibration-improvement` is merged

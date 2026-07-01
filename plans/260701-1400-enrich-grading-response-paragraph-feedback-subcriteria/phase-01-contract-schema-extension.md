@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "Contract schema extension"
-status: pending
+status: completed
 priority: P1
 effort: "1h"
 dependencies: []
@@ -73,11 +73,11 @@ export const gradingResponseSchema = z.object({
 
 ## Success Criteria
 
-- [ ] `subCriteriaSchema` and `SubCriteria` exported from contracts
-- [ ] `paragraphFeedbackSchema` and `ParagraphFeedback` exported from contracts
-- [ ] `criteriaScoreSchema.subCriteria` is optional; existing valid responses still parse
-- [ ] `gradingResponseSchema.paragraphFeedback` is optional; existing valid responses still parse
-- [ ] `pnpm typecheck` passes with no new errors
+- [x] `subCriteriaSchema` and `SubCriteria` exported from contracts
+- [x] `paragraphFeedbackSchema` and `ParagraphFeedback` exported from contracts
+- [x] `criteriaScoreSchema.subCriteria` is optional; existing valid responses still parse
+- [x] `gradingResponseSchema.paragraphFeedback` is optional; existing valid responses still parse
+- [x] `pnpm typecheck` passes with no new errors
 
 ## Risk Assessment
 

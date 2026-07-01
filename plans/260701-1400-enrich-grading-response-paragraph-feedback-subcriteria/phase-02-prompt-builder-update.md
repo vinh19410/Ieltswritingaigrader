@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Prompt builder update"
-status: pending
+status: blocked
 priority: P1
 effort: "2h"
 dependencies: [1]
@@ -18,6 +18,9 @@ Update `apps/api/src/grading/grading-prompt-builder.ts` to:
 4. Add `subCriteria` and `paragraphFeedback` to the JSON output spec
 
 **Prerequisite (HARD BLOCKER):** Complete and merge plan `260630-1429-grading-calibration-improvement` before starting this phase. Both plans modify `grading-prompt-builder.ts` — starting this phase before 260630-1429 is merged will create a merge conflict. Phases 1 and 3 can proceed in parallel while waiting.
+
+**Current blocker:** `260630-1429-grading-calibration-improvement` is still `in-progress`.
+**Next step:** resume this phase after that plan merges.
 
 <!-- Updated: Validation Session 1 - 260630-1429 must be fully merged before Phase 2 starts -->
 

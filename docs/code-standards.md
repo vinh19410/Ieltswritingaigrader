@@ -44,7 +44,7 @@ These standards describe the current codebase shape and the conventions to prese
 ## State And Data Standards
 
 - Keep app state shallow unless persistence is required.
-- Keep selected question and normal grading result state transient until persistence is explicitly added.
+- Keep selected question and normal grading result state transient in `/results`; saved submission-detail replay lives in the API/history layer.
 - Use TanStack Query for API reads, cache state, request cancellation, loading, errors, and grading mutation lifecycle.
 - Use Zustand only for local cross-route writing-flow state.
 - Keep essay draft text in component state; do not move it to Zustand or browser storage without explicit product decision.
@@ -92,7 +92,7 @@ These standards describe the current codebase shape and the conventions to prese
 
 - Do not document fake backend behavior as live functionality.
 - Do not add plan references in code comments or file names.
-- Do not assume durable essay-history persistence exists; auth exists but still needs production-hardening context.
+- Do not assume the `/results` screen is durable history; auth exists but still needs production-hardening context.
 - Do not assume file uploads are stored permanently; the custom file path is transient and raw uploads are not persisted.
 - Do not expose imported sample answers or raw payloads through public routes without explicit rights and publish workflow.
 
