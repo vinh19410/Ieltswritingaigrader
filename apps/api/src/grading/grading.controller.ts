@@ -5,16 +5,25 @@ import {
   HttpCode,
   HttpStatus,
   BadRequestException,
+  PayloadTooLargeException,
   UseGuards,
+  UploadedFile,
+  UseFilters,
+  UseInterceptors,
   Req,
   Logger,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
+  essayTypeSchema,
+  fileEssaySubmissionSchema,
   fullTestGradingRequestSchema,
   gradingRequestSchema,
+  type FileGradingSubmitResponse,
   type FullTestGradingSubmitResponse,
   type GradingSubmitResponse,
 } from '@writebuddy/contracts';
+import { z } from 'zod';
 import { AuthGuard } from '../auth/auth.guard';
 import { TierAwareQuotaGuard } from '../throttle/tier-aware-quota.guard';
 import { QuotaService } from '../quota/quota.service';
@@ -22,6 +31,24 @@ import { QuotaCost } from '../quota/quota-cost.decorator';
 import { UserId } from '../auth/user-id.decorator';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { GradingService } from './grading.service';
+import { FileExtractionService } from './file-extraction.service';
+import { ReleaseReservedQuotaOnErrorFilter } from './release-reserved-quota-on-error.filter';
+
+const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
+const FILE_UPLOAD_LIMITS = {
+  fileSize: MAX_UPLOAD_SIZE_BYTES,
+  files: 1,
+  fields: 4,
+  fieldNameSize: 50,
+  fieldSize: 8192,
+  parts: 5,
+};
+const fileGradingMetadataSchema = z.object({
+  question: z.string().min(1).max(2000),
+  task: z.enum(['task1', 'task2']),
+  type: essayTypeSchema,
+  questionId: z.string().optional(),
+});
 
 @Controller()
 export class GradingController {
@@ -30,6 +57,7 @@ export class GradingController {
   constructor(
     private readonly gradingService: GradingService,
     private readonly quotaService: QuotaService,
+    private readonly fileExtractionService: FileExtractionService,
   ) {}
 
   @Post('grading')
@@ -53,6 +81,60 @@ export class GradingController {
 
     try {
       const result = await this.gradingService.gradeEssay(parsed.data, userId);
+      return { status: 'completed', result };
+    } catch (err) {
+      await this.releaseReservedQuota(request);
+      throw err;
+    }
+  }
+
+  @Post('grading/from-file')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard, TierAwareQuotaGuard)
+  @UseFilters(ReleaseReservedQuotaOnErrorFilter)
+  @UseInterceptors(FileInterceptor('file', { limits: FILE_UPLOAD_LIMITS }))
+  async submitFileGrading(
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Body() body: Record<string, string>,
+    @UserId() userId: string,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<FileGradingSubmitResponse> {
+    if (!file) {
+      return this.throwAfterQuotaRelease(request, new BadRequestException({
+        ok: false,
+        message: 'Missing essay file',
+      }));
+    }
+
+    if (file.size > MAX_UPLOAD_SIZE_BYTES) {
+      return this.throwAfterQuotaRelease(request, new PayloadTooLargeException({
+        ok: false,
+        message: 'File must be under 10 MB',
+      }));
+    }
+
+    const parsed = fileGradingMetadataSchema.safeParse(body);
+    if (!parsed.success) {
+      return this.throwAfterQuotaRelease(request, new BadRequestException({
+        ok: false,
+        message: 'Invalid file grading request',
+        issues: parsed.error.flatten(),
+      }));
+    }
+
+    try {
+      const content = await this.fileExtractionService.extractText(file);
+      const essayParsed = fileEssaySubmissionSchema.safeParse({ ...parsed.data, content });
+      if (!essayParsed.success) {
+        throw new BadRequestException({
+          ok: false,
+          message: 'Invalid extracted essay content',
+          issues: essayParsed.error.flatten(),
+        });
+      }
+
+      const essay = essayParsed.data;
+      const result = await this.gradingService.gradeEssay({ essay }, userId);
       return { status: 'completed', result };
     } catch (err) {
       await this.releaseReservedQuota(request);
@@ -107,5 +189,10 @@ export class GradingController {
 
     await this.quotaService.releaseSlots(request.userId, reservation.cost, reservation.dateKey);
     request.quotaReservation = undefined;
+  }
+
+  private async throwAfterQuotaRelease(request: AuthenticatedRequest, error: Error): Promise<never> {
+    await this.releaseReservedQuota(request);
+    throw error;
   }
 }

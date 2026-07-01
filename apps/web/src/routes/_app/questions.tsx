@@ -16,7 +16,7 @@ function QuestionsRoute() {
   const { tab } = Route.useSearch();
   const setSelectedQuestion = useAppFlowStore((state) => state.setSelectedQuestion);
   const setFullTestQuestions = useAppFlowStore((state) => state.setFullTestQuestions);
-  const { submit, isPending } = useGradingSubmission();
+  const { submit, submitFile, isPending } = useGradingSubmission();
 
   const handleQuestionSelect = (question: WritingQuestion) => {
     setSelectedQuestion(question);
@@ -34,6 +34,7 @@ function QuestionsRoute() {
       onSelectQuestion={handleQuestionSelect}
       onStartFullTest={handleFullTestStart}
       onSubmitCustomEssay={submit}
+      onSubmitCustomEssayWithFile={submitFile}
       isCustomGrading={isPending}
     />
   );

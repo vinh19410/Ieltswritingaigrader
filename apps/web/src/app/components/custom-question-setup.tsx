@@ -10,17 +10,9 @@ import { Button } from "./ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Textarea } from "./ui/textarea";
 import type { WritingTaskType } from "./writing-questions";
-import {
-  StructuredEssayForm,
-  getDefaultSections,
-  type EssaySection,
-} from "./essay-submission/structured-essay-form";
 import { QuotaBlockedView } from "./quota-blocked-view";
 import { CustomQuestionPromptImageInput } from "./custom-question-prompt-image-input";
-import {
-  CustomQuestionEssaySourceSelector,
-  type CustomQuestionEssaySource,
-} from "./custom-question-essay-source-selector";
+import { CustomQuestionEssayUpload } from "./custom-question-essay-upload";
 
 const TASK1_ESSAY_TYPES: EssayType[] = ["bar chart", "line graph", "pie chart", "table", "map", "process", "mixed"];
 const TASK2_ESSAY_TYPES: EssayType[] = [
@@ -38,28 +30,24 @@ function countWords(content: string): number {
   return content.split(/\s+/).filter((word) => word.length > 0).length;
 }
 
-function getTotalWords(sections: EssaySection[]): number {
-  return sections.reduce((total, section) => total + countWords(section.content), 0);
+function getWordCountClass(wordCount: number): string {
+  if (wordCount >= 250) return "text-emerald-600";
+  if (wordCount < 150) return "text-orange-600";
+  return "text-muted-foreground";
 }
-
-function buildEssayContent(sections: EssaySection[]): string {
-  const content = sections.map((section) => section.content.trim()).join("\n\n");
-  return content.trim() ? content : "";
-}
-
-interface CustomQuestionSetupProps {
+type CustomQuestionSetupProps = {
   onSubmit: (essay: EssaySubmission) => void;
+  onSubmitWithFile: (essay: Omit<EssaySubmission, "content">, file: File) => void;
   isGrading?: boolean;
-}
-
-export function CustomQuestionSetup({ onSubmit, isGrading = false }: CustomQuestionSetupProps) {
+};
+export function CustomQuestionSetup({ onSubmit, onSubmitWithFile, isGrading = false }: CustomQuestionSetupProps) {
   const { t } = useTranslation("common");
   const [task, setTask] = useState<WritingTaskType>("task1");
   const [essayType, setEssayType] = useState<EssayType>(DEFAULT_ESSAY_TYPE.task1);
   const [prompt, setPrompt] = useState("");
   const [promptImageDataUrl, setPromptImageDataUrl] = useState<string | null>(null);
-  const [sections, setSections] = useState<EssaySection[]>(getDefaultSections("task1"));
-  const [essaySource, setEssaySource] = useState<CustomQuestionEssaySource>("text");
+  const [essayText, setEssayText] = useState("");
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const setSelectedQuestion = useAppFlowStore((state) => state.setSelectedQuestion);
   const setRevisionContent = useAppFlowStore((state) => state.setRevisionContent);
   const paywallDisabled = usePaywallDisabled();
@@ -67,35 +55,43 @@ export function CustomQuestionSetup({ onSubmit, isGrading = false }: CustomQuest
 
   const essayTypes = task === "task1" ? TASK1_ESSAY_TYPES : TASK2_ESSAY_TYPES;
   const trimmedPrompt = prompt.trim();
-  const content = buildEssayContent(sections);
-  const totalWords = getTotalWords(sections);
-  const canSubmit = trimmedPrompt.length >= 20 && totalWords >= 50 && essaySource === "text" && !isGrading;
+  const content = essayText.trim();
+  const totalWords = countWords(essayText);
+  const canSubmit = trimmedPrompt.length >= 20 && !isGrading && (uploadedFile !== null || totalWords >= 50);
 
   function handleTaskChange(nextTask: WritingTaskType) {
     if (isGrading) return;
     setTask(nextTask);
     setEssayType(DEFAULT_ESSAY_TYPE[nextTask]);
-    setSections(getDefaultSections(nextTask));
+    setEssayText("");
+    setUploadedFile(null);
   }
 
   function handleSubmit() {
     if (!canSubmit) return;
 
-    setSelectedQuestion({
-      id: "custom",
-      task,
-      type: essayType,
-      title: "Custom question",
-      prompt: trimmedPrompt,
-      ...(task === "task1" && promptImageDataUrl ? { imageUrl: promptImageDataUrl } : {}),
-    });
-    setRevisionContent(content, sections);
-    onSubmit({
+    const submission: Omit<EssaySubmission, "content"> = {
       task,
       type: essayType,
       question: trimmedPrompt,
-      content,
+    };
+
+    setSelectedQuestion({
+      id: "custom",
+      task: submission.task,
+      type: submission.type,
+      title: "Custom question",
+      prompt: submission.question,
+      ...(task === "task1" && promptImageDataUrl ? { imageUrl: promptImageDataUrl } : {}),
     });
+
+    if (uploadedFile) {
+      onSubmitWithFile(submission, uploadedFile);
+      return;
+    }
+
+    setRevisionContent(content);
+    onSubmit({ ...submission, content });
   }
 
   if (!paywallDisabled && quotaQuery.isPending) {
@@ -169,18 +165,28 @@ export function CustomQuestionSetup({ onSubmit, isGrading = false }: CustomQuest
               disabled={isGrading}
             />
           )}
-
-          <CustomQuestionEssaySourceSelector value={essaySource} onChange={setEssaySource} disabled={isGrading} />
         </div>
 
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-medium">{t("customQuestion.essayLabel")}</p>
-            <span className="text-xs text-muted-foreground">
-              {t("customQuestion.wordCount", { count: totalWords })}
-            </span>
           </div>
-          <StructuredEssayForm taskType={task} sections={sections} onChange={setSections} readOnly={isGrading} />
+          <CustomQuestionEssayUpload value={uploadedFile} onChange={setUploadedFile} disabled={isGrading} />
+          {!uploadedFile && (
+            <>
+              <Textarea
+                value={essayText}
+                onChange={(event) => setEssayText(event.target.value)}
+                readOnly={isGrading}
+                data-readonly={isGrading ? "true" : undefined}
+                className="min-h-[300px] resize-y text-sm data-[readonly=true]:cursor-default data-[readonly=true]:bg-muted/30"
+                placeholder={t("customQuestion.essayPlaceholder")}
+              />
+              <p className={`text-right text-xs ${getWordCountClass(totalWords)}`}>
+                {t("customQuestion.wordCount", { count: totalWords })}
+              </p>
+            </>
+          )}
           <div className="flex justify-end">
             <Button onClick={handleSubmit} disabled={!canSubmit} className="gap-2" size="lg">
               {isGrading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}

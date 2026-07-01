@@ -17,6 +17,7 @@ interface QuestionSelectionProps {
   onSelectQuestion: (question: WritingQuestion) => void;
   onStartFullTest: (task1Question: WritingQuestion, task2Question: WritingQuestion) => void;
   onSubmitCustomEssay: (essay: EssaySubmissionPayload) => void;
+  onSubmitCustomEssayWithFile: (essay: Omit<EssaySubmissionPayload, "content">, file: File) => void;
   isCustomGrading?: boolean;
   defaultTab?: QuestionSelectionTab;
 }
@@ -46,6 +47,7 @@ export function QuestionSelection({
   onSelectQuestion,
   onStartFullTest,
   onSubmitCustomEssay,
+  onSubmitCustomEssayWithFile,
   isCustomGrading = false,
   defaultTab,
 }: QuestionSelectionProps) {
@@ -151,7 +153,11 @@ export function QuestionSelection({
         </TabsContent>
 
         <TabsContent value="custom" className="mt-4">
-          <CustomQuestionSetup onSubmit={onSubmitCustomEssay} isGrading={isCustomGrading} />
+          <CustomQuestionSetup
+            onSubmit={onSubmitCustomEssay}
+            onSubmitWithFile={onSubmitCustomEssayWithFile}
+            isGrading={isCustomGrading}
+          />
         </TabsContent>
       </Tabs>
     </section>

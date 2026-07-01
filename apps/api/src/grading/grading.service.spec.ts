@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   alignEssayQuoteToText,
   alignGrammarErrorsToEssay,
+  fileGradingResponseSchema,
   gradingResponseSchema,
   type GradingRequest,
 } from '@writebuddy/contracts';
@@ -124,6 +125,14 @@ describe('GradingService - Schema Validation', () => {
     assert.match(system, /Keep each description under 35 words/);
     assert.match(system, /Identify all significant error categories found, with maximum 1 example each/);
     assert.match(system, /Keep quoted essay text under 18 words per error example/);
+  });
+
+  it('allows file grading responses to carry extracted content up to 8000 chars without widening normal grading', () => {
+    const longContent = 'a'.repeat(6000);
+    const response = { ...mockAIResponse, essay: { ...mockEssay.essay, content: longContent } };
+
+    assert.equal(gradingResponseSchema.safeParse(response).success, false);
+    assert.equal(fileGradingResponseSchema.safeParse(response).success, true);
   });
 });
 

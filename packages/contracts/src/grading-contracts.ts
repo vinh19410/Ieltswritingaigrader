@@ -19,6 +19,12 @@ export const essaySubmissionSchema = z.object({
 
 export type EssaySubmission = z.infer<typeof essaySubmissionSchema>
 
+export const fileEssaySubmissionSchema = essaySubmissionSchema.extend({
+  content: z.string().max(8000),
+})
+
+export type FileEssaySubmission = z.infer<typeof fileEssaySubmissionSchema>
+
 export const gradingRequestSchema = z.object({
   essay: essaySubmissionSchema,
 })
@@ -78,6 +84,19 @@ export const gradingSubmitResponseSchema = z.object({
 })
 
 export type GradingSubmitResponse = z.infer<typeof gradingSubmitResponseSchema>
+
+export const fileGradingResponseSchema = gradingResponseSchema.extend({
+  essay: fileEssaySubmissionSchema,
+})
+
+export type FileGradingResponse = z.infer<typeof fileGradingResponseSchema>
+
+export const fileGradingSubmitResponseSchema = z.object({
+  status: z.literal('completed'),
+  result: fileGradingResponseSchema,
+})
+
+export type FileGradingSubmitResponse = z.infer<typeof fileGradingSubmitResponseSchema>
 
 export const fullTestGradingSubmitResponseSchema = z.discriminatedUnion('status', [
   z.object({

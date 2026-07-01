@@ -6,6 +6,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MONGO_DB } from '../database/database.constants';
 import {
   alignGrammarErrorsToEssay,
+  type EssaySubmission,
   type GradingRequest,
   type GradingResponse,
   gradingResponseSchema,
@@ -37,7 +38,10 @@ export class GradingService {
     this.openai = new OpenAI({ apiKey, baseURL, timeout: 13_000 });
   }
 
-  async gradeEssay(request: GradingRequest, userId: string): Promise<GradingResponse> {
+  async gradeEssay<TEssay extends EssaySubmission = EssaySubmission>(
+    request: { essay: TEssay },
+    userId: string,
+  ): Promise<Omit<GradingResponse, 'essay'> & { essay: TEssay }> {
     const { essay } = request;
     const wordCount = essay.content.split(/\s+/).filter((w) => w.length > 0).length;
 
@@ -157,7 +161,7 @@ export class GradingService {
       throw new InternalServerErrorException('Essay grading failed. Please try again later.');
     }
 
-    const gradingResult: GradingResponse = {
+    const gradingResult: Omit<GradingResponse, 'essay'> & { essay: TEssay } = {
       ...validated.data,
       essay,
       errors: alignGrammarErrorsToEssay(essay.content, validated.data.errors),

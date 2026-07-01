@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, GradingResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse } from '@writebuddy/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001'
@@ -100,7 +100,7 @@ export interface QuotaInfo {
 }
 
 export interface GradingWithQuota {
-  data: GradingResponse
+  data: GradingResponse | FileGradingResponse
   quota: QuotaInfo | null
 }
 
@@ -137,6 +137,40 @@ export async function submitForGrading(essay: EssaySubmission): Promise<GradingW
     }
     const err = await res.json().catch(() => ({}))
     throw new Error((err as { message?: string }).message ?? `Grading failed: ${res.status}`)
+  }
+
+  const body = await res.json()
+  const quota = parseQuotaHeaders(res)
+  return { data: body.result, quota }
+}
+
+export async function submitForGradingWithFile(
+  essay: Omit<EssaySubmission, 'content'>,
+  file: File,
+): Promise<GradingWithQuota> {
+  const authHeaders = await getAuthHeaders()
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('question', essay.question)
+  formData.append('task', essay.task)
+  formData.append('type', essay.type)
+  if (essay.questionId) formData.append('questionId', essay.questionId)
+
+  const res = await authFetch(`${API_BASE_URL}/grading/from-file`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: formData,
+  })
+  if (!res.ok) {
+    if (res.status === 429) {
+      const err = await res.json().catch(() => ({}))
+      const quotaErr = err as { code?: string; remaining?: number; resetAt?: string }
+      if (quotaErr.code === 'QUOTA_EXCEEDED' || quotaErr.code === 'DAILY_LIMIT_REACHED') {
+        throw new QuotaExceededError(quotaErr.resetAt ?? '')
+      }
+    }
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { message?: string }).message ?? `File grading failed: ${res.status}`)
   }
 
   const body = await res.json()

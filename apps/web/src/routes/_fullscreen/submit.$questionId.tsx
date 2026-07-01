@@ -6,6 +6,7 @@ import { Suspense, useEffect } from "react";
 import { toast } from "sonner";
 import { useAppFlowStore } from "../../app/app-flow-store";
 import { EssaySubmission } from "../../app/components/EssaySubmission";
+import { getDefaultSections, type EssaySection } from "../../app/components/essay-submission/structured-essay-form";
 import { QuotaBlockedView } from "../../app/components/quota-blocked-view";
 import { usePaywallDisabled } from "../../app/hooks/use-paywall-disabled";
 import { quotaQueryOptions, writingQuestionQueryOptions } from "../../app/server-state-query-options";
@@ -84,6 +85,7 @@ function CustomSubmitView() {
   const { revise } = Route.useSearch();
   const navigate = useNavigate();
   const storedQuestion = useAppFlowStore((state) => state.selectedQuestion);
+  const revisionContent = useAppFlowStore((state) => state.revisionEssayContent);
   const revisionSections = useAppFlowStore((state) => state.revisionEssaySections);
   const customQuestion = storedQuestion?.id === "custom" ? storedQuestion : null;
   const { submit, isPending } = useGradingSubmission({ isRevision: revise });
@@ -111,7 +113,7 @@ function CustomSubmitView() {
       selectedQuestion={customQuestion}
       isGrading={isPending}
       onSubmit={submit}
-      initialSections={revise ? (revisionSections ?? undefined) : undefined}
+      initialSections={revise ? getRevisionSections(customQuestion.task, revisionContent, revisionSections) : undefined}
       isRevision={revise}
     />
   );
@@ -120,6 +122,7 @@ function CustomSubmitView() {
 function QuestionSubmitView({ questionId }: { questionId: string }) {
   const { revise, fullTestTask2Retry } = Route.useSearch();
   const cachedQuestion = useAppFlowStore((state) => state.selectedQuestion);
+  const revisionContent = useAppFlowStore((state) => state.revisionEssayContent);
   const revisionSections = useAppFlowStore((state) => state.revisionEssaySections);
   const { submit, isPending } = useGradingSubmission({
     isRevision: revise,
@@ -154,9 +157,28 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
       selectedQuestion={selectedQuestion}
       isGrading={isPending}
       onSubmit={submit}
-      initialSections={revise ? (revisionSections ?? undefined) : undefined}
+      initialSections={revise ? getRevisionSections(selectedQuestion.task, revisionContent, revisionSections) : undefined}
       isRevision={revise}
       enableSampleMode={fullTestTask2Retry !== true}
     />
   );
+}
+
+function getRevisionSections(
+  task: WritingQuestion["task"],
+  content: string | null,
+  sections: EssaySection[] | null,
+): EssaySection[] | undefined {
+  if (sections) return sections;
+  if (!content?.trim()) return undefined;
+
+  const paragraphs = content.split(/\n{2,}/).map((paragraph) => paragraph.trim()).filter(Boolean);
+  const defaults = getDefaultSections(task);
+
+  return defaults.map((section, index) => ({
+    ...section,
+    content: index === defaults.length - 1
+      ? paragraphs.slice(index).join("\n\n")
+      : paragraphs[index] ?? "",
+  }));
 }

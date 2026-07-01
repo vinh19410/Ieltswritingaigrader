@@ -96,6 +96,7 @@ assets/
 
 # External repos for study/reference
 external/
+raw-data/
 
 # Git worktrees (local development only)
 worktrees/

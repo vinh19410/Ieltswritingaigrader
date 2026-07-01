@@ -2,14 +2,18 @@
 
 ## 2026-07-01
 
+- Updated the custom question flow to use one essay textarea with total word count plus a single image/PDF/DOCX upload. Selecting a file hides the textarea; removing it returns to typed input.
+- Added `POST /grading/from-file` for multipart custom submissions. The API now accepts one file up to 10 MB, extracts image/PDF text through OpenAI, extracts DOCX with `mammoth`, trims extracted content to 8000 chars, and then reuses the existing grading service.
+- Kept typed custom submissions on the existing `POST /grading` JSON path. File extraction or validation failures release reserved quota, raw uploads are not persisted, and the multer memory upload path stays tightly limited with the workspace override pinned to `multer@^2.2.0`.
+- Validation stayed green with `pnpm --filter @writebuddy/api test:grading`, `pnpm run typecheck`, `pnpm run build`, `git diff --check`, and final code-reviewer recheck clean.
 - Redesigned the Full Test session into an exam-like fullscreen split view: read-only prompt panel on the left, optional Task 1 image preview below the prompt, full-height textarea on the right, live word count, responsive resizable split, Task 1/Task 2 segmented switcher with `aria-pressed`, and a Submit All button.
 - Removed the embedded `EssaySubmission` and structured-section editor from the Full Test session only; it now sends trimmed plain essay strings per task, while `POST /grading/full-test` stayed unchanged.
-- Added `fullTest.session.essayPlaceholder` to the EN/VI locale files. Validation stayed green with `pnpm run typecheck` and `pnpm run check`; no durable history, upload/OCR, billing, or API contract changes.
+- Added `fullTest.session.essayPlaceholder` to the EN/VI locale files. Validation stayed green with `pnpm run typecheck` and `pnpm run check`; no durable history, billing, or API contract changes.
 
 ## 2026-06-30
 
 - Made Full Test random-only in the setup flow: Task 1 and Task 2 now fetch independently, fall back to local questions if either request fails or returns empty, and the old manual task-pair picker is gone.
-- Turned `/questions?tab=custom` into the primary custom checker: the tab now accepts task/type, prompt text, essay sections, and a browser-only Task 1 prompt image reference/preview, then submits through the shared typed-text grading contract without `questionId`.
+- Turned `/questions?tab=custom` into the primary custom checker: the tab accepted task/type, prompt text, essay sections, and a browser-only Task 1 prompt image reference/preview, then submitted through the typed-text grading path.
 - Kept `/submit/custom` for backward compatibility only, and left handwriting/document source modes disabled as future placeholders with no upload or OCR pipeline behind them.
 - Attempted `gpt-4o-mini` grading prompt calibration with production-timeout-aligned evals. Score metrics improved, but the latest candidate missed the quote-alignment gate at 90.8%, so the prompt/runtime candidate was rolled back and the decision is `iterate-prompt`; eval timeout parity remains in the harness.
 - Generated the expanded 30-case `gpt-4o-mini --repeat 2` grading baseline report: overall MAE 0.74, within 0.5 at 50.0%, high-band MAE 1.06, low/mid MAE 0.33, and no provider/parse/schema failures.

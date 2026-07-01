@@ -1,10 +1,10 @@
 # Project Overview and PDR
 
-Last updated: 2026-06-30
+Last updated: 2026-07-01
 
 ## Overview
 
-**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners paste IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace with a Vite + React SPA, Clerk-backed auth, a NestJS API, MongoDB-backed writing-question/grading paths, and shared contracts. Progress, drills, pricing, durable history, and production readiness are still demo or future work.
+**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners type or upload IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace with a Vite + React SPA, Clerk-backed auth, a NestJS API, MongoDB-backed writing-question/grading paths, and shared contracts. Progress, drills, pricing, durable history, and production readiness are still demo or future work.
 
 ## Brand
 
@@ -26,7 +26,7 @@ Last updated: 2026-06-30
 ## In Scope Today
 
 - Question selection list for Task 1 and Task 2 prompts.
-- Direct custom checker on `/questions?tab=custom`, with `/submit/custom` kept for backward-compatible custom revision/back navigation.
+- Direct custom checker on `/questions?tab=custom`, with a single essay textarea, one uploaded image/PDF/DOCX file path, and `/submit/custom` kept for backward-compatible custom revision/back navigation.
 - Essay submission form after a question is selected.
 - Standalone submit countdown on `/submit/$questionId` and `/submit/custom`, with task-based timing, final-5-minute warning, and time-up dialog.
 - API-backed grading result view.
@@ -41,7 +41,7 @@ Last updated: 2026-06-30
 ## Out of Scope Today
 
 - User-facing essay history storage.
-- File upload/OCR processing; Task 1 prompt images are browser-only reference previews, and handwriting/document modes are disabled placeholders.
+- Raw file persistence or batch upload; the custom file path is transient, and raw uploads are not stored.
 - Payments or checkout.
 - LMS, SSO, or enterprise integrations.
 - Real analytics pipeline.
@@ -67,6 +67,7 @@ Last updated: 2026-06-30
 | FR8 | API validates a grading request shape | Implemented |
 | FR9 | User sees a question list before the submit screen | Implemented |
 | FR10 | User sees a task-based submit countdown and can submit or continue at time-up | Implemented |
+| FR11 | User can submit a custom essay either as typed text or a single uploaded file | Implemented |
 
 ## Non-Functional Requirements
 
@@ -80,7 +81,7 @@ Last updated: 2026-06-30
 ## Acceptance Criteria For This Repo
 
 - README explains the prototype nature of the app.
-- Docs reflect that grading is API-backed but not production-hardened.
+- Docs reflect that grading is API-backed but not production-hardened, including the typed and file upload paths.
 - Architecture docs match the real entry path and component tree.
 - Deployment docs do not promise a live backend or hosted service.
 - Workspace commands run from the repo root through Turborepo.

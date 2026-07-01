@@ -8,7 +8,7 @@ Last updated: 2026-07-01
 
 ## Status
 
-Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, backward-compatible custom-question submit metadata on `/submit/custom`, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state, Clerk-backed auth, a random-only Full Test demo flow with fullscreen session/results routes, browser-persisted display-safe Full Test results/errors, an exam-like split Full Test session UI with read-only prompt pane, optional Task 1 image preview, full-height essay textarea, task switcher, and Submit All action, a standalone task-based submit countdown on `/submit/$questionId` and `/submit/custom`, submit-page model-answer plus Vietnamese-meaning collocation suggestions for real selected prompts, and a browser-only Task 1 prompt image reference/preview path with handwriting/document modes left disabled. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The web app calls the NestJS API for published questions, writing guides, collocations, sample essays, grading, email signup, and Full Test grading. The API now has a Docker/GHCR/VPS deploy path and an offline grading eval harness with production-timeout parity. The latest `gpt-4o-mini` calibration candidate improved score metrics but failed quote alignment, so prompt calibration is still in iteration. Durable user-facing essay history is still incomplete. Marketing documentation initialized.
+Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, backward-compatible custom-question submit metadata on `/submit/custom`, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state, Clerk-backed auth, a random-only Full Test demo flow with fullscreen session/results routes, browser-persisted display-safe Full Test results/errors, an exam-like split Full Test session UI with read-only prompt pane, optional Task 1 image preview, full-height essay textarea, task switcher, and Submit All action, a standalone task-based submit countdown on `/submit/$questionId` and `/submit/custom`, submit-page model-answer plus Vietnamese-meaning collocation suggestions for real selected prompts, and a direct custom checker that now uses one essay textarea, a single image/PDF/DOCX upload, and typed or file grading paths. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The web app calls the NestJS API for published questions, writing guides, collocations, sample essays, grading, email signup, and Full Test grading. The API now has a Docker/GHCR/VPS deploy path and an offline grading eval harness with production-timeout parity. The latest `gpt-4o-mini` calibration candidate improved score metrics but failed quote alignment, so prompt calibration is still in iteration. Durable user-facing essay history is still incomplete. Marketing documentation initialized.
 
 ## Roadmap
 
@@ -16,7 +16,7 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 | --- | --- | --- |
 | 1. Documentation baseline | Done | Capture current repo reality in docs |
 | 2. Workspace groundwork | Done | Move to pnpm/Turborepo with web, API, and contracts workspaces |
-| 3. Prototype cleanup | In Progress | Reduce obvious tech debt in the frontend bundle |
+| 3. Prototype cleanup | In Progress | Reduce obvious tech debt in the frontend bundle, including the custom checker textarea + file upload flow |
 | 3a. Draft question-bank importer | Done | Import local writing-question exports into MongoDB Atlas as draft-only records |
 | 3b. Email lead capture | Done | Capture user emails via post-grading modal and quota-blocked inline form |
 | 3c. Full Test mode | Done | Add the random-only fullscreen 60-minute two-task mock exam flow |
@@ -35,7 +35,7 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 - Decide whether the Full Test flow stays demo-only or becomes the next persisted learning workflow.
 - Decide whether sample essay generation needs first-request concurrency control before production traffic.
 - Add focused tests for the Full Test split-session layout, task switcher, and responsive resizable panes.
-- Add focused tests for collocation cache validation, random-only Full Test fallback branches, direct custom checker submit/back routing, and web fallback rendering.
+- Add focused tests for collocation cache validation, random-only Full Test fallback branches, direct custom checker textarea/upload routing, file extraction failure handling, and web fallback rendering.
 - Monitor grading invalid-output diagnostics before deciding on deeper grader architecture changes.
 - Complete VPS provisioning, GHCR pull access, and post-deploy smoke testing for the API deploy path.
 - Stabilize the importer test command, which currently exits 0 without running any tests.

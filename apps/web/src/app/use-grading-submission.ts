@@ -2,13 +2,17 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { PRICING_TIERS } from "@writebuddy/contracts";
-import { QuotaExceededError, submitForGrading } from "./api-client";
+import { QuotaExceededError, submitForGrading, submitForGradingWithFile } from "./api-client";
 import { useAppFlowStore, type EssaySubmissionPayload } from "./app-flow-store";
 
 interface UseGradingSubmissionOptions {
   isRevision?: boolean;
   fullTestTask2Retry?: boolean;
 }
+
+type GradingSubmissionInput =
+  | { essay: EssaySubmissionPayload; file?: never }
+  | { essay: Omit<EssaySubmissionPayload, "content">; file: File };
 
 export function useGradingSubmission({
   isRevision = false,
@@ -18,6 +22,7 @@ export function useGradingSubmission({
   const setGradingResult = useAppFlowStore((state) => state.setGradingResult);
   const setFullTestResult = useAppFlowStore((state) => state.setFullTestResult);
   const setQuotaInfo = useAppFlowStore((state) => state.setQuotaInfo);
+  const setRevisionContent = useAppFlowStore((state) => state.setRevisionContent);
   const queryClient = useQueryClient();
 
   function invalidateProgressQueries() {
@@ -26,10 +31,11 @@ export function useGradingSubmission({
   }
 
   const mutation = useMutation({
-    mutationFn: submitForGrading,
+    mutationFn: ({ essay, file }: GradingSubmissionInput) =>
+      file ? submitForGradingWithFile(essay, file) : submitForGrading(essay),
     gcTime: 0,
     retry: false,
-    onSuccess: (result) => {
+    onSuccess: (result, variables) => {
       if (fullTestTask2Retry) {
         setFullTestResult("task2", result.data);
         setQuotaInfo(result.quota);
@@ -38,6 +44,9 @@ export function useGradingSubmission({
         return;
       }
 
+      if (variables.file) {
+        setRevisionContent(result.data.essay.content);
+      }
       setGradingResult(result.data, isRevision);
       setQuotaInfo(result.quota);
       invalidateProgressQueries();
@@ -60,8 +69,12 @@ export function useGradingSubmission({
   });
 
   const submit = (essay: EssaySubmissionPayload) => {
-    mutation.mutate(essay);
+    mutation.mutate({ essay });
   };
 
-  return { submit, isPending: mutation.isPending };
+  const submitFile = (essay: Omit<EssaySubmissionPayload, "content">, file: File) => {
+    mutation.mutate({ essay, file });
+  };
+
+  return { submit, submitFile, isPending: mutation.isPending };
 }
