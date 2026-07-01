@@ -54,11 +54,11 @@ interface CustomQuestionSetupProps {
 
 export function CustomQuestionSetup({ onSubmit, isGrading = false }: CustomQuestionSetupProps) {
   const { t } = useTranslation("common");
-  const [task, setTask] = useState<WritingTaskType>("task2");
-  const [essayType, setEssayType] = useState<EssayType>(DEFAULT_ESSAY_TYPE.task2);
+  const [task, setTask] = useState<WritingTaskType>("task1");
+  const [essayType, setEssayType] = useState<EssayType>(DEFAULT_ESSAY_TYPE.task1);
   const [prompt, setPrompt] = useState("");
   const [promptImageDataUrl, setPromptImageDataUrl] = useState<string | null>(null);
-  const [sections, setSections] = useState<EssaySection[]>(getDefaultSections("task2"));
+  const [sections, setSections] = useState<EssaySection[]>(getDefaultSections("task1"));
   const [essaySource, setEssaySource] = useState<CustomQuestionEssaySource>("text");
   const setSelectedQuestion = useAppFlowStore((state) => state.setSelectedQuestion);
   const setRevisionContent = useAppFlowStore((state) => state.setRevisionContent);
