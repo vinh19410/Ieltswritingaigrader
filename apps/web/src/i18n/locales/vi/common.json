@@ -89,6 +89,7 @@
       "randomFailed": "Không thể chọn đề ngẫu nhiên."
     },
     "session": {
+      "essayPlaceholder": "Viết bài của bạn tại đây...",
       "nextTask": "Tiếp theo: Task 2",
       "backTask1": "Quay lại Task 1",
       "submitAll": "Nộp bài Full Test",

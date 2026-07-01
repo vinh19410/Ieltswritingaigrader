@@ -89,6 +89,7 @@
       "randomFailed": "Could not choose random prompts."
     },
     "session": {
+      "essayPlaceholder": "Write your essay here...",
       "nextTask": "Next: Task 2",
       "backTask1": "Back to Task 1",
       "submitAll": "Submit Full Test",

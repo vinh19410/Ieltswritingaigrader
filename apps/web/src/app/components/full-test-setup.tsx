@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, Loader2, Play, Shuffle } from "lucide-react";
+import { AlertCircle, Loader2, Play } from "lucide-react";
 import { fetchWritingQuestions } from "../api-client";
 import { quotaQueryOptions } from "../server-state-query-options";
 import {
@@ -94,7 +94,7 @@ export function FullTestSetup({ onStart }: FullTestSetupProps) {
             onClick={handleGenerateRandomPair}
             disabled={isRandomLoading}
           >
-            {isRandomLoading ? <Loader2 className="size-4 animate-spin" /> : <Shuffle className="size-4" />}
+            {isRandomLoading ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}
             {t("fullTest.setup.randomizeAgain")}
           </Button>
           <Button className="gap-2" onClick={() => onStart(selectedTask1, selectedTask2)}>
@@ -116,8 +116,8 @@ export function FullTestSetup({ onStart }: FullTestSetupProps) {
       )}
       <div className="max-w-xl">
         <ModeCard
-          icon={isRandomLoading ? Loader2 : Shuffle}
-          title={t("fullTest.setup.randomLabel")}
+          icon={isRandomLoading ? Loader2 : Play}
+          title={t("fullTest.setup.startCta")}
           description={t("fullTest.setup.randomDesc")}
           onClick={handleGenerateRandomPair}
           disabled={isRandomLoading}

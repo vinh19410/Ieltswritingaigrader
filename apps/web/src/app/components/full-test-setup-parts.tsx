@@ -40,7 +40,7 @@ export function ModeCard({ icon: Icon, title, description, onClick, disabled, sp
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="group h-full rounded-lg text-left transition focus-visible:outline-none disabled:opacity-60"
+      className="group h-full w-full rounded-lg text-left transition focus-visible:outline-none disabled:opacity-60"
     >
       <Card className="h-full transition group-hover:border-primary group-hover:shadow-sm group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2">
         <CardHeader className="pb-6">
