@@ -48,8 +48,13 @@ Build output goes to each workspace `dist/` folder.
 ```bash
 pnpm run typecheck
 pnpm run check
+pnpm run test:e2e
+pnpm run test:e2e:profile:setup
+pnpm run test:e2e:profile
 pnpm --filter @writebuddy/api test:writing-questions-importer
 ```
+
+`test:e2e:profile:setup` opens a project-local Chrome profile under `.playwright/chrome-profile/writebuddy` and saves Playwright auth state to `.playwright/auth/writebuddy-storage-state.json`. Use it for local automation that should not touch your daily Chrome profile.
 
 ## Writing Question Importer
 
@@ -110,7 +115,7 @@ docs/                    # Project docs
 - Custom checker supports a single typed essay textarea or one uploaded image/PDF/DOCX file; selected file state is transient, extraction is server-side, and raw uploads are not persisted.
 - URL routes exist for app sections, but selected question and displayable latest grading result are still transient browser memory state.
 - Progress, drills, and pricing are static demo content.
-- No root test script or lint script.
+- Root Playwright E2E scripts exist, but no E2E specs are written yet and there is still no root lint script.
 - The API has a Docker/GHCR/VPS deploy path, but VPS setup, production secrets, and web hosting are still operator-managed.
 - No live YouPass crawler, Cloudflare bypass, auto-publish flow, or public sample-answer exposure.
 

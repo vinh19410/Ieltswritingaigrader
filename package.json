@@ -16,11 +16,19 @@
     "build": "turbo run build",
     "check": "turbo run build typecheck",
     "dev": "turbo run dev",
+    "test:e2e": "playwright test --config=playwright.config.ts",
+    "test:e2e:headed": "playwright test --config=playwright.config.ts --headed",
+    "test:e2e:install": "playwright install",
+    "test:e2e:profile": "PLAYWRIGHT_AUTH_STATE=.playwright/auth/writebuddy-storage-state.json playwright test --config=playwright.config.ts",
+    "test:e2e:profile:setup": "node scripts/setup-project-chrome-profile.mjs",
+    "test:e2e:profile:setup:ci": "node scripts/setup-project-chrome-profile.mjs --headless --no-wait",
+    "test:e2e:ui": "playwright test --config=playwright.config.ts --ui",
     "typecheck": "turbo run typecheck",
     "deploy:web": "pnpm --filter @writebuddy/web build && wrangler pages deploy apps/web/dist --project-name writebuddy",
     "deploy:blog": "pnpm --filter @writebuddy/blog build && wrangler pages deploy apps/blog/dist --project-name writebuddy-blog"
   },
   "devDependencies": {
+    "@playwright/test": "^1.61.1",
     "@types/node": "^25.9.1",
     "turbo": "^2.9.14",
     "typescript": "^6.0.3"
