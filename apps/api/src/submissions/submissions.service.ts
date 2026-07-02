@@ -126,6 +126,9 @@ export class SubmissionsService {
             grammaticalRange: grading.grammaticalRange,
             errors: grading.errors,
             ...(grading.paragraphFeedback && { paragraphFeedback: grading.paragraphFeedback }),
+            ...(grading.vocabularyEnhancements && { vocabularyEnhancements: grading.vocabularyEnhancements }),
+            ...(grading.fullEssayRewrite && { fullEssayRewrite: grading.fullEssayRewrite }),
+            submissionId: essay._id.toHexString(),
           }
         : null,
       gradedAt: grading?.gradedAt?.toISOString() ?? null,

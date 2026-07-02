@@ -1,6 +1,7 @@
 import {
   Controller,
   Post,
+  Param,
   Body,
   HttpCode,
   HttpStatus,
@@ -21,6 +22,7 @@ import {
   gradingRequestSchema,
   type FileGradingSubmitResponse,
   type FullTestGradingSubmitResponse,
+  type GradingRewriteResponse,
   type GradingSubmitResponse,
 } from '@writebuddy/contracts';
 import { z } from 'zod';
@@ -31,6 +33,7 @@ import { QuotaCost } from '../quota/quota-cost.decorator';
 import { UserId } from '../auth/user-id.decorator';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { GradingService } from './grading.service';
+import { GradingRewriteService } from './grading-rewrite.service';
 import { FileExtractionService } from './file-extraction.service';
 import { ReleaseReservedQuotaOnErrorFilter } from './release-reserved-quota-on-error.filter';
 
@@ -56,6 +59,7 @@ export class GradingController {
 
   constructor(
     private readonly gradingService: GradingService,
+    private readonly gradingRewriteService: GradingRewriteService,
     private readonly quotaService: QuotaService,
     private readonly fileExtractionService: FileExtractionService,
   ) {}
@@ -180,6 +184,22 @@ export class GradingController {
         task1Result,
         task2Error: 'Task 2 grading failed. Please retry Task 2 from the results screen.',
       };
+    }
+  }
+
+  @Post('grading/:submissionId/rewrite')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard, TierAwareQuotaGuard)
+  async generateRewrite(
+    @Param('submissionId') submissionId: string,
+    @UserId() userId: string,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<GradingRewriteResponse> {
+    try {
+      return await this.gradingRewriteService.generateFullEssayRewrite(userId, submissionId);
+    } catch (err) {
+      await this.releaseReservedQuota(request);
+      throw err;
     }
   }
 

@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse } from '@writebuddy/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001'
@@ -464,5 +464,16 @@ export async function fetchCollocations(questionId: string, options: FetchOption
     signal: options.signal,
   })
   if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json()
+}
+
+// Grading rewrite API
+
+export async function generateFullEssayRewrite(submissionId: string): Promise<GradingRewriteResponse> {
+  const res = await authFetch(`${API_BASE_URL}/grading/${encodeURIComponent(submissionId)}/rewrite`, {
+    method: 'POST',
+    headers: await getAuthHeaders(),
+  })
+  if (!res.ok) throw new Error(`Failed to generate rewrite: ${res.status}`)
   return res.json()
 }

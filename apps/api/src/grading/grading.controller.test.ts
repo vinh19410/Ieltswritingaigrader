@@ -118,11 +118,18 @@ function createControllerContext({ extractedText = 'Extracted text.' } = {}) {
     },
   };
 
+  const rewrite = {
+    async generateFullEssayRewrite() {
+      return { fullEssayRewrite: '' };
+    },
+  };
+
   return {
-    controller: new GradingController(grading as never, quota as never, extraction as never),
+    controller: new GradingController(grading as never, rewrite as never, quota as never, extraction as never),
     extraction,
     grading,
     quota,
+    rewrite,
     request,
   };
 }

@@ -13,8 +13,9 @@ import {
 } from '@writebuddy/contracts';
 import { buildGradingPrompt } from './grading-prompt-builder';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
+import { createGradingOpenAiClient, GRADING_OPENAI_MAX_ATTEMPTS } from './grading-openai-runtime';
 
-const GRADING_MAX_COMPLETION_TOKENS = 4096;
+const GRADING_MAX_COMPLETION_TOKENS = 8000;
 
 @Injectable()
 export class GradingService {
@@ -34,8 +35,7 @@ export class GradingService {
     }
     const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
     this.model = this.configService.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
-    // 13s * 2 retry attempts = 26s max, stays under Render's 30s HTTP gateway timeout
-    this.openai = new OpenAI({ apiKey, baseURL, timeout: 13_000 });
+    this.openai = createGradingOpenAiClient({ apiKey, baseURL });
   }
 
   async gradeEssay<TEssay extends EssaySubmission = EssaySubmission>(
@@ -82,10 +82,9 @@ export class GradingService {
       });
     };
     const startTime = Date.now();
-    const maxAttempts = 2;
     let lastErr: unknown;
 
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    for (let attempt = 1; attempt <= GRADING_OPENAI_MAX_ATTEMPTS; attempt++) {
       try {
         const response = await this.openai.chat.completions.create({
           model: this.model,
@@ -111,7 +110,7 @@ export class GradingService {
           err instanceof OpenAI.APIConnectionTimeoutError ||
           err instanceof OpenAI.APIConnectionError ||
           (err instanceof OpenAI.APIError && err.status !== undefined && err.status >= 500);
-        if (!isRetryable || attempt === maxAttempts) {
+        if (!isRetryable || attempt === GRADING_OPENAI_MAX_ATTEMPTS) {
           aiUsage.latencyMs = Date.now() - startTime;
           logUsage(false, err instanceof Error ? err.message : String(err));
           this.logger.error(`OpenAI grading failed after ${attempt} attempt(s)`, err);
@@ -165,6 +164,7 @@ export class GradingService {
       ...validated.data,
       essay,
       errors: alignGrammarErrorsToEssay(essay.content, validated.data.errors),
+      submissionId: essayId.toHexString(),
     };
 
     try {
@@ -179,6 +179,7 @@ export class GradingService {
         grammaticalRange: gradingResult.grammaticalRange,
         errors: gradingResult.errors,
         ...(gradingResult.paragraphFeedback && { paragraphFeedback: gradingResult.paragraphFeedback }),
+        ...(gradingResult.vocabularyEnhancements && { vocabularyEnhancements: gradingResult.vocabularyEnhancements }),
         model: this.model,
         gradedAt: new Date(),
       });

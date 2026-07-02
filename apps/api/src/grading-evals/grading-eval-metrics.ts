@@ -1,5 +1,5 @@
 import { assertKnownGradingEvalModelPricing, estimateGradingEvalCost } from './grading-eval-cost'
-import { computeQuoteAlignmentRate, countFeedbackItems } from './grading-eval-feedback-metrics'
+import { computeQuoteAlignmentRate, countFeedbackItems, countVocabularyEnhancements, hasVocabularyEnhancements } from './grading-eval-feedback-metrics'
 import { average, percentile, rate } from './grading-eval-statistics'
 import type {
   GradingEvalCase,
@@ -14,6 +14,7 @@ export interface GradingEvalDetail {
   criterionMae: number
   exactOverall: boolean
   grammaticalRangeAbsDelta: number
+  hasVocabularyEnhancements: boolean
   lexicalResourceAbsDelta: number
   model: string
   overallAbsDelta: number
@@ -23,6 +24,7 @@ export interface GradingEvalDetail {
   suggestionCount: number
   taskResponseAbsDelta: number
   target: GradingEvalTarget
+  vocabularyEnhancementCount: number
   weaknessCount: number
   withinHalfOverall: boolean
 }
@@ -32,6 +34,7 @@ export interface GradingEvalModelMetrics {
   averageCostUsd: number | null
   averagePromptTokens: number
   averageTotalTokens: number
+  averageVocabularyEnhancementCount: number | null
   caseCount: number
   costPer100EssaysUsd: number | null
   exactOverallRate: number
@@ -53,6 +56,7 @@ export interface GradingEvalModelMetrics {
   schemaFailureRate: number
   successfulCount: number
   taskResponseMae: number | null
+  vocabularyEnhancementPresenceRate: number
   withinHalfOverallRate: number
 }
 
@@ -109,6 +113,7 @@ function scoreRow(
     criterionMae: average(criterionDeltas) ?? 0,
     exactOverall: overallAbsDelta === 0,
     grammaticalRangeAbsDelta: criterionDeltas[3] ?? 0,
+    hasVocabularyEnhancements: hasVocabularyEnhancements(row),
     lexicalResourceAbsDelta: criterionDeltas[2] ?? 0,
     model: row.metadata.model,
     overallAbsDelta,
@@ -118,6 +123,7 @@ function scoreRow(
     suggestionCount: countFeedbackItems(row, 'suggestions'),
     taskResponseAbsDelta: criterionDeltas[0] ?? 0,
     target,
+    vocabularyEnhancementCount: countVocabularyEnhancements(row),
     weaknessCount: countFeedbackItems(row, 'weaknesses'),
     withinHalfOverall: overallAbsDelta <= 0.5,
   }
@@ -140,6 +146,7 @@ function aggregateModelMetrics(
     averageCostUsd,
     averagePromptTokens: average(rows.map((row) => row.metadata.promptTokens)) ?? 0,
     averageTotalTokens: average(rows.map((row) => row.metadata.totalTokens)) ?? 0,
+    averageVocabularyEnhancementCount: average(details.map((detail) => detail.vocabularyEnhancementCount)),
     caseCount: coveredCaseIds.size,
     costPer100EssaysUsd: averageCostUsd === null ? null : averageCostUsd * 100,
     exactOverallRate: rate(details.filter((detail) => detail.exactOverall).length, details.length),
@@ -161,6 +168,7 @@ function aggregateModelMetrics(
     schemaFailureRate: rate(rows.filter((row) => row.metadata.failureType === 'schema').length, rows.length),
     successfulCount: successfulRows.length,
     taskResponseMae: averageCriterionMae(details, 'taskResponse'),
+    vocabularyEnhancementPresenceRate: rate(details.filter((detail) => detail.hasVocabularyEnhancements).length, details.length),
     withinHalfOverallRate: rate(details.filter((detail) => detail.withinHalfOverall).length, details.length),
   }
 }

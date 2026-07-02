@@ -9,6 +9,8 @@ import {
 } from "./grading-results-feedback-sections";
 import { InlineErrorsSection } from "./grading-results-inline-errors-section";
 import { GradingParagraphFeedbackSection } from "./grading-paragraph-feedback-section";
+import { GradingVocabularyEnhancementsSection } from "./grading-vocabulary-enhancements-section";
+import { GradingFullEssayRewriteSection } from "./grading-full-essay-rewrite-section";
 import { CriteriaTabsSection, OverallBandSection } from "./grading-results-score-sections";
 import { ScoreDeltaCard } from "./score-delta-card";
 
@@ -91,6 +93,11 @@ export function GradingResults({
 
         <CriteriaTabsSection result={result} />
         <GradingParagraphFeedbackSection feedback={result.paragraphFeedback} />
+        <GradingVocabularyEnhancementsSection enhancements={result.vocabularyEnhancements} />
+        <GradingFullEssayRewriteSection
+          submissionId={result.submissionId}
+          fullEssayRewrite={result.fullEssayRewrite}
+        />
         <ResultActionsSection onNewEssay={onNewEssay} onReviseEssay={onReviseEssay} />
       </div>
     </div>

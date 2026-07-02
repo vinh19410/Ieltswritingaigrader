@@ -98,6 +98,8 @@ export function createDetailCsv(details: GradingEvalDetail[]): string {
     'quote_alignment_rate',
     'weakness_count',
     'suggestion_count',
+    'vocabulary_enhancement_count',
+    'has_vocabulary_enhancements',
     'cost_usd',
   ]
   const rows = details.map((detail) => [
@@ -111,6 +113,8 @@ export function createDetailCsv(details: GradingEvalDetail[]): string {
     detail.quoteAlignmentRate ?? '',
     detail.weaknessCount,
     detail.suggestionCount,
+    detail.vocabularyEnhancementCount,
+    detail.hasVocabularyEnhancements,
     detail.costUsd ?? '',
   ])
   return [header, ...rows].map((row) => row.map(escapeCsv).join(',')).join('\n') + '\n'

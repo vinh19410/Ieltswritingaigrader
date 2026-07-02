@@ -24,3 +24,12 @@ export function countFeedbackItems(
     output.grammaticalRange[key],
   ].reduce((sum, items) => sum + items.length, 0)
 }
+
+export function countVocabularyEnhancements(row: GradingEvalOutputRow): number {
+  return row.parsedOutput?.vocabularyEnhancements?.length ?? 0
+}
+
+export function hasVocabularyEnhancements(row: GradingEvalOutputRow): boolean {
+  const count = row.parsedOutput?.vocabularyEnhancements?.length ?? 0
+  return count > 0
+}
