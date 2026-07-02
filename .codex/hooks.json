@@ -1,0 +1,38 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"/Users/vinhtran/Documents/project/personal/Ieltswritingaigrader/.codex/hooks/365364aa-simplify-gate.cjs\""
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"/Users/vinhtran/Documents/project/personal/Ieltswritingaigrader/.codex/hooks/f19f0855-descriptive-name.cjs\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|Glob|Grep|Read|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"/Users/vinhtran/Documents/project/personal/Ieltswritingaigrader/.codex/hooks/dcbb155d-scout-block.cjs\""
+          },
+          {
+            "type": "command",
+            "command": "node \"/Users/vinhtran/Documents/project/personal/Ieltswritingaigrader/.codex/hooks/18ae6bc8-privacy-block.cjs\""
+          }
+        ]
+      }
+    ]
+  }
+}
