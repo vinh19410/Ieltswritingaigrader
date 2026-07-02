@@ -1,6 +1,8 @@
 packages:
   - apps/*
   - packages/*
+overrides:
+  multer: ^2.2.0
 allowBuilds:
   '@clerk/shared': true
   '@nestjs/core': true

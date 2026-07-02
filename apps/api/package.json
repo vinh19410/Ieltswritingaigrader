@@ -12,7 +12,11 @@
     "import:writing-questions": "nest start --entryFile cli -- import",
     "test:writing-questions-importer": "node --test dist/writing-question-importer/*.test.js",
     "typecheck": "tsc --noEmit",
-    "seed:vocabulary": "npx tsx --env-file .env src/scripts/seed-vocabulary-cache.ts"
+    "seed:vocabulary": "npx tsx --env-file .env src/scripts/seed-vocabulary-cache.ts",
+    "test:grading": "pnpm --filter @writebuddy/contracts build && node --import tsx --test src/grading/*.test.ts src/grading/*.spec.ts",
+    "eval:grading": "tsx --env-file .env src/grading-evals/run-grading-eval.ts",
+    "score:grading-eval": "tsx src/grading-evals/score-grading-eval.ts",
+    "test:grading-evals": "node --import tsx --test src/grading-evals/*.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1063.0",
@@ -27,6 +31,7 @@
     "@sentry/node": "^10.55.0",
     "@writebuddy/contracts": "workspace:*",
     "ioredis": "^5.11.0",
+    "mammoth": "^1.12.0",
     "mongodb": "^7.0.0",
     "nest-commander": "^3.20.1",
     "openai": "^5.8.0",
@@ -40,6 +45,7 @@
     "@nestjs/cli": "^11.0.21",
     "@nestjs/testing": "^11.1.24",
     "@types/express": "^5.0.6",
+    "@types/multer": "^2.1.0",
     "@types/node": "^25.9.1",
     "tsx": "^4.22.3"
   }

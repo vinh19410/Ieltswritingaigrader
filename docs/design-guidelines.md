@@ -1,6 +1,6 @@
 # Design Guidelines
 
-Last updated: 2026-05-24
+Last updated: 2026-07-01
 
 ## Design Direction
 
@@ -33,6 +33,7 @@ The current UI uses a clean, neutral, product-demo look: white and near-black su
 - Use centered content widths for the main demo screens.
 - Use cards for major content groups.
 - Start the writing flow with a question selection view before showing the essay submit form.
+- For the custom checker, keep the single essay textarea and one-file upload in the same visual group; when a file is selected, hide the textarea and keep the remove action obvious.
 - Keep tabbed navigation for nested section content, not the top-level shell.
 - Use grids for score summaries, plan cards, and chart panels.
 - Keep spacing generous enough for mobile but not oversized on desktop.
@@ -51,6 +52,7 @@ The current UI uses a clean, neutral, product-demo look: white and near-black su
 - Reveal results after submit rather than auto-updating every keystroke.
 - Keep drill exercises one-at-a-time with explicit check and next actions.
 - Keep pricing cards static unless a payment flow exists.
+- Keep custom upload validation simple: one file, clear file-type hint, clear size limit, and a direct return to typed input after remove.
 
 ## Accessibility Notes
 
@@ -58,6 +60,7 @@ The current UI uses a clean, neutral, product-demo look: white and near-black su
 - Keep sufficient contrast on borders, text, and status colors.
 - Do not rely on color alone for correctness states.
 - Keep keyboard-friendly tab and select behavior through Radix primitives.
+- Keep file upload controls keyboard reachable and label the remove action clearly for screen readers.
 
 ## Do
 

@@ -1,10 +1,10 @@
 # Project Overview and PDR
 
-Last updated: 2026-06-28
+Last updated: 2026-07-01
 
 ## Overview
 
-**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners paste IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace with a Vite + React SPA, Clerk-backed auth, a NestJS API, MongoDB-backed writing-question/grading paths, and shared contracts. Progress, drills, pricing, durable history, and production readiness are still demo or future work.
+**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners type or upload IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace with a Vite + React SPA, Clerk-backed auth, a NestJS API, MongoDB-backed writing-question/grading paths, and shared contracts. Saved submission detail can now replay enriched grading feedback after refresh, but broader durable history, progress, pricing, and production readiness are still demo or future work.
 
 ## Brand
 
@@ -26,11 +26,13 @@ Last updated: 2026-06-28
 ## In Scope Today
 
 - Question selection list for Task 1 and Task 2 prompts.
-- Custom question submit flow with read-only task/type metadata on `/submit/custom`.
+- Direct custom checker on `/questions?tab=custom`, with a single essay textarea, one uploaded image/PDF/DOCX file path, and `/submit/custom` kept for backward-compatible custom revision/back navigation.
 - Essay submission form after a question is selected.
+- Standalone submit countdown on `/submit/$questionId` and `/submit/custom`, with task-based timing, final-5-minute warning, and time-up dialog.
 - API-backed grading result view.
+- Saved submission detail that can replay enriched grading feedback after refresh.
 - Clerk-backed auth for protected app/API flows.
-- Full Test mode for a 60-minute Task 1 + Task 2 mock session.
+- Random-only Full Test mode for a 60-minute Task 1 + Task 2 mock session.
 - Static progress dashboard.
 - Local drill exercises with answer feedback.
 - Static pricing cards for B2C and B2B plans.
@@ -39,8 +41,8 @@ Last updated: 2026-06-28
 
 ## Out of Scope Today
 
-- User-facing essay history storage.
-- File upload processing.
+- Full learning-history timeline storage beyond saved submission replay.
+- Raw file persistence or batch upload; the custom file path is transient, and raw uploads are not stored.
 - Payments or checkout.
 - LMS, SSO, or enterprise integrations.
 - Real analytics pipeline.
@@ -65,6 +67,9 @@ Last updated: 2026-06-28
 | FR7 | API exposes a health endpoint | Implemented |
 | FR8 | API validates a grading request shape | Implemented |
 | FR9 | User sees a question list before the submit screen | Implemented |
+| FR10 | User sees a task-based submit countdown and can submit or continue at time-up | Implemented |
+| FR11 | User can submit a custom essay either as typed text or a single uploaded file | Implemented |
+| FR12 | User can reopen saved submission detail and see optional sub-criteria and paragraph feedback | Implemented through persisted grading results |
 
 ## Non-Functional Requirements
 
@@ -78,7 +83,7 @@ Last updated: 2026-06-28
 ## Acceptance Criteria For This Repo
 
 - README explains the prototype nature of the app.
-- Docs reflect that grading is API-backed but not production-hardened.
+- Docs reflect that grading is API-backed but not production-hardened, including the typed and file upload paths.
 - Architecture docs match the real entry path and component tree.
 - Deployment docs do not promise a live backend or hosted service.
 - Workspace commands run from the repo root through Turborepo.
@@ -87,6 +92,7 @@ Last updated: 2026-06-28
 
 - API-backed grading needs production hardening, observability, and automated tests.
 - Selected question and displayable latest grading result are browser-memory only; essay text is not copied into the browser flow store.
+- Saved submission detail can replay optional sub-criteria and paragraph feedback, but a full learning-history timeline is still incomplete.
 - Progress and drill screens are not derived from submitted essays.
 - `apps/web/vite.config.ts` references `src/assets`, but no asset folder exists yet.
 - Fallback and reset flows need automated UI coverage.

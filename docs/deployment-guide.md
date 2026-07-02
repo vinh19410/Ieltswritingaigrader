@@ -1,10 +1,10 @@
 # Deployment Guide
 
-Last updated: 2026-06-29
+Last updated: 2026-07-01
 
 ## Current Reality
 
-The repo builds through Turborepo. The web app remains a static Vite bundle. The API now has a Docker image path for GHCR and a GitHub Actions workflow that deploys the API service to a VPS over SSH. The API is still not production-hardened; MongoDB, Redis, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Public question reads expose only `published` records.
+The repo builds through Turborepo. The web app remains a static Vite bundle. The API now has a Docker image path for GHCR and a GitHub Actions workflow that deploys the API service to a VPS over SSH. The API is still not production-hardened; MongoDB, Redis, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Public question reads expose only `published` records. File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
 
 ## Verified Commands
 
@@ -28,6 +28,7 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 - API deployment env values are operator-managed in `/opt/writebuddy/.env`.
 - NestJS API server process only.
 - API-local importer env placeholders in `.env.example`.
+- The custom file-grading route accepts only in-memory uploads, so there is no file volume or bucket to provision.
 
 ## Manual Static Deployment Path
 
@@ -101,13 +102,70 @@ docker compose up -d
 curl http://localhost:9001/health
 ```
 
+For file grading, run a separate multipart request against `POST /grading/from-file`; `/health` only confirms the server boots and MongoDB responds.
+
+## Reverse Proxy Setup (Caddy)
+
+Caddy routes subdomains to internal ports and handles SSL automatically via Let's Encrypt.
+
+### Install
+
+```bash
+sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https curl
+
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' \
+  | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' \
+  | sudo tee /etc/apt/sources.list.d/caddy-stable.list
+
+sudo apt update && sudo apt install caddy
+```
+
+### Firewall
+
+```bash
+sudo ufw allow 80
+sudo ufw allow 443
+sudo ufw reload
+```
+
+### Caddyfile (`/etc/caddy/Caddyfile`)
+
+```
+api.example.com {
+    reverse_proxy localhost:9001
+}
+
+app.example.com {
+    reverse_proxy localhost:5173
+}
+```
+
+DNS: each subdomain needs an `A record` pointing to the VPS IP. Caddy auto-fetches SSL certs once DNS propagates.
+
+### Manage
+
+```bash
+caddy validate --config /etc/caddy/Caddyfile   # validate before applying
+sudo systemctl reload caddy                     # apply changes (no restart needed)
+sudo systemctl enable caddy                     # start on boot
+sudo journalctl -u caddy -f                     # live logs
+```
+
+### Adding a new subdomain
+
+1. Add `A record` in DNS panel → VPS IP
+2. Append block to `/etc/caddy/Caddyfile`
+3. `sudo systemctl reload caddy`
+
 ## Hosting Notes
 
 - Any static host should work if it can serve Vite output.
 - If a future routing layer is added, the host must support SPA fallback.
 - The current API can run as a Docker container, but production runtime values and package pull access must be configured on the VPS.
 - Real grading will need explicit environment, CORS, and sensitive-value handling before launch.
-- The deploy health check confirms the API boots and MongoDB responds; it does not validate OpenAI, Clerk, Redis, Resend, SePay, or end-user grading behavior.
+- The deploy health check confirms the API boots and MongoDB responds; it does not validate OpenAI, Clerk, Redis, Resend, SePay, or the file-grading extraction path.
 - MongoDB Atlas connection values are local operator-sensitive values for importer use. Do not commit `.env`; use least-privilege database users.
 
 ## Not Yet Defined

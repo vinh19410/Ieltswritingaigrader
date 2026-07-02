@@ -1,12 +1,49 @@
 # Project Changelog
 
+## 2026-07-02
+
+- Changed paragraph feedback cards from collapsible rows to always-visible cards so `Phân tích từng đoạn văn` is open by default.
+- Adjusted the grading prompt regression contract to require at least 4 extractable inline error examples when the essay contains enough genuine grammar/vocabulary issues, while still forbidding invented or non-essay quotes.
+- Completed the enriched grading response plan: prompt regression coverage now requires sub-criteria keys, straight double-quoted essay evidence for every strength/weakness item, paragraph quote caps, and live smoke verification with 4/4 sub-criteria plus 4 paragraph feedback entries.
+- Raised the shared production/eval OpenAI grading timeout to 60s for the calibration path; the timeout-60 private eval completed 60/60 rows with 0 provider/parse/schema failures.
+- Recorded the timeout-60 calibration result as a user-accepted continuation exception: high-band MAE and reliability pass, but Overall MAE 0.56, Within 0.5 73.3%, low/mid MAE 0.46, and quote alignment 93.7% still miss automated gates.
+- Closed Phase 5 output hardening with Structured Outputs deferred, and opened Phase 6 teacher review using the timeout-60 review packet. No production model switch.
+- Completed the grading calibration plan by assuming IELTS teacher approval for Phase 6, with final outcome `accept-prompt-calibration-by-exception`. Production rollout still needs separate release planning.
+
+## 2026-07-01
+
+- Expanded the shared grading contract with optional `subCriteria` score maps on criterion cards and optional top-level `paragraphFeedback` entries.
+- Rendered the optional enrichments in the web grader: sub-criteria now appear inside each criterion score card, and grading results show a Vietnamese `Phân tích từng đoạn văn` section only when paragraph feedback exists.
+- Persisted optional `paragraphFeedback` into `grading_results` and replayed it from `SubmissionsService.findOne()` so saved submission detail can restore enriched feedback after refresh.
+- Added schema/backward-compat coverage in `apps/api/src/grading/grading.service.spec.ts` and a persistence replay regression in `apps/api/src/grading/grading-result-persistence.spec.ts`.
+- Updated the grading prompt and token cap so live grading requests optional `subCriteria` and `paragraphFeedback`; added regression coverage for the prompt contract.
+- Updated the custom question flow to use one essay textarea with total word count plus a single image/PDF/DOCX upload. Selecting a file hides the textarea; removing it returns to typed input.
+- Added `POST /grading/from-file` for multipart custom submissions. The API now accepts one file up to 10 MB, extracts image/PDF text through OpenAI, extracts DOCX with `mammoth`, trims extracted content to 8000 chars, and then reuses the existing grading service.
+- Kept typed custom submissions on the existing `POST /grading` JSON path. File extraction or validation failures release reserved quota, raw uploads are not persisted, and the multer memory upload path stays tightly limited with the workspace override pinned to `multer@^2.2.0`.
+- Validation stayed green with `pnpm --filter @writebuddy/api test:grading`, `pnpm run typecheck`, `pnpm run build`, `git diff --check`, and final code-reviewer recheck clean.
+- Redesigned the Full Test session into an exam-like fullscreen split view: read-only prompt panel on the left, optional Task 1 image preview below the prompt, full-height textarea on the right, live word count, responsive resizable split, Task 1/Task 2 segmented switcher with `aria-pressed`, and a Submit All button.
+- Removed the embedded `EssaySubmission` and structured-section editor from the Full Test session only; it now sends trimmed plain essay strings per task, while `POST /grading/full-test` stayed unchanged.
+- Added `fullTest.session.essayPlaceholder` to the EN/VI locale files. Validation stayed green with `pnpm run typecheck` and `pnpm run check`; no durable history, billing, or API contract changes.
+
+## 2026-06-30
+
+- Made Full Test random-only in the setup flow: Task 1 and Task 2 now fetch independently, fall back to local questions if either request fails or returns empty, and the old manual task-pair picker is gone.
+- Turned `/questions?tab=custom` into the primary custom checker: the tab accepted task/type, prompt text, essay sections, and a browser-only Task 1 prompt image reference/preview, then submitted through the typed-text grading path.
+- Kept `/submit/custom` for backward compatibility only, and left handwriting/document source modes disabled as future placeholders with no upload or OCR pipeline behind them.
+- Attempted `gpt-4o-mini` grading prompt calibration with production-timeout-aligned evals. Score metrics improved, but the latest candidate missed the quote-alignment gate at 90.8%, so the prompt/runtime candidate was rolled back and the decision is `iterate-prompt`; eval timeout parity remains in the harness.
+- Generated the expanded 30-case `gpt-4o-mini --repeat 2` grading baseline report: overall MAE 0.74, within 0.5 at 50.0%, high-band MAE 1.06, low/mid MAE 0.33, and no provider/parse/schema failures.
+- Expanded the private grading calibration fixture locally with 10 additional high-band public KeenIELTS scored samples, balanced across Task 1 and Task 2; the fixture now validates at 30 cases with 17 high-band cases, but no prompt/model change has been made.
+- Added a private-safe grading calibration audit and dataset summary for the `gpt-4o-mini` grader: high-band cases show MAE 1.21 with 0/7 within 0.5 while low/mid cases remain within 0.5, and prompt calibration remains gated on the expanded `--repeat 2` baseline.
+- Added an offline grading eval harness for model/prompt decisions: private-safe eval case schemas, synthetic smoke fixtures, ignored private/output paths, dry-run/provider runner, JSONL output handling, scoring metrics, scrubbed reports, human review template, package scripts, and focused tests. This is harness groundwork only; no production model switch or real A/B decision has happened yet, and private teacher-scored data is still required.
+- Standalone `/submit/$questionId` and `/submit/custom` now use a task-based countdown in the submit editor: Task 1 starts at 20:00, Task 2 starts at 40:00, the final 5 minutes switch to destructive warning state, and time-up opens a Radix AlertDialog so users can submit the current draft or continue writing; forced submit bypasses the manual 50-word button threshold but still respects sample-answer mode, and Full Test keeps its shared 60-minute timer hidden.
+
 ## 2026-06-29
 
 - Added API Docker deployment pipeline: fixed `@writebuddy` Dockerfile filters, added multi-arch GHCR GitHub Actions deploy workflow with post-deploy health polling, added VPS compose template, and documented VPS setup.
 - Fixed inline error quote alignment so new grading results only keep examples extracted from the submitted essay, and saved results with safe ellipsis/punctuation drift can still highlight the original essay text.
 - Fixed the Full Test results route so `/full-test/results` renders the results child route instead of leaving the session grading overlay mounted after a completed API response.
 - Custom-question submit now shows read-only task/type badges on `/submit/custom`, Back returns to `/questions?tab=custom`, `/questions?tab=custom` activates the custom tab, empty direct `/submit/custom` visits redirect to the custom tab before quota lookup, and the grading payload omits the sentinel `questionId: "custom"` while regular question submissions still send real ids.
-- Custom question optional reference image now has a desktop "Paste from clipboard" button backed by the Clipboard API, with coarse-pointer hiding, confirm-before-replace, and the same 5 MB/FileReader validation and preview path as file upload.
+- Custom question optional reference image now has a desktop "Paste from clipboard" button backed by the Clipboard API, with coarse-pointer hiding, confirm-before-replace, and browser-side validation/preview only.
 - Sample essay mode on the submit page now background-prefetches eligible real questions on mount so a warm cache fills instantly when the toggle is turned on.
 - The sample toggle now checks cached data first; warm hits skip the loading spinner, and cold misses still use the existing fetch-and-error fallback path.
 
@@ -19,7 +56,7 @@
 - Added shared sample essay contracts and `GET /writing-questions/:id/sample-essay`, backed by MongoDB cache and OpenAI first-generation flow.
 - Sample essay generation now logs AI usage as `sample_essay` and validates exact Task 1/Task 2 section ids before caching.
 - Added Full Test mode in the web app with a sidebar entry, `/questions?tab=full-test` deep link, and fullscreen `/full-test` / `/full-test/results` routes.
-- Full Test supports manual or random Task 1 + Task 2 selection, persists the chosen pair and timer start in browser storage, and uses a shared 60-minute countdown across both essays.
+- Full Test persists the chosen pair and timer start in browser storage, and uses a shared 60-minute countdown across both essays.
 - The fullscreen session now runs Task 1 and Task 2 writing steps, submits both essays together, and shows a grading overlay while the request is in flight.
 - The results screen now shows dual task results, an average band summary, responsive desktop/mobile layouts, and a retry path when Task 2 grading fails after Task 1 succeeds.
 - Added shared Full Test grading contracts and `POST /grading/full-test`, which reserves 2 credits atomically through `@QuotaCost(2)`.

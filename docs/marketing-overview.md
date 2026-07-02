@@ -1,6 +1,6 @@
 # Marketing Overview
 
-Last updated: 2026-06-02
+Last updated: 2026-07-01
 
 ## Brand Identity
 
@@ -14,11 +14,11 @@ Last updated: 2026-06-02
 
 ## Value Proposition
 
-WriteBuddy is an AI-powered IELTS Writing grader that gives learners instant band score feedback across all 4 IELTS criteria (Task Achievement, Coherence & Cohesion, Lexical Resource, Grammatical Range & Accuracy). No waiting for a teacher — paste your essay, get feedback in seconds.
+WriteBuddy is an AI-powered IELTS Writing grader that gives learners instant band score feedback across all 4 IELTS criteria (Task Achievement, Coherence & Cohesion, Lexical Resource, Grammatical Range & Accuracy). No waiting for a teacher — type or upload your essay, get feedback in seconds.
 
 ### Key USPs
 
-1. Instant AI grading with detailed band score breakdown
+1. Instant AI grading with detailed band score breakdown from typed or uploaded essays
 2. Targeted error tracking and practice drills
 3. Vietnamese-friendly UX for local IELTS learners
 4. Affordable alternative to human tutors ($$$) or centers
@@ -83,7 +83,7 @@ WriteBuddy is an AI-powered IELTS Writing grader that gives learners instant ban
 
 1. **Price gap** — Prep Edu costs $120-350+; global tools $14-19/mo. WriteBuddy at 59-119k VND/mo (~$2.4-4.8) undercuts everyone.
 2. **Language gap** — Most AI graders have zero Vietnamese explanation. Band 5-6 learners struggle with English-only feedback.
-3. **Standalone gap** — No pure "paste essay, get score" tool with Vietnamese UX exists as standalone.
+3. **Standalone gap** — Product can position as a standalone typed-or-uploaded essay grader with Vietnamese UX.
 4. **Task 1 gap** — Many competitors only cover Task 2. Full Task 1 + Task 2 is a differentiator.
 
 ### Recommended Positioning

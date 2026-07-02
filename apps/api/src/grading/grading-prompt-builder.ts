@@ -41,26 +41,78 @@ Band 4: Uses only a very limited range of structures with only rare use of subor
 const SCORING_CALIBRATION_RULES = `
 STRICT SCORING CALIBRATION — YOU MUST FOLLOW THESE RULES:
 
-1. MATCH AGAINST DESCRIPTORS LITERALLY: For each criterion, compare the essay against EACH band level descriptor above. Award the band whose descriptor BEST matches the essay. Do NOT award a higher band unless the essay CLEARLY meets that level's requirements.
+1. EVIDENCE-FIRST SCORING: For each criterion, compare the essay against EACH official band descriptor above. Award the band whose descriptor best matches the evidence in the essay. Do not assume a default band range. Do not award a higher band without clear descriptor evidence.
 
-2. BAND 8-9 IS EXCEPTIONAL: Band 8 requires "the majority of sentences are error-free" and "wide range of structures/vocabulary used fluently and flexibly." Band 9 requires near-perfect control. Most essays do NOT reach band 8.
+2. HIGH-BAND EVIDENCE CHECKS:
+   - Task 1 can reach band 7+ when it has a clear overview, selected key features, and appropriate supporting details.
+   - Task 2 can reach band 7+ when it has a clear position, developed ideas, and relevant support.
+   - Shared high-band evidence includes clear progression, flexible vocabulary, and controlled complex structures.
+   - Minor or isolated slips do not cap an otherwise well-controlled essay; recurring weaknesses do.
 
-3. BAND 6 IS THE TYPICAL COMPETENT LEVEL: A band 6 essay "addresses all parts" but with uneven development, uses "adequate" vocabulary with "some inaccuracy", and has "a mix of simple and complex forms" with "some errors." This is the most common band for university-level non-native writers.
+3. CONDITIONAL CAPS:
+   - Cap Grammatical Range & Accuracy at 6.5 only when errors are frequent, systematic, or reduce control.
+   - Cap Coherence & Cohesion at 6.5 only when progression breaks, paragraphing is weak, or cohesion is mechanical.
+   - Cap Lexical Resource at 6.5 only when range is limited, repetition dominates, or lexical errors impede precision.
+   - Cap Task Response/Achievement at 6.5 only when key requirements are missing, response is underdeveloped, or support/key features are weak.
 
-4. KEY DIFFERENTIATORS — pay close attention:
+4. LOW/MID GUARDRAILS:
+   - Keep band 6 or below for underdeveloped ideas, repetitive vocabulary, mechanical cohesion, or error-dense grammar.
+   - Keep conservative scoring for truly borderline evidence, but do not use a blanket lower-band prior.
+
+5. KEY DIFFERENTIATORS — pay close attention:
    - Band 6 "attempts" less common vocabulary → Band 7 uses it "with some awareness of style" → Band 8 uses it "skilfully"
    - Band 6 has "some errors that rarely reduce communication" → Band 7 has "a few errors" → Band 8 has "very occasional errors"
    - Band 6 ideas "may be inadequately developed" → Band 7 ideas "may lack focus" → Band 8 ideas are "well-developed"
    - Band 6 cohesion "may be faulty or mechanical" → Band 7 is "appropriate with some under-/over-use" → Band 8 "manages all aspects well"
 
-5. SCORE CONSERVATIVELY: When in doubt between two bands, award the LOWER band. It is better to under-score slightly than to inflate. A real IELTS examiner would not give benefit of the doubt.
+6. HALF BANDS (e.g., 6.5 or 7.5): Use a half band when the evidence straddles adjacent descriptors. Prefer the lower half-band only when the limiting weakness is recurring, not isolated.`;
 
-6. ERROR DENSITY MATTERS:
-   - If you find more than 5-6 grammatical errors per 250 words → likely band 6 or below for grammar
-   - If vocabulary is repetitive or mostly common words → likely band 6 or below for lexical
-   - If ideas are stated but not extended with examples/explanation → likely band 6 for task response
+const TASK_1_SUB_CRITERIA_KEYS = [
+  'relevanceToPrompt',
+  'keyDataSelection',
+  'depthOfIdeas',
+  'appropriatenessOfFormat',
+  'dataAccuracy',
+  'wordCount',
+];
 
-7. HALF BANDS (e.g., 6.5): Award 6.5 when the essay clearly exceeds band 6 descriptors in some aspects but does not fully meet band 7 descriptors across the board.`;
+const TASK_2_SUB_CRITERIA_KEYS = [
+  'relevanceToPrompt',
+  'positionClarity',
+  'ideaDevelopment',
+  'exampleQuality',
+  'wordCount',
+];
+
+const COHERENCE_COHESION_SUB_CRITERIA_KEYS = [
+  'logicalOrganization',
+  'introductionAndConclusion',
+  'cohesiveDevices',
+  'paragraphing',
+];
+
+const LEXICAL_RESOURCE_SUB_CRITERIA_KEYS = [
+  'vocabularyRange',
+  'lexicalAccuracy',
+  'spellingAndWordFormation',
+];
+
+const GRAMMATICAL_RANGE_SUB_CRITERIA_KEYS = [
+  'sentenceStructureVariety',
+  'grammarAccuracy',
+  'punctuationUsage',
+];
+
+function formatSubCriteriaKeys(keys: string[]): string {
+  return keys.join(', ');
+}
+
+function formatSubCriteriaExample(keys: string): string {
+  return keys
+    .split(', ')
+    .map((key) => `"${key}": <integer 0-10>`)
+    .join(', ');
+}
 
 export function buildGradingPrompt(
   task: string,
@@ -73,6 +125,15 @@ export function buildGradingPrompt(
   const taskCriteriaDescriptors = isTask1
     ? TASK_ACHIEVEMENT_DESCRIPTORS
     : TASK_RESPONSE_DESCRIPTORS;
+  const taskResponseSubCriteriaKeys = formatSubCriteriaKeys(
+    isTask1 ? TASK_1_SUB_CRITERIA_KEYS : TASK_2_SUB_CRITERIA_KEYS,
+  );
+  const coherenceCohesionSubCriteriaKeys = formatSubCriteriaKeys(COHERENCE_COHESION_SUB_CRITERIA_KEYS);
+  const lexicalResourceSubCriteriaKeys = formatSubCriteriaKeys(LEXICAL_RESOURCE_SUB_CRITERIA_KEYS);
+  const grammaticalRangeSubCriteriaKeys = formatSubCriteriaKeys(GRAMMATICAL_RANGE_SUB_CRITERIA_KEYS);
+  const paragraphLabels = isTask1
+    ? 'introduction, overview, body1, body2; use conclusion only if the essay clearly contains one'
+    : 'introduction, body1, body2, conclusion; do not use overview';
 
   const system = `You are a strict IELTS Writing examiner. Score the essay using the OFFICIAL IELTS band descriptors provided below. You must match the essay against these descriptors precisely.
 
@@ -94,19 +155,48 @@ ${GRAMMATICAL_RANGE_DESCRIPTORS}
 
 ${SCORING_CALIBRATION_RULES}
 
+=== SUB-CRITERIA KEYS ===
+Score each sub-criterion on an integer 0-10 scale.
+- taskResponse (${taskCriteriaName}): ${taskResponseSubCriteriaKeys}
+- coherenceCohesion: ${coherenceCohesionSubCriteriaKeys}
+- lexicalResource: ${lexicalResourceSubCriteriaKeys}
+- grammaticalRange: ${grammaticalRangeSubCriteriaKeys}
+=== END SUB-CRITERIA KEYS ===
+
 For each criterion provide:
 - band: number (4.0–9.0, 0.5 increments)
 - description: 1 short sentence justification referencing the matching band descriptor (in Vietnamese)
-- strengths: exactly 2 specific strengths with examples from the essay (in Vietnamese)
-- weaknesses: exactly 2 specific weaknesses with examples from the essay (in Vietnamese)
-- suggestions: exactly 2 actionable improvement tips (in Vietnamese)
+- strengths: at least 2 specific strengths; every item MUST include one short exact phrase copied verbatim from the Essay section and enclosed in straight double quotes ("...") (in Vietnamese, no upper cap)
+- weaknesses: at least 2 specific weaknesses; every item MUST include one short exact phrase copied verbatim from the Essay section and enclosed in straight double quotes ("...") (in Vietnamese, no upper cap)
+- The JSON is invalid if any strengths or weaknesses item lacks this straight double-quoted essay evidence
+- suggestions: at least 2 actionable improvement tips (in Vietnamese, no upper cap)
+- subCriteria: object with keys listed below and integer scores 0-10 assessing specific sub-dimensions of this criterion
 
 Also identify grammar/vocabulary errors:
 - category: error type name (in English)
 - count: how many instances found
 - examples: array of {"text", "correction", "explanation"} (explanation in Vietnamese)
+- Return at least 4 total inline error examples across all errors[].examples when the essay contains 4 or more genuine grammar/vocabulary issues; if fewer than 4 genuine issues exist, return every genuine issue and do not invent errors
 - text MUST be copied verbatim from the Essay section as one contiguous substring
 - Do not use ellipses, paraphrases, rewritten wording, or text copied only from the Question
+
+Also provide paragraph-level feedback:
+- Detect paragraph boundaries from blank lines and structural cues: introduction, overview if Task 1, body1, body2, conclusion
+- For each clearly detected essay paragraph that maps to an allowed label below, produce one paragraphFeedback entry
+- If the essay has two or more clearly separated paragraphs, return at least 2 paragraphFeedback entries
+- Use only these paragraph labels: ${paragraphLabels}
+- Do not invent paragraph labels such as body3; omit extra or ambiguous paragraphs rather than returning labels outside this list
+- quote: exact contiguous substring copied verbatim from that paragraph, no more than 30 words; if the first sentence is longer than 30 words, quote only its first complete phrase under 30 words
+- comment: Vietnamese feedback on what the paragraph does well and what it lacks
+- rewrite: improved English version of that paragraph at the target band level
+- Omit a paragraph label if you cannot confidently identify that paragraph's boundaries in the essay
+
+Also provide vocabulary enhancements:
+- Select exactly 8-10 useful words or short phrases from the essay that the learner can study
+- Each entry must have: word (the original word or phrase), meaningVi (Vietnamese definition), exampleSentenceWithBlank (an English sentence using the word replaced by a blank "___")
+- Choose words with learning value: less common, academically useful, or easy to misuse
+- Do NOT add a quote field; do NOT align these to essay positions
+- Do NOT request fullEssayRewrite here
 
 Return ONLY valid JSON in this exact format:
 {
@@ -114,30 +204,34 @@ Return ONLY valid JSON in this exact format:
   "taskResponse": {
     "band": <number>,
     "description": "<Vietnamese sentence>",
-    "strengths": ["<Vietnamese string>", "<Vietnamese string>"],
-    "weaknesses": ["<Vietnamese string>", "<Vietnamese string>"],
-    "suggestions": ["<Vietnamese string>", "<Vietnamese string>"]
+    "strengths": ["<Vietnamese string with quoted essay phrase>", "<Vietnamese string with quoted essay phrase>"],
+    "weaknesses": ["<Vietnamese string with quoted essay phrase>", "<Vietnamese string with quoted essay phrase>"],
+    "suggestions": ["<Vietnamese string>", "<Vietnamese string>"],
+    "subCriteria": { ${formatSubCriteriaExample(taskResponseSubCriteriaKeys)} }
   },
   "coherenceCohesion": {
     "band": <number>,
     "description": "<Vietnamese sentence>",
-    "strengths": ["<Vietnamese string>", "<Vietnamese string>"],
-    "weaknesses": ["<Vietnamese string>", "<Vietnamese string>"],
-    "suggestions": ["<Vietnamese string>", "<Vietnamese string>"]
+    "strengths": ["<Vietnamese string with quoted essay phrase>", "<Vietnamese string with quoted essay phrase>"],
+    "weaknesses": ["<Vietnamese string with quoted essay phrase>", "<Vietnamese string with quoted essay phrase>"],
+    "suggestions": ["<Vietnamese string>", "<Vietnamese string>"],
+    "subCriteria": { ${formatSubCriteriaExample(coherenceCohesionSubCriteriaKeys)} }
   },
   "lexicalResource": {
     "band": <number>,
     "description": "<Vietnamese sentence>",
-    "strengths": ["<Vietnamese string>", "<Vietnamese string>"],
-    "weaknesses": ["<Vietnamese string>", "<Vietnamese string>"],
-    "suggestions": ["<Vietnamese string>", "<Vietnamese string>"]
+    "strengths": ["<Vietnamese string with quoted essay phrase>", "<Vietnamese string with quoted essay phrase>"],
+    "weaknesses": ["<Vietnamese string with quoted essay phrase>", "<Vietnamese string with quoted essay phrase>"],
+    "suggestions": ["<Vietnamese string>", "<Vietnamese string>"],
+    "subCriteria": { ${formatSubCriteriaExample(lexicalResourceSubCriteriaKeys)} }
   },
   "grammaticalRange": {
     "band": <number>,
     "description": "<Vietnamese sentence>",
-    "strengths": ["<Vietnamese string>", "<Vietnamese string>"],
-    "weaknesses": ["<Vietnamese string>", "<Vietnamese string>"],
-    "suggestions": ["<Vietnamese string>", "<Vietnamese string>"]
+    "strengths": ["<Vietnamese string with quoted essay phrase>", "<Vietnamese string with quoted essay phrase>"],
+    "weaknesses": ["<Vietnamese string with quoted essay phrase>", "<Vietnamese string with quoted essay phrase>"],
+    "suggestions": ["<Vietnamese string>", "<Vietnamese string>"],
+    "subCriteria": { ${formatSubCriteriaExample(grammaticalRangeSubCriteriaKeys)} }
   },
   "errors": [
     {
@@ -151,6 +245,21 @@ Return ONLY valid JSON in this exact format:
         }
       ]
     }
+  ],
+  "paragraphFeedback": [
+    {
+      "paragraph": "introduction",
+      "quote": "<exact substring from that paragraph, max 30 words>",
+      "comment": "<Vietnamese paragraph feedback>",
+      "rewrite": "<improved English paragraph>"
+    }
+  ],
+  "vocabularyEnhancements": [
+    {
+      "word": "<word or phrase from the essay>",
+      "meaningVi": "<Vietnamese definition>",
+      "exampleSentenceWithBlank": "<English sentence using ___ as blank>"
+    }
   ]
 }
 
@@ -158,12 +267,13 @@ Rules:
 - overallBand = average of 4 criteria bands, rounded to nearest 0.5
 - All feedback text in Vietnamese, keep IELTS terminology in English
 - Be specific — cite actual phrases/sentences from the essay as evidence
-- Keep each description under 35 words
-- Keep every strengths/weaknesses/suggestions item under 20 words
-- Identify all significant error categories found, with maximum 1 example each
+- Every strengths/weaknesses item MUST include one short exact phrase copied verbatim from the Essay section and enclosed in straight double quotes ("..."); do not use single quotes or unquoted paraphrases
+- For each allowed paragraph label you can clearly identify, add one paragraphFeedback entry with an exact quoted substring from that paragraph (30 words max, never 31+ words), a Vietnamese comment, and an improved English rewrite of that paragraph
+- Before returning JSON, self-check all 8 strengths/weaknesses arrays; if any item lacks straight double-quoted essay evidence, rewrite that item before output
+- Identify all significant error categories found, with 1-2 examples each and at least 4 total inline error examples across the errors array when the essay contains enough genuine issues
 - Keep quoted essay text under 18 words per error example
 - Every error example text must preserve the essay's original casing, punctuation, and wording
-- REMEMBER: Score conservatively. Most essays are band 5.5-6.5.`;
+- REMEMBER: Score from descriptor evidence. Do not inflate unsupported high bands, and do not cap high-band evidence because of isolated slips.`;
 
   const user = `Task: IELTS Writing ${isTask1 ? 'Task 1' : 'Task 2'}
 Type: ${type}

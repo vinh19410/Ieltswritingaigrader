@@ -1,10 +1,11 @@
 import { create } from "zustand";
-import type { EssaySubmission, GradingResponse } from "@writebuddy/contracts";
+import type { EssaySubmission, FileGradingResponse, GradingResponse } from "@writebuddy/contracts";
 import type { WritingQuestion } from "./components/writing-questions";
 import type { QuotaInfo } from "./api-client";
 import type { EssaySection } from "./components/essay-submission/structured-essay-form";
 
 export type EssaySubmissionPayload = EssaySubmission;
+export type AnyGradingResponse = GradingResponse | FileGradingResponse;
 export type GradingResult = Omit<GradingResponse, "essay">;
 export type FullTestTask = "task1" | "task2";
 export type QuestionSummary = {
@@ -41,8 +42,8 @@ type AppFlowState = {
   elapsedSeconds: number;
   fullTestTimerStartedAt: number | null;
   setSelectedQuestion: (question: WritingQuestion) => void;
-  setGradingResult: (result: GradingResponse, isRevision?: boolean) => void;
-  setRevisionContent: (content: string, sections: EssaySection[]) => void;
+  setGradingResult: (result: AnyGradingResponse, isRevision?: boolean) => void;
+  setRevisionContent: (content: string, sections?: EssaySection[] | null) => void;
   setQuotaInfo: (quota: QuotaInfo | null) => void;
   setFullTestQuestions: (task1Question: WritingQuestion, task2Question: WritingQuestion) => void;
   setFullTestResult: (task: FullTestTask, result: GradingResponse) => void;
@@ -53,11 +54,11 @@ type AppFlowState = {
   resetFullTest: () => void;
 };
 
-function toDisplayGradingResult({ essay: _essay, ...result }: GradingResponse): GradingResult {
+function toDisplayGradingResult({ essay: _essay, ...result }: AnyGradingResponse): GradingResult {
   return result;
 }
 
-function toQuestionSummary(result: GradingResponse, selectedQuestion: WritingQuestion | null): QuestionSummary {
+function toQuestionSummary(result: AnyGradingResponse, selectedQuestion: WritingQuestion | null): QuestionSummary {
   if (selectedQuestion && result.essay.questionId === selectedQuestion.id) {
     return {
       task: selectedQuestion.task,
@@ -177,7 +178,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
     gradingResult: toDisplayGradingResult(result),
     resultQuestionSummary: toQuestionSummary(result, state.selectedQuestion),
   })),
-  setRevisionContent: (content, sections) => set({ revisionEssayContent: content, revisionEssaySections: sections }),
+  setRevisionContent: (content, sections = null) => set({ revisionEssayContent: content, revisionEssaySections: sections }),
   setQuotaInfo: (quota) => set({ quotaInfo: quota }),
   setFullTestQuestions: (task1Question, task2Question) => {
     const startedAt = Date.now();

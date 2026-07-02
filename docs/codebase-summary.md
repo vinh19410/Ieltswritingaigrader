@@ -1,10 +1,10 @@
 # Codebase Summary
 
-Last updated: 2026-06-29
+Last updated: 2026-07-02
 
 ## Snapshot
 
-This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product is a Vite/React web app with TanStack Router for URL-backed sections, TanStack Query for server state, Zustand for writing-flow state, and Clerk-backed auth. The API is a NestJS service with MongoDB-backed published writing questions, writing guides, collocation suggestions, sample essays, email lead capture, quota-guarded grading paths for both normal essays and Full Test mode, and auth-scoped progress/quota records. Full Test persists browser-local question pair, timer, display-safe results, and partial Task 2 error state for the demo flow. The submit page background-prefetches eligible sample essays so warm-cache toggles render instantly, while cold misses still use the existing fetch-and-error fallback. Custom-question submit now shows read-only task/type badges on `/submit/custom`, returns Back to `/questions?tab=custom`, and omits the sentinel `questionId: "custom"` from the grading payload while regular submissions still send real ids. The custom-question reference image picker now includes a desktop clipboard-paste path with the same validation and preview flow as file upload. The web app falls back to local question/guide/collocation UI when requests fail. Importer drafts stay hidden from public question reads. Email leads are captured via inline form on the landing page and can be reused in quota-blocked context. The API now has a Docker image, GHCR publish workflow, and VPS compose template. Durable essay-history persistence for the demo flow, upload processing, payments, and web deployment are still incomplete.
+This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product is a Vite/React web app with TanStack Router for URL-backed sections, TanStack Query for server state, Zustand for writing-flow state, and Clerk-backed auth. The API is a NestJS service with MongoDB-backed published writing questions, writing guides, collocation suggestions, sample essays, email lead capture, quota-guarded grading paths for both normal essays and Full Test mode, auth-scoped progress/quota records, and an offline grading eval harness for model/prompt comparison before production grading changes. The latest timeout-60 calibrated `gpt-4o-mini` plan is complete by user exception plus IELTS teacher approval assumption despite failed score/quote gates; it is not a clean automated gate pass. Full Test is now random-only: the setup fetches Task 1 and Task 2 independently, falls back to local questions if either request fails or returns empty, and keeps the browser-persisted pair, timer, display-safe results, and partial Task 2 error state for the demo flow. The Full Test session itself is now an exam-like split UI instead of the structured `EssaySubmission` editor: read-only prompt panel on the left, optional Task 1 image preview, full-height textarea on the right, live word count, responsive resizable split, Task 1/Task 2 switcher, and Submit All action. Standalone submit routes now use a task-based countdown in the submit editor: Task 1 starts at 20:00, Task 2 starts at 40:00, the final 5 minutes switch to destructive warning state, and time-up opens a submit-or-continue dialog. The submit page background-prefetches eligible sample essays so warm-cache toggles render instantly, while cold misses still use the existing fetch-and-error fallback. Custom grading now runs directly from `/questions?tab=custom`: the tab uses one essay textarea with total word count plus a single image/PDF/DOCX upload, and typed submissions still use `POST /grading` while file submissions use `POST /grading/from-file` after server-side extraction. The grading prompt now requests per-criterion `subCriteria` score maps and top-level `paragraphFeedback`; saved submission detail can replay that enriched feedback after refresh when present. The legacy `/submit/custom` route still exists for backward compatibility, and `/submit/$questionId` can initialize revision editing from unsectioned extracted content. The web app falls back to local question/guide/collocation UI when requests fail. Importer drafts stay hidden from public question reads. Email leads are captured via inline form on the landing page and can be reused in quota-blocked context. The API now has a Docker image, GHCR publish workflow, and VPS compose template. Durable essay-history timeline work, raw file persistence, payments, and web deployment are still incomplete.
 
 ## Repo Shape
 
@@ -34,7 +34,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/components/` | Feature views, question data, Full Test UI, mock data, and local UI primitives |
 | `apps/web/src/styles/` | Tailwind v4 + theme CSS |
 | `apps/api/src/main.ts` | NestJS bootstrap with CORS and the API server entry point |
-| `apps/api/src/grading/` | Normal grading controller and service |
+| `apps/api/src/grading/` | Normal grading controller and service, grading persistence tests |
+| `apps/api/src/grading-evals/` | Offline grading eval CLI, private-safe fixture schema, metric/report helpers, and tests |
 | `apps/api/src/writing-question-importer/` | Internal CLI modules for local writing-question JSON imports into MongoDB draft records |
 | `packages/contracts/src/` | Shared Zod schemas and inferred request/response types |
 | `.env.example` | Placeholder MongoDB env names; no real sensitive values |
@@ -51,29 +52,32 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 5. The root route renders the sidebar shell and route outlet.
 6. `/questions` loads published Task 1 and Task 2 prompts through React Query, then falls back to local question cards if the API is unavailable.
 7. Selecting a question stores it in Zustand and navigates to `/submit`.
-8. `/questions?tab=custom` activates the custom question tab, and `/submit/custom` renders the custom submit screen with read-only task/type badges plus a Back button that returns to `/questions?tab=custom`.
+8. `/questions?tab=custom` activates the custom question tab, and the same tab now runs direct custom grading with task/type selection, prompt entry, one essay textarea with total word count, and a single image/PDF/DOCX upload. `/submit/custom` still renders the backward-compatible custom submit screen with read-only task/type badges plus a Back button that returns to `/questions?tab=custom`.
 9. Direct empty `/submit/custom` visits redirect to `/questions?tab=custom` before any quota lookup.
-10. `/questions?tab=full-test` opens the Full Test setup tab, lets the user pick manual or random task pairs, and persists the pair plus timer start before `/full-test`.
-11. `/full-test` restores the persisted pair and runs a shared 60-minute two-task session before calling the Full Test grading endpoint.
+10. `/questions?tab=full-test` opens the Full Test setup tab, fetches Task 1 and Task 2 randomly and independently, and persists the pair plus timer start before `/full-test`.
+11. `/full-test` restores the persisted pair and runs the exam-like split session UI with a shared 60-minute timer before calling the Full Test grading endpoint.
 12. Full Test grading persists display-safe task results and the Task 2 partial error message for the retry path.
-13. `/submit` uses a React Query mutation to POST grading input to the API and stores displayable grading fields in Zustand before navigating to `/results`.
-14. The writing guide panel loads per-question guidance through React Query and falls back to generic Task 1 or Task 2 guidance when the API request fails.
-15. Results, Progress, Drills, Plans, and the fullscreen Full Test results screen render static or locally generated demo content.
+13. Saved submission detail can replay optional sub-criteria and paragraph feedback from persisted grading results after refresh.
+14. `/submit` uses a React Query mutation to POST grading input to the API and stores displayable grading fields in Zustand before navigating to `/results`. The standalone submit editor runs the task-based countdown and time-up dialog; Full Test still hides it.
+15. The writing guide panel loads per-question guidance through React Query and falls back to generic Task 1 or Task 2 guidance when the API request fails.
+16. Results, Progress, Drills, Plans, and the fullscreen Full Test results screen render static or locally generated demo content.
 
 ## Core Feature Modules
 
 | File | Purpose |
 | --- | --- |
 | `apps/web/src/app/components/question-selection.tsx` | Question-first prompt selection screen with API fallback cards and Full Test tab |
-| `apps/web/src/app/components/custom-question-setup.tsx` | Custom question screen with optional reference image upload, desktop clipboard paste, and confirm-before-replace behavior |
+| `apps/web/src/app/components/custom-question-setup.tsx` | Direct custom checker with task/type selection, one textarea, one-file upload, and browser-only Task 1 prompt image reference/preview |
+| `apps/web/src/app/components/custom-question-essay-upload.tsx` | One-file upload control with image/PDF/DOCX acceptance and 10 MB validation |
 | `apps/web/src/app/components/writing-questions.ts` | Shared Task 1 and Task 2 question definitions plus fallback prompts |
-| `apps/web/src/app/components/full-test-setup.tsx` | Full Test mode chooser with manual or random task-pair selection |
-| `apps/web/src/app/components/full-test-session.tsx` | Fullscreen two-task session with shared timer and submission flow |
+| `apps/web/src/app/components/full-test-setup.tsx` | Random-only Full Test setup with independent Task 1 and Task 2 fetches plus local fallback questions |
+| `apps/web/src/app/components/full-test-session.tsx` | Exam-like split fullscreen session with prompt panel, textarea, task switcher, and submission flow |
 | `apps/web/src/app/components/full-test-results.tsx` | Dual-result view with average band and Task 2 retry path |
+| `apps/web/src/app/components/essay-submission/writing-timer.tsx` | Task-based standalone submit countdown with final-five-minute warning and time-up state |
 | `apps/web/src/app/components/essay-submission/writing-guide-panel.tsx` | Per-question writing guide panel with API and generic fallback states |
 | `apps/web/src/app/components/essay-submission/collocation-suggestions-panel.tsx` | Per-question collocation panel with Vietnamese glosses, phrase-only copy, and generic fallback states |
-| `apps/web/src/app/components/EssaySubmission.tsx` | Task selector, prompt input, essay textarea, custom-question read-only task/type badges, model-answer mode with sample prefetch/cache-hit fill, submit button, and grading mutation trigger |
-| `apps/web/src/app/components/GradingResults.tsx` | Overall band, per-criterion cards, error examples, drill CTA |
+| `apps/web/src/app/components/EssaySubmission.tsx` | Task selector, prompt input, essay textarea, custom-question read-only task/type badges, model-answer mode with sample prefetch/cache-hit fill, standalone task-based countdown, time-up dialog, submit button, and grading mutation trigger for typed-text submissions |
+| `apps/web/src/app/components/GradingResults.tsx` | Overall band, per-criterion cards, optional sub-criteria grid, optional paragraph feedback, error examples, drill CTA |
 | `apps/web/src/app/components/ErrorTracking.tsx` | Static Recharts dashboard for progress and error distribution |
 | `apps/web/src/app/components/DrillExercises.tsx` | Local multiple-choice practice flow with score tracking |
 | `apps/web/src/app/components/SubscriptionPlans.tsx` | Static B2C/B2B pricing cards |
@@ -95,6 +99,20 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `writing-question-repository.ts` | MongoDB collection reads and unordered bulk upserts |
 | `ensure-writing-question-indexes.ts` | Unique `contentHash` and `{ task, status }` indexes |
 | `run-writing-question-import.ts` | Dry-run/apply orchestration |
+
+## API Grading Eval Modules
+
+| File | Purpose |
+| --- | --- |
+| `grading-eval-contracts.ts` | Private-safe eval case, target band, and runner output schemas |
+| `load-grading-eval-cases.ts` | Local JSON fixture reader with duplicate id and schema validation |
+| `parse-grading-eval-args.ts` | CLI args/env parser for eval runs |
+| `run-grading-eval.ts` | Offline runner that reuses `buildGradingPrompt`, supports dry-run, and writes ignored JSONL output only for real runs |
+| `call-grading-model.ts` | Isolated OpenAI Chat Completions call helper aligned with production JSON-mode grading |
+| `write-grading-eval-output.ts` | JSONL output writer/reader for raw eval rows |
+| `grading-eval-metrics.ts` | Score, reliability, evidence, latency, token, and cost aggregation |
+| `write-grading-eval-report.ts` | Scrubbed Markdown/CSV/JSON report and human review template writer |
+| `score-grading-eval.ts` | CLI scorer for stored JSONL output plus gold cases |
 
 ## API Email Leads Module
 
@@ -137,6 +155,10 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - Root typecheck command: `pnpm run typecheck`.
 - API importer test command: `pnpm --filter @writebuddy/api test:writing-questions-importer`.
 - That importer test command currently exits 0 but runs 0 tests.
+- API grading eval dry-run command: `pnpm --filter @writebuddy/api eval:grading -- --input src/grading-evals/fixtures/sample-cases.json --dry-run`.
+- API grading eval test command: `pnpm --filter @writebuddy/api test:grading-evals`.
+- API grading eval scorer command: `pnpm --filter @writebuddy/api score:grading-eval -- --input <cases.json> --runs <eval-output.jsonl> --report-dir <dir>`.
+- Root Playwright E2E command: `pnpm run test:e2e`.
 - API importer dry-run command: `pnpm --filter @writebuddy/api import:writing-questions -- --input <file>`.
 - API importer write command: add `--apply`.
 - Web output directory: `apps/web/dist/`.
@@ -144,13 +166,14 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - Contracts output directory: `packages/contracts/dist/`.
 - API Docker image build command: `docker build -f apps/api/Dockerfile -t writebuddy-api:test .`.
 - API deploy workflow publishes `ghcr.io/<owner>/writebuddy-api:latest` for `linux/amd64` and `linux/arm64` on pushes to `main`.
-- No root lint or root test script is defined yet.
+- No root lint script is defined yet; root Playwright E2E scripts exist but no E2E specs are written yet.
 - Web deployment remains operator-defined.
 
 ## Current Risks
 
 - Server-side grading still depends on configured runtime services and is not a production launch guarantee.
-- Browser results are not tied to persisted user history.
+- Model/prompt grading changes should go through the offline eval harness and IELTS teacher review before release acceptance; user exceptions must be recorded separately from gate pass/fail.
+- Browser results are still transient in `/results`, but saved submission detail can replay enriched grading feedback after refresh.
 - Progress and drills are demo data, not analytics derived from essay input.
 - Full Test uses browser-persisted demo state and a shared quota boundary, but its results are still not durable history.
 - `apps/web/vite.config.ts` includes a custom `figma:asset/*` resolver, but the referenced asset directory is absent.
@@ -159,12 +182,13 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - Email leads are captured but not yet integrated with a marketing automation or CRM backend.
 - Imported writing questions are draft-only and hidden from public web reads until a publish workflow exists.
 - Real source exports and Atlas connection values must stay local.
+- File grading depends on OpenAI multimodal extraction for images/PDFs and `mammoth` for DOCX, so the runtime needs those dependencies plus the memory-upload limits configured in the controller.
 
 ## High-Signal File Notes
 
 - `apps/web/src/app/query-client.ts` sets the TanStack Query defaults for retries and focus refetching.
 - `apps/web/src/app/server-state-query-options.ts` centralizes query keys and fetchers for server state.
-- `apps/web/src/app/app-flow-store.ts` owns the selected question, displayable grading result fields, and persisted Full Test pair/timer/result/error state; essay text is stripped before storage.
+- `apps/web/src/app/app-flow-store.ts` owns the selected question, displayable grading result fields, and persisted Full Test pair/timer/result/error state; essay text is stripped before storage and optional replay data stays in the submission/history layer.
 - `apps/web/src/app/api-client.ts` is the single HTTP client for writing-question, writing-guide, collocation, sample-essay, grading, Full Test grading, and email-leads requests.
 - `apps/web/src/app/app-shell.tsx` reads flow state and maps internal routes to sidebar highlighting.
 - `apps/web/src/app/app-section-routes.ts` maps visible sections and internal writing-flow screens to URL paths.
@@ -172,15 +196,17 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/web/src/routes/_fullscreen/*.tsx` gate the fullscreen Full Test flow behind auth and persisted browser state.
 - `apps/web/src/app/components/app-sidebar-menu.tsx` owns the top-level navigation presentation.
 - `apps/web/src/app/components/question-selection.tsx` is the initial writing flow screen.
-- `apps/web/src/app/components/custom-question-setup.tsx` gates the desktop clipboard paste affordance behind coarse-pointer detection, reuses the same 5 MB/FileReader preview path as file upload, and confirms before replacing an existing image.
-- `apps/web/src/app/components/full-test-setup.tsx` blocks when quota remaining is below 2 and can fetch random task pairs from the API.
-- `apps/web/src/app/components/full-test-session.tsx` persists the start timestamp in `localStorage` and uses a single 60-minute timer across both tasks.
+- `apps/web/src/app/components/custom-question-setup.tsx` keeps the custom checker prompt, one-file upload, and quota gate local to the feature view while preserving browser-only preview for Task 1 prompt images.
+- `apps/web/src/app/components/custom-question-essay-upload.tsx` accepts one file at a time, hides the textarea while a file is selected, and validates image/PDF/DOCX types plus the 10 MB cap.
+- `apps/web/src/app/components/full-test-setup.tsx` blocks when quota remaining is below 2 and now fetches Task 1 and Task 2 randomly and independently, falling back to local questions if either request fails or returns empty.
+- `apps/web/src/app/components/full-test-session.tsx` renders the exam-like split session UI, persists the start timestamp in `localStorage`, and uses a single 60-minute timer across both tasks.
 - `apps/web/src/app/components/full-test-results.tsx` shows the partial Task 2 retry path with the server error message without discarding Task 1 state.
 - `apps/web/src/app/components/essay-submission/writing-guide-panel.tsx` shows API-backed guidance and generic fallbacks when the request fails.
 - `apps/web/src/app/components/essay-submission/collocation-suggestions-panel.tsx` shows API-backed English collocations with Vietnamese meanings and generic fallbacks when the request fails or malformed legacy data is returned.
+- `apps/web/src/app/components/essay-submission/writing-timer.tsx` owns the standalone 20:00/40:00 countdown, the final-five-minute warning state, and the zero-time expiry label.
 - `apps/web/src/app/components/question-selection.tsx` shows API-backed prompts and fallback cards when the question query fails.
-- `apps/web/src/app/components/EssaySubmission.tsx` receives the selected prompt, background-prefetches eligible sample essays, handles model-answer mode, renders read-only task/type badges for custom-question submissions, and disables submit until prompt and essay text exist.
-- `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit.
+- `apps/web/src/app/components/EssaySubmission.tsx` receives the selected prompt, background-prefetches eligible sample essays, handles model-answer mode, renders read-only task/type badges for custom-question submissions, owns the standalone time-up dialog, and can reopen revision editing from file-extracted content.
+- `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit, including optional sub-criteria and paragraph-feedback sections when returned by the API.
 - `apps/web/src/app/auth-return-url.ts` sanitizes auth return URLs and preserves retry query params for fullscreen submit flows.
 - `apps/web/src/app/components/email-capture-inline.tsx` renders an inline email form with a `source` prop; placed after the features section on the landing page for unauthenticated visitors.
 - `apps/web/src/app/hooks/use-email-capture.ts` wraps email capture mutations with error handling and loading state.
@@ -188,8 +214,12 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/web/src/styles/theme.css` is the active runtime theme source, not `default_shadcn_theme.css`.
 - `packages/contracts/src/grading-contracts.ts` is the shared boundary for the API grading payload and Full Test grading request/response shapes.
 - `apps/api/src/main.ts` bootstraps the NestJS API server.
+- `apps/api/src/grading/grading.controller.ts` exposes both `POST /grading` and `POST /grading/from-file`; the latter validates multipart metadata, extracts text, and reuses the existing grading service.
+- `apps/api/src/grading/file-extraction.service.ts` handles image, PDF, and DOCX extraction with OpenAI or `mammoth`, caps extracted content at 8000 chars, and rejects empty extractions.
 - `apps/api/src/grading/grading.controller.ts` exposes `POST /grading/full-test` with `@QuotaCost(2)` and partial-result behavior when Task 2 fails after Task 1 succeeds.
-- `apps/api/src/grading/grading.service.ts` caps grading feedback verbosity and logs invalid AI output metadata before returning the generic grading failure message.
+- `apps/api/src/grading/grading.service.ts` caps grading feedback verbosity, persists optional paragraph feedback, and logs invalid AI output metadata before returning the generic grading failure message.
+- `apps/api/src/grading-evals/run-grading-eval.ts` runs private offline grading comparisons without DB writes and supports an API-key-free dry-run.
+- `apps/api/src/grading-evals/score-grading-eval.ts` scores stored eval JSONL output into scrubbed reports without printing full essays.
 - `apps/api/src/writing-questions/writing-questions.controller.ts`, `apps/api/src/grading/grading.controller.ts`, and `apps/api/src/email-leads/email-leads.controller.ts` expose the web-facing API routes.
 - `apps/api/src/writing-questions/writing-questions.service.ts` filters public question reads to `status: "published"`.
 - `apps/api/src/writing-questions/sample-essay.service.ts` lazily generates and caches sectioned model answers for published questions.

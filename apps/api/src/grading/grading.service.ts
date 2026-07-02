@@ -6,14 +6,16 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MONGO_DB } from '../database/database.constants';
 import {
   alignGrammarErrorsToEssay,
+  type EssaySubmission,
   type GradingRequest,
   type GradingResponse,
   gradingResponseSchema,
 } from '@writebuddy/contracts';
 import { buildGradingPrompt } from './grading-prompt-builder';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
+import { createGradingOpenAiClient, GRADING_OPENAI_MAX_ATTEMPTS } from './grading-openai-runtime';
 
-const GRADING_MAX_COMPLETION_TOKENS = 4096;
+const GRADING_MAX_COMPLETION_TOKENS = 8000;
 
 @Injectable()
 export class GradingService {
@@ -33,11 +35,13 @@ export class GradingService {
     }
     const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
     this.model = this.configService.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
-    // 13s * 2 retry attempts = 26s max, stays under Render's 30s HTTP gateway timeout
-    this.openai = new OpenAI({ apiKey, baseURL, timeout: 13_000 });
+    this.openai = createGradingOpenAiClient({ apiKey, baseURL });
   }
 
-  async gradeEssay(request: GradingRequest, userId: string): Promise<GradingResponse> {
+  async gradeEssay<TEssay extends EssaySubmission = EssaySubmission>(
+    request: { essay: TEssay },
+    userId: string,
+  ): Promise<Omit<GradingResponse, 'essay'> & { essay: TEssay }> {
     const { essay } = request;
     const wordCount = essay.content.split(/\s+/).filter((w) => w.length > 0).length;
 
@@ -78,10 +82,9 @@ export class GradingService {
       });
     };
     const startTime = Date.now();
-    const maxAttempts = 2;
     let lastErr: unknown;
 
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    for (let attempt = 1; attempt <= GRADING_OPENAI_MAX_ATTEMPTS; attempt++) {
       try {
         const response = await this.openai.chat.completions.create({
           model: this.model,
@@ -107,7 +110,7 @@ export class GradingService {
           err instanceof OpenAI.APIConnectionTimeoutError ||
           err instanceof OpenAI.APIConnectionError ||
           (err instanceof OpenAI.APIError && err.status !== undefined && err.status >= 500);
-        if (!isRetryable || attempt === maxAttempts) {
+        if (!isRetryable || attempt === GRADING_OPENAI_MAX_ATTEMPTS) {
           aiUsage.latencyMs = Date.now() - startTime;
           logUsage(false, err instanceof Error ? err.message : String(err));
           this.logger.error(`OpenAI grading failed after ${attempt} attempt(s)`, err);
@@ -157,10 +160,11 @@ export class GradingService {
       throw new InternalServerErrorException('Essay grading failed. Please try again later.');
     }
 
-    const gradingResult: GradingResponse = {
+    const gradingResult: Omit<GradingResponse, 'essay'> & { essay: TEssay } = {
       ...validated.data,
       essay,
       errors: alignGrammarErrorsToEssay(essay.content, validated.data.errors),
+      submissionId: essayId.toHexString(),
     };
 
     try {
@@ -174,6 +178,8 @@ export class GradingService {
         lexicalResource: gradingResult.lexicalResource,
         grammaticalRange: gradingResult.grammaticalRange,
         errors: gradingResult.errors,
+        ...(gradingResult.paragraphFeedback && { paragraphFeedback: gradingResult.paragraphFeedback }),
+        ...(gradingResult.vocabularyEnhancements && { vocabularyEnhancements: gradingResult.vocabularyEnhancements }),
         model: this.model,
         gradedAt: new Date(),
       });

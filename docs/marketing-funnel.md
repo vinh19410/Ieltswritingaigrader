@@ -1,6 +1,6 @@
 # WriteBuddy Marketing Funnel
 
-Last updated: 2026-06-02
+Last updated: 2026-07-01
 
 ---
 
@@ -64,7 +64,7 @@ Last updated: 2026-06-02
 | Section | Purpose |
 |---------|---------|
 | Hero | Band score animation + "Cham bai mien phi ngay" CTA |
-| Demo | Live essay input → instant score (no signup required) |
+| Demo | Live essay input or upload → instant score (no signup required) |
 | Social proof | User count, average improvement stats, testimonials |
 | Comparison table | WriteBuddy vs centers vs self-study (price, speed, accuracy) |
 | FAQ | Address "Is AI accurate?", pricing, how it works |
@@ -72,7 +72,7 @@ Last updated: 2026-06-02
 
 ### Lead Magnets
 
-1. **Free grading** — 2 essays/day without signup (lowest friction)
+1. **Free grading** — 2 essays/day without signup (lowest friction, typed or uploaded)
 2. **"Bo tu vung IELTS Writing band 7" PDF** — email gate
 3. **"30-Day IELTS Writing Plan" PDF** — email gate
 4. **Weekly essay topic + sample answer** — email subscription

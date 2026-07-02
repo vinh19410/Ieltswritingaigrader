@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-06-29
+Last updated: 2026-07-02
 
 ## Brand
 
@@ -8,7 +8,7 @@ Last updated: 2026-06-29
 
 ## Status
 
-Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, internal submit/results routes, custom-question submit metadata on `/submit/custom`, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state, Clerk-backed auth, a completed Full Test demo flow with fullscreen session/results routes, browser-persisted display-safe Full Test results/errors, submit-page model-answer plus Vietnamese-meaning collocation suggestions for real selected prompts, and a desktop clipboard-paste path for the custom-question reference image. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The web app calls the NestJS API for published questions, writing guides, collocations, sample essays, grading, email signup, and Full Test grading. The API now has a Docker/GHCR/VPS deploy path, but the grading path is still not production-hardened. Durable user-facing essay history is still incomplete. Marketing documentation initialized.
+Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, backward-compatible custom-question submit metadata on `/submit/custom`, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state, Clerk-backed auth, a random-only Full Test demo flow with fullscreen session/results routes, browser-persisted display-safe Full Test results/errors, an exam-like split Full Test session UI with read-only prompt pane, optional Task 1 image preview, full-height essay textarea, task switcher, and Submit All action, a standalone task-based submit countdown on `/submit/$questionId` and `/submit/custom`, submit-page model-answer plus Vietnamese-meaning collocation suggestions for real selected prompts, and a direct custom checker that now uses one essay textarea, a single image/PDF/DOCX upload, and typed or file grading paths. Saved submission detail can replay optional `subCriteria` and `paragraphFeedback` after refresh, and live smoke verification confirms the grading prompt can return those enrichments with quoted evidence and paragraph rewrites. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The web app calls the NestJS API for published questions, writing guides, collocations, sample essays, grading, email signup, and Full Test grading. The API now has a Docker/GHCR/VPS deploy path and an offline grading eval harness with production-timeout parity. The latest `gpt-4o-mini` timeout-60 calibration plan is complete by user exception plus IELTS teacher approval assumption despite failed score/quote gates; it is not a production rollout. Durable user-facing essay history is still incomplete. Marketing documentation initialized.
 
 ## Roadmap
 
@@ -16,10 +16,10 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 | --- | --- | --- |
 | 1. Documentation baseline | Done | Capture current repo reality in docs |
 | 2. Workspace groundwork | Done | Move to pnpm/Turborepo with web, API, and contracts workspaces |
-| 3. Prototype cleanup | In Progress | Reduce obvious tech debt in the frontend bundle |
+| 3. Prototype cleanup | In Progress | Reduce obvious tech debt in the frontend bundle, including the custom checker textarea + file upload flow |
 | 3a. Draft question-bank importer | Done | Import local writing-question exports into MongoDB Atlas as draft-only records |
 | 3b. Email lead capture | Done | Capture user emails via post-grading modal and quota-blocked inline form |
-| 3c. Full Test mode | Done | Add the fullscreen 60-minute two-task mock exam flow |
+| 3c. Full Test mode | Done | Add the random-only fullscreen 60-minute two-task mock exam flow |
 | 4. Real grading service | In Progress | Harden API grading and make it production-ready |
 | 5. Data model and history | Pending | Store essays, scores, and progress over time |
 | 6. Auth and account flows | Pending | Add user identity and saved progress |
@@ -34,11 +34,14 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 - Integrate email leads with marketing automation or CRM backend for nurture sequences.
 - Decide whether the Full Test flow stays demo-only or becomes the next persisted learning workflow.
 - Decide whether sample essay generation needs first-request concurrency control before production traffic.
-- Add focused tests for collocation cache validation, custom-question clipboard paste and submit/back routing branches, and web fallback rendering.
+- Add focused tests for the Full Test split-session layout, task switcher, and responsive resizable panes.
+- Add focused tests for collocation cache validation, random-only Full Test fallback branches, direct custom checker textarea/upload routing, file extraction failure handling, and web fallback rendering.
 - Monitor grading invalid-output diagnostics before deciding on deeper grader architecture changes.
+- Monitor broader live/eval grading variance for enriched feedback while keeping quote-alignment diagnostics under watch.
 - Complete VPS provisioning, GHCR pull access, and post-deploy smoke testing for the API deploy path.
 - Stabilize the importer test command, which currently exits 0 without running any tests.
-- Decide whether the current API grading path becomes the production grading boundary after hardening.
+- Create a narrow release plan if the accepted-by-exception timeout-60 grading calibration should ship.
+- Decide whether the current API grading path becomes the production grading boundary after release planning.
 - Run user-provided writing-question exports through dry-run before any Atlas apply.
 - Confirm redistribution rights before any imported sample answer or source prompt can become public.
 - Keep root build and typecheck commands passing before future feature work.
@@ -83,6 +86,8 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 - Full Test may be mistaken for durable user history even though its browser state is still session-bound.
 - Sample essay first generation may issue duplicate AI calls under concurrent cache misses until a locking strategy exists.
 - The API grading path could be mistaken for hardened production grading if docs and route messages drift.
+- Grading model decisions could be made from synthetic smoke data instead of private teacher-scored eval metrics.
+- Prompt calibration was accepted by exception despite failed score/quote gates; release work must keep those caveats visible.
 - Draft imported content could be mistaken as rights-cleared or public if future UI work skips a review/publish gate.
 
 ## Open Questions

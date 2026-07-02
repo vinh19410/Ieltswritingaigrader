@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import {
+  GradingEvalUsageError,
+  parseGradingEvalArgs,
+} from './parse-grading-eval-args'
+
+describe('parseGradingEvalArgs', () => {
+  it('requires an input file', () => {
+    assert.throws(
+      () => parseGradingEvalArgs([]),
+      GradingEvalUsageError,
+    )
+  })
+
+  it('parses dry-run matrix options', () => {
+    const args = parseGradingEvalArgs(
+      [
+        '--input',
+        'cases.json',
+        '--models',
+        'gpt-4o-mini,gpt-5.4-mini',
+        '--dry-run',
+        '--limit',
+        '3',
+        '--repeat',
+        '2',
+      ],
+      {},
+      new Date('2026-06-30T00:00:00.000Z'),
+    )
+
+    assert.equal(args.dryRun, true)
+    assert.equal(args.inputPath, 'cases.json')
+    assert.deepEqual(args.modelNames, ['gpt-4o-mini', 'gpt-5.4-mini'])
+    assert.equal(args.limit, 3)
+    assert.equal(args.repeat, 2)
+    assert.match(args.outputPath, /grading-eval-20260630T000000\.jsonl$/u)
+  })
+
+  it('uses env defaults for models and concurrency', () => {
+    const args = parseGradingEvalArgs(
+      ['--', '--input', 'cases.json'],
+      {
+        OPENAI_EVAL_MODELS: 'model-a,model-b',
+        OPENAI_EVAL_CONCURRENCY: '4',
+        OPENAI_EVAL_MAX_ATTEMPTS: '3',
+      },
+    )
+
+    assert.deepEqual(args.modelNames, ['model-a', 'model-b'])
+    assert.equal(args.concurrency, 4)
+    assert.equal(args.maxAttempts, 3)
+  })
+
+  it('rejects unknown flags', () => {
+    assert.throws(
+      () => parseGradingEvalArgs(['--input', 'cases.json', '--modles', 'typo']),
+      /Unknown option/u,
+    )
+  })
+
+  it('parses explicit unsafe output override', () => {
+    const args = parseGradingEvalArgs([
+      '--input',
+      'cases.json',
+      '--output',
+      '/tmp/raw-output.jsonl',
+      '--allow-unsafe-output',
+    ])
+
+    assert.equal(args.allowUnsafeOutput, true)
+  })
+})

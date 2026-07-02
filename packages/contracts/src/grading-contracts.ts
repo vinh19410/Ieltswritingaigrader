@@ -19,6 +19,12 @@ export const essaySubmissionSchema = z.object({
 
 export type EssaySubmission = z.infer<typeof essaySubmissionSchema>
 
+export const fileEssaySubmissionSchema = essaySubmissionSchema.extend({
+  content: z.string().max(8000),
+})
+
+export type FileEssaySubmission = z.infer<typeof fileEssaySubmissionSchema>
+
 export const gradingRequestSchema = z.object({
   essay: essaySubmissionSchema,
 })
@@ -34,12 +40,17 @@ export const fullTestGradingRequestSchema = z.object({
 
 export type FullTestGradingRequest = z.infer<typeof fullTestGradingRequestSchema>
 
+export const subCriteriaSchema = z.record(z.string(), z.number().min(0).max(10))
+
+export type SubCriteria = z.infer<typeof subCriteriaSchema>
+
 export const criteriaScoreSchema = z.object({
   band: z.number().min(4).max(9).refine(v => v % 0.5 === 0, 'Band must be in 0.5 increments'),
   description: z.string(),
   strengths: z.array(z.string()),
   weaknesses: z.array(z.string()),
   suggestions: z.array(z.string()),
+  subCriteria: subCriteriaSchema.optional(),
 })
 
 export type CriteriaScore = z.infer<typeof criteriaScoreSchema>
@@ -60,6 +71,23 @@ export const grammarErrorSchema = z.object({
 
 export type GrammarError = z.infer<typeof grammarErrorSchema>
 
+export const paragraphFeedbackSchema = z.object({
+  paragraph: z.enum(['introduction', 'overview', 'body1', 'body2', 'conclusion']),
+  quote: z.string(),
+  comment: z.string(),
+  rewrite: z.string(),
+})
+
+export type ParagraphFeedback = z.infer<typeof paragraphFeedbackSchema>
+
+export const vocabularyEnhancementSchema = z.object({
+  word: z.string().min(1),
+  meaningVi: z.string().min(1),
+  exampleSentenceWithBlank: z.string().min(1),
+})
+
+export type VocabularyEnhancement = z.infer<typeof vocabularyEnhancementSchema>
+
 export const gradingResponseSchema = z.object({
   overallBand: z.number().min(4).max(9).refine(v => v % 0.5 === 0, 'Band must be in 0.5 increments'),
   taskResponse: criteriaScoreSchema,
@@ -68,7 +96,17 @@ export const gradingResponseSchema = z.object({
   grammaticalRange: criteriaScoreSchema,
   essay: essaySubmissionSchema,
   errors: z.array(grammarErrorSchema),
+  paragraphFeedback: z.array(paragraphFeedbackSchema).optional(),
+  vocabularyEnhancements: z.array(vocabularyEnhancementSchema).max(10).optional(),
+  fullEssayRewrite: z.string().min(1).optional(),
+  submissionId: z.string().min(1).optional(),
 })
+
+export const gradingRewriteResponseSchema = z.object({
+  fullEssayRewrite: z.string().min(1),
+})
+
+export type GradingRewriteResponse = z.infer<typeof gradingRewriteResponseSchema>
 
 export type GradingResponse = z.infer<typeof gradingResponseSchema>
 
@@ -78,6 +116,19 @@ export const gradingSubmitResponseSchema = z.object({
 })
 
 export type GradingSubmitResponse = z.infer<typeof gradingSubmitResponseSchema>
+
+export const fileGradingResponseSchema = gradingResponseSchema.extend({
+  essay: fileEssaySubmissionSchema,
+})
+
+export type FileGradingResponse = z.infer<typeof fileGradingResponseSchema>
+
+export const fileGradingSubmitResponseSchema = z.object({
+  status: z.literal('completed'),
+  result: fileGradingResponseSchema,
+})
+
+export type FileGradingSubmitResponse = z.infer<typeof fileGradingSubmitResponseSchema>
 
 export const fullTestGradingSubmitResponseSchema = z.discriminatedUnion('status', [
   z.object({

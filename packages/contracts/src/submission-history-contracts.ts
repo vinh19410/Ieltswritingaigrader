@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { essaySubmissionSchema, essayTypeSchema, gradingResponseSchema } from './grading-contracts.js'
+import { essaySubmissionSchema, essayTypeSchema, fileEssaySubmissionSchema, gradingResponseSchema } from './grading-contracts.js'
 
 export function paginatedResponseSchema<T extends z.ZodTypeAny>(itemSchema: T) {
   return z.object({
@@ -38,7 +38,7 @@ export type SubmissionListItem = z.infer<typeof submissionListItemSchema>
 
 export const submissionDetailSchema = z.object({
   id: z.string(),
-  essay: essaySubmissionSchema,
+  essay: z.union([essaySubmissionSchema, fileEssaySubmissionSchema]),
   wordCount: z.number(),
   submittedAt: z.string(),
   gradingResult: gradingResponseSchema.omit({ essay: true }).nullable(),

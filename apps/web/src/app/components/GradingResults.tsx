@@ -7,7 +7,11 @@ import {
   QuestionSummarySection,
   ResultActionsSection,
 } from "./grading-results-feedback-sections";
+import { getMatchedInlineErrorItems } from "./grading-results-inline-error-items";
 import { InlineErrorsSection } from "./grading-results-inline-errors-section";
+import { GradingParagraphFeedbackSection } from "./grading-paragraph-feedback-section";
+import { GradingVocabularyEnhancementsSection } from "./grading-vocabulary-enhancements-section";
+import { GradingFullEssayRewriteSection } from "./grading-full-essay-rewrite-section";
 import { CriteriaTabsSection, OverallBandSection } from "./grading-results-score-sections";
 import { ScoreDeltaCard } from "./score-delta-card";
 
@@ -41,18 +45,7 @@ export function GradingResults({
     () => essayContent ? createEssayAnnotationModel(essayContent, result.errors, annotationIdPrefix) : null,
     [annotationIdPrefix, essayContent, result.errors]
   );
-  const inlineErrorItems: EssayAnnotationItem[] = annotationModel?.items ?? result.errors.flatMap((errorCategory, categoryIndex) =>
-    errorCategory.examples.map((example, exampleIndex) => ({
-      id: `${annotationIdPrefix}-unmatched-${categoryIndex}-${exampleIndex}`,
-      category: errorCategory.category,
-      categoryIndex,
-      exampleIndex,
-      text: example.text,
-      correction: example.correction,
-      explanation: example.explanation,
-      matched: false,
-    }))
-  );
+  const inlineErrorItems = getMatchedInlineErrorItems(annotationModel);
 
   useEffect(() => () => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -89,6 +82,12 @@ export function GradingResults({
         <InlineErrorsSection items={inlineErrorItems} onSelect={scrollToAnnotation} />
 
         <CriteriaTabsSection result={result} />
+        <GradingParagraphFeedbackSection feedback={result.paragraphFeedback} />
+        <GradingVocabularyEnhancementsSection enhancements={result.vocabularyEnhancements} />
+        <GradingFullEssayRewriteSection
+          submissionId={result.submissionId}
+          fullEssayRewrite={result.fullEssayRewrite}
+        />
         <ResultActionsSection onNewEssay={onNewEssay} onReviseEssay={onReviseEssay} />
       </div>
     </div>
