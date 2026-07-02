@@ -1,4 +1,3 @@
-import OpenAI from 'openai'
 import pLimit from 'p-limit'
 import { resolve, sep } from 'node:path'
 import { callGradingModel } from './call-grading-model'
@@ -6,8 +5,14 @@ import { loadGradingEvalCases } from './load-grading-eval-cases'
 import { parseGradingEvalArgs, GradingEvalUsageError } from './parse-grading-eval-args'
 import { writeGradingEvalOutputRows } from './write-grading-eval-output'
 import type { GradingEvalCase, GradingEvalOutputRow } from './grading-eval-contracts'
+import {
+  createGradingOpenAiClient,
+  GRADING_OPENAI_MAX_RETRIES,
+  GRADING_OPENAI_TIMEOUT_MS,
+} from '../grading/grading-openai-runtime'
 
-export const GRADING_EVAL_OPENAI_TIMEOUT_MS = 13_000
+export const GRADING_EVAL_OPENAI_TIMEOUT_MS = GRADING_OPENAI_TIMEOUT_MS
+export const GRADING_EVAL_OPENAI_MAX_RETRIES = GRADING_OPENAI_MAX_RETRIES
 
 export interface RunGradingEvalResult {
   caseCount: number
@@ -44,10 +49,9 @@ export async function runGradingEval(
 
   assertSafeOutputPath(args.outputPath, args.allowUnsafeOutput)
 
-  const openai = new OpenAI({
+  const openai = createGradingOpenAiClient({
     apiKey: env.OPENAI_API_KEY,
     baseURL: env.OPENAI_BASE_URL,
-    timeout: GRADING_EVAL_OPENAI_TIMEOUT_MS,
   })
   const limit = pLimit(args.concurrency)
   const rows = await Promise.all(

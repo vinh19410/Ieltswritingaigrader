@@ -151,7 +151,7 @@ describe('GradingService - Schema Validation', () => {
     assert.equal(result.success, false);
   });
 
-  it('should keep AI grading feedback bounded enough for a complete JSON response', () => {
+  it('should request enriched grading fields without hard feedback word caps', () => {
     const { system } = buildGradingPrompt(
       'task2',
       'opinion',
@@ -159,12 +159,72 @@ describe('GradingService - Schema Validation', () => {
       mockEssay.essay.content,
     );
 
-    assert.match(system, /exactly 2 specific strengths/);
-    assert.match(system, /exactly 2 specific weaknesses/);
-    assert.match(system, /exactly 2 actionable improvement tips/);
-    assert.match(system, /Keep each description under 35 words/);
-    assert.match(system, /Identify all significant error categories found, with maximum 1 example each/);
+    assert.match(system, /at least 2 specific strengths/);
+    assert.match(system, /at least 2 specific weaknesses/);
+    assert.match(system, /at least 2 actionable improvement tips/);
+    assert.match(system, /=== SUB-CRITERIA KEYS ===/);
+    assert.match(system, /"subCriteria"/);
+    assert.match(system, /positionClarity/);
+    assert.match(system, /straight double quotes/);
+    assert.match(system, /do not use single quotes or unquoted paraphrases/);
+    assert.match(system, /JSON is invalid if any strengths or weaknesses item lacks/);
+    assert.match(system, /self-check all 8 strengths\/weaknesses arrays/);
+    assert.match(system, /at least 5 total inline error examples/);
+    assert.match(system, /if fewer than 5 genuine issues exist, return every genuine issue and do not invent errors/);
+    assert.match(system, /Identify all significant error categories found, with 1-2 examples each/);
     assert.match(system, /Keep quoted essay text under 18 words per error example/);
+    assert.doesNotMatch(system, /Keep each description under 35 words/);
+    assert.doesNotMatch(system, /Keep every strengths\/weaknesses\/suggestions item under 20 words/);
+    assert.doesNotMatch(system, /maximum 1 example each/);
+    assert.doesNotMatch(system, /keyDataSelection/);
+  });
+
+  it('should score from descriptor evidence without a blanket low-band prior', () => {
+    const { system } = buildGradingPrompt(
+      'task2',
+      'opinion',
+      'Some people think technology has made life better. To what extent do you agree?',
+      mockEssay.essay.content,
+    );
+
+    assert.match(system, /EVIDENCE-FIRST SCORING/);
+    assert.match(system, /Do not assume a default band range/);
+    assert.match(system, /do not cap high-band evidence because of isolated slips/);
+    assert.doesNotMatch(system, /Most essays do NOT reach band 8/);
+    assert.doesNotMatch(system, /BAND 6 IS THE TYPICAL COMPETENT LEVEL/);
+    assert.doesNotMatch(system, /When in doubt between two bands, award the LOWER band/);
+    assert.doesNotMatch(system, /Most essays are band 5\.5-6\.5/);
+  });
+
+  it('should request task1-specific sub-criteria keys for Task 1 prompts', () => {
+    const { system } = buildGradingPrompt(
+      'task1',
+      'chart',
+      'The chart below shows renewable energy use in five countries.',
+      'The chart compares renewable energy use in five countries. Overall, country A used the most renewable energy.',
+    );
+
+    assert.match(system, /Task Achievement/);
+    assert.match(system, /keyDataSelection/);
+    assert.match(system, /dataAccuracy/);
+    assert.doesNotMatch(system, /positionClarity/);
+  });
+
+  it('should request paragraph-level feedback in the AI output contract', () => {
+    const { system } = buildGradingPrompt(
+      'task2',
+      'opinion',
+      'Some people think technology has made life better. To what extent do you agree?',
+      mockEssay.essay.content,
+    );
+
+    assert.match(system, /"paragraphFeedback"/);
+    assert.match(system, /Use only these paragraph labels/);
+    assert.match(system, /Do not invent paragraph labels such as body3/);
+    assert.match(system, /"quote": "<exact substring from that paragraph, max 30 words>"/);
+    assert.match(system, /no more than 30 words/);
+    assert.match(system, /never 31\+ words/);
+    assert.match(system, /return at least 2 paragraphFeedback entries/);
   });
 
   it('allows file grading responses to carry extracted content up to 8000 chars without widening normal grading', () => {

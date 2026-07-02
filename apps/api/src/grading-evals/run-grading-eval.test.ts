@@ -3,7 +3,8 @@ import { access, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { describe, it } from 'node:test'
-import { GRADING_EVAL_OPENAI_TIMEOUT_MS, runGradingEval } from './run-grading-eval'
+import { GRADING_OPENAI_MAX_RETRIES, GRADING_OPENAI_TIMEOUT_MS } from '../grading/grading-openai-runtime'
+import { GRADING_EVAL_OPENAI_MAX_RETRIES, GRADING_EVAL_OPENAI_TIMEOUT_MS, runGradingEval } from './run-grading-eval'
 
 describe('runGradingEval', () => {
   it('dry-runs without an OpenAI key and does not create an output file', async () => {
@@ -44,6 +45,7 @@ describe('runGradingEval', () => {
   })
 
   it('keeps eval OpenAI timeout aligned with production grading', () => {
-    assert.equal(GRADING_EVAL_OPENAI_TIMEOUT_MS, 13_000)
+    assert.equal(GRADING_EVAL_OPENAI_TIMEOUT_MS, GRADING_OPENAI_TIMEOUT_MS)
+    assert.equal(GRADING_EVAL_OPENAI_MAX_RETRIES, GRADING_OPENAI_MAX_RETRIES)
   })
 })

@@ -2,7 +2,7 @@ import OpenAI from 'openai'
 import { gradingEvalModelOutputSchema, type GradingEvalCase, type GradingEvalOutputRow } from './grading-eval-contracts'
 import { buildGradingPrompt } from '../grading/grading-prompt-builder'
 
-export const GRADING_EVAL_MAX_COMPLETION_TOKENS = 4096
+export const GRADING_EVAL_MAX_COMPLETION_TOKENS = 8000
 
 export interface CallGradingModelOptions {
   evalCase: GradingEvalCase

@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { ObjectId } from 'mongodb';
+import OpenAI from 'openai';
 import type { GradingRequest } from '@writebuddy/contracts';
 import { GradingService } from './grading.service';
 import { SubmissionsService } from '../submissions/submissions.service';
+import {
+  GRADING_OPENAI_MAX_ATTEMPTS,
+  GRADING_OPENAI_MAX_RETRIES,
+  GRADING_OPENAI_TIMEOUT_MS,
+} from './grading-openai-runtime';
 
 const essayRequest: GradingRequest = {
   essay: {
@@ -61,6 +67,39 @@ const aiGradingResponse = {
 };
 
 describe('grading result persistence', () => {
+  it('configures OpenAI grading requests for the synchronous gateway budget', () => {
+    const service = new GradingService(
+      createMemoryDb(new ObjectId()) as never,
+      createConfigService() as never,
+      createUsageLogger() as never,
+      createEventEmitter() as never,
+    );
+    const openai = (service as unknown as { openai: { maxRetries: number; timeout: number } }).openai;
+
+    assert.equal(openai.timeout, GRADING_OPENAI_TIMEOUT_MS);
+    assert.equal(openai.maxRetries, GRADING_OPENAI_MAX_RETRIES);
+  });
+
+  it('does not retry a timed-out grading request past the gateway budget', async () => {
+    const db = createMemoryDb(new ObjectId());
+    const usageLogger = createUsageLogger();
+    const service = new GradingService(
+      db as never,
+      createConfigService() as never,
+      usageLogger as never,
+      createEventEmitter() as never,
+    );
+    const openai = createTimedOutOpenAiClient();
+    (service as unknown as { openai: unknown }).openai = openai;
+
+    await assert.rejects(() => service.gradeEssay(essayRequest, 'user-1'), /Essay grading failed/u);
+
+    assert.equal(openai.calls, GRADING_OPENAI_MAX_ATTEMPTS);
+    assert.equal(db.gradingResults.length, 0);
+    assert.equal(usageLogger.calls.length, 1);
+    assert.equal(usageLogger.calls[0]?.success, false);
+  });
+
   it('persists enriched grading fields and replays them in submission detail', async () => {
     const essayId = new ObjectId();
     const db = createMemoryDb(essayId);
@@ -144,9 +183,12 @@ function createConfigService() {
 }
 
 function createUsageLogger() {
+  const calls: Array<{ success: boolean }> = [];
+
   return {
-    logUsage() {
-      return undefined;
+    calls,
+    logUsage(entry: { success: boolean }) {
+      calls.push(entry);
     },
   };
 }
@@ -176,6 +218,24 @@ function createOpenAiClient(responseBody: unknown) {
             total_tokens: 300,
           },
         }),
+      },
+    },
+  };
+}
+
+function createTimedOutOpenAiClient() {
+  let calls = 0;
+
+  return {
+    get calls() {
+      return calls;
+    },
+    chat: {
+      completions: {
+        create: async () => {
+          calls += 1;
+          throw new OpenAI.APIConnectionTimeoutError();
+        },
       },
     },
   };
