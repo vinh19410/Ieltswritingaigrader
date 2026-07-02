@@ -1,7 +1,7 @@
 ---
 title: "Enrich Grading Response: Paragraph Feedback & Sub-criteria"
 description: "Add per-paragraph feedback (quote/comment/rewrite) and sub-criteria scores to grading responses, modelled on LexiBot's output format."
-status: blocked
+status: completed
 priority: P2
 effort: "8-10h"
 branch: "develop"
@@ -10,9 +10,9 @@ tags:
   - grading
   - frontend
   - contracts
-blockedBy:
-  - "260630-1429-grading-calibration-improvement"
-blocks: []
+blockedBy: []
+blocks:
+  - 260702-1025-enrich-grading-vocabulary-rewrite-feedback
 created: "2026-07-01T07:09:14.739Z"
 createdBy: "ck:plan"
 source: skill
@@ -24,18 +24,18 @@ source: skill
 
 Current grading responses are flat, short, and lack essay anchoring. LexiBot reference data (3 sample docx files in `raw-data/lexibot/`) shows per-paragraph analysis with quotes, Vietnamese comments, and English rewrites - plus sub-criteria scores per criterion. This plan adds those two layers while keeping all new fields optional for backward compatibility.
 
-Current state: Phases 1, 3, and 4 are complete. Phase 2 is blocked by `260630-1429-grading-calibration-improvement` and stays out of merge until that plan lands.
+Current state: Completed. All phases are complete and live AI smoke verification confirms enriched grading output includes sub-criteria and paragraph feedback.
 
 Brainstorm report: `plans/reports/brainstorm-260701-1400-enrich-grading-response-lexibot-style-report.md`
 
-**Note:** Phase 2 touches `grading-prompt-builder.ts`, which is also in-scope for `260630-1429-grading-calibration-improvement` (currently `in-progress`). Coordinate with or complete that plan before merging Phase 2.
+**Note:** Phase 2 touches `grading-prompt-builder.ts`, which is also in-scope for `260630-1429-grading-calibration-improvement` (currently `in-progress`). The patch was applied on top of the current prompt after the actual-test gap; calibration acceptance still remains separate.
 
 ## Phases
 
 | Phase | Name | Status |
 |-------|------|--------|
 | 1 | [Contract schema extension](./phase-01-contract-schema-extension.md) | Completed |
-| 2 | [Prompt builder update](./phase-02-prompt-builder-update.md) | Blocked |
+| 2 | [Prompt builder update](./phase-02-prompt-builder-update.md) | Completed |
 | 3 | [Frontend components](./phase-03-frontend-components.md) | Completed |
 | 4 | [Tests](./phase-04-tests.md) | Completed |
 
@@ -44,7 +44,7 @@ Brainstorm report: `plans/reports/brainstorm-260701-1400-enrich-grading-response
 - Phase 2 depends on Phase 1 (prompt references new JSON shape from contracts)
 - Phase 3 depends on Phase 1 (frontend types come from contracts package)
 - Phase 4 depends on Phases 1–3
-- External: **complete `260630-1429-grading-calibration-improvement` before starting Phase 2** (both modify `grading-prompt-builder.ts`)
+- External: `260630-1429-grading-calibration-improvement` still owns scoring-quality acceptance; this plan now only owns the enriched output contract prompt.
 
 ## Validation Log
 
@@ -104,9 +104,52 @@ All phase files checked after propagation. No stale terms, no contradictions acr
 - `git diff --check` passed
 - Browser smoke on `/results` confirmed enriched sections render when data is present
 
-#### Blocked
-- Phase 2 prompt builder update still blocked by `260630-1429-grading-calibration-improvement`
-- No prompt/token-cap change merged here
+#### Blocked at that time
+- Phase 2 prompt builder update was still blocked by `260630-1429-grading-calibration-improvement`
+- No prompt/token-cap change was merged in Session 2
 
-#### Next step
-- Resume Phase 2 only after `260630-1429-grading-calibration-improvement` is merged
+### Session 3 — 2026-07-01
+**Trigger:** Actual test missing `Phân tích từng đoạn văn`
+**Scope:** Root-cause debug + prompt fix
+
+#### Completed
+- [x] Reproduced missing prompt contract with red regression test: system prompt lacked `"paragraphFeedback"`.
+- [x] Updated `grading-prompt-builder.ts` to request `subCriteria` and `paragraphFeedback`.
+- [x] Increased grading completion cap to 8000.
+- [x] Removed shallow feedback word caps from prompt.
+
+#### Verification
+- `pnpm --filter @writebuddy/api test:grading` passed, 26 tests.
+- `pnpm --filter @writebuddy/api typecheck` passed.
+- `pnpm --filter @writebuddy/web typecheck` passed.
+- `pnpm run check` passed.
+- `git diff --check` passed.
+
+#### Remaining
+- Live OpenAI response still needs manual verification for `subCriteria` on all 4 criteria and >=2 `paragraphFeedback` entries.
+
+### Session 4 — 2026-07-02
+**Trigger:** Phase 2 completion review found missing prompt precision and pending live verification
+**Scope:** Prompt tightening, regression tests, live smoke, plan close-out
+
+#### Completed
+- [x] Added literal `=== SUB-CRITERIA KEYS ===` section to the grading prompt.
+- [x] Tightened strengths/weaknesses instructions to require straight double-quoted essay evidence in every item.
+- [x] Tightened paragraph feedback quote instruction to max 30 words and added a self-check rule.
+- [x] Updated regression tests in `apps/api/src/grading/grading.service.spec.ts`.
+- [x] Closed Phase 2 and this parent plan after verification.
+
+#### Verification
+- `pnpm --filter @writebuddy/api test:grading` passed, 30 tests.
+- `pnpm typecheck` passed.
+- `pnpm run check` passed.
+- `git diff --check` passed.
+- Manual live smoke: `apps/api/src/grading-evals/output/grading-eval-20260702T1358-phase2-smoke.jsonl`
+  - 1 row, 0 parse/schema/provider failures.
+  - `subCriteria` present on all 4 criteria.
+  - `paragraphFeedback` count: 4.
+  - All strengths/weaknesses items include straight double-quoted essay evidence.
+  - Paragraph quote word counts: 15, 12, 16, 17.
+
+#### Remaining
+- None for this plan.

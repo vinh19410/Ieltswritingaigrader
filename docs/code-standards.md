@@ -86,7 +86,7 @@ These standards describe the current codebase shape and the conventions to prese
 - `apps/web` enables `strictNullChecks` because TanStack Router requires it.
 - The web writing flow calls the API for grading; progress and drill screens still use static/demo data.
 - Some feature files are large enough that future cleanup could split them.
-- The repo has build and typecheck scripts, plus an API-local importer test script. There is still no root lint or root test script.
+- The repo has build, typecheck, and root Playwright E2E scripts, plus API-local test scripts. There is still no root lint script.
 
 ## What To Avoid
 
@@ -100,4 +100,4 @@ These standards describe the current codebase shape and the conventions to prese
 
 - Should the repo introduce a separate web-facing grading-result contract that omits essay text?
 - Should large feature components be modularized in a future cleanup pass?
-- Should lint and test tooling be added now that the workspace has a root task graph?
+- Should lint tooling and first E2E specs be added now that the workspace has a root task graph?

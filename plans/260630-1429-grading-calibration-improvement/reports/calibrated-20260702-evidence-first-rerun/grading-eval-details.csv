@@ -1,0 +1,14 @@
+case_id,model,repeat_index,overall_abs_delta,criterion_mae,within_half_overall,exact_overall,quote_alignment_rate,weakness_count,suggestion_count,cost_usd
+task1-band55-the-bar-chart-shows-the-typical-weekday-for-students-002,gpt-4o-mini,0,0.5,0.625,true,false,0,8,8,0.00123945
+task1-band55-the-bar-chart-shows-the-typical-weekday-for-students-002,gpt-4o-mini,1,0,0.625,true,true,1,8,8,0.00121545
+task1-band6-the-maps-below-show-the-centre-of-a-small-town-calle-004,gpt-4o-mini,0,0.5,0.75,true,false,1,8,8,0.0011064
+task1-band65-the-graph-below-shows-the-number-of-tourists-visitin-005,gpt-4o-mini,0,0.5,0.625,true,false,1,8,8,0.001263
+task1-band65-the-graph-below-shows-the-number-of-tourists-visitin-005,gpt-4o-mini,1,0,0.625,true,true,0.6666666666666666,8,8,0.001206
+task1-band7-the-graph-below-gives-information-on-the-numbers-of-006,gpt-4o-mini,0,1,1.125,false,false,0.5,8,8,0.0012387
+task1-band7-the-graph-below-gives-information-on-the-numbers-of-006,gpt-4o-mini,1,0.5,1.125,true,false,1,8,8,0.0011535
+task1-band8-the-graph-below-gives-information-on-the-numbers-of-008,gpt-4o-mini,0,2,2,false,false,1,8,8,0.0012507
+task2-band6-the-working-week-should-be-shorter-and-workers-shoul-012,gpt-4o-mini,0,0,0.375,true,true,1,8,8,0.0012610499999999999
+task1-band7-the-diagram-below-shows-how-a-biofuel-called-ethanol-is-pr-022,gpt-4o-mini,0,0,0.625,true,true,0.6666666666666666,8,8,0.0011544
+task1-band7-the-diagram-below-shows-how-a-biofuel-called-ethanol-is-pr-022,gpt-4o-mini,1,0.5,1.125,true,false,1,8,8,0.0011544
+task1-band8-the-graph-below-shows-the-number-of-shops-that-closed-and-025,gpt-4o-mini,0,1,1,false,false,1,8,8,0.00114195
+task1-band8-the-graph-below-shows-the-number-of-shops-that-closed-and-025,gpt-4o-mini,1,0.5,0.75,true,false,1,8,8,0.0011731499999999998

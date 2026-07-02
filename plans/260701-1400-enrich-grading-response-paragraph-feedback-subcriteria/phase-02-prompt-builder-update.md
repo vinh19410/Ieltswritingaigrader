@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Prompt builder update"
-status: blocked
+status: completed
 priority: P1
 effort: "2h"
 dependencies: [1]
@@ -17,10 +17,9 @@ Update `apps/api/src/grading/grading-prompt-builder.ts` to:
 3. Require every strength/weakness to quote a specific phrase from the essay
 4. Add `subCriteria` and `paragraphFeedback` to the JSON output spec
 
-**Prerequisite (HARD BLOCKER):** Complete and merge plan `260630-1429-grading-calibration-improvement` before starting this phase. Both plans modify `grading-prompt-builder.ts` — starting this phase before 260630-1429 is merged will create a merge conflict. Phases 1 and 3 can proceed in parallel while waiting.
+**Previous blocker:** Complete and merge plan `260630-1429-grading-calibration-improvement` before starting this phase. Both plans modify `grading-prompt-builder.ts`.
 
-**Current blocker:** `260630-1429-grading-calibration-improvement` is still `in-progress`.
-**Next step:** resume this phase after that plan merges.
+**Current state:** Completed. Prompt/token-cap code is implemented and live AI smoke verification confirms enriched output appears with all required fields.
 
 <!-- Updated: Validation Session 1 - 260630-1429 must be fully merged before Phase 2 starts -->
 
@@ -108,13 +107,26 @@ Score each sub-criterion on a 0–10 scale.
 
 ## Success Criteria
 
-- [ ] `GRADING_MAX_COMPLETION_TOKENS` is 8000 in `grading.service.ts`
-- [ ] Hard word limits removed from prompt rules
-- [ ] Each strength/weakness instruction explicitly requires an essay quote
-- [ ] Sub-criteria keys defined for both task types and all 4 criteria
-- [ ] `paragraphFeedback` is described in the JSON output format
-- [ ] `pnpm typecheck` passes
-- [ ] Manual test: AI response includes `subCriteria` on all 4 criteria and ≥2 `paragraphFeedback` entries
+- [x] `GRADING_MAX_COMPLETION_TOKENS` is 8000 in `grading.service.ts`
+- [x] Hard word limits removed from prompt rules
+- [x] Each strength/weakness instruction explicitly requires an essay quote
+- [x] Sub-criteria keys defined for both task types and all 4 criteria
+- [x] `paragraphFeedback` is described in the JSON output format
+- [x] `pnpm typecheck` passes
+- [x] Manual test: AI response includes `subCriteria` on all 4 criteria and ≥2 `paragraphFeedback` entries
+
+## Completion Evidence
+
+- `pnpm --filter @writebuddy/api test:grading` passed, 30 tests.
+- `pnpm typecheck` passed.
+- `pnpm run check` passed.
+- `git diff --check` passed.
+- Manual live smoke passed: `apps/api/src/grading-evals/output/grading-eval-20260702T1358-phase2-smoke.jsonl`
+  - `parseSuccess=true`, `schemaSuccess=true`, `finishReason=stop`
+  - `subCriteria` present on all 4 criteria
+  - `paragraphFeedback` entries: 4 (`introduction`, `overview`, `body1`, `body2`)
+  - all strengths/weaknesses items include straight double-quoted essay evidence
+  - paragraph quote word counts: 15, 12, 16, 17
 
 ## Risk Assessment
 

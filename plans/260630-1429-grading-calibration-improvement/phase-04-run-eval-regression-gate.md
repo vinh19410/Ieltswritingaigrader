@@ -1,7 +1,7 @@
 ---
 phase: 4
 title: Run Eval Regression Gate
-status: complete
+status: completed
 priority: P1
 effort: 3h
 dependencies:
@@ -21,6 +21,8 @@ dependencies:
 ## Overview
 
 Run the expanded private dataset after prompt calibration and compare against the expanded baseline from Phase 2. Accept the prompt only if quality improves where intended and does not regress elsewhere.
+
+Current state: completed for the 2026-07-02 evidence-first prompt-only candidate. The first full live run hung with no JSONL; the 25s bounded full run and user-authorized rerun failed reliability. A later user-approved 60s timeout run fixed provider reliability but still failed score and quote gates. Original gate decision was `iterate-prompt`; on 2026-07-02, the user accepted the Phase 4 eval result as a continuation exception so teacher review can start without claiming automated gate pass.
 
 ## Key Insights
 
@@ -121,10 +123,16 @@ Additional comparison gates:
 
 - [x] Tests pass.
 - [x] Typecheck passes.
-- [x] New eval run completed.
-- [x] Scored report generated.
-- [x] Baseline comparison written.
-- [x] Accept/reject decision recorded.
+- [x] Sample eval dry-run passes.
+- [x] User approved live eval with `.env` and private cases.
+- [x] First full live eval attempt started.
+- [x] Eval runner hang bounded with a safe timeout/reporting strategy for the retry.
+- [x] New live eval run completed for the 2026-07-02 candidate.
+- [x] Scored report generated for the 2026-07-02 candidate.
+- [x] Baseline comparison written for the 2026-07-02 candidate.
+- [x] Accept/reject decision recorded for the 2026-07-02 candidate.
+- [x] User-authorized rerun after suspected network issue completed and scored.
+- [x] User-authorized timeout-60 run completed and scored.
 
 ## Success Criteria
 
@@ -148,8 +156,60 @@ Additional comparison gates:
 ## Next Steps
 
 - If accepted, Phase 6 runs teacher review and writes final decision.
-- If score gates fail, iterate the prompt before teacher review.
+- If score gates fail, iterate the prompt before teacher review unless the user records an explicit continuation exception.
 - If rejected due schema/reliability, Phase 5 handles output contract hardening.
+
+## Progress Notes
+
+### 2026-07-02
+
+- Phase 3 prompt-only implementation completed locally.
+- `pnpm --filter @writebuddy/api test:grading` passed.
+- `pnpm --filter @writebuddy/api test:grading-evals` passed.
+- `pnpm --filter @writebuddy/api typecheck` passed.
+- `pnpm run typecheck` passed.
+- `pnpm run check` passed.
+- `pnpm --filter @writebuddy/api eval:grading -- --input src/grading-evals/fixtures/sample-cases.json --dry-run` passed.
+- Live eval was not run because `OPENAI_API_KEY` is unset.
+
+### 2026-07-02 Live Attempt
+
+- User approved use of `.env` credentials and private cases.
+- Command started: `pnpm --filter @writebuddy/api eval:grading -- --input src/grading-evals/fixtures/private/cases.json --models gpt-4o-mini --repeat 2`.
+- Process remained alive for >33 minutes with 0 CPU, no JSONL output, and no stdout progress.
+- Interrupted with Ctrl-C; command exited 130.
+- `apps/api/src/grading-evals/output/` still only contains previous 2026-06-30 JSONL files.
+- No scoring command was run because there was no new JSONL.
+
+### 2026-07-02 Bounded Full Run
+
+- Smoke diagnostic: 1 private row completed successfully and wrote `apps/api/src/grading-evals/output/grading-eval-20260702T1152-smoke.jsonl`.
+- Bounded command completed: `--repeat 2 --max-attempts 1 --output src/grading-evals/output/grading-eval-20260702T1155.jsonl`.
+- Scored report: `reports/calibrated-20260702-evidence-first/grading-eval-report.md`.
+- Result: 60 rows, 11 successes, 81.7% provider failures, 0 parse failures, 0 schema failures.
+- Metrics on successful rows: Overall MAE 0.73, Within 0.5 72.7%, quote alignment 90.9%.
+- Decision: reject candidate for acceptance; outcome `iterate-prompt`.
+
+### 2026-07-02 Authorized Rerun
+
+- User requested rerun because previous failure may have been network-related.
+- Bounded command completed: `--repeat 2 --max-attempts 1 --output src/grading-evals/output/grading-eval-20260702T121702-rerun.jsonl`.
+- Scored report: `reports/calibrated-20260702-evidence-first-rerun/grading-eval-report.md`.
+- Result: 60 rows, 13 successes, 78.3% provider failures, 0 parse failures, 0 schema failures.
+- Metrics on successful rows: Overall MAE 0.54, Within 0.5 76.9%, high-band MAE 0.79, low/mid MAE 0.25, quote alignment 83.3%.
+- Decision remains `iterate-prompt`; reliability failed versus baseline 0.0% provider failures and teacher review remains blocked.
+
+### 2026-07-02 Timeout-60 Full Run
+
+- User requested increasing timeout to 60s and rerunning the 60-row full eval.
+- Shared grading/eval timeout changed to 60s in `apps/api/src/grading/grading-openai-runtime.ts`.
+- Tests passed: `pnpm --filter @writebuddy/api test:grading`, `pnpm --filter @writebuddy/api test:grading-evals`, `pnpm --filter @writebuddy/api typecheck`.
+- Bounded command completed: `--repeat 2 --max-attempts 1 --output src/grading-evals/output/grading-eval-20260702T1242-timeout60.jsonl`.
+- Scored report: `reports/calibrated-20260702-timeout60/grading-eval-report.md`.
+- Result: 60 rows, 60 successes, 0 provider failures, 0 parse failures, 0 schema failures.
+- Metrics: Overall MAE 0.56, Within 0.5 73.3%, high-band MAE 0.63, low/mid MAE 0.46, no over-score > 1.0, quote alignment 93.7%.
+- Decision remains `iterate-prompt`; reliability passed, but overall, within-half, low/mid, and quote gates failed.
+- Later user decision: accept the Phase 4 eval result for continuation as `user-accepted-eval-exception`; proceed to Phase 6 teacher review without marking failed gates as passed.
 
 ## Open Questions
 

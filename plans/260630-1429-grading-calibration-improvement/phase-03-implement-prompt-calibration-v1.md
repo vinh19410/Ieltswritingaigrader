@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: Implement Prompt Calibration V1
-status: in-progress
+status: completed
 priority: P1
 effort: 3h
 dependencies:
@@ -165,14 +165,15 @@ Replace the current calibration block with rules in this order:
 ## Todo List
 
 - [x] Baseline metrics reviewed.
-- [ ] Calibration wording updated and accepted.
-- [ ] Final conservative reminder aligned with evidence-first scoring.
+- [x] Calibration wording updated and locally accepted for Phase 4 eval.
+- [x] Final conservative reminder aligned with evidence-first scoring.
 - [x] JSON output format unchanged.
 - [x] Exact quote instruction preserved and later strengthened after quote gate regression.
 - [x] Tests pass.
 - [x] Typecheck passes.
 - [x] Diff reviewed for scope creep.
 - [x] Failed candidate rolled back after quote-alignment gate failure.
+- [x] Regression test added to keep stale low-band prior out of the prompt.
 
 ## Success Criteria
 
@@ -207,6 +208,17 @@ Replace the current calibration block with rules in this order:
 ## Next Steps
 
 - Phase 4 runs the eval regression gate.
+
+## Completion Notes
+
+### 2026-07-02
+
+- Implemented the next prompt-only candidate in `apps/api/src/grading/grading-prompt-builder.ts`.
+- Replaced blanket low-band prior wording with evidence-first scoring, high-band evidence checks, conditional caps, low/mid guardrails, and half-band handling.
+- Updated the final reminder to score from descriptor evidence and avoid capping high-band evidence for isolated slips.
+- Added a regression test in `apps/api/src/grading/grading.service.spec.ts` asserting stale low-band prior text is absent.
+- Local verification passed: `test:grading`, `test:grading-evals`, API typecheck, root typecheck, root check, eval dry-run.
+- Live Phase 4 eval was not run because `OPENAI_API_KEY` is unset.
 
 ## Open Questions
 

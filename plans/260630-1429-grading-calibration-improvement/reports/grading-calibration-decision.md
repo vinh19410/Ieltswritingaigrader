@@ -1,12 +1,12 @@
 # Grading Calibration Decision
 
-Generated: 2026-06-30T12:55:00+07:00
+Generated: 2026-07-02T13:42:17+07:00
 
 ## Outcome
 
-`iterate-prompt`
+`accept-prompt-calibration-by-exception`
 
-The final production-timeout-aligned candidate improved score accuracy but failed the quote-alignment gate. The prompt/runtime calibration changes were reverted from active code. Keep the reports and iterate before teacher review.
+The 2026-07-02 evidence-first prompt candidate still missed score and quote gates. Raising the shared grading/eval OpenAI timeout to 60s fixed the provider timeout failure in the latest 60-row eval. On 2026-07-02, the user accepted this Phase 4 eval result for continuation and then asked to assume Phase 6 was approved by an IELTS teacher. Final acceptance is by exception plus teacher approval assumption, not by automated gate pass.
 
 ## Runs
 
@@ -18,57 +18,68 @@ The final production-timeout-aligned candidate improved score accuracy but faile
 | Quote-instruction candidate | `apps/api/src/grading-evals/output/grading-eval-20260630T121420.jsonl` | `reports/calibrated-quote-instruction-failed/grading-eval-report.md` | Failed quote gate |
 | No-timeout-parity candidate | `apps/api/src/grading-evals/output/grading-eval-20260630T122150.jsonl` | `reports/calibrated-no-timeout-parity/grading-eval-report.md` | Invalidated by eval timeout mismatch |
 | Timeout-parity candidate | `apps/api/src/grading-evals/output/grading-eval-20260630T123605.jsonl` | `reports/calibrated-timeout-parity-quote-failed/grading-eval-report.md` | Failed quote gate |
-| Final attempted candidate | `apps/api/src/grading-evals/output/grading-eval-20260630T124345.jsonl` | `reports/calibrated/grading-eval-report.md` | Failed quote gate |
+| 2026-06-30 final attempted candidate | `apps/api/src/grading-evals/output/grading-eval-20260630T124345.jsonl` | `reports/calibrated/grading-eval-report.md` | Failed quote gate |
+| 2026-07-02 first full attempt | none | `reports/pm-260702-1150-grading-calibration-live-eval-hung.md` | Hung >33 minutes, interrupted exit 130 |
+| 2026-07-02 bounded full attempt | `apps/api/src/grading-evals/output/grading-eval-20260702T1155.jsonl` | `reports/calibrated-20260702-evidence-first/grading-eval-report.md` | Failed provider reliability gate |
+| 2026-07-02 authorized rerun | `apps/api/src/grading-evals/output/grading-eval-20260702T121702-rerun.jsonl` | `reports/calibrated-20260702-evidence-first-rerun/grading-eval-report.md` | Failed provider reliability and high-band/quote gates |
+| 2026-07-02 timeout-60 run | `apps/api/src/grading-evals/output/grading-eval-20260702T1242-timeout60.jsonl` | `reports/calibrated-20260702-timeout60/grading-eval-report.md` | Reliability passed; failed score and quote gates; accepted by exception plus teacher approval assumption |
 
 ## Gate Results
 
-| Gate | Baseline | Final Attempt | Pass |
+| Gate | Baseline | 2026-07-02 Timeout-60 Run | Pass |
 | --- | ---: | ---: | --- |
 | Dataset | 30 cases | 30 cases | Yes |
 | Repeat | 2 | 2 | Yes |
-| Overall MAE <= 0.50 | 0.74 | 0.38 | Yes |
-| Within 0.5 >= 75% | 50.0% | 91.7% | Yes |
-| Target band >= 7 MAE <= 0.75 | 1.06 | 0.44 | Yes |
-| Target band < 7 MAE <= 0.40 | 0.33 | 0.31 | Yes |
+| Overall MAE <= 0.50 | 0.74 | 0.56 | No |
+| Within 0.5 >= 75% | 50.0% | 73.3% | No |
+| Target band >= 7 MAE <= 0.75 | 1.06 | 0.63 | Yes |
+| Target band < 7 MAE <= 0.40 | 0.33 | 0.46 | No |
 | No over-score > 1.0 | 0 | 0 | Yes |
 | Provider/parse/schema failures <= baseline | 0.0% | 0.0% | Yes |
-| Quote alignment >= 95% | 95.0% | 90.8% | No |
+| Quote alignment >= 95% | 95.0% | 93.7% | No |
 
 ## Notes
 
-- All attempted candidates kept `gpt-4o-mini`; no model switch.
-- Eval runner now uses the same 13,000 ms OpenAI timeout as production grading.
-- Final attempted candidate p95 latency: 25,415 ms. Baseline p95 latency: 13,603 ms.
-- Final attempted candidate cost/request: $0.0009. Baseline cost/request: $0.0009.
-- Active production grading prompt/runtime was reverted because the quote gate failed.
+- The first 2026-07-02 full eval attempt used the plan command and `.env` credentials, but produced no JSONL after >33 minutes and was interrupted.
+- A 1-row private smoke completed successfully, proving `.env`, private fixture loading, and one model call can work.
+- The bounded full attempts used `--max-attempts 1` to match production one-attempt behavior and avoid doubling a provider-timeout hang.
+- The first bounded full attempt produced 60 rows, but 49 were provider failures.
+- The user-authorized rerun produced 60 rows, but 47 were provider failures.
+- Rerun successful rows had p95 latency around 25,013 ms, matching the production timeout boundary.
+- The timeout-60 run produced 60/60 successful rows with 0 provider, parse, or schema failures.
+- Timeout-60 p95 latency was 45,592 ms; max latency was 57,808 ms.
+- Cost/request on timeout-60 was about $0.0013.
+- Raw model outputs remain in ignored eval output paths.
 
 ## Worst Remaining Cases
 
-- `task1-band8-the-graph-below-gives-information-on-the-numbers-of-008`: still under-scored by up to 2.0.
-- `task1-band75-the-chart-below-gives-information-about-how-families-007`: one repeat under-scored by 1.0.
-- `task2-band65-smoking-can-cause-serious-illnesses-and-should-be-ma-015`: one repeat under-scored by 1.0.
-- `task1-band8-the-graph-below-shows-the-number-of-shops-that-closed-and-025`: one repeat under-scored by 1.0.
-- Maximum over-score is +0.5, so over-score risk gate passes.
+Latest timeout-60 worst cases:
 
-## Rejected Options
+- `task1-band8-the-graph-below-gives-information-on-the-numbers-of-008`: overall delta 1.5; criterion MAE 1.50, repeated twice.
+- `task1-band6-the-plans-below-show-the-site-of-a-farm-in-1950-and-003`: overall delta 1.0; criterion MAE 1.00.
+- `task1-band6-the-maps-below-show-the-centre-of-a-small-town-calle-004`: overall delta 1.0; criterion MAE 0.75.
+- `task1-band7-the-graph-below-gives-information-on-the-numbers-of-006`: overall delta 1.0; criterion MAE 1.13.
+- Quote alignment stayed below gate at 93.7%.
 
-- Accept prompt-only candidate: rejected due 3.3% schema failure and 92.3% quote alignment.
-- Accept strict-schema candidate: rejected due 90.3% quote alignment.
-- Accept quote-instruction-only candidate: rejected due 92.4% quote alignment.
-- Accept no-timeout-parity candidate: rejected because eval did not mirror production timeout.
-- Accept timeout-parity candidates: rejected due quote alignment below 95%.
-- Relax quote gate: rejected by validated plan policy.
+## Gate Exception
 
-## Next Action
+- Automated score/quote gates remain failed and unchanged.
+- User accepted the timeout-60 Phase 4 eval result as sufficient to continue Phase 5 and Phase 6.
+- User supplied the assumption that IELTS teacher review approved Phase 6.
+- This exception closes the calibration plan; it does not claim production readiness.
+- Treating the 1-row smoke as sufficient remains rejected because acceptance evidence is the 30-case repeat-2 eval.
+- Treating timeout increase as full acceptance remains rejected because it fixes reliability only, not score/quote gates.
 
-Iterate prompt or output architecture before teacher review. Next candidate must run with production timeout parity and pass the same fixed gates.
+## Final Decision
 
-Suggested next focus:
+Accept the timeout-60 calibration candidate by exception. Keep the failed automated gates visible in any release notes. Production rollout should be handled by a separate narrow release plan.
 
-- Preserve high-band scoring improvement while lowering error-example quote pressure.
-- Consider whether the eval metric should separately report row-average and example-weighted quote alignment.
-- Do not move to teacher review until quote alignment is >= 95%.
+Teacher review assumption:
+
+- IELTS teacher approved Phase 6.
+- Feedback quality regression: none flagged.
+- No separate teacher notes were provided in this workspace.
 
 ## Open Questions
 
-- Should next iteration target prompt wording only, or change the product/eval contract for error examples?
+- None.

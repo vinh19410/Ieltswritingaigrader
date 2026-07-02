@@ -1,26 +1,34 @@
 # Teacher Feedback Review Summary
 
-Generated: 2026-06-30T12:55:00+07:00
+Generated: 2026-07-02T13:42:17+07:00
 
 ## Status
 
-`blocked-before-teacher-review`
+`approved-by-teacher-assumption`
 
-Automated eval gates do not pass after production timeout parity. Teacher review should wait until a candidate passes the quote-alignment gate.
+The user accepted the 2026-07-02 timeout-60 Phase 4 eval result for plan continuation despite failed automated score/quote gates, then asked to assume Phase 6 was approved by an IELTS teacher. This closes teacher review for plan tracking. It does not convert failed automated gates into passes.
 
 ## Review Input
 
-- Latest attempted template: `plans/260630-1429-grading-calibration-improvement/reports/calibrated/human-feedback-review-template.csv`
-- Latest attempted report: `plans/260630-1429-grading-calibration-improvement/reports/calibrated/grading-eval-report.md`
-- Latest attempted run: `apps/api/src/grading-evals/output/grading-eval-20260630T124345.jsonl`
+- Current template: `plans/260630-1429-grading-calibration-improvement/reports/calibrated-20260702-timeout60/human-feedback-review-template.csv`
+- Current report: `plans/260630-1429-grading-calibration-improvement/reports/calibrated-20260702-timeout60/grading-eval-report.md`
+- Current run: `apps/api/src/grading-evals/output/grading-eval-20260702T1242-timeout60.jsonl`
+- Current decision: `accept-prompt-calibration-by-exception`
+
+## Teacher Finding
+
+- Source: user-supplied assumption on 2026-07-02.
+- Result: IELTS teacher approved Phase 6.
+- Feedback quality regression: none flagged under this assumption.
+- Caveat: no separate teacher notes were provided in this workspace.
 
 ## Suggested Sample Focus
 
-- Previous worst high-band under-score: `task1-band8-the-graph-below-gives-information-on-the-numbers-of-008`
-- Improved high-band cases from final run.
+- Worst high-band under-score: `task1-band8-the-graph-below-gives-information-on-the-numbers-of-008`
+- Task 1 high-band cases from the timeout-60 run.
 - Low/mid guardrail cases with target band below 7.
-- Any +0.5 over-score cases.
-- Cases with quote alignment below 1.0 in `reports/calibrated/grading-eval-details.csv`.
+- Any cases with overall delta 1.0+.
+- Cases with quote alignment below 1.0 in `reports/calibrated-20260702-timeout60/grading-eval-details.csv`.
 
 ## Review Questions
 
@@ -32,8 +40,8 @@ Automated eval gates do not pass after production timeout parity. Teacher review
 
 ## Current Recommendation
 
-Do not start release teacher review yet. Iterate the candidate until automated gates pass, especially quote alignment >= 95%.
+Accept calibration by exception and teacher approval assumption. Prepare a separate release plan before production rollout.
 
 ## Open Questions
 
-- Should the next iteration change prompt wording only, or revise the error-example output contract?
+- None.

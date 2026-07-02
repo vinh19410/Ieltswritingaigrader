@@ -1,0 +1,12 @@
+case_id,model,repeat_index,overall_abs_delta,criterion_mae,within_half_overall,exact_overall,quote_alignment_rate,weakness_count,suggestion_count,cost_usd
+task1-band55-the-table-gives-information-about-the-average-hours-001,gpt-4o-mini,1,0.5,0.625,true,false,1,8,8,0.00115845
+task1-band6-the-plans-below-show-the-site-of-a-farm-in-1950-and-003,gpt-4o-mini,0,1,1,false,false,1,8,8,0.0010914000000000002
+task1-band6-the-plans-below-show-the-site-of-a-farm-in-1950-and-003,gpt-4o-mini,1,0.5,0.75,true,false,1,8,8,0.0011441999999999997
+task1-band6-the-maps-below-show-the-centre-of-a-small-town-calle-004,gpt-4o-mini,0,0.5,0.5,true,false,1,8,8,0.0012108
+task1-band65-the-graph-below-shows-the-number-of-tourists-visitin-005,gpt-4o-mini,1,0.5,0.625,true,false,1,8,8,0.0014021999999999997
+task1-band7-the-graph-below-gives-information-on-the-numbers-of-006,gpt-4o-mini,0,0.5,1.125,true,false,1,8,8,0.0012716999999999997
+task1-band7-the-graph-below-gives-information-on-the-numbers-of-006,gpt-4o-mini,1,0.5,0.875,true,false,0,8,8,0.0011649000000000002
+task1-band75-the-chart-below-gives-information-about-how-families-007,gpt-4o-mini,0,0.5,0.625,true,false,1,8,8,0.00122025
+task1-band75-the-chart-below-gives-information-about-how-families-007,gpt-4o-mini,1,0.5,0.375,true,false,1,8,8,0.00126165
+task1-band8-the-graph-below-gives-information-on-the-numbers-of-008,gpt-4o-mini,0,1.5,2,false,false,1,8,8,0.0011618999999999998
+task1-band8-the-graph-below-gives-information-on-the-numbers-of-008,gpt-4o-mini,1,1.5,2,false,false,1,8,8,0.0012051

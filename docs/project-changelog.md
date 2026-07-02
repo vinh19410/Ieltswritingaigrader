@@ -1,12 +1,21 @@
 # Project Changelog
 
+## 2026-07-02
+
+- Tightened the grading prompt so inline error feedback asks for at least 5 extractable examples when the essay contains enough genuine grammar/vocabulary issues, while still forbidding invented or non-essay quotes.
+- Completed the enriched grading response plan: prompt regression coverage now requires sub-criteria keys, straight double-quoted essay evidence for every strength/weakness item, paragraph quote caps, and live smoke verification with 4/4 sub-criteria plus 4 paragraph feedback entries.
+- Raised the shared production/eval OpenAI grading timeout to 60s for the calibration path; the timeout-60 private eval completed 60/60 rows with 0 provider/parse/schema failures.
+- Recorded the timeout-60 calibration result as a user-accepted continuation exception: high-band MAE and reliability pass, but Overall MAE 0.56, Within 0.5 73.3%, low/mid MAE 0.46, and quote alignment 93.7% still miss automated gates.
+- Closed Phase 5 output hardening with Structured Outputs deferred, and opened Phase 6 teacher review using the timeout-60 review packet. No production model switch.
+- Completed the grading calibration plan by assuming IELTS teacher approval for Phase 6, with final outcome `accept-prompt-calibration-by-exception`. Production rollout still needs separate release planning.
+
 ## 2026-07-01
 
 - Expanded the shared grading contract with optional `subCriteria` score maps on criterion cards and optional top-level `paragraphFeedback` entries.
 - Rendered the optional enrichments in the web grader: sub-criteria now appear inside each criterion score card, and grading results show a Vietnamese collapsible `Phân tích từng đoạn văn` section only when paragraph feedback exists.
 - Persisted optional `paragraphFeedback` into `grading_results` and replayed it from `SubmissionsService.findOne()` so saved submission detail can restore enriched feedback after refresh.
 - Added schema/backward-compat coverage in `apps/api/src/grading/grading.service.spec.ts` and a persistence replay regression in `apps/api/src/grading/grading-result-persistence.spec.ts`.
-- Phase 2 prompt-builder/token-cap changes were intentionally left out because `plans/260630-1429-grading-calibration-improvement/plan.md` is still in progress and blocks prompt work.
+- Updated the grading prompt and token cap so live grading requests optional `subCriteria` and `paragraphFeedback`; added regression coverage for the prompt contract.
 - Updated the custom question flow to use one essay textarea with total word count plus a single image/PDF/DOCX upload. Selecting a file hides the textarea; removing it returns to typed input.
 - Added `POST /grading/from-file` for multipart custom submissions. The API now accepts one file up to 10 MB, extracts image/PDF text through OpenAI, extracts DOCX with `mammoth`, trims extracted content to 8000 chars, and then reuses the existing grading service.
 - Kept typed custom submissions on the existing `POST /grading` JSON path. File extraction or validation failures release reserved quota, raw uploads are not persisted, and the multer memory upload path stays tightly limited with the workspace override pinned to `multer@^2.2.0`.

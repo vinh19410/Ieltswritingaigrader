@@ -18,7 +18,7 @@ dependencies:
 
 ## Overview
 
-Only run this phase if Phase 4 shows parse/schema/finish failures, quote alignment regression, or output shape instability. Current baseline has 0 failures, so this is not the first improvement lever.
+Only run this phase if Phase 4 shows provider/parse/schema/finish failures, quote alignment regression, or output shape instability. The 2026-07-02 candidate triggered this phase: bounded full eval produced only 11/60 successful rows, 81.7% provider failures, and 90.9% quote alignment on successful rows. A user-authorized rerun after suspected network issues still produced only 13/60 successful rows and 78.3% provider failures. A later user-approved 60s timeout run fixed provider reliability with 60/60 successful rows. On 2026-07-02, the user accepted the Phase 4 eval result for continuation despite remaining score and quote gate failures, so response-format hardening is deferred.
 
 Validation decision: Structured Outputs are conditional. They are not mandatory before accepting prompt calibration if Phase 4 keeps reliability and quote alignment clean.
 
@@ -27,6 +27,9 @@ Validation decision: Structured Outputs are conditional. They are not mandatory 
 - JSON mode works in the current run.
 - Structured output may still be useful before production hardening.
 - It should not be mixed with prompt calibration unless the eval shows output reliability issues.
+- The 25s failure was timeout/provider-heavy, not parse/schema-heavy.
+- Raising the shared grading/eval OpenAI timeout to 60s fixed provider reliability for the full eval.
+- Remaining blockers are score calibration, quote alignment, and teacher review, not provider reliability.
 
 ## Requirements
 
@@ -35,6 +38,7 @@ Validation decision: Structured Outputs are conditional. They are not mandatory 
 - Functional: keep response contract compatible with web/API consumers.
 - Functional: update eval runner and production runtime consistently.
 - Functional: skip this phase when Phase 4 has 0 provider/parse/schema failures and quote alignment stays >= 95%.
+- Functional: for the 2026-07-02 candidate, address provider timeout reliability before retrying the full private eval.
 - Non-functional: avoid new dependencies unless needed.
 
 ## Architecture
@@ -66,10 +70,13 @@ shared Zod contract
 ## Todo List
 
 - [x] Confirm this phase is actually needed.
-- [x] Verify current OpenAI structured-output API shape.
-- [x] Runtime and eval helper updated consistently.
-- [x] Tests/typecheck pass.
-- [x] Eval gate rerun.
+- [x] Diagnose whether provider failures come from prompt/output length, timeout budget, model behavior, or runner behavior.
+- [x] Decide whether to shorten/split enrichment output, add incremental eval output, or change response-format strategy.
+- [x] Defer current OpenAI structured-output API verification because response-format hardening is not the chosen fix.
+- [x] Update runtime and eval helper consistently if call shape changes.
+- [x] Run tests/typecheck after any hardening change.
+- [x] Re-run Phase 4 eval gate.
+- [x] Record user acceptance exception and move remaining decision work to Phase 6.
 
 ## Success Criteria
 
@@ -89,7 +96,22 @@ shared Zod contract
 
 ## Next Steps
 
-- Phase 6 records final decision.
+- Continue Phase 6 teacher review using the timeout-60 candidate packet.
+
+## Progress Notes
+
+### 2026-07-02
+
+- Reopened after Phase 4 candidate failed reliability gates.
+- Evidence: `reports/calibrated-20260702-evidence-first/grading-eval-report.md`.
+- Main failure: 81.7% provider failures; only 11/60 rows succeeded.
+- User-authorized rerun evidence: `reports/calibrated-20260702-evidence-first-rerun/grading-eval-report.md`.
+- Rerun main failure: 78.3% provider failures; only 13/60 rows succeeded; p95 latency stayed around 25,013 ms.
+- Timeout-60 evidence: `reports/calibrated-20260702-timeout60/grading-eval-report.md`.
+- Timeout-60 result: 60/60 rows succeeded, 0 provider/parse/schema failures, p95 latency 45,592 ms, max latency 57,808 ms.
+- Remaining score and quote gates still fail, but the user accepted the Phase 4 eval result for continuation.
+- Response-format hardening is deferred because the selected reliability fix was the shared 60s OpenAI timeout.
+- Teacher review moved to Phase 6.
 
 ## Open Questions
 
