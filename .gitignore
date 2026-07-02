@@ -106,3 +106,4 @@ worktrees/
 Ieltswritingaigraderfigma/
 dump/
 .agent/
+.codex/hooks/.logs/hook-log.jsonl

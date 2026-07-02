@@ -1,9 +1,0 @@
-# --- ck-managed-features-start ---
-[features]
-hooks = true
-# --- ck-managed-features-end ---
-
-[mcp_servers.chrome-devtools]
-command = "npx"
-args = ["-y", "chrome-devtools-mcp@latest", "--autoConnect", "--channel=stable"]
-enabled = true
