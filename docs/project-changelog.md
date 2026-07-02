@@ -2,7 +2,8 @@
 
 ## 2026-07-02
 
-- Tightened the grading prompt so inline error feedback asks for at least 5 extractable examples when the essay contains enough genuine grammar/vocabulary issues, while still forbidding invented or non-essay quotes.
+- Changed paragraph feedback cards from collapsible rows to always-visible cards so `Phân tích từng đoạn văn` is open by default.
+- Adjusted the grading prompt regression contract to require at least 4 extractable inline error examples when the essay contains enough genuine grammar/vocabulary issues, while still forbidding invented or non-essay quotes.
 - Completed the enriched grading response plan: prompt regression coverage now requires sub-criteria keys, straight double-quoted essay evidence for every strength/weakness item, paragraph quote caps, and live smoke verification with 4/4 sub-criteria plus 4 paragraph feedback entries.
 - Raised the shared production/eval OpenAI grading timeout to 60s for the calibration path; the timeout-60 private eval completed 60/60 rows with 0 provider/parse/schema failures.
 - Recorded the timeout-60 calibration result as a user-accepted continuation exception: high-band MAE and reliability pass, but Overall MAE 0.56, Within 0.5 73.3%, low/mid MAE 0.46, and quote alignment 93.7% still miss automated gates.
@@ -12,7 +13,7 @@
 ## 2026-07-01
 
 - Expanded the shared grading contract with optional `subCriteria` score maps on criterion cards and optional top-level `paragraphFeedback` entries.
-- Rendered the optional enrichments in the web grader: sub-criteria now appear inside each criterion score card, and grading results show a Vietnamese collapsible `Phân tích từng đoạn văn` section only when paragraph feedback exists.
+- Rendered the optional enrichments in the web grader: sub-criteria now appear inside each criterion score card, and grading results show a Vietnamese `Phân tích từng đoạn văn` section only when paragraph feedback exists.
 - Persisted optional `paragraphFeedback` into `grading_results` and replayed it from `SubmissionsService.findOne()` so saved submission detail can restore enriched feedback after refresh.
 - Added schema/backward-compat coverage in `apps/api/src/grading/grading.service.spec.ts` and a persistence replay regression in `apps/api/src/grading/grading-result-persistence.spec.ts`.
 - Updated the grading prompt and token cap so live grading requests optional `subCriteria` and `paragraphFeedback`; added regression coverage for the prompt contract.
