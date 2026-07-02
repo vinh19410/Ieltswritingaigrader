@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
-import { AlertCircle, CheckCircle2, TrendingUp } from "lucide-react";
+import { AlertCircle, CheckCircle2, Info, TrendingUp } from "lucide-react";
 import type { GradingResult } from "../app-flow-store";
 import { Badge } from "./ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
@@ -127,6 +127,12 @@ export function OverallBandSection({ result }: { result: GradingResult }) {
             <span className="text-sm text-muted-foreground">
               {getBandLabel(result.overallBand, t)}
             </span>
+            <div className="mt-2 flex max-w-64 items-start gap-2 rounded-md bg-muted/45 px-3 py-2 text-left">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {t("common:grading.overallBandDisclaimer")}
+              </p>
+            </div>
           </div>
           <div className="w-full flex-1 space-y-4">
             <CriteriaBar label={t("submission:grading.criteria.taskResponse")} band={result.taskResponse.band} />
