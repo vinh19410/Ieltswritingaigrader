@@ -1,10 +1,10 @@
 # Deployment Guide
 
-Last updated: 2026-07-01
+Last updated: 2026-07-02
 
 ## Current Reality
 
-The repo builds through Turborepo. The web app remains a static Vite bundle. The API now has a Docker image path for GHCR and a GitHub Actions workflow that deploys the API service to a VPS over SSH. The API is still not production-hardened; MongoDB, Redis, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Public question reads expose only `published` records. File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
+The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. The live container uses `vinhth102/writebuddy-api:latest`, `restart: unless-stopped`, and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, Redis, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Public question reads expose only `published` records. File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
 
 ## Verified Commands
 
@@ -21,8 +21,8 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 - Web build output in `apps/web/dist/`.
 - API build output in `apps/api/dist/`.
 - Contracts build output in `packages/contracts/dist/`.
-- `.github/workflows/deploy-api.yml` builds `apps/api/Dockerfile` for `linux/amd64` and `linux/arm64`, pushes `ghcr.io/<owner>/writebuddy-api`, restarts the VPS `api` service, and checks `/health`.
-- `deploy/vps-docker-compose.yml` is the VPS compose template for API, Redis, and MongoDB, with Redis/Mongo healthchecks before API startup.
+- `.github/workflows/deploy-api.yml` builds `apps/api/Dockerfile` for `linux/amd64` and `linux/arm64`, pushes `vinhth102/writebuddy-api` on Docker Hub, restarts the VPS `api` service, and checks `/health`.
+- `deploy/vps-docker-compose.yml` is the VPS compose template for API, Redis, and MongoDB, with Redis/Mongo healthchecks before API startup and API port `9001` bound to `127.0.0.1` only.
 - Root `.dockerignore` keeps local dependencies, build output, docs, plans, and env files out of the Docker build context.
 - No hosting adapter.
 - API deployment env values are operator-managed in `/opt/writebuddy/.env`.
@@ -37,28 +37,37 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 3. Publish `apps/web/dist/` to a static host.
 4. Configure the host to serve `index.html` for the SPA entry point.
 
-## API GHCR To VPS Deployment Path
+## API Docker Hub To VPS Deployment Path
+
+Vietnamese operator runbook: [Docker Hub VPS deploy runbook](./docker-hub-vps-deploy-runbook.md).
 
 Pushes to `main` trigger `.github/workflows/deploy-api.yml`:
 
 ```text
 main push
   -> Docker build from repo root
-  -> ghcr.io/<owner>/writebuddy-api:latest
+  -> vinhth102/writebuddy-api:latest and vinhth102/writebuddy-api:<github-sha>
   -> SSH to VPS
   -> docker compose pull api && docker compose up -d api
   -> poll http://localhost:9001/health
 ```
 
+Required GitHub Actions variable:
+
+| Variable | Purpose |
+| --- | --- |
+| `DOCKERHUB_USERNAME` | Docker Hub namespace, currently `vinhth102` |
+
 Required GitHub Actions secrets:
 
 | Secret | Purpose |
 | --- | --- |
+| `DOCKERHUB_TOKEN` | Docker Hub access token with push access to `writebuddy-api` |
 | `VPS_HOST` | VPS IP or DNS name |
 | `VPS_USER` | SSH user that can run Docker commands |
 | `VPS_SSH_KEY` | Private SSH key for that user |
 
-The workflow uses `GITHUB_TOKEN` for GHCR push, with repository `packages: write` permission declared in the workflow.
+The workflow uses Docker Hub token auth and fails fast if `DOCKERHUB_USERNAME` or `DOCKERHUB_TOKEN` is missing. During SSH deploy, it also checks that VPS Compose is configured for `${DOCKERHUB_USERNAME}/writebuddy-api:latest` before pulling. Add `environment: production` only after confirming the GitHub production environment already exists and contains the Docker Hub variable/secret plus the VPS SSH secrets.
 
 One-time VPS setup:
 
@@ -68,10 +77,25 @@ mkdir -p /opt/writebuddy
 cd /opt/writebuddy
 ```
 
-Copy `deploy/vps-docker-compose.yml` to `/opt/writebuddy/docker-compose.yml`, then create `/opt/writebuddy/.env` with production values:
+Copy `deploy/vps-docker-compose.yml` to `/opt/writebuddy/docker-compose.yml`, then create `/opt/writebuddy/.env` with production values. The GitHub Actions `VPS_USER` must be able to `cd /opt/writebuddy`, run `docker compose`, and read `.env`; choose one ownership model and keep the env file private:
 
 ```bash
-WRITEBUDDY_API_IMAGE=ghcr.io/<owner>/writebuddy-api:latest
+# Root deploy user model.
+chown root:root /opt/writebuddy /opt/writebuddy/.env
+chmod 700 /opt/writebuddy
+chmod 600 /opt/writebuddy/.env
+
+# Non-root deploy user model.
+DEPLOY_USER="ubuntu" # replace with the GitHub Actions VPS_USER
+chown -R "$DEPLOY_USER:$DEPLOY_USER" /opt/writebuddy
+chmod 700 /opt/writebuddy
+chmod 600 /opt/writebuddy/.env
+```
+
+Example values:
+
+```bash
+WRITEBUDDY_API_IMAGE=vinhth102/writebuddy-api:latest
 NODE_ENV=production
 PORT=9001
 MONGODB_URI=mongodb://mongodb:27017
@@ -88,10 +112,12 @@ RESEND_API_KEY=...
 RESEND_FROM_EMAIL=noreply@writebuddy.vn
 ```
 
-For private GHCR packages, log in on the VPS once with a GitHub PAT that can read packages:
+During live cutovers, preserve the full existing runtime env set rather than rebuilding from a short list. This avoids silently dropping values such as `REDIS_URL`, `CORS_ORIGIN`, `SENTRY_DSN`, throttle/quota flags, payment/email keys, or future operator-managed config.
+
+For private Docker Hub repositories, or to reduce Docker Hub pull-limit risk, log in on the VPS once with a Docker Hub token that can read the image:
 
 ```bash
-echo "<GHCR_PAT>" | docker login ghcr.io -u <github-username> --password-stdin
+echo "<DOCKERHUB_READ_TOKEN>" | docker login -u vinhth102 --password-stdin
 ```
 
 First deploy smoke test:
@@ -100,13 +126,21 @@ First deploy smoke test:
 docker compose pull
 docker compose up -d
 curl http://localhost:9001/health
+ss -tulpn | grep ':9001' # expect 127.0.0.1:9001, not 0.0.0.0:9001
+```
+
+After the Caddy cutover, verify the public domain still answers and the direct port stays closed:
+
+```bash
+curl -fsS https://api.writebuddy.io.vn/health
+curl --max-time 8 http://116.118.9.81:9001/health # expected to fail externally
 ```
 
 For file grading, run a separate multipart request against `POST /grading/from-file`; `/health` only confirms the server boots and MongoDB responds.
 
 ## Reverse Proxy Setup (Caddy)
 
-Caddy routes subdomains to internal ports and handles SSL automatically via Let's Encrypt.
+Caddy is the public ingress for the API on `80/443`; Docker should not expose API port `9001` on a public interface. Caddy routes subdomains to internal ports and handles SSL automatically via Let's Encrypt.
 
 ### Install
 
@@ -144,6 +178,13 @@ app.example.com {
 
 DNS: each subdomain needs an `A record` pointing to the VPS IP. Caddy auto-fetches SSL certs once DNS propagates.
 
+After Caddy is active, validate both the public domain and direct-port closure:
+
+```bash
+curl -fsS https://api.writebuddy.io.vn/health
+curl --max-time 8 http://116.118.9.81:9001/health # expected to fail externally
+```
+
 ### Manage
 
 ```bash
@@ -163,7 +204,7 @@ sudo journalctl -u caddy -f                     # live logs
 
 - Any static host should work if it can serve Vite output.
 - If a future routing layer is added, the host must support SPA fallback.
-- The current API can run as a Docker container, but production runtime values and package pull access must be configured on the VPS.
+- The current API runs as a compose-managed Docker service behind Caddy; production runtime values and package pull access must be configured on the VPS.
 - Real grading will need explicit environment, CORS, and sensitive-value handling before launch.
 - The deploy health check confirms the API boots and MongoDB responds; it does not validate OpenAI, Clerk, Redis, Resend, SePay, or the file-grading extraction path.
 - MongoDB Atlas connection values are local operator-sensitive values for importer use. Do not commit `.env`; use least-privilege database users.
@@ -179,12 +220,13 @@ sudo journalctl -u caddy -f                     # live logs
 ## Deployment Gaps
 
 - No automated VPS provisioning.
+- GitHub `environment: production` is not enabled in the workflow until the existing environment and required secrets/variables are confirmed.
 - No deep post-deploy smoke test for grading/auth/payment dependencies.
 - No release checklist.
 - No config for environment-specific URLs.
 
 ## Open Questions
 
-- Which deployment target should become the default when the app is ready to ship?
 - Should deployment stay static-only until the API grading path is hardened?
 - Should CI be introduced before the first external deployment?
+- Should the Docker Hub repository remain public, or move private before launch?

@@ -1,0 +1,280 @@
+# Docker Hub VPS Deploy Runbook
+
+Last updated: 2026-07-02
+
+## Overview
+
+Tài liệu này mô tả flow deploy API hiện tại của WriteBuddy.
+
+Scope hiện tại:
+
+- Web app chưa có deploy tự động trong flow này.
+- API deploy tự động qua GitHub Actions khi push lên `main` hoặc chạy `workflow_dispatch`.
+- Docker image publish lên Docker Hub repo `vinhth102/writebuddy-api`.
+- VPS chạy Docker Compose tại `/opt/writebuddy`.
+- Caddy public ingress: `https://api.writebuddy.io.vn` -> `localhost:9001`.
+- API port `9001` chỉ bind loopback: `127.0.0.1:9001`, không public trực tiếp.
+
+## Deploy Flow
+
+```mermaid
+flowchart TD
+  A["Push to main or workflow_dispatch"] --> B["GitHub Actions deploy-api.yml"]
+  B --> C["Validate DOCKERHUB_USERNAME and DOCKERHUB_TOKEN"]
+  C --> D["Login Docker Hub"]
+  D --> E["Build multi-arch image from apps/api/Dockerfile"]
+  E --> F["Push Docker Hub tags: latest and github.sha"]
+  F --> G["SSH to VPS /opt/writebuddy"]
+  G --> H["Check Compose image equals expected Docker Hub latest"]
+  H --> I["docker compose pull api"]
+  I --> J["docker compose up -d api"]
+  J --> K["Poll http://localhost:9001/health"]
+  K --> L["Caddy serves https://api.writebuddy.io.vn/health"]
+```
+
+## Current Image Contract
+
+GitHub Actions builds and pushes:
+
+```text
+vinhth102/writebuddy-api:latest
+vinhth102/writebuddy-api:<github-sha>
+vinhth102/writebuddy-api:buildcache
+```
+
+VPS Compose must use:
+
+```bash
+WRITEBUDDY_API_IMAGE=vinhth102/writebuddy-api:latest
+```
+
+The workflow checks this before deploy. If VPS `.env` still points to another image, deploy stops before `docker compose pull api`.
+
+## GitHub Setup
+
+Required Actions variable:
+
+| Name | Value |
+| --- | --- |
+| `DOCKERHUB_USERNAME` | `vinhth102` |
+
+Required Actions secrets:
+
+| Name | Purpose |
+| --- | --- |
+| `DOCKERHUB_TOKEN` | Docker Hub token with push access to `writebuddy-api` |
+| `VPS_HOST` | VPS IP or DNS |
+| `VPS_USER` | SSH user that can run Docker Compose in `/opt/writebuddy` |
+| `VPS_SSH_KEY` | Private SSH key for `VPS_USER` |
+
+Notes:
+
+- `environment: production` is not enabled yet.
+- Add `environment: production` only after confirming the GitHub environment exists and contains the same variable/secrets.
+- Do not commit Docker Hub tokens, SSH keys, or VPS `.env`.
+
+## VPS Setup
+
+Install Docker:
+
+```bash
+curl -fsSL https://get.docker.com | sh
+mkdir -p /opt/writebuddy
+cd /opt/writebuddy
+```
+
+Copy repo file:
+
+```text
+deploy/vps-docker-compose.yml -> /opt/writebuddy/docker-compose.yml
+```
+
+Create `/opt/writebuddy/.env`.
+
+Minimum deploy-related value:
+
+```bash
+WRITEBUDDY_API_IMAGE=vinhth102/writebuddy-api:latest
+```
+
+Keep all runtime values already present. Do not rebuild `.env` from a short example during cutover.
+
+Important runtime keys normally include:
+
+```bash
+NODE_ENV=production
+PORT=9001
+MONGODB_URI=...
+MONGODB_DB_NAME=...
+REDIS_URL=...
+OPENAI_API_KEY=...
+CLERK_SECRET_KEY=...
+CLERK_PUBLISHABLE_KEY=...
+SEPAY_BANK_CODE=...
+SEPAY_ACCOUNT_NUMBER=...
+SEPAY_API_TOKEN=...
+SEPAY_WEBHOOK_KEY=...
+RESEND_API_KEY=...
+RESEND_FROM_EMAIL=...
+```
+
+Choose one permission model.
+
+Root deploy user:
+
+```bash
+chown root:root /opt/writebuddy /opt/writebuddy/.env
+chmod 700 /opt/writebuddy
+chmod 600 /opt/writebuddy/.env
+```
+
+Non-root deploy user:
+
+```bash
+DEPLOY_USER="ubuntu" # replace with GitHub Actions VPS_USER
+chown -R "$DEPLOY_USER:$DEPLOY_USER" /opt/writebuddy
+chmod 700 /opt/writebuddy
+chmod 600 /opt/writebuddy/.env
+```
+
+If Docker Hub repo is private, or to reduce pull-limit risk, login on VPS:
+
+```bash
+echo "<DOCKERHUB_READ_TOKEN>" | docker login -u vinhth102 --password-stdin
+```
+
+Use a read token. Do not paste real token into docs or shell history beyond the stdin pipe.
+
+## Automatic Deploy
+
+Deploy starts when:
+
+- A commit is pushed to `main`.
+- Or someone runs the GitHub Actions workflow manually via `workflow_dispatch`.
+
+Deploy is skipped on push when commit message contains:
+
+```text
+[skip ci]
+```
+
+Workflow steps:
+
+1. Checkout repo.
+2. Validate Docker Hub config.
+3. Login Docker Hub.
+4. Set up QEMU and Buildx.
+5. Build `linux/amd64,linux/arm64`.
+6. Push `latest` and `${{ github.sha }}`.
+7. SSH to VPS.
+8. Verify Compose image matches expected `vinhth102/writebuddy-api:latest`.
+9. Pull and restart only the `api` service.
+10. Poll local health until Mongo is connected.
+11. Prune unused Docker images.
+
+## Manual VPS Smoke Check
+
+Run on VPS:
+
+```bash
+cd /opt/writebuddy
+docker compose config --images
+docker compose pull api
+docker compose up -d api
+docker compose ps api
+curl -fsS http://localhost:9001/health
+curl -fsS http://localhost:9001/version
+ss -tulpn | grep ':9001'
+```
+
+Expected:
+
+- Images include `vinhth102/writebuddy-api:latest`.
+- API service is running.
+- `/health` returns `"ok":true` and `"mongo":"connected"`.
+- `/version` returns `service`, `version`, `buildAt`, and `commit`.
+- `ss` shows `127.0.0.1:9001`, not `0.0.0.0:9001`.
+
+## External Verification
+
+Run from outside VPS:
+
+```bash
+curl -fsS https://api.writebuddy.io.vn/health
+curl -fsS https://api.writebuddy.io.vn/version
+curl --max-time 8 http://116.118.9.81:9001/health
+```
+
+Expected:
+
+- Public Caddy health succeeds.
+- Public Caddy version succeeds and shows the deployed commit.
+- Direct public `9001` fails.
+
+## Docker Hub Manifest Verification
+
+After a successful deploy, verify both tags are multi-arch:
+
+```bash
+docker buildx imagetools inspect vinhth102/writebuddy-api:latest
+docker buildx imagetools inspect vinhth102/writebuddy-api:<github-sha>
+```
+
+Required platforms:
+
+- `linux/amd64`
+- `linux/arm64`
+
+If `linux/arm64` is missing, the deploy path is not fully verified.
+
+## Rollback
+
+Preferred rollback is a previous SHA tag:
+
+```bash
+cd /opt/writebuddy
+cp .env ".env.before-rollback-$(date +%Y%m%d%H%M%S)"
+chmod 600 .env .env.before-rollback-*
+```
+
+Edit only:
+
+```bash
+WRITEBUDDY_API_IMAGE=vinhth102/writebuddy-api:<previous-good-sha>
+```
+
+Then:
+
+```bash
+docker compose pull api
+docker compose up -d api
+curl -fsS http://localhost:9001/health
+curl -fsS https://api.writebuddy.io.vn/health
+```
+
+Use old GHCR image only as fallback history, not normal rollback path.
+
+## Troubleshooting
+
+| Symptom | Likely Cause | Fix |
+| --- | --- | --- |
+| Workflow fails at Docker Hub validation | Missing `DOCKERHUB_USERNAME` or `DOCKERHUB_TOKEN` | Add variable/secret in GitHub Actions |
+| Workflow fails before `docker compose pull api` | VPS `.env` image mismatch | Set `WRITEBUDDY_API_IMAGE=vinhth102/writebuddy-api:latest` |
+| SSH step cannot `cd /opt/writebuddy` | `VPS_USER` lacks directory access | Fix ownership model for `/opt/writebuddy` |
+| `docker compose pull api` fails | Docker Hub auth/rate/private repo issue | Run Docker Hub login on VPS |
+| Public health fails but local health works | Caddy/DNS issue | Check Caddyfile, DNS A record, Caddy logs |
+| Direct `9001` succeeds externally | Port exposed publicly | Fix Compose bind to `127.0.0.1:${API_HOST_PORT:-9001}:9001` and firewall |
+| `/health` passes but grading fails | `/health` only checks boot and Mongo | Smoke test grading/file/auth/payment paths separately |
+
+## Current Gaps
+
+- GitHub `environment: production` not enabled yet.
+- Docker Hub repo visibility decision still open: public vs private.
+- No automated deep smoke test for OpenAI, Clerk, Redis, Resend, SePay, or file extraction.
+- Web app deploy is separate and not covered by this runbook.
+
+## References
+
+- Workflow: `.github/workflows/deploy-api.yml`
+- Compose template: `deploy/vps-docker-compose.yml`
+- General deployment guide: `docs/deployment-guide.md`

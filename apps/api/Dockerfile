@@ -39,5 +39,11 @@ FROM alpine:3.22 AS production
 RUN apk add --no-cache nodejs
 WORKDIR /app
 COPY --from=build /app/pruned ./
+ARG APP_VERSION=0.0.0
+ARG GIT_SHA=unknown
+ARG BUILD_AT=unknown
+ENV APP_VERSION=${APP_VERSION}
+ENV GIT_SHA=${GIT_SHA}
+ENV BUILD_AT=${BUILD_AT}
 EXPOSE 9001
 CMD ["node", "dist/main.js"]

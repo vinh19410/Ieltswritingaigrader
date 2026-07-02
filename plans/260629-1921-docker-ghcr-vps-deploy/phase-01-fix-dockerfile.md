@@ -7,6 +7,8 @@ effort: "30m"
 
 # Phase 1: Fix Dockerfile
 
+> Superseded context: the Dockerfile fix remains historical implementation evidence, but the GHCR deploy path is no longer canonical. Use [`Docker Hub VPS Deploy Migration`](../260702-2135-docker-hub-vps-deploy-migration/plan.md) for current deploy work.
+
 ## Overview
 
 The current `apps/api/Dockerfile` uses the old package scope `@ielts-writing-ai-grader/*` but the actual package names are `@writebuddy/*` (see `apps/api/package.json` and `packages/contracts/package.json`). Fix filter names so the multi-stage build succeeds.

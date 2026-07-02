@@ -2,6 +2,7 @@
 
 ## 2026-07-02
 
+- Migrated the canonical API deploy path from GHCR to Docker Hub in the deploy workflow, VPS compose template, and deployment docs while preserving the Caddy loopback-only VPS rollout.
 - Changed paragraph feedback cards from collapsible rows to always-visible cards so `Phân tích từng đoạn văn` is open by default.
 - Adjusted the grading prompt regression contract to require at least 4 extractable inline error examples when the essay contains enough genuine grammar/vocabulary issues, while still forbidding invented or non-essay quotes.
 - Completed the enriched grading response plan: prompt regression coverage now requires sub-criteria keys, straight double-quoted essay evidence for every strength/weakness item, paragraph quote caps, and live smoke verification with 4/4 sub-criteria plus 4 paragraph feedback entries.

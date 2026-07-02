@@ -5,7 +5,7 @@ status: in-progress
 priority: P2
 branch: "develop"
 tags: []
-blockedBy: []
+blockedBy: [260702-2135-docker-hub-vps-deploy-migration]
 blocks: []
 created: "2026-06-29T12:22:03.982Z"
 createdBy: "ck:plan"
@@ -13,6 +13,8 @@ source: skill
 ---
 
 # Docker Build → GHCR → VPS Deploy Pipeline
+
+> Superseded: Do not activate this GHCR deployment path as canonical. Use [`Docker Hub VPS Deploy Migration`](../260702-2135-docker-hub-vps-deploy-migration/plan.md) for current API deploy work.
 
 ## Overview
 
@@ -37,11 +39,18 @@ git push main
 
 ## Dependencies
 
-None — greenfield pipeline, no existing CI/CD to migrate.
+- Resolved dependency: [`VPS API Hardening And Compose Cutover`](../260702-1651-vps-api-hardening-compose-cutover/plan.md) completed the live compose cutover and closed public `9001`.
+- Blocked by: [`Docker Hub VPS Deploy Migration`](../260702-2135-docker-hub-vps-deploy-migration/plan.md). Do not activate the GHCR path as canonical while Docker Hub migration is pending.
 
 ## Remaining External Activation
+
+Do not execute these GHCR activation steps unless intentionally using the historical GHCR path for rollback or audit.
 
 - Add `VPS_HOST`, `VPS_USER`, and `VPS_SSH_KEY` GitHub Actions secrets.
 - Copy `deploy/vps-docker-compose.yml` to `/opt/writebuddy/docker-compose.yml` on the VPS and create `/opt/writebuddy/.env`.
 - Log in to GHCR on the VPS with a package-read PAT if the package remains private.
 - Push/merge to `main` to publish `ghcr.io/<owner>/writebuddy-api:latest` and exercise the SSH deploy.
+
+## Related Follow-Up
+
+- [`VPS API Hardening And Compose Cutover`](../260702-1651-vps-api-hardening-compose-cutover/plan.md) completed the live cutover from the manual container to restart-safe compose and closed public `9001` exposure.
