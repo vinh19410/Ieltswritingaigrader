@@ -125,7 +125,7 @@
     "annotatedEssay": "Bài viết có chú thích",
     "questionSummary": "Tóm tắt đề bài",
     "inlineErrors": "Lỗi inline",
-    "noMatchedAnnotations": "Chưa khớp được chú thích inline trong bài. Hãy xem lỗi ở bên cạnh bài viết.",
+    "noMatchedAnnotations": "Chưa khớp được chú thích inline trong bài.",
     "notFoundInEssay": "Không tìm thấy trong bài",
     "correction": "Gợi ý sửa",
     "showMore": "Xem thêm",

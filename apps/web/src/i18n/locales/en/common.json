@@ -125,7 +125,7 @@
     "annotatedEssay": "Annotated Essay",
     "questionSummary": "Question Summary",
     "inlineErrors": "Inline Errors",
-    "noMatchedAnnotations": "No inline annotations were matched in the essay. Review the errors beside the essay.",
+    "noMatchedAnnotations": "No inline annotations were matched in the essay.",
     "notFoundInEssay": "Not found in essay",
     "correction": "Correction",
     "showMore": "Show more",
