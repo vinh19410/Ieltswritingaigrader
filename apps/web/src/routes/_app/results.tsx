@@ -25,16 +25,6 @@ function ResultsRoute() {
     );
   }
 
-  const onReviseEssay = selectedQuestion
-    ? () => {
-        void navigate({
-          to: '/submit/$questionId',
-          params: { questionId: selectedQuestion.id },
-          search: { revise: true },
-        });
-      }
-    : undefined;
-
   return (
     <div className="space-y-4">
       {quotaInfo && <QuotaUsageBanner quota={quotaInfo} />}
@@ -43,7 +33,6 @@ function ResultsRoute() {
         question={resultQuestionSummary ?? selectedQuestion}
         essayContent={essayContent ?? undefined}
         previousResult={previousResult}
-        onReviseEssay={onReviseEssay}
         onNewEssay={() => {
           resetFlow();
           void navigate({ to: "/questions" });
