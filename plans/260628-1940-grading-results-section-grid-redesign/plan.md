@@ -11,7 +11,8 @@ tags:
   - frontend
   - ux
   - feedback
-blockedBy: []
+blockedBy:
+  - 260703-0942-results-summary-custom-image
 blocks: []
 created: '2026-06-28T12:41:16.283Z'
 createdBy: 'ck:plan'
@@ -54,6 +55,7 @@ Core interaction: clicking an inline error on the right scrolls to the matching 
 | `260610-1618-deeper-feedback-inline-annotation-smart-revision` | Completed prerequisite for annotation + revision state | Reuse its store and annotation component decisions |
 | `260610-2033-annotation-red-bg-correction-suggestion` | Still marked pending but current code already reflects it | Do not block; avoid reverting annotation popover/highlight style |
 | `260528-2101-submission-history` | Reuses `GradingResults` in `SubmissionDetailView` | Preserve prop compatibility and essay-content rendering |
+| `260703-0942-results-summary-custom-image` | New result-summary cleanup changes final `/results` UI | Run remaining verification after this plan lands |
 
 ## Phases
 
