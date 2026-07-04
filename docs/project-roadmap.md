@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-07-02
+Last updated: 2026-07-03
 
 ## Brand
 
@@ -8,7 +8,7 @@ Last updated: 2026-07-02
 
 ## Status
 
-Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, backward-compatible custom-question submit metadata on `/submit/custom`, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state, Clerk-backed auth, a random-only Full Test demo flow with fullscreen session/results routes, browser-persisted display-safe Full Test results/errors, an exam-like split Full Test session UI with read-only prompt pane, optional Task 1 image preview, full-height essay textarea, task switcher, and Submit All action, a standalone task-based submit countdown on `/submit/$questionId` and `/submit/custom`, submit-page model-answer plus Vietnamese-meaning collocation suggestions for real selected prompts, and a direct custom checker that now uses one essay textarea, a single image/PDF/DOCX upload, and typed or file grading paths. Saved submission detail can replay optional `subCriteria` and `paragraphFeedback` after refresh, and live smoke verification confirms the grading prompt can return those enrichments with quoted evidence and paragraph rewrites. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The web app calls the NestJS API for published questions, writing guides, collocations, sample essays, grading, email signup, and Full Test grading. The API now has a compose-managed VPS cutover on `116.118.9.81` behind Caddy with loopback-only API exposure, plus an offline grading eval harness with production-timeout parity. The latest `gpt-4o-mini` timeout-60 calibration plan is complete by user exception plus IELTS teacher approval assumption despite failed score/quote gates; it is not a production rollout. Durable user-facing essay history is still incomplete. Marketing documentation initialized.
+Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, backward-compatible custom-question submit metadata on `/submit/custom`, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state, Clerk-backed auth, a random-only Full Test demo flow with fullscreen session/results routes, browser-persisted display-safe Full Test results/errors, an exam-like split Full Test session UI with read-only prompt pane, optional Task 1 image preview, full-height essay textarea, task switcher, and Submit All action, a standalone task-based submit countdown on `/submit/$questionId` and `/submit/custom`, submit-page model-answer plus Vietnamese-meaning collocation suggestions for real selected prompts, and a direct custom checker that now uses one essay textarea, a single image/PDF/DOCX upload, and typed or file grading paths. Saved submission detail can replay optional `subCriteria` and `paragraphFeedback` after refresh, and live smoke verification confirms the grading prompt can return those enrichments with quoted evidence and paragraph rewrites. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The web app calls the NestJS API for published questions, writing guides, collocations, sample essays, grading, email signup, and Full Test grading. The API now has a verified Docker Hub to VPS deploy path: the latest `Deploy API` GitHub Actions run succeeded on 2026-07-03 for commit `e19ef786a92299a8ce49c05f7465dded3897b5c7`, Docker Hub `latest` and SHA tags include `linux/amd64` and `linux/arm64`, Caddy public health returns healthy, and direct public `9001` stays closed. Remaining launch-prep infra work is VPS pull-auth/rate-limit hardening if desired, GitHub production environment protection, old manual container cleanup, deeper smoke coverage, and observability. The latest `gpt-4o-mini` timeout-60 calibration plan is complete by user exception plus IELTS teacher approval assumption despite failed score/quote gates; it is not a production rollout. Durable user-facing essay history is still incomplete. Marketing documentation initialized.
 
 ## Roadmap
 
@@ -25,7 +25,7 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 | 6. Auth and account flows | Pending | Add user identity and saved progress |
 | 7. Pricing and billing | Pending | Wire plan selection to a payment flow |
 | 8. Teacher workflow | Pending | Support educator-facing review and cohort features |
-| 9. Production launch prep | In Progress | Add deploy, observability, QA gates, and VPS cutover cleanup |
+| 9. Production launch prep | In Progress | Keep verified Docker Hub/VPS API deploy stable, then add observability, QA gates, and cleanup |
 | 10. Brand and marketing | In Progress | WriteBuddy brand, landing page, social presence |
 | 11. Public launch | Pending | Beta + public launch in Vietnam market |
 
@@ -38,7 +38,8 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 - Add focused tests for collocation cache validation, random-only Full Test fallback branches, direct custom checker textarea/upload routing, file extraction failure handling, and web fallback rendering.
 - Monitor grading invalid-output diagnostics before deciding on deeper grader architecture changes.
 - Monitor broader live/eval grading variance for enriched feedback while keeping quote-alignment diagnostics under watch.
-- Finish the Docker Hub deploy verification, including multi-arch manifest checks for `latest` and the deployed SHA tag.
+- Decide whether to authenticate VPS Docker pulls even while the Docker Hub repo is public, to reduce rate-limit risk.
+- Add GitHub `environment: production` protection after confirming the target environment and scoped secrets/variables.
 - Finish the VPS cleanup window for the old manual container after rollback approval.
 - Stabilize the importer test command, which currently exits 0 without running any tests.
 - Create a narrow release plan if the accepted-by-exception timeout-60 grading calibration should ship.
