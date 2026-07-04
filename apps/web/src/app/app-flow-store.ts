@@ -155,6 +155,8 @@ function readFullTestSession(): PersistedFullTestSession | null {
           task1Result: readPersistedGradingResult(parsed.task1Result),
           task2Result: readPersistedGradingResult(parsed.task2Result),
           task2Error: typeof parsed.task2Error === "string" ? parsed.task2Error : null,
+          task1EssayContent: typeof parsed.task1EssayContent === "string" ? parsed.task1EssayContent : null,
+          task2EssayContent: typeof parsed.task2EssayContent === "string" ? parsed.task2EssayContent : null,
         }
       : null;
   } catch {
