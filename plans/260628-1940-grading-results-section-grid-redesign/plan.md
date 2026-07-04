@@ -13,6 +13,7 @@ tags:
   - feedback
 blockedBy:
   - 260703-0942-results-summary-custom-image
+  - 260704-1706-inline-errors-criterion-color-navigation
 blocks: []
 created: '2026-06-28T12:41:16.283Z'
 createdBy: 'ck:plan'
