@@ -55,10 +55,20 @@ export const criteriaScoreSchema = z.object({
 
 export type CriteriaScore = z.infer<typeof criteriaScoreSchema>
 
+export const inlineErrorCriterionSchema = z.enum([
+  "taskResponse",
+  "coherenceCohesion",
+  "lexicalResource",
+  "grammaticalRange",
+])
+
+export type InlineErrorCriterion = z.infer<typeof inlineErrorCriterionSchema>
+
 export const grammarErrorExampleSchema = z.object({
   text: z.string(),
   correction: z.string(),
   explanation: z.string(),
+  criterion: inlineErrorCriterionSchema,
 })
 
 export type GrammarErrorExample = z.infer<typeof grammarErrorExampleSchema>

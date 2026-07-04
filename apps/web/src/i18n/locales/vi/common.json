@@ -128,6 +128,15 @@
     "noMatchedAnnotations": "Chưa khớp được chú thích inline trong bài.",
     "notFoundInEssay": "Không tìm thấy trong bài",
     "correction": "Gợi ý sửa",
+    "criterionNav": {
+      "title": "Lỗi theo tiêu chí",
+      "taskResponse": "Đáp ứng yêu cầu",
+      "coherenceCohesion": "Liên kết",
+      "lexicalResource": "Từ vựng",
+      "grammaticalRange": "Ngữ pháp",
+      "uncategorized": "Chưa phân loại",
+      "empty": "Không có lỗi trong tiêu chí này."
+    },
     "showMore": "Xem thêm",
     "showLess": "Thu gọn",
     "revisionComparison": "So sánh điểm (sau khi sửa bài)",

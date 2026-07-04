@@ -110,6 +110,7 @@ function createSuccessfulRow(): GradingEvalOutputRow {
               text: 'grammar mistake',
               correction: 'grammatical mistake',
               explanation: 'Synthetic explanation.',
+              criterion: 'grammaticalRange' as const,
             },
           ],
         },

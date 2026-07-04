@@ -13,8 +13,8 @@ function roundToNearestHalf(value: number): number {
   return Math.round(value * 2) / 2;
 }
 
-function ResultPanel({ result, onNewEssay }: { result: GradingResult; onNewEssay: () => void }) {
-  return <GradingResults result={result} onNewEssay={onNewEssay} />;
+function ResultPanel({ result, essayContent, onNewEssay }: { result: GradingResult; essayContent?: string | null; onNewEssay: () => void }) {
+  return <GradingResults result={result} onNewEssay={onNewEssay} essayContent={essayContent ?? undefined} />;
 }
 
 export function FullTestResults() {
@@ -24,6 +24,8 @@ export function FullTestResults() {
   const task1Result = useAppFlowStore((state) => state.task1Result);
   const task2Result = useAppFlowStore((state) => state.task2Result);
   const task2Error = useAppFlowStore((state) => state.task2Error);
+  const task1EssayContent = useAppFlowStore((state) => state.task1EssayContent);
+  const task2EssayContent = useAppFlowStore((state) => state.task2EssayContent);
   const resetFullTest = useAppFlowStore((state) => state.resetFullTest);
   const setSelectedQuestion = useAppFlowStore((state) => state.setSelectedQuestion);
 
@@ -91,8 +93,8 @@ export function FullTestResults() {
       )}
 
       <div className="hidden gap-5 2xl:grid 2xl:grid-cols-2">
-        {task1Result && <ResultPanel result={task1Result} onNewEssay={handleNewTest} />}
-        {task2Result && <ResultPanel result={task2Result} onNewEssay={handleNewTest} />}
+        {task1Result && <ResultPanel result={task1Result} essayContent={task1EssayContent} onNewEssay={handleNewTest} />}
+        {task2Result && <ResultPanel result={task2Result} essayContent={task2EssayContent} onNewEssay={handleNewTest} />}
       </div>
 
       <Tabs defaultValue={task1Result ? "task1" : "task2"} className="2xl:hidden">
@@ -102,12 +104,12 @@ export function FullTestResults() {
         </TabsList>
         {task1Result && (
           <TabsContent value="task1" className="mt-4">
-            <ResultPanel result={task1Result} onNewEssay={handleNewTest} />
+            <ResultPanel result={task1Result} essayContent={task1EssayContent} onNewEssay={handleNewTest} />
           </TabsContent>
         )}
         {task2Result && (
           <TabsContent value="task2" className="mt-4">
-            <ResultPanel result={task2Result} onNewEssay={handleNewTest} />
+            <ResultPanel result={task2Result} essayContent={task2EssayContent} onNewEssay={handleNewTest} />
           </TabsContent>
         )}
       </Tabs>

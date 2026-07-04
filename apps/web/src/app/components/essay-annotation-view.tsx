@@ -1,7 +1,8 @@
 import { useMemo } from "react";
-import { findEssayQuoteMatches, type GrammarError } from "@writebuddy/contracts";
+import { findEssayQuoteMatches, type GrammarError, type InlineErrorCriterion } from "@writebuddy/contracts";
 import { cn } from "./ui/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
+import { CRITERION_STYLES } from "./grading-inline-error-criterion-styles";
 
 export type EssayAnnotationItem = {
   id: string;
@@ -12,6 +13,8 @@ export type EssayAnnotationItem = {
   correction: string;
   explanation: string;
   matched: boolean;
+  // present on new AI responses; absent on legacy saved results
+  criterion?: InlineErrorCriterion;
 };
 
 type TextSegment = { kind: "text"; content: string };
@@ -21,6 +24,7 @@ type AnnotatedSegment = {
   content: string;
   correction: string;
   explanation: string;
+  criterion?: InlineErrorCriterion;
 };
 export type EssayAnnotationSegment = TextSegment | AnnotatedSegment;
 
@@ -56,6 +60,7 @@ export function createEssayAnnotationModel(
         correction: example.correction,
         explanation: example.explanation,
         matched: false,
+        criterion: (example as { criterion?: InlineErrorCriterion }).criterion,
       };
 
       items.push(item);
@@ -105,6 +110,7 @@ export function createEssayAnnotationModel(
       content: entry.content,
       correction: entry.item.correction,
       explanation: entry.item.explanation,
+      criterion: entry.item.criterion,
     });
     cursor = entry.end;
   }
@@ -168,9 +174,17 @@ export function EssayAnnotationView({
               <span
                 id={seg.id}
                 className={cn(
-                  "scroll-mt-24 bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300 rounded px-0.5 cursor-pointer transition",
-                  activeAnnotationId === seg.id &&
-                    "bg-yellow-100 text-red-900 ring-2 ring-primary ring-offset-2 ring-offset-background dark:bg-yellow-900/50 dark:text-yellow-50"
+                  "scroll-mt-24 rounded px-0.5 cursor-pointer transition",
+                  // default highlight color based on criterion
+                  seg.criterion
+                    ? CRITERION_STYLES[seg.criterion].highlightClass
+                    : CRITERION_STYLES.uncategorized.highlightClass,
+                  // active state
+                  activeAnnotationId === seg.id && (
+                    seg.criterion
+                      ? CRITERION_STYLES[seg.criterion].activeHighlightClass
+                      : CRITERION_STYLES.uncategorized.activeHighlightClass
+                  )
                 )}
                 aria-invalid="true"
                 aria-describedby={`${seg.id}-details`}

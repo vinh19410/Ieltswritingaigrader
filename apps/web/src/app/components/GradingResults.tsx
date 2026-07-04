@@ -77,7 +77,7 @@ export function GradingResults({
             activeAnnotationId={activeAnnotationId}
           />
         )}
-        <InlineErrorsSection items={inlineErrorItems} onSelect={scrollToAnnotation} />
+        <InlineErrorsSection items={inlineErrorItems} onSelect={scrollToAnnotation} annotationModel={annotationModel} />
 
         <CriteriaTabsSection result={result} />
         <GradingParagraphFeedbackSection feedback={result.paragraphFeedback} />

@@ -5,6 +5,7 @@ import {
   alignGrammarErrorsToEssay,
   fileGradingResponseSchema,
   gradingResponseSchema,
+  inlineErrorCriterionSchema,
   paragraphFeedbackSchema,
   subCriteriaSchema,
   type GradingRequest,
@@ -66,6 +67,7 @@ const mockAIResponse = {
           text: 'technology help us',
           correction: 'technology helps us',
           explanation: 'Chủ ngữ số ít cần động từ thêm -s',
+          criterion: 'grammaticalRange',
         },
       ],
     },
@@ -227,6 +229,71 @@ describe('GradingService - Schema Validation', () => {
     assert.match(system, /return at least 2 paragraphFeedback entries/);
   });
 
+  it('should reject error example missing criterion', () => {
+    const responseWithMissingCriterion = {
+      ...mockAIResponse,
+      essay: mockEssay.essay,
+      errors: [
+        {
+          category: 'Grammar',
+          count: 1,
+          examples: [{ text: 'technology help us', correction: 'technology helps us', explanation: 'Missing -s' }],
+        },
+      ],
+    };
+    const result = gradingResponseSchema.safeParse(responseWithMissingCriterion);
+    assert.equal(result.success, false, 'Should reject example without criterion');
+  });
+
+  it('should accept error examples with all four valid criteria', () => {
+    const criteria = ['taskResponse', 'coherenceCohesion', 'lexicalResource', 'grammaticalRange'] as const;
+    for (const criterion of criteria) {
+      const response = {
+        ...mockAIResponse,
+        essay: mockEssay.essay,
+        errors: [
+          {
+            category: 'Test',
+            count: 1,
+            examples: [{ text: 'technology help us', correction: 'technology helps us', explanation: 'Fix', criterion }],
+          },
+        ],
+      };
+      const result = gradingResponseSchema.safeParse(response);
+      assert.equal(result.success, true, `Should accept criterion: ${criterion}`);
+    }
+  });
+
+  it('should reject error example with invalid criterion value', () => {
+    const response = {
+      ...mockAIResponse,
+      essay: mockEssay.essay,
+      errors: [
+        {
+          category: 'Grammar',
+          count: 1,
+          examples: [{ text: 'technology help us', correction: 'helps us', explanation: 'Fix', criterion: 'writing' }],
+        },
+      ],
+    };
+    const result = gradingResponseSchema.safeParse(response);
+    assert.equal(result.success, false, 'Should reject invalid criterion value');
+  });
+
+  it('should require criterion in the prompt inline error example shape', () => {
+    const { system } = buildGradingPrompt(
+      'task2',
+      'opinion',
+      'Some people think technology has made life better. To what extent do you agree?',
+      mockEssay.essay.content,
+    );
+    assert.match(system, /"criterion"/);
+    assert.match(system, /taskResponse/);
+    assert.match(system, /coherenceCohesion/);
+    assert.match(system, /lexicalResource/);
+    assert.match(system, /grammaticalRange/);
+  });
+
   it('allows file grading responses to carry extracted content up to 8000 chars without widening normal grading', () => {
     const longContent = 'a'.repeat(6000);
     const response = { ...mockAIResponse, essay: { ...mockEssay.essay, content: longContent } };
@@ -347,11 +414,13 @@ describe('grading error quote alignment', () => {
             text: 'The tables below show response to a questionnaire...',
             correction: 'Discuss the correct task.',
             explanation: 'Quote can be aligned.',
+            criterion: 'taskResponse',
           },
           {
             text: 'This essay should discuss the effects of a young population.',
             correction: 'Use the submitted essay text.',
             explanation: 'Quote is not in the essay.',
+            criterion: 'taskResponse',
           },
         ],
       },
@@ -363,6 +432,7 @@ describe('grading error quote alignment', () => {
             text: 'This quote is not present anywhere.',
             correction: 'Use the submitted essay text.',
             explanation: 'Quote is not in the essay.',
+            criterion: 'grammaticalRange',
           },
         ],
       },

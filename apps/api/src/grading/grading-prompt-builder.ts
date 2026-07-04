@@ -175,7 +175,12 @@ For each criterion provide:
 Also identify grammar/vocabulary errors:
 - category: error type name (in English)
 - count: how many instances found
-- examples: array of {"text", "correction", "explanation"} (explanation in Vietnamese)
+- examples: array of {"text", "correction", "explanation", "criterion"} (explanation in Vietnamese)
+- criterion: the IELTS scoring criterion most directly affected by this error — must be exactly one of: "taskResponse", "coherenceCohesion", "lexicalResource", "grammaticalRange"
+  - Vocabulary/word choice errors → "lexicalResource"
+  - Grammar/sentence structure errors → "grammaticalRange"
+  - Linking words, paragraph flow, referencing → "coherenceCohesion"
+  - Task relevance, missing key points, unsupported claims → "taskResponse"
 - Return at least 4 total inline error examples across all errors[].examples when the essay contains 4 or more genuine grammar/vocabulary issues; if fewer than 4 genuine issues exist, return every genuine issue and do not invent errors
 - text MUST be copied verbatim from the Essay section as one contiguous substring
 - Do not use ellipses, paraphrases, rewritten wording, or text copied only from the Question
@@ -241,7 +246,8 @@ Return ONLY valid JSON in this exact format:
         {
           "text": "<exact contiguous quote copied from the essay>",
           "correction": "<corrected phrase>",
-          "explanation": "<Vietnamese sentence>"
+          "explanation": "<Vietnamese sentence>",
+          "criterion": "grammaticalRange"
         }
       ]
     }
@@ -270,7 +276,7 @@ Rules:
 - Every strengths/weaknesses item MUST include one short exact phrase copied verbatim from the Essay section and enclosed in straight double quotes ("..."); do not use single quotes or unquoted paraphrases
 - For each allowed paragraph label you can clearly identify, add one paragraphFeedback entry with an exact quoted substring from that paragraph (30 words max, never 31+ words), a Vietnamese comment, and an improved English rewrite of that paragraph
 - Before returning JSON, self-check all 8 strengths/weaknesses arrays; if any item lacks straight double-quoted essay evidence, rewrite that item before output
-- Identify all significant error categories found, with 1-2 examples each and at least 4 total inline error examples across the errors array when the essay contains enough genuine issues
+- Identify all significant error categories found, with 1-2 examples each and at least 4 total inline error examples across the errors array when the essay contains enough genuine issues; each example must include a "criterion" field
 - Keep quoted essay text under 18 words per error example
 - Every error example text must preserve the essay's original casing, punctuation, and wording
 - REMEMBER: Score from descriptor evidence. Do not inflate unsupported high bands, and do not cap high-band evidence because of isolated slips.`;
