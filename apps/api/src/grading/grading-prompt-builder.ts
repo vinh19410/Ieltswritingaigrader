@@ -196,13 +196,6 @@ Also provide paragraph-level feedback:
 - rewrite: improved English version of that paragraph at the target band level
 - Omit a paragraph label if you cannot confidently identify that paragraph's boundaries in the essay
 
-Also provide vocabulary enhancements:
-- Select exactly 8-10 useful words or short phrases from the essay that the learner can study
-- Each entry must have: word (the original word or phrase), meaningVi (Vietnamese definition), exampleSentenceWithBlank (an English sentence using the word replaced by a blank "___")
-- Choose words with learning value: less common, academically useful, or easy to misuse
-- Do NOT add a quote field; do NOT align these to essay positions
-- Do NOT request fullEssayRewrite here
-
 Return ONLY valid JSON in this exact format:
 {
   "overallBand": <number>,
@@ -258,13 +251,6 @@ Return ONLY valid JSON in this exact format:
       "quote": "<exact substring from that paragraph, max 30 words>",
       "comment": "<Vietnamese paragraph feedback>",
       "rewrite": "<improved English paragraph>"
-    }
-  ],
-  "vocabularyEnhancements": [
-    {
-      "word": "<word or phrase from the essay>",
-      "meaningVi": "<Vietnamese definition>",
-      "exampleSentenceWithBlank": "<English sentence using ___ as blank>"
     }
   ]
 }

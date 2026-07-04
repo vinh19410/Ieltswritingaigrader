@@ -128,6 +128,7 @@ export class SubmissionsService {
             ...(grading.paragraphFeedback && { paragraphFeedback: grading.paragraphFeedback }),
             ...(grading.vocabularyEnhancements && { vocabularyEnhancements: grading.vocabularyEnhancements }),
             ...(grading.fullEssayRewrite && { fullEssayRewrite: grading.fullEssayRewrite }),
+            ...(grading.improvedEssayCollocations && { improvedEssayCollocations: grading.improvedEssayCollocations }),
             submissionId: essay._id.toHexString(),
           }
         : null,

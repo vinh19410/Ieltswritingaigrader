@@ -98,6 +98,16 @@ export const vocabularyEnhancementSchema = z.object({
 
 export type VocabularyEnhancement = z.infer<typeof vocabularyEnhancementSchema>
 
+export const improvedEssayCollocationSchema = z.object({
+  phrase: z.string().min(1),
+  phonetic: z.string().min(1),
+  meaningVi: z.string().min(1),
+})
+
+export type ImprovedEssayCollocation = z.infer<typeof improvedEssayCollocationSchema>
+
+export const improvedEssayCollocationsSchema = z.array(improvedEssayCollocationSchema).length(10)
+
 export const gradingResponseSchema = z.object({
   overallBand: z.number().min(4).max(9).refine(v => v % 0.5 === 0, 'Band must be in 0.5 increments'),
   taskResponse: criteriaScoreSchema,
@@ -110,10 +120,12 @@ export const gradingResponseSchema = z.object({
   vocabularyEnhancements: z.array(vocabularyEnhancementSchema).max(10).optional(),
   fullEssayRewrite: z.string().min(1).optional(),
   submissionId: z.string().min(1).optional(),
+  improvedEssayCollocations: z.array(improvedEssayCollocationSchema).optional(),
 })
 
 export const gradingRewriteResponseSchema = z.object({
   fullEssayRewrite: z.string().min(1),
+  collocations: improvedEssayCollocationsSchema,
 })
 
 export type GradingRewriteResponse = z.infer<typeof gradingRewriteResponseSchema>
