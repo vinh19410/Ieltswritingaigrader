@@ -18,7 +18,6 @@ import { ScoreDeltaCard } from "./score-delta-card";
 interface GradingResultsProps {
   result: GradingResult;
   onNewEssay: () => void;
-  onReviseEssay?: () => void;
   essayContent?: string;
   previousResult?: GradingResult | null;
   question?: QuestionSummary | null;
@@ -32,7 +31,6 @@ function getScrollBehavior(): ScrollBehavior {
 export function GradingResults({
   result,
   onNewEssay,
-  onReviseEssay,
   essayContent,
   previousResult,
   question,
@@ -88,7 +86,7 @@ export function GradingResults({
           submissionId={result.submissionId}
           fullEssayRewrite={result.fullEssayRewrite}
         />
-        <ResultActionsSection onNewEssay={onNewEssay} onReviseEssay={onReviseEssay} />
+        <ResultActionsSection onNewEssay={onNewEssay} />
       </div>
     </div>
   );

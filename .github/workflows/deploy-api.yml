@@ -11,7 +11,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  REGISTRY: ghcr.io
   IMAGE_REPOSITORY: writebuddy-api
   VPS_APP_DIR: /opt/writebuddy
 
@@ -21,34 +20,49 @@ jobs:
     if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]')
     permissions:
       contents: read
-      packages: write
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Prepare image ref
+      - name: Validate Docker Hub config
         id: image
         shell: bash
+        env:
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
-          owner="${GITHUB_REPOSITORY_OWNER,,}"
-          echo "image=${REGISTRY}/${owner}/${IMAGE_REPOSITORY}" >> "$GITHUB_OUTPUT"
+          if [ -z "$DOCKERHUB_USERNAME" ]; then
+            echo "DOCKERHUB_USERNAME variable is required"
+            exit 1
+          fi
 
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
+          if [ -z "$DOCKERHUB_TOKEN" ]; then
+            echo "DOCKERHUB_TOKEN secret is required"
+            exit 1
+          fi
+
+          app_version="$(node -p 'require("./apps/api/package.json").version')"
+          build_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+          echo "image=${DOCKERHUB_USERNAME}/${IMAGE_REPOSITORY}" >> "$GITHUB_OUTPUT"
+          echo "app_version=${app_version}" >> "$GITHUB_OUTPUT"
+          echo "build_at=${build_at}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
         with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: apps/api/Dockerfile
@@ -60,6 +74,12 @@ jobs:
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.image.outputs.app_version }}
+            org.opencontainers.image.created=${{ steps.image.outputs.build_at }}
+          build-args: |
+            APP_VERSION=${{ steps.image.outputs.app_version }}
+            GIT_SHA=${{ github.sha }}
+            BUILD_AT=${{ steps.image.outputs.build_at }}
           cache-from: type=registry,ref=${{ steps.image.outputs.image }}:buildcache
           cache-to: type=registry,ref=${{ steps.image.outputs.image }}:buildcache,mode=max
 
@@ -72,6 +92,13 @@ jobs:
           script: |
             set -e
             cd "${{ env.VPS_APP_DIR }}"
+            expected_image="${{ steps.image.outputs.image }}:latest"
+            if ! docker compose config --images | grep -Fx "$expected_image" >/dev/null; then
+              echo "VPS compose WRITEBUDDY_API_IMAGE must be $expected_image"
+              echo "Configured images:"
+              docker compose config --images
+              exit 1
+            fi
             docker compose pull api
             docker compose up -d api
             healthy=0

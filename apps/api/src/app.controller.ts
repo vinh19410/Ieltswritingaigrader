@@ -4,10 +4,25 @@ import { Controller, Get, Inject } from '@nestjs/common';
 import { Db } from 'mongodb';
 import { MONGO_DB } from './database/database.constants';
 
-let pkgVersion = '0.0.0';
-try {
-  pkgVersion = JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf8')).version;
-} catch {}
+function readPackageVersion(): string {
+  const packageJsonPaths = [
+    join(__dirname, '../package.json'),
+    join(__dirname, '../../package.json'),
+  ];
+
+  for (const packageJsonPath of packageJsonPaths) {
+    try {
+      const parsedPackageJson = JSON.parse(readFileSync(packageJsonPath, 'utf8')) as { version?: unknown };
+      if (typeof parsedPackageJson.version === 'string') {
+        return parsedPackageJson.version;
+      }
+    } catch {}
+  }
+
+  return '0.0.0';
+}
+
+const pkgVersion = readPackageVersion();
 
 @Controller()
 export class AppController {
@@ -16,8 +31,10 @@ export class AppController {
   @Get('version')
   getVersion() {
     return {
+      service: 'writebuddy-api',
       version: process.env.APP_VERSION ?? pkgVersion,
       buildAt: process.env.BUILD_AT ?? null,
+      commit: process.env.GIT_SHA ?? null,
     };
   }
 

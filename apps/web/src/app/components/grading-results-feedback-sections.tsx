@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronsUpDown, FilePlus2, Pencil } from "lucide-react";
+import { ChevronsUpDown, FilePlus2 } from "lucide-react";
 import type { GrammarError } from "@writebuddy/contracts";
 import type { QuestionSummary } from "../app-flow-store";
 import type { EssayAnnotationModel } from "./essay-annotation-view";
@@ -12,6 +12,10 @@ import { cn } from "./ui/utils";
 
 function getTaskLabel(task: QuestionSummary["task"]): string {
   return task === "task1" ? "Task 1" : "Task 2";
+}
+
+function formatEssayTypeLabel(type: string): string {
+  return type ? `${type[0].toUpperCase()}${type.slice(1)}` : type;
 }
 
 export function QuestionSummarySection({ question }: { question: QuestionSummary }) {
@@ -29,11 +33,18 @@ export function QuestionSummarySection({ question }: { question: QuestionSummary
           </div>
           <div className="flex flex-wrap gap-2">
             <Badge variant="secondary">{getTaskLabel(question.task)}</Badge>
-            <Badge variant="outline">{question.type}</Badge>
+            <Badge variant="outline">{formatEssayTypeLabel(question.type)}</Badge>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
+        {question.imageUrl && (
+          <img
+            src={question.imageUrl}
+            alt={question.title}
+            className="w-full max-h-64 rounded-md border object-contain"
+          />
+        )}
         <p
           className={cn(
             "text-sm leading-relaxed text-muted-foreground",
@@ -101,21 +112,13 @@ export function AnnotatedEssaySection({
 
 export function ResultActionsSection({
   onNewEssay,
-  onReviseEssay,
 }: {
   onNewEssay: () => void;
-  onReviseEssay?: () => void;
 }) {
   const { t } = useTranslation("common");
 
   return (
     <div className="flex flex-col gap-3 xl:col-span-2 sm:flex-row">
-      {onReviseEssay && (
-        <Button onClick={onReviseEssay} variant="outline" className="w-full sm:flex-1">
-          <Pencil className="mr-2 h-4 w-4" />
-          {t("grading.reviseEssay")}
-        </Button>
-      )}
       <Button onClick={onNewEssay} variant="default" className="w-full sm:flex-1">
         <FilePlus2 className="mr-2 h-4 w-4" />
         {t("grading.newEssay")}

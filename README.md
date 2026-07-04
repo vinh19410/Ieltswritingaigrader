@@ -116,7 +116,7 @@ docs/                    # Project docs
 - URL routes exist for app sections, but selected question and displayable latest grading result are still transient browser memory state.
 - Progress, drills, and pricing are static demo content.
 - Root Playwright E2E scripts exist, but no E2E specs are written yet and there is still no root lint script.
-- The API has a Docker/GHCR/VPS deploy path, but VPS setup, production secrets, and web hosting are still operator-managed.
+- The API has a Docker Hub/VPS deploy path, but production secrets, Docker Hub auth, and web hosting are still operator-managed.
 - No live YouPass crawler, Cloudflare bypass, auto-publish flow, or public sample-answer exposure.
 
 ## Docs
@@ -128,6 +128,7 @@ docs/                    # Project docs
 - [System architecture](./docs/system-architecture.md)
 - [Project roadmap](./docs/project-roadmap.md)
 - [Deployment guide](./docs/deployment-guide.md)
+- [Docker Hub VPS deploy runbook](./docs/docker-hub-vps-deploy-runbook.md)
 - [Design guidelines](./docs/design-guidelines.md)
 
 ## Open Questions

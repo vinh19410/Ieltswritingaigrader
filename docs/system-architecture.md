@@ -1,10 +1,10 @@
 # System Architecture
 
-Last updated: 2026-07-01
+Last updated: 2026-07-02
 
 ## Overview
 
-The repo is a pnpm/Turborepo workspace. The user-facing product flow runs through the Vite/React web app. TanStack Router maps visible app sections and internal writing-flow screens to URL routes, TanStack Query owns API-backed server state, and Zustand owns memory-only selected-question/display-result flow state plus browser-persisted Full Test demo state. A NestJS API exposes published writing-question, writing-guide, collocation, sample-essay, grading, file-grading, Full Test grading, and email-lead endpoints backed by MongoDB and OpenAI runtime configuration. Importer drafts stay hidden from public question reads. The API also has a CLI-only grading eval harness for offline model/prompt comparison against private gold fixtures; the latest timeout-60 calibrated `gpt-4o-mini` plan is complete by user exception plus IELTS teacher approval assumption despite failed score/quote gates. The submit flow background-prefetches eligible sample essays so a warm cache fills instantly on toggle, while cold misses still follow the existing fetch-and-spinner/error path. Standalone submit routes now use a task-based countdown in the submit editor; Task 1 starts at 20:00, Task 2 starts at 40:00, the final 5 minutes switch to destructive warning state, and time-up opens a submit-or-continue dialog. Custom grading now runs directly from `/questions?tab=custom`, with one essay textarea, a single image/PDF/DOCX upload, typed JSON submissions through `POST /grading`, and multipart file submissions through `POST /grading/from-file`; the legacy `/submit/custom` route still exists for backward compatibility and renders read-only metadata badges plus Back navigation to `/questions?tab=custom`. The grading prompt now requests optional `subCriteria` maps and `paragraphFeedback`, the contract accepts them, and the saved submission detail endpoint can replay that enriched feedback after refresh when present. Clerk-backed auth and quota guards exist, and Full Test is a random-only prototype flow with browser-persisted session/result state, an exam-like split session UI, and a 2-credit grading boundary while keeping its shared 60-minute timer hidden from the standalone submit editor. The API now has a Docker/GHCR/VPS deployment path, but there is still no durable essay history timeline, queue, billing, or web deployment adapter.
+The repo is a pnpm/Turborepo workspace. The user-facing product flow runs through the Vite/React web app. TanStack Router maps visible app sections and internal writing-flow screens to URL routes, TanStack Query owns API-backed server state, and Zustand owns memory-only selected-question/display-result flow state plus browser-persisted Full Test demo state. A NestJS API exposes published writing-question, writing-guide, collocation, sample-essay, grading, file-grading, Full Test grading, and email-lead endpoints backed by MongoDB and OpenAI runtime configuration. Importer drafts stay hidden from public question reads. The API also has a CLI-only grading eval harness for offline model/prompt comparison against private gold fixtures; the latest timeout-60 calibrated `gpt-4o-mini` plan is complete by user exception plus IELTS teacher approval assumption despite failed score/quote gates. The submit flow background-prefetches eligible sample essays so a warm cache fills instantly on toggle, while cold misses still follow the existing fetch-and-spinner/error path. Standalone submit routes now use a task-based countdown in the submit editor; Task 1 starts at 20:00, Task 2 starts at 40:00, the final 5 minutes switch to destructive warning state, and time-up opens a submit-or-continue dialog. Custom grading now runs directly from `/questions?tab=custom`, with one essay textarea, a single image/PDF/DOCX upload, typed JSON submissions through `POST /grading`, and multipart file submissions through `POST /grading/from-file`; the legacy `/submit/custom` route still exists for backward compatibility and renders read-only metadata badges plus Back navigation to `/questions?tab=custom`. The grading prompt now requests optional `subCriteria` maps and `paragraphFeedback`, the contract accepts them, and the saved submission detail endpoint can replay that enriched feedback after refresh when present. Clerk-backed auth and quota guards exist, and Full Test is a random-only prototype flow with browser-persisted session/result state, an exam-like split session UI, and a 2-credit grading boundary while keeping its shared 60-minute timer hidden from the standalone submit editor. The API is now compose-managed on a private VPS behind Caddy: the live container runs under `/opt/writebuddy`, binds `127.0.0.1:9001` only, and keeps the old manual container around for rollback until the cleanup window closes. There is still no durable essay history timeline, queue, billing, or web deployment adapter.
 
 ## Architecture Diagram
 
@@ -47,8 +47,8 @@ flowchart TD
   API --> CLI[writing question import CLI]
   CLI --> DB
   API --> IMG[Docker image]
-  IMG --> GHCR[GHCR package]
-  GHCR --> VPS[VPS docker compose]
+  IMG --> HUB[Docker Hub package]
+  HUB --> VPS[VPS docker compose]
 ```
 
 ## Runtime Layers
@@ -134,8 +134,8 @@ flowchart TD
 ### Deployment Layer
 
 - `apps/api/Dockerfile` builds the contracts package, builds `@writebuddy/api`, and uses `pnpm deploy --filter @writebuddy/api --prod --legacy` for a pruned production image.
-- `.github/workflows/deploy-api.yml` runs on pushes to `main`, publishes `ghcr.io/<owner>/writebuddy-api:latest` for `linux/amd64` and `linux/arm64`, then SSHes to the VPS, restarts the compose `api` service, and polls `/health`.
-- `deploy/vps-docker-compose.yml` is the production VPS template for the API, Redis, and MongoDB.
+- `.github/workflows/deploy-api.yml` runs on pushes to `main`, publishes `vinhth102/writebuddy-api:latest` plus a commit-SHA tag for `linux/amd64` and `linux/arm64`, then SSHes to the VPS, restarts the compose `api` service, and polls `/health`.
+- `deploy/vps-docker-compose.yml` is the production VPS template for the API, Redis, and MongoDB, and binds the API to `127.0.0.1:${API_HOST_PORT:-9001}:9001`.
 - `/opt/writebuddy/.env` remains operator-managed and must not be committed.
 
 ### Writing Question Importer Layer
@@ -225,7 +225,7 @@ flowchart TD
 - API contracts exist for grading, writing-question, collocation, sample-essay, and related payloads.
 - Auth exists through Clerk-backed web/API boundaries; no payment boundary exists yet.
 - File grading exists, but raw uploads are transient only. Images and PDFs go through OpenAI extraction, DOCX goes through `mammoth`, and the path depends on the OpenAI runtime plus tight multipart memory limits.
-- API deployment has a Docker/GHCR/VPS path, but VPS provisioning, production secrets, domain, HTTPS, and post-deploy smoke testing remain operator responsibilities.
+- API deployment has a Docker Hub/VPS path, and the live VPS cutover is now compose-managed with loopback-only API exposure; production secrets, Docker Hub pull access, domain, HTTPS, and post-deploy cleanup still remain operator responsibilities.
 
 ## Design Tradeoffs
 

@@ -13,6 +13,7 @@ export type QuestionSummary = {
   type: string;
   title: string;
   prompt: string;
+  imageUrl?: string;
 };
 
 export const FULL_TEST_TIMER_STORAGE_KEY = "wb_full_test_start";
@@ -59,12 +60,17 @@ function toDisplayGradingResult({ essay: _essay, ...result }: AnyGradingResponse
 }
 
 function toQuestionSummary(result: AnyGradingResponse, selectedQuestion: WritingQuestion | null): QuestionSummary {
-  if (selectedQuestion && result.essay.questionId === selectedQuestion.id) {
+  const useSelected =
+    selectedQuestion &&
+    (result.essay.questionId === selectedQuestion.id || selectedQuestion.id === "custom");
+
+  if (useSelected) {
     return {
       task: selectedQuestion.task,
       type: selectedQuestion.type,
       title: selectedQuestion.title,
       prompt: selectedQuestion.prompt,
+      ...(selectedQuestion.imageUrl ? { imageUrl: selectedQuestion.imageUrl } : {}),
     };
   }
 

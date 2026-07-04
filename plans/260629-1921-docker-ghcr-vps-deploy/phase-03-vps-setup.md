@@ -8,9 +8,11 @@ dependencies: [2]
 
 # Phase 3: VPS Setup
 
+> Superseded: do not follow these GHCR setup steps as the canonical deploy path. Use [`Docker Hub VPS Deploy Migration`](../260702-2135-docker-hub-vps-deploy-migration/plan.md) for current VPS registry auth and cutover.
+
 ## Overview
 
-One-time setup on the VPS: install Docker, create app directory, copy the repo template `deploy/vps-docker-compose.yml` to `docker-compose.yml`, create `.env` with production secrets, log in to GHCR if needed, and do a first manual deploy to verify end-to-end.
+One-time setup on the private VPS: install Docker, create app directory, copy the repo template `deploy/vps-docker-compose.yml` to `docker-compose.yml`, create `.env` with production secrets, log in to GHCR if needed, and do a first manual deploy behind Caddy. The API port must stay bound to loopback; public access should go through `80/443`.
 
 ## Prerequisites
 
@@ -32,6 +34,7 @@ usermod -aG docker $USER
 
 ```bash
 mkdir -p /opt/writebuddy
+chmod 700 /opt/writebuddy
 cd /opt/writebuddy
 ```
 
@@ -55,7 +58,7 @@ services:
     image: ${WRITEBUDDY_API_IMAGE:?Set WRITEBUDDY_API_IMAGE=ghcr.io/<owner>/writebuddy-api:latest}
     restart: unless-stopped
     ports:
-      - "${API_HOST_PORT:-9001}:9001"
+      - "127.0.0.1:${API_HOST_PORT:-9001}:9001"
     env_file:
       - .env
     depends_on:
@@ -125,6 +128,7 @@ RESEND_FROM_EMAIL=noreply@writebuddy.vn
 ```
 
 **Never commit this file to git.**
+Set `/opt/writebuddy/.env` to mode `600`. During live cutovers, preserve the full existing runtime env set instead of rebuilding from this example list, so optional values such as `REDIS_URL`, `CORS_ORIGIN`, `SENTRY_DSN`, and throttle/quota flags are not lost.
 
 ### 6. First manual deploy
 
@@ -133,29 +137,32 @@ cd /opt/writebuddy
 docker compose pull
 docker compose up -d
 curl http://localhost:9001/health
+ss -tulpn | grep ':9001' # expect 127.0.0.1:9001, not 0.0.0.0:9001
 docker compose logs -f api  # watch for startup errors
 ```
 
-### 7. (Optional) Nginx reverse proxy for HTTPS
+### 7. Caddy reverse proxy for HTTPS
 
-If you want `api.yourdomain.com` instead of `:9001`:
+Caddy should expose the API over HTTPS while Docker keeps `9001` private to the VPS.
 
 ```bash
-apt install -y nginx certbot python3-certbot-nginx
-# Create /etc/nginx/sites-available/writebuddy-api
-# Then: certbot --nginx -d api.yourdomain.com
+apt install -y caddy
+caddy validate --config /etc/caddy/Caddyfile
+systemctl reload caddy
 ```
 
-Nginx config:
-```nginx
-server {
-    server_name api.yourdomain.com;
-    location / {
-        proxy_pass http://localhost:9001;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-    }
+Caddyfile:
+```caddy
+api.writebuddy.io.vn {
+    reverse_proxy localhost:9001
 }
+```
+
+Validate from outside the VPS:
+
+```bash
+curl -fsS https://api.writebuddy.io.vn/health
+curl --max-time 8 http://116.118.9.81:9001/health # expected to fail externally
 ```
 
 ## SSH Key Setup for GitHub Actions
@@ -171,10 +178,12 @@ chmod 600 ~/.ssh/authorized_keys
 
 - [x] Repo template exists at `deploy/vps-docker-compose.yml`
 - [x] Repo template renders locally with placeholder env values
+- [x] Repo template binds API port `9001` to `127.0.0.1` only
 - [x] Local temporary compose smoke with API, Redis, MongoDB, and dummy required env returns `/health` with Mongo connected
 - [ ] Docker installed and running on VPS
 - [ ] `/opt/writebuddy/docker-compose.yml` and `.env` created on VPS
 - [ ] `docker compose up -d` starts all 3 services (api, redis, mongodb) on VPS
 - [ ] `curl http://localhost:9001/health` returns 200 with `"mongo":"connected"` on VPS
+- [ ] `curl http://116.118.9.81:9001/health` fails from outside the VPS
 - [ ] GitHub Actions SSH step can connect and run deploy command
 - [ ] End-to-end: push to `main` → new image on GHCR → VPS restarts with new image

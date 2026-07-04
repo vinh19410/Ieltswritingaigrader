@@ -8,6 +8,8 @@ dependencies: [1]
 
 # Phase 2: GitHub Actions CI/CD
 
+> Superseded: do not implement or activate this GHCR workflow as the canonical deploy path. Use [`Docker Hub VPS Deploy Migration`](../260702-2135-docker-hub-vps-deploy-migration/plan.md) for the current workflow migration.
+
 ## Overview
 
 Create `.github/workflows/deploy-api.yml` that triggers on push to `main`, builds a multi-arch Docker image using the repo root as build context, pushes to GHCR, then SSHes into VPS to pull, restart, and health-check the `api` service.
