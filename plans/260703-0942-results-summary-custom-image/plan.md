@@ -1,7 +1,7 @@
 ---
 title: "Results Summary Custom Image Cleanup"
 description: "Remove the revise action from normal results and make question summary preserve attached prompt images plus a capitalized essay-type tag."
-status: pending
+status: completed
 priority: P2
 branch: "main"
 tags:
@@ -45,8 +45,8 @@ No API/contract/storage changes. Keep existing transient result flow: Zustand st
 
 | Phase | Name | Status |
 |-------|------|--------|
-| 1 | [Implement Result Summary UI Changes](./phase-01-implement-result-summary-ui-changes.md) | Pending |
-| 2 | [Validate Result Flow](./phase-02-validate-result-flow.md) | Pending |
+| 1 | [Implement Result Summary UI Changes](./phase-01-implement-result-summary-ui-changes.md) | Completed |
+| 2 | [Validate Result Flow](./phase-02-validate-result-flow.md) | Completed |
 
 ## Dependencies
 
@@ -54,12 +54,20 @@ Implementation depends on existing web stack only: React, Zustand flow store, `G
 
 ## Success Criteria
 
-- `/results` bottom action area no longer shows **Sửa lại bài viết**.
-- **Nộp bài khác** still resets flow and returns to `/questions`.
-- **Tóm tắt đề bài** shows a prompt image when `question.imageUrl` exists, including custom Task 1 prompt images and published Task 1 images.
-- Custom results keep the custom prompt/title/type summary even when grading response lacks `questionId`.
-- Essay-type tag displays first character uppercase, e.g. `Bar chart`, `Opinion`.
-- `pnpm --filter @writebuddy/web typecheck` passes.
+- [x] `/results` bottom action area no longer shows **Sửa lại bài viết**.
+- [x] **Nộp bài khác** still resets flow and returns to `/questions`.
+- [x] **Tóm tắt đề bài** shows a prompt image when `question.imageUrl` exists, including custom Task 1 prompt images and published Task 1 images.
+- [x] Custom results keep the custom prompt/title/type summary even when grading response lacks `questionId`.
+- [x] Essay-type tag displays first character uppercase, e.g. `Bar chart`, `Opinion`.
+- [x] `pnpm --filter @writebuddy/web typecheck` passes.
+
+## Completion Evidence
+
+- Verified implementation in commit `a20d5c4` on branch `feat/grading-results-custom-image-and-cleanup`.
+- Code check: no `onReviseEssay` prop or result-page revise action remains; only locale strings remain.
+- Code check: `QuestionSummary` carries optional `imageUrl`; `toQuestionSummary()` preserves selected custom/published metadata.
+- Code check: summary image renders bounded with `max-h-64` and `object-contain`.
+- Verification passed: `pnpm --filter @writebuddy/web typecheck`.
 
 ## Docs Impact
 

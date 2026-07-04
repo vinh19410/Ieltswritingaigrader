@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Validate Result Flow"
-status: pending
+status: completed
 effort: ""
 priority: P2
 dependencies: [1]
@@ -52,11 +52,11 @@ Validation should focus on the web workspace because this plan touches only Reac
 
 ## Success Criteria
 
-- [ ] `pnpm --filter @writebuddy/web typecheck` passes.
-- [ ] No TypeScript references to removed `onReviseEssay` prop remain.
-- [ ] `/results` still compiles for all existing callers: normal route, submission detail, full-test results.
-- [ ] Manual or code-level verification confirms summary image rendering is bounded and responsive.
-- [ ] No docs update needed beyond this plan.
+- [x] `pnpm --filter @writebuddy/web typecheck` passes.
+- [x] No TypeScript references to removed `onReviseEssay` prop remain.
+- [x] `/results` still compiles for all existing callers: normal route, submission detail, full-test results.
+- [x] Manual or code-level verification confirms summary image rendering is bounded and responsive.
+- [x] No docs update needed beyond this plan.
 
 ## Risk Assessment
 

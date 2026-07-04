@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "Implement Result Summary UI Changes"
-status: pending
+status: completed
 effort: ""
 priority: P2
 dependencies: []
@@ -72,12 +72,12 @@ Keep data flow simple:
 
 ## Success Criteria
 
-- [ ] No **Sửa lại bài viết** button rendered at the bottom of `/results`.
-- [ ] **Nộp bài khác** still renders and navigates back to `/questions`.
-- [ ] Custom Task 1 results with prompt image show that image in **Tóm tắt đề bài**.
-- [ ] Published Task 1 results with `imageUrl` show that image in **Tóm tắt đề bài**.
-- [ ] Custom results still show the custom prompt/type/title instead of generic fallback where selected metadata exists.
-- [ ] Type badge renders `Bar chart`, `Line graph`, `Opinion`, etc. with first character uppercase.
+- [x] No **Sửa lại bài viết** button rendered at the bottom of `/results`.
+- [x] **Nộp bài khác** still renders and navigates back to `/questions`.
+- [x] Custom Task 1 results with prompt image show that image in **Tóm tắt đề bài**.
+- [x] Published Task 1 results with `imageUrl` show that image in **Tóm tắt đề bài**.
+- [x] Custom results still show the custom prompt/type/title instead of generic fallback where selected metadata exists.
+- [x] Type badge renders `Bar chart`, `Line graph`, `Opinion`, etc. with first character uppercase.
 
 ## Risk Assessment
 
