@@ -77,9 +77,11 @@ prompt.md
 ck.md
 
 # Generated runtime layout for release/install smoke tests
-/.claude/
+/.claude/*
 # But track repo-level rules that Claude Code reads
+!/.claude/.gitignore
 !/.claude/rules/
+!/.claude/rules/**
 
 # Local-only state inside tracked claude source
 claude/agent-memory/
@@ -106,5 +108,4 @@ worktrees/
 Ieltswritingaigraderfigma/
 dump/
 .agents/
-.claude/
 .codex/
