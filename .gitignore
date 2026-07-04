@@ -105,5 +105,6 @@ raw-data/
 worktrees/
 Ieltswritingaigraderfigma/
 dump/
-.agent/
-.codex/hooks/.logs/hook-log.jsonl
+.agents/
+.claude/
+.codex/
