@@ -1,7 +1,13 @@
 import { Injectable, Inject, NotFoundException } from '@nestjs/common';
 import { Db, ObjectId } from 'mongodb';
 import { MONGO_DB } from '../database/database.constants';
-import type { SubmissionListItem, SubmissionDetail, PaginatedResponse } from '@writebuddy/contracts';
+import {
+  prepareImprovedEssayCollocationsForRewrite,
+  type ImprovedEssayCollocation,
+  type SubmissionListItem,
+  type SubmissionDetail,
+  type PaginatedResponse,
+} from '@writebuddy/contracts';
 
 @Injectable()
 export class SubmissionsService {
@@ -106,6 +112,8 @@ export class SubmissionsService {
 
     const grading = await this.db.collection('grading_results').findOne({ essayId: essay._id });
 
+    const rewriteCache = getReplayableRewriteCache(grading);
+
     return {
       id: essay._id.toHexString(),
       essay: {
@@ -127,12 +135,45 @@ export class SubmissionsService {
             errors: grading.errors,
             ...(grading.paragraphFeedback && { paragraphFeedback: grading.paragraphFeedback }),
             ...(grading.vocabularyEnhancements && { vocabularyEnhancements: grading.vocabularyEnhancements }),
-            ...(grading.fullEssayRewrite && { fullEssayRewrite: grading.fullEssayRewrite }),
-            ...(grading.improvedEssayCollocations && { improvedEssayCollocations: grading.improvedEssayCollocations }),
+            ...(rewriteCache && {
+              fullEssayRewrite: rewriteCache.fullEssayRewrite,
+              improvedEssayCollocations: rewriteCache.improvedEssayCollocations,
+            }),
             submissionId: essay._id.toHexString(),
           }
         : null,
       gradedAt: grading?.gradedAt?.toISOString() ?? null,
     };
   }
+}
+
+function getReplayableRewriteCache(grading: Record<string, unknown> | null): {
+  fullEssayRewrite: string;
+  improvedEssayCollocations: ImprovedEssayCollocation[];
+} | null {
+  if (!grading || typeof grading.fullEssayRewrite !== 'string' || !Array.isArray(grading.improvedEssayCollocations)) {
+    return null;
+  }
+
+  const parsedCollocations = grading.improvedEssayCollocations.filter(isImprovedEssayCollocation);
+  if (parsedCollocations.length !== grading.improvedEssayCollocations.length) return null;
+
+  const prepared = prepareImprovedEssayCollocationsForRewrite(grading.fullEssayRewrite, parsedCollocations);
+  if (prepared.collocations.length !== 10 || prepared.missingPhrases.length > 0) return null;
+
+  return {
+    fullEssayRewrite: grading.fullEssayRewrite,
+    improvedEssayCollocations: prepared.collocations,
+  };
+}
+
+function isImprovedEssayCollocation(value: unknown): value is ImprovedEssayCollocation {
+  if (!value || typeof value !== 'object') return false;
+
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.phrase === 'string' &&
+    typeof candidate.phonetic === 'string' &&
+    typeof candidate.meaningVi === 'string'
+  );
 }

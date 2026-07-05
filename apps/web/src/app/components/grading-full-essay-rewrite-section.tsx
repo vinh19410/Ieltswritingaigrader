@@ -1,5 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ImprovedEssayCollocation } from "@writebuddy/contracts";
+import {
+  hasCompleteImprovedEssayCollocationMatch,
+  prepareImprovedEssayCollocationsForRewrite,
+  type ImprovedEssayCollocation,
+} from "@writebuddy/contracts";
 import { generateFullEssayRewrite } from "../api-client";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
@@ -18,7 +22,11 @@ export function GradingFullEssayRewriteSection({
   fullEssayRewrite: cachedRewrite,
   improvedEssayCollocations: cachedCollocations,
 }: GradingFullEssayRewriteSectionProps) {
-  const hasCachedData = Boolean(cachedRewrite && cachedCollocations?.length);
+  const hasCachedData = Boolean(
+    cachedRewrite &&
+    cachedCollocations &&
+    hasCompleteImprovedEssayCollocationMatch(cachedRewrite, cachedCollocations),
+  );
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["grading-rewrite", submissionId],
@@ -35,7 +43,9 @@ export function GradingFullEssayRewriteSection({
 
   // Use cached data only when both rewrite and collocations come from the same source
   const fullEssayRewrite = hasCachedData ? cachedRewrite : data?.fullEssayRewrite;
-  const collocations = hasCachedData ? cachedCollocations! : (data?.collocations ?? []);
+  const collocations = hasCachedData
+    ? prepareImprovedEssayCollocationsForRewrite(cachedRewrite!, cachedCollocations!).collocations
+    : (data?.collocations ?? []);
 
   return (
     <section className="space-y-3 xl:col-span-2">

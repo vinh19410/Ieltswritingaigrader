@@ -5,7 +5,11 @@ import { ConfigService } from '@nestjs/config';
 import { MONGO_DB } from '../database/database.constants';
 import { createGradingOpenAiClient } from './grading-openai-runtime';
 import { buildFullEssayRewritePrompt } from './grading-rewrite-prompt-builder';
-import { gradingRewriteResponseSchema, type GradingRewriteResponse } from '@writebuddy/contracts';
+import {
+  gradingRewriteResponseSchema,
+  prepareImprovedEssayCollocationsForRewrite,
+  type GradingRewriteResponse,
+} from '@writebuddy/contracts';
 import type { EssaySubmission } from '@writebuddy/contracts';
 
 const REWRITE_MAX_COMPLETION_TOKENS = 3000;
@@ -45,12 +49,29 @@ export class GradingRewriteService {
       throw new NotFoundException('Submission not found');
     }
 
-    // Return cached result only when both rewrite and collocations are present
-    if (grading.fullEssayRewrite && grading.improvedEssayCollocations) {
-      return {
-        fullEssayRewrite: grading.fullEssayRewrite,
-        collocations: grading.improvedEssayCollocations,
-      };
+    if (grading.fullEssayRewrite && Array.isArray(grading.improvedEssayCollocations)) {
+      const preparedCache = prepareImprovedEssayCollocationsForRewrite(
+        grading.fullEssayRewrite,
+        grading.improvedEssayCollocations,
+      );
+
+      if (preparedCache.collocations.length === 10 && preparedCache.missingPhrases.length === 0) {
+        if (preparedCache.changed) {
+          await this.db.collection('grading_results').updateOne(
+            { essayId },
+            { $set: { improvedEssayCollocations: preparedCache.collocations } },
+          );
+        }
+
+        return {
+          fullEssayRewrite: grading.fullEssayRewrite,
+          collocations: preparedCache.collocations,
+        };
+      }
+
+      this.logger.warn(
+        `Ignoring invalid cached rewrite collocations for submission ${submissionId}: missing=${preparedCache.missingPhrases.join(', ') || 'none'}, count=${preparedCache.collocations.length}`,
+      );
     }
 
     const essaySubmission: EssaySubmission = {
@@ -102,14 +123,28 @@ export class GradingRewriteService {
       throw new InternalServerErrorException('Essay rewrite generation failed. Please try again later.');
     }
 
-    const { fullEssayRewrite, collocations } = validated.data;
-
-    // Only write if not yet populated — prevents parallel requests from overwriting each other
-    await this.db.collection('grading_results').updateOne(
-      { essayId, fullEssayRewrite: { $exists: false } },
-      { $set: { fullEssayRewrite, improvedEssayCollocations: collocations } },
+    const { fullEssayRewrite } = validated.data;
+    const preparedCollocations = prepareImprovedEssayCollocationsForRewrite(
+      fullEssayRewrite,
+      validated.data.collocations,
     );
 
-    return { fullEssayRewrite, collocations };
+    if (preparedCollocations.missingPhrases.length > 0) {
+      this.logger.error(
+        `Rewrite response collocations did not match improved essay: ${preparedCollocations.missingPhrases.join(', ')}`,
+      );
+      throw new InternalServerErrorException('Essay rewrite generation failed. Please try again later.');
+    }
+
+    const rewriteUpdateFilter = grading.fullEssayRewrite || grading.improvedEssayCollocations
+      ? { essayId }
+      : { essayId, fullEssayRewrite: { $exists: false } };
+
+    await this.db.collection('grading_results').updateOne(
+      rewriteUpdateFilter,
+      { $set: { fullEssayRewrite, improvedEssayCollocations: preparedCollocations.collocations } },
+    );
+
+    return { fullEssayRewrite, collocations: preparedCollocations.collocations };
   }
 }
