@@ -5,7 +5,8 @@ status: pending
 priority: P2
 branch: "feat/grading-results-custom-image-and-cleanup"
 tags: [frontend, ux, grading-results]
-blockedBy: []
+blockedBy:
+  - 260704-2029-auto-lazy-improved-essay-collocations
 blocks: []
 created: "2026-07-03T14:14:46.504Z"
 createdBy: "ck:plan"
@@ -40,6 +41,7 @@ Scope is frontend-only. No API, contract, persistence, or i18n behavior change.
 | --- | --- | --- |
 | `260702-1025-enrich-grading-vocabulary-rewrite-feedback` | Original completed plan added the on-demand rewrite section and chose collapsible display for long rewrites. | User request on 2026-07-03 intentionally supersedes collapsible behavior for this card. |
 | `260628-1940-grading-results-section-grid-redesign` | Result layout plan is in-progress, 2/3 phases complete, and touches shared results layout. | Related, not blocking. This plan edits only the rewrite section internals and should not require GradingResults layout changes. |
+| `260704-2029-auto-lazy-improved-essay-collocations` | New plan replaces the rewrite section with auto lazy generation plus collocation highlighting. | Block this small pending cleanup until the newer section replacement is reviewed; it may become obsolete. |
 
 ## Phases
 
