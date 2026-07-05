@@ -13,6 +13,8 @@ tags:
   - feedback
 blockedBy:
   - 260703-0942-results-summary-custom-image
+  - 260704-1706-inline-errors-criterion-color-navigation
+  - 260704-2029-auto-lazy-improved-essay-collocations
 blocks: []
 created: '2026-06-28T12:41:16.283Z'
 createdBy: 'ck:plan'
@@ -56,6 +58,7 @@ Core interaction: clicking an inline error on the right scrolls to the matching 
 | `260610-2033-annotation-red-bg-correction-suggestion` | Still marked pending but current code already reflects it | Do not block; avoid reverting annotation popover/highlight style |
 | `260528-2101-submission-history` | Reuses `GradingResults` in `SubmissionDetailView` | Preserve prop compatibility and essay-content rendering |
 | `260703-0942-results-summary-custom-image` | New result-summary cleanup changes final `/results` UI | Run remaining verification after this plan lands |
+| `260704-2029-auto-lazy-improved-essay-collocations` | New result-section replacement removes vocabulary display, hides paragraph feedback, and changes rewrite behavior | Run this plan's remaining verification after the newer shared `GradingResults` changes land |
 
 ## Phases
 

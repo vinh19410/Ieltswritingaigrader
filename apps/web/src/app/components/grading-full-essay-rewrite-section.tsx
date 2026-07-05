@@ -1,95 +1,129 @@
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import type { GradingResult } from "../app-flow-store";
+import { useQuery } from "@tanstack/react-query";
+import {
+  hasCompleteImprovedEssayCollocationMatch,
+  prepareImprovedEssayCollocationsForRewrite,
+  type ImprovedEssayCollocation,
+} from "@writebuddy/contracts";
 import { generateFullEssayRewrite } from "../api-client";
-import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
-import { cn } from "./ui/utils";
+import { Button } from "./ui/button";
+import { createCollocationHighlightSegments } from "./grading-collocation-highlight-segments";
 
 interface GradingFullEssayRewriteSectionProps {
   submissionId?: string;
+  /** Pre-cached rewrite from saved submission replay */
   fullEssayRewrite?: string;
-  onRewriteGenerated?: (rewrite: string) => void;
+  /** Pre-cached collocations from saved submission replay */
+  improvedEssayCollocations?: ImprovedEssayCollocation[];
 }
 
 export function GradingFullEssayRewriteSection({
   submissionId,
-  fullEssayRewrite: initialRewrite,
-  onRewriteGenerated,
+  fullEssayRewrite: cachedRewrite,
+  improvedEssayCollocations: cachedCollocations,
 }: GradingFullEssayRewriteSectionProps) {
-  const [rewrite, setRewrite] = useState(initialRewrite);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
+  const hasCachedData = Boolean(
+    cachedRewrite &&
+    cachedCollocations &&
+    hasCompleteImprovedEssayCollocationMatch(cachedRewrite, cachedCollocations),
+  );
+
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["grading-rewrite", submissionId],
+    queryFn: () => {
+      if (!submissionId) throw new Error("submissionId required");
+      return generateFullEssayRewrite(submissionId);
+    },
+    enabled: Boolean(submissionId) && !hasCachedData,
+    retry: false,
+    staleTime: Infinity,
+  });
 
   if (!submissionId) return null;
 
-  const handleGenerate = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await generateFullEssayRewrite(submissionId);
-      setRewrite(result.fullEssayRewrite);
-      setOpen(true);
-      onRewriteGenerated?.(result.fullEssayRewrite);
-    } catch {
-      setError("Không thể tạo bài viết cải thiện. Vui lòng thử lại.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Use cached data only when both rewrite and collocations come from the same source
+  const fullEssayRewrite = hasCachedData ? cachedRewrite : data?.fullEssayRewrite;
+  const collocations = hasCachedData
+    ? prepareImprovedEssayCollocationsForRewrite(cachedRewrite!, cachedCollocations!).collocations
+    : (data?.collocations ?? []);
 
   return (
     <section className="space-y-3 xl:col-span-2">
-      <CardTitle className="text-lg">Bài viết cải thiện</CardTitle>
       <Card>
-        {rewrite ? (
-          <Collapsible open={open} onOpenChange={setOpen}>
-            <CardHeader className="pb-4">
-              <CollapsibleTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-auto justify-between px-0 text-left hover:bg-transparent"
-                >
-                  <span className="text-sm text-muted-foreground">
-                    Xem bài viết đã được cải thiện một band
-                  </span>
-                  <ChevronDown
-                    className={cn(
-                      "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
-                      open && "rotate-180"
-                    )}
-                  />
-                </Button>
-              </CollapsibleTrigger>
-            </CardHeader>
-            <CollapsibleContent>
-              <CardContent>
-                <p className="text-sm leading-relaxed whitespace-pre-line">{rewrite}</p>
-              </CardContent>
-            </CollapsibleContent>
-          </Collapsible>
-        ) : (
-          <CardContent className="pt-6">
-            {error && (
-              <p className="mb-3 text-sm text-destructive">{error}</p>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              disabled={loading}
-              onClick={handleGenerate}
-            >
-              {loading ? "Đang tạo..." : "Tạo bài viết cải thiện"}
-            </Button>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Tạo phiên bản bài viết cao hơn một band dựa trên bài của bạn.
-            </p>
-          </CardContent>
-        )}
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg">Bài viết cải thiện</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {isLoading && (
+            <p className="text-sm text-muted-foreground">Đang tạo bài viết cải thiện...</p>
+          )}
+
+          {isError && (
+            <div className="space-y-2">
+              <p className="text-sm text-destructive">Không thể tạo bài viết cải thiện. Vui lòng thử lại.</p>
+              <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
+                Thử lại
+              </Button>
+            </div>
+          )}
+
+          {fullEssayRewrite && (
+            <HighlightedRewrite
+              fullEssayRewrite={fullEssayRewrite}
+              collocations={collocations}
+            />
+          )}
+
+          {collocations.length > 0 && (
+            <CollocationList collocations={collocations} />
+          )}
+        </CardContent>
       </Card>
     </section>
+  );
+}
+
+function HighlightedRewrite({
+  fullEssayRewrite,
+  collocations,
+}: {
+  fullEssayRewrite: string;
+  collocations: ImprovedEssayCollocation[];
+}) {
+  const segments = createCollocationHighlightSegments(fullEssayRewrite, collocations);
+
+  return (
+    <p className="text-sm leading-relaxed whitespace-pre-line">
+      {segments.map((seg, i) =>
+        seg.kind === "highlight" ? (
+          <mark
+            key={i}
+            className="bg-yellow-100 dark:bg-yellow-900/40 text-inherit rounded-sm font-medium px-0.5"
+            title={seg.phrase}
+          >
+            {seg.text}
+          </mark>
+        ) : (
+          <span key={i}>{seg.text}</span>
+        )
+      )}
+    </p>
+  );
+}
+
+function CollocationList({ collocations }: { collocations: ImprovedEssayCollocation[] }) {
+  return (
+    <div className="border-t pt-4">
+      <p className="text-sm font-medium mb-3">Collocations nên học</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {collocations.map((col, i) => (
+          <div key={i} className="rounded-md border bg-muted/40 px-3 py-2 text-sm">
+            <span className="font-medium">{col.phrase}</span>
+            <span className="ml-2 text-muted-foreground text-xs">{col.phonetic}</span>
+            <p className="mt-0.5 text-muted-foreground">{col.meaningVi}</p>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

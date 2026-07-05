@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AlertCircle, History, RotateCcw } from "lucide-react";
-import { useAppFlowStore, type GradingResult } from "../app-flow-store";
+import { useAppFlowStore, type GradingResult, type QuestionSummary } from "../app-flow-store";
+import type { WritingQuestion } from "./writing-questions";
 import { GradingResults } from "./GradingResults";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
@@ -13,17 +14,48 @@ function roundToNearestHalf(value: number): number {
   return Math.round(value * 2) / 2;
 }
 
-function ResultPanel({ result, onNewEssay }: { result: GradingResult; onNewEssay: () => void }) {
-  return <GradingResults result={result} onNewEssay={onNewEssay} />;
+function toQuestionSummary(question: WritingQuestion | null): QuestionSummary | null {
+  if (!question) return null;
+  return {
+    task: question.task,
+    type: question.type,
+    title: question.title,
+    prompt: question.prompt,
+    ...(question.imageUrl ? { imageUrl: question.imageUrl } : {}),
+  };
+}
+
+function ResultPanel({
+  result,
+  essayContent,
+  question,
+  onNewEssay,
+}: {
+  result: GradingResult;
+  essayContent?: string | null;
+  question?: QuestionSummary | null;
+  onNewEssay: () => void;
+}) {
+  return (
+    <GradingResults
+      result={result}
+      onNewEssay={onNewEssay}
+      essayContent={essayContent ?? undefined}
+      question={question}
+    />
+  );
 }
 
 export function FullTestResults() {
   const { t } = useTranslation("common");
   const navigate = useNavigate();
+  const task1Question = useAppFlowStore((state) => state.task1Question);
   const task2Question = useAppFlowStore((state) => state.task2Question);
   const task1Result = useAppFlowStore((state) => state.task1Result);
   const task2Result = useAppFlowStore((state) => state.task2Result);
   const task2Error = useAppFlowStore((state) => state.task2Error);
+  const task1EssayContent = useAppFlowStore((state) => state.task1EssayContent);
+  const task2EssayContent = useAppFlowStore((state) => state.task2EssayContent);
   const resetFullTest = useAppFlowStore((state) => state.resetFullTest);
   const setSelectedQuestion = useAppFlowStore((state) => state.setSelectedQuestion);
 
@@ -31,6 +63,8 @@ export function FullTestResults() {
     if (!task1Result || !task2Result) return null;
     return roundToNearestHalf((task1Result.overallBand + task2Result.overallBand) / 2);
   }, [task1Result, task2Result]);
+  const task1QuestionSummary = useMemo(() => toQuestionSummary(task1Question), [task1Question]);
+  const task2QuestionSummary = useMemo(() => toQuestionSummary(task2Question), [task2Question]);
 
   const handleNewTest = () => {
     resetFullTest();
@@ -91,8 +125,22 @@ export function FullTestResults() {
       )}
 
       <div className="hidden gap-5 2xl:grid 2xl:grid-cols-2">
-        {task1Result && <ResultPanel result={task1Result} onNewEssay={handleNewTest} />}
-        {task2Result && <ResultPanel result={task2Result} onNewEssay={handleNewTest} />}
+        {task1Result && (
+          <ResultPanel
+            result={task1Result}
+            essayContent={task1EssayContent}
+            question={task1QuestionSummary}
+            onNewEssay={handleNewTest}
+          />
+        )}
+        {task2Result && (
+          <ResultPanel
+            result={task2Result}
+            essayContent={task2EssayContent}
+            question={task2QuestionSummary}
+            onNewEssay={handleNewTest}
+          />
+        )}
       </div>
 
       <Tabs defaultValue={task1Result ? "task1" : "task2"} className="2xl:hidden">
@@ -102,12 +150,22 @@ export function FullTestResults() {
         </TabsList>
         {task1Result && (
           <TabsContent value="task1" className="mt-4">
-            <ResultPanel result={task1Result} onNewEssay={handleNewTest} />
+            <ResultPanel
+              result={task1Result}
+              essayContent={task1EssayContent}
+              question={task1QuestionSummary}
+              onNewEssay={handleNewTest}
+            />
           </TabsContent>
         )}
         {task2Result && (
           <TabsContent value="task2" className="mt-4">
-            <ResultPanel result={task2Result} onNewEssay={handleNewTest} />
+            <ResultPanel
+              result={task2Result}
+              essayContent={task2EssayContent}
+              question={task2QuestionSummary}
+              onNewEssay={handleNewTest}
+            />
           </TabsContent>
         )}
       </Tabs>

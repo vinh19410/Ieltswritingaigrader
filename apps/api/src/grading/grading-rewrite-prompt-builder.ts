@@ -13,7 +13,9 @@ export function buildFullEssayRewritePrompt(
 - Improve: vocabulary range and precision, sentence structure variety, coherence and cohesion, task fulfillment
 - Keep a realistic student voice — not a flawless Band 9 model answer
 - Do NOT add statistics, examples, or claims not present in the original essay or question
-- Return ONLY the improved essay text with no preamble, no explanation, no JSON wrapper`;
+- Select exactly 10 collocations from the improved essay that have learning value for IELTS students
+- Each collocation must appear verbatim in the improved essay text
+- Return ONLY valid JSON in the exact format specified`;
 
   const taskLabel = isTask1 ? 'Task 1' : 'Task 2';
 
@@ -25,7 +27,25 @@ ${essay.question}
 Original essay:
 ${essay.content}
 
-Rewrite the essay one band level higher. Return only the improved essay text.`;
+Rewrite the essay one band level higher, then identify 10 collocations from the improved essay.
+
+Return ONLY valid JSON in this exact format:
+{
+  "fullEssayRewrite": "<the complete improved essay text>",
+  "collocations": [
+    {
+      "phrase": "<exact phrase as it appears in fullEssayRewrite>",
+      "phonetic": "<IPA or readable phonetic approximation>",
+      "meaningVi": "<concise Vietnamese meaning>"
+    }
+  ]
+}
+
+Rules for collocations:
+- Exactly 10 items in the collocations array
+- Each phrase must be copied verbatim from fullEssayRewrite
+- Choose phrases with learning value: academic collocations, verb-noun pairs, less common but useful expressions
+- meaningVi must be concise (under 12 words)`;
 
   return { system, user };
 }

@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { ObjectId } from 'mongodb';
 import OpenAI from 'openai';
 import type { GradingRequest } from '@writebuddy/contracts';
+import { alignGrammarErrorsToEssay } from '@writebuddy/contracts';
 import { GradingService } from './grading.service';
 import { SubmissionsService } from '../submissions/submissions.service';
 import {
@@ -240,3 +241,71 @@ function createTimedOutOpenAiClient() {
     },
   };
 }
+
+describe('criterion preservation through alignment and persistence', () => {
+  it('preserves criterion on a matched inline error example after quote alignment', () => {
+    const essay = 'Technology helps people communicate faster and work more efficiently.';
+    const errors = [
+      {
+        category: 'Lexical Resource',
+        count: 1,
+        examples: [
+          {
+            text: 'communicate faster',
+            correction: 'communicate more quickly',
+            explanation: 'More precise word choice.',
+            criterion: 'lexicalResource' as const,
+          },
+        ],
+      },
+      {
+        category: 'Task Response',
+        count: 1,
+        examples: [
+          {
+            text: 'work more efficiently',
+            correction: 'contribute to greater work efficiency',
+            explanation: 'Clearer expression.',
+            criterion: 'taskResponse' as const,
+          },
+        ],
+      },
+    ];
+
+    const aligned = alignGrammarErrorsToEssay(essay, errors);
+
+    assert.equal(aligned.length, 2);
+    assert.equal(aligned[0]!.examples[0]!.criterion, 'lexicalResource');
+    assert.equal(aligned[1]!.examples[0]!.criterion, 'taskResponse');
+  });
+
+  it('drops unmatched examples but preserves criterion on matched ones in the same category', () => {
+    const essay = 'Technology helps people communicate faster.';
+    const errors = [
+      {
+        category: 'Grammar',
+        count: 2,
+        examples: [
+          {
+            text: 'communicate faster',
+            correction: 'communicate more quickly',
+            explanation: 'Fix.',
+            criterion: 'grammaticalRange' as const,
+          },
+          {
+            text: 'this quote is not in the essay at all',
+            correction: 'fix',
+            explanation: 'Fix.',
+            criterion: 'grammaticalRange' as const,
+          },
+        ],
+      },
+    ];
+
+    const aligned = alignGrammarErrorsToEssay(essay, errors);
+
+    assert.equal(aligned.length, 1);
+    assert.equal(aligned[0]!.examples.length, 1);
+    assert.equal(aligned[0]!.examples[0]!.criterion, 'grammaticalRange');
+  });
+});
