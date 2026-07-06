@@ -10,6 +10,8 @@ export function buildFullEssayRewritePrompt(
 - Preserve the original task type, position, and prompt requirements exactly
 - For Task 1: preserve all data references, statistics, and factual details from the original — do NOT invent new data. Keep all the data points and comparisons the student chose to highlight.
 - For Task 2: preserve the student's position and main argument direction — do NOT switch sides. Keep the student's thesis direction (e.g. if they argued "technology benefits outweigh drawbacks", the rewrite must also argue that side). You MUST preserve the student's original main arguments, examples, and position. If an argument is logically flawed, correct the logic but keep the same topic/point. Never replace the student's chosen examples with different ones.
+- Strictly follow band descriptors in all 4 criteria (Task Achievement/Response, Coherence and Cohesion, Lexical Resource, Grammatical Range and Accuracy)
+- Create sample answer with closely near examiner views in terms of task achievement or task response
 - Improve: vocabulary range and precision, sentence structure variety, coherence and cohesion, task fulfillment
 - Keep a realistic student voice — not a flawless Band 9 model answer
 - Do NOT add statistics, examples, or claims not present in the original essay or question
