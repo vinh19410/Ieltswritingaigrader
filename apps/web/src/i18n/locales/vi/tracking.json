@@ -11,10 +11,10 @@
   },
   "tabs": { "errors": "Phân tích lỗi", "progress": "Tiến độ Band", "criteria": "Theo tiêu chí" },
   "criteria": {
-    "taskResponse": "Đáp ứng yêu cầu",
-    "coherenceCohesion": "Liên kết & Mạch lạc",
-    "lexicalResource": "Từ vựng",
-    "grammaticalRange": "Ngữ pháp"
+    "taskResponse": "Task Response",
+    "coherenceCohesion": "Coherence & Cohesion",
+    "lexicalResource": "Lexical Resource",
+    "grammaticalRange": "Grammatical Range"
   },
   "errors": {
     "count": "{{count}} lỗi"
