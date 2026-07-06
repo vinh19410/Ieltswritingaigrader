@@ -10,11 +10,16 @@
     "complete": "{{pct}}% hoàn thành"
   },
   "tabs": { "errors": "Phân tích lỗi", "progress": "Tiến độ Band", "criteria": "Theo tiêu chí" },
+  "criteria": {
+    "taskResponse": "Đáp ứng yêu cầu",
+    "coherenceCohesion": "Liên kết & Mạch lạc",
+    "lexicalResource": "Từ vựng",
+    "grammaticalRange": "Ngữ pháp"
+  },
+  "errors": {
+    "count": "{{count}} lỗi"
+  },
   "charts": {
-    "errorDistribution": "Phân phối lỗi",
-    "errorDistributionDesc": "Tổng lỗi theo danh mục",
-    "errorCategories": "Danh mục lỗi",
-    "errorCategoriesDesc": "Tần suất và xu hướng",
     "bandProgress": "Tiến độ điểm Band tổng thể",
     "bandProgressDesc": "Quỹ đạo cải thiện của bạn",
     "criteriaProgress": "Tiến độ theo tiêu chí đánh giá",

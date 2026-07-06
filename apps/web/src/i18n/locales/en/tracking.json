@@ -10,11 +10,16 @@
     "complete": "{{pct}}% complete"
   },
   "tabs": { "errors": "Error Breakdown", "progress": "Band Progress", "criteria": "By Criteria" },
+  "criteria": {
+    "taskResponse": "Task Response",
+    "coherenceCohesion": "Coherence & Cohesion",
+    "lexicalResource": "Lexical Resource",
+    "grammaticalRange": "Grammatical Range"
+  },
+  "errors": {
+    "count": "{{count}} errors"
+  },
   "charts": {
-    "errorDistribution": "Error Distribution",
-    "errorDistributionDesc": "Total errors by category",
-    "errorCategories": "Error Categories",
-    "errorCategoriesDesc": "Frequency and trends",
     "bandProgress": "Overall Band Score Progress",
     "bandProgressDesc": "Your improvement trajectory",
     "criteriaProgress": "Progress by Assessment Criteria",
