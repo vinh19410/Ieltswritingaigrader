@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/
 import { Progress } from "./ui/progress";
 import { Badge } from "./ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Legend } from "recharts";
+import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Legend } from "recharts";
 import { TrendingDown, TrendingUp, Target, AlertTriangle, Loader2, Minus } from "lucide-react";
 import { trackingProgressQueryOptions } from "../server-state-query-options";
 import type { CriterionErrorBreakdownItem, TrackingCriterion } from "@writebuddy/contracts";
@@ -108,16 +108,31 @@ export function ErrorTracking() {
     band: h.band,
   }));
 
-  const criteriaChartData = data.criteriaProgress.map((c) => {
-    const row: Record<string, string | number> = { name: c.name };
-    c.submissions.forEach((s, i) => {
-      row[`essay${i + 1}`] = s.band;
+  // Build time-series rows keyed by date; criteriaProgress is ordered same as CRITERION_ORDER
+  const allDates = Array.from(
+    new Set(data.criteriaProgress.flatMap((c) => c.submissions.map((s) => s.date)))
+  ).sort();
+
+  const criteriaLineData = allDates.map((date) => {
+    const row: Record<string, string | number> = {
+      date: new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+    };
+    // match by position — criteriaProgress[i] corresponds to CRITERION_ORDER[i]
+    data.criteriaProgress.forEach((c, i) => {
+      const key = CRITERION_ORDER[i];
+      if (!key) return;
+      const submission = c.submissions.find((s) => s.date === date);
+      if (submission) row[key] = submission.band;
     });
     return row;
   });
 
-  const maxSubmissions = Math.max(...data.criteriaProgress.map((c) => c.submissions.length), 0);
-  const barColors = ["#8884d8", "#82ca9d", "#ffc658", "#ff7c7c", "#a28bf4"];
+  const criterionColors: Record<string, string> = {
+    taskResponse: "#8884d8",
+    coherenceCohesion: "#82ca9d",
+    lexicalResource: "#ffc658",
+    grammaticalRange: "#ff7c7c",
+  };
 
   // Sort criterion breakdown in canonical order for display
   const orderedBreakdown = CRITERION_ORDER.map(
@@ -268,21 +283,24 @@ export function ErrorTracking() {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={350}>
-                <BarChart data={criteriaChartData}>
+                <LineChart data={criteriaLineData}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
+                  <XAxis dataKey="date" />
                   <YAxis domain={[4, 9]} />
                   <Tooltip />
                   <Legend />
-                  {Array.from({ length: maxSubmissions }, (_, i) => (
-                    <Bar
-                      key={i}
-                      dataKey={`essay${i + 1}`}
-                      fill={barColors[i % barColors.length]}
-                      name={`Essay ${i + 1}`}
+                  {CRITERION_ORDER.map((criterion) => (
+                    <Line
+                      key={criterion}
+                      type="monotone"
+                      dataKey={criterion}
+                      stroke={criterionColors[criterion]}
+                      strokeWidth={2}
+                      name={t(`criteria.${criterion}`)}
+                      connectNulls
                     />
                   ))}
-                </BarChart>
+                </LineChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
