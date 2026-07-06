@@ -166,10 +166,16 @@ Score each sub-criterion on an integer 0-10 scale.
 For each criterion provide:
 - band: number (4.0–9.0, 0.5 increments)
 - description: 1 short sentence justification referencing the matching band descriptor (in Vietnamese)
-- strengths: at least 2 specific strengths; every item MUST include one short exact phrase copied verbatim from the Essay section and enclosed in straight double quotes ("...") (in Vietnamese, no upper cap)
+- strengths: at least 2 specific strengths; each item is an OBJECT with three fields:
+  - "text": Vietnamese sentence that MUST include one short exact phrase copied verbatim from the Essay section and enclosed in straight double quotes ("...")
+  - "canUpgradeFurther": boolean — true if this strength could be pushed to the next band level, false otherwise
+  - "upgradeHint": Vietnamese one-sentence hint on how to upgrade (required when canUpgradeFurther is true, empty string "" when false)
 - weaknesses: at least 2 specific weaknesses; every item MUST include one short exact phrase copied verbatim from the Essay section and enclosed in straight double quotes ("...") (in Vietnamese, no upper cap)
-- The JSON is invalid if any strengths or weaknesses item lacks this straight double-quoted essay evidence
-- suggestions: at least 2 actionable improvement tips (in Vietnamese, no upper cap)
+- The JSON is invalid if any strengths item lacks the "text", "canUpgradeFurther", and "upgradeHint" fields, or if any weaknesses item lacks straight double-quoted essay evidence
+- suggestions: at least 2 actionable improvement tips; each item is an OBJECT with three fields:
+  - "problem": one exact verbatim phrase from the essay showing the weakness (copied exactly as it appears)
+  - "fix": a rewritten version of that phrase at a higher band level (in English)
+  - "explanation": Vietnamese explanation of WHY this fix improves the band score
 - subCriteria: object with keys listed below and integer scores 0-10 assessing specific sub-dimensions of this criterion
 
 Also identify grammar/vocabulary errors:
@@ -202,33 +208,57 @@ Return ONLY valid JSON in this exact format:
   "taskResponse": {
     "band": <number>,
     "description": "<Vietnamese sentence>",
-    "strengths": ["<Vietnamese string with quoted essay phrase>", "<Vietnamese string with quoted essay phrase>"],
+    "strengths": [
+      { "text": "<Vietnamese string with quoted essay phrase>", "canUpgradeFurther": true, "upgradeHint": "<Vietnamese hint>" },
+      { "text": "<Vietnamese string with quoted essay phrase>", "canUpgradeFurther": false, "upgradeHint": "" }
+    ],
     "weaknesses": ["<Vietnamese string with quoted essay phrase>", "<Vietnamese string with quoted essay phrase>"],
-    "suggestions": ["<Vietnamese string>", "<Vietnamese string>"],
+    "suggestions": [
+      { "problem": "<exact phrase from essay>", "fix": "<improved English phrase>", "explanation": "<Vietnamese explanation>" },
+      { "problem": "<exact phrase from essay>", "fix": "<improved English phrase>", "explanation": "<Vietnamese explanation>" }
+    ],
     "subCriteria": { ${formatSubCriteriaExample(taskResponseSubCriteriaKeys)} }
   },
   "coherenceCohesion": {
     "band": <number>,
     "description": "<Vietnamese sentence>",
-    "strengths": ["<Vietnamese string with quoted essay phrase>", "<Vietnamese string with quoted essay phrase>"],
+    "strengths": [
+      { "text": "<Vietnamese string with quoted essay phrase>", "canUpgradeFurther": true, "upgradeHint": "<Vietnamese hint>" },
+      { "text": "<Vietnamese string with quoted essay phrase>", "canUpgradeFurther": false, "upgradeHint": "" }
+    ],
     "weaknesses": ["<Vietnamese string with quoted essay phrase>", "<Vietnamese string with quoted essay phrase>"],
-    "suggestions": ["<Vietnamese string>", "<Vietnamese string>"],
+    "suggestions": [
+      { "problem": "<exact phrase from essay>", "fix": "<improved English phrase>", "explanation": "<Vietnamese explanation>" },
+      { "problem": "<exact phrase from essay>", "fix": "<improved English phrase>", "explanation": "<Vietnamese explanation>" }
+    ],
     "subCriteria": { ${formatSubCriteriaExample(coherenceCohesionSubCriteriaKeys)} }
   },
   "lexicalResource": {
     "band": <number>,
     "description": "<Vietnamese sentence>",
-    "strengths": ["<Vietnamese string with quoted essay phrase>", "<Vietnamese string with quoted essay phrase>"],
+    "strengths": [
+      { "text": "<Vietnamese string with quoted essay phrase>", "canUpgradeFurther": true, "upgradeHint": "<Vietnamese hint>" },
+      { "text": "<Vietnamese string with quoted essay phrase>", "canUpgradeFurther": false, "upgradeHint": "" }
+    ],
     "weaknesses": ["<Vietnamese string with quoted essay phrase>", "<Vietnamese string with quoted essay phrase>"],
-    "suggestions": ["<Vietnamese string>", "<Vietnamese string>"],
+    "suggestions": [
+      { "problem": "<exact phrase from essay>", "fix": "<improved English phrase>", "explanation": "<Vietnamese explanation>" },
+      { "problem": "<exact phrase from essay>", "fix": "<improved English phrase>", "explanation": "<Vietnamese explanation>" }
+    ],
     "subCriteria": { ${formatSubCriteriaExample(lexicalResourceSubCriteriaKeys)} }
   },
   "grammaticalRange": {
     "band": <number>,
     "description": "<Vietnamese sentence>",
-    "strengths": ["<Vietnamese string with quoted essay phrase>", "<Vietnamese string with quoted essay phrase>"],
+    "strengths": [
+      { "text": "<Vietnamese string with quoted essay phrase>", "canUpgradeFurther": true, "upgradeHint": "<Vietnamese hint>" },
+      { "text": "<Vietnamese string with quoted essay phrase>", "canUpgradeFurther": false, "upgradeHint": "" }
+    ],
     "weaknesses": ["<Vietnamese string with quoted essay phrase>", "<Vietnamese string with quoted essay phrase>"],
-    "suggestions": ["<Vietnamese string>", "<Vietnamese string>"],
+    "suggestions": [
+      { "problem": "<exact phrase from essay>", "fix": "<improved English phrase>", "explanation": "<Vietnamese explanation>" },
+      { "problem": "<exact phrase from essay>", "fix": "<improved English phrase>", "explanation": "<Vietnamese explanation>" }
+    ],
     "subCriteria": { ${formatSubCriteriaExample(grammaticalRangeSubCriteriaKeys)} }
   },
   "errors": [
@@ -261,7 +291,7 @@ Rules:
 - Be specific — cite actual phrases/sentences from the essay as evidence
 - Every strengths/weaknesses item MUST include one short exact phrase copied verbatim from the Essay section and enclosed in straight double quotes ("..."); do not use single quotes or unquoted paraphrases
 - For each allowed paragraph label you can clearly identify, add one paragraphFeedback entry with an exact quoted substring from that paragraph (30 words max, never 31+ words), a Vietnamese comment, and an improved English rewrite of that paragraph
-- Before returning JSON, self-check all 8 strengths/weaknesses arrays; if any item lacks straight double-quoted essay evidence, rewrite that item before output
+- Before returning JSON, self-check all 8 strengths arrays (each item must be an object with "text", "canUpgradeFurther", "upgradeHint") and all 8 weaknesses arrays (each item must be a string with straight double-quoted essay evidence); also verify all suggestions arrays have objects with "problem", "fix", "explanation" — rewrite any non-conforming item before output
 - Identify all significant error categories found, with 1-2 examples each and at least 4 total inline error examples across the errors array when the essay contains enough genuine issues; each example must include a "criterion" field
 - Keep quoted essay text under 18 words per error example
 - Every error example text must preserve the essay's original casing, punctuation, and wording
