@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WriteBuddy — Project Roadmap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ── Tokens ── */
+  :root {
+    --bg:          #faf8f2;
+    --bg-card:     #ffffff;
+    --bg-card-alt: #f5f2e8;
+    --border:      #e8e2d0;
+    --text:        #1a1510;
+    --text-muted:  #6b5d47;
+    --accent:      #b8860b;
+    --accent-dim:  #d4b86a;
+    --dot-color:   rgba(184,134,11,0.12);
+
+    --done-bg:     #ecfdf5;
+    --done-text:   #065f46;
+    --done-border: #a7f3d0;
+    --prog-bg:     #fffbeb;
+    --prog-text:   #92400e;
+    --prog-border: #fcd34d;
+    --pend-bg:     #f8fafc;
+    --pend-text:   #475569;
+    --pend-border: #cbd5e1;
+
+    --font-body:   'Instrument Serif', Georgia, serif;
+    --font-mono:   'JetBrains Mono', 'Courier New', monospace;
+    --radius:      10px;
+    --shadow:      0 1px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+  }
+
+  [data-theme="dark"] {
+    --bg:          #0f1729;
+    --bg-card:     #161f35;
+    --bg-card-alt: #1c2540;
+    --border:      #253050;
+    --text:        #e8e0cc;
+    --text-muted:  #8fa0c0;
+    --accent:      #d4a73a;
+    --accent-dim:  #b8860b;
+    --dot-color:   rgba(212,167,58,0.08);
+
+    --done-bg:     #052e1c;
+    --done-text:   #6ee7b7;
+    --done-border: #065f46;
+    --prog-bg:     #2a1a04;
+    --prog-text:   #fcd34d;
+    --prog-border: #92400e;
+    --pend-bg:     #111827;
+    --pend-text:   #94a3b8;
+    --pend-border: #334155;
+  }
+
+  /* ── Reset ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    overflow-wrap: break-word;
+    line-height: 1.6;
+    background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+    background-size: 24px 24px;
+    transition: background 0.3s, color 0.3s;
+  }
+  * { min-width: 0; }
+
+  /* ── Theme toggle ── */
+  #theme-toggle {
+    position: fixed;
+    top: 1.25rem;
+    right: 1.25rem;
+    z-index: 100;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    width: 2.25rem;
+    height: 2.25rem;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow);
+    transition: background 0.3s, border-color 0.3s, transform 0.15s;
+    color: var(--text);
+  }
+  #theme-toggle:hover { transform: scale(1.1); }
+
+  /* ── Layout ── */
+  .page { max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+
+  /* ── Hero ── */
+  .hero { text-align: center; margin-bottom: 3.5rem; }
+  .hero__eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.6rem;
+  }
+  .hero__title {
+    font-size: clamp(2.4rem, 6vw, 3.6rem);
+    font-style: italic;
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 0.6rem;
+  }
+  .hero__tagline {
+    font-size: 1.05rem;
+    color: var(--text-muted);
+    margin-bottom: 2rem;
+  }
+  .kpi-row {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.5rem;
+    min-width: 120px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .kpi-card__num {
+    font-family: var(--font-mono);
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .kpi-card__label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    margin-top: 0.3rem;
+  }
+
+  /* ── Section ── */
+  .section { margin-bottom: 3.5rem; }
+  .section__head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.75rem;
+  }
+  .ve-card__label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+  }
+  .section__title {
+    font-size: 1.25rem;
+    font-style: italic;
+    color: var(--text);
+  }
+
+  /* ── Phase cards ── */
+  .phase-group { margin-bottom: 2rem; }
+  .phase-group__label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+    padding-left: 0.25rem;
+  }
+  .phase-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .phase-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.85rem 1rem;
+    box-shadow: var(--shadow);
+    opacity: 0;
+    transform: translateY(16px);
+    animation: fadeUp 0.45s ease forwards;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .phase-card:hover { border-color: var(--accent-dim); }
+
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .phase-card { animation: none; opacity: 1; transform: none; }
+  }
+
+  .phase-badge {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding: 0.2rem 0.45rem;
+    border-radius: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+  .badge--done   { background: var(--done-bg);  color: var(--done-text);  border: 1px solid var(--done-border); }
+  .badge--prog   { background: var(--prog-bg);  color: var(--prog-text);  border: 1px solid var(--prog-border); }
+  .badge--pend   { background: var(--pend-bg);  color: var(--pend-text);  border: 1px solid var(--pend-border); }
+
+  .phase-num {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--accent);
+    font-weight: 600;
+    flex-shrink: 0;
+    min-width: 2.2rem;
+    margin-top: 0.15rem;
+  }
+  .phase-goal {
+    font-size: 0.95rem;
+    color: var(--text);
+    line-height: 1.45;
+  }
+  .phase-goal strong {
+    font-style: italic;
+    font-weight: normal;
+    color: var(--text-muted);
+    display: block;
+    font-size: 0.82rem;
+  }
+
+  /* ── Marketing timeline ── */
+  .mkt-timeline {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.75rem;
+    position: relative;
+  }
+  .mkt-timeline::before {
+    content: '';
+    position: absolute;
+    top: 1.4rem;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(to right, var(--accent-dim), var(--accent));
+    z-index: 0;
+  }
+  .mkt-card {
+    position: relative;
+    z-index: 1;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2.2rem 0.85rem 0.85rem;
+    box-shadow: var(--shadow);
+    opacity: 0;
+    transform: translateY(16px);
+    animation: fadeUp 0.45s ease forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mkt-card { animation: none; opacity: 1; transform: none; }
+  }
+  .mkt-dot {
+    position: absolute;
+    top: 1.1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0.6rem;
+    height: 0.6rem;
+    background: var(--accent);
+    border-radius: 50%;
+    border: 2px solid var(--bg-card);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .mkt-week {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    margin-bottom: 0.3rem;
+  }
+  .mkt-title {
+    font-size: 0.88rem;
+    color: var(--text);
+    line-height: 1.4;
+    margin-bottom: 0.3rem;
+  }
+  .mkt-detail {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+  }
+
+  /* ── Priorities ── */
+  .priorities-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .priority-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.75rem 1rem;
+    opacity: 0;
+    transform: translateY(12px);
+    animation: fadeUp 0.4s ease forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .priority-item { animation: none; opacity: 1; transform: none; }
+  }
+  .priority-num {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--bg-card-alt);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.15rem 0.4rem;
+    flex-shrink: 0;
+    margin-top: 0.05rem;
+  }
+  .priority-text {
+    font-size: 0.92rem;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+  }
+
+  /* ── Stagger delays ── */
+  .phase-card:nth-child(1)  { animation-delay: 0.05s; }
+  .phase-card:nth-child(2)  { animation-delay: 0.10s; }
+  .phase-card:nth-child(3)  { animation-delay: 0.15s; }
+  .phase-card:nth-child(4)  { animation-delay: 0.20s; }
+  .phase-card:nth-child(5)  { animation-delay: 0.25s; }
+  .phase-card:nth-child(6)  { animation-delay: 0.30s; }
+  .mkt-card:nth-child(1)    { animation-delay: 0.05s; }
+  .mkt-card:nth-child(2)    { animation-delay: 0.12s; }
+  .mkt-card:nth-child(3)    { animation-delay: 0.19s; }
+  .mkt-card:nth-child(4)    { animation-delay: 0.26s; }
+  .priority-item:nth-child(1) { animation-delay: 0.04s; }
+  .priority-item:nth-child(2) { animation-delay: 0.09s; }
+  .priority-item:nth-child(3) { animation-delay: 0.14s; }
+  .priority-item:nth-child(4) { animation-delay: 0.19s; }
+  .priority-item:nth-child(5) { animation-delay: 0.24s; }
+  .priority-item:nth-child(6) { animation-delay: 0.29s; }
+</style>
+</head>
+<body>
+
+<button id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">☀</button>
+
+<div class="page">
+
+  <!-- Hero -->
+  <header class="hero">
+    <p class="hero__eyebrow">Product Roadmap · 2026</p>
+    <h1 class="hero__title">WriteBuddy</h1>
+    <p class="hero__tagline">IELTS Writing AI Grader — Vietnam Market</p>
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-card__num">11</div>
+        <div class="kpi-card__label">Total Phases</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-card__num">5</div>
+        <div class="kpi-card__label">Done</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-card__num">4</div>
+        <div class="kpi-card__label">In Progress</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Phase Timeline -->
+  <section class="section">
+    <div class="section__head">
+      <span class="ve-card__label">●●●</span>
+      <h2 class="section__title">Phase Timeline</h2>
+    </div>
+
+    <!-- Done -->
+    <div class="phase-group">
+      <div class="phase-group__label">Completed</div>
+      <div class="phase-list">
+        <div class="phase-card">
+          <span class="phase-num">01</span>
+          <div style="flex:1">
+            <div class="phase-goal">Documentation baseline <strong>Capture current repo reality in docs</strong></div>
+          </div>
+          <span class="phase-badge badge--done">done</span>
+        </div>
+        <div class="phase-card">
+          <span class="phase-num">02</span>
+          <div style="flex:1">
+            <div class="phase-goal">Workspace groundwork <strong>Move to pnpm/Turborepo with web, API, contracts</strong></div>
+          </div>
+          <span class="phase-badge badge--done">done</span>
+        </div>
+        <div class="phase-card">
+          <span class="phase-num">3a</span>
+          <div style="flex:1">
+            <div class="phase-goal">Draft question-bank importer <strong>Import writing questions into MongoDB Atlas</strong></div>
+          </div>
+          <span class="phase-badge badge--done">done</span>
+        </div>
+        <div class="phase-card">
+          <span class="phase-num">3b</span>
+          <div style="flex:1">
+            <div class="phase-goal">Email lead capture <strong>Post-grading modal + quota-blocked form</strong></div>
+          </div>
+          <span class="phase-badge badge--done">done</span>
+        </div>
+        <div class="phase-card">
+          <span class="phase-num">3c</span>
+          <div style="flex:1">
+            <div class="phase-goal">Full Test mode <strong>Random-only fullscreen 60-min two-task exam</strong></div>
+          </div>
+          <span class="phase-badge badge--done">done</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- In Progress -->
+    <div class="phase-group">
+      <div class="phase-group__label">In Progress</div>
+      <div class="phase-list">
+        <div class="phase-card">
+          <span class="phase-num">03</span>
+          <div style="flex:1">
+            <div class="phase-goal">Prototype cleanup <strong>Reduce tech debt in frontend bundle</strong></div>
+          </div>
+          <span class="phase-badge badge--prog">in progress</span>
+        </div>
+        <div class="phase-card">
+          <span class="phase-num">04</span>
+          <div style="flex:1">
+            <div class="phase-goal">Real grading service <strong>Harden API grading for production</strong></div>
+          </div>
+          <span class="phase-badge badge--prog">in progress</span>
+        </div>
+        <div class="phase-card">
+          <span class="phase-num">09</span>
+          <div style="flex:1">
+            <div class="phase-goal">Production launch prep <strong>Stable Docker/VPS deploy + observability</strong></div>
+          </div>
+          <span class="phase-badge badge--prog">in progress</span>
+        </div>
+        <div class="phase-card">
+          <span class="phase-num">10</span>
+          <div style="flex:1">
+            <div class="phase-goal">Brand and marketing <strong>WriteBuddy brand, landing page, social</strong></div>
+          </div>
+          <span class="phase-badge badge--prog">in progress</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pending -->
+    <div class="phase-group">
+      <div class="phase-group__label">Pending</div>
+      <div class="phase-list">
+        <div class="phase-card">
+          <span class="phase-num">05</span>
+          <div style="flex:1">
+            <div class="phase-goal">Data model and history <strong>Store essays, scores, progress over time</strong></div>
+          </div>
+          <span class="phase-badge badge--pend">pending</span>
+        </div>
+        <div class="phase-card">
+          <span class="phase-num">06</span>
+          <div style="flex:1">
+            <div class="phase-goal">Auth and account flows <strong>User identity and saved progress</strong></div>
+          </div>
+          <span class="phase-badge badge--pend">pending</span>
+        </div>
+        <div class="phase-card">
+          <span class="phase-num">07</span>
+          <div style="flex:1">
+            <div class="phase-goal">Pricing and billing <strong>Wire plan selection to payment flow</strong></div>
+          </div>
+          <span class="phase-badge badge--pend">pending</span>
+        </div>
+        <div class="phase-card">
+          <span class="phase-num">08</span>
+          <div style="flex:1">
+            <div class="phase-goal">Teacher workflow <strong>Educator-facing review and cohort features</strong></div>
+          </div>
+          <span class="phase-badge badge--pend">pending</span>
+        </div>
+        <div class="phase-card">
+          <span class="phase-num">11</span>
+          <div style="flex:1">
+            <div class="phase-goal">Public launch <strong>Beta + public launch in Vietnam market</strong></div>
+          </div>
+          <span class="phase-badge badge--pend">pending</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Marketing Milestones -->
+  <section class="section">
+    <div class="section__head">
+      <span class="ve-card__label">●●●</span>
+      <h2 class="section__title">Marketing Milestones</h2>
+    </div>
+    <div class="mkt-timeline">
+      <div class="mkt-card">
+        <div class="mkt-dot"></div>
+        <div class="mkt-week">W1–2 · June</div>
+        <div class="mkt-title">Brand finalization</div>
+        <div class="mkt-detail">logo · accent color · domain</div>
+      </div>
+      <div class="mkt-card">
+        <div class="mkt-dot"></div>
+        <div class="mkt-week">W3–4 · June</div>
+        <div class="mkt-title">Landing page + waitlist</div>
+        <div class="mkt-detail">social profiles live</div>
+      </div>
+      <div class="mkt-card">
+        <div class="mkt-dot"></div>
+        <div class="mkt-week">W5–6 · July</div>
+        <div class="mkt-title">Beta launch</div>
+        <div class="mkt-detail">invite-only · collect feedback</div>
+      </div>
+      <div class="mkt-card">
+        <div class="mkt-dot"></div>
+        <div class="mkt-week">W7–8 · Jul–Aug</div>
+        <div class="mkt-title">Public launch</div>
+        <div class="mkt-detail">content marketing push</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Near-term Priorities -->
+  <section class="section">
+    <div class="section__head">
+      <span class="ve-card__label">●●●</span>
+      <h2 class="section__title">Near-term Priorities</h2>
+    </div>
+    <div class="priorities-list">
+      <div class="priority-item">
+        <span class="priority-num">01</span>
+        <span class="priority-text">Integrate email leads with marketing automation / CRM</span>
+      </div>
+      <div class="priority-item">
+        <span class="priority-num">02</span>
+        <span class="priority-text">Decide Full Test: demo-only vs persisted learning workflow</span>
+      </div>
+      <div class="priority-item">
+        <span class="priority-num">03</span>
+        <span class="priority-text">Add focused tests for Full Test split-session layout</span>
+      </div>
+      <div class="priority-item">
+        <span class="priority-num">04</span>
+        <span class="priority-text">Monitor grading invalid-output diagnostics</span>
+      </div>
+      <div class="priority-item">
+        <span class="priority-num">05</span>
+        <span class="priority-text">Add GitHub <code style="font-family:var(--font-mono);font-size:0.82em;background:var(--bg-card-alt);padding:0.1em 0.35em;border-radius:3px;border:1px solid var(--border)">environment: production</code> protection</span>
+      </div>
+      <div class="priority-item">
+        <span class="priority-num">06</span>
+        <span class="priority-text">Finish VPS cleanup for old manual container</span>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    WriteBuddy · Roadmap snapshot · July 2026
+  </footer>
+</div>
+
+<script>
+  (function () {
+    var btn = document.getElementById('theme-toggle');
+    var html = document.documentElement;
+
+    function applyTheme(t) {
+      html.setAttribute('data-theme', t);
+      btn.textContent = t === 'dark' ? '☾' : '☀';
+    }
+
+    var saved = localStorage.getItem('wb-theme');
+    var preferred = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    applyTheme(saved || preferred);
+
+    btn.addEventListener('click', function () {
+      var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      localStorage.setItem('wb-theme', next);
+    });
+  })();
+</script>
+</body>
+</html>
