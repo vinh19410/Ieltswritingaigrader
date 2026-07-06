@@ -25,7 +25,7 @@ describe('GradingRewriteService collocation cache validation', () => {
     const result = await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
 
     assert.equal(context.openAiCalls.length, 0);
-    assert.equal(findCollocation(result.collocations, 'pay attention to')?.phonetic, 'peɪ əˈtɛn.ʃən tuː');
+    assert.equal(findCollocation(result.topicCollocations, 'pay attention to')?.phonetic, 'peɪ əˈtɛn.ʃən tuː');
     assert.equal(context.gradingUpdates.length, 1);
     assert.equal(
       findCollocation(context.gradingUpdates[0]?.update.$set.improvedEssayCollocations, 'pay attention to')?.phonetic,
@@ -42,7 +42,7 @@ describe('GradingRewriteService collocation cache validation', () => {
       },
       openAiContent: {
         fullEssayRewrite: VALID_REWRITE,
-        collocations: createCollocations({ payAttentionPhonetic: 'pay ə-TEN-shən tə it' }),
+        topicCollocations: createCollocations({ payAttentionPhonetic: 'pay ə-TEN-shən tə it' }),
       },
     });
 
@@ -50,8 +50,8 @@ describe('GradingRewriteService collocation cache validation', () => {
 
     assert.equal(context.openAiCalls.length, 1);
     assert.equal(result.fullEssayRewrite, VALID_REWRITE);
-    assert.equal(findCollocation(result.collocations, 'shape purchasing decisions')?.phrase, 'shape purchasing decisions');
-    assert.equal(findCollocation(result.collocations, 'pay attention to')?.phonetic, 'peɪ əˈtɛn.ʃən tuː');
+    assert.equal(findCollocation(result.topicCollocations, 'shape purchasing decisions')?.phrase, 'shape purchasing decisions');
+    assert.equal(findCollocation(result.topicCollocations, 'pay attention to')?.phonetic, 'peɪ əˈtɛn.ʃən tuː');
     assert.equal(context.gradingUpdates.length, 1);
     assert.equal(context.gradingUpdates[0]?.update.$set.fullEssayRewrite, VALID_REWRITE);
   });
@@ -59,13 +59,13 @@ describe('GradingRewriteService collocation cache validation', () => {
 
 function createServiceContext({
   grading,
-  openAiContent = { fullEssayRewrite: VALID_REWRITE, collocations: createCollocations() },
+  openAiContent = { fullEssayRewrite: VALID_REWRITE, topicCollocations: createCollocations() },
 }: {
   grading: {
     fullEssayRewrite?: string;
     improvedEssayCollocations?: ImprovedEssayCollocation[];
   };
-  openAiContent?: { fullEssayRewrite: string; collocations: ImprovedEssayCollocation[] };
+  openAiContent?: { fullEssayRewrite: string; topicCollocations: ImprovedEssayCollocation[] };
 }) {
   const essayId = new ObjectId(SUBMISSION_ID);
   const essay = {

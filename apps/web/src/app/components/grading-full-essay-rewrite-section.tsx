@@ -22,6 +22,8 @@ export function GradingFullEssayRewriteSection({
   fullEssayRewrite: cachedRewrite,
   improvedEssayCollocations: cachedCollocations,
 }: GradingFullEssayRewriteSectionProps) {
+  // Note: GradingResult still stores improvedEssayCollocations as the cache key name;
+  // the API now returns topicCollocations but we normalise at query time below.
   const hasCachedData = Boolean(
     cachedRewrite &&
     cachedCollocations &&
@@ -45,7 +47,7 @@ export function GradingFullEssayRewriteSection({
   const fullEssayRewrite = hasCachedData ? cachedRewrite : data?.fullEssayRewrite;
   const collocations = hasCachedData
     ? prepareImprovedEssayCollocationsForRewrite(cachedRewrite!, cachedCollocations!).collocations
-    : (data?.collocations ?? []);
+    : (data?.topicCollocations ?? []);
 
   return (
     <section className="space-y-3 xl:col-span-2">
@@ -114,7 +116,7 @@ function HighlightedRewrite({
 function CollocationList({ collocations }: { collocations: ImprovedEssayCollocation[] }) {
   return (
     <div className="border-t pt-4">
-      <p className="text-sm font-medium mb-3">Collocations nên học</p>
+      <p className="text-sm font-medium mb-3">Từ vựng theo chủ đề</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {collocations.map((col, i) => (
           <div key={i} className="rounded-md border bg-muted/40 px-3 py-2 text-sm">

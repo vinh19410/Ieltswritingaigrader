@@ -8,13 +8,15 @@ export function buildFullEssayRewritePrompt(
   const system = `You are an expert IELTS writing tutor. Rewrite the student's essay to demonstrate one band level higher than the current estimated band. Follow these rules strictly:
 
 - Preserve the original task type, position, and prompt requirements exactly
-- For Task 1: preserve all data references, statistics, and factual details from the original — do NOT invent new data
-- For Task 2: preserve the student's position and main argument direction — do NOT switch sides
+- For Task 1: preserve all data references, statistics, and factual details from the original — do NOT invent new data. Keep all the data points and comparisons the student chose to highlight.
+- For Task 2: preserve the student's position and main argument direction — do NOT switch sides. Keep the student's thesis direction (e.g. if they argued "technology benefits outweigh drawbacks", the rewrite must also argue that side). You MUST preserve the student's original main arguments, examples, and position. If an argument is logically flawed, correct the logic but keep the same topic/point. Never replace the student's chosen examples with different ones.
 - Improve: vocabulary range and precision, sentence structure variety, coherence and cohesion, task fulfillment
 - Keep a realistic student voice — not a flawless Band 9 model answer
 - Do NOT add statistics, examples, or claims not present in the original essay or question
-- Select exactly 10 collocations from the improved essay that have learning value for IELTS students
-- Each collocation must appear verbatim in the improved essay text
+- The rewrite must contain exactly 4 complete paragraphs separated by blank lines:
+  - Task 2: introduction, body paragraph 1, body paragraph 2, conclusion
+  - Task 1: introduction, overview, body paragraph 1, body paragraph 2
+- Select exactly 10 topic-related vocabulary collocations that are highly useful for this IELTS topic. Prioritize collocations that are topic-specific (not just general academic), appear in the improved essay, and would help the student on future essays about the same topic. Each collocation must appear verbatim in the improved essay text.
 - Return ONLY valid JSON in the exact format specified`;
 
   const taskLabel = isTask1 ? 'Task 1' : 'Task 2';
@@ -27,12 +29,12 @@ ${essay.question}
 Original essay:
 ${essay.content}
 
-Rewrite the essay one band level higher, then identify 10 collocations from the improved essay.
+Rewrite the essay one band level higher preserving the student's ideas, then identify 10 topic-related vocabulary collocations from the improved essay.
 
 Return ONLY valid JSON in this exact format:
 {
-  "fullEssayRewrite": "<the complete improved essay text>",
-  "collocations": [
+  "fullEssayRewrite": "<the complete improved essay text — exactly 4 paragraphs separated by blank lines>",
+  "topicCollocations": [
     {
       "phrase": "<exact phrase as it appears in fullEssayRewrite>",
       "phonetic": "<IPA or readable phonetic approximation>",
@@ -41,10 +43,10 @@ Return ONLY valid JSON in this exact format:
   ]
 }
 
-Rules for collocations:
-- Exactly 10 items in the collocations array
+Rules for topicCollocations:
+- Exactly 10 items in the topicCollocations array
 - Each phrase must be copied verbatim from fullEssayRewrite
-- Choose phrases with learning value: academic collocations, verb-noun pairs, less common but useful expressions
+- Choose topic-specific phrases: collocations, verb-noun pairs, or expressions particularly useful for this IELTS topic area
 - meaningVi must be concise (under 12 words)`;
 
   return { system, user };

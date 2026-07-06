@@ -8,7 +8,6 @@ import {
   ResultActionsSection,
 } from "./grading-results-feedback-sections";
 import { getMatchedInlineErrorItems } from "./grading-results-inline-error-items";
-import { InlineErrorsSection } from "./grading-results-inline-errors-section";
 import { GradingFullEssayRewriteSection } from "./grading-full-essay-rewrite-section";
 import { CriteriaTabsSection, OverallBandSection } from "./grading-results-score-sections";
 import { ScoreDeltaCard } from "./score-delta-card";
@@ -75,9 +74,13 @@ export function GradingResults({
             activeAnnotationId={activeAnnotationId}
           />
         )}
-        <InlineErrorsSection items={inlineErrorItems} onSelect={scrollToAnnotation} annotationModel={annotationModel} />
 
-        <CriteriaTabsSection result={result} />
+        <CriteriaTabsSection
+          result={result}
+          inlineErrorItems={inlineErrorItems}
+          annotationModel={annotationModel}
+          onSelectError={scrollToAnnotation}
+        />
         <GradingFullEssayRewriteSection
           submissionId={result.submissionId}
           fullEssayRewrite={result.fullEssayRewrite}

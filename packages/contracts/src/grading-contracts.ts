@@ -44,12 +44,28 @@ export const subCriteriaSchema = z.record(z.string(), z.number().min(0).max(10))
 
 export type SubCriteria = z.infer<typeof subCriteriaSchema>
 
+export const strengthItemSchema = z.object({
+  text: z.string(),
+  canUpgradeFurther: z.boolean(),
+  upgradeHint: z.string(),
+})
+
+export type StrengthItem = z.infer<typeof strengthItemSchema>
+
+export const suggestionItemSchema = z.object({
+  problem: z.string(),
+  fix: z.string(),
+  explanation: z.string(),
+})
+
+export type SuggestionItem = z.infer<typeof suggestionItemSchema>
+
 export const criteriaScoreSchema = z.object({
   band: z.number().min(4).max(9).refine(v => v % 0.5 === 0, 'Band must be in 0.5 increments'),
   description: z.string(),
-  strengths: z.array(z.string()),
+  strengths: z.array(z.union([strengthItemSchema, z.string()])),
   weaknesses: z.array(z.string()),
-  suggestions: z.array(z.string()),
+  suggestions: z.array(z.union([suggestionItemSchema, z.string()])),
   subCriteria: subCriteriaSchema.optional(),
 })
 
@@ -125,7 +141,7 @@ export const gradingResponseSchema = z.object({
 
 export const gradingRewriteResponseSchema = z.object({
   fullEssayRewrite: z.string().min(1),
-  collocations: improvedEssayCollocationsSchema,
+  topicCollocations: improvedEssayCollocationsSchema,
 })
 
 export type GradingRewriteResponse = z.infer<typeof gradingRewriteResponseSchema>

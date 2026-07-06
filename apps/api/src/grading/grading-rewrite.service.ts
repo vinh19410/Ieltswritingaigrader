@@ -65,7 +65,7 @@ export class GradingRewriteService {
 
         return {
           fullEssayRewrite: grading.fullEssayRewrite,
-          collocations: preparedCache.collocations,
+          topicCollocations: preparedCache.collocations,
         };
       }
 
@@ -126,7 +126,7 @@ export class GradingRewriteService {
     const { fullEssayRewrite } = validated.data;
     const preparedCollocations = prepareImprovedEssayCollocationsForRewrite(
       fullEssayRewrite,
-      validated.data.collocations,
+      validated.data.topicCollocations,
     );
 
     if (preparedCollocations.missingPhrases.length > 0) {
@@ -145,6 +145,6 @@ export class GradingRewriteService {
       { $set: { fullEssayRewrite, improvedEssayCollocations: preparedCollocations.collocations } },
     );
 
-    return { fullEssayRewrite, collocations: preparedCollocations.collocations };
+    return { fullEssayRewrite, topicCollocations: preparedCollocations.collocations };
   }
 }
