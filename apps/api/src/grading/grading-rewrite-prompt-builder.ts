@@ -19,6 +19,8 @@ export function buildFullEssayRewritePrompt(
   - Task 2: introduction, body paragraph 1, body paragraph 2, conclusion
   - Task 1: introduction, overview, body paragraph 1, body paragraph 2
 - Select exactly 10 topic-related vocabulary collocations that are highly useful for this IELTS topic. Prioritize collocations that are topic-specific (not just general academic), appear in the improved essay, and would help the student on future essays about the same topic. Each collocation must appear verbatim in the improved essay text.
+- After rewriting, assign an upgraded band score (4.0–9.0, 0.5 increments) for each of the 4 IELTS criteria reflecting the rewritten essay's quality
+- Count the exact number of words in the rewritten essay (count every word separated by whitespace)
 - Return ONLY valid JSON in the exact format specified`;
 
   const taskLabel = isTask1 ? 'Task 1' : 'Task 2';
@@ -42,14 +44,26 @@ Return ONLY valid JSON in this exact format:
       "phonetic": "<IPA or readable phonetic approximation>",
       "meaningVi": "<concise Vietnamese meaning>"
     }
-  ]
+  ],
+  "upgradedBands": {
+    "taskResponse": 6.5,
+    "coherenceCohesion": 6.5,
+    "lexicalResource": 6.5,
+    "grammaticalRange": 6.5
+  },
+  "wordCount": 280
 }
 
 Rules for topicCollocations:
 - Exactly 10 items in the topicCollocations array
 - Each phrase must be copied verbatim from fullEssayRewrite
 - Choose topic-specific phrases: collocations, verb-noun pairs, or expressions particularly useful for this IELTS topic area
-- meaningVi must be concise (under 12 words)`;
+- meaningVi must be concise (under 12 words)
+
+Rules for upgradedBands:
+- Each band must be a realistic upgrade from the original essay's scores — typically 0.5–1.0 higher per criterion
+- Do not simply assign Band 7.0 to all criteria — base scores on the actual rewritten quality
+- wordCount must be the exact number of space-separated words in fullEssayRewrite`;
 
   return { system, user };
 }

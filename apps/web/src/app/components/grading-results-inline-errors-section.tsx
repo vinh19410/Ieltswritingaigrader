@@ -146,6 +146,16 @@ function InlineErrorItem({
             {item.explanation}
           </p>
         )}
+        {item.instructorGuidance && (
+          <p className="break-words text-xs leading-relaxed text-amber-700 dark:text-amber-400 italic">
+            {item.instructorGuidance}
+          </p>
+        )}
+        {item.ieltsSuggestion && (
+          <p className="break-words text-xs leading-relaxed text-emerald-700 dark:text-emerald-400">
+            {item.ieltsSuggestion}
+          </p>
+        )}
         <p className="text-xs text-muted-foreground">{item.category}</p>
       </div>
     </div>

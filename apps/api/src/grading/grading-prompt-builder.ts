@@ -67,6 +67,22 @@ STRICT SCORING CALIBRATION — YOU MUST FOLLOW THESE RULES:
 
 6. HALF BANDS (e.g., 6.5 or 7.5): Use a half band when the evidence straddles adjacent descriptors. Prefer the lower half-band only when the limiting weakness is recurring, not isolated.`;
 
+const ERROR_QUALITY_RULES = `
+ERROR IDENTIFICATION RULES — APPLY STRICTLY:
+
+1. DEDUPLICATION: Each unique text span from the essay may appear in at most ONE error example across ALL categories and criteria combined. If a span is relevant to multiple criteria, assign it to the single most directly affected criterion. Never list the same quoted phrase twice.
+
+2. DIVERSITY PER CRITERION: When identifying errors for each criterion, cover as many distinct sub-element types as possible. Do NOT report 3+ errors of the same sub-type.
+   - grammaticalRange: spread across tense errors, subject-verb agreement, clause structure (subordination/coordination), articles/determiners, punctuation — not all comma splices or all tense errors
+   - lexicalResource: spread across spelling, word formation, wrong word choice, collocation errors, register/formality mismatch
+   - coherenceCohesion: spread across misused transition words, paragraph topic drift, unclear pronoun reference, mechanical/repetitive cohesive devices
+   - taskResponse: spread across missing task requirements, unsupported claims, position inconsistency, irrelevant content
+
+3. INSTRUCTOR GUIDANCE: For EVERY error example, you MUST provide:
+   - "instructorGuidance": A concise explanation of WHY this is wrong — state the IELTS principle violated (e.g. "Subject-verb agreement: 'people' is plural and requires 'are', not 'is'. Using 'is' here signals weak grammatical control to the examiner.")
+   - "ieltsSuggestion": 2–3 concrete IELTS academic alternatives (e.g. "Use: 'people are becoming' / 'the population is growing' / 'individuals are increasingly' — academic register, precise meaning")
+`;
+
 const TASK_1_SUB_CRITERIA_KEYS = [
   'relevanceToPrompt',
   'keyDataSelection',
@@ -154,6 +170,8 @@ ${GRAMMATICAL_RANGE_DESCRIPTORS}
 === END BAND DESCRIPTORS ===
 
 ${SCORING_CALIBRATION_RULES}
+
+${ERROR_QUALITY_RULES}
 
 === SUB-CRITERIA KEYS ===
 Score each sub-criterion on an integer 0-10 scale.
@@ -270,7 +288,9 @@ Return ONLY valid JSON in this exact format:
           "text": "<exact contiguous quote copied from the essay>",
           "correction": "<corrected phrase>",
           "explanation": "<Vietnamese sentence>",
-          "criterion": "grammaticalRange"
+          "criterion": "grammaticalRange",
+          "instructorGuidance": "<English: why it's wrong + IELTS principle violated>",
+          "ieltsSuggestion": "<English: 2-3 academic alternatives with brief register note>"
         }
       ]
     }
