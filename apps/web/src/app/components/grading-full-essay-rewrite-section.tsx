@@ -8,6 +8,7 @@ import { generateFullEssayRewrite } from "../api-client";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
 import { createCollocationHighlightSegments } from "./grading-collocation-highlight-segments";
+import { cn } from "./ui/utils";
 
 interface GradingFullEssayRewriteSectionProps {
   submissionId?: string;
@@ -15,6 +16,57 @@ interface GradingFullEssayRewriteSectionProps {
   fullEssayRewrite?: string;
   /** Pre-cached collocations from saved submission replay */
   improvedEssayCollocations?: ImprovedEssayCollocation[];
+}
+
+const REWRITE_CRITERION_COLORS: Record<string, string> = {
+  taskResponse: "border-l-blue-400",
+  coherenceCohesion: "border-l-purple-400",
+  lexicalResource: "border-l-amber-400",
+  grammaticalRange: "border-l-red-400",
+};
+
+const REWRITE_CRITERION_LABELS: Record<string, string> = {
+  taskResponse: "Task Response",
+  coherenceCohesion: "Coherence & Cohesion",
+  lexicalResource: "Lexical Resource",
+  grammaticalRange: "Grammatical Range",
+};
+
+function UpgradedBandsGrid({
+  upgradedBands,
+  wordCount,
+}: {
+  upgradedBands: { taskResponse: number; coherenceCohesion: number; lexicalResource: number; grammaticalRange: number };
+  wordCount?: number;
+}) {
+  const entries = Object.entries(upgradedBands) as [string, number][];
+  return (
+    <div className="rounded-md border bg-muted/20 p-3 space-y-2">
+      <div className="grid grid-cols-2 gap-2">
+        {entries.map(([key, band]) => (
+          <div
+            key={key}
+            className={cn(
+              "flex items-center justify-between gap-2 rounded-md bg-background px-3 py-2 border-l-4",
+              REWRITE_CRITERION_COLORS[key] ?? "border-l-gray-400"
+            )}
+          >
+            <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">
+              {REWRITE_CRITERION_LABELS[key] ?? key}
+            </span>
+            <span className="shrink-0 text-sm font-bold tabular-nums">
+              {band.toFixed(1)}
+            </span>
+          </div>
+        ))}
+      </div>
+      {wordCount && (
+        <p className="text-xs text-muted-foreground text-right">
+          {wordCount} words
+        </p>
+      )}
+    </div>
+  );
 }
 
 export function GradingFullEssayRewriteSection({
@@ -48,6 +100,8 @@ export function GradingFullEssayRewriteSection({
   const collocations = hasCachedData
     ? prepareImprovedEssayCollocationsForRewrite(cachedRewrite!, cachedCollocations!).collocations
     : (data?.topicCollocations ?? []);
+  const upgradedBands = hasCachedData ? undefined : data?.upgradedBands;
+  const wordCount = hasCachedData ? undefined : data?.wordCount;
 
   return (
     <section className="space-y-3 xl:col-span-2">
@@ -70,10 +124,15 @@ export function GradingFullEssayRewriteSection({
           )}
 
           {fullEssayRewrite && (
-            <HighlightedRewrite
-              fullEssayRewrite={fullEssayRewrite}
-              collocations={collocations}
-            />
+            <>
+              {upgradedBands && (
+                <UpgradedBandsGrid upgradedBands={upgradedBands} wordCount={wordCount} />
+              )}
+              <HighlightedRewrite
+                fullEssayRewrite={fullEssayRewrite}
+                collocations={collocations}
+              />
+            </>
           )}
 
           {collocations.length > 0 && (

@@ -15,6 +15,8 @@ export type EssayAnnotationItem = {
   matched: boolean;
   // present on new AI responses; absent on legacy saved results
   criterion?: InlineErrorCriterion;
+  instructorGuidance?: string;
+  ieltsSuggestion?: string;
 };
 
 type TextSegment = { kind: "text"; content: string };
@@ -61,6 +63,8 @@ export function createEssayAnnotationModel(
         explanation: example.explanation,
         matched: false,
         criterion: (example as { criterion?: InlineErrorCriterion }).criterion,
+        instructorGuidance: (example as { instructorGuidance?: string }).instructorGuidance,
+        ieltsSuggestion: (example as { ieltsSuggestion?: string }).ieltsSuggestion,
       };
 
       items.push(item);

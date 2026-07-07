@@ -1,6 +1,6 @@
 # Codebase Summary
 
-Last updated: 2026-07-04
+Last updated: 2026-07-06
 
 ## Snapshot
 
@@ -60,7 +60,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 13. Saved submission detail can replay optional sub-criteria and paragraph feedback from persisted grading results after refresh.
 14. `/submit` uses a React Query mutation to POST grading input to the API and stores displayable grading fields in Zustand before navigating to `/results`. The standalone submit editor runs the task-based countdown and time-up dialog; Full Test still hides it.
 15. The writing guide panel loads per-question guidance through React Query and falls back to generic Task 1 or Task 2 guidance when the API request fails.
-16. Results, Progress, Drills, Plans, and the fullscreen Full Test results screen render static or locally generated demo content.
+16. Results, Drills, Plans, and the fullscreen Full Test results screen render static or locally generated demo content. The `/tracking` page (`ErrorTracking.tsx`) is API-backed through `GET /tracking/progress`. The error analysis tab shows exactly 4 IELTS criteria (Task Response, Coherence & Cohesion, Lexical Resource, Grammatical Range) with count, relative progress bar, trend indicator, and top error categories. Criterion counts derive from `errors[].examples[].criterion` in persisted grading results; legacy rows without `criterion` are skipped for criterion display without crashing. Band history and criteria band-progress charts remain in separate tabs.
 
 ## Core Feature Modules
 

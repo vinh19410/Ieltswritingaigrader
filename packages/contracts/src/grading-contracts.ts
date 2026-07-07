@@ -85,6 +85,8 @@ export const grammarErrorExampleSchema = z.object({
   correction: z.string(),
   explanation: z.string(),
   criterion: inlineErrorCriterionSchema,
+  instructorGuidance: z.string().optional(),
+  ieltsSuggestion: z.string().optional(),
 })
 
 export type GrammarErrorExample = z.infer<typeof grammarErrorExampleSchema>
@@ -139,9 +141,18 @@ export const gradingResponseSchema = z.object({
   improvedEssayCollocations: z.array(improvedEssayCollocationSchema).optional(),
 })
 
+const upgradedBandsSchema = z.object({
+  taskResponse: z.number().min(4).max(9),
+  coherenceCohesion: z.number().min(4).max(9),
+  lexicalResource: z.number().min(4).max(9),
+  grammaticalRange: z.number().min(4).max(9),
+})
+
 export const gradingRewriteResponseSchema = z.object({
   fullEssayRewrite: z.string().min(1),
   topicCollocations: improvedEssayCollocationsSchema,
+  upgradedBands: upgradedBandsSchema.optional(),
+  wordCount: z.number().int().min(1).optional(),
 })
 
 export type GradingRewriteResponse = z.infer<typeof gradingRewriteResponseSchema>

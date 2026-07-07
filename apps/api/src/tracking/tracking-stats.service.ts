@@ -3,7 +3,14 @@ import { Db } from 'mongodb';
 import { OnEvent } from '@nestjs/event-emitter';
 import { MONGO_DB } from '../database/database.constants';
 import { UserSettingsService } from '../user-settings/user-settings.service';
-import type { TrackingProgressResponse } from '@writebuddy/contracts';
+import type { TrackingProgressResponse, TrackingCriterion, CriterionErrorBreakdownItem } from '@writebuddy/contracts';
+
+const CANONICAL_CRITERIA: TrackingCriterion[] = [
+  'taskResponse',
+  'coherenceCohesion',
+  'lexicalResource',
+  'grammaticalRange',
+];
 
 @Injectable()
 export class TrackingStatsService {
@@ -50,6 +57,7 @@ export class TrackingStatsService {
           gradedAt: 1,
           'errors.category': 1,
           'errors.count': 1,
+          'errors.examples.criterion': 1,
           'taskResponse.band': 1,
           'coherenceCohesion.band': 1,
           'lexicalResource.band': 1,
@@ -70,6 +78,7 @@ export class TrackingStatsService {
             totalErrors: 0,
             errorReduction: 0,
             errorBreakdown: [],
+            criterionErrorBreakdown: this.zeroCriterionBreakdown(),
             bandHistory: [],
             criteriaProgress: [],
             lastUpdatedAt: new Date(),
@@ -90,7 +99,7 @@ export class TrackingStatsService {
       band: r.overallBand,
     }));
 
-    // Error aggregation
+    // Legacy category-level error aggregation (preserved for compatibility)
     const errorCounts = new Map<string, number>();
     let totalErrors = 0;
     for (const r of results) {
@@ -103,12 +112,14 @@ export class TrackingStatsService {
       }
     }
 
-    // Error trend: compare last 3 vs prior 3
     const errorBreakdown = Array.from(errorCounts.entries()).map(([category, count]) => {
       const percentage = totalErrors > 0 ? Math.round((count / totalErrors) * 100) : 0;
-      const trend = this.computeTrend(results, category);
+      const trend = this.computeCategoryTrend(results, category);
       return { category, count, percentage, trend };
     }).sort((a, b) => b.count - a.count);
+
+    // Criterion-level error aggregation from examples[].criterion
+    const criterionErrorBreakdown = this.computeCriterionBreakdown(results);
 
     // Error reduction
     let errorReduction = 0;
@@ -145,6 +156,7 @@ export class TrackingStatsService {
           totalErrors,
           errorReduction,
           errorBreakdown,
+          criterionErrorBreakdown,
           bandHistory,
           criteriaProgress,
           lastUpdatedAt: new Date(),
@@ -184,12 +196,85 @@ export class TrackingStatsService {
       targetBand,
       targetProgress,
       errorBreakdown: doc?.errorBreakdown ?? [],
+      criterionErrorBreakdown: doc?.criterionErrorBreakdown ?? this.zeroCriterionBreakdown(),
       bandHistory: doc?.bandHistory ?? [],
       criteriaProgress: doc?.criteriaProgress ?? [],
     };
   }
 
-  private computeTrend(results: any[], category: string): 'up' | 'down' | 'stable' {
+  private zeroCriterionBreakdown(): CriterionErrorBreakdownItem[] {
+    return CANONICAL_CRITERIA.map(criterion => ({
+      criterion,
+      count: 0,
+      percentage: 0,
+      trend: 'stable' as const,
+      topCategories: [],
+    }));
+  }
+
+  private computeCriterionBreakdown(results: any[]): CriterionErrorBreakdownItem[] {
+    // criterion -> total example count
+    const criterionCounts = new Map<TrackingCriterion, number>(
+      CANONICAL_CRITERIA.map(c => [c, 0]),
+    );
+    // criterion -> category -> count
+    const criterionCategoryCounts = new Map<TrackingCriterion, Map<string, number>>(
+      CANONICAL_CRITERIA.map(c => [c, new Map()]),
+    );
+
+    for (const r of results) {
+      if (!r.errors || !Array.isArray(r.errors)) continue;
+      for (const e of r.errors) {
+        if (!e.examples || !Array.isArray(e.examples)) continue;
+        for (const ex of e.examples) {
+          const criterion = ex.criterion as TrackingCriterion;
+          if (!CANONICAL_CRITERIA.includes(criterion)) continue;
+          criterionCounts.set(criterion, (criterionCounts.get(criterion) ?? 0) + 1);
+          const catMap = criterionCategoryCounts.get(criterion)!;
+          catMap.set(e.category, (catMap.get(e.category) ?? 0) + 1);
+        }
+      }
+    }
+
+    const totalCanonical = CANONICAL_CRITERIA.reduce((sum, c) => sum + (criterionCounts.get(c) ?? 0), 0);
+
+    return CANONICAL_CRITERIA.map(criterion => {
+      const count = criterionCounts.get(criterion) ?? 0;
+      const percentage = totalCanonical > 0 ? Math.round((count / totalCanonical) * 100) : 0;
+      const trend = this.computeCriterionTrend(results, criterion);
+      const catMap = criterionCategoryCounts.get(criterion)!;
+      const topCategories = Array.from(catMap.entries())
+        .map(([category, cnt]) => ({ category, count: cnt }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 3);
+      return { criterion, count, percentage, trend, topCategories };
+    });
+  }
+
+  private computeCriterionTrend(results: any[], criterion: TrackingCriterion): 'up' | 'down' | 'stable' {
+    if (results.length < 4) return 'stable';
+    const last3 = results.slice(-3);
+    const prior3 = results.slice(-6, -3);
+    if (prior3.length === 0) return 'stable';
+
+    const countExamplesInSlice = (slice: any[]) =>
+      slice.reduce((sum, r) => {
+        if (!r.errors || !Array.isArray(r.errors)) return sum;
+        return sum + r.errors.reduce((s: number, e: any) => {
+          if (!e.examples || !Array.isArray(e.examples)) return s;
+          return s + e.examples.filter((ex: any) => ex.criterion === criterion).length;
+        }, 0);
+      }, 0);
+
+    const last3Count = countExamplesInSlice(last3);
+    const prior3Count = countExamplesInSlice(prior3);
+
+    if (last3Count > prior3Count) return 'up';
+    if (last3Count < prior3Count) return 'down';
+    return 'stable';
+  }
+
+  private computeCategoryTrend(results: any[], category: string): 'up' | 'down' | 'stable' {
     if (results.length < 4) return 'stable';
     const last3 = results.slice(-3);
     const prior3 = results.slice(-6, -3);
