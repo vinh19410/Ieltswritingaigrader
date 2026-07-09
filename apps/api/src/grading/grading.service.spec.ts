@@ -294,6 +294,20 @@ describe('GradingService - Schema Validation', () => {
     assert.match(system, /grammaticalRange/);
   });
 
+  it('should request sentence-level contextual corrections for inline errors', () => {
+    const { system } = buildGradingPrompt(
+      'task2',
+      'opinion',
+      'Some people think technology has made life better. To what extent do you agree?',
+      mockEssay.essay.content,
+    );
+
+    assert.match(system, /correction.*complete corrected English sentence/i);
+    assert.match(system, /include enough surrounding context/i);
+    assert.match(system, /Do not return isolated fixed phrases/i);
+    assert.doesNotMatch(system, /"<corrected phrase>"/);
+  });
+
   it('allows file grading responses to carry extracted content up to 8000 chars without widening normal grading', () => {
     const longContent = 'a'.repeat(6000);
     const response = { ...mockAIResponse, essay: { ...mockEssay.essay, content: longContent } };

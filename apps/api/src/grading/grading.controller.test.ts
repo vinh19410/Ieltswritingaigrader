@@ -63,6 +63,30 @@ describe('GradingController file submissions', () => {
     });
     assert.deepEqual(context.quota.releaseSlotsCalls, []);
   });
+
+  it('generates rewrites through the guarded rewrite service', async () => {
+    const context = createControllerContext();
+
+    const response = await context.controller.generateRewrite('submission-1', 'user-1', context.request);
+
+    assert.deepEqual(response, { fullEssayRewrite: 'Improved essay.' });
+    assert.deepEqual(context.rewrite.generateFullEssayRewriteCalls, [{
+      userId: 'user-1',
+      submissionId: 'submission-1',
+    }]);
+    assert.deepEqual(context.quota.releaseSlotsCalls, []);
+  });
+
+  it('releases rewrite quota reservations when generation fails', async () => {
+    const context = createControllerContext({ rewriteError: new Error('rewrite failed') });
+
+    await assert.rejects(
+      () => context.controller.generateRewrite('submission-1', 'user-1', context.request),
+      /rewrite failed/u,
+    );
+
+    assertQuotaReleased(context);
+  });
 });
 
 function validBody(): Record<string, string> {
@@ -94,7 +118,13 @@ function createMulterFile(overrides: Partial<Express.Multer.File> = {}): Express
   };
 }
 
-function createControllerContext({ extractedText = 'Extracted text.' } = {}) {
+function createControllerContext({
+  extractedText = 'Extracted text.',
+  rewriteError,
+}: {
+  extractedText?: string;
+  rewriteError?: Error;
+} = {}) {
   const request = {
     userId: 'user-1',
     quotaReservation: { reserved: true, cost: 1, dateKey: '2026-07-01' },
@@ -119,8 +149,11 @@ function createControllerContext({ extractedText = 'Extracted text.' } = {}) {
   };
 
   const rewrite = {
-    async generateFullEssayRewrite() {
-      return { fullEssayRewrite: '' };
+    generateFullEssayRewriteCalls: [] as Array<{ userId: string; submissionId: string }>,
+    async generateFullEssayRewrite(userId: string, submissionId: string) {
+      this.generateFullEssayRewriteCalls.push({ userId, submissionId });
+      if (rewriteError) throw rewriteError;
+      return { fullEssayRewrite: 'Improved essay.' };
     },
   };
 
