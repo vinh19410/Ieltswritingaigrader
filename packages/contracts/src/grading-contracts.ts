@@ -44,6 +44,8 @@ export const subCriteriaSchema = z.record(z.string(), z.number().min(0).max(10))
 
 export type SubCriteria = z.infer<typeof subCriteriaSchema>
 
+const bandScoreSchema = z.number().min(4).max(9).refine(v => v % 0.5 === 0, 'Band must be in 0.5 increments')
+
 export const strengthItemSchema = z.object({
   text: z.string(),
   canUpgradeFurther: z.boolean(),
@@ -61,7 +63,7 @@ export const suggestionItemSchema = z.object({
 export type SuggestionItem = z.infer<typeof suggestionItemSchema>
 
 export const criteriaScoreSchema = z.object({
-  band: z.number().min(4).max(9).refine(v => v % 0.5 === 0, 'Band must be in 0.5 increments'),
+  band: bandScoreSchema,
   description: z.string(),
   strengths: z.array(z.union([strengthItemSchema, z.string()])),
   weaknesses: z.array(z.string()),
@@ -126,8 +128,15 @@ export type ImprovedEssayCollocation = z.infer<typeof improvedEssayCollocationSc
 
 export const improvedEssayCollocationsSchema = z.array(improvedEssayCollocationSchema).length(10)
 
+const upgradedBandsSchema = z.object({
+  taskResponse: bandScoreSchema,
+  coherenceCohesion: bandScoreSchema,
+  lexicalResource: bandScoreSchema,
+  grammaticalRange: bandScoreSchema,
+})
+
 export const gradingResponseSchema = z.object({
-  overallBand: z.number().min(4).max(9).refine(v => v % 0.5 === 0, 'Band must be in 0.5 increments'),
+  overallBand: bandScoreSchema,
   taskResponse: criteriaScoreSchema,
   coherenceCohesion: criteriaScoreSchema,
   lexicalResource: criteriaScoreSchema,
@@ -139,19 +148,16 @@ export const gradingResponseSchema = z.object({
   fullEssayRewrite: z.string().min(1).optional(),
   submissionId: z.string().min(1).optional(),
   improvedEssayCollocations: z.array(improvedEssayCollocationSchema).optional(),
-})
-
-const upgradedBandsSchema = z.object({
-  taskResponse: z.number().min(4).max(9),
-  coherenceCohesion: z.number().min(4).max(9),
-  lexicalResource: z.number().min(4).max(9),
-  grammaticalRange: z.number().min(4).max(9),
+  upgradedBands: upgradedBandsSchema.optional(),
+  upgradedOverallBand: bandScoreSchema.optional(),
+  wordCount: z.number().int().min(1).optional(),
 })
 
 export const gradingRewriteResponseSchema = z.object({
   fullEssayRewrite: z.string().min(1),
   topicCollocations: improvedEssayCollocationsSchema,
   upgradedBands: upgradedBandsSchema.optional(),
+  upgradedOverallBand: bandScoreSchema.optional(),
   wordCount: z.number().int().min(1).optional(),
 })
 
