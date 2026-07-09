@@ -128,6 +128,12 @@
     "noMatchedAnnotations": "Chưa khớp được chú thích inline trong bài.",
     "notFoundInEssay": "Không tìm thấy trong bài",
     "correction": "Gợi ý sửa",
+    "deviceGuard": {
+      "phoneTitle": "WriteBuddy chưa hỗ trợ điện thoại",
+      "phoneDesc": "Vui lòng dùng máy tính hoặc tablet ở chế độ ngang để viết và xem feedback đầy đủ.",
+      "rotateTitle": "Xoay tablet sang ngang",
+      "rotateDesc": "Không gian ngang giúp hiển thị đề, bài viết và feedback rõ hơn."
+    },
     "criterionNav": {
       "title": "Lỗi theo tiêu chí",
       "taskResponse": "Đáp ứng yêu cầu",

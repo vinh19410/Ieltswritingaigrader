@@ -189,7 +189,7 @@ For each criterion provide:
   - "canUpgradeFurther": boolean — true if this strength could be pushed to the next band level, false otherwise
   - "upgradeHint": Vietnamese one-sentence hint on how to upgrade (required when canUpgradeFurther is true, empty string "" when false)
 - weaknesses: at least 2 specific weaknesses; every item MUST include one short exact phrase copied verbatim from the Essay section and enclosed in straight double quotes ("...") (in Vietnamese, no upper cap)
-- The JSON is invalid if any strengths item lacks the "text", "canUpgradeFurther", and "upgradeHint" fields, or if any weaknesses item lacks straight double-quoted essay evidence
+- The JSON is invalid if any strengths or weaknesses item lacks its required structure: strengths must include "text", "canUpgradeFurther", and "upgradeHint"; weaknesses must include straight double-quoted essay evidence
 - suggestions: at least 2 actionable improvement tips; each item is an OBJECT with three fields:
   - "problem": one exact verbatim phrase from the essay showing the weakness (copied exactly as it appears)
   - "fix": a rewritten version of that phrase at a higher band level (in English)
@@ -200,6 +200,8 @@ Also identify grammar/vocabulary errors:
 - category: error type name (in English)
 - count: how many instances found
 - examples: array of {"text", "correction", "explanation", "criterion"} (explanation in Vietnamese)
+- correction must be a complete corrected English sentence that preserves the student's idea and include enough surrounding context from the original sentence
+- Do not return isolated fixed phrases in correction; rewrite the full sentence context needed for the learner to see the error in place
 - criterion: the IELTS scoring criterion most directly affected by this error — must be exactly one of: "taskResponse", "coherenceCohesion", "lexicalResource", "grammaticalRange"
   - Vocabulary/word choice errors → "lexicalResource"
   - Grammar/sentence structure errors → "grammaticalRange"
@@ -286,7 +288,7 @@ Return ONLY valid JSON in this exact format:
       "examples": [
         {
           "text": "<exact contiguous quote copied from the essay>",
-          "correction": "<corrected phrase>",
+          "correction": "<complete corrected English sentence with enough surrounding context>",
           "explanation": "<Vietnamese sentence>",
           "criterion": "grammaticalRange",
           "instructorGuidance": "<English: why it's wrong + IELTS principle violated>",
@@ -311,9 +313,10 @@ Rules:
 - Be specific — cite actual phrases/sentences from the essay as evidence
 - Every strengths/weaknesses item MUST include one short exact phrase copied verbatim from the Essay section and enclosed in straight double quotes ("..."); do not use single quotes or unquoted paraphrases
 - For each allowed paragraph label you can clearly identify, add one paragraphFeedback entry with an exact quoted substring from that paragraph (30 words max, never 31+ words), a Vietnamese comment, and an improved English rewrite of that paragraph
-- Before returning JSON, self-check all 8 strengths arrays (each item must be an object with "text", "canUpgradeFurther", "upgradeHint") and all 8 weaknesses arrays (each item must be a string with straight double-quoted essay evidence); also verify all suggestions arrays have objects with "problem", "fix", "explanation" — rewrite any non-conforming item before output
+- Before returning JSON, self-check all 8 strengths/weaknesses arrays: strengths items must be objects with "text", "canUpgradeFurther", "upgradeHint", and weaknesses items must be strings with straight double-quoted essay evidence; also verify all suggestions arrays have objects with "problem", "fix", "explanation" — rewrite any non-conforming item before output
 - Identify all significant error categories found, with 1-2 examples each and at least 4 total inline error examples across the errors array when the essay contains enough genuine issues; each example must include a "criterion" field
 - Keep quoted essay text under 18 words per error example
+- For each error example, correction must be a complete corrected English sentence with enough surrounding context, not an isolated phrase
 - Every error example text must preserve the essay's original casing, punctuation, and wording
 - REMEMBER: Score from descriptor evidence. Do not inflate unsupported high bands, and do not cap high-band evidence because of isolated slips.`;
 

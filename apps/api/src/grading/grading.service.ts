@@ -14,6 +14,7 @@ import {
 import { buildGradingPrompt } from './grading-prompt-builder';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 import { createGradingOpenAiClient, GRADING_OPENAI_MAX_ATTEMPTS } from './grading-openai-runtime';
+import { dedupeAlignedGrammarErrors } from './grading-error-normalization';
 
 const GRADING_MAX_COMPLETION_TOKENS = 8000;
 
@@ -160,10 +161,11 @@ export class GradingService {
       throw new InternalServerErrorException('Essay grading failed. Please try again later.');
     }
 
+    const alignedErrors = alignGrammarErrorsToEssay(essay.content, validated.data.errors);
     const gradingResult: Omit<GradingResponse, 'essay'> & { essay: TEssay } = {
       ...validated.data,
       essay,
-      errors: alignGrammarErrorsToEssay(essay.content, validated.data.errors),
+      errors: dedupeAlignedGrammarErrors(alignedErrors),
       submissionId: essayId.toHexString(),
     };
 

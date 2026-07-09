@@ -129,6 +129,89 @@ describe('grading result persistence', () => {
     assert.deepEqual(detail.gradingResult?.taskResponse.subCriteria, aiGradingResponse.taskResponse.subCriteria);
     assert.deepEqual(detail.gradingResult?.paragraphFeedback, aiGradingResponse.paragraphFeedback);
   });
+
+  it('replays derived upgraded overall band from cached rewrite metadata', async () => {
+    const essayId = new ObjectId();
+    const db = createMemoryDb(essayId);
+    db.essays.push({
+      _id: essayId,
+      userId: 'user-1',
+      content: 'Original essay content.',
+      question: essayRequest.essay.question,
+      task: essayRequest.essay.task,
+      type: essayRequest.essay.type,
+      wordCount: 8,
+      submittedAt: new Date('2026-07-08T00:00:00.000Z'),
+    });
+    db.gradingResults.push({
+      essayId,
+      ...aiGradingResponse,
+      fullEssayRewrite: VALID_REWRITE_FOR_REPLAY,
+      improvedEssayCollocations: createReplayCollocations(),
+      upgradedBands: {
+        taskResponse: 7,
+        coherenceCohesion: 7,
+        lexicalResource: 7.5,
+        grammaticalRange: 6.5,
+      },
+      upgradedOverallBand: 5.5,
+      wordCount: 35,
+    });
+
+    const detail = await new SubmissionsService(db as never).findOne('user-1', essayId.toHexString());
+
+    assert.equal(detail.gradingResult?.upgradedOverallBand, 7);
+    assert.equal(detail.gradingResult?.wordCount, 35);
+  });
+
+  it('persists grading errors after quote alignment and duplicate span cleanup', async () => {
+    const essayId = new ObjectId();
+    const db = createMemoryDb(essayId);
+    const service = new GradingService(
+      db as never,
+      createConfigService() as never,
+      createUsageLogger() as never,
+      createEventEmitter() as never,
+    );
+    (service as unknown as { openai: unknown }).openai = createOpenAiClient({
+      ...aiGradingResponse,
+      errors: [
+        {
+          category: 'Grammar',
+          count: 1,
+          examples: [
+            {
+              text: 'Technology helps people',
+              correction: 'Technology helps people communicate faster and work more efficiently.',
+              explanation: 'Complete sentence correction.',
+              criterion: 'grammaticalRange',
+            },
+          ],
+        },
+        {
+          category: 'Lexical Resource',
+          count: 1,
+          examples: [
+            {
+              text: 'technology helps people',
+              correction: 'Technology enables people to communicate faster and work more efficiently.',
+              explanation: 'Duplicate aligned quote should be removed.',
+              criterion: 'lexicalResource',
+            },
+          ],
+        },
+      ],
+    });
+
+    const result = await service.gradeEssay(essayRequest, 'user-1');
+    const persisted = db.gradingResults[0] as { errors: typeof result.errors };
+
+    assert.equal(result.errors.length, 1);
+    assert.equal(result.errors[0]?.count, 1);
+    assert.equal(result.errors[0]?.examples[0]?.text, 'Technology helps people');
+    assert.equal(result.errors[0]?.examples[0]?.criterion, 'grammaticalRange');
+    assert.deepEqual(persisted.errors, result.errors);
+  });
 });
 
 function createMemoryDb(essayId: ObjectId) {
@@ -222,6 +305,31 @@ function createOpenAiClient(responseBody: unknown) {
       },
     },
   };
+}
+
+const VALID_REWRITE_FOR_REPLAY = [
+  'Modern advertising can shape purchasing decisions when consumers pay attention to celebrity endorsements.',
+  'It also builds brand loyalty, raises product awareness, influences buying habits, creates emotional appeal,',
+  'reinforces social trends, encourages thoughtful consumption, and reflects consumer priorities.',
+].join(' ');
+
+function createReplayCollocations() {
+  return [
+    'shape purchasing decisions',
+    'pay attention to',
+    'celebrity endorsements',
+    'brand loyalty',
+    'product awareness',
+    'buying habits',
+    'emotional appeal',
+    'social trends',
+    'thoughtful consumption',
+    'consumer priorities',
+  ].map((phrase) => ({
+    phrase,
+    phonetic: `/${phrase}/`,
+    meaningVi: 'nghia ngan',
+  }));
 }
 
 function createTimedOutOpenAiClient() {

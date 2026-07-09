@@ -11,6 +11,8 @@ import { getMatchedInlineErrorItems } from "./grading-results-inline-error-items
 import { GradingFullEssayRewriteSection } from "./grading-full-essay-rewrite-section";
 import { CriteriaTabsSection, OverallBandSection } from "./grading-results-score-sections";
 import { ScoreDeltaCard } from "./score-delta-card";
+import type { CriterionTabValue } from "./grading-criterion-tab-values";
+import { getGradingAnnotationSelectionState } from "./grading-annotation-selection";
 
 interface GradingResultsProps {
   result: GradingResult;
@@ -35,6 +37,7 @@ export function GradingResults({
   const reactId = useId();
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [activeAnnotationId, setActiveAnnotationId] = useState<string | null>(null);
+  const [activeCriterionTab, setActiveCriterionTab] = useState<CriterionTabValue>("taskResponse");
   const annotationIdPrefix = useMemo(() => `grading-results-${reactId}`, [reactId]);
   const annotationModel = useMemo(
     () => essayContent ? createEssayAnnotationModel(essayContent, result.errors, annotationIdPrefix) : null,
@@ -46,23 +49,35 @@ export function GradingResults({
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
   }, []);
 
+  const flashAnnotation = useCallback((annotationId: string) => {
+    setActiveAnnotationId(annotationId);
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    timeoutRef.current = setTimeout(() => setActiveAnnotationId(null), 1800);
+  }, []);
+
   const scrollToAnnotation = useCallback((item: EssayAnnotationItem) => {
     if (!item.matched) return;
     const target = document.getElementById(item.id);
     if (!target) return;
 
-    target.scrollIntoView({ behavior: getScrollBehavior(), block: "center" });
-    setActiveAnnotationId(item.id);
+    const selection = getGradingAnnotationSelectionState(item);
+    if (selection.activeCriterionTab) setActiveCriterionTab(selection.activeCriterionTab);
 
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => setActiveAnnotationId(null), 1800);
-  }, []);
+    target.scrollIntoView({ behavior: getScrollBehavior(), block: "center" });
+    flashAnnotation(selection.activeAnnotationId);
+  }, [flashAnnotation]);
+
+  const handleAnnotationSelect = useCallback((annotation: { id: string; criterion?: EssayAnnotationItem["criterion"] }) => {
+    const selection = getGradingAnnotationSelectionState(annotation);
+    if (selection.activeCriterionTab) setActiveCriterionTab(selection.activeCriterionTab);
+    flashAnnotation(selection.activeAnnotationId);
+  }, [flashAnnotation]);
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4">
       {previousResult && <ScoreDeltaCard previous={previousResult} current={result} />}
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         {question && <QuestionSummarySection question={question} />}
         <OverallBandSection result={result} />
 
@@ -72,6 +87,7 @@ export function GradingResults({
             errors={result.errors}
             model={annotationModel}
             activeAnnotationId={activeAnnotationId}
+            onAnnotationSelect={handleAnnotationSelect}
           />
         )}
 
@@ -79,12 +95,17 @@ export function GradingResults({
           result={result}
           inlineErrorItems={inlineErrorItems}
           annotationModel={annotationModel}
+          activeTab={activeCriterionTab}
+          onTabChange={setActiveCriterionTab}
           onSelectError={scrollToAnnotation}
         />
         <GradingFullEssayRewriteSection
           submissionId={result.submissionId}
           fullEssayRewrite={result.fullEssayRewrite}
           improvedEssayCollocations={result.improvedEssayCollocations}
+          upgradedBands={result.upgradedBands}
+          upgradedOverallBand={result.upgradedOverallBand}
+          wordCount={result.wordCount}
         />
         <ResultActionsSection onNewEssay={onNewEssay} />
       </div>

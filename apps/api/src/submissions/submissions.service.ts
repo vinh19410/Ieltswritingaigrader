@@ -2,12 +2,11 @@ import { Injectable, Inject, NotFoundException } from '@nestjs/common';
 import { Db, ObjectId } from 'mongodb';
 import { MONGO_DB } from '../database/database.constants';
 import {
-  prepareImprovedEssayCollocationsForRewrite,
-  type ImprovedEssayCollocation,
   type SubmissionListItem,
   type SubmissionDetail,
   type PaginatedResponse,
 } from '@writebuddy/contracts';
+import { getReplayableRewriteCache } from './submission-rewrite-cache';
 
 @Injectable()
 export class SubmissionsService {
@@ -138,6 +137,11 @@ export class SubmissionsService {
             ...(rewriteCache && {
               fullEssayRewrite: rewriteCache.fullEssayRewrite,
               improvedEssayCollocations: rewriteCache.improvedEssayCollocations,
+              ...(rewriteCache.upgradedBands && {
+                upgradedBands: rewriteCache.upgradedBands,
+                upgradedOverallBand: rewriteCache.upgradedOverallBand,
+                wordCount: rewriteCache.wordCount,
+              }),
             }),
             submissionId: essay._id.toHexString(),
           }
@@ -145,35 +149,4 @@ export class SubmissionsService {
       gradedAt: grading?.gradedAt?.toISOString() ?? null,
     };
   }
-}
-
-function getReplayableRewriteCache(grading: Record<string, unknown> | null): {
-  fullEssayRewrite: string;
-  improvedEssayCollocations: ImprovedEssayCollocation[];
-} | null {
-  if (!grading || typeof grading.fullEssayRewrite !== 'string' || !Array.isArray(grading.improvedEssayCollocations)) {
-    return null;
-  }
-
-  const parsedCollocations = grading.improvedEssayCollocations.filter(isImprovedEssayCollocation);
-  if (parsedCollocations.length !== grading.improvedEssayCollocations.length) return null;
-
-  const prepared = prepareImprovedEssayCollocationsForRewrite(grading.fullEssayRewrite, parsedCollocations);
-  if (prepared.collocations.length !== 10 || prepared.missingPhrases.length > 0) return null;
-
-  return {
-    fullEssayRewrite: grading.fullEssayRewrite,
-    improvedEssayCollocations: prepared.collocations,
-  };
-}
-
-function isImprovedEssayCollocation(value: unknown): value is ImprovedEssayCollocation {
-  if (!value || typeof value !== 'object') return false;
-
-  const candidate = value as Record<string, unknown>;
-  return (
-    typeof candidate.phrase === 'string' &&
-    typeof candidate.phonetic === 'string' &&
-    typeof candidate.meaningVi === 'string'
-  );
 }

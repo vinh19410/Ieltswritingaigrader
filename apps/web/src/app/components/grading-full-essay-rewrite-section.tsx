@@ -1,14 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  hasCompleteImprovedEssayCollocationMatch,
-  prepareImprovedEssayCollocationsForRewrite,
-  type ImprovedEssayCollocation,
-} from "@writebuddy/contracts";
+import type { GradingRewriteResponse, ImprovedEssayCollocation } from "@writebuddy/contracts";
 import { generateFullEssayRewrite } from "../api-client";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
 import { createCollocationHighlightSegments } from "./grading-collocation-highlight-segments";
-import { cn } from "./ui/utils";
+import { GradingUpgradedScoreSummary } from "./grading-upgraded-score-summary";
+import {
+  getRewriteSectionCacheAvailability,
+  getRewriteSectionDisplayModel,
+  shouldFetchRewrite,
+} from "./grading-rewrite-section-display-model";
 
 interface GradingFullEssayRewriteSectionProps {
   submissionId?: string;
@@ -16,71 +17,28 @@ interface GradingFullEssayRewriteSectionProps {
   fullEssayRewrite?: string;
   /** Pre-cached collocations from saved submission replay */
   improvedEssayCollocations?: ImprovedEssayCollocation[];
-}
-
-const REWRITE_CRITERION_COLORS: Record<string, string> = {
-  taskResponse: "border-l-blue-400",
-  coherenceCohesion: "border-l-purple-400",
-  lexicalResource: "border-l-amber-400",
-  grammaticalRange: "border-l-red-400",
-};
-
-const REWRITE_CRITERION_LABELS: Record<string, string> = {
-  taskResponse: "Task Response",
-  coherenceCohesion: "Coherence & Cohesion",
-  lexicalResource: "Lexical Resource",
-  grammaticalRange: "Grammatical Range",
-};
-
-function UpgradedBandsGrid({
-  upgradedBands,
-  wordCount,
-}: {
-  upgradedBands: { taskResponse: number; coherenceCohesion: number; lexicalResource: number; grammaticalRange: number };
+  upgradedBands?: UpgradedBands;
+  upgradedOverallBand?: number;
   wordCount?: number;
-}) {
-  const entries = Object.entries(upgradedBands) as [string, number][];
-  return (
-    <div className="rounded-md border bg-muted/20 p-3 space-y-2">
-      <div className="grid grid-cols-2 gap-2">
-        {entries.map(([key, band]) => (
-          <div
-            key={key}
-            className={cn(
-              "flex items-center justify-between gap-2 rounded-md bg-background px-3 py-2 border-l-4",
-              REWRITE_CRITERION_COLORS[key] ?? "border-l-gray-400"
-            )}
-          >
-            <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">
-              {REWRITE_CRITERION_LABELS[key] ?? key}
-            </span>
-            <span className="shrink-0 text-sm font-bold tabular-nums">
-              {band.toFixed(1)}
-            </span>
-          </div>
-        ))}
-      </div>
-      {wordCount && (
-        <p className="text-xs text-muted-foreground text-right">
-          {wordCount} words
-        </p>
-      )}
-    </div>
-  );
 }
+
+type UpgradedBands = NonNullable<GradingRewriteResponse["upgradedBands"]>;
 
 export function GradingFullEssayRewriteSection({
   submissionId,
   fullEssayRewrite: cachedRewrite,
   improvedEssayCollocations: cachedCollocations,
+  upgradedBands: cachedUpgradedBands,
+  upgradedOverallBand: cachedUpgradedOverallBand,
+  wordCount: cachedWordCount,
 }: GradingFullEssayRewriteSectionProps) {
-  // Note: GradingResult still stores improvedEssayCollocations as the cache key name;
-  // the API now returns topicCollocations but we normalise at query time below.
-  const hasCachedData = Boolean(
-    cachedRewrite &&
-    cachedCollocations &&
-    hasCompleteImprovedEssayCollocationMatch(cachedRewrite, cachedCollocations),
-  );
+  const cacheAvailability = getRewriteSectionCacheAvailability({
+    cachedRewrite,
+    cachedCollocations,
+    cachedUpgradedBands,
+    cachedUpgradedOverallBand,
+    cachedWordCount,
+  });
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["grading-rewrite", submissionId],
@@ -88,23 +46,31 @@ export function GradingFullEssayRewriteSection({
       if (!submissionId) throw new Error("submissionId required");
       return generateFullEssayRewrite(submissionId);
     },
-    enabled: Boolean(submissionId) && !hasCachedData,
+    enabled: shouldFetchRewrite(submissionId, cacheAvailability.hasCompleteCachedMetadata),
     retry: false,
     staleTime: Infinity,
   });
 
   if (!submissionId) return null;
 
-  // Use cached data only when both rewrite and collocations come from the same source
-  const fullEssayRewrite = hasCachedData ? cachedRewrite : data?.fullEssayRewrite;
-  const collocations = hasCachedData
-    ? prepareImprovedEssayCollocationsForRewrite(cachedRewrite!, cachedCollocations!).collocations
-    : (data?.topicCollocations ?? []);
-  const upgradedBands = hasCachedData ? undefined : data?.upgradedBands;
-  const wordCount = hasCachedData ? undefined : data?.wordCount;
+  // Use cached data only when rewrite and collocations come from the same source.
+  const {
+    fullEssayRewrite,
+    collocations,
+    upgradedBands,
+    upgradedOverallBand,
+    wordCount,
+  } = getRewriteSectionDisplayModel({
+    endpointData: data,
+    cachedRewrite,
+    cachedCollocations,
+    cachedUpgradedBands,
+    cachedUpgradedOverallBand,
+    cachedWordCount,
+  });
 
   return (
-    <section className="space-y-3 xl:col-span-2">
+    <section className="space-y-3 lg:col-span-2">
       <Card>
         <CardHeader className="pb-4">
           <CardTitle className="text-lg">Bài viết cải thiện</CardTitle>
@@ -125,8 +91,12 @@ export function GradingFullEssayRewriteSection({
 
           {fullEssayRewrite && (
             <>
-              {upgradedBands && (
-                <UpgradedBandsGrid upgradedBands={upgradedBands} wordCount={wordCount} />
+              {upgradedBands && typeof upgradedOverallBand === "number" && (
+                <GradingUpgradedScoreSummary
+                  upgradedBands={upgradedBands}
+                  upgradedOverallBand={upgradedOverallBand}
+                  wordCount={wordCount}
+                />
               )}
               <HighlightedRewrite
                 fullEssayRewrite={fullEssayRewrite}

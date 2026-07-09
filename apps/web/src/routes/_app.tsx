@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { AppShell } from "../app/app-shell";
 import { AuthTokenProvider } from "../app/auth-token-provider";
 import { OnboardingGuard } from "../app/components/onboarding-guard";
+import { ProductDeviceGuard } from "../app/components/product-device-guard";
 
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
@@ -23,8 +24,10 @@ function AppLayout() {
 
   return (
     <AuthTokenProvider>
-      <OnboardingGuard />
-      <AppShell />
+      <ProductDeviceGuard>
+        <OnboardingGuard />
+        <AppShell />
+      </ProductDeviceGuard>
     </AuthTokenProvider>
   );
 }

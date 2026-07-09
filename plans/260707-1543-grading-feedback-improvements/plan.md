@@ -3,9 +3,12 @@ status: pending
 created: 2026-07-07
 branch: develop
 brainstorm: plans/reports/brainstorm-260707-1543-grading-feedback-improvements-report.md
+blockedBy: [260708-2033-grading-ux-device-guard-rewrite-score]
 ---
 
 # Grading Feedback Improvements
+
+> Superseded for overlapping work by `260708-2033-grading-ux-device-guard-rewrite-score`.
 
 Implement 5 IELTS teacher feedback points: error deduplication, per-criterion diversity, instructor-style guidance, rewrite upgraded band scores + word count, and criteria bar color coding.
 
