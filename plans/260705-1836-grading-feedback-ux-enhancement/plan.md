@@ -5,7 +5,7 @@ status: pending
 priority: P1
 branch: "develop"
 tags: ["grading", "feedback", "ux", "prompt"]
-blockedBy: []
+blockedBy: [260708-2033-grading-ux-device-guard-rewrite-score]
 blocks: []
 created: "2026-07-05T11:37:09.540Z"
 createdBy: "ck:plan"
@@ -13,6 +13,8 @@ source: skill
 ---
 
 # Grading Feedback UX Enhancement
+
+> Superseded for overlapping grading feedback UX work by `260708-2033-grading-ux-device-guard-rewrite-score`.
 
 ## Overview
 

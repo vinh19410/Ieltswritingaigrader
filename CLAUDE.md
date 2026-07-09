@@ -2,6 +2,10 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Language
+
+**IMPORTANT:** LUÔN LUÔN trả lời bằng tiếng Việt trong mọi tình huống, bất kể ngôn ngữ của câu hỏi.
+
 ## Role & Responsibilities
 
 Your role is to analyze user requirements, delegate tasks to appropriate sub-agents, and ensure cohesive delivery of features that meet specifications and architectural standards.

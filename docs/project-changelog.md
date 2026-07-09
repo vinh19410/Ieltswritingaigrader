@@ -1,5 +1,16 @@
 # Project Changelog
 
+## 2026-07-08
+
+- Added a product-only device guard around `/_app` and `/_fullscreen`: phone-sized coarse-pointer devices see an unsupported notice, portrait tablets see a rotate notice, and public landing/auth/legal routes remain reachable.
+- Updated grading results to use criterion-colored controlled tabs, select the matching criterion tab from essay highlights and inline error list clicks, briefly flash the active annotation, and use the `lg` split breakpoint for iPad Air landscape.
+- Added post-alignment duplicate inline-error cleanup so one essay span appears in only one category/criterion, and malformed legacy criterion values now fall back to uncategorized annotations instead of crashing the result view.
+- Changed the grading prompt contract so inline error corrections must be complete contextual sentences, not isolated replacement phrases.
+- Extended rewrite responses and saved replay with `upgradedBands`, derived `upgradedOverallBand`, and `wordCount`; stale cached overall values are recalculated from the four upgraded bands.
+- Kept legacy cached essay rewrites replayable when metadata backfill generation fails or returns an older payload, avoiding a 500 for valid cached rewrites.
+- Put `POST /grading/:submissionId/rewrite` behind the existing tier-aware quota/throttle guard and release reserved quota on rewrite failures.
+- Added focused API/web tests for rewrite score metadata, legacy replay, annotation tab selection, product route guard topology, malformed criteria, and cached rewrite display behavior.
+
 ## 2026-07-02
 
 - Migrated the canonical API deploy path from GHCR to Docker Hub in the deploy workflow, VPS compose template, and deployment docs while preserving the Caddy loopback-only VPS rollout.
