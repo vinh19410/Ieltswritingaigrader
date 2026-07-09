@@ -3,15 +3,45 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { ObjectId } from 'mongodb';
 import { GradingRewriteService } from './grading-rewrite.service';
-import type { ImprovedEssayCollocation } from '@writebuddy/contracts';
+import {
+  gradingRewriteResponseSchema,
+  type ImprovedEssayCollocation,
+} from '@writebuddy/contracts';
 
 const SUBMISSION_ID = '6a48fa9e42456b12a68f2630';
 const USER_ID = 'user-1';
+const UPGRADED_BANDS = {
+  taskResponse: 7,
+  coherenceCohesion: 7,
+  lexicalResource: 7.5,
+  grammaticalRange: 6.5,
+};
+const UPGRADED_OVERALL_BAND = 7;
+const REWRITE_WORD_COUNT = 35;
 const VALID_REWRITE = [
   'Modern advertising can shape purchasing decisions when consumers pay attention to celebrity endorsements.',
   'It also builds brand loyalty, raises product awareness, influences buying habits, creates emotional appeal,',
   'reinforces social trends, encourages thoughtful consumption, and reflects consumer priorities.',
 ].join(' ');
+
+describe('grading rewrite response contract', () => {
+  it('retains optional upgraded overall band while accepting legacy payloads', () => {
+    const withOverall = gradingRewriteResponseSchema.safeParse(createRewriteContent({
+      upgradedOverallBand: UPGRADED_OVERALL_BAND,
+    }));
+    const legacy = gradingRewriteResponseSchema.safeParse({
+      fullEssayRewrite: VALID_REWRITE,
+      topicCollocations: createCollocations(),
+    });
+
+    assert.equal(withOverall.success, true, `Schema validation failed: ${withOverall.error?.message}`);
+    assert.equal(
+      (withOverall.data as { upgradedOverallBand?: number }).upgradedOverallBand,
+      UPGRADED_OVERALL_BAND,
+    );
+    assert.equal(legacy.success, true, `Legacy schema validation failed: ${legacy.error?.message}`);
+  });
+});
 
 describe('GradingRewriteService collocation cache validation', () => {
   it('normalizes cached pay attention to pronunciation without calling OpenAI', async () => {
@@ -19,18 +49,107 @@ describe('GradingRewriteService collocation cache validation', () => {
       grading: {
         fullEssayRewrite: VALID_REWRITE,
         improvedEssayCollocations: createCollocations({ payAttentionPhonetic: 'pay ə-TEN-shən tə it' }),
+        upgradedBands: UPGRADED_BANDS,
+        upgradedOverallBand: UPGRADED_OVERALL_BAND,
+        wordCount: REWRITE_WORD_COUNT,
       },
     });
 
     const result = await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
 
     assert.equal(context.openAiCalls.length, 0);
+    assert.equal(result.upgradedOverallBand, UPGRADED_OVERALL_BAND);
+    assert.deepEqual(result.upgradedBands, UPGRADED_BANDS);
+    assert.equal(result.wordCount, REWRITE_WORD_COUNT);
     assert.equal(findCollocation(result.topicCollocations, 'pay attention to')?.phonetic, 'peɪ əˈtɛn.ʃən tuː');
     assert.equal(context.gradingUpdates.length, 1);
     assert.equal(
       findCollocation(context.gradingUpdates[0]?.update.$set.improvedEssayCollocations, 'pay attention to')?.phonetic,
       'peɪ əˈtɛn.ʃən tuː',
     );
+  });
+
+  it('repairs stale cached upgraded overall band without calling OpenAI', async () => {
+    const context = createServiceContext({
+      grading: {
+        fullEssayRewrite: VALID_REWRITE,
+        improvedEssayCollocations: createCollocations(),
+        upgradedBands: UPGRADED_BANDS,
+        upgradedOverallBand: 5.5,
+        wordCount: REWRITE_WORD_COUNT,
+      },
+    });
+
+    const result = await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
+
+    assert.equal(context.openAiCalls.length, 0);
+    assert.equal(result.upgradedOverallBand, UPGRADED_OVERALL_BAND);
+    assert.equal(context.gradingUpdates.length, 1);
+    assert.equal(context.gradingUpdates[0]?.update.$set.upgradedOverallBand, UPGRADED_OVERALL_BAND);
+  });
+
+  it('regenerates cached rewrites when score metadata is missing', async () => {
+    const context = createServiceContext({
+      grading: {
+        fullEssayRewrite: VALID_REWRITE,
+        improvedEssayCollocations: createCollocations(),
+      },
+      openAiContent: createRewriteContent({
+        upgradedBands: {
+          taskResponse: 7.5,
+          coherenceCohesion: 7,
+          lexicalResource: 7.5,
+          grammaticalRange: 7,
+        },
+        wordCount: 36,
+      }),
+    });
+
+    const result = await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
+
+    assert.equal(context.openAiCalls.length, 1);
+    assert.equal(result.upgradedOverallBand, 7.5);
+    assert.equal(context.gradingUpdates[0]?.update.$set.upgradedOverallBand, 7.5);
+    assert.equal(context.gradingUpdates[0]?.update.$set.wordCount, 36);
+  });
+
+  it('serves legacy cached rewrites when metadata backfill generation fails', async () => {
+    const context = createServiceContext({
+      grading: {
+        fullEssayRewrite: VALID_REWRITE,
+        improvedEssayCollocations: createCollocations(),
+      },
+      openAiError: new Error('upstream unavailable'),
+    });
+
+    const result = await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
+
+    assert.equal(context.openAiCalls.length, 1);
+    assert.equal(result.fullEssayRewrite, VALID_REWRITE);
+    assert.equal(result.upgradedBands, undefined);
+    assert.equal(result.upgradedOverallBand, undefined);
+    assert.equal(result.wordCount, undefined);
+  });
+
+  it('serves legacy cached rewrites when metadata backfill returns legacy payload', async () => {
+    const context = createServiceContext({
+      grading: {
+        fullEssayRewrite: VALID_REWRITE,
+        improvedEssayCollocations: createCollocations(),
+      },
+      openAiContent: {
+        fullEssayRewrite: VALID_REWRITE,
+        topicCollocations: createCollocations(),
+      },
+    });
+
+    const result = await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
+
+    assert.equal(context.openAiCalls.length, 1);
+    assert.equal(result.fullEssayRewrite, VALID_REWRITE);
+    assert.equal(result.upgradedBands, undefined);
+    assert.equal(result.upgradedOverallBand, undefined);
+    assert.equal(result.wordCount, undefined);
   });
 
   it('regenerates cached rewrites when a collocation phrase is missing from the improved essay', async () => {
@@ -40,32 +159,153 @@ describe('GradingRewriteService collocation cache validation', () => {
         fullEssayRewrite: staleRewrite,
         improvedEssayCollocations: createCollocations({ payAttentionPhonetic: 'pay ə-TEN-shən tə it' }),
       },
-      openAiContent: {
+      openAiContent: createRewriteContent({
         fullEssayRewrite: VALID_REWRITE,
         topicCollocations: createCollocations({ payAttentionPhonetic: 'pay ə-TEN-shən tə it' }),
-      },
+      }),
     });
 
     const result = await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
 
     assert.equal(context.openAiCalls.length, 1);
     assert.equal(result.fullEssayRewrite, VALID_REWRITE);
+    assert.equal(result.upgradedOverallBand, UPGRADED_OVERALL_BAND);
     assert.equal(findCollocation(result.topicCollocations, 'shape purchasing decisions')?.phrase, 'shape purchasing decisions');
     assert.equal(findCollocation(result.topicCollocations, 'pay attention to')?.phonetic, 'peɪ əˈtɛn.ʃən tuː');
     assert.equal(context.gradingUpdates.length, 1);
     assert.equal(context.gradingUpdates[0]?.update.$set.fullEssayRewrite, VALID_REWRITE);
   });
+
+  it('clamps fresh rewrite bands to the original essay bands', async () => {
+    const context = createServiceContext({
+      grading: {
+        taskResponse: { band: 8 },
+        coherenceCohesion: { band: 8 },
+        lexicalResource: { band: 8 },
+        grammaticalRange: { band: 8 },
+      },
+      openAiContent: createRewriteContent({
+        upgradedBands: {
+          taskResponse: 7, // below original 8 → clamp to 8
+          coherenceCohesion: 8.5,
+          lexicalResource: 7.5, // below original 8 → clamp to 8
+          grammaticalRange: 8,
+        },
+        wordCount: 34,
+      }),
+    });
+
+    const result = await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
+
+    assert.equal(context.openAiCalls.length, 1);
+    assert.deepEqual(result.upgradedBands, {
+      taskResponse: 8,
+      coherenceCohesion: 8.5,
+      lexicalResource: 8,
+      grammaticalRange: 8,
+    });
+    // overall from clamped bands: (8 + 8.5 + 8 + 8) / 4 = 8.125 → 8
+    assert.equal(result.upgradedOverallBand, 8);
+    assert.deepEqual(context.gradingUpdates[0]?.update.$set.upgradedBands, {
+      taskResponse: 8,
+      coherenceCohesion: 8.5,
+      lexicalResource: 8,
+      grammaticalRange: 8,
+    });
+  });
+
+  it('re-clamps stale cached bands below original and persists on read', async () => {
+    const context = createServiceContext({
+      grading: {
+        fullEssayRewrite: VALID_REWRITE,
+        improvedEssayCollocations: createCollocations(),
+        upgradedBands: {
+          taskResponse: 7, // below original 8 → clamp to 8
+          coherenceCohesion: 7,
+          lexicalResource: 7.5,
+          grammaticalRange: 6.5,
+        },
+        upgradedOverallBand: 7,
+        wordCount: REWRITE_WORD_COUNT,
+        taskResponse: { band: 8 },
+        coherenceCohesion: { band: 7 },
+        lexicalResource: { band: 7.5 },
+        grammaticalRange: { band: 6.5 },
+      },
+    });
+
+    const result = await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
+
+    assert.equal(context.openAiCalls.length, 0);
+    assert.deepEqual(result.upgradedBands, {
+      taskResponse: 8,
+      coherenceCohesion: 7,
+      lexicalResource: 7.5,
+      grammaticalRange: 6.5,
+    });
+    // overall from clamped bands: (8 + 7 + 7.5 + 6.5) / 4 = 7.25 → 7.5
+    assert.equal(result.upgradedOverallBand, 7.5);
+    assert.equal(context.gradingUpdates.length, 1);
+    assert.deepEqual(context.gradingUpdates[0]?.update.$set.upgradedBands, {
+      taskResponse: 8,
+      coherenceCohesion: 7,
+      lexicalResource: 7.5,
+      grammaticalRange: 6.5,
+    });
+    assert.equal(context.gradingUpdates[0]?.update.$set.upgradedOverallBand, 7.5);
+  });
+
+  it('persists derived upgraded overall band for fresh rewrites', async () => {
+    const upgradedBands = {
+      taskResponse: 6.5,
+      coherenceCohesion: 7,
+      lexicalResource: 7.5,
+      grammaticalRange: 7,
+    };
+    const context = createServiceContext({
+      grading: {},
+      openAiContent: createRewriteContent({ upgradedBands, wordCount: 34 }),
+    });
+
+    const result = await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
+
+    assert.equal(context.openAiCalls.length, 1);
+    assert.deepEqual(result.upgradedBands, upgradedBands);
+    assert.equal(result.upgradedOverallBand, 7);
+    assert.equal(result.wordCount, 34);
+    assert.deepEqual(context.gradingUpdates[0]?.update.$set.upgradedBands, upgradedBands);
+    assert.equal(context.gradingUpdates[0]?.update.$set.upgradedOverallBand, 7);
+    assert.equal(context.gradingUpdates[0]?.update.$set.wordCount, 34);
+  });
 });
+
+type UpgradedBands = typeof UPGRADED_BANDS;
+type RewriteContent = {
+  fullEssayRewrite: string;
+  topicCollocations: ImprovedEssayCollocation[];
+  upgradedBands?: UpgradedBands;
+  upgradedOverallBand?: number;
+  wordCount?: number;
+};
 
 function createServiceContext({
   grading,
-  openAiContent = { fullEssayRewrite: VALID_REWRITE, topicCollocations: createCollocations() },
+  openAiContent = createRewriteContent(),
+  openAiError,
 }: {
   grading: {
     fullEssayRewrite?: string;
     improvedEssayCollocations?: ImprovedEssayCollocation[];
+    upgradedBands?: UpgradedBands;
+    upgradedOverallBand?: number;
+    wordCount?: number;
+    taskResponse?: { band: number };
+    coherenceCohesion?: { band: number };
+    lexicalResource?: { band: number };
+    grammaticalRange?: { band: number };
   };
-  openAiContent?: { fullEssayRewrite: string; topicCollocations: ImprovedEssayCollocation[] };
+  openAiContent?: RewriteContent;
+  openAiError?: Error;
 }) {
   const essayId = new ObjectId(SUBMISSION_ID);
   const essay = {
@@ -121,6 +361,7 @@ function createServiceContext({
       completions: {
         async create(payload: unknown) {
           openAiCalls.push(payload);
+          if (openAiError) throw openAiError;
           return {
             choices: [
               {
@@ -136,6 +377,16 @@ function createServiceContext({
   };
 
   return { service, gradingUpdates, openAiCalls };
+}
+
+function createRewriteContent(overrides: Partial<RewriteContent> = {}): RewriteContent {
+  return {
+    fullEssayRewrite: VALID_REWRITE,
+    topicCollocations: createCollocations(),
+    upgradedBands: UPGRADED_BANDS,
+    wordCount: REWRITE_WORD_COUNT,
+    ...overrides,
+  };
 }
 
 function createCollocations({

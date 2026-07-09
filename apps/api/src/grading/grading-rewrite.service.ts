@@ -6,11 +6,18 @@ import { MONGO_DB } from '../database/database.constants';
 import { createGradingOpenAiClient } from './grading-openai-runtime';
 import { buildFullEssayRewritePrompt } from './grading-rewrite-prompt-builder';
 import {
-  gradingRewriteResponseSchema,
   prepareImprovedEssayCollocationsForRewrite,
   type GradingRewriteResponse,
 } from '@writebuddy/contracts';
 import type { EssaySubmission } from '@writebuddy/contracts';
+import {
+  calculateUpgradedOverallBand,
+  clampUpgradedBandsToFloor,
+  extractOriginalBandsFromGrading,
+  isPositiveRewriteWordCount,
+  isUpgradedBands,
+} from './grading-rewrite-score-metadata';
+import { parseGeneratedRewriteResponse } from './grading-generated-rewrite-response';
 
 const REWRITE_MAX_COMPLETION_TOKENS = 3000;
 
@@ -49,29 +56,72 @@ export class GradingRewriteService {
       throw new NotFoundException('Submission not found');
     }
 
+    let legacyCachedRewrite: GradingRewriteResponse | null = null;
+
     if (grading.fullEssayRewrite && Array.isArray(grading.improvedEssayCollocations)) {
       const preparedCache = prepareImprovedEssayCollocationsForRewrite(
         grading.fullEssayRewrite,
         grading.improvedEssayCollocations,
       );
+      const hasCompleteScoreMetadata =
+        isUpgradedBands(grading.upgradedBands) &&
+        isPositiveRewriteWordCount(grading.wordCount);
 
       if (preparedCache.collocations.length === 10 && preparedCache.missingPhrases.length === 0) {
-        if (preparedCache.changed) {
-          await this.db.collection('grading_results').updateOne(
-            { essayId },
-            { $set: { improvedEssayCollocations: preparedCache.collocations } },
-          );
-        }
+        if (!hasCompleteScoreMetadata) {
+          this.logger.warn(`Regenerating cached rewrite for submission ${submissionId} because score metadata is incomplete`);
+          legacyCachedRewrite = {
+            fullEssayRewrite: grading.fullEssayRewrite,
+            topicCollocations: preparedCache.collocations,
+          };
+        } else {
+          const originalBands = extractOriginalBandsFromGrading(grading);
+          // Re-clamp stale cached bands that fell below the original essay.
+          const clampedBands = originalBands
+            ? clampUpgradedBandsToFloor(grading.upgradedBands, originalBands)
+            : grading.upgradedBands;
+          const upgradedOverallBand = calculateUpgradedOverallBand(clampedBands);
+          const cacheUpdates: Record<string, unknown> = {};
 
-        return {
-          fullEssayRewrite: grading.fullEssayRewrite,
-          topicCollocations: preparedCache.collocations,
-        };
+          if (preparedCache.changed) {
+            cacheUpdates.improvedEssayCollocations = preparedCache.collocations;
+          }
+
+          if (
+            clampedBands.taskResponse !== grading.upgradedBands.taskResponse ||
+            clampedBands.coherenceCohesion !== grading.upgradedBands.coherenceCohesion ||
+            clampedBands.lexicalResource !== grading.upgradedBands.lexicalResource ||
+            clampedBands.grammaticalRange !== grading.upgradedBands.grammaticalRange
+          ) {
+            cacheUpdates.upgradedBands = clampedBands;
+          }
+
+          if (upgradedOverallBand !== grading.upgradedOverallBand) {
+            cacheUpdates.upgradedOverallBand = upgradedOverallBand;
+          }
+
+          if (Object.keys(cacheUpdates).length > 0) {
+            await this.db.collection('grading_results').updateOne(
+              { essayId },
+              { $set: cacheUpdates },
+            );
+          }
+
+          return {
+            fullEssayRewrite: grading.fullEssayRewrite,
+            topicCollocations: preparedCache.collocations,
+            upgradedBands: clampedBands,
+            upgradedOverallBand,
+            wordCount: grading.wordCount,
+          };
+        }
       }
 
-      this.logger.warn(
-        `Ignoring invalid cached rewrite collocations for submission ${submissionId}: missing=${preparedCache.missingPhrases.join(', ') || 'none'}, count=${preparedCache.collocations.length}`,
-      );
+      if (preparedCache.collocations.length !== 10 || preparedCache.missingPhrases.length > 0) {
+        this.logger.warn(
+          `Ignoring invalid cached rewrite collocations for submission ${submissionId}: missing=${preparedCache.missingPhrases.join(', ') || 'none'}, count=${preparedCache.collocations.length}`,
+        );
+      }
     }
 
     const essaySubmission: EssaySubmission = {
@@ -82,7 +132,9 @@ export class GradingRewriteService {
       ...(essay.questionId && { questionId: essay.questionId }),
     };
 
-    const { system, user } = buildFullEssayRewritePrompt(essaySubmission);
+    const originalBands = extractOriginalBandsFromGrading(grading);
+
+    const { system, user } = buildFullEssayRewritePrompt(essaySubmission, originalBands);
 
     let aiText = '';
     try {
@@ -97,44 +149,30 @@ export class GradingRewriteService {
       });
       aiText = response.choices[0]?.message?.content ?? '';
     } catch (err) {
+      const fallback = this.getLegacyCachedRewriteFallback(
+        legacyCachedRewrite,
+        'OpenAI rewrite metadata backfill failed',
+        err,
+      );
+      if (fallback) return fallback;
+
       this.logger.error('OpenAI rewrite generation failed', err);
       throw new InternalServerErrorException('Essay rewrite generation failed. Please try again later.');
     }
 
-    if (!aiText.trim()) {
-      throw new InternalServerErrorException('Essay rewrite generation failed. Please try again later.');
-    }
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(aiText);
-    } catch {
-      this.logger.error(`Rewrite response was not valid JSON: chars=${aiText.length}`);
-      throw new InternalServerErrorException('Essay rewrite generation failed. Please try again later.');
-    }
-
-    const validated = gradingRewriteResponseSchema.safeParse(parsed);
-    if (!validated.success) {
-      const issues = validated.error.issues
-        .slice(0, 3)
-        .map((i) => `${i.path.join('.') || '<root>'}: ${i.message}`)
-        .join('; ');
-      this.logger.error(`Rewrite response schema invalid: ${issues}`);
-      throw new InternalServerErrorException('Essay rewrite generation failed. Please try again later.');
-    }
-
-    const { fullEssayRewrite } = validated.data;
-    const preparedCollocations = prepareImprovedEssayCollocationsForRewrite(
-      fullEssayRewrite,
-      validated.data.topicCollocations,
-    );
-
-    if (preparedCollocations.missingPhrases.length > 0) {
-      this.logger.error(
-        `Rewrite response collocations did not match improved essay: ${preparedCollocations.missingPhrases.join(', ')}`,
+    const generatedRewrite = parseGeneratedRewriteResponse(aiText, originalBands);
+    if (!generatedRewrite.ok) {
+      const fallback = this.getLegacyCachedRewriteFallback(
+        legacyCachedRewrite,
+        `OpenAI rewrite metadata backfill failed validation: ${generatedRewrite.reason}`,
       );
+      if (fallback) return fallback;
+
+      this.logger.error(generatedRewrite.reason);
       throw new InternalServerErrorException('Essay rewrite generation failed. Please try again later.');
     }
+
+    const { fullEssayRewrite, topicCollocations, upgradedBands, upgradedOverallBand, wordCount } = generatedRewrite.data;
 
     const rewriteUpdateFilter = grading.fullEssayRewrite || grading.improvedEssayCollocations
       ? { essayId }
@@ -142,9 +180,39 @@ export class GradingRewriteService {
 
     await this.db.collection('grading_results').updateOne(
       rewriteUpdateFilter,
-      { $set: { fullEssayRewrite, improvedEssayCollocations: preparedCollocations.collocations } },
+      {
+        $set: {
+          fullEssayRewrite,
+          improvedEssayCollocations: topicCollocations,
+          upgradedBands,
+          upgradedOverallBand,
+          wordCount,
+        },
+      },
     );
 
-    return { fullEssayRewrite, topicCollocations: preparedCollocations.collocations };
+    return {
+      fullEssayRewrite,
+      topicCollocations,
+      upgradedBands,
+      upgradedOverallBand,
+      wordCount,
+    };
+  }
+
+  private getLegacyCachedRewriteFallback(
+    legacyCachedRewrite: GradingRewriteResponse | null,
+    reason: string,
+    detail?: unknown,
+  ): GradingRewriteResponse | null {
+    if (!legacyCachedRewrite) return null;
+
+    const detailText = detail instanceof Error ? detail.message : undefined;
+    this.logger.warn(
+      detailText
+        ? `${reason}; serving cached legacy rewrite instead: ${detailText}`
+        : `${reason}; serving cached legacy rewrite instead`,
+    );
+    return legacyCachedRewrite;
   }
 }
