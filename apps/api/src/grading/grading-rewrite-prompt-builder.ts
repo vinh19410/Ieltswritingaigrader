@@ -1,7 +1,9 @@
 import type { EssaySubmission } from '@writebuddy/contracts';
+import type { UpgradedBands } from './grading-rewrite-score-metadata';
 
 export function buildFullEssayRewritePrompt(
   essay: EssaySubmission,
+  originalBands?: UpgradedBands | null,
 ): { system: string; user: string } {
   const isTask1 = essay.task === 'task1';
 
@@ -25,6 +27,18 @@ export function buildFullEssayRewritePrompt(
 
   const taskLabel = isTask1 ? 'Task 1' : 'Task 2';
 
+  const originalBandsBlock = originalBands
+    ? `Current estimated band scores (the baseline you must upgrade FROM):
+- Task Achievement/Response: ${originalBands.taskResponse.toFixed(1)}
+- Coherence and Cohesion: ${originalBands.coherenceCohesion.toFixed(1)}
+- Lexical Resource: ${originalBands.lexicalResource.toFixed(1)}
+- Grammatical Range and Accuracy: ${originalBands.grammaticalRange.toFixed(1)}
+
+Each upgraded band MUST be >= the current band for that criterion; never lower it. Target +0.5–1.0 above the current band per criterion.
+
+`
+    : '';
+
   const user = `IELTS Writing ${taskLabel} — ${essay.type}
 
 Question:
@@ -33,7 +47,7 @@ ${essay.question}
 Original essay:
 ${essay.content}
 
-Rewrite the essay one band level higher preserving the student's ideas, then identify 10 topic-related vocabulary collocations from the improved essay.
+${originalBandsBlock}Rewrite the essay one band level higher preserving the student's ideas, then identify 10 topic-related vocabulary collocations from the improved essay.
 
 Return ONLY valid JSON in this exact format:
 {

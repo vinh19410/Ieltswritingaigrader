@@ -4,6 +4,8 @@ import { AlertCircle, ArrowUpCircle, CheckCircle2, Info, TrendingUp } from "luci
 import type { GradingResult } from "../app-flow-store";
 import type { InlineErrorCriterion, StrengthItem, SuggestionItem } from "@writebuddy/contracts";
 import type { EssayAnnotationItem, EssayAnnotationModel } from "./essay-annotation-view";
+import type { CriterionTabValue } from "./grading-criterion-tab-values";
+import { CRITERION_STYLES } from "./grading-inline-error-criterion-styles";
 import { Badge } from "./ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { GradingSubCriteriaGrid } from "./grading-sub-criteria-grid";
@@ -20,13 +22,6 @@ function getBandColor(band: number): string {
   if (band >= 5) return "bg-orange-500";
   return "bg-red-500";
 }
-
-const CRITERION_TAB_CLASSES: Record<string, string> = {
-  taskResponse: "data-[state=active]:bg-blue-100 data-[state=active]:text-blue-800 data-[state=active]:border-blue-400 dark:data-[state=active]:bg-blue-900/40 dark:data-[state=active]:text-blue-300 dark:data-[state=active]:border-blue-600",
-  coherenceCohesion: "data-[state=active]:bg-purple-100 data-[state=active]:text-purple-800 data-[state=active]:border-purple-400 dark:data-[state=active]:bg-purple-900/40 dark:data-[state=active]:text-purple-300 dark:data-[state=active]:border-purple-600",
-  lexicalResource: "data-[state=active]:bg-amber-100 data-[state=active]:text-amber-800 data-[state=active]:border-amber-400 dark:data-[state=active]:bg-amber-900/40 dark:data-[state=active]:text-amber-300 dark:data-[state=active]:border-amber-600",
-  grammaticalRange: "data-[state=active]:bg-red-100 data-[state=active]:text-red-800 data-[state=active]:border-red-400 dark:data-[state=active]:bg-red-900/40 dark:data-[state=active]:text-red-300 dark:data-[state=active]:border-red-600",
-};
 
 function getBandLabel(band: number, t: (key: string) => string): string {
   if (band >= 8) return t("grading.bandLabel.excellent");
@@ -210,7 +205,7 @@ export function OverallBandSection({ result }: { result: GradingResult }) {
   return (
     <Card className="h-full">
       <CardContent className="pt-6">
-        <div className="flex flex-col items-center gap-6 md:flex-row md:items-center">
+        <div className="flex flex-col items-center gap-6 xl:flex-row xl:items-center">
           <div className="flex shrink-0 flex-col items-center gap-1">
             <RadialScoreDisplay score={result.overallBand} size={180} />
             <span className="mt-1 text-base font-semibold">{t("common:grading.overall")}</span>
@@ -240,12 +235,16 @@ interface CriteriaTabsSectionProps {
   result: GradingResult;
   inlineErrorItems: EssayAnnotationItem[];
   annotationModel: EssayAnnotationModel | null;
+  activeTab: CriterionTabValue;
+  onTabChange: (value: CriterionTabValue) => void;
   onSelectError: (item: EssayAnnotationItem) => void;
 }
 
 export function CriteriaTabsSection({
   result,
   inlineErrorItems,
+  activeTab,
+  onTabChange,
   onSelectError,
 }: CriteriaTabsSectionProps) {
   const { t } = useTranslation("submission");
@@ -270,18 +269,18 @@ export function CriteriaTabsSection({
 
   return (
     <section className="space-y-3">
-      <Tabs defaultValue="taskResponse" className="w-full">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 md:grid-cols-4">
-          <TabsTrigger value="taskResponse" className={`whitespace-normal px-2 py-2 text-xs sm:text-sm ${CRITERION_TAB_CLASSES.taskResponse}`}>
+      <Tabs value={activeTab} onValueChange={(value) => onTabChange(value as CriterionTabValue)} className="w-full">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 xl:grid-cols-4">
+          <TabsTrigger value="taskResponse" className={`whitespace-normal px-2 py-2 text-xs sm:text-sm ${CRITERION_STYLES.taskResponse.tabTriggerClass}`}>
             <TabLabel labelKey="grading.criteria.taskResponse" criterion="taskResponse" />
           </TabsTrigger>
-          <TabsTrigger value="coherence" className={`whitespace-normal px-2 py-2 text-xs sm:text-sm ${CRITERION_TAB_CLASSES.coherenceCohesion}`}>
+          <TabsTrigger value="coherence" className={`whitespace-normal px-2 py-2 text-xs sm:text-sm ${CRITERION_STYLES.coherenceCohesion.tabTriggerClass}`}>
             <TabLabel labelKey="grading.criteria.coherenceCohesion" criterion="coherenceCohesion" />
           </TabsTrigger>
-          <TabsTrigger value="lexical" className={`whitespace-normal px-2 py-2 text-xs sm:text-sm ${CRITERION_TAB_CLASSES.lexicalResource}`}>
+          <TabsTrigger value="lexical" className={`whitespace-normal px-2 py-2 text-xs sm:text-sm ${CRITERION_STYLES.lexicalResource.tabTriggerClass}`}>
             <TabLabel labelKey="grading.criteria.lexicalResource" criterion="lexicalResource" />
           </TabsTrigger>
-          <TabsTrigger value="grammar" className={`whitespace-normal px-2 py-2 text-xs sm:text-sm ${CRITERION_TAB_CLASSES.grammaticalRange}`}>
+          <TabsTrigger value="grammar" className={`whitespace-normal px-2 py-2 text-xs sm:text-sm ${CRITERION_STYLES.grammaticalRange.tabTriggerClass}`}>
             <TabLabel labelKey="grading.criteria.grammaticalRange" criterion="grammaticalRange" />
           </TabsTrigger>
         </TabsList>
