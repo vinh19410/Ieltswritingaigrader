@@ -27,4 +27,29 @@ describe('AppController', () => {
       commit: 'abc123',
     });
   });
+
+  it('returns health metadata with the check timestamp', async () => {
+    const commands: unknown[] = [];
+    const db = {
+      async command(command: unknown) {
+        commands.push(command);
+      },
+    };
+    const controller = new AppController(db as never);
+
+    const before = Date.now();
+    const health = await controller.getHealth();
+    const after = Date.now();
+
+    assert.deepEqual(commands, [{ ping: 1 }]);
+    assert.equal(health.ok, true);
+    assert.equal(health.service, 'writebuddy-api');
+    assert.equal(health.mongo, 'connected');
+    assert.equal(typeof health.uptime, 'number');
+    assert.equal(typeof health.checkedAt, 'string');
+
+    const checkedAt = Date.parse(health.checkedAt);
+    assert.ok(checkedAt >= before);
+    assert.ok(checkedAt <= after);
+  });
 });
