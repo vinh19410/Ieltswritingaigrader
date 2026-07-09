@@ -51,6 +51,7 @@ export class AppController {
       service: 'writebuddy-api',
       mongo,
       uptime: Math.floor(process.uptime()),
+      checkedAt: new Date().toISOString(),
     };
   }
 }
