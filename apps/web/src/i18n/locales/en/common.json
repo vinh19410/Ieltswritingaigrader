@@ -128,6 +128,12 @@
     "noMatchedAnnotations": "No inline annotations were matched in the essay.",
     "notFoundInEssay": "Not found in essay",
     "correction": "Correction",
+    "deviceGuard": {
+      "phoneTitle": "WriteBuddy does not support phones yet",
+      "phoneDesc": "Please use a computer or a tablet in landscape mode for the full writing and feedback workspace.",
+      "rotateTitle": "Rotate your tablet",
+      "rotateDesc": "Landscape mode gives enough room for the prompt, essay, and feedback panels."
+    },
     "criterionNav": {
       "title": "Errors by Criterion",
       "taskResponse": "Task Response",

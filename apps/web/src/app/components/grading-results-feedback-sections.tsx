@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronsUpDown, FilePlus2 } from "lucide-react";
-import type { GrammarError } from "@writebuddy/contracts";
+import type { GrammarError, InlineErrorCriterion } from "@writebuddy/contracts";
 import type { QuestionSummary } from "../app-flow-store";
 import type { EssayAnnotationModel } from "./essay-annotation-view";
 import { EssayAnnotationView } from "./essay-annotation-view";
@@ -75,11 +75,13 @@ export function AnnotatedEssaySection({
   errors,
   model,
   activeAnnotationId,
+  onAnnotationSelect,
 }: {
   content: string;
   errors: GrammarError[];
   model: EssayAnnotationModel;
   activeAnnotationId: string | null;
+  onAnnotationSelect?: (annotation: { id: string; criterion?: InlineErrorCriterion }) => void;
 }) {
   const { t } = useTranslation("common");
 
@@ -104,6 +106,7 @@ export function AnnotatedEssaySection({
           errors={errors}
           model={model}
           activeAnnotationId={activeAnnotationId}
+          onAnnotationSelect={onAnnotationSelect}
         />
       </CardContent>
     </Card>
@@ -118,7 +121,7 @@ export function ResultActionsSection({
   const { t } = useTranslation("common");
 
   return (
-    <div className="flex flex-col gap-3 xl:col-span-2 sm:flex-row">
+    <div className="flex flex-col gap-3 lg:col-span-2 sm:flex-row">
       <Button onClick={onNewEssay} variant="default" className="w-full sm:flex-1">
         <FilePlus2 className="mr-2 h-4 w-4" />
         {t("grading.newEssay")}

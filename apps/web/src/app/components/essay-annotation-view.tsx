@@ -1,5 +1,10 @@
 import { useMemo } from "react";
-import { findEssayQuoteMatches, type GrammarError, type InlineErrorCriterion } from "@writebuddy/contracts";
+import {
+  findEssayQuoteMatches,
+  inlineErrorCriterionSchema,
+  type GrammarError,
+  type InlineErrorCriterion,
+} from "@writebuddy/contracts";
 import { cn } from "./ui/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { CRITERION_STYLES } from "./grading-inline-error-criterion-styles";
@@ -62,7 +67,7 @@ export function createEssayAnnotationModel(
         correction: example.correction,
         explanation: example.explanation,
         matched: false,
-        criterion: (example as { criterion?: InlineErrorCriterion }).criterion,
+        criterion: parseInlineErrorCriterion((example as { criterion?: unknown }).criterion),
         instructorGuidance: (example as { instructorGuidance?: string }).instructorGuidance,
         ieltsSuggestion: (example as { ieltsSuggestion?: string }).ieltsSuggestion,
       };
@@ -132,6 +137,11 @@ export function createEssayAnnotationModel(
   };
 }
 
+function parseInlineErrorCriterion(value: unknown): InlineErrorCriterion | undefined {
+  const parsed = inlineErrorCriterionSchema.safeParse(value);
+  return parsed.success ? parsed.data : undefined;
+}
+
 export function getUnmatchedErrors(content: string, errors: GrammarError[]): GrammarError[] {
   const model = createEssayAnnotationModel(content, errors);
   return errors.flatMap((errorCategory, categoryIndex) => {
@@ -152,6 +162,7 @@ interface EssayAnnotationViewProps {
   model?: EssayAnnotationModel;
   idPrefix?: string;
   activeAnnotationId?: string | null;
+  onAnnotationSelect?: (annotation: { id: string; criterion?: InlineErrorCriterion }) => void;
 }
 
 export function EssayAnnotationView({
@@ -160,6 +171,7 @@ export function EssayAnnotationView({
   model,
   idPrefix,
   activeAnnotationId,
+  onAnnotationSelect,
 }: EssayAnnotationViewProps) {
   const generatedModel = useMemo(
     () => createEssayAnnotationModel(content, errors, idPrefix),
@@ -192,6 +204,7 @@ export function EssayAnnotationView({
                 )}
                 aria-invalid="true"
                 aria-describedby={`${seg.id}-details`}
+                onClick={() => onAnnotationSelect?.({ id: seg.id, criterion: seg.criterion })}
               >
                 {seg.content}
               </span>
