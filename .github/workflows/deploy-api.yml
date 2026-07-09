@@ -121,3 +121,66 @@ jobs:
               exit 1
             fi
             docker image prune -f
+
+  notify-discord:
+    name: Notify Discord
+    runs-on: ubuntu-latest
+    needs: build-and-deploy
+    if: ${{ always() && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[skip ci]')) }}
+    permissions:
+      contents: read
+    env:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      DEPLOY_RESULT: ${{ needs.build-and-deploy.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Skip when Discord webhook is not configured
+        if: ${{ env.DISCORD_WEBHOOK_URL == '' }}
+        run: echo "DISCORD_WEBHOOK_URL secret is not configured; skipping Discord notification."
+
+      - name: Send Discord deployment notification
+        if: ${{ env.DISCORD_WEBHOOK_URL != '' }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          case "$DEPLOY_RESULT" in
+            success)
+              status="[SUCCESS]"
+              status_vi="thanh cong"
+              ;;
+            failure)
+              status="[FAILURE]"
+              status_vi="that bai"
+              ;;
+            cancelled)
+              status="[CANCELLED]"
+              status_vi="bi huy"
+              ;;
+            skipped)
+              status="[SKIPPED]"
+              status_vi="bi bo qua"
+              ;;
+            *)
+              status="[UNKNOWN]"
+              status_vi="$DEPLOY_RESULT"
+              ;;
+          esac
+
+          short_sha="${GITHUB_SHA:0:7}"
+          message="${status} WriteBuddy API deploy ${status_vi}
+          Repo: ${GITHUB_REPOSITORY}
+          Branch: ${GITHUB_REF_NAME}
+          Commit: ${short_sha}
+          Actor: ${GITHUB_ACTOR}
+          Run: ${RUN_URL}"
+
+          node - "$message" <<'NODE' > discord-payload.json
+          const payload = { content: process.argv[2] };
+          process.stdout.write(JSON.stringify(payload));
+          NODE
+
+          curl -fsS \
+            -H "Content-Type: application/json" \
+            --data @discord-payload.json \
+            "$DISCORD_WEBHOOK_URL"
