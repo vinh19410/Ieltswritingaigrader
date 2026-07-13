@@ -47,6 +47,7 @@ type AppFlowState = {
   elapsedSeconds: number;
   fullTestTimerStartedAt: number | null;
   setSelectedQuestion: (question: WritingQuestion) => void;
+  setSelectedQuestionForRevision: (question: WritingQuestion) => void;
   setGradingResult: (result: AnyGradingResponse, isRevision?: boolean) => void;
   setRevisionContent: (content: string, sections?: EssaySection[] | null) => void;
   setQuotaInfo: (quota: QuotaInfo | null) => void;
@@ -191,6 +192,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
     revisionEssayContent: null,
     revisionEssaySections: null,
   }),
+  setSelectedQuestionForRevision: (question) => set({ selectedQuestion: question }),
   setGradingResult: (result, isRevision = false) => set((state) => ({
     previousGradingResult: isRevision ? state.gradingResult : null,
     gradingResult: toDisplayGradingResult(result),

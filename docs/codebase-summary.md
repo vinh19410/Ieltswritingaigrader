@@ -10,6 +10,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 
 2026-07-08 grading UX update: product route groups (`/_app`, `/_fullscreen`) now block phone-sized coarse-pointer devices and ask portrait tablets to rotate, while public landing/auth/legal/onboarding routes remain reachable. Grading results now dedupe aligned inline error spans across categories/criteria, request complete contextual sentence corrections, keep criterion-colored controlled tabs, select the matching tab from essay highlights and inline error list clicks, and use the `lg` split breakpoint for tablet landscape. The rewrite endpoint is tier-aware quota guarded and returns/replays `upgradedBands`, a derived `upgradedOverallBand`, and `wordCount`; stale cached overall values are recalculated from the four upgraded bands.
 
+2026-07-13 revision-flow update: normal grading results again show **Viết lại** beside **Nộp bài khác**. Published/fallback revisions reopen `/submit/:questionId?revise=true`; custom revisions reopen `/questions?tab=custom&revise=true` and hydrate prior task/type/prompt, optional Task 1 image, and essay text only when revision search is active. File revisions use server-extracted text; raw uploads remain component-local and are not restored. Full Test and saved-submission result actions remain unchanged.
+
 ## Repo Shape
 
 | Path | Role |
