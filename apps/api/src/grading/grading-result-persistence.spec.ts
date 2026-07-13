@@ -110,19 +110,25 @@ describe('grading result persistence', () => {
       createUsageLogger() as never,
       createEventEmitter() as never,
     );
-    (service as unknown as { openai: unknown }).openai = createOpenAiClient(aiGradingResponse);
+    (service as unknown as { openai: unknown }).openai = createOpenAiClient({
+      ...aiGradingResponse,
+      overallBand: 4,
+    });
 
     const result = await service.gradeEssay(essayRequest, 'user-1');
 
     assert.deepEqual(result.taskResponse.subCriteria, aiGradingResponse.taskResponse.subCriteria);
     assert.deepEqual(result.paragraphFeedback, aiGradingResponse.paragraphFeedback);
+    assert.equal(result.overallBand, 7);
     const persisted = db.gradingResults[0] as {
+      overallBand: number;
       taskResponse: typeof aiGradingResponse.taskResponse;
       paragraphFeedback: typeof aiGradingResponse.paragraphFeedback;
     };
 
     assert.deepEqual(persisted.taskResponse.subCriteria, aiGradingResponse.taskResponse.subCriteria);
     assert.deepEqual(persisted.paragraphFeedback, aiGradingResponse.paragraphFeedback);
+    assert.equal(persisted.overallBand, 7);
 
     const detail = await new SubmissionsService(db as never).findOne('user-1', essayId.toHexString());
 

@@ -1,8 +1,10 @@
 # System Architecture
 
-Last updated: 2026-07-08
+Last updated: 2026-07-13
 
 ## Overview
+
+2026-07-13 scoring contract update: newly generated original and upgraded criterion bands are integers `4..9`. Backend code derives both overall bands from the four criteria and rounds to nearest `0.5`. Public grading, rewrite, and submission-detail replay schemas remain half-band compatible so legacy `.5` criterion records stay readable and unchanged.
 
 The repo is a pnpm/Turborepo workspace. The user-facing product flow runs through the Vite/React web app. TanStack Router maps visible app sections and internal writing-flow screens to URL routes, TanStack Query owns API-backed server state, and Zustand owns memory-only selected-question/display-result flow state plus browser-persisted Full Test demo state. A NestJS API exposes published writing-question, writing-guide, collocation, sample-essay, grading, file-grading, Full Test grading, essay-rewrite-with-collocations/upgraded-score metadata, and email-lead endpoints backed by MongoDB and OpenAI runtime configuration. Importer drafts stay hidden from public question reads. The API also has a CLI-only grading eval harness for offline model/prompt comparison against private gold fixtures; the latest timeout-60 calibrated `gpt-4o-mini` plan is complete by user exception plus IELTS teacher approval assumption despite failed score/quote gates. The submit flow background-prefetches eligible sample essays so a warm cache fills instantly on toggle, while cold misses still follow the existing fetch-and-spinner/error path. Standalone submit routes now use a task-based countdown in the submit editor; Task 1 starts at 20:00, Task 2 starts at 40:00, the final 5 minutes switch to destructive warning state, and time-up opens a submit-or-continue dialog. Custom grading now runs directly from `/questions?tab=custom`, with one essay textarea, a single image/PDF/DOCX upload, typed JSON submissions through `POST /grading`, and multipart file submissions through `POST /grading/from-file`; the legacy `/submit/custom` route still exists for backward compatibility and renders read-only metadata badges plus Back navigation to `/questions?tab=custom`. Product route groups use a coarse-pointer device guard: phone-sized product surfaces show an unsupported notice, portrait tablets show a rotate notice, and public landing/auth/legal/onboarding routes remain unguarded. The grading prompt no longer requests `vocabularyEnhancements`; it requests optional `subCriteria` maps, complete contextual sentence corrections, and `paragraphFeedback`, which are accepted by the contract but hidden from the result UI display. The result UI dedupes aligned inline error spans, uses controlled criterion-colored score tabs, selects the matching tab when an essay highlight or inline error item is clicked, and uses the `lg` split breakpoint for tablet landscape. The essay rewrite section auto-loads when `submissionId` is present, returning a full rewrite, 10 improved collocation phrases, 4 upgraded criterion bands, derived upgraded overall band, and word count; complete cached rewrites replay the same metadata. Clerk-backed auth and quota guards exist, and Full Test is a random-only prototype flow with browser-persisted session/result state, an exam-like split session UI, and a 2-credit grading boundary while keeping its shared 60-minute timer hidden from the standalone submit editor. The API is now compose-managed on a private VPS behind Caddy: the live container runs under `/opt/writebuddy`, binds `127.0.0.1:9001` only, and keeps the old manual container around for rollback until the cleanup window closes. There is still no durable essay history timeline, queue, billing, or web deployment adapter.
 
@@ -124,6 +126,8 @@ flowchart TD
 - `POST /grading/from-file` accepts one multipart file plus prompt metadata, validates the file size and essay metadata, extracts text, and then delegates to the same grading service.
 - `POST /grading/full-test` validates the shared Full Test request schema, grades Task 1 then Task 2 in sequence, and is decorated with `@QuotaCost(2)`.
 - `POST /grading/:submissionId/rewrite` is auth- and quota-guarded, returns a full essay rewrite, extracts 10 improved collocation phrases from the rewritten content, and returns upgraded score metadata when generated or replayed from a complete cache.
+- Fresh grading/rewrite model responses use generated-only integer criterion schemas. Public response/replay schemas keep legacy half-band compatibility.
+- Original grading ignores model-provided overall arithmetic and derives overall before persistence/response. Fresh rewrite generation derives upgraded overall after integer-preserving floor enforcement; legacy `.5` cached scores replay without score-field mutation.
 - Grading output generation uses JSON mode, bounded feedback arrays, and invalid-output diagnostics such as finish reason, token counts, and response length.
 - The grading prompt no longer requests `vocabularyEnhancements`; new grades do not produce vocabulary sections.
 - `apps/api/src/grading/file-extraction.service.ts` uses OpenAI multimodal extraction for images and PDFs, `mammoth` for DOCX, and truncates extracted text to 8000 chars before grading.
@@ -154,6 +158,7 @@ flowchart TD
 ### Contracts Layer
 
 - `packages/contracts/src/grading-contracts.ts` exports Zod schemas and inferred TypeScript types, including the shared Full Test request and partial/completed response shapes.
+- Generated-output schemas require integer criterion bands; public/replay schemas retain half-band criteria and overall compatibility.
 - API request validation imports the contract package.
 - The web app imports contract types for API payloads and display labels.
 
@@ -194,7 +199,7 @@ flowchart TD
 4. Valid requests call the grading service. Custom submissions omit `questionId` while regular question submissions carry their real ids.
 5. API receives `POST /grading/from-file` with one multipart file and prompt metadata.
 6. The controller validates file size, metadata, and extracted text, then calls the same grading service after file extraction.
-7. The service stores essay/grading records and returns a contract-shaped grading response.
+7. The service validates integer model criteria, derives overall to nearest `0.5`, stores essay/grading records, and returns the normalized contract-shaped grading response.
 8. API receives `POST /grading/full-test` with two essays.
 9. The quota guard reads `@QuotaCost(2)` metadata and reserves 2 credits before the controller runs.
 10. Task 1 grading failure releases the reservation; Task 2 failure returns a partial response and keeps the charge.
@@ -223,6 +228,7 @@ flowchart TD
 
 - A backend boundary exists and is product-integrated, but it is not production-hardened.
 - Production grading changes require offline eval evidence and teacher review or an explicit user waiver; the latest calibrated candidate is accepted by exception, not by clean automated gate pass.
+- The 2026-07-13 integer-criterion candidate completed 30 private cases with 29 successes, Overall MAE 0.72, Within 0.5 at 51.7%, and one schema failure. This is worse than the prior accepted-by-exception calibration, so production release still requires teacher/product review.
 - MongoDB stores draft writing questions, published question records, API grading records, and auth-scoped quota/progress records, but durable history semantics still need hardening.
 - No durable essay-history timeline, billing, or public question-bank persistence exists yet; the Full Test browser session and display-safe result state are persisted only for the current demo flow.
 - API contracts exist for grading, writing-question, collocation, sample-essay, essay-rewrite, and related payloads.

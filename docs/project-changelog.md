@@ -1,5 +1,13 @@
 # Project Changelog
 
+## 2026-07-13
+
+- Split generated grading/rewrite validation from public replay contracts: newly generated criterion bands must be integers `4..9`, while saved legacy `.5` criterion records remain readable and unchanged.
+- Removed individual half-band instructions from grading and rewrite prompts. Original and upgraded overall bands are derived in backend code from four criteria and rounded to nearest `0.5`; model-provided overall arithmetic is ignored.
+- Preserved fresh rewrite upgrades above legacy half-band originals by using the next integer only as a temporary comparison floor, without mutating stored legacy scores.
+- Updated grading eval normalization. The 30-case private run completed with 29 successes, Overall MAE 0.72, Within 0.5 at 51.7%, and one schema failure.
+- Calibration regressed versus the prior accepted-by-exception run. Production release still requires IELTS teacher or product review; no migration, UI redesign, or dependency was added.
+
 ## 2026-07-08
 
 - Added a product-only device guard around `/_app` and `/_fullscreen`: phone-sized coarse-pointer devices see an unsupported notice, portrait tablets see a rotate notice, and public landing/auth/legal routes remain reachable.

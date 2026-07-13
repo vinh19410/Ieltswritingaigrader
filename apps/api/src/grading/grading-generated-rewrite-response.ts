@@ -1,12 +1,11 @@
 import {
-  gradingRewriteResponseSchema,
+  generatedGradingRewriteResponseSchema,
   prepareImprovedEssayCollocationsForRewrite,
   type GradingRewriteResponse,
 } from '@writebuddy/contracts';
 import {
   calculateUpgradedOverallBand,
   clampUpgradedBandsToFloor,
-  isPositiveRewriteWordCount,
   type UpgradedBands,
 } from './grading-rewrite-score-metadata';
 
@@ -37,7 +36,7 @@ export function parseGeneratedRewriteResponse(
     return { ok: false, reason: `Rewrite response was not valid JSON: chars=${aiText.length}` };
   }
 
-  const validated = gradingRewriteResponseSchema.safeParse(parsed);
+  const validated = generatedGradingRewriteResponseSchema.safeParse(parsed);
   if (!validated.success) {
     const issues = validated.error.issues
       .slice(0, 3)
@@ -47,9 +46,6 @@ export function parseGeneratedRewriteResponse(
   }
 
   const { fullEssayRewrite, upgradedBands, wordCount } = validated.data;
-  if (!upgradedBands || !isPositiveRewriteWordCount(wordCount)) {
-    return { ok: false, reason: 'Rewrite response missing upgraded band metadata' };
-  }
 
   const preparedCollocations = prepareImprovedEssayCollocationsForRewrite(
     fullEssayRewrite,
