@@ -1,7 +1,7 @@
 ---
 title: "Guarantee Four Paragraph Improved Essay"
 description: "Enforce exactly four task-specific improved-essay paragraphs while preserving the public rewrite string contract."
-status: pending
+status: completed
 priority: P1
 effort: 1.5d
 issue: 25
@@ -50,7 +50,7 @@ Use an internal `paragraphs` array of exactly four `{ role, content }` items. Va
 | 1 | [Dependency Realignment And Baseline](./phase-01-start.md) | Completed | PR #23 ready |
 | 2 | [Validate Four Paragraph Generated Response](./phase-02-validate-four-paragraph-generated-response.md) | Completed | Phase 1 |
 | 3 | [Enforce Rewrite Cache And Persistence Structure](./phase-03-enforce-rewrite-cache-and-persistence-structure.md) | Completed | Phase 2 |
-| 4 | [Render And Verify Four Paragraph Results](./phase-04-render-and-verify-four-paragraph-results.md) | Ready to ship | Phase 3 |
+| 4 | [Render And Verify Four Paragraph Results](./phase-04-render-and-verify-four-paragraph-results.md) | Completed | Phase 3 |
 
 ## Acceptance Criteria
 
@@ -61,6 +61,14 @@ Use an internal `paragraphs` array of exactly four `{ role, content }` items. Va
 - [x] Valid legacy four-paragraph strings that pass existing collocation/metadata gates remain replayable.
 - [x] Web renders exactly four paragraph elements without headings.
 - [x] Focused contracts/API/web tests, workspace typecheck, and review gates pass.
+
+## Completion Evidence
+
+- PR: https://github.com/vinh19410/Ieltswritingaigrader/pull/29
+- Dependency base: `codex/feat/issue-23-integer-criterion-bands` at exact SHA `cadf68d2f8c17f56a5bc1ea1c28c47f793624131`.
+- Tests: focused 50/50, full web 42/42, API grading 76/76, eval 19/19, workspace 8/8.
+- Review: 0 Critical, 0 Important; PR diff is scoped to #25 and merge state is clean.
+- Delivery: no merge, no manual version bump, no raw private eval or secret committed.
 
 ## Verification Commands
 
