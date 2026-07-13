@@ -111,7 +111,7 @@ pnpm run check
 - Historical PR: https://github.com/vinh19410/Ieltswritingaigrader/pull/29 — merged into the dependency branch, not `main`.
 - Corrective integration on latest `main`: focused 50/50, full web 42/42, API grading 76/76, eval 19/19, workspace 8/8.
 - Corrective local review: 0 Critical, 0 Important; verdict Approve.
-- Corrective PR: pending.
+- Corrective PR: https://github.com/vinh19410/Ieltswritingaigrader/pull/30
 
 ## Risk Assessment
 
