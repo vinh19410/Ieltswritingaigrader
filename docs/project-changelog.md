@@ -1,5 +1,13 @@
 # Project Changelog
 
+## 2026-07-13
+
+- Restored **Viết lại** beside **Nộp bài khác** on normal grading results while keeping Full Test and saved-submission actions unchanged.
+- Published and fallback question revisions return to `/submit/:questionId?revise=true` with prior essay sections; direct standard submissions now retain the fetched question in transient flow state.
+- Custom revisions return to `/questions?tab=custom&revise=true` and hydrate task, essay type, prompt, optional Task 1 image, and previous essay text only in revision mode.
+- File-based revisions reuse server-extracted text and never restore or persist the raw upload; normal custom-tab visits still start clean.
+- Added focused route, Zustand, custom hydration, and result-action tests; web/API tests and workspace build/typecheck stay green.
+
 ## 2026-07-08
 
 - Added a product-only device guard around `/_app` and `/_fullscreen`: phone-sized coarse-pointer devices see an unsupported notice, portrait tablets see a rotate notice, and public landing/auth/legal routes remain reachable.

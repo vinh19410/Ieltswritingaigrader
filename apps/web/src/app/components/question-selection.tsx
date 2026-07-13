@@ -9,9 +9,10 @@ import { writingQuestionsQueryOptions } from "../server-state-query-options";
 import { FullTestSetup } from "./full-test-setup";
 import { CustomQuestionSetup } from "./custom-question-setup";
 import type { EssaySubmissionPayload } from "../app-flow-store";
+import type { CustomQuestionFormState, QuestionSelectionTab } from "../revision-flow";
 import { FALLBACK_TASK1_QUESTIONS, FALLBACK_TASK2_QUESTIONS, type WritingQuestion, type WritingTaskType } from "./writing-questions";
 
-export type QuestionSelectionTab = WritingTaskType | "full-test" | "custom";
+export type { QuestionSelectionTab } from "../revision-flow";
 
 interface QuestionSelectionProps {
   onSelectQuestion: (question: WritingQuestion) => void;
@@ -20,6 +21,8 @@ interface QuestionSelectionProps {
   onSubmitCustomEssayWithFile: (essay: Omit<EssaySubmissionPayload, "content">, file: File) => void;
   isCustomGrading?: boolean;
   defaultTab?: QuestionSelectionTab;
+  customQuestionFormState: CustomQuestionFormState;
+  isCustomRevision: boolean;
 }
 
 const PAGE_SIZE = 12;
@@ -50,6 +53,8 @@ export function QuestionSelection({
   onSubmitCustomEssayWithFile,
   isCustomGrading = false,
   defaultTab,
+  customQuestionFormState,
+  isCustomRevision,
 }: QuestionSelectionProps) {
   const { t } = useTranslation("common");
   const [activeTab, setActiveTab] = useState<QuestionSelectionTab>(defaultTab ?? "task1");
@@ -154,9 +159,12 @@ export function QuestionSelection({
 
         <TabsContent value="custom" className="mt-4">
           <CustomQuestionSetup
+            key={isCustomRevision ? "revision" : "fresh"}
             onSubmit={onSubmitCustomEssay}
             onSubmitWithFile={onSubmitCustomEssayWithFile}
             isGrading={isCustomGrading}
+            initialState={customQuestionFormState}
+            isRevision={isCustomRevision}
           />
         </TabsContent>
       </Tabs>

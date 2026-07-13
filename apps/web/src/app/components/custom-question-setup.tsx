@@ -13,6 +13,7 @@ import type { WritingTaskType } from "./writing-questions";
 import { QuotaBlockedView } from "./quota-blocked-view";
 import { CustomQuestionPromptImageInput } from "./custom-question-prompt-image-input";
 import { CustomQuestionEssayUpload } from "./custom-question-essay-upload";
+import type { CustomQuestionFormState } from "../revision-flow";
 
 const TASK1_ESSAY_TYPES: EssayType[] = ["bar chart", "line graph", "pie chart", "table", "map", "process", "mixed"];
 const TASK2_ESSAY_TYPES: EssayType[] = [
@@ -39,16 +40,26 @@ type CustomQuestionSetupProps = {
   onSubmit: (essay: EssaySubmission) => void;
   onSubmitWithFile: (essay: Omit<EssaySubmission, "content">, file: File) => void;
   isGrading?: boolean;
+  initialState: CustomQuestionFormState;
+  isRevision: boolean;
 };
-export function CustomQuestionSetup({ onSubmit, onSubmitWithFile, isGrading = false }: CustomQuestionSetupProps) {
+export function CustomQuestionSetup({
+  onSubmit,
+  onSubmitWithFile,
+  isGrading = false,
+  initialState,
+  isRevision,
+}: CustomQuestionSetupProps) {
   const { t } = useTranslation("common");
-  const [task, setTask] = useState<WritingTaskType>("task1");
-  const [essayType, setEssayType] = useState<EssayType>(DEFAULT_ESSAY_TYPE.task1);
-  const [prompt, setPrompt] = useState("");
-  const [promptImageDataUrl, setPromptImageDataUrl] = useState<string | null>(null);
-  const [essayText, setEssayText] = useState("");
+  const [task, setTask] = useState<WritingTaskType>(initialState.task);
+  const [essayType, setEssayType] = useState<EssayType>(initialState.essayType);
+  const [prompt, setPrompt] = useState(initialState.prompt);
+  const [promptImageDataUrl, setPromptImageDataUrl] = useState<string | null>(initialState.promptImageDataUrl);
+  const [essayText, setEssayText] = useState(initialState.essayText);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-  const setSelectedQuestion = useAppFlowStore((state) => state.setSelectedQuestion);
+  const updateSelectedQuestion = useAppFlowStore((state) => (
+    isRevision ? state.setSelectedQuestionForRevision : state.setSelectedQuestion
+  ));
   const setRevisionContent = useAppFlowStore((state) => state.setRevisionContent);
   const paywallDisabled = usePaywallDisabled();
   const quotaQuery = useQuery({ ...quotaQueryOptions(), enabled: !paywallDisabled, staleTime: 0 });
@@ -76,14 +87,16 @@ export function CustomQuestionSetup({ onSubmit, onSubmitWithFile, isGrading = fa
       question: trimmedPrompt,
     };
 
-    setSelectedQuestion({
+    const nextQuestion = {
       id: "custom",
       task: submission.task,
       type: submission.type,
       title: "Custom question",
       prompt: submission.question,
       ...(task === "task1" && promptImageDataUrl ? { imageUrl: promptImageDataUrl } : {}),
-    });
+    };
+
+    updateSelectedQuestion(nextQuestion);
 
     if (uploadedFile) {
       onSubmitWithFile(submission, uploadedFile);
