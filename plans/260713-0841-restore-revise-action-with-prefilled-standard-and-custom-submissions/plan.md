@@ -1,7 +1,7 @@
 ---
 title: "Restore revise action with prefilled standard and custom submissions"
 description: "Restore normal-result revision navigation and conditionally hydrate standard or custom submissions from existing transient flow state."
-status: in-progress
+status: completed
 priority: P1
 effort: 6h
 issue: 24
@@ -35,7 +35,7 @@ Restore **Viết lại** on normal grading results. Reuse `selectedQuestion`, `r
 | # | Phase | Status |
 |---|-------|--------|
 | 1 | [Revision contracts and state](./phase-01-start.md) | Completed |
-| 2 | [UI integration and verification](./phase-02-ui-integration-and-verification.md) | In Progress |
+| 2 | [UI integration and verification](./phase-02-ui-integration-and-verification.md) | Completed |
 
 ## Success Criteria
 
@@ -44,7 +44,15 @@ Restore **Viết lại** on normal grading results. Reuse `selectedQuestion`, `r
 - [x] Custom revision opens `/questions?tab=custom&revise=true` with task, type, prompt, Task 1 image when present, and prior essay text.
 - [x] File-based revision uses server-extracted text and never restores the raw file.
 - [x] Normal custom-tab visits stay clean; **Nộp bài khác** still resets state; Full Test stays unchanged.
-- [ ] Focused web tests, web typecheck, workspace check/build, and review gates pass.
+- [x] Focused web tests, web typecheck, workspace check/build, and review gates pass.
+
+## Completion Evidence
+
+- PR: `https://github.com/vinh19410/Ieltswritingaigrader/pull/26`
+- Review: iteration 1, 0 Critical, 0 Important, verdict Approve; GitHub self-PR fallback posted as `COMMENTED`.
+- Tests: 40 web + 6 API tests pass; workspace check 8/8 tasks; diff check pass.
+- CI: no GitHub checks configured/reported; local production build/typecheck green.
+- Merge: skipped by request; ready label applied after final sync.
 
 ## Dependencies
 

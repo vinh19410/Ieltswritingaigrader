@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "UI integration and verification"
-status: in-progress
+status: completed
 priority: P1
 effort: "3h"
 dependencies: [1]
@@ -69,14 +69,14 @@ Wire the reviewed helpers through normal results, questions search, and the cust
 - [x] Add optional revise action chain.
 - [x] Add question-route revision search and custom hydration.
 - [x] Update i18n label.
-- [ ] Pass all validation and review gates.
+- [x] Pass all validation and review gates.
 
 ## Success Criteria
 
 - [x] All seven issue acceptance criteria pass.
 - [x] Full Test and submission history still render only their existing actions.
 - [x] No scoring, rewrite, API contract, persistence, or dependency changes.
-- [ ] PR reviewed/fixed/replied and labeled `ready to ship stable`.
+- [x] PR reviewed/fixed/replied and labeled `ready to ship stable`.
 
 ## Verification Evidence
 
@@ -84,6 +84,8 @@ Wire the reviewed helpers through normal results, questions search, and the cust
 - API file-extraction boundary: 6/6 pass.
 - Workspace check: 8/8 Turbo tasks pass.
 - Local pending review: 9/10, 0 Critical, 0 Important, Approve.
+- PR #26 review: no actionable findings; self-PR approval downgraded to a formal comment by GitHub.
+- GitHub checks: none configured/reported for the branch; PR remains mergeable.
 - Browser smoke: not available because the repo has no Playwright specs or deterministic authenticated harness.
 
 ## Regression Gate
