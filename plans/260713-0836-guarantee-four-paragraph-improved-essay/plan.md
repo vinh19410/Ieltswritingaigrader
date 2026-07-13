@@ -16,7 +16,7 @@ externalDependencies:
     headSha: cadf68d2f8c17f56a5bc1ea1c28c47f793624131
     state: merged-to-main
 correctiveLandingFor: 29
-pipelineState: pr-review-pending
+pipelineState: ready-to-ship
 created: 2026-07-13
 ---
 
@@ -70,6 +70,7 @@ Use an internal `paragraphs` array of exactly four `{ role, content }` items. Va
 - Dependency: exact #23 SHA `cadf68d2f8c17f56a5bc1ea1c28c47f793624131` is already present in `main` and remains an ancestor of this branch.
 - Corrective integration: focused 50/50, full web 42/42, API grading 76/76, eval 19/19, workspace 8/8.
 - Corrective local review: 0 Critical, 0 Important; application/package source matches reviewed head `eab34d04` except inherited `main` version metadata outside the PR diff.
+- Corrective PR review iteration 1: 0 actionable findings; final-head re-review/reply follows after this metadata sync.
 - Delivery constraints: no merge, no manual version bump, no raw private eval or secret committed.
 
 ## Verification Commands
