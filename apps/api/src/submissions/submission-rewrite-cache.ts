@@ -1,5 +1,6 @@
 import {
   prepareImprovedEssayCollocationsForRewrite,
+  splitImprovedEssayParagraphs,
   type ImprovedEssayCollocation,
 } from '@writebuddy/contracts';
 import {
@@ -25,6 +26,7 @@ export function getReplayableRewriteCache(grading: Record<string, unknown> | nul
   if (!grading || typeof grading.fullEssayRewrite !== 'string' || !Array.isArray(grading.improvedEssayCollocations)) {
     return null;
   }
+  if (!splitImprovedEssayParagraphs(grading.fullEssayRewrite)) return null;
 
   const parsedCollocations = grading.improvedEssayCollocations.filter(isImprovedEssayCollocation);
   if (parsedCollocations.length !== grading.improvedEssayCollocations.length) return null;

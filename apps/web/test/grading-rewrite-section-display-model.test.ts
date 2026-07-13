@@ -8,7 +8,12 @@ import {
 } from "../src/app/components/grading-rewrite-section-display-model.ts";
 
 const phrases = Array.from({ length: 10 }, (_, index) => `topic phrase ${index + 1}`);
-const fullEssayRewrite = `Improved essay using ${phrases.join(", ")}.`;
+const fullEssayRewrite = [
+  `Introduction using ${phrases.slice(0, 2).join(", ")}.`,
+  `First body using ${phrases.slice(2, 5).join(", ")}.`,
+  `Second body using ${phrases.slice(5, 8).join(", ")}.`,
+  `Conclusion using ${phrases.slice(8).join(", ")}.`,
+].join("\n\n");
 
 function collocation(phrase: string): ImprovedEssayCollocation {
   return {
@@ -75,7 +80,7 @@ describe("rewrite section display model", () => {
 
   it("prefers fresh endpoint data over legacy cached rewrite metadata", () => {
     const endpointData: GradingRewriteResponse = {
-      fullEssayRewrite: "Fresh rewrite with " + phrases.join(", ") + ".",
+      fullEssayRewrite,
       topicCollocations: cachedCollocations,
       upgradedBands,
       upgradedOverallBand: 7.5,
@@ -90,5 +95,31 @@ describe("rewrite section display model", () => {
     assert.equal(model.fullEssayRewrite, endpointData.fullEssayRewrite);
     assert.equal(model.upgradedOverallBand, 7.5);
     assert.equal(model.wordCount, 292);
+  });
+
+  it("rejects structurally invalid cached rewrites even when metadata is complete", () => {
+    const invalidRewrite = fullEssayRewrite.replace(/\n\n/gu, " ");
+    const availability = getRewriteSectionCacheAvailability({
+      cachedRewrite: invalidRewrite,
+      cachedCollocations,
+      cachedUpgradedBands: upgradedBands,
+      cachedUpgradedOverallBand: 7.5,
+      cachedWordCount: 286,
+    });
+    const model = getRewriteSectionDisplayModel({
+      cachedRewrite: invalidRewrite,
+      cachedCollocations,
+      cachedUpgradedBands: upgradedBands,
+      cachedUpgradedOverallBand: 7.5,
+      cachedWordCount: 286,
+    });
+
+    assert.deepEqual(availability, {
+      hasReplayableCachedData: false,
+      hasCompleteCachedMetadata: false,
+    });
+    assert.equal(shouldFetchRewrite("submission-1", availability.hasCompleteCachedMetadata), true);
+    assert.equal(model.fullEssayRewrite, undefined);
+    assert.deepEqual(model.collocations, []);
   });
 });

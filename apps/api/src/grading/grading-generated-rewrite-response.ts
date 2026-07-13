@@ -1,6 +1,8 @@
 import {
   generatedGradingRewriteResponseSchema,
+  joinImprovedEssayParagraphs,
   prepareImprovedEssayCollocationsForRewrite,
+  type EssaySubmission,
   type GradingRewriteResponse,
 } from '@writebuddy/contracts';
 import {
@@ -23,6 +25,7 @@ export type GeneratedRewriteValidationResult =
 
 export function parseGeneratedRewriteResponse(
   aiText: string,
+  task: EssaySubmission['task'],
   originalBands?: UpgradedBands | null,
 ): GeneratedRewriteValidationResult {
   if (!aiText.trim()) {
@@ -45,7 +48,28 @@ export function parseGeneratedRewriteResponse(
     return { ok: false, reason: `Rewrite response schema invalid: ${issues}` };
   }
 
-  const { fullEssayRewrite, upgradedBands, wordCount } = validated.data;
+  const expectedRoles = task === 'task1'
+    ? ['introduction', 'overview', 'body1', 'body2']
+    : ['introduction', 'body1', 'body2', 'conclusion'];
+  const actualRoles = validated.data.paragraphs.map(({ role }) => role);
+  if (actualRoles.some((role, index) => role !== expectedRoles[index])) {
+    return {
+      ok: false,
+      reason: `Rewrite response paragraph roles invalid for ${task}: ${actualRoles.join(',')}`,
+    };
+  }
+
+  const paragraphContents = validated.data.paragraphs.map(({ content }) => content);
+  if (paragraphContents.some(hasVisibleParagraphHeading)) {
+    return { ok: false, reason: 'Rewrite response paragraph content included a visible heading' };
+  }
+
+  const fullEssayRewrite = joinImprovedEssayParagraphs(paragraphContents);
+  if (!fullEssayRewrite) {
+    return { ok: false, reason: 'Rewrite response paragraph content was structurally invalid' };
+  }
+
+  const { upgradedBands, wordCount } = validated.data;
 
   const preparedCollocations = prepareImprovedEssayCollocationsForRewrite(
     fullEssayRewrite,
@@ -55,7 +79,7 @@ export function parseGeneratedRewriteResponse(
   if (preparedCollocations.missingPhrases.length > 0) {
     return {
       ok: false,
-      reason: `Rewrite response collocations did not match improved essay: ${preparedCollocations.missingPhrases.join(', ')}`,
+      reason: `Rewrite response collocations did not match improved essay: count=${preparedCollocations.missingPhrases.length}`,
     };
   }
 
@@ -74,4 +98,10 @@ export function parseGeneratedRewriteResponse(
       wordCount,
     },
   };
+}
+
+function hasVisibleParagraphHeading(content: string): boolean {
+  return /^(?:#{1,6}\s*)?(?:\*\*|__)?(?:introduction|overview|body(?:\s+paragraph)?\s*[12]|conclusion)(?:\*\*|__)?(?:\s*[.:\-–—]|\r?\n)/iu.test(
+    content.trim(),
+  );
 }

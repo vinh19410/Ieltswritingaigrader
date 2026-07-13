@@ -6,6 +6,12 @@ export function buildFullEssayRewritePrompt(
   originalBands?: UpgradedBands | null,
 ): { system: string; user: string } {
   const isTask1 = essay.task === 'task1';
+  const paragraphRoles = isTask1
+    ? ['introduction', 'overview', 'body1', 'body2']
+    : ['introduction', 'body1', 'body2', 'conclusion'];
+  const paragraphJson = paragraphRoles
+    .map((role) => `    { "role": "${role}", "content": "<paragraph text only>" }`)
+    .join(',\n');
 
   const system = `You are an expert IELTS writing tutor. Rewrite the student's essay to demonstrate one band level higher than the current estimated band. Follow these rules strictly:
 
@@ -17,10 +23,11 @@ export function buildFullEssayRewritePrompt(
 - Improve: vocabulary range and precision, sentence structure variety, coherence and cohesion, task fulfillment
 - Keep a realistic student voice — not a flawless Band 9 model answer
 - Do NOT add statistics, examples, or claims not present in the original essay or question
-- The rewrite must contain exactly 4 complete paragraphs separated by blank lines:
+- Return exactly 4 complete paragraphs in the paragraphs array using these task-specific roles:
   - Task 2: introduction, body paragraph 1, body paragraph 2, conclusion
   - Task 1: introduction, overview, body paragraph 1, body paragraph 2
-- Select exactly 10 topic-related vocabulary collocations that are highly useful for this IELTS topic. Prioritize collocations that are topic-specific (not just general academic), appear in the improved essay, and would help the student on future essays about the same topic. Each collocation must appear verbatim in the improved essay text.
+- Do not include paragraph headings inside content; role metadata carries the structure
+- Select exactly 10 topic-related vocabulary collocations that are highly useful for this IELTS topic. Prioritize collocations that are topic-specific (not just general academic), appear in the combined paragraph content, and would help the student on future essays about the same topic. Each collocation must appear verbatim in the combined paragraph content.
 - After rewriting, assign an upgraded integer band score (4–9 only) for each of the 4 IELTS criteria reflecting the rewritten essay's quality
 - Count the exact number of words in the rewritten essay (count every word separated by whitespace)
 - Return ONLY valid JSON in the exact format specified`;
@@ -51,10 +58,12 @@ ${originalBandsBlock}Rewrite the essay one band level higher preserving the stud
 
 Return ONLY valid JSON in this exact format:
 {
-  "fullEssayRewrite": "<the complete improved essay text — exactly 4 paragraphs separated by blank lines>",
+  "paragraphs": [
+${paragraphJson}
+  ],
   "topicCollocations": [
     {
-      "phrase": "<exact phrase as it appears in fullEssayRewrite>",
+      "phrase": "<exact phrase as it appears in the paragraph content>",
       "phonetic": "<IPA or readable phonetic approximation>",
       "meaningVi": "<concise Vietnamese meaning>"
     }
@@ -70,14 +79,14 @@ Return ONLY valid JSON in this exact format:
 
 Rules for topicCollocations:
 - Exactly 10 items in the topicCollocations array
-- Each phrase must be copied verbatim from fullEssayRewrite
+- Each phrase must be copied verbatim from the combined paragraph content
 - Choose topic-specific phrases: collocations, verb-noun pairs, or expressions particularly useful for this IELTS topic area
 - meaningVi must be concise (under 12 words)
 
 Rules for upgradedBands:
 - Each band must be a whole number from 4 through 9 and a realistic upgrade from the original essay's score
 - Do not simply assign Band 7.0 to all criteria — base scores on the actual rewritten quality
-- wordCount must be the exact number of space-separated words in fullEssayRewrite`;
+- wordCount must be the exact number of space-separated words across all paragraph content`;
 
   return { system, user };
 }

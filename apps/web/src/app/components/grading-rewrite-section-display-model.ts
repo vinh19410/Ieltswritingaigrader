@@ -1,6 +1,7 @@
 import {
   hasCompleteImprovedEssayCollocationMatch,
   prepareImprovedEssayCollocationsForRewrite,
+  splitImprovedEssayParagraphs,
   type GradingRewriteResponse,
   type ImprovedEssayCollocation,
 } from "@writebuddy/contracts";
@@ -39,6 +40,7 @@ export function getRewriteSectionCacheAvailability({
   const hasReplayableCachedData = Boolean(
     cachedRewrite &&
     cachedCollocations &&
+    splitImprovedEssayParagraphs(cachedRewrite) &&
     hasCompleteImprovedEssayCollocationMatch(cachedRewrite, cachedCollocations),
   );
   const hasCompleteCachedMetadata = Boolean(

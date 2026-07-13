@@ -2,6 +2,7 @@
 
 ## 2026-07-13
 
+- Guaranteed exactly four task-specific paragraphs for newly generated improved essays: Task 1 uses introduction/overview/body 1/body 2 and Task 2 uses introduction/body 1/body 2/conclusion. The internal model payload is validated before joining into the existing `fullEssayRewrite` string, invalid cached structures regenerate, and the web renders four separate paragraphs without headings while preserving legacy valid four-paragraph replay.
 - Split generated grading/rewrite validation from public replay contracts: newly generated criterion bands must be integers `4..9`, while saved legacy `.5` criterion records remain readable and unchanged.
 - Removed individual half-band instructions from grading and rewrite prompts. Original and upgraded overall bands are derived in backend code from four criteria and rounded to nearest `0.5`; model-provided overall arithmetic is ignored.
 - Preserved fresh rewrite upgrades above legacy half-band originals by using the next integer only as a temporary comparison floor, without mutating stored legacy scores.
