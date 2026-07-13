@@ -5,7 +5,7 @@ status: pending
 priority: P1
 effort: 1.5d
 issue: 25
-branch: codex/feat/issue-25-four-paragraph-rewrite-impl
+branch: codex/feat/issue-25-four-paragraph-rewrite-stacked
 tags: [grading, rewrite, api, frontend, tdd]
 blockedBy: []
 blocks: []
