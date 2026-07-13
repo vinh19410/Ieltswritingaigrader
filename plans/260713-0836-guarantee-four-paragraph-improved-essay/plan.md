@@ -5,7 +5,7 @@ status: completed
 priority: P1
 effort: 1.5d
 issue: 25
-branch: codex/feat/issue-25-four-paragraph-rewrite-stacked
+branch: codex/feat/issue-25-four-paragraph-rewrite-main-landing
 tags: [grading, rewrite, api, frontend, tdd]
 blockedBy: []
 blocks: []
@@ -14,8 +14,9 @@ externalDependencies:
     issue: 23
     pr: 27
     headSha: cadf68d2f8c17f56a5bc1ea1c28c47f793624131
-    state: ready
-pipelineState: ready-to-ship
+    state: merged-to-main
+correctiveLandingFor: 29
+pipelineState: corrective-pr-pending
 created: 2026-07-13
 ---
 
@@ -25,12 +26,12 @@ created: 2026-07-13
 
 Implement [issue #25](https://github.com/vinh19410/Ieltswritingaigrader/issues/25) after the integer-score contract from #23. Fresh model output uses an internal exact-length array of task-aware `{ role, content }` items, then backend joins validated content with `\n\n` into the existing `fullEssayRewrite` string. Cache replay and web rendering accept only exactly four non-empty paragraphs. Public API and Mongo persistence stay compatible.
 
-## Dependency Gate
+## Dependency And Landing Gate
 
-- Current state: **ready** from [PR #27](https://github.com/vinh19410/Ieltswritingaigrader/pull/27), exact head `cadf68d2f8c17f56a5bc1ea1c28c47f793624131`.
-- Implementation worktree was created directly from that SHA; plan commit was cherry-picked without force-pushing the earlier plan-only branch.
-- Ancestry proof passed with `git merge-base --is-ancestor cadf68d2f8c17f56a5bc1ea1c28c47f793624131 HEAD`.
-- #23 overlapping diffs were re-read. Preserve `generatedGradingRewriteResponseSchema`, integer-only upgraded criteria, backend-derived overall bands, and unchanged legacy half-band replay.
+- Dependency [PR #27](https://github.com/vinh19410/Ieltswritingaigrader/pull/27) is merged to `main`; exact head `cadf68d2f8c17f56a5bc1ea1c28c47f793624131` remains an ancestor of this branch.
+- [PR #29](https://github.com/vinh19410/Ieltswritingaigrader/pull/29) merged into the dependency branch instead of `main`; its merge commit is not used by the corrective branch.
+- Corrective worktree starts from latest `origin/main` at `a08cfb2e235fe87b7732265f884b010dbf829c24` and ports only reviewed commits `0d0553ff`, `47694002`, `802e3d52`, and `eab34d04`.
+- `git diff origin/main...HEAD` is the landing source of truth. It must contain only #25 surfaces and no package-version, lockfile, secret, or raw eval artifacts.
 
 ## Scope Challenge
 
@@ -64,11 +65,11 @@ Use an internal `paragraphs` array of exactly four `{ role, content }` items. Va
 
 ## Completion Evidence
 
-- PR: https://github.com/vinh19410/Ieltswritingaigrader/pull/29
-- Dependency base: `codex/feat/issue-23-integer-criterion-bands` at exact SHA `cadf68d2f8c17f56a5bc1ea1c28c47f793624131`.
-- Tests: focused 50/50, full web 42/42, API grading 76/76, eval 19/19, workspace 8/8.
-- Review: 0 Critical, 0 Important; PR diff is scoped to #25 and merge state is clean.
-- Delivery: no merge, no manual version bump, no raw private eval or secret committed.
+- Historical PR: https://github.com/vinh19410/Ieltswritingaigrader/pull/29 — reviewed implementation, merged to the wrong target branch.
+- Corrective PR: pending, base `main`.
+- Dependency: exact #23 SHA `cadf68d2f8c17f56a5bc1ea1c28c47f793624131` is already present in `main` and remains an ancestor of this branch.
+- Corrective integration tests/review: pending fresh execution on latest `main`.
+- Delivery constraints: no merge, no manual version bump, no raw private eval or secret committed.
 
 ## Verification Commands
 

@@ -107,14 +107,10 @@ pnpm run check
 
 ## Verification Evidence
 
-- Focused contracts/API/web: 50/50 pass.
-- Full web: 42/42 pass.
-- API grading: 76/76 pass.
-- Grading eval tests: 19/19 pass; raw output remains temporary/ignored.
-- Workspace check: 8/8 Turbo build/typecheck tasks pass.
-- Blog: 36 pages built; Astro check reports 0 errors, 0 warnings, 14 existing hints.
-- Local pending review: 0 Critical, 0 Important; verdict Approve.
-- GitHub PR: https://github.com/vinh19410/Ieltswritingaigrader/pull/29
+- Prior reviewed run: focused 50/50, full web 42/42, API grading 76/76, eval 19/19, workspace 8/8.
+- Historical PR: https://github.com/vinh19410/Ieltswritingaigrader/pull/29 — merged into the dependency branch, not `main`.
+- Corrective integration evidence on latest `main`: pending.
+- Corrective PR: pending.
 
 ## Risk Assessment
 
