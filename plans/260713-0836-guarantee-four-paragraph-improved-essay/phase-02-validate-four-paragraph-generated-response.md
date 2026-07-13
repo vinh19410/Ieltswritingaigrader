@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Validate Four Paragraph Generated Response"
-status: pending
+status: completed
 priority: P1
 effort: "3h"
 dependencies: [1]
@@ -95,14 +95,14 @@ pnpm --filter @writebuddy/api exec node --import tsx --test src/grading/grading-
 
 ## Todo
 
-- [ ] RED structural and prompt tests fail for expected reasons.
-- [ ] Helper and internal parser make tests green.
-- [ ] #23 score contract assertions remain green.
+- [x] RED structural and prompt tests fail for expected reasons.
+- [x] Helper and internal parser make tests green.
+- [x] #23 score contract assertions remain green.
 
 ## Success Criteria
 
-- [ ] Fresh generation cannot produce fewer/more than four persisted paragraphs.
-- [ ] Public rewrite contract remains `fullEssayRewrite: string`.
+- [x] Fresh generation cannot produce fewer/more than four persisted paragraphs.
+- [x] Public rewrite contract remains `fullEssayRewrite: string`.
 
 ## Risk Assessment
 

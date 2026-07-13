@@ -322,9 +322,10 @@ function createOpenAiClient(responseBody: unknown) {
 
 const VALID_REWRITE_FOR_REPLAY = [
   'Modern advertising can shape purchasing decisions when consumers pay attention to celebrity endorsements.',
-  'It also builds brand loyalty, raises product awareness, influences buying habits, creates emotional appeal,',
-  'reinforces social trends, encourages thoughtful consumption, and reflects consumer priorities.',
-].join(' ');
+  'It also builds brand loyalty and raises product awareness among potential customers.',
+  'Campaigns influence buying habits, create emotional appeal, and reinforce social trends.',
+  'Thoughtful consumption can ultimately reshape consumer priorities.',
+].join('\n\n');
 
 function createReplayCollocations() {
   return [

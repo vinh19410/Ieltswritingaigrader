@@ -1,11 +1,11 @@
 ---
 phase: 1
 title: "Dependency Realignment And Baseline"
-status: pending
+status: completed
 priority: P1
 effort: "1h"
 dependencies: []
-externalDependency: github-issue-23
+externalDependency: github-pr-27@cadf68d2f8c17f56a5bc1ea1c28c47f793624131
 ---
 
 # Phase 1: Dependency Realignment And Baseline
@@ -79,14 +79,14 @@ pnpm run typecheck
 
 ## Todo
 
-- [ ] PR #23 head SHA available and checks terminal.
-- [ ] #25 realigned/recreated on exact SHA.
-- [ ] Ancestry proof and green baseline captured.
+- [x] PR #23 head SHA available and checks terminal.
+- [x] #25 realigned/recreated on exact SHA.
+- [x] Ancestry proof and green baseline captured.
 
 ## Success Criteria
 
-- [ ] Implementation gate opens only after exact #23 ancestry is proven.
-- [ ] No user work or scoring contract is overwritten.
+- [x] Implementation gate opens only after exact #23 ancestry is proven.
+- [x] No user work or scoring contract is overwritten.
 
 ## Risk Assessment
 

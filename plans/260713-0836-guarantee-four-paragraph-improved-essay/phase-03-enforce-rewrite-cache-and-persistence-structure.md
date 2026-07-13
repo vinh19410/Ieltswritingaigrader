@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "Enforce Rewrite Cache And Persistence Structure"
-status: pending
+status: completed
 priority: P1
 effort: "3h"
 dependencies: [2]
@@ -98,14 +98,14 @@ pnpm --filter @writebuddy/api typecheck
 
 ## Todo
 
-- [ ] RED cache/replay/fallback tests fail correctly.
-- [ ] Invalid caches regenerate; valid caches remain fast.
-- [ ] Persistence and replay preserve public compatibility.
+- [x] RED cache/replay/fallback tests fail correctly.
+- [x] Invalid caches regenerate; valid caches remain fast.
+- [x] Persistence and replay preserve public compatibility.
 
 ## Success Criteria
 
-- [ ] No structurally invalid rewrite is persisted from fresh generation, replayed, or served as fallback.
-- [ ] Valid four-paragraph legacy rewrites remain readable without migration when existing replay gates pass.
+- [x] No structurally invalid rewrite is persisted from fresh generation, replayed, or served as fallback.
+- [x] Valid four-paragraph legacy rewrites remain readable without migration when existing replay gates pass.
 
 ## Risk Assessment
 

@@ -5,15 +5,17 @@ status: pending
 priority: P1
 effort: 1.5d
 issue: 25
-branch: codex/feat/issue-25-four-paragraph-rewrite
+branch: codex/feat/issue-25-four-paragraph-rewrite-impl
 tags: [grading, rewrite, api, frontend, tdd]
 blockedBy: []
 blocks: []
-externalBlockedBy:
-  - type: github-issue
+externalDependencies:
+  - type: github-pr
     issue: 23
-    state: blocked
-pipelineState: dependency-blocked
+    pr: 27
+    headSha: cadf68d2f8c17f56a5bc1ea1c28c47f793624131
+    state: ready
+pipelineState: ready-to-ship
 created: 2026-07-13
 ---
 
@@ -25,10 +27,10 @@ Implement [issue #25](https://github.com/vinh19410/Ieltswritingaigrader/issues/2
 
 ## Dependency Gate
 
-- Current state: **blocked**. Issue #23 is open with no ready PR/head commit.
-- Current worktree is scout/plan-only; `origin/develop` is not an acceptable implementation base.
-- Before any RED test or source edit: obtain PR #23 URL, head branch, exact head SHA; fetch it; realign/recreate #25 on that SHA; verify `git merge-base --is-ancestor <pr23-sha> HEAD`.
-- Re-read #23 diffs for rewrite prompt/parser/contracts/score metadata/tests. Preserve integer-only generated criteria and backend-derived overall bands.
+- Current state: **ready** from [PR #27](https://github.com/vinh19410/Ieltswritingaigrader/pull/27), exact head `cadf68d2f8c17f56a5bc1ea1c28c47f793624131`.
+- Implementation worktree was created directly from that SHA; plan commit was cherry-picked without force-pushing the earlier plan-only branch.
+- Ancestry proof passed with `git merge-base --is-ancestor cadf68d2f8c17f56a5bc1ea1c28c47f793624131 HEAD`.
+- #23 overlapping diffs were re-read. Preserve `generatedGradingRewriteResponseSchema`, integer-only upgraded criteria, backend-derived overall bands, and unchanged legacy half-band replay.
 
 ## Scope Challenge
 
@@ -45,20 +47,20 @@ Use an internal `paragraphs` array of exactly four `{ role, content }` items. Va
 
 | Phase | Name | Status | Dependency |
 | --- | --- | --- | --- |
-| 1 | [Dependency Realignment And Baseline](./phase-01-start.md) | Pending | PR #23 ready |
-| 2 | [Validate Four Paragraph Generated Response](./phase-02-validate-four-paragraph-generated-response.md) | Pending | Phase 1 |
-| 3 | [Enforce Rewrite Cache And Persistence Structure](./phase-03-enforce-rewrite-cache-and-persistence-structure.md) | Pending | Phase 2 |
-| 4 | [Render And Verify Four Paragraph Results](./phase-04-render-and-verify-four-paragraph-results.md) | Pending | Phase 3 |
+| 1 | [Dependency Realignment And Baseline](./phase-01-start.md) | Completed | PR #23 ready |
+| 2 | [Validate Four Paragraph Generated Response](./phase-02-validate-four-paragraph-generated-response.md) | Completed | Phase 1 |
+| 3 | [Enforce Rewrite Cache And Persistence Structure](./phase-03-enforce-rewrite-cache-and-persistence-structure.md) | Completed | Phase 2 |
+| 4 | [Render And Verify Four Paragraph Results](./phase-04-render-and-verify-four-paragraph-results.md) | Ready to ship | Phase 3 |
 
 ## Acceptance Criteria
 
-- [ ] Fresh Task 1 and Task 2 rewrites contain exactly four paragraphs in approved order.
-- [ ] Empty, 3-item, 5-item, or nested-blank-line model paragraphs fail before persistence.
-- [ ] Backend persists/returns compatible joined `fullEssayRewrite`; collocations validate against it.
-- [ ] Invalid cached structure regenerates and is never served as legacy fallback/replay.
-- [ ] Valid legacy four-paragraph strings that pass existing collocation/metadata gates remain replayable.
-- [ ] Web renders exactly four paragraph elements without headings.
-- [ ] Focused contracts/API/web tests, workspace typecheck, and review gates pass.
+- [x] Fresh Task 1 and Task 2 rewrites contain exactly four paragraphs in approved order.
+- [x] Empty, 3-item, 5-item, or nested-blank-line model paragraphs fail before persistence.
+- [x] Backend persists/returns compatible joined `fullEssayRewrite`; collocations validate against it.
+- [x] Invalid cached structure regenerates and is never served as legacy fallback/replay.
+- [x] Valid legacy four-paragraph strings that pass existing collocation/metadata gates remain replayable.
+- [x] Web renders exactly four paragraph elements without headings.
+- [x] Focused contracts/API/web tests, workspace typecheck, and review gates pass.
 
 ## Verification Commands
 
@@ -133,6 +135,6 @@ Minor: after implementation update `docs/codebase-summary.md`, `docs/system-arch
 
 ## Unresolved Questions
 
-None. Dependency timing is a blocker, not a design question.
+None.
 
 <!-- slug: guarantee-four-paragraph-improved-essay -->
