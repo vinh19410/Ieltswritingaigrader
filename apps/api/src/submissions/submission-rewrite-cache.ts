@@ -6,6 +6,7 @@ import {
   calculateUpgradedOverallBand,
   clampUpgradedBandsToFloor,
   extractOriginalBandsFromGrading,
+  hasHalfBandCriteria,
   isPositiveRewriteWordCount,
   isUpgradedBands,
   isValidRewriteBand,
@@ -50,9 +51,10 @@ function getReplayableRewriteScoreMetadata(grading: Record<string, unknown>): Re
     return null;
   }
 
-  // Enforce the score floor on read: an improved essay never displays below the original.
+  // Fresh integer metadata keeps the original-score floor on replay. Legacy
+  // half-band metadata must replay unchanged.
   const originalBands = extractOriginalBandsFromGrading(grading);
-  const upgradedBands = originalBands
+  const upgradedBands = originalBands && !hasHalfBandCriteria(grading.upgradedBands)
     ? clampUpgradedBandsToFloor(grading.upgradedBands, originalBands)
     : grading.upgradedBands;
 

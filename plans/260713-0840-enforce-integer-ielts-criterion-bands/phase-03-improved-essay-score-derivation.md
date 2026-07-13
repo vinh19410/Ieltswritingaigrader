@@ -35,6 +35,7 @@ Enforce integer upgraded criteria for fresh rewrites while keeping cached legacy
 | Modify | `apps/api/src/grading/grading-rewrite-score-metadata.ts` | Separate generated integer checks from legacy cache checks/floor extraction. |
 | Modify | `apps/api/src/grading/grading-rewrite-prompt-builder.ts` | Request integer upgraded criteria and integer examples. |
 | Modify | `apps/api/src/grading/grading-rewrite.service.ts` | Preserve legacy cache behavior while persisting derived fresh metadata. |
+| Modify | `apps/api/src/submissions/submission-rewrite-cache.ts` | Keep submission-detail replay from applying fresh integer floor rules to legacy `.5` metadata. |
 | Modify | rewrite score/service tests | Fresh, cached, clamp, and overall cases. |
 
 ## Tests Before
@@ -56,6 +57,7 @@ Enforce integer upgraded criteria for fresh rewrites while keeping cached legacy
 - Fresh rewrite integer scores and derived overall persist and replay, including `6.5` legacy original floor -> minimum fresh upgraded score `7`.
 - Invalid `.5` fresh output produces validation failure, not rounded output.
 - Complete legacy cached rewrite with `.5` upgraded scores stays readable.
+- Submission-detail replay returns legacy `.5` upgraded criteria unchanged.
 - New response contract remains compatible with issue #25 branch expectations.
 
 ## Regression Gate

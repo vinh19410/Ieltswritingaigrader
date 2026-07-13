@@ -23,7 +23,7 @@ Progress: 4/4 phases, 13/13 tracked tasks, 100%.
 - Eval tests: 19/19 pass.
 - API/root typecheck and root check/build: pass.
 - Private eval: 30 rows, 29 success, 1 schema failure, 0 provider/parse failure.
-- Review: spec compliance pass; no Critical/Important local findings.
+- Review: first PR review found legacy submission replay ceiling one `.5` criterion; fixed with a regression test and replay guard, then all local gates passed.
 - Docs: architecture, codebase summary, changelog updated.
 
 ## Risk
