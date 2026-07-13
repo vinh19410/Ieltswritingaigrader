@@ -98,9 +98,9 @@ function createSuccessfulRow(): GradingEvalOutputRow {
     parsedOutput: {
       overallBand: 6.5,
       taskResponse: createCriteria(6),
-      coherenceCohesion: createCriteria(6.5),
+      coherenceCohesion: createCriteria(7),
       lexicalResource: createCriteria(6),
-      grammaticalRange: createCriteria(6.5),
+      grammaticalRange: createCriteria(7),
       errors: [
         {
           category: 'Grammar',

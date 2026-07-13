@@ -50,10 +50,10 @@ STRICT SCORING CALIBRATION — YOU MUST FOLLOW THESE RULES:
    - Minor or isolated slips do not cap an otherwise well-controlled essay; recurring weaknesses do.
 
 3. CONDITIONAL CAPS:
-   - Cap Grammatical Range & Accuracy at 6.5 only when errors are frequent, systematic, or reduce control.
-   - Cap Coherence & Cohesion at 6.5 only when progression breaks, paragraphing is weak, or cohesion is mechanical.
-   - Cap Lexical Resource at 6.5 only when range is limited, repetition dominates, or lexical errors impede precision.
-   - Cap Task Response/Achievement at 6.5 only when key requirements are missing, response is underdeveloped, or support/key features are weak.
+   - Keep Grammatical Range & Accuracy at band 6 or below when errors are frequent, systematic, or reduce control.
+   - Keep Coherence & Cohesion at band 6 or below when progression breaks, paragraphing is weak, or cohesion is mechanical.
+   - Keep Lexical Resource at band 6 or below when range is limited, repetition dominates, or lexical errors impede precision.
+   - Keep Task Response/Achievement at band 6 or below when key requirements are missing, response is underdeveloped, or support/key features are weak.
 
 4. LOW/MID GUARDRAILS:
    - Keep band 6 or below for underdeveloped ideas, repetitive vocabulary, mechanical cohesion, or error-dense grammar.
@@ -65,7 +65,7 @@ STRICT SCORING CALIBRATION — YOU MUST FOLLOW THESE RULES:
    - Band 6 ideas "may be inadequately developed" → Band 7 ideas "may lack focus" → Band 8 ideas are "well-developed"
    - Band 6 cohesion "may be faulty or mechanical" → Band 7 is "appropriate with some under-/over-use" → Band 8 "manages all aspects well"
 
-6. HALF BANDS (e.g., 6.5 or 7.5): Use a half band when the evidence straddles adjacent descriptors. Prefer the lower half-band only when the limiting weakness is recurring, not isolated.`;
+6. INTEGER BANDS ONLY: Each criterion band must be a whole number from 4 through 9. When evidence straddles adjacent descriptors, choose the integer descriptor with the stronger overall evidence; if evidence is evenly split, choose the lower integer band.`;
 
 const ERROR_QUALITY_RULES = `
 ERROR IDENTIFICATION RULES — APPLY STRICTLY:
@@ -182,7 +182,7 @@ Score each sub-criterion on an integer 0-10 scale.
 === END SUB-CRITERIA KEYS ===
 
 For each criterion provide:
-- band: number (4.0–9.0, 0.5 increments)
+- band: integer (4–9 only)
 - description: 1 short sentence justification referencing the matching band descriptor (in Vietnamese)
 - strengths: at least 2 specific strengths; each item is an OBJECT with three fields:
   - "text": Vietnamese sentence that MUST include one short exact phrase copied verbatim from the Essay section and enclosed in straight double quotes ("...")
@@ -224,9 +224,8 @@ Also provide paragraph-level feedback:
 
 Return ONLY valid JSON in this exact format:
 {
-  "overallBand": <number>,
   "taskResponse": {
-    "band": <number>,
+    "band": <integer 4-9>,
     "description": "<Vietnamese sentence>",
     "strengths": [
       { "text": "<Vietnamese string with quoted essay phrase>", "canUpgradeFurther": true, "upgradeHint": "<Vietnamese hint>" },
@@ -240,7 +239,7 @@ Return ONLY valid JSON in this exact format:
     "subCriteria": { ${formatSubCriteriaExample(taskResponseSubCriteriaKeys)} }
   },
   "coherenceCohesion": {
-    "band": <number>,
+    "band": <integer 4-9>,
     "description": "<Vietnamese sentence>",
     "strengths": [
       { "text": "<Vietnamese string with quoted essay phrase>", "canUpgradeFurther": true, "upgradeHint": "<Vietnamese hint>" },
@@ -254,7 +253,7 @@ Return ONLY valid JSON in this exact format:
     "subCriteria": { ${formatSubCriteriaExample(coherenceCohesionSubCriteriaKeys)} }
   },
   "lexicalResource": {
-    "band": <number>,
+    "band": <integer 4-9>,
     "description": "<Vietnamese sentence>",
     "strengths": [
       { "text": "<Vietnamese string with quoted essay phrase>", "canUpgradeFurther": true, "upgradeHint": "<Vietnamese hint>" },
@@ -268,7 +267,7 @@ Return ONLY valid JSON in this exact format:
     "subCriteria": { ${formatSubCriteriaExample(lexicalResourceSubCriteriaKeys)} }
   },
   "grammaticalRange": {
-    "band": <number>,
+    "band": <integer 4-9>,
     "description": "<Vietnamese sentence>",
     "strengths": [
       { "text": "<Vietnamese string with quoted essay phrase>", "canUpgradeFurther": true, "upgradeHint": "<Vietnamese hint>" },
@@ -308,7 +307,7 @@ Return ONLY valid JSON in this exact format:
 }
 
 Rules:
-- overallBand = average of 4 criteria bands, rounded to nearest 0.5
+- Every criterion band must be an integer from 4 through 9; do not return half bands
 - All feedback text in Vietnamese, keep IELTS terminology in English
 - Be specific — cite actual phrases/sentences from the essay as evidence
 - Every strengths/weaknesses item MUST include one short exact phrase copied verbatim from the Essay section and enclosed in straight double quotes ("..."); do not use single quotes or unquoted paraphrases

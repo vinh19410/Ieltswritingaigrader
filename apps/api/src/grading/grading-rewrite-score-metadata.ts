@@ -1,4 +1,5 @@
 import type { GradingRewriteResponse } from '@writebuddy/contracts';
+import { calculateOverallBand } from './grading-band-scores';
 
 export type UpgradedBands = NonNullable<GradingRewriteResponse['upgradedBands']>;
 
@@ -29,27 +30,29 @@ export function isUpgradedBands(value: unknown): value is UpgradedBands {
 }
 
 export function calculateUpgradedOverallBand(upgradedBands: UpgradedBands): number {
-  const average = (
-    upgradedBands.taskResponse +
-    upgradedBands.coherenceCohesion +
-    upgradedBands.lexicalResource +
-    upgradedBands.grammaticalRange
-  ) / 4;
-
-  return Math.round(average * 2) / 2;
+  return calculateOverallBand(upgradedBands);
 }
 
 /**
- * Raise each upgraded criterion to at least the original band so an improved
- * essay never scores below the original. Pure per-criterion `Math.max`.
+ * Raise each fresh integer upgraded criterion to at least the original band.
+ * Legacy half-band floors are ceiled only for this comparison.
  */
 export function clampUpgradedBandsToFloor(upgraded: UpgradedBands, floor: UpgradedBands): UpgradedBands {
   return {
-    taskResponse: Math.max(upgraded.taskResponse, floor.taskResponse),
-    coherenceCohesion: Math.max(upgraded.coherenceCohesion, floor.coherenceCohesion),
-    lexicalResource: Math.max(upgraded.lexicalResource, floor.lexicalResource),
-    grammaticalRange: Math.max(upgraded.grammaticalRange, floor.grammaticalRange),
+    taskResponse: Math.max(upgraded.taskResponse, Math.ceil(floor.taskResponse)),
+    coherenceCohesion: Math.max(upgraded.coherenceCohesion, Math.ceil(floor.coherenceCohesion)),
+    lexicalResource: Math.max(upgraded.lexicalResource, Math.ceil(floor.lexicalResource)),
+    grammaticalRange: Math.max(upgraded.grammaticalRange, Math.ceil(floor.grammaticalRange)),
   };
+}
+
+export function hasHalfBandCriteria(bands: UpgradedBands): boolean {
+  return (
+    !Number.isInteger(bands.taskResponse) ||
+    !Number.isInteger(bands.coherenceCohesion) ||
+    !Number.isInteger(bands.lexicalResource) ||
+    !Number.isInteger(bands.grammaticalRange)
+  );
 }
 
 /**

@@ -46,6 +46,8 @@ export type SubCriteria = z.infer<typeof subCriteriaSchema>
 
 const bandScoreSchema = z.number().min(4).max(9).refine(v => v % 0.5 === 0, 'Band must be in 0.5 increments')
 
+export const generatedCriterionBandScoreSchema = z.number().int().min(4).max(9)
+
 export const strengthItemSchema = z.object({
   text: z.string(),
   canUpgradeFurther: z.boolean(),
@@ -69,6 +71,10 @@ export const criteriaScoreSchema = z.object({
   weaknesses: z.array(z.string()),
   suggestions: z.array(z.union([suggestionItemSchema, z.string()])),
   subCriteria: subCriteriaSchema.optional(),
+})
+
+export const generatedCriteriaScoreSchema = criteriaScoreSchema.extend({
+  band: generatedCriterionBandScoreSchema,
 })
 
 export type CriteriaScore = z.infer<typeof criteriaScoreSchema>
@@ -135,6 +141,13 @@ const upgradedBandsSchema = z.object({
   grammaticalRange: bandScoreSchema,
 })
 
+export const generatedUpgradedBandsSchema = z.object({
+  taskResponse: generatedCriterionBandScoreSchema,
+  coherenceCohesion: generatedCriterionBandScoreSchema,
+  lexicalResource: generatedCriterionBandScoreSchema,
+  grammaticalRange: generatedCriterionBandScoreSchema,
+})
+
 export const gradingResponseSchema = z.object({
   overallBand: bandScoreSchema,
   taskResponse: criteriaScoreSchema,
@@ -153,6 +166,18 @@ export const gradingResponseSchema = z.object({
   wordCount: z.number().int().min(1).optional(),
 })
 
+export const generatedGradingResponseSchema = z.object({
+  taskResponse: generatedCriteriaScoreSchema,
+  coherenceCohesion: generatedCriteriaScoreSchema,
+  lexicalResource: generatedCriteriaScoreSchema,
+  grammaticalRange: generatedCriteriaScoreSchema,
+  errors: z.array(grammarErrorSchema),
+  paragraphFeedback: z.array(paragraphFeedbackSchema).optional(),
+  vocabularyEnhancements: z.array(vocabularyEnhancementSchema).max(10).optional(),
+})
+
+export type GeneratedGradingResponse = z.infer<typeof generatedGradingResponseSchema>
+
 export const gradingRewriteResponseSchema = z.object({
   fullEssayRewrite: z.string().min(1),
   topicCollocations: improvedEssayCollocationsSchema,
@@ -160,6 +185,15 @@ export const gradingRewriteResponseSchema = z.object({
   upgradedOverallBand: bandScoreSchema.optional(),
   wordCount: z.number().int().min(1).optional(),
 })
+
+export const generatedGradingRewriteResponseSchema = z.object({
+  fullEssayRewrite: z.string().min(1),
+  topicCollocations: improvedEssayCollocationsSchema,
+  upgradedBands: generatedUpgradedBandsSchema,
+  wordCount: z.number().int().min(1),
+})
+
+export type GeneratedGradingRewriteResponse = z.infer<typeof generatedGradingRewriteResponseSchema>
 
 export type GradingRewriteResponse = z.infer<typeof gradingRewriteResponseSchema>
 

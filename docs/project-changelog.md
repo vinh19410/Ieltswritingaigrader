@@ -2,6 +2,11 @@
 
 ## 2026-07-13
 
+- Split generated grading/rewrite validation from public replay contracts: newly generated criterion bands must be integers `4..9`, while saved legacy `.5` criterion records remain readable and unchanged.
+- Removed individual half-band instructions from grading and rewrite prompts. Original and upgraded overall bands are derived in backend code from four criteria and rounded to nearest `0.5`; model-provided overall arithmetic is ignored.
+- Preserved fresh rewrite upgrades above legacy half-band originals by using the next integer only as a temporary comparison floor, without mutating stored legacy scores.
+- Updated grading eval normalization. The 30-case private run completed with 29 successes, Overall MAE 0.72, Within 0.5 at 51.7%, and one schema failure.
+- Calibration regressed versus the prior accepted-by-exception run. Production release still requires IELTS teacher or product review; no migration, UI redesign, or dependency was added.
 - Restored **Viết lại** beside **Nộp bài khác** on normal grading results while keeping Full Test and saved-submission actions unchanged.
 - Published and fallback question revisions return to `/submit/:questionId?revise=true` with prior essay sections; direct standard submissions now retain the fetched question in transient flow state.
 - Custom revisions return to `/questions?tab=custom&revise=true` and hydrate task, essay type, prompt, optional Task 1 image, and previous essay text only in revision mode.

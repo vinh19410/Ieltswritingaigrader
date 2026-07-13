@@ -1,6 +1,7 @@
 import OpenAI from 'openai'
-import { gradingEvalModelOutputSchema, type GradingEvalCase, type GradingEvalOutputRow } from './grading-eval-contracts'
+import { gradingEvalGeneratedResponseSchema, type GradingEvalCase, type GradingEvalOutputRow } from './grading-eval-contracts'
 import { buildGradingPrompt } from '../grading/grading-prompt-builder'
+import { calculateOverallBand } from '../grading/grading-band-scores'
 
 export const GRADING_EVAL_MAX_COMPLETION_TOKENS = 8000
 
@@ -105,7 +106,7 @@ function parseModelOutput(options: ParseModelOutputOptions): GradingEvalOutputRo
     }
   }
 
-  const validated = gradingEvalModelOutputSchema.safeParse(parsed)
+  const validated = gradingEvalGeneratedResponseSchema.safeParse(parsed)
   if (!validated.success) {
     const issues = validated.error.issues
       .slice(0, 5)
@@ -131,7 +132,15 @@ function parseModelOutput(options: ParseModelOutputOptions): GradingEvalOutputRo
       schemaSuccess: true,
     },
     rawOutput: options.rawOutput,
-    parsedOutput: validated.data,
+    parsedOutput: {
+      ...validated.data,
+      overallBand: calculateOverallBand({
+        taskResponse: validated.data.taskResponse.band,
+        coherenceCohesion: validated.data.coherenceCohesion.band,
+        lexicalResource: validated.data.lexicalResource.band,
+        grammaticalRange: validated.data.grammaticalRange.band,
+      }),
+    },
   }
 }
 

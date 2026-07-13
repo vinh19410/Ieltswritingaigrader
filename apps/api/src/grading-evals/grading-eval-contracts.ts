@@ -1,8 +1,7 @@
 import { z } from 'zod'
 import {
   essayTypeSchema,
-  gradingResponseSchema,
-  type GradingResponse,
+  generatedGradingResponseSchema,
 } from '@writebuddy/contracts'
 
 export const gradingEvalBandSchema = z
@@ -35,7 +34,11 @@ export const gradingEvalCaseListSchema = z.union([
   z.object({ cases: z.array(gradingEvalCaseSchema) }).strict(),
 ]).transform((value) => Array.isArray(value) ? value : value.cases)
 
-export const gradingEvalModelOutputSchema = gradingResponseSchema.omit({ essay: true })
+export const gradingEvalGeneratedResponseSchema = generatedGradingResponseSchema
+
+export const gradingEvalModelOutputSchema = generatedGradingResponseSchema.extend({
+  overallBand: gradingEvalBandSchema,
+})
 
 export const gradingEvalOutputMetadataSchema = z.object({
   caseId: z.string().min(1),
@@ -61,6 +64,6 @@ export const gradingEvalOutputRowSchema = z.object({
 
 export type GradingEvalTarget = z.infer<typeof gradingEvalTargetSchema>
 export type GradingEvalCase = z.infer<typeof gradingEvalCaseSchema>
-export type GradingEvalModelOutput = Omit<GradingResponse, 'essay'>
+export type GradingEvalModelOutput = z.infer<typeof gradingEvalModelOutputSchema>
 export type GradingEvalOutputMetadata = z.infer<typeof gradingEvalOutputMetadataSchema>
 export type GradingEvalOutputRow = z.infer<typeof gradingEvalOutputRowSchema>

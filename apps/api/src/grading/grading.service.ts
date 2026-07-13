@@ -9,12 +9,13 @@ import {
   type EssaySubmission,
   type GradingRequest,
   type GradingResponse,
-  gradingResponseSchema,
+  generatedGradingResponseSchema,
 } from '@writebuddy/contracts';
 import { buildGradingPrompt } from './grading-prompt-builder';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 import { createGradingOpenAiClient, GRADING_OPENAI_MAX_ATTEMPTS } from './grading-openai-runtime';
 import { dedupeAlignedGrammarErrors } from './grading-error-normalization';
+import { calculateOverallBand } from './grading-band-scores';
 
 const GRADING_MAX_COMPLETION_TOKENS = 8000;
 
@@ -148,7 +149,7 @@ export class GradingService {
       throw new InternalServerErrorException('Essay grading failed. Please try again later.');
     }
 
-    const validated = gradingResponseSchema.omit({ essay: true }).safeParse(parsed);
+    const validated = generatedGradingResponseSchema.safeParse(parsed);
     if (!validated.success) {
       const issues = validated.error.issues
         .slice(0, 5)
@@ -162,8 +163,15 @@ export class GradingService {
     }
 
     const alignedErrors = alignGrammarErrorsToEssay(essay.content, validated.data.errors);
+    const overallBand = calculateOverallBand({
+      taskResponse: validated.data.taskResponse.band,
+      coherenceCohesion: validated.data.coherenceCohesion.band,
+      lexicalResource: validated.data.lexicalResource.band,
+      grammaticalRange: validated.data.grammaticalRange.band,
+    });
     const gradingResult: Omit<GradingResponse, 'essay'> & { essay: TEssay } = {
       ...validated.data,
+      overallBand,
       essay,
       errors: dedupeAlignedGrammarErrors(alignedErrors),
       submissionId: essayId.toHexString(),

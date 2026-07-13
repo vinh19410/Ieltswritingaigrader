@@ -5,16 +5,18 @@ import { ObjectId } from 'mongodb';
 import { GradingRewriteService } from './grading-rewrite.service';
 import {
   gradingRewriteResponseSchema,
+  generatedGradingRewriteResponseSchema,
   type ImprovedEssayCollocation,
 } from '@writebuddy/contracts';
+import { buildFullEssayRewritePrompt } from './grading-rewrite-prompt-builder';
 
 const SUBMISSION_ID = '6a48fa9e42456b12a68f2630';
 const USER_ID = 'user-1';
 const UPGRADED_BANDS = {
   taskResponse: 7,
   coherenceCohesion: 7,
-  lexicalResource: 7.5,
-  grammaticalRange: 6.5,
+  lexicalResource: 8,
+  grammaticalRange: 6,
 };
 const UPGRADED_OVERALL_BAND = 7;
 const REWRITE_WORD_COUNT = 35;
@@ -40,6 +42,39 @@ describe('grading rewrite response contract', () => {
       UPGRADED_OVERALL_BAND,
     );
     assert.equal(legacy.success, true, `Legacy schema validation failed: ${legacy.error?.message}`);
+  });
+
+  it('accepts legacy half-band cache payloads but rejects them as fresh generation', () => {
+    const legacyHalfBandPayload = createRewriteContent({
+      upgradedBands: {
+        taskResponse: 7.5,
+        coherenceCohesion: 7,
+        lexicalResource: 7.5,
+        grammaticalRange: 7,
+      },
+    });
+
+    assert.equal(gradingRewriteResponseSchema.safeParse(legacyHalfBandPayload).success, true);
+    assert.equal(generatedGradingRewriteResponseSchema.safeParse(legacyHalfBandPayload).success, false);
+  });
+
+  it('requests integer upgraded bands without half-band instructions', () => {
+    const { system, user } = buildFullEssayRewritePrompt({
+      content: 'Essay.',
+      question: 'Question?',
+      task: 'task2',
+      type: 'opinion',
+    }, {
+      taskResponse: 6.5,
+      coherenceCohesion: 6,
+      lexicalResource: 6.5,
+      grammaticalRange: 6,
+    });
+
+    assert.match(system, /integer band score \(4–9 only\)/u);
+    assert.match(user, /legacy half band, use the next whole band/u);
+    assert.doesNotMatch(system, /0\.5 increments/u);
+    assert.doesNotMatch(user, /0\.5–1\.0/u);
   });
 });
 
@@ -96,9 +131,9 @@ describe('GradingRewriteService collocation cache validation', () => {
       },
       openAiContent: createRewriteContent({
         upgradedBands: {
-          taskResponse: 7.5,
+          taskResponse: 8,
           coherenceCohesion: 7,
-          lexicalResource: 7.5,
+          lexicalResource: 8,
           grammaticalRange: 7,
         },
         wordCount: 36,
@@ -187,8 +222,8 @@ describe('GradingRewriteService collocation cache validation', () => {
       openAiContent: createRewriteContent({
         upgradedBands: {
           taskResponse: 7, // below original 8 → clamp to 8
-          coherenceCohesion: 8.5,
-          lexicalResource: 7.5, // below original 8 → clamp to 8
+          coherenceCohesion: 9,
+          lexicalResource: 7, // below original 8 → clamp to 8
           grammaticalRange: 8,
         },
         wordCount: 34,
@@ -200,21 +235,21 @@ describe('GradingRewriteService collocation cache validation', () => {
     assert.equal(context.openAiCalls.length, 1);
     assert.deepEqual(result.upgradedBands, {
       taskResponse: 8,
-      coherenceCohesion: 8.5,
+      coherenceCohesion: 9,
       lexicalResource: 8,
       grammaticalRange: 8,
     });
-    // overall from clamped bands: (8 + 8.5 + 8 + 8) / 4 = 8.125 → 8
-    assert.equal(result.upgradedOverallBand, 8);
+    // overall from clamped bands: (8 + 9 + 8 + 8) / 4 = 8.25 → 8.5
+    assert.equal(result.upgradedOverallBand, 8.5);
     assert.deepEqual(context.gradingUpdates[0]?.update.$set.upgradedBands, {
       taskResponse: 8,
-      coherenceCohesion: 8.5,
+      coherenceCohesion: 9,
       lexicalResource: 8,
       grammaticalRange: 8,
     });
   });
 
-  it('re-clamps stale cached bands below original and persists on read', async () => {
+  it('replays legacy half-band cache scores without mutating them', async () => {
     const context = createServiceContext({
       grading: {
         fullEssayRewrite: VALID_REWRITE,
@@ -238,28 +273,22 @@ describe('GradingRewriteService collocation cache validation', () => {
 
     assert.equal(context.openAiCalls.length, 0);
     assert.deepEqual(result.upgradedBands, {
-      taskResponse: 8,
+      taskResponse: 7,
       coherenceCohesion: 7,
       lexicalResource: 7.5,
       grammaticalRange: 6.5,
     });
-    // overall from clamped bands: (8 + 7 + 7.5 + 6.5) / 4 = 7.25 → 7.5
-    assert.equal(result.upgradedOverallBand, 7.5);
+    assert.equal(result.upgradedOverallBand, 7);
     assert.equal(context.gradingUpdates.length, 1);
-    assert.deepEqual(context.gradingUpdates[0]?.update.$set.upgradedBands, {
-      taskResponse: 8,
-      coherenceCohesion: 7,
-      lexicalResource: 7.5,
-      grammaticalRange: 6.5,
-    });
-    assert.equal(context.gradingUpdates[0]?.update.$set.upgradedOverallBand, 7.5);
+    assert.equal(context.gradingUpdates[0]?.update.$set.upgradedBands, undefined);
+    assert.equal(context.gradingUpdates[0]?.update.$set.upgradedOverallBand, undefined);
   });
 
   it('persists derived upgraded overall band for fresh rewrites', async () => {
     const upgradedBands = {
-      taskResponse: 6.5,
+      taskResponse: 6,
       coherenceCohesion: 7,
-      lexicalResource: 7.5,
+      lexicalResource: 8,
       grammaticalRange: 7,
     };
     const context = createServiceContext({

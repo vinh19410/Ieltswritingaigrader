@@ -14,6 +14,7 @@ import {
   calculateUpgradedOverallBand,
   clampUpgradedBandsToFloor,
   extractOriginalBandsFromGrading,
+  hasHalfBandCriteria,
   isPositiveRewriteWordCount,
   isUpgradedBands,
 } from './grading-rewrite-score-metadata';
@@ -76,8 +77,8 @@ export class GradingRewriteService {
           };
         } else {
           const originalBands = extractOriginalBandsFromGrading(grading);
-          // Re-clamp stale cached bands that fell below the original essay.
-          const clampedBands = originalBands
+          const preserveLegacyScores = hasHalfBandCriteria(grading.upgradedBands);
+          const clampedBands = originalBands && !preserveLegacyScores
             ? clampUpgradedBandsToFloor(grading.upgradedBands, originalBands)
             : grading.upgradedBands;
           const upgradedOverallBand = calculateUpgradedOverallBand(clampedBands);
@@ -87,16 +88,16 @@ export class GradingRewriteService {
             cacheUpdates.improvedEssayCollocations = preparedCache.collocations;
           }
 
-          if (
+          if (!preserveLegacyScores && (
             clampedBands.taskResponse !== grading.upgradedBands.taskResponse ||
             clampedBands.coherenceCohesion !== grading.upgradedBands.coherenceCohesion ||
             clampedBands.lexicalResource !== grading.upgradedBands.lexicalResource ||
             clampedBands.grammaticalRange !== grading.upgradedBands.grammaticalRange
-          ) {
+          )) {
             cacheUpdates.upgradedBands = clampedBands;
           }
 
-          if (upgradedOverallBand !== grading.upgradedOverallBand) {
+          if (!preserveLegacyScores && upgradedOverallBand !== grading.upgradedOverallBand) {
             cacheUpdates.upgradedOverallBand = upgradedOverallBand;
           }
 
