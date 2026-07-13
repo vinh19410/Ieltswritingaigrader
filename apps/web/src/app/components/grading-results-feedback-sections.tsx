@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronsUpDown, FilePlus2 } from "lucide-react";
+import { ChevronsUpDown, FilePlus2, PencilLine } from "lucide-react";
 import type { GrammarError, InlineErrorCriterion } from "@writebuddy/contracts";
 import type { QuestionSummary } from "../app-flow-store";
 import type { EssayAnnotationModel } from "./essay-annotation-view";
@@ -115,15 +115,23 @@ export function AnnotatedEssaySection({
 
 export function ResultActionsSection({
   onNewEssay,
+  onReviseEssay,
 }: {
   onNewEssay: () => void;
+  onReviseEssay?: () => void;
 }) {
   const { t } = useTranslation("common");
 
   return (
     <div className="flex flex-col gap-3 lg:col-span-2 sm:flex-row">
-      <Button onClick={onNewEssay} variant="default" className="w-full sm:flex-1">
-        <FilePlus2 className="mr-2 h-4 w-4" />
+      {onReviseEssay && (
+        <Button type="button" onClick={onReviseEssay} variant="outline" className="w-full sm:flex-1">
+          <PencilLine aria-hidden="true" className="mr-2 h-4 w-4" />
+          {t("grading.reviseEssay")}
+        </Button>
+      )}
+      <Button type="button" onClick={onNewEssay} variant="default" className="w-full sm:flex-1">
+        <FilePlus2 aria-hidden="true" className="mr-2 h-4 w-4" />
         {t("grading.newEssay")}
       </Button>
     </div>

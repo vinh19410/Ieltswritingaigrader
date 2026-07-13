@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useAppFlowStore } from "../../app/app-flow-store";
 import { GradingResults } from "../../app/components/GradingResults";
 import { QuotaUsageBanner } from "../../app/components/quota-usage-banner";
+import { getRevisionDestination } from "../../app/revision-flow";
 
 export const Route = createFileRoute("/_app/results")({
   component: ResultsRoute,
@@ -16,6 +17,7 @@ function ResultsRoute() {
   const previousResult = useAppFlowStore((state) => state.previousGradingResult);
   const selectedQuestion = useAppFlowStore((state) => state.selectedQuestion);
   const resultQuestionSummary = useAppFlowStore((state) => state.resultQuestionSummary);
+  const revisionDestination = getRevisionDestination(selectedQuestion);
 
   if (!gradingResult) {
     return (
@@ -33,6 +35,7 @@ function ResultsRoute() {
         question={resultQuestionSummary ?? selectedQuestion}
         essayContent={essayContent ?? undefined}
         previousResult={previousResult}
+        onReviseEssay={revisionDestination ? () => void navigate(revisionDestination) : undefined}
         onNewEssay={() => {
           resetFlow();
           void navigate({ to: "/questions" });

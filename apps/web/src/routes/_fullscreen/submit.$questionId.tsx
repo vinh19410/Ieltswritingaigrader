@@ -2,7 +2,7 @@ import { useAuth } from "@clerk/clerk-react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, ErrorComponent, useNavigate } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { useAppFlowStore } from "../../app/app-flow-store";
 import { EssaySubmission } from "../../app/components/EssaySubmission";
@@ -12,12 +12,10 @@ import { usePaywallDisabled } from "../../app/hooks/use-paywall-disabled";
 import { quotaQueryOptions, writingQuestionQueryOptions } from "../../app/server-state-query-options";
 import { useGradingSubmission } from "../../app/use-grading-submission";
 import type { WritingQuestion } from "../../app/components/writing-questions";
+import { parseSubmitSearch, shouldSyncStandardQuestion } from "../../app/revision-flow";
 
 export const Route = createFileRoute("/_fullscreen/submit/$questionId")({
-  validateSearch: (search: Record<string, unknown>): { revise: boolean; fullTestTask2Retry?: boolean } => ({
-    revise: search.revise === 'true',
-    fullTestTask2Retry: search.fullTestTask2Retry === 'true' ? true : undefined,
-  }),
+  validateSearch: parseSubmitSearch,
   component: SubmitRoute,
   pendingComponent: SubmitPending,
   errorComponent: SubmitError,
@@ -124,6 +122,7 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
   const cachedQuestion = useAppFlowStore((state) => state.selectedQuestion);
   const revisionContent = useAppFlowStore((state) => state.revisionEssayContent);
   const revisionSections = useAppFlowStore((state) => state.revisionEssaySections);
+  const setSelectedQuestion = useAppFlowStore((state) => state.setSelectedQuestion);
   const { submit, isPending } = useGradingSubmission({
     isRevision: revise,
     fullTestTask2Retry: fullTestTask2Retry === true,
@@ -136,12 +135,7 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
     initialData: cachedQuestion?.id === questionId ? cachedQuestion : undefined,
   });
 
-  if (!paywallDisabled && quotaQuery.isPending) return <SubmitPending />;
-  if (!paywallDisabled && quotaQuery.data?.remaining === 0) {
-    return <QuotaBlockedView resetAt={quotaQuery.data.resetAt} />;
-  }
-
-  const selectedQuestion: WritingQuestion = {
+  const selectedQuestion = useMemo<WritingQuestion>(() => ({
     id: question.id,
     task: question.task,
     type: question.type,
@@ -150,7 +144,18 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
     ...(question.imageUrl && { imageUrl: question.imageUrl }),
     ...(question.sourceUrl && { sourceUrl: question.sourceUrl }),
     tags: question.tags,
-  };
+  }), [question]);
+
+  useEffect(() => {
+    if (!revise && shouldSyncStandardQuestion(cachedQuestion, selectedQuestion)) {
+      setSelectedQuestion(selectedQuestion);
+    }
+  }, [cachedQuestion, revise, selectedQuestion, setSelectedQuestion]);
+
+  if (!paywallDisabled && quotaQuery.isPending) return <SubmitPending />;
+  if (!paywallDisabled && quotaQuery.data?.remaining === 0) {
+    return <QuotaBlockedView resetAt={quotaQuery.data.resetAt} />;
+  }
 
   return (
     <EssaySubmission
