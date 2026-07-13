@@ -187,7 +187,10 @@ export const gradingRewriteResponseSchema = z.object({
 })
 
 export const generatedGradingRewriteResponseSchema = z.object({
-  fullEssayRewrite: z.string().min(1),
+  paragraphs: z.array(z.object({
+    role: z.enum(['introduction', 'overview', 'body1', 'body2', 'conclusion']),
+    content: z.string().min(1),
+  })).length(4),
   topicCollocations: improvedEssayCollocationsSchema,
   upgradedBands: generatedUpgradedBandsSchema,
   wordCount: z.number().int().min(1),

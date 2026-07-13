@@ -95,15 +95,15 @@ pnpm run check
 
 ## Todo
 
-- [ ] RED web cache/render tests fail correctly.
-- [ ] Four paragraphs render without headings and with highlighting.
-- [ ] Focused/broad checks and docs sync complete.
+- [x] RED web cache/render tests fail correctly.
+- [x] Four paragraphs render without headings and with highlighting.
+- [x] Focused/broad checks and docs sync complete.
 
 ## Success Criteria
 
-- [ ] Every valid improved essay is four semantic paragraph elements.
-- [ ] Invalid cached structure regenerates instead of being replayed.
-- [ ] Tests, typecheck, build, and code review are green.
+- [x] Every valid improved essay is four semantic paragraph elements.
+- [x] Invalid cached structure regenerates instead of being replayed.
+- [x] Tests, typecheck, build, and code review are green.
 
 ## Risk Assessment
 
