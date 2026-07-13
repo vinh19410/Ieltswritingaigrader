@@ -16,7 +16,7 @@ externalDependencies:
     headSha: cadf68d2f8c17f56a5bc1ea1c28c47f793624131
     state: merged-to-main
 correctiveLandingFor: 29
-pipelineState: corrective-pr-pending
+pipelineState: ready-to-ship
 created: 2026-07-13
 ---
 
@@ -66,9 +66,10 @@ Use an internal `paragraphs` array of exactly four `{ role, content }` items. Va
 ## Completion Evidence
 
 - Historical PR: https://github.com/vinh19410/Ieltswritingaigrader/pull/29 — reviewed implementation, merged to the wrong target branch.
-- Corrective PR: pending, base `main`.
+- Corrective PR: pending, base `main`; supersedes the landing path of PR #29.
 - Dependency: exact #23 SHA `cadf68d2f8c17f56a5bc1ea1c28c47f793624131` is already present in `main` and remains an ancestor of this branch.
-- Corrective integration tests/review: pending fresh execution on latest `main`.
+- Corrective integration: focused 50/50, full web 42/42, API grading 76/76, eval 19/19, workspace 8/8.
+- Corrective local review: 0 Critical, 0 Important; application/package source matches reviewed head `eab34d04` except inherited `main` version metadata outside the PR diff.
 - Delivery constraints: no merge, no manual version bump, no raw private eval or secret committed.
 
 ## Verification Commands
