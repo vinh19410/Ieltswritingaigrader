@@ -1,6 +1,6 @@
 # System Architecture
 
-Last updated: 2026-07-08
+Last updated: 2026-07-20
 
 ## Overview
 
@@ -70,7 +70,8 @@ flowchart TD
 - The sidebar highlights Questions while users are on internal `/submit` and `/results` writing-flow routes.
 - The initial Questions route navigates to Submit after a prompt is selected.
 - The Questions route also deep-links `?tab=custom` into the direct custom checker and `?tab=full-test` into the random-only Full Test setup panel.
-- The `/_app` and `/_fullscreen` route groups are product surfaces and are wrapped by `ProductDeviceGuard`; public root/auth/legal/onboarding routes are not wrapped.
+- The `/_app` and `/_fullscreen` route groups are product surfaces and are wrapped by `ProductDeviceGuard`; public root/auth/legal/onboarding routes and authenticated shared-submission route `/shared/$shareToken` are not wrapped.
+- Shared submissions use `submission_shares` (opaque token, owner, submission reference, active/disabled) and `share_comments` (shareId FK, commenter-only edit/delete, public/anonymous identity snapshot). Owner share endpoints live under `/submissions/:id/share`; viewers use `/shared-submissions/:shareToken` (+ comments). Shared grading payloads omit `submissionId` so rewrite generation cannot be triggered for viewers.
 - Submit navigates to Results after grading.
 
 ### Routing Layer

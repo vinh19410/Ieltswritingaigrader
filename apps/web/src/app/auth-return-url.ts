@@ -5,6 +5,7 @@ const SAFE_RETURN_PREFIXES = [
   "/results",
   "/full-test",
   "/submissions",
+  "/shared/",
   "/tracking",
   "/leaderboard",
   "/profile",

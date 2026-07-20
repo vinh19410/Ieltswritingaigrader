@@ -5,6 +5,7 @@ import type { GrammarError, InlineErrorCriterion } from "@writebuddy/contracts";
 import type { QuestionSummary } from "../app-flow-store";
 import type { EssayAnnotationModel } from "./essay-annotation-view";
 import { EssayAnnotationView } from "./essay-annotation-view";
+import { ShareSubmissionDialog } from "./share-submission-dialog";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
@@ -115,17 +116,26 @@ export function AnnotatedEssaySection({
 
 export function ResultActionsSection({
   onNewEssay,
+  submissionId,
+  readOnly = false,
 }: {
-  onNewEssay: () => void;
+  onNewEssay?: () => void;
+  submissionId?: string;
+  readOnly?: boolean;
 }) {
   const { t } = useTranslation("common");
 
+  if (readOnly) return null;
+
   return (
     <div className="flex flex-col gap-3 lg:col-span-2 sm:flex-row">
-      <Button onClick={onNewEssay} variant="default" className="w-full sm:flex-1">
-        <FilePlus2 className="mr-2 h-4 w-4" />
-        {t("grading.newEssay")}
-      </Button>
+      {submissionId ? <ShareSubmissionDialog submissionId={submissionId} /> : null}
+      {onNewEssay ? (
+        <Button onClick={onNewEssay} variant="default" className="w-full sm:flex-1">
+          <FilePlus2 className="mr-2 h-4 w-4" />
+          {t("grading.newEssay")}
+        </Button>
+      ) : null}
     </div>
   );
 }

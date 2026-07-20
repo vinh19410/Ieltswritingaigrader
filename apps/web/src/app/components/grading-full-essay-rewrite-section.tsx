@@ -51,7 +51,8 @@ export function GradingFullEssayRewriteSection({
     staleTime: Infinity,
   });
 
-  if (!submissionId) return null;
+  // Shared viewers have no submissionId; still show complete/replayable cached rewrite.
+  if (!submissionId && !cacheAvailability.hasReplayableCachedData) return null;
 
   // Use cached data only when rewrite and collocations come from the same source.
   const {

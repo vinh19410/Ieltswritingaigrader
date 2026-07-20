@@ -16,10 +16,11 @@ import { getGradingAnnotationSelectionState } from "./grading-annotation-selecti
 
 interface GradingResultsProps {
   result: GradingResult;
-  onNewEssay: () => void;
+  onNewEssay?: () => void;
   essayContent?: string;
   previousResult?: GradingResult | null;
   question?: QuestionSummary | null;
+  readOnly?: boolean;
 }
 
 function getScrollBehavior(): ScrollBehavior {
@@ -33,6 +34,7 @@ export function GradingResults({
   essayContent,
   previousResult,
   question,
+  readOnly = false,
 }: GradingResultsProps) {
   const reactId = useId();
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -107,7 +109,11 @@ export function GradingResults({
           upgradedOverallBand={result.upgradedOverallBand}
           wordCount={result.wordCount}
         />
-        <ResultActionsSection onNewEssay={onNewEssay} />
+        <ResultActionsSection
+          onNewEssay={onNewEssay}
+          submissionId={result.submissionId}
+          readOnly={readOnly}
+        />
       </div>
     </div>
   );
