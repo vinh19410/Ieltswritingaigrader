@@ -12,6 +12,7 @@ import { Db, ObjectId } from 'mongodb';
 import {
   buildShareUrlPath,
   createShareToken,
+  sharedSubmissionSchema,
   type CreateShareComment,
   type ShareComment,
   type ShareCommentList,
@@ -142,7 +143,7 @@ export class SharedSubmissionsService {
       throw new NotFoundException('Shared submission not found');
     }
     const grading = await this.db.collection(GRADING).findOne({ essayId: share.submissionId });
-    return {
+    const payload = {
       shareToken: share.shareToken,
       essay: {
         content: String(essay.content ?? ''),
@@ -157,6 +158,8 @@ export class SharedSubmissionsService {
         : String(essay.submittedAt ?? new Date(0).toISOString()),
       gradingResult: mapSharedGrading(grading),
     };
+    // Runtime contract guard: reject accidental internal-field leaks.
+    return sharedSubmissionSchema.parse(payload);
   }
 
   async listComments(

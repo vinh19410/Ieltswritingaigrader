@@ -102,6 +102,7 @@ export class SharedSubmissionsController {
   }
 
   @Delete('shared-submissions/:shareToken/comments/:commentId')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @HttpCode(HttpStatus.NO_CONTENT)
   async deleteComment(
     @UserId() userId: string,

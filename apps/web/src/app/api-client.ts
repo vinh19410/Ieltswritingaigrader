@@ -1,5 +1,6 @@
 import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
+import { buildSignInRedirectHref } from './auth-sign-in-redirect'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001'
 
@@ -23,7 +24,7 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
 
 function handleUnauthorized(res: Response): void {
   if (res.status === 401) {
-    window.location.href = '/sign-in'
+    window.location.href = buildSignInRedirectHref()
   }
 }
 

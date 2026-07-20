@@ -19,7 +19,17 @@
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
         gtag('js', new Date());
-        gtag('config', 'G-H9EJ1RBPK2');
+        // Disable auto page_view so capability tokens on /shared/* are never sent as page_location.
+        gtag('config', 'G-H9EJ1RBPK2', { send_page_view: false });
+        (function () {
+          var path = window.location.pathname || '';
+          if (path.indexOf('/shared/') === 0) return;
+          gtag('event', 'page_view', {
+            page_path: path + (window.location.search || ''),
+            page_location: window.location.origin + path + (window.location.search || ''),
+            page_title: document.title,
+          });
+        })();
       </script>
     </head>
 

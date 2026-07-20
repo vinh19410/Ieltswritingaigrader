@@ -53,6 +53,8 @@ describe('SharedSubmissionsService', () => {
         errors: [],
         fullEssayRewrite: 'Improved body',
         improvedEssayCollocations: [{ phrase: 'x', phonetic: '/x/', meaningVi: 'y' }],
+        userId: 'owner-1',
+        submissionId: essayId.toHexString(),
       },
     });
     const enabled = await ctx.service.setOwnerShareEnabled('owner-1', essayId.toHexString(), true);
@@ -60,6 +62,7 @@ describe('SharedSubmissionsService', () => {
     const json = JSON.stringify(shared);
     assert.equal(json.includes('submissionId'), false);
     assert.equal(json.includes('ownerUserId'), false);
+    assert.equal(json.includes('"userId"'), false);
     assert.equal(shared.gradingResult?.fullEssayRewrite, undefined);
   });
 
