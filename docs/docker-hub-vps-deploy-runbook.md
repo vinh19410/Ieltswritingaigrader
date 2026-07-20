@@ -1,6 +1,6 @@
 # Docker Hub VPS Deploy Runbook
 
-Last updated: 2026-07-02
+Last updated: 2026-07-09
 
 ## Overview
 
@@ -66,6 +66,7 @@ Required Actions secrets:
 | `VPS_HOST` | VPS IP or DNS |
 | `VPS_USER` | SSH user that can run Docker Compose in `/opt/writebuddy` |
 | `VPS_SSH_KEY` | Private SSH key for `VPS_USER` |
+| `DISCORD_WEBHOOK_URL` | Optional Discord incoming webhook URL for API deploy success/failure notifications |
 
 Notes:
 
@@ -171,6 +172,7 @@ Workflow steps:
 9. Pull and restart only the `api` service.
 10. Poll local health until Mongo is connected.
 11. Prune unused Docker images.
+12. Send a non-blocking Discord notification when `DISCORD_WEBHOOK_URL` is configured.
 
 ## Manual VPS Smoke Check
 

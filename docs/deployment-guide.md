@@ -1,6 +1,6 @@
 # Deployment Guide
 
-Last updated: 2026-07-02
+Last updated: 2026-07-09
 
 ## Current Reality
 
@@ -21,7 +21,7 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 - Web build output in `apps/web/dist/`.
 - API build output in `apps/api/dist/`.
 - Contracts build output in `packages/contracts/dist/`.
-- `.github/workflows/deploy-api.yml` builds `apps/api/Dockerfile` for `linux/amd64` and `linux/arm64`, pushes `vinhth102/writebuddy-api` on Docker Hub, restarts the VPS `api` service, and checks `/health`.
+- `.github/workflows/deploy-api.yml` builds `apps/api/Dockerfile` for `linux/amd64` and `linux/arm64`, pushes `vinhth102/writebuddy-api` on Docker Hub, restarts the VPS `api` service, checks `/health`, and optionally notifies Discord when `DISCORD_WEBHOOK_URL` is configured.
 - `deploy/vps-docker-compose.yml` is the VPS compose template for API, Redis, and MongoDB, with Redis/Mongo healthchecks before API startup and API port `9001` bound to `127.0.0.1` only.
 - Root `.dockerignore` keeps local dependencies, build output, docs, plans, and env files out of the Docker build context.
 - No hosting adapter.
@@ -66,6 +66,7 @@ Required GitHub Actions secrets:
 | `VPS_HOST` | VPS IP or DNS name |
 | `VPS_USER` | SSH user that can run Docker commands |
 | `VPS_SSH_KEY` | Private SSH key for that user |
+| `DISCORD_WEBHOOK_URL` | Optional Discord incoming webhook URL for API deploy success/failure notifications |
 
 The workflow uses Docker Hub token auth and fails fast if `DOCKERHUB_USERNAME` or `DOCKERHUB_TOKEN` is missing. During SSH deploy, it also checks that VPS Compose is configured for `${DOCKERHUB_USERNAME}/writebuddy-api:latest` before pulling. Add `environment: production` only after confirming the GitHub production environment already exists and contains the Docker Hub variable/secret plus the VPS SSH secrets.
 
