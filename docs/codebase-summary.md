@@ -1,6 +1,6 @@
 # Codebase Summary
 
-Last updated: 2026-07-08
+Last updated: 2026-07-20
 
 ## Snapshot
 
@@ -26,7 +26,9 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/query-client.ts` | TanStack Query client defaults |
 | `apps/web/src/app/server-state-query-options.ts` | Shared query option helpers for writing questions, writing guides, collocations, and sample essays |
 | `apps/web/src/app/app-flow-store.ts` | Zustand store for selected question, displayable latest grading result, and persisted Full Test demo state |
-| `apps/web/src/app/api-client.ts` | HTTP client for writing questions, writing guides, collocations, sample essays, grading, Full Test grading, and email-leads requests |
+| `apps/web/src/app/api-client.ts` | HTTP client for writing questions, writing guides, collocations, sample essays, grading, Full Test grading, shared submissions/comments, and email-leads requests |
+| `apps/api/src/shared-submissions/` | Owner share lifecycle + authenticated shared submission/comments APIs |
+| `packages/contracts/src/shared-submission-contracts.ts` | Shared submission/share-comment Zod contracts and token helpers |
 | `apps/web/src/router.tsx` | TanStack Router instance and router type registration |
 | `apps/web/src/routeTree.gen.ts` | Generated TanStack file route tree; do not hand-edit |
 | `apps/web/src/routes/` | File-based section routes for Questions, Submit, Results, Progress, Drills, Plans, and fullscreen Full Test routes |

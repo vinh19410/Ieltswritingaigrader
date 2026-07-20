@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse } from '@writebuddy/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001'
@@ -271,6 +271,105 @@ export async function fetchSubmissionDetail(
   })
   if (!res.ok) throw new Error(`API error: ${res.status}`)
   return res.json()
+}
+
+export async function fetchSubmissionShareState(
+  submissionId: string,
+  options: FetchOptions = {},
+): Promise<SubmissionShareState> {
+  const authHeaders = await getAuthHeaders()
+  const res = await authFetch(`${API_BASE_URL}/submissions/${encodeURIComponent(submissionId)}/share`, {
+    headers: authHeaders,
+    signal: options.signal,
+  })
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json()
+}
+
+export async function updateSubmissionShareState(
+  submissionId: string,
+  enabled: boolean,
+): Promise<SubmissionShareState> {
+  const authHeaders = await getAuthHeaders()
+  const res = await authFetch(`${API_BASE_URL}/submissions/${encodeURIComponent(submissionId)}/share`, {
+    method: 'PUT',
+    headers: { ...authHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled }),
+  })
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json()
+}
+
+export async function fetchSharedSubmission(
+  shareToken: string,
+  options: FetchOptions = {},
+): Promise<SharedSubmission> {
+  const authHeaders = await getAuthHeaders()
+  const res = await authFetch(`${API_BASE_URL}/shared-submissions/${encodeURIComponent(shareToken)}`, {
+    headers: authHeaders,
+    signal: options.signal,
+  })
+  if (res.status === 404) throw new Error('Shared submission not found')
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json()
+}
+
+export async function fetchSharedComments(
+  shareToken: string,
+  params: { page?: number; limit?: number } = {},
+  options: FetchOptions = {},
+): Promise<ShareCommentList> {
+  const authHeaders = await getAuthHeaders()
+  const searchParams = new URLSearchParams()
+  if (params.page) searchParams.set('page', String(params.page))
+  if (params.limit) searchParams.set('limit', String(params.limit))
+  const res = await authFetch(
+    `${API_BASE_URL}/shared-submissions/${encodeURIComponent(shareToken)}/comments?${searchParams}`,
+    { headers: authHeaders, signal: options.signal },
+  )
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json()
+}
+
+export async function createSharedComment(
+  shareToken: string,
+  body: CreateShareComment,
+): Promise<ShareComment> {
+  const authHeaders = await getAuthHeaders()
+  const res = await authFetch(`${API_BASE_URL}/shared-submissions/${encodeURIComponent(shareToken)}/comments`, {
+    method: 'POST',
+    headers: { ...authHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json()
+}
+
+export async function updateSharedComment(
+  shareToken: string,
+  commentId: string,
+  body: UpdateShareComment,
+): Promise<ShareComment> {
+  const authHeaders = await getAuthHeaders()
+  const res = await authFetch(
+    `${API_BASE_URL}/shared-submissions/${encodeURIComponent(shareToken)}/comments/${encodeURIComponent(commentId)}`,
+    {
+      method: 'PATCH',
+      headers: { ...authHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+  )
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
+  return res.json()
+}
+
+export async function deleteSharedComment(shareToken: string, commentId: string): Promise<void> {
+  const authHeaders = await getAuthHeaders()
+  const res = await authFetch(
+    `${API_BASE_URL}/shared-submissions/${encodeURIComponent(shareToken)}/comments/${encodeURIComponent(commentId)}`,
+    { method: 'DELETE', headers: authHeaders },
+  )
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
 }
 
 export async function fetchTrackingProgress(options: FetchOptions = {}): Promise<TrackingProgressResponse> {

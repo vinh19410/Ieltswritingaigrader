@@ -1,6 +1,7 @@
 export * from './grading-contracts.js'
 export * from './grading-error-quote-alignment.js'
 export * from './submission-history-contracts.js'
+export * from './shared-submission-contracts.js'
 export * from './writing-question-contracts.js'
 export * from './usage-stats-contracts.js'
 export * from './tracking-contracts.js'

@@ -1,9 +1,73 @@
 {
-  "actions": { "back": "Quay lại", "next": "Tiếp theo", "save": "Lưu", "cancel": "Hủy", "retry": "Thử lại", "close": "Đóng" },
-  "status": { "loading": "Đang tải...", "error": "Đã xảy ra lỗi", "empty": "Chưa có gì ở đây" },
-  "subscription": { "premium": "Premium", "free": "Miễn phí", "upgrade": "Nâng cấp Pro" },
-  "profile": { "title": "Hồ sơ", "signOut": "Đăng xuất" },
-  "language": { "switchToVi": "Tiếng Việt", "switchToEn": "English" },
+  "actions": {
+    "back": "Quay lại",
+    "next": "Tiếp theo",
+    "save": "Lưu",
+    "cancel": "Hủy",
+    "retry": "Thử lại",
+    "close": "Đóng"
+  },
+  "status": {
+    "loading": "Đang tải...",
+    "error": "Đã xảy ra lỗi",
+    "empty": "Chưa có gì ở đây"
+  },
+  "subscription": {
+    "premium": "Premium",
+    "free": "Miễn phí",
+    "upgrade": "Nâng cấp Pro",
+    "title": "Gói đăng ký",
+    "status": {
+      "active": "Đang hoạt động",
+      "cancelled": "Đã hủy",
+      "expired": "Hết hạn"
+    },
+    "period": {
+      "yearly": "Hàng năm",
+      "monthly": "Hàng tháng"
+    },
+    "expiresOn": "Hết hạn: {{date}}",
+    "autoRenew": {
+      "label": "Tự động gia hạn",
+      "on": "Bạn sẽ nhận nhắc nhở gia hạn trước khi hết hạn",
+      "off": "Gói sẽ hết hạn và chuyển về miễn phí"
+    },
+    "cancel": "Hủy gói",
+    "confirmCancel": {
+      "title": "Hủy gói Premium?",
+      "desc": "Bạn vẫn có thể sử dụng đến ngày {{date}}. Sau đó sẽ chuyển về gói miễn phí.",
+      "confirm": "Xác nhận hủy",
+      "cancelling": "Đang hủy...",
+      "keep": "Giữ gói"
+    },
+    "renew": "Gia hạn",
+    "freeDesc": "Nâng cấp lên Premium để sử dụng đầy đủ tính năng.",
+    "expiredDesc": "Gói Premium đã hết hạn. Gia hạn để tiếp tục sử dụng đầy đủ tính năng."
+  },
+  "profile": {
+    "title": "Hồ sơ",
+    "signOut": "Đăng xuất",
+    "firstName": "Tên",
+    "lastName": "Họ",
+    "firstNamePlaceholder": "Tên",
+    "lastNamePlaceholder": "Họ",
+    "saveChanges": "Lưu thay đổi",
+    "saving": "Đang lưu...",
+    "changeAvatar": "Đổi ảnh đại diện",
+    "toast": {
+      "avatarUpdated": "Đã cập nhật ảnh đại diện",
+      "avatarError": "Không thể tải ảnh lên",
+      "avatarType": "Vui lòng chọn file ảnh",
+      "avatarSize": "Ảnh phải nhỏ hơn 10MB",
+      "profileUpdated": "Đã cập nhật hồ sơ",
+      "profileError": "Không thể cập nhật hồ sơ",
+      "profileRequired": "Tên và họ là bắt buộc"
+    }
+  },
+  "language": {
+    "switchToVi": "Tiếng Việt",
+    "switchToEn": "English"
+  },
   "quota": {
     "blocked": {
       "title": "Đã đạt giới hạn ngày",
@@ -161,58 +225,6 @@
       "needsImprovement": "Cần cải thiện"
     }
   },
-  "subscription": {
-    "premium": "Premium",
-    "free": "Miễn phí",
-    "upgrade": "Nâng cấp Pro",
-    "title": "Gói đăng ký",
-    "status": {
-      "active": "Đang hoạt động",
-      "cancelled": "Đã hủy",
-      "expired": "Hết hạn"
-    },
-    "period": {
-      "yearly": "Hàng năm",
-      "monthly": "Hàng tháng"
-    },
-    "expiresOn": "Hết hạn: {{date}}",
-    "autoRenew": {
-      "label": "Tự động gia hạn",
-      "on": "Bạn sẽ nhận nhắc nhở gia hạn trước khi hết hạn",
-      "off": "Gói sẽ hết hạn và chuyển về miễn phí"
-    },
-    "cancel": "Hủy gói",
-    "confirmCancel": {
-      "title": "Hủy gói Premium?",
-      "desc": "Bạn vẫn có thể sử dụng đến ngày {{date}}. Sau đó sẽ chuyển về gói miễn phí.",
-      "confirm": "Xác nhận hủy",
-      "cancelling": "Đang hủy...",
-      "keep": "Giữ gói"
-    },
-    "renew": "Gia hạn",
-    "freeDesc": "Nâng cấp lên Premium để sử dụng đầy đủ tính năng.",
-    "expiredDesc": "Gói Premium đã hết hạn. Gia hạn để tiếp tục sử dụng đầy đủ tính năng."
-  },
-  "profile": {
-    "title": "Hồ sơ",
-    "signOut": "Đăng xuất",
-    "firstName": "Tên",
-    "lastName": "Họ",
-    "firstNamePlaceholder": "Tên",
-    "lastNamePlaceholder": "Họ",
-    "saveChanges": "Lưu thay đổi",
-    "saving": "Đang lưu...",
-    "changeAvatar": "Đổi ảnh đại diện",
-    "toast": {
-      "avatarUpdated": "Đã cập nhật ảnh đại diện",
-      "avatarError": "Không thể tải ảnh lên",
-      "avatarType": "Vui lòng chọn file ảnh",
-      "avatarSize": "Ảnh phải nhỏ hơn 10MB",
-      "profileUpdated": "Đã cập nhật hồ sơ",
-      "profileError": "Không thể cập nhật hồ sơ",
-      "profileRequired": "Tên và họ là bắt buộc"
-    }
-  },
   "emailCapture": {
     "landing": {
       "title": "Nhận tips IELTS Writing hàng tuần",
@@ -275,5 +287,33 @@
       "saved": "Đã lưu cài đặt",
       "error": "Không thể lưu cài đặt"
     }
+  },
+  "share": {
+    "button": "Chia sẻ",
+    "title": "Chia sẻ bài nộp",
+    "description": "Người đã đăng nhập WriteBuddy có thể mở link. Tên của bạn luôn ẩn.",
+    "enabled": "Đang bật chia sẻ",
+    "enabledHint": "Tắt bất cứ lúc nào. Bật lại sẽ tạo link mới.",
+    "link": "Link chia sẻ",
+    "copy": "Sao chép",
+    "copied": "Đã chép",
+    "privacyNote": "Trang chia sẻ không hiển thị danh tính tác giả.",
+    "error": "Không cập nhật được chia sẻ. Thử lại.",
+    "notFound": "Bài chia sẻ không còn khả dụng.",
+    "commentsTitle": "Bình luận",
+    "commentPlaceholder": "Viết nhận xét ngắn...",
+    "identityAnonymous": "Bình luận ẩn danh",
+    "identityPublic": "Hiện tên của tôi",
+    "postComment": "Gửi bình luận",
+    "commentError": "Không lưu được bình luận.",
+    "loadingComments": "Đang tải bình luận...",
+    "anonymousLabel": "Ẩn danh",
+    "learner": "Học viên",
+    "edit": "Sửa",
+    "delete": "Xóa",
+    "save": "Lưu",
+    "cancel": "Hủy",
+    "prev": "Trước",
+    "next": "Sau"
   }
 }

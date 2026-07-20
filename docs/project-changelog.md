@@ -1,5 +1,11 @@
 # Project Changelog
 
+## 2026-07-20
+
+- Added authenticated submission sharing: owner enable/disable from results and submission detail, opaque share tokens in `submission_shares`, and live shared reads of essay/grading data without exposing owner or internal submission IDs.
+- Added top-level shared comments (`share_comments`) with public/anonymous identity, author-only edit/delete, page/limit pagination, and write throttling independent of grading quota.
+- Added mobile-friendly `/shared/$shareToken` route outside product device/onboarding guards, cached-only rewrite display for viewers, auth return-url support for `/shared/`, and token hygiene (referrer policy, Sentry scrub, analytics path mask).
+
 ## 2026-07-08
 
 - Added a product-only device guard around `/_app` and `/_fullscreen`: phone-sized coarse-pointer devices see an unsupported notice, portrait tablets see a rotate notice, and public landing/auth/legal routes remain reachable.

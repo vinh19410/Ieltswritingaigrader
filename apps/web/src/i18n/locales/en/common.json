@@ -1,9 +1,73 @@
 {
-  "actions": { "back": "Back", "next": "Next", "save": "Save", "cancel": "Cancel", "retry": "Retry", "close": "Close" },
-  "status": { "loading": "Loading...", "error": "Something went wrong", "empty": "Nothing here yet" },
-  "subscription": { "premium": "Premium", "free": "Free", "upgrade": "Upgrade to Pro" },
-  "profile": { "title": "Profile", "signOut": "Sign out" },
-  "language": { "switchToVi": "Tiếng Việt", "switchToEn": "English" },
+  "actions": {
+    "back": "Back",
+    "next": "Next",
+    "save": "Save",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "close": "Close"
+  },
+  "status": {
+    "loading": "Loading...",
+    "error": "Something went wrong",
+    "empty": "Nothing here yet"
+  },
+  "subscription": {
+    "premium": "Premium",
+    "free": "Free",
+    "upgrade": "Upgrade to Pro",
+    "title": "Subscription",
+    "status": {
+      "active": "Active",
+      "cancelled": "Cancelled",
+      "expired": "Expired"
+    },
+    "period": {
+      "yearly": "Yearly",
+      "monthly": "Monthly"
+    },
+    "expiresOn": "Expires: {{date}}",
+    "autoRenew": {
+      "label": "Auto-renew",
+      "on": "You'll be reminded to renew before expiry",
+      "off": "Plan will expire and revert to free"
+    },
+    "cancel": "Cancel plan",
+    "confirmCancel": {
+      "title": "Cancel Premium?",
+      "desc": "You can still use until {{date}}. After that it reverts to the free plan.",
+      "confirm": "Confirm cancel",
+      "cancelling": "Cancelling...",
+      "keep": "Keep plan"
+    },
+    "renew": "Renew",
+    "freeDesc": "Upgrade to Premium for full access.",
+    "expiredDesc": "Your Premium plan expired. Renew to regain full access."
+  },
+  "profile": {
+    "title": "Profile",
+    "signOut": "Sign out",
+    "firstName": "First Name",
+    "lastName": "Last Name",
+    "firstNamePlaceholder": "First name",
+    "lastNamePlaceholder": "Last name",
+    "saveChanges": "Save Changes",
+    "saving": "Saving...",
+    "changeAvatar": "Change profile picture",
+    "toast": {
+      "avatarUpdated": "Avatar updated",
+      "avatarError": "Failed to upload avatar",
+      "avatarType": "Please select an image file",
+      "avatarSize": "Image must be less than 10MB",
+      "profileUpdated": "Profile updated",
+      "profileError": "Failed to update profile",
+      "profileRequired": "First name and last name are required"
+    }
+  },
+  "language": {
+    "switchToVi": "Tiếng Việt",
+    "switchToEn": "English"
+  },
   "quota": {
     "blocked": {
       "title": "Daily limit reached",
@@ -161,58 +225,6 @@
       "needsImprovement": "Needs Improvement"
     }
   },
-  "subscription": {
-    "premium": "Premium",
-    "free": "Free",
-    "upgrade": "Upgrade to Pro",
-    "title": "Subscription",
-    "status": {
-      "active": "Active",
-      "cancelled": "Cancelled",
-      "expired": "Expired"
-    },
-    "period": {
-      "yearly": "Yearly",
-      "monthly": "Monthly"
-    },
-    "expiresOn": "Expires: {{date}}",
-    "autoRenew": {
-      "label": "Auto-renew",
-      "on": "You'll be reminded to renew before expiry",
-      "off": "Plan will expire and revert to free"
-    },
-    "cancel": "Cancel plan",
-    "confirmCancel": {
-      "title": "Cancel Premium?",
-      "desc": "You can still use until {{date}}. After that it reverts to the free plan.",
-      "confirm": "Confirm cancel",
-      "cancelling": "Cancelling...",
-      "keep": "Keep plan"
-    },
-    "renew": "Renew",
-    "freeDesc": "Upgrade to Premium for full access.",
-    "expiredDesc": "Your Premium plan expired. Renew to regain full access."
-  },
-  "profile": {
-    "title": "Profile",
-    "signOut": "Sign out",
-    "firstName": "First Name",
-    "lastName": "Last Name",
-    "firstNamePlaceholder": "First name",
-    "lastNamePlaceholder": "Last name",
-    "saveChanges": "Save Changes",
-    "saving": "Saving...",
-    "changeAvatar": "Change profile picture",
-    "toast": {
-      "avatarUpdated": "Avatar updated",
-      "avatarError": "Failed to upload avatar",
-      "avatarType": "Please select an image file",
-      "avatarSize": "Image must be less than 10MB",
-      "profileUpdated": "Profile updated",
-      "profileError": "Failed to update profile",
-      "profileRequired": "First name and last name are required"
-    }
-  },
   "emailCapture": {
     "landing": {
       "title": "Get weekly IELTS Writing tips",
@@ -275,5 +287,33 @@
       "saved": "Settings saved",
       "error": "Failed to save settings"
     }
+  },
+  "share": {
+    "button": "Share",
+    "title": "Share this submission",
+    "description": "Anyone signed in to WriteBuddy can open the link. Your name stays hidden.",
+    "enabled": "Sharing enabled",
+    "enabledHint": "Disable anytime. Re-enabling creates a new link.",
+    "link": "Share link",
+    "copy": "Copy",
+    "copied": "Copied",
+    "privacyNote": "Author identity is never shown on the shared page.",
+    "error": "Could not update sharing. Try again.",
+    "notFound": "This shared submission is unavailable.",
+    "commentsTitle": "Comments",
+    "commentPlaceholder": "Write a short review comment...",
+    "identityAnonymous": "Comment anonymously",
+    "identityPublic": "Show my name",
+    "postComment": "Post comment",
+    "commentError": "Could not save comment.",
+    "loadingComments": "Loading comments...",
+    "anonymousLabel": "Anonymous",
+    "learner": "Learner",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "prev": "Previous",
+    "next": "Next"
   }
 }

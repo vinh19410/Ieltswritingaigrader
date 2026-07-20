@@ -92,6 +92,19 @@ export class EnsureIndexesService implements OnModuleInit {
           { email: 1 },
           { unique: true, background: true },
         ),
+        // Shared submissions
+        this.db.collection('submission_shares').createIndex(
+          { shareToken: 1 },
+          { unique: true, background: true },
+        ),
+        this.db.collection('submission_shares').createIndex(
+          { submissionId: 1 },
+          { unique: true, background: true },
+        ),
+        this.db.collection('share_comments').createIndex(
+          { shareId: 1, createdAt: -1 },
+          { background: true },
+        ),
       ]);
       this.logger.log('Database indexes ensured');
     } catch (err) {

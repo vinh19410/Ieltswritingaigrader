@@ -1,0 +1,106 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Copy, Share2 } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { updateSubmissionShareState } from "../api-client";
+import { submissionShareStateQueryOptions } from "../server-state-query-options";
+import { buildAbsoluteShareUrl } from "./share-url-helpers";
+import { Button } from "./ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "./ui/dialog";
+import { Switch } from "./ui/switch";
+import { Label } from "./ui/label";
+
+export function ShareSubmissionDialog({ submissionId }: { submissionId: string }) {
+  const { t } = useTranslation("common");
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const { data, isLoading } = useQuery({
+    ...submissionShareStateQueryOptions(submissionId),
+    enabled: open,
+  });
+
+  const mutation = useMutation({
+    mutationFn: (enabled: boolean) => updateSubmissionShareState(submissionId, enabled),
+    onSuccess: (state) => {
+      queryClient.setQueryData(["submission-share", submissionId], state);
+    },
+  });
+
+  const shareUrl = data?.enabled && data.shareToken
+    ? buildAbsoluteShareUrl(data.shareToken)
+    : "";
+
+  async function handleCopy() {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // fallback: select input
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" className="w-full sm:flex-1">
+          <Share2 className="mr-2 h-4 w-4" />
+          {t("share.button")}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t("share.title")}</DialogTitle>
+          <DialogDescription>{t("share.description")}</DialogDescription>
+        </DialogHeader>
+
+        <div className="flex items-center justify-between gap-3 rounded-md border p-3">
+          <div className="space-y-1">
+            <Label htmlFor="share-enabled">{t("share.enabled")}</Label>
+            <p className="text-xs text-muted-foreground">{t("share.enabledHint")}</p>
+          </div>
+          <Switch
+            id="share-enabled"
+            checked={Boolean(data?.enabled)}
+            disabled={isLoading || mutation.isPending}
+            onCheckedChange={(checked) => mutation.mutate(checked)}
+          />
+        </div>
+
+        {data?.enabled && shareUrl && (
+          <div className="space-y-2">
+            <Label htmlFor="share-url">{t("share.link")}</Label>
+            <div className="flex gap-2">
+              <input
+                id="share-url"
+                readOnly
+                value={shareUrl}
+                className="flex-1 rounded-md border bg-muted/40 px-3 py-2 text-sm"
+                onFocus={(e) => e.currentTarget.select()}
+              />
+              <Button type="button" variant="secondary" onClick={() => void handleCopy()}>
+                <Copy className="mr-2 h-4 w-4" />
+                {copied ? t("share.copied") : t("share.copy")}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">{t("share.privacyNote")}</p>
+          </div>
+        )}
+
+        {mutation.isError && (
+          <p className="text-sm text-destructive">{t("share.error")}</p>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
