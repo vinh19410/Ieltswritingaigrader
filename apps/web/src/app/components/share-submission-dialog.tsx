@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Share2 } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { updateSubmissionShareState } from "../api-client";
 import { submissionShareStateQueryOptions } from "../server-state-query-options";
@@ -16,9 +16,24 @@ import {
 } from "./ui/dialog";
 import { Switch } from "./ui/switch";
 import { Label } from "./ui/label";
+import { cn } from "./ui/utils";
 
-export function ShareSubmissionDialog({ submissionId }: { submissionId: string }) {
+type ShareTriggerVariant = "outline" | "default";
+
+export function ShareSubmissionDialog({
+  submissionId,
+  triggerVariant = "outline",
+  triggerClassName,
+}: {
+  submissionId: string;
+  /** Visual weight of the Share trigger. Bottom CTA keeps outline; top bar uses default. */
+  triggerVariant?: ShareTriggerVariant;
+  triggerClassName?: string;
+}) {
   const { t } = useTranslation("common");
+  const reactId = useId();
+  const enabledFieldId = `${reactId}-share-enabled`;
+  const urlFieldId = `${reactId}-share-url`;
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -53,7 +68,10 @@ export function ShareSubmissionDialog({ submissionId }: { submissionId: string }
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="w-full sm:flex-1">
+        <Button
+          variant={triggerVariant}
+          className={cn("w-full sm:flex-1", triggerClassName)}
+        >
           <Share2 className="mr-2 h-4 w-4" />
           {t("share.button")}
         </Button>
@@ -66,11 +84,11 @@ export function ShareSubmissionDialog({ submissionId }: { submissionId: string }
 
         <div className="flex items-center justify-between gap-3 rounded-md border p-3">
           <div className="space-y-1">
-            <Label htmlFor="share-enabled">{t("share.enabled")}</Label>
+            <Label htmlFor={enabledFieldId}>{t("share.enabled")}</Label>
             <p className="text-xs text-muted-foreground">{t("share.enabledHint")}</p>
           </div>
           <Switch
-            id="share-enabled"
+            id={enabledFieldId}
             checked={Boolean(data?.enabled)}
             disabled={isLoading || mutation.isPending}
             onCheckedChange={(checked) => mutation.mutate(checked)}
@@ -79,10 +97,10 @@ export function ShareSubmissionDialog({ submissionId }: { submissionId: string }
 
         {data?.enabled && shareUrl && (
           <div className="space-y-2">
-            <Label htmlFor="share-url">{t("share.link")}</Label>
+            <Label htmlFor={urlFieldId}>{t("share.link")}</Label>
             <div className="flex gap-2">
               <input
-                id="share-url"
+                id={urlFieldId}
                 readOnly
                 value={shareUrl}
                 className="flex-1 rounded-md border bg-muted/40 px-3 py-2 text-sm"

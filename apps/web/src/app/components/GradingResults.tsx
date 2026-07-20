@@ -6,6 +6,7 @@ import {
   AnnotatedEssaySection,
   QuestionSummarySection,
   ResultActionsSection,
+  ResultShareTopBar,
 } from "./grading-results-feedback-sections";
 import { getMatchedInlineErrorItems } from "./grading-results-inline-error-items";
 import { GradingFullEssayRewriteSection } from "./grading-full-essay-rewrite-section";
@@ -13,6 +14,7 @@ import { CriteriaTabsSection, OverallBandSection } from "./grading-results-score
 import { ScoreDeltaCard } from "./score-delta-card";
 import type { CriterionTabValue } from "./grading-criterion-tab-values";
 import { getGradingAnnotationSelectionState } from "./grading-annotation-selection";
+import { shouldShowResultShareActions } from "./share-url-helpers";
 
 interface GradingResultsProps {
   result: GradingResult;
@@ -75,8 +77,17 @@ export function GradingResults({
     flashAnnotation(selection.activeAnnotationId);
   }, [flashAnnotation]);
 
+  const showShareActions = shouldShowResultShareActions({
+    submissionId: result.submissionId,
+    readOnly,
+  });
+
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4">
+      {showShareActions && result.submissionId ? (
+        <ResultShareTopBar submissionId={result.submissionId} />
+      ) : null}
+
       {previousResult && <ScoreDeltaCard previous={previousResult} current={result} />}
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -111,7 +122,7 @@ export function GradingResults({
         />
         <ResultActionsSection
           onNewEssay={onNewEssay}
-          submissionId={result.submissionId}
+          submissionId={showShareActions ? result.submissionId : undefined}
           readOnly={readOnly}
         />
       </div>
