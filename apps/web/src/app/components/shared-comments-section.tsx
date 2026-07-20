@@ -67,16 +67,28 @@ export function SharedCommentsSection({ shareToken }: { shareToken: string }) {
           <RadioGroup
             value={identityMode}
             onValueChange={(value) => setIdentityMode(value as ShareCommentIdentityMode)}
-            className="flex flex-wrap gap-4"
+            className="grid grid-cols-1 gap-2 sm:grid-cols-2"
           >
-            <div className="flex items-center gap-2">
-              <RadioGroupItem value="anonymous" id="identity-anonymous" />
-              <Label htmlFor="identity-anonymous">{t("share.identityAnonymous")}</Label>
-            </div>
-            <div className="flex items-center gap-2">
-              <RadioGroupItem value="public" id="identity-public" />
-              <Label htmlFor="identity-public">{t("share.identityPublic")}</Label>
-            </div>
+            {(
+              [
+                { value: "anonymous" as const, id: "identity-anonymous", label: t("share.identityAnonymous") },
+                { value: "public" as const, id: "identity-public", label: t("share.identityPublic") },
+              ] as const
+            ).map((option) => (
+              <div key={option.value} className="relative">
+                <RadioGroupItem
+                  value={option.value}
+                  id={option.id}
+                  className="peer absolute top-1/2 left-3 z-10 size-5 -translate-y-1/2 border-border shadow-none focus-visible:border-primary focus-visible:ring-0"
+                />
+                <Label
+                  htmlFor={option.id}
+                  className="flex min-h-11 w-full cursor-pointer items-center rounded-md border border-border bg-background py-2.5 pr-3 pl-11 text-sm leading-snug font-medium transition-colors hover:bg-muted/40 peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 peer-focus-visible:border-ring peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+                >
+                  {option.label}
+                </Label>
+              </div>
+            ))}
           </RadioGroup>
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground">{content.trim().length}/2000</span>
