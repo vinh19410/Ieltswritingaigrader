@@ -114,6 +114,23 @@ export function AnnotatedEssaySection({
   );
 }
 
+export function ResultShareTopBar({ submissionId }: { submissionId: string }) {
+  const { t } = useTranslation("common");
+
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <h2 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+        {t("grading.resultsTitle")}
+      </h2>
+      <ShareSubmissionDialog
+        submissionId={submissionId}
+        triggerVariant="default"
+        triggerClassName="sm:w-auto sm:flex-none"
+      />
+    </div>
+  );
+}
+
 export function ResultActionsSection({
   onNewEssay,
   submissionId,
@@ -129,7 +146,9 @@ export function ResultActionsSection({
 
   return (
     <div className="flex flex-col gap-3 lg:col-span-2 sm:flex-row">
-      {submissionId ? <ShareSubmissionDialog submissionId={submissionId} /> : null}
+      {submissionId ? (
+        <ShareSubmissionDialog submissionId={submissionId} triggerVariant="outline" />
+      ) : null}
       {onNewEssay ? (
         <Button onClick={onNewEssay} variant="default" className="w-full sm:flex-1">
           <FilePlus2 className="mr-2 h-4 w-4" />

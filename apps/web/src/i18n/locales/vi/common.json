@@ -178,6 +178,7 @@
   "grading": {
     "overall": "Band tổng thể",
     "overallBandDisclaimer": "+/- 0.5: Điểm số chỉ mang tính tham khảo và có thể lệch khoảng 0.5 band.",
+    "resultsTitle": "Kết quả chấm bài",
     "strengths": "Điểm mạnh",
     "improvements": "Cần cải thiện",
     "suggestions": "Gợi ý",
