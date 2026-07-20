@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { sanitizeAuthReturnUrl } from "../src/app/auth-return-url.ts";
+import { buildSignInRedirectHref } from "../src/app/auth-sign-in-redirect.ts";
 import { buildAbsoluteShareUrl, canShareSubmission } from "../src/app/components/share-url-helpers.ts";
-import { maskSharedPathname, scrubSharedTokenFromSentryEvent } from "../src/app/shared-analytics-hygiene.ts";
+import {
+  maskSharedLocation,
+  maskSharedPathname,
+  scrubSharedTokenFromSentryEvent,
+} from "../src/app/shared-analytics-hygiene.ts";
 import { shouldFetchRewrite } from "../src/app/components/grading-rewrite-section-display-model.ts";
 
 describe("shared submission web helpers", () => {
@@ -14,6 +19,10 @@ describe("shared submission web helpers", () => {
     try {
       assert.equal(sanitizeAuthReturnUrl("/shared/abc123"), "/shared/abc123");
       assert.equal(sanitizeAuthReturnUrl("//evil.example"), "/questions");
+      assert.equal(
+        buildSignInRedirectHref("/shared/abc123"),
+        "/sign-in?returnUrl=%2Fshared%2Fabc123",
+      );
     } finally {
       if (previousWindow === undefined) {
         delete (globalThis as { window?: unknown }).window;
@@ -31,12 +40,20 @@ describe("shared submission web helpers", () => {
 
   it("masks share tokens for analytics and sentry", () => {
     assert.equal(maskSharedPathname("/shared/supersecrettoken"), "/shared/:shareToken");
+    assert.equal(
+      maskSharedLocation("https://app.writebuddy.vn/shared/supersecrettoken?x=1"),
+      "https://app.writebuddy.vn/shared/:shareToken",
+    );
     const scrubbed = scrubSharedTokenFromSentryEvent({
       request: { url: "https://app.writebuddy.vn/shared/supersecrettoken?x=1" },
       transaction: "/shared/supersecrettoken",
+      extra: { path: "/shared/supersecrettoken" },
+      breadcrumbs: [{ message: "open /shared/supersecrettoken", data: { url: "/shared/supersecrettoken" } }],
     });
     assert.equal(scrubbed.request?.url?.includes("supersecrettoken"), false);
     assert.equal(scrubbed.transaction, "/shared/:shareToken");
+    assert.equal(scrubbed.extra?.path, "/shared/:shareToken");
+    assert.equal(scrubbed.breadcrumbs?.[0]?.message?.includes("supersecrettoken"), false);
   });
 
   it("never fetches rewrite without submissionId", () => {

@@ -41,7 +41,10 @@ if (fbPixelId) {
     document.head.appendChild(t);
   }
   f.fbq('init', fbPixelId);
-  f.fbq('track', 'PageView');
+  // Skip automatic PageView on /shared/* so capability tokens never hit FB.
+  if (!window.location.pathname.startsWith('/shared/')) {
+    f.fbq('track', 'PageView');
+  }
 }
 
 createRoot(document.getElementById("root")!).render(
