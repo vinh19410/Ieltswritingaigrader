@@ -243,6 +243,22 @@
     "strengthsSummary": {
       "title": "Điểm mạnh & định hướng nâng cao",
       "subtitle": "Tổng hợp coaching theo tư duy, mạch lạc, từ vựng và ngữ pháp."
+    },
+    "exportPdf": {
+      "button": "Xuất PDF",
+      "loading": "Đang xuất…",
+      "success": "Đã tải PDF.",
+      "error": "Không xuất được PDF. Vui lòng thử lại.",
+      "singleTitle": "Báo cáo chấm IELTS Writing",
+      "fullTestTitle": "Báo cáo Full Test IELTS",
+      "disclaimer": "Feedback do AI tạo chỉ dùng để học. Điểm IELTS chính thức có thể khác.",
+      "essay": "Bài viết",
+      "improvedEssay": "Bài viết cải thiện",
+      "prompt": "Đề bài",
+      "wordCount": "Số từ",
+      "unavailable": "Không có",
+      "unavailableMissing": "Chưa có kết quả",
+      "unavailableNoResponse": "Không làm bài"
     }
   },
   "emailCapture": {

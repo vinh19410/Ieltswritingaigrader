@@ -20,6 +20,7 @@ import {
   GradingStrengthsSummarySection,
   shouldShowStrengthsSummary,
 } from "./grading-strengths-summary-section";
+import { GradingResultExportButton } from "./grading-result-export-button";
 
 interface GradingResultsProps {
   result: GradingResult;
@@ -29,6 +30,8 @@ interface GradingResultsProps {
   previousResult?: GradingResult | null;
   question?: QuestionSummary | null;
   readOnly?: boolean;
+  /** When false, hide single-task Export PDF (e.g. Full Test tabs use combined export). */
+  showExport?: boolean;
 }
 
 function getScrollBehavior(): ScrollBehavior {
@@ -44,6 +47,7 @@ export function GradingResults({
   previousResult,
   question,
   readOnly = false,
+  showExport = true,
 }: GradingResultsProps) {
   const reactId = useId();
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -93,6 +97,18 @@ export function GradingResults({
     <div className="mx-auto w-full max-w-7xl space-y-4">
       {showShareActions && result.submissionId ? (
         <ResultShareTopBar submissionId={result.submissionId} />
+      ) : null}
+
+      {showExport ? (
+        <div className="flex flex-wrap justify-end gap-2">
+          <GradingResultExportButton
+            mode="single"
+            result={result}
+            essayContent={essayContent}
+            question={question}
+            readOnly={readOnly}
+          />
+        </div>
       ) : null}
 
       {previousResult && <ScoreDeltaCard previous={previousResult} current={result} />}
