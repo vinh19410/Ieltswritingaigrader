@@ -92,7 +92,7 @@ function SharedSubmissionBody({
         <p className="text-sm text-muted-foreground">Grading not available for this submission.</p>
       )}
 
-      <SharedCommentsSection shareToken={shareToken} />
+      <SharedCommentsSection shareToken={shareToken} canComment={data.canComment} />
     </div>
   );
 }

@@ -57,9 +57,10 @@ export class SharedSubmissionsController {
 
   @Get('shared-submissions/:shareToken')
   getShared(
+    @UserId() userId: string,
     @Param('shareToken') shareToken: string,
   ) {
-    return this.sharedSubmissionsService.getSharedSubmission(shareToken);
+    return this.sharedSubmissionsService.getSharedSubmission(shareToken, userId);
   }
 
   @Get('shared-submissions/:shareToken/comments')

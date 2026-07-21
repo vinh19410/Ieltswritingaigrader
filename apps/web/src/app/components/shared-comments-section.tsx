@@ -13,7 +13,13 @@ import { Textarea } from "./ui/textarea";
 
 const IDENTITY_ANONYMOUS_SWITCH_ID = "share-comment-identity-anonymous";
 
-export function SharedCommentsSection({ shareToken }: { shareToken: string }) {
+export function SharedCommentsSection({
+  shareToken,
+  canComment,
+}: {
+  shareToken: string;
+  canComment: boolean;
+}) {
   const { t } = useTranslation("common");
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
@@ -58,43 +64,49 @@ export function SharedCommentsSection({ shareToken }: { shareToken: string }) {
         <CardTitle className="text-lg">{t("share.commentsTitle")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-3 rounded-md border p-3">
-          <Textarea
-            value={content}
-            maxLength={2000}
-            rows={3}
-            placeholder={t("share.commentPlaceholder")}
-            onChange={(e) => setContent(e.target.value)}
-          />
-          <div className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-border bg-background px-3 py-2.5">
-            <Label
-              htmlFor={IDENTITY_ANONYMOUS_SWITCH_ID}
-              className="min-w-0 flex-1 cursor-pointer text-sm leading-snug font-medium"
-            >
-              {t("share.identityAnonymous")}
-            </Label>
-            <Switch
-              id={IDENTITY_ANONYMOUS_SWITCH_ID}
-              checked={identityMode === "anonymous"}
-              onCheckedChange={(checked) =>
-                setIdentityMode(checked ? "anonymous" : "public")
-              }
+        {canComment ? (
+          <div className="space-y-3 rounded-md border p-3">
+            <Textarea
+              value={content}
+              maxLength={2000}
+              rows={3}
+              placeholder={t("share.commentPlaceholder")}
+              onChange={(e) => setContent(e.target.value)}
             />
+            <div className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-border bg-background px-3 py-2.5">
+              <Label
+                htmlFor={IDENTITY_ANONYMOUS_SWITCH_ID}
+                className="min-w-0 flex-1 cursor-pointer text-sm leading-snug font-medium"
+              >
+                {t("share.identityAnonymous")}
+              </Label>
+              <Switch
+                id={IDENTITY_ANONYMOUS_SWITCH_ID}
+                checked={identityMode === "anonymous"}
+                onCheckedChange={(checked) =>
+                  setIdentityMode(checked ? "anonymous" : "public")
+                }
+              />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground">{content.trim().length}/2000</span>
+              <Button
+                type="button"
+                disabled={content.trim().length === 0 || createMutation.isPending}
+                onClick={() => createMutation.mutate()}
+              >
+                {t("share.postComment")}
+              </Button>
+            </div>
+            {createMutation.isError && (
+              <p className="text-sm text-destructive">{t("share.commentError")}</p>
+            )}
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-muted-foreground">{content.trim().length}/2000</span>
-            <Button
-              type="button"
-              disabled={content.trim().length === 0 || createMutation.isPending}
-              onClick={() => createMutation.mutate()}
-            >
-              {t("share.postComment")}
-            </Button>
-          </div>
-          {createMutation.isError && (
-            <p className="text-sm text-destructive">{t("share.commentError")}</p>
-          )}
-        </div>
+        ) : (
+          <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
+            {t("share.ownerCannotComment")}
+          </p>
+        )}
 
         {isLoading && <p className="text-sm text-muted-foreground">{t("share.loadingComments")}</p>}
         {isError && <p className="text-sm text-destructive">{t("share.commentError")}</p>}

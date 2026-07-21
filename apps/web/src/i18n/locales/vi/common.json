@@ -322,6 +322,7 @@
     "error": "Không cập nhật được chia sẻ. Thử lại.",
     "notFound": "Bài chia sẻ không còn khả dụng.",
     "commentsTitle": "Bình luận",
+    "ownerCannotComment": "Bạn không thể bình luận vào bài chia sẻ của chính mình.",
     "commentPlaceholder": "Viết nhận xét ngắn...",
     "identityAnonymous": "Bình luận ẩn danh",
     "postComment": "Gửi bình luận",

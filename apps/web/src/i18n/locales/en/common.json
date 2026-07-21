@@ -322,6 +322,7 @@
     "error": "Could not update sharing. Try again.",
     "notFound": "This shared submission is unavailable.",
     "commentsTitle": "Comments",
+    "ownerCannotComment": "You cannot comment on your own shared submission.",
     "commentPlaceholder": "Write a short review comment...",
     "identityAnonymous": "Comment anonymously",
     "postComment": "Post comment",

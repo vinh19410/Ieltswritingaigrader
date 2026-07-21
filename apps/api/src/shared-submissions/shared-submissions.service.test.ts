@@ -26,7 +26,7 @@ describe('SharedSubmissionsService', () => {
     assert.equal(disabled.enabled, false);
 
     await assert.rejects(
-      () => service.getSharedSubmission(firstToken),
+      () => service.getSharedSubmission(firstToken, 'viewer-1'),
       (err: Error) => err.name === 'NotFoundException' || /not found/i.test(err.message),
     );
 
@@ -58,12 +58,26 @@ describe('SharedSubmissionsService', () => {
       },
     });
     const enabled = await ctx.service.setOwnerShareEnabled('owner-1', essayId.toHexString(), true);
-    const shared = await ctx.service.getSharedSubmission(enabled.shareToken!);
+    const shared = await ctx.service.getSharedSubmission(enabled.shareToken!, 'viewer-1');
     const json = JSON.stringify(shared);
     assert.equal(json.includes('submissionId'), false);
     assert.equal(json.includes('ownerUserId'), false);
     assert.equal(json.includes('"userId"'), false);
+    assert.equal(shared.canComment, true);
     assert.equal(shared.gradingResult?.fullEssayRewrite, undefined);
+  });
+
+  it('marks owners as unable to comment without exposing owner identity', async () => {
+    const essayId = new ObjectId();
+    const ctx = createContext({ essayId, ownerId: 'owner-1' });
+    const enabled = await ctx.service.setOwnerShareEnabled('owner-1', essayId.toHexString(), true);
+
+    const ownerView = await ctx.service.getSharedSubmission(enabled.shareToken!, 'owner-1');
+    const viewerView = await ctx.service.getSharedSubmission(enabled.shareToken!, 'viewer-1');
+
+    assert.equal(ownerView.canComment, false);
+    assert.equal(viewerView.canComment, true);
+    assert.equal(JSON.stringify(ownerView).includes('ownerUserId'), false);
   });
 
   it('forbids non-authors including owner from deleting others comments', async () => {
@@ -85,47 +99,28 @@ describe('SharedSubmissionsService', () => {
     assert.equal(list.items.length, 0);
   });
 
-  it('allows owner to create, update, and delete own anonymous and public comments', async () => {
+  it('forbids owner from creating comments on their own shared submission', async () => {
     const essayId = new ObjectId();
     const ctx = createContext({ essayId, ownerId: 'owner-1' });
     const enabled = await ctx.service.setOwnerShareEnabled('owner-1', essayId.toHexString(), true);
     const token = enabled.shareToken!;
 
-    const anonymous = await ctx.service.createComment(token, 'owner-1', {
-      content: 'Owner self-review',
+    await assert.rejects(
+      () =>
+        ctx.service.createComment(token, 'owner-1', {
+          content: 'Owner self-review',
+          identityMode: 'anonymous',
+        }),
+      (err: Error) => /owners cannot comment/i.test(err.message),
+    );
+
+    const viewerComment = await ctx.service.createComment(token, 'viewer-1', {
+      content: 'Viewer feedback',
       identityMode: 'anonymous',
     });
-    assert.equal(anonymous.content, 'Owner self-review');
-    assert.equal(anonymous.identityMode, 'anonymous');
-    assert.equal(anonymous.isMine, true);
-
-    const updated = await ctx.service.updateComment(token, 'owner-1', anonymous.id, {
-      content: 'Owner self-review revised',
-    });
-    assert.equal(updated.content, 'Owner self-review revised');
-    assert.equal(updated.isMine, true);
-
-    const listed = await ctx.service.listComments(token, 'owner-1', 1, 20);
-    assert.equal(listed.items.length, 1);
-    assert.equal(listed.items[0]?.isMine, true);
-    assert.equal(listed.items[0]?.content, 'Owner self-review revised');
-
-    await ctx.service.deleteComment(token, 'owner-1', anonymous.id);
-    const afterDelete = await ctx.service.listComments(token, 'owner-1', 1, 20);
-    assert.equal(afterDelete.items.length, 0);
-
-    const publicComment = await ctx.service.createComment(token, 'owner-1', {
-      content: 'Owner public note',
-      identityMode: 'public',
-    });
-    assert.equal(publicComment.identityMode, 'public');
-    assert.equal(publicComment.isMine, true);
-    assert.equal(publicComment.displayName, 'Ada Lovelace');
-    assert.equal(publicComment.avatarUrl, 'https://img.clerk.com/a.png');
-
-    await ctx.service.deleteComment(token, 'owner-1', publicComment.id);
-    const cleaned = await ctx.service.listComments(token, 'owner-1', 1, 20);
-    assert.equal(cleaned.items.length, 0);
+    assert.equal(viewerComment.content, 'Viewer feedback');
+    assert.equal(viewerComment.isMine, true);
+    assert.equal(ctx.comments.length, 1);
   });
 
   it('fails public comment when clerk identity cannot be resolved', async () => {

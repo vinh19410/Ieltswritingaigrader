@@ -39,6 +39,7 @@ export const sharedSubmissionEssaySchema = z.object({
 
 export const sharedSubmissionSchema = z.object({
   shareToken: z.string().min(1),
+  canComment: z.boolean(),
   essay: sharedSubmissionEssaySchema,
   wordCount: z.number(),
   submittedAt: z.string(),

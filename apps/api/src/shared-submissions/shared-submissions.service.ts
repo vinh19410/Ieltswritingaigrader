@@ -136,7 +136,7 @@ export class SharedSubmissionsService {
     return this.toOwnerState(updated as ShareDoc);
   }
 
-  async getSharedSubmission(shareToken: string): Promise<SharedSubmission> {
+  async getSharedSubmission(shareToken: string, viewerUserId: string): Promise<SharedSubmission> {
     const share = await this.requireActiveShare(shareToken);
     const essay = await this.db.collection(ESSAYS).findOne({ _id: share.submissionId });
     if (!essay) {
@@ -145,6 +145,7 @@ export class SharedSubmissionsService {
     const grading = await this.db.collection(GRADING).findOne({ essayId: share.submissionId });
     const payload = {
       shareToken: share.shareToken,
+      canComment: share.ownerUserId !== viewerUserId,
       essay: {
         content: String(essay.content ?? ''),
         question: String(essay.question ?? ''),
@@ -200,6 +201,9 @@ export class SharedSubmissionsService {
     input: CreateShareComment,
   ): Promise<ShareComment> {
     const share = await this.requireActiveShare(shareToken);
+    if (share.ownerUserId === userId) {
+      throw new ForbiddenException('Submission owners cannot comment on their own shared submission');
+    }
     const now = new Date();
     const content = input.content.trim();
     const doc: CommentDoc = {

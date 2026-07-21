@@ -6,7 +6,7 @@
 
 - Full Test now treats empty or whitespace-only Task 1/Task 2 content as `no_response` per task, skips AI grading and essay persistence for that task, keeps the sibling non-empty task on the normal grading path, shows `Không có bài làm` in the UI, and keeps the 2-credit Full Test quota cost unchanged.
 - Workspace unit tests now run through `pnpm test`, and the API deployment workflow runs tests plus build/type checks before publishing the production image.
-- Share dialog now lets submission owners open the current same-origin shared page when sharing is active, so they can use the existing comments surface to post, edit, and delete their own comments.
+- Shared pages now let submission owners open and read the current same-origin shared page but prevent self-comments at both API and UI boundaries. Added a dry-run/apply cleanup command and removed the one existing owner self-comment from MongoDB.
 
 ## 2026-07-20
 

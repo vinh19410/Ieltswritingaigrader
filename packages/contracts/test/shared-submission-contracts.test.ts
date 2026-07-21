@@ -50,6 +50,7 @@ describe('shared submission contracts', () => {
   it('parses shared submission without author fields', () => {
     const parsed = sharedSubmissionSchema.parse({
       shareToken: 'tok',
+      canComment: false,
       essay: {
         content: 'Essay body',
         question: 'Q',
@@ -61,6 +62,7 @@ describe('shared submission contracts', () => {
       gradingResult: minimalSharedGrading(),
     })
     assert.equal(parsed.shareToken, 'tok')
+    assert.equal(parsed.canComment, false)
     assert.equal('submissionId' in (parsed.gradingResult ?? {}), false)
   })
 
