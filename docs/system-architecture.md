@@ -4,6 +4,10 @@ Last updated: 2026-07-21
 
 ## Overview
 
+2026-07-21 PDF export update: signed-in owners export offline grading PDFs entirely on the client. Pure `PdfExportDocument` builders feed a linearized React print report; capture uses dynamic-imported `html2canvas-pro` + `jspdf` multi-page A4. Shared/readOnly/guest views hide the CTA. Full Test exports one combined PDF (Task 2 double-weighted Overall). No server export endpoint.
+
+2026-07-21 grading feedback framework update: grading prompts add Task 1 chart guidance and Task 2 concrete-example rules; improved-essay Task 2 rewrites inject a body framework with controlled expansion. Prompt-only change — no schema or API contract change.
+
 2026-07-21 product feedback update: authenticated users can submit product feedback via a mini extended Góp ý FAB on app-shell and fullscreen routes (hidden during active Full Test). Client posts to authenticated `POST /feedback` with type, message, optional allowContact, and allowlisted context (`path`, `locale`, `appVersion` only — no essay/grading data). API stores documents in MongoDB `feedback` with server-derived `userId` and `createdAt`.
 
 2026-07-21 grading/Full Test update: `POST /grading` computes task-specific word-count warnings server-side and accepts only a valid optional 5–7-item strengths summary from model output. Full Test Overall uses `(Task 1 + 2 × Task 2) / 3`, rounded to nearest `0.5`; empty task content becomes `no_response` band 0 without AI grading or essay persistence.
@@ -111,6 +115,7 @@ flowchart TD
 - The writing guide panel loads per-question writing guidance through React Query and shows generic guide content when the API fails.
 - The collocation panel loads per-question English collocations with Vietnamese meanings through React Query and shows generic fallback groups when the API fails or returns malformed legacy data.
 - The grading results component renders the band score breakdown, deterministic word-count warning when outside the task range, optional validated holistic strengths, optional sub-criteria (paragraph feedback hidden), criterion-colored controlled tabs, click-linked essay annotations, and an auto-loaded rewrite split into four separately highlighted paragraph elements without role headings.
+- Owner result views expose client-side Export PDF (`grading-result-export-button.tsx`): pure document model → off-screen print report → `html2canvas-pro` capture → `jspdf` multi-page download. Hidden when `readOnly` or signed-out; Full Test uses one combined PDF when at least one task is AI-graded.
 - The rewrite query disables automatic/remount retries, shows request-state chrome, and permits one manual retry. Custom typed/file grading shares a fixed full-viewport pending overlay and synchronous in-flight guard.
 - The error tracking view renders API-backed progress, band history, and criterion error breakdowns with Recharts.
 - The drill exercises view renders the local practice flow.
@@ -142,6 +147,7 @@ flowchart TD
 - Normal grading computes word count and task-specific warning metadata from submitted content, strips model-provided count fields, and keeps a strengths summary only when it contains 5–7 non-empty items.
 - Grading output generation uses JSON mode, bounded feedback arrays, and invalid-output diagnostics such as finish reason, token counts, and response length.
 - The grading prompt no longer requests `vocabularyEnhancements`; new grades do not produce vocabulary sections.
+- Grading prompt builders inject task-specific feedback guidance: Task 1 chart language (comparison vs trend by time-point count; map/process caveat) and Task 2 concrete-example rules. Improved-essay Task 2 rewrites inject a body framework (`topic sentence → idea → example → effect`) with controlled expansion of at most one hypothetical illustration.
 - `apps/api/src/grading/file-extraction.service.ts` uses OpenAI multimodal extraction for images and PDFs, `mammoth` for DOCX, and truncates extracted text to 8000 chars before grading.
 - `apps/api/src/grading-evals/` contains the CLI-only offline grading eval harness, private-safe fixture schema, ignored private/output paths, JSONL output, scrubbed report writers, and an OpenAI client timeout aligned with production grading.
 - `pnpm --filter @writebuddy/api eval:grading -- --input src/grading-evals/fixtures/sample-cases.json --dry-run` validates smoke fixtures without calling OpenAI.
@@ -235,6 +241,7 @@ flowchart TD
 - shadcn-style wrappers for reusable controls.
 - lucide-react for icons.
 - Recharts for charts and progress visuals.
+- `html2canvas-pro` + `jspdf` for client-only grading PDF export (dynamic import on click; no server PDF path).
 - Official MongoDB Node driver for API persistence and importer operations.
 
 ## Current Architectural Constraints

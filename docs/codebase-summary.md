@@ -4,6 +4,10 @@ Last updated: 2026-07-21
 
 ## Snapshot
 
+2026-07-21 PDF export update: signed-in owners can export a linearized offline PDF of the grading report from result views (single task or combined Full Test). Capture path is client-only: off-screen React print report → `html2canvas-pro` (oklch-safe) → multi-page A4 via `jspdf`. Hidden on shared/readOnly and guest views.
+
+2026-07-21 grading feedback framework update: Task 1 chart guidance (time-point trend vs comparison language) and Task 2 concrete-example rules enrich the grading prompt; improved-essay rewrites inject a Task 2 body framework (`topic sentence → idea → example → effect`) with controlled expansion only.
+
 2026-07-21 release update: normal grading now returns deterministic task-specific word-count warnings and an optional validated 5–7-item strengths summary. Full Test Overall uses the official Task 1 + double-weighted Task 2 formula; empty or whitespace-only tasks return `no_response` at band 0 without AI grading or essay persistence.
 
 2026-07-21 Full Test proctoring update: starting the exam requests fullscreen, and the browser monitors visibility, focus, fullscreen exit, reload, and unclean leave signals. The first two compliance violations show return-to-exam warnings; the third force-submits current Task 1/Task 2 drafts. Live drafts and violation count are browser-persisted, and monitoring re-arms after a failed forced submission.
@@ -100,7 +104,13 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/components/essay-submission/writing-guide-panel.tsx` | Per-question writing guide panel with API and generic fallback states |
 | `apps/web/src/app/components/essay-submission/collocation-suggestions-panel.tsx` | Per-question collocation panel with Vietnamese glosses, phrase-only copy, and generic fallback states |
 | `apps/web/src/app/components/EssaySubmission.tsx` | Task selector, prompt input, essay textarea, custom-question read-only task/type badges, model-answer mode with sample prefetch/cache-hit fill, standalone task-based countdown, time-up dialog, submit button, and grading mutation trigger for typed-text submissions |
-| `apps/web/src/app/components/GradingResults.tsx` | Overall band, word-count warning, optional holistic strengths, criterion-colored controlled tabs, click-linked essay annotations, optional sub-criteria grid (paragraph feedback hidden from display), auto-loaded four-paragraph essay rewrite section with improved collocations and upgraded score summary, error examples, drill CTA |
+| `apps/web/src/app/components/GradingResults.tsx` | Overall band, word-count warning, optional holistic strengths, criterion-colored controlled tabs, click-linked essay annotations, optional sub-criteria grid (paragraph feedback hidden from display), auto-loaded four-paragraph essay rewrite section with improved collocations and upgraded score summary, error examples, owner Export PDF CTA, drill CTA |
+| `apps/web/src/app/components/grading-result-export-button.tsx` | Owner-facing Export PDF CTA (single or Full Test combined); gates on signed-in + `!readOnly` + exportable content |
+| `apps/web/src/app/components/grading-result-pdf-export.ts` | Client PDF pipeline: mount linearized print report off-screen, capture with `html2canvas-pro`, compose multi-page A4 via dynamic-imported `jspdf` |
+| `apps/web/src/app/components/grading-result-pdf-export-model.ts` | Pure builders for single/Full Test `PdfExportDocument` (criteria, strengths, errors, essay, rewrite) |
+| `apps/web/src/app/components/grading-result-pdf-export-visibility.ts` | Visibility helpers: hide export on readOnly/guest; Full Test needs at least one AI-graded task |
+| `apps/web/src/app/components/grading-result-print-report.tsx` | Linearized print-report React layout used only for PDF capture (not interactive result UI) |
+| `apps/web/src/app/components/grading-result-print-report-sections.tsx` | Print-report section primitives (band bars, criteria cards, essay/errors blocks) |
 | `apps/web/src/app/components/grading-highlighted-rewrite.tsx` | Splits a validated rewrite string and renders exactly four independently highlighted paragraph elements without headings |
 | `apps/web/src/app/components/ErrorTracking.tsx` | Static Recharts dashboard for progress and error distribution |
 | `apps/web/src/app/components/DrillExercises.tsx` | Local multiple-choice practice flow with score tracking |
@@ -158,6 +168,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - shadcn-style component wrappers.
 - lucide-react icons.
 - Recharts for charts.
+- `html2canvas-pro` + `jspdf` for client-only grading PDF export (dynamic import on click).
 - Motion, React Hook Form, MUI, and other UI packages are present in dependencies, but the current app scan shows the main demo does not rely on every package equally.
 
 ## Styling Stack
@@ -235,7 +246,10 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/web/src/app/components/essay-submission/writing-timer.tsx` owns the standalone 20:00/40:00 countdown, the final-five-minute warning state, and the zero-time expiry label.
 - `apps/web/src/app/components/question-selection.tsx` shows API-backed prompts and fallback cards when the question query fails.
 - `apps/web/src/app/components/EssaySubmission.tsx` receives the selected prompt, background-prefetches eligible sample essays, handles model-answer mode, renders read-only task/type badges for custom-question submissions, owns the standalone time-up dialog, and can reopen revision editing from file-extracted content.
-- `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit, including deterministic word-count warnings, optional validated holistic strengths, optional sub-criteria (paragraph feedback hidden), criterion-colored controlled tabs, click-to-tab essay annotations, an iPad-landscape-friendly `lg` split, and the four-paragraph essay rewrite section with up to 10 improved collocations plus upgraded score metadata.
+- `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit, including deterministic word-count warnings, optional validated holistic strengths, optional sub-criteria (paragraph feedback hidden), criterion-colored controlled tabs, click-to-tab essay annotations, an iPad-landscape-friendly `lg` split, the four-paragraph essay rewrite section with up to 10 improved collocations plus upgraded score metadata, and owner Export PDF via `grading-result-export-button.tsx`.
+- `apps/web/src/app/components/grading-result-pdf-export.ts` mounts `GradingResultPrintReport` off-screen, captures with `html2canvas-pro` (oklch-safe fork; upstream `html2canvas` rejects Tailwind v4 colors), and downloads multi-page A4 via `jspdf`. Full Test uses one combined PDF with Task 2-weighted Overall.
+- `apps/api/src/grading/grading-prompt-builder.ts` injects Task 1 chart feedback guidance (single time point → comparison language; ≥2 → trend language; map/process caveat) and Task 2 concrete-example rules into the grading system prompt.
+- `apps/api/src/grading/grading-rewrite-prompt-builder.ts` injects the Task 2 body framework into improved-essay rewrites only, with controlled expansion of at most one hypothetical illustration.
 - `apps/web/src/app/auth-return-url.ts` sanitizes auth return URLs and preserves retry query params for fullscreen submit flows.
 - `apps/web/src/app/components/email-capture-inline.tsx` renders an inline email form with a `source` prop; placed after the features section on the landing page for unauthenticated visitors.
 - `apps/web/src/app/hooks/use-email-capture.ts` wraps email capture mutations with error handling and loading state.
