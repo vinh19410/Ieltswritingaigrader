@@ -12,27 +12,20 @@ import { GradingSubCriteriaGrid } from "./grading-sub-criteria-grid";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { RadialScoreDisplay } from "./radial-score-display";
 import { CriteriaInlineErrors } from "./grading-criteria-inline-errors";
+import {
+  getBandBarWidthPercent,
+  getBandColorClass,
+  getBandLabelKey,
+} from "./grading-band-color";
 
 type CriteriaScore = GradingResult["taskResponse"];
 
-function getBandColor(band: number): string {
-  if (band >= 8) return "bg-green-500";
-  if (band >= 7) return "bg-blue-500";
-  if (band >= 6) return "bg-yellow-500";
-  if (band >= 5) return "bg-orange-500";
-  return "bg-red-500";
-}
-
 function getBandLabel(band: number, t: (key: string) => string): string {
-  if (band >= 8) return t("grading.bandLabel.excellent");
-  if (band >= 7) return t("grading.bandLabel.good");
-  if (band >= 6) return t("grading.bandLabel.competent");
-  if (band >= 5) return t("grading.bandLabel.modest");
-  return t("grading.bandLabel.needsImprovement");
+  return t(`grading.bandLabel.${getBandLabelKey(band)}`);
 }
 
 function CriteriaBar({ label, band }: { label: string; band: number }) {
-  const percentage = (band / 9) * 100;
+  const percentage = getBandBarWidthPercent(band);
 
   return (
     <div className="space-y-1.5">
@@ -42,7 +35,7 @@ function CriteriaBar({ label, band }: { label: string; band: number }) {
       </div>
       <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted/50">
         <div
-          className={`h-full rounded-full transition-all duration-700 ease-out ${getBandColor(band)}`}
+          className={`h-full rounded-full transition-all duration-700 ease-out ${getBandColorClass(band)}`}
           style={{ width: `${percentage}%` }}
         />
       </div>

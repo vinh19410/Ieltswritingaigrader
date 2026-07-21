@@ -90,12 +90,13 @@ export function ShareSubmissionDialog({
         </DialogHeader>
 
         <div className="flex items-center justify-between gap-3 rounded-md border p-3">
-          <div className="space-y-1">
+          <div className="min-w-0 flex-1 space-y-1">
             <Label htmlFor={enabledFieldId}>{t("share.enabled")}</Label>
             <p className="text-xs text-muted-foreground">{t("share.enabledHint")}</p>
           </div>
           <Switch
             id={enabledFieldId}
+            className="shrink-0"
             checked={Boolean(data?.enabled)}
             disabled={isLoading || mutation.isPending}
             onCheckedChange={(checked) => mutation.mutate(checked)}
@@ -105,26 +106,35 @@ export function ShareSubmissionDialog({
         {showOpenSharedPage && shareUrl && (
           <div className="space-y-2">
             <Label htmlFor={urlFieldId}>{t("share.link")}</Label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input
-                id={urlFieldId}
-                readOnly
-                value={shareUrl}
-                className="min-w-0 flex-1 rounded-md border bg-muted/40 px-3 py-2 text-sm"
-                onFocus={(e) => e.currentTarget.select()}
-              />
-              <div className="flex shrink-0 gap-2">
-                <Button type="button" variant="secondary" onClick={() => void handleCopy()}>
-                  <Copy className="mr-2 h-4 w-4" />
-                  {copied ? t("share.copied") : t("share.copy")}
-                </Button>
-                <Button asChild variant="outline">
-                  <a href={shareUrl}>
-                    <ExternalLink className="mr-2 h-4 w-4" aria-hidden />
-                    {t("share.openSharedPage")}
-                  </a>
-                </Button>
-              </div>
+            {/*
+              Stack URL and actions vertically. A single sm:flex-row with
+              shrink-0 action buttons overflows sm:max-w-md when labels are long
+              (e.g. Vietnamese "Mở trang chia sẻ"). Full-width stacked actions
+              stay inside the dialog for any locale length.
+            */}
+            <input
+              id={urlFieldId}
+              readOnly
+              value={shareUrl}
+              className="w-full min-w-0 rounded-md border bg-muted/40 px-3 py-2 text-sm"
+              onFocus={(e) => e.currentTarget.select()}
+            />
+            <div className="flex flex-col gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full"
+                onClick={() => void handleCopy()}
+              >
+                <Copy className="mr-2 h-4 w-4" />
+                {copied ? t("share.copied") : t("share.copy")}
+              </Button>
+              <Button asChild variant="outline" className="w-full">
+                <a href={shareUrl}>
+                  <ExternalLink className="mr-2 h-4 w-4" aria-hidden />
+                  {t("share.openSharedPage")}
+                </a>
+              </Button>
             </div>
             <p className="text-xs text-muted-foreground">{t("share.privacyNote")}</p>
           </div>

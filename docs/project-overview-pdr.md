@@ -33,6 +33,7 @@ Last updated: 2026-07-21
 - Task-specific word-count warnings and optional holistic strengths in grading results.
 - Saved submission detail that can replay enriched grading feedback after refresh.
 - Authenticated submission sharing with named/anonymous top-level comments; owners can read but not comment on their own shared submission.
+- Client-side Export PDF of grading reports for signed-in owners (single result or combined Full Test); hidden on shared/readOnly views.
 - Clerk-backed auth for protected app/API flows.
 - Random-only Full Test mode for a 60-minute Task 1 + Task 2 mock session, client-side proctor warnings/forced submit, `no_response` handling, and Task 2-double-weighted Overall.
 - API-backed tracking dashboard derived from persisted grading data.
@@ -75,6 +76,7 @@ Last updated: 2026-07-21
 | FR13 | User can share an authenticated submission and participate in named/anonymous comments | Implemented; owners cannot self-comment |
 | FR14 | Full Test warns on browser compliance violations and force-submits after the third violation | Implemented as client-side enforcement |
 | FR15 | Grading results show deterministic word-count warnings and optional holistic strengths | Implemented |
+| FR16 | Signed-in owners can export an offline PDF of the grading report (single or Full Test combined) | Implemented; client-only; not on shared/readOnly views |
 
 ## Non-Functional Requirements
 

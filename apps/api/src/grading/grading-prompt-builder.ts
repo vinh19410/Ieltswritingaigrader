@@ -119,6 +119,28 @@ const GRAMMATICAL_RANGE_SUB_CRITERIA_KEYS = [
   'punctuationUsage',
 ];
 
+// Task 1 feedback guidance injected into the isTask1 branch of buildGradingPrompt.
+// SCOPE caveat is the real gating mechanism for map/process visuals: `type` is a
+// free-text string ('bar chart' / 'line graph' / 'map' / 'process' ...), not an enum,
+// so it cannot be reliably string-gated in code. The guidance is injected for every
+// Task 1 prompt and instructs the model to ignore it for non-data (map/process) visuals.
+// Timepoint threshold follows the locked decision: two or more time points => trend/change
+// language; exactly one time point => comparison language.
+const TASK_1_FEEDBACK_GUIDANCE = `Task 1 feedback guidance. SCOPE: this guidance applies ONLY to charts/graphs/tables with numeric data. If the Task 1 visual is a map or a process/diagram (no numeric data), IGNORE all of the following and give normal map/process feedback. Otherwise apply it to weaknesses, suggestions, paragraphFeedback:
+- Subject variety: if the essay repeats the same grammatical subject ("the number of...", "the figure...", "the percentage of..."), flag it and tell the student to paraphrase the grammatical subject with 2-3 varied reformulations (nominalisation, "there was a rise in...", inverted structures).
+- Detect the chart's time dimension FIRST, then require the matching language:
+  - SINGLE time point (exactly one time point, no change over time): require category grouping and COMPARISON language (the highest/lowest, X times as many, compared with, whereas, while). Do NOT expect trend language.
+  - TWO OR MORE time points: require TREND/CHANGE language (rose steadily, declined sharply, peaked, fluctuated, remained stable) plus comparison of the magnitude of change across periods.
+- Category comparison: when several categories exist, prefer comparison over isolated listing.
+- When any of the above is missing, cite it in weaknesses and give a concrete IELTS suggestion; when present, credit it in strengths.
+`;
+
+// Task 2 concrete-example rule appended to the Task 2 idea-depth guidance block.
+// Forbids generic "add an example" advice and requires the model to demonstrate a
+// concrete illustration (country/region + group of people + action/outcome) for the
+// student, without fabricating statistics.
+const TASK_2_EXAMPLE_RULE = `- When advising the student to add or improve an example, DO NOT give generic advice ("add a specific example"). You MUST model a concrete illustration: name a specific country/region, a specific group of people, and a concrete action or outcome (e.g. "university students in Finland...", "smallholder farmers in the Mekong Delta..."). Do not fabricate statistics.`;
+
 function formatSubCriteriaKeys(keys: string[]): string {
   return keys.join(', ');
 }
@@ -202,10 +224,11 @@ Also provide a top-level holistic strengths summary:
 - Each sentence should praise a concrete strength and briefly guide how to push the next half-band when useful
 - Do not copy the per-criterion strengths arrays verbatim; synthesize a learner-facing overview
 
-${isTask1 ? '' : `Task 2 idea-depth guidance (applies to taskResponse ideaDevelopment and exampleQuality):
+${isTask1 ? TASK_1_FEEDBACK_GUIDANCE : `Task 2 idea-depth guidance (applies to taskResponse ideaDevelopment and exampleQuality):
 - Evaluate whether body arguments complete a clear cause → effect → result/consequence chain rather than stopping at a claim + vague example
 - Prefer evidence of concrete outcomes (who is affected, what changes, why it matters) over generic illustrations
 - When ideaDevelopment or exampleQuality is weak, cite missing consequence links or non-specific examples in weaknesses/suggestions
+${TASK_2_EXAMPLE_RULE}
 `}
 Also identify grammar/vocabulary errors:
 - category: error type name (in English)

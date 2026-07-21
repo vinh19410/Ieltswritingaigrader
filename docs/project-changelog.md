@@ -2,6 +2,9 @@
 
 ## 2026-07-21
 
+- Released **v0.0.24**: offline PDF export for grading results (HTML print report captured via html2canvas-pro + jspdf), inline export beside share on result pages, Full Test combined export, and capture timeout/flush hardening. Export is hidden on shared/read-only views.
+- Enriched Task 1/Task 2 grading and rewrite prompts with concrete feedback guidance and Task 2 improved-essay body framework (issue #54 / PR #55); eval fixtures and guards updated.
+- Fixed share dialog action buttons overflowing the popup on narrow widths.
 - Added a global "Góp ý" feedback FAB with authenticated API persistence to MongoDB: `userId` is derived server-side from the Clerk token, input is zod-validated at the boundary, and the captured page context is PII-scrubbed (query/hash stripped, truncated to 500 chars). The FAB is non-dismissable while submitting and is hidden during Full Test; full en/vi i18n. Released as v0.0.22.
 - Limited improved-essay rewrite UI to one manual retry (React Query `errorUpdateCount` + `retryOnMount: false`), with loading chrome during fetch and terminal error after the second failure.
 - Extracted shared grading loading overlay; custom question grading now shows a fixed full-viewport overlay while pending, and double-submit is blocked with a sync guard.

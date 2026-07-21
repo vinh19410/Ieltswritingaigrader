@@ -7,6 +7,7 @@ allowBuilds:
   '@clerk/shared': true
   '@nestjs/core': true
   '@tailwindcss/oxide': true
+  core-js: true
   esbuild: true
   msgpackr-extract: true
   sharp: true
