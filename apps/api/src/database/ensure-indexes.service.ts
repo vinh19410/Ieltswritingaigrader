@@ -105,6 +105,11 @@ export class EnsureIndexesService implements OnModuleInit {
           { shareId: 1, createdAt: -1 },
           { background: true },
         ),
+        // Product feedback (operational review by createdAt desc)
+        this.db.collection('feedback').createIndex(
+          { createdAt: -1 },
+          { background: true },
+        ),
       ]);
       this.logger.log('Database indexes ensured');
     } catch (err) {

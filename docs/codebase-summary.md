@@ -40,9 +40,12 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/query-client.ts` | TanStack Query client defaults |
 | `apps/web/src/app/server-state-query-options.ts` | Shared query option helpers for writing questions, writing guides, collocations, and sample essays |
 | `apps/web/src/app/app-flow-store.ts` | Zustand store for selected question, displayable latest grading result, and persisted Full Test demo state |
-| `apps/web/src/app/api-client.ts` | HTTP client for writing questions, writing guides, collocations, sample essays, grading, Full Test grading, shared submissions/comments, and email-leads requests |
+| `apps/web/src/app/api-client.ts` | HTTP client for writing questions, writing guides, collocations, sample essays, grading, Full Test grading, shared submissions/comments, product feedback, and email-leads requests |
 | `apps/api/src/shared-submissions/` | Owner share lifecycle + authenticated shared submission/comments APIs |
+| `apps/api/src/feedback/` | Authenticated product-feedback `POST /feedback` + MongoDB persistence |
 | `packages/contracts/src/shared-submission-contracts.ts` | Shared submission/share-comment Zod contracts and token helpers |
+| `packages/contracts/src/feedback-contracts.ts` | Product-feedback request/response Zod contracts |
+| `apps/web/src/app/components/global-feedback-fab.tsx` | Mini extended Góp ý FAB + feedback dialog (hidden during active Full Test) |
 | `apps/web/src/router.tsx` | TanStack Router instance and router type registration |
 | `apps/web/src/routeTree.gen.ts` | Generated TanStack file route tree; do not hand-edit |
 | `apps/web/src/routes/` | File-based section routes for Questions, Submit, Results, Progress, Drills, Plans, and fullscreen Full Test routes |
@@ -212,7 +215,9 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/web/src/app/query-client.ts` sets the TanStack Query defaults for retries and focus refetching.
 - `apps/web/src/app/server-state-query-options.ts` centralizes query keys and fetchers for server state.
 - `apps/web/src/app/app-flow-store.ts` owns the selected question, displayable grading result fields, and persisted Full Test pair/timer/live-draft/violation/result/error state; normal essay text is stripped before storage and optional replay data stays in the submission/history layer.
-- `apps/web/src/app/api-client.ts` is the single HTTP client for writing-question, writing-guide, collocation, sample-essay, grading, Full Test grading, shared-submission/comment, and email-leads requests.
+- `apps/web/src/app/api-client.ts` is the single HTTP client for writing-question, writing-guide, collocation, sample-essay, grading, Full Test grading, shared-submission/comment, product-feedback, and email-leads requests.
+- `apps/web/src/app/components/global-feedback-fab.tsx` mounts the mini extended Góp ý FAB + dialog; `feedback-visibility.ts` hides it only on active `/full-test` sessions.
+- `apps/api/src/feedback/feedback.controller.ts` exposes authenticated `POST /feedback`; service persists allowlisted fields with server-derived `userId`/`createdAt`.
 - `apps/web/src/app/app-shell.tsx` reads flow state and maps internal routes to sidebar highlighting.
 - `apps/web/src/app/app-section-routes.ts` maps visible sections and internal writing-flow screens to URL paths.
 - `apps/web/src/routes/*.tsx` render app sections through TanStack Router file routes.
