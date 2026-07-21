@@ -8,8 +8,10 @@ import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Label } from "./ui/label";
-import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
+import { Switch } from "./ui/switch";
 import { Textarea } from "./ui/textarea";
+
+const IDENTITY_ANONYMOUS_SWITCH_ID = "share-comment-identity-anonymous";
 
 export function SharedCommentsSection({ shareToken }: { shareToken: string }) {
   const { t } = useTranslation("common");
@@ -64,32 +66,21 @@ export function SharedCommentsSection({ shareToken }: { shareToken: string }) {
             placeholder={t("share.commentPlaceholder")}
             onChange={(e) => setContent(e.target.value)}
           />
-          <RadioGroup
-            value={identityMode}
-            onValueChange={(value) => setIdentityMode(value as ShareCommentIdentityMode)}
-            className="grid grid-cols-1 gap-2 sm:grid-cols-2"
-          >
-            {(
-              [
-                { value: "anonymous" as const, id: "identity-anonymous", label: t("share.identityAnonymous") },
-                { value: "public" as const, id: "identity-public", label: t("share.identityPublic") },
-              ] as const
-            ).map((option) => (
-              <div key={option.value} className="relative">
-                <RadioGroupItem
-                  value={option.value}
-                  id={option.id}
-                  className="peer absolute top-1/2 left-3 z-10 size-5 -translate-y-1/2 border-border shadow-none focus-visible:border-primary focus-visible:ring-0"
-                />
-                <Label
-                  htmlFor={option.id}
-                  className="flex min-h-11 w-full cursor-pointer items-center rounded-md border border-border bg-background py-2.5 pr-3 pl-11 text-sm leading-snug font-medium transition-colors hover:bg-muted/40 peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 peer-focus-visible:border-ring peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
-                >
-                  {option.label}
-                </Label>
-              </div>
-            ))}
-          </RadioGroup>
+          <div className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-border bg-background px-3 py-2.5">
+            <Label
+              htmlFor={IDENTITY_ANONYMOUS_SWITCH_ID}
+              className="min-w-0 flex-1 cursor-pointer text-sm leading-snug font-medium"
+            >
+              {t("share.identityAnonymous")}
+            </Label>
+            <Switch
+              id={IDENTITY_ANONYMOUS_SWITCH_ID}
+              checked={identityMode === "anonymous"}
+              onCheckedChange={(checked) =>
+                setIdentityMode(checked ? "anonymous" : "public")
+              }
+            />
+          </div>
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground">{content.trim().length}/2000</span>
             <Button

@@ -304,7 +304,6 @@
     "commentsTitle": "Comments",
     "commentPlaceholder": "Write a short review comment...",
     "identityAnonymous": "Comment anonymously",
-    "identityPublic": "Show my name",
     "postComment": "Post comment",
     "commentError": "Could not save comment.",
     "loadingComments": "Loading comments...",
