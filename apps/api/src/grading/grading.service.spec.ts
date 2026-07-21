@@ -367,6 +367,60 @@ describe('GradingService - Schema Validation', () => {
     assert.equal(sanitizeStrengthsSummary(['a', 'b', 'c', 'd']), undefined);
     assert.deepEqual(sanitizeStrengthsSummary(['a', 'b', 'c', 'd', 'e']), ['a', 'b', 'c', 'd', 'e']);
   });
+
+  // Phase 1 — Task 1 feedback guidance block (timepoint-based language + map/process caveat)
+  it('includes Task 1 feedback guidance for data charts with timepoint-based language rules', () => {
+    const { system } = buildGradingPrompt(
+      'task1',
+      'bar chart',
+      'The bar chart shows sales of three products in 2015.',
+      'The bar chart shows sales of three products in 2015. Product A sold the most.',
+    );
+    assert.match(system, /Task 1 feedback guidance/);
+    assert.match(system, /paraphrase the grammatical subject/);
+    // timepoint threshold (locked decision #2) — distinctive anchors
+    assert.match(system, /TWO OR MORE time points: require TREND\/CHANGE language/);
+    assert.match(system, /SINGLE time point .* require category grouping and COMPARISON language/);
+    // map/process caveat (FIX I2) — distinctive anchors
+    assert.match(system, /applies ONLY to charts\/graphs\/tables with numeric data/);
+    assert.match(system, /If the Task 1 visual is a map or a process\/diagram/);
+  });
+
+  it('does not leak Task 1 feedback guidance into Task 2 prompts', () => {
+    const { system } = buildGradingPrompt(
+      'task2',
+      'opinion',
+      'Some people think technology has made life better. To what extent do you agree?',
+      'I agree technology helps.',
+    );
+    assert.doesNotMatch(system, /Task 1 feedback guidance/);
+  });
+
+  // Phase 2 — Task 2 concrete-example rule
+  it('requires concrete illustrations (country/group/outcome) when advising Task 2 examples', () => {
+    const { system } = buildGradingPrompt(
+      'task2',
+      'opinion',
+      'Some people think technology has made life better. To what extent do you agree?',
+      'I agree technology helps.',
+    );
+    assert.match(system, /DO NOT give generic advice \("add a specific example"\)/);
+    assert.match(
+      system,
+      /name a specific country\/region, a specific group of people, and a concrete action or outcome/,
+    );
+    assert.match(system, /Do not fabricate statistics/);
+  });
+
+  it('does not add the Task 2 concrete-example rule to Task 1 prompts', () => {
+    const { system } = buildGradingPrompt(
+      'task1',
+      'bar chart',
+      'The bar chart shows sales in 2015.',
+      'Product A sold the most.',
+    );
+    assert.doesNotMatch(system, /DO NOT give generic advice/);
+  });
 });
 
 describe('subCriteriaSchema', () => {

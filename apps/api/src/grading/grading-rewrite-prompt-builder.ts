@@ -1,6 +1,19 @@
 import type { EssaySubmission } from '@writebuddy/contracts';
 import type { UpgradedBands } from './grading-rewrite-score-metadata';
 
+// Task 2 body-structure framework injected into the improved-essay rewrite prompt
+// (Task 2 only). Enforces topic sentence -> idea1 -> idea2 with explanation ->
+// example -> effect. "Controlled expansion" prefers sharpening the student's
+// existing ideas and permits at most ONE added illustration only when an idea
+// lacks an example. The added example must be framed as a hypothetical
+// illustration, never asserted as a real event or factual data (FIX C1), which
+// keeps it consistent with the reconciled "no new factual claims" constraint.
+const TASK_2_BODY_FRAMEWORK = `Task 2 body structure — each body paragraph MUST follow:
+- Topic sentence stating the paragraph's main point
+- Idea 1 + support: explanation -> concrete example -> effect/consequence
+- Idea 2 + support: explanation -> concrete example -> effect/consequence
+Concrete example handling (CONTROLLED expansion): specify a country/region, a group of people, or a concrete outcome. Prefer sharpening the student's EXISTING ideas/examples; only if the original lacks an example for an idea may you add ONE plausible illustration to complete the structure. Frame any added example as a hypothetical illustration (e.g. "for instance, students in a country like Finland might..."), never as a real event that happened and never as factual data. Never change the student's position; never fabricate statistics.`;
+
 export function buildFullEssayRewritePrompt(
   essay: EssaySubmission,
   originalBands?: UpgradedBands | null,
@@ -22,7 +35,10 @@ export function buildFullEssayRewritePrompt(
 - Create sample answer with closely near examiner views in terms of task achievement or task response
 - Improve: vocabulary range and precision, sentence structure variety, coherence and cohesion, task fulfillment
 - Keep a realistic student voice — not a flawless Band 9 model answer
-- Do NOT add statistics, examples, or claims not present in the original essay or question
+${isTask1
+  ? '- Do NOT add statistics, data points, examples, or claims not present in the original essay or question'
+  : `- Do NOT add statistics, data points, or new factual claims — with the SINGLE exception of the one illustrative example permitted by the Task 2 body-structure rules below. Present any such example as a hypothetical illustration (e.g. "for instance, students in a country like Finland might..."), never as a real event that happened. Never fabricate statistics.
+${TASK_2_BODY_FRAMEWORK}`}
 - Return exactly 4 complete paragraphs in the paragraphs array using these task-specific roles:
   - Task 2: introduction, body paragraph 1, body paragraph 2, conclusion
   - Task 1: introduction, overview, body paragraph 1, body paragraph 2

@@ -84,6 +84,50 @@ describe('grading rewrite response contract', () => {
     assert.doesNotMatch(system, /0\.5 increments/u);
     assert.doesNotMatch(user, /0\.5–1\.0/u);
   });
+
+  // Phase 3 — improved essay Task 2 body framework (controlled expansion + reconciled constraint)
+  it('enforces a Task 2 body framework with controlled example expansion', () => {
+    const { system } = buildFullEssayRewritePrompt(
+      { content: 'Essay.', question: 'Question?', task: 'task2', type: 'opinion' },
+      null,
+    );
+    assert.match(system, /Task 2 body structure/);
+    assert.match(system, /Topic sentence stating the paragraph's main point/);
+    assert.match(system, /explanation -> concrete example -> effect\/consequence/);
+    assert.match(system, /CONTROLLED expansion/);
+    assert.match(system, /only if the original lacks an example for an idea/);
+    assert.match(system, /ONE plausible illustration/);
+    // hypothetical framing (FIX C1)
+    assert.match(system, /hypothetical illustration/);
+    assert.match(system, /never as a real event that happened/);
+    assert.match(system, /Never change the student's position/);
+    assert.match(system, /never fabricate statistics/);
+  });
+
+  it('reconciles the old absolute "do not add examples" constraint (no internal contradiction)', () => {
+    const { system } = buildFullEssayRewritePrompt(
+      { content: 'Essay.', question: 'Question?', task: 'task2', type: 'opinion' },
+      null,
+    );
+    // old absolute prohibition must be gone
+    assert.doesNotMatch(system, /Do NOT add statistics, examples, or claims not present in the original/);
+    // new carve-out permits exactly one illustrative example (FIX C1)
+    assert.match(system, /with the SINGLE exception of the one illustrative example/);
+    // realistic student voice preserved
+    assert.match(system, /realistic student voice/);
+  });
+
+  it('does not add the Task 2 body framework to Task 1 rewrite prompts', () => {
+    const { system } = buildFullEssayRewritePrompt(
+      { content: 'Essay.', question: 'Question?', task: 'task1', type: 'bar chart' },
+      null,
+    );
+    assert.doesNotMatch(system, /Task 2 body structure/);
+    // Task 1 still forbids inventing new data
+    assert.match(system, /do NOT invent new data/);
+    // Task 1 must keep the absolute prohibition — no controlled-expansion carve-out leaks in
+    assert.doesNotMatch(system, /SINGLE exception/);
+  });
 });
 
 describe('GradingRewriteService collocation cache validation', () => {

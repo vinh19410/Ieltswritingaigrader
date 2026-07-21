@@ -25,7 +25,8 @@ describe('runGradingEval', () => {
     )
 
     assert.equal(result.dryRun, true)
-    assert.equal(result.rowCount, 6)
+    // 4 fixture cases x 2 models (gpt-4o-mini, gpt-5.4-mini)
+    assert.equal(result.rowCount, 8)
     await assert.rejects(() => access(outputPath))
   })
 

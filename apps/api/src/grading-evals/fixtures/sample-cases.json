@@ -46,5 +46,21 @@
     },
     "teacherNotes": "Synthetic smoke case, not a learner essay.",
     "expectedIssueTags": ["could-extend-examples"]
+  },
+  {
+    "id": "task1-band6-bar-singleyear-001",
+    "task": "task1",
+    "type": "bar chart",
+    "question": "The bar chart below shows the amount of money spent on five categories by households in one country in 2019. Summarise the information by selecting and reporting the main features.",
+    "essay": "The bar chart shows the money spent on five categories in 2019. Housing had the highest spending at about 40 percent. Food was the second, around 25 percent. Transport and education were similar, both near 15 percent. The number of spending on leisure was the lowest at only 5 percent.",
+    "target": {
+      "overallBand": 6,
+      "taskResponse": 6,
+      "coherenceCohesion": 6,
+      "lexicalResource": 6,
+      "grammaticalRange": 5.5
+    },
+    "teacherNotes": "Synthetic smoke case. Single time point (2019) -> expects COMPARISON language, NOT trend language.",
+    "expectedIssueTags": ["repeated-subject", "comparison-language"]
   }
 ]
