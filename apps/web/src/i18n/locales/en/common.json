@@ -308,6 +308,7 @@
     "link": "Share link",
     "copy": "Copy",
     "copied": "Copied",
+    "openSharedPage": "Open shared page",
     "privacyNote": "Author identity is never shown on the shared page.",
     "error": "Could not update sharing. Try again.",
     "notFound": "This shared submission is unavailable.",

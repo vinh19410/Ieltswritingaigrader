@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   canShareSubmission,
+  shouldShowOpenSharedSubmissionAction,
   shouldShowResultShareActions,
 } from "../src/app/components/share-url-helpers.ts";
 
@@ -44,5 +45,56 @@ describe("result share action visibility", () => {
       shouldShowResultShareActions({ readOnly: false }),
       false,
     );
+  });
+});
+
+describe("open shared submission action visibility", () => {
+  it("shows open action when share is enabled with a non-empty token", () => {
+    assert.equal(
+      shouldShowOpenSharedSubmissionAction({
+        enabled: true,
+        shareToken: "tok-abc",
+      }),
+      true,
+    );
+  });
+
+  it("hides open action when share is disabled or state is incomplete", () => {
+    assert.equal(
+      shouldShowOpenSharedSubmissionAction({
+        enabled: false,
+        shareToken: "tok-abc",
+      }),
+      false,
+    );
+    assert.equal(
+      shouldShowOpenSharedSubmissionAction({
+        enabled: true,
+        shareToken: null,
+      }),
+      false,
+    );
+    assert.equal(
+      shouldShowOpenSharedSubmissionAction({
+        enabled: true,
+        shareToken: undefined,
+      }),
+      false,
+    );
+    assert.equal(
+      shouldShowOpenSharedSubmissionAction({
+        enabled: true,
+        shareToken: "",
+      }),
+      false,
+    );
+    assert.equal(
+      shouldShowOpenSharedSubmissionAction({
+        enabled: undefined,
+        shareToken: "tok-abc",
+      }),
+      false,
+    );
+    assert.equal(shouldShowOpenSharedSubmissionAction({}), false);
   });
 });
