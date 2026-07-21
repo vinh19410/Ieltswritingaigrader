@@ -4,6 +4,8 @@ Last updated: 2026-07-21
 
 ## Overview
 
+2026-07-21 product feedback update: authenticated users can submit product feedback via a mini extended Góp ý FAB on app-shell and fullscreen routes (hidden during active Full Test). Client posts to authenticated `POST /feedback` with type, message, optional allowContact, and allowlisted context (`path`, `locale`, `appVersion` only — no essay/grading data). API stores documents in MongoDB `feedback` with server-derived `userId` and `createdAt`.
+
 2026-07-21 grading/Full Test update: `POST /grading` computes task-specific word-count warnings server-side and accepts only a valid optional 5–7-item strengths summary from model output. Full Test Overall uses `(Task 1 + 2 × Task 2) / 3`, rounded to nearest `0.5`; empty task content becomes `no_response` band 0 without AI grading or essay persistence.
 
 2026-07-21 exam-session update: Full Test live drafts and violation count are browser-persisted. A client-side proctor monitors focus, visibility, fullscreen exit, reload, and unclean leave transitions; two violations warn, while the third force-submits the current drafts. This is browser enforcement, not a server-verified invigilation boundary.

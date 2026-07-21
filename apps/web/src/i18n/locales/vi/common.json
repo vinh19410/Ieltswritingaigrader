@@ -336,5 +336,27 @@
     "cancel": "Hủy",
     "prev": "Trước",
     "next": "Sau"
+  },
+  "feedback": {
+    "fabLabel": "Góp ý",
+    "fabAria": "Gửi góp ý sản phẩm",
+    "title": "Gửi góp ý",
+    "description": "Báo lỗi, đề xuất cải tiến hoặc trải nghiệm chấm bài. Nội dung bài viết không được gửi kèm.",
+    "typeLabel": "Loại",
+    "typePlaceholder": "Chọn loại",
+    "types": {
+      "bug": "Lỗi",
+      "improvement": "Cải tiến",
+      "grading_experience": "Trải nghiệm chấm bài",
+      "other": "Khác"
+    },
+    "messageLabel": "Nội dung",
+    "messagePlaceholder": "Bạn muốn chúng tôi biết gì?",
+    "messageHint": "Từ {{min}} đến {{max}} ký tự.",
+    "allowContact": "Có thể liên hệ tôi về góp ý này qua tài khoản",
+    "submit": "Gửi góp ý",
+    "submitting": "Đang gửi…",
+    "success": "Cảm ơn bạn đã góp ý!",
+    "error": "Không gửi được góp ý. Vui lòng thử lại."
   }
 }

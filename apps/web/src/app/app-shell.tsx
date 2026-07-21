@@ -7,6 +7,7 @@ import {
 } from "./app-section-routes";
 import { AppSidebarMenu } from "./components/app-sidebar-menu";
 import { RenewalReminderBanner } from "./components/renewal-reminder-banner";
+import { GlobalFeedbackFab } from "./components/global-feedback-fab";
 import { VersionBadge } from "./components/version-badge";
 import {
   SidebarInset,
@@ -78,6 +79,7 @@ export function AppShell() {
         </div>
       </SidebarInset>
       <VersionBadge />
+      <GlobalFeedbackFab />
     </SidebarProvider>
   );
 }
