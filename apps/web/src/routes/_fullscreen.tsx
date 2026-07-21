@@ -1,9 +1,11 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { AuthTokenProvider } from "../app/auth-token-provider";
+import { GlobalFeedbackFab } from "../app/components/global-feedback-fab";
 import { ProductDeviceGuard } from "../app/components/product-device-guard";
 import { WriteBuddyIcon } from "../app/components/writebuddy-logo";
 import { useAppFlowStore } from "../app/app-flow-store";
+import { shouldShowGlobalFeedbackFab } from "../app/feedback-visibility";
 
 export const Route = createFileRoute("/_fullscreen")({
   component: FullscreenLayout,
@@ -17,6 +19,10 @@ function FullscreenLayout() {
   );
   // Hide SPA back escape hatch while the timed Full Test session is active.
   const hideBack = pathname === "/full-test" && hasFullTestQuestions;
+  const showFeedbackFab = shouldShowGlobalFeedbackFab({
+    pathname,
+    hasFullTestQuestions,
+  });
 
   return (
     <AuthTokenProvider>
@@ -49,6 +55,7 @@ function FullscreenLayout() {
           <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
             <Outlet />
           </main>
+          {showFeedbackFab ? <GlobalFeedbackFab /> : null}
         </div>
       </ProductDeviceGuard>
     </AuthTokenProvider>

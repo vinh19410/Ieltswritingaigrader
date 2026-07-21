@@ -336,5 +336,27 @@
     "cancel": "Cancel",
     "prev": "Previous",
     "next": "Next"
+  },
+  "feedback": {
+    "fabLabel": "Feedback",
+    "fabAria": "Send product feedback",
+    "title": "Send feedback",
+    "description": "Tell us about a bug, idea, or grading experience. Essay content is never included.",
+    "typeLabel": "Type",
+    "typePlaceholder": "Choose a type",
+    "types": {
+      "bug": "Bug",
+      "improvement": "Improvement",
+      "grading_experience": "Grading experience",
+      "other": "Other"
+    },
+    "messageLabel": "Message",
+    "messagePlaceholder": "What should we know?",
+    "messageHint": "Between {{min}} and {{max}} characters.",
+    "allowContact": "You may contact me about this feedback via my account",
+    "submit": "Send feedback",
+    "submitting": "Sending…",
+    "success": "Thanks for your feedback!",
+    "error": "Could not send feedback. Please try again."
   }
 }
