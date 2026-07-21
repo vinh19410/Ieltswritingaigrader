@@ -178,6 +178,9 @@
       "viewHistory": "Xem lịch sử",
       "task2Failed": "Không thể chấm Task 2. Vui lòng nộp lại.",
       "retryTask2": "Nộp lại Task 2",
+      "noResponse": "Không có bài làm",
+      "noResponseTitle": "Không có bài làm",
+      "noResponseDescription": "Task này để trống nên được ghi nhận là No response và không được gửi sang AI để chấm.",
       "empty": "Chưa có kết quả Full Test."
     }
   },

@@ -2,14 +2,20 @@ import { useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AlertCircle, History, RotateCcw } from "lucide-react";
-import { useAppFlowStore, type GradingResult, type QuestionSummary } from "../app-flow-store";
+import {
+  useAppFlowStore,
+  type GradingResult,
+  type QuestionSummary,
+} from "../app-flow-store";
 import type { WritingQuestion } from "./writing-questions";
 import { GradingResults } from "./GradingResults";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
-import { Card, CardContent } from "./ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { fullTestOverallBand } from "./full-test-overall-band";
+import { FullTestNoResponsePanel } from "./full-test-no-response-panel";
+import { getFullTestTaskBand, isNoResponseResult } from "./full-test-result-display";
+import { FullTestResultsSummary } from "./full-test-results-summary";
 
 function toQuestionSummary(question: WritingQuestion | null): QuestionSummary | null {
   if (!question) return null;
@@ -58,7 +64,10 @@ export function FullTestResults() {
 
   const averageBand = useMemo(() => {
     if (!task1Result || !task2Result) return null;
-    return fullTestOverallBand(task1Result.overallBand, task2Result.overallBand);
+    return fullTestOverallBand(
+      getFullTestTaskBand(task1Result) ?? 0,
+      getFullTestTaskBand(task2Result) ?? 0,
+    );
   }, [task1Result, task2Result]);
   const task1QuestionSummary = useMemo(() => toQuestionSummary(task1Question), [task1Question]);
   const task2QuestionSummary = useMemo(() => toQuestionSummary(task2Question), [task2Question]);
@@ -99,13 +108,11 @@ export function FullTestResults() {
         </div>
       </div>
 
-      <Card>
-        <CardContent className="grid gap-3 pt-6 sm:grid-cols-3">
-          <SummaryItem label={t("fullTest.setup.task1Label")} value={task1Result?.overallBand} />
-          <SummaryItem label={t("fullTest.setup.task2Label")} value={task2Result?.overallBand} />
-          <SummaryItem label={t("fullTest.results.average")} value={averageBand} emphasized />
-        </CardContent>
-      </Card>
+      <FullTestResultsSummary
+        task1Result={task1Result}
+        task2Result={task2Result}
+        averageBand={averageBand}
+      />
 
       {task1Result && !task2Result && (
         <Alert>
@@ -122,22 +129,32 @@ export function FullTestResults() {
       )}
 
       <div className="hidden gap-5 2xl:grid 2xl:grid-cols-2">
-        {task1Result && (
+        {task1Result && isNoResponseResult(task1Result) ? (
+          <FullTestNoResponsePanel
+            question={task1QuestionSummary}
+            onNewEssay={handleNewTest}
+          />
+        ) : task1Result ? (
           <ResultPanel
             result={task1Result}
             essayContent={task1EssayContent}
             question={task1QuestionSummary}
             onNewEssay={handleNewTest}
           />
-        )}
-        {task2Result && (
+        ) : null}
+        {task2Result && isNoResponseResult(task2Result) ? (
+          <FullTestNoResponsePanel
+            question={task2QuestionSummary}
+            onNewEssay={handleNewTest}
+          />
+        ) : task2Result ? (
           <ResultPanel
             result={task2Result}
             essayContent={task2EssayContent}
             question={task2QuestionSummary}
             onNewEssay={handleNewTest}
           />
-        )}
+        ) : null}
       </div>
 
       <Tabs defaultValue={task1Result ? "task1" : "task2"} className="2xl:hidden">
@@ -145,7 +162,14 @@ export function FullTestResults() {
           {task1Result && <TabsTrigger value="task1">{t("fullTest.results.task1Tab")}</TabsTrigger>}
           {task2Result && <TabsTrigger value="task2">{t("fullTest.results.task2Tab")}</TabsTrigger>}
         </TabsList>
-        {task1Result && (
+        {task1Result && isNoResponseResult(task1Result) ? (
+          <TabsContent value="task1" className="mt-4">
+            <FullTestNoResponsePanel
+              question={task1QuestionSummary}
+              onNewEssay={handleNewTest}
+            />
+          </TabsContent>
+        ) : task1Result ? (
           <TabsContent value="task1" className="mt-4">
             <ResultPanel
               result={task1Result}
@@ -154,8 +178,15 @@ export function FullTestResults() {
               onNewEssay={handleNewTest}
             />
           </TabsContent>
-        )}
-        {task2Result && (
+        ) : null}
+        {task2Result && isNoResponseResult(task2Result) ? (
+          <TabsContent value="task2" className="mt-4">
+            <FullTestNoResponsePanel
+              question={task2QuestionSummary}
+              onNewEssay={handleNewTest}
+            />
+          </TabsContent>
+        ) : task2Result ? (
           <TabsContent value="task2" className="mt-4">
             <ResultPanel
               result={task2Result}
@@ -164,25 +195,12 @@ export function FullTestResults() {
               onNewEssay={handleNewTest}
             />
           </TabsContent>
-        )}
+        ) : null}
       </Tabs>
 
       {!task1Result && !task2Result && (
         <p className="py-12 text-center text-muted-foreground">{t("fullTest.results.empty")}</p>
       )}
-    </div>
-  );
-}
-
-function SummaryItem({ label, value, emphasized }: { label: string; value: number | null | undefined; emphasized?: boolean }) {
-  return (
-    <div className="rounded-lg border bg-muted/30 p-4">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <div className="mt-2 flex items-center gap-2">
-        <span className={`text-2xl font-bold tabular-nums ${emphasized ? "text-primary" : ""}`}>
-          {value == null ? "-" : value.toFixed(1)}
-        </span>
-      </div>
     </div>
   );
 }

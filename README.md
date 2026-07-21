@@ -48,6 +48,7 @@ Build output goes to each workspace `dist/` folder.
 ```bash
 pnpm run typecheck
 pnpm run check
+pnpm test
 pnpm run test:e2e
 pnpm run test:e2e:profile:setup
 pnpm run test:e2e:profile

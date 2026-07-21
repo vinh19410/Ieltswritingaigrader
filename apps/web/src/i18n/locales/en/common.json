@@ -178,6 +178,9 @@
       "viewHistory": "View history",
       "task2Failed": "Task 2 could not be graded. Please resubmit it.",
       "retryTask2": "Resubmit Task 2",
+      "noResponse": "No response",
+      "noResponseTitle": "No response submitted",
+      "noResponseDescription": "This task was left blank, so it was recorded as No response and was not sent for AI grading.",
       "empty": "No Full Test results yet."
     }
   },

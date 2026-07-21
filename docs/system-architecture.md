@@ -95,7 +95,7 @@ flowchart TD
 - The question selection component loads Task 1 and Task 2 prompts through React Query, exposes the Full Test setup tab, and shows local fallback cards when the API fails.
 - The Full Test setup component supports random Task 1 + Task 2 selection only and blocks when the user has fewer than 2 credits left.
 - The Full Test session component renders an exam-like fullscreen split layout with a read-only prompt pane, optional Task 1 image preview, a full-height essay textarea, live word count, Task 1/Task 2 switcher, shared 60-minute countdown, and submit overlay.
-- The Full Test results component renders dual task results, the average band summary, and the exact Task 2 retry error when a partial response occurs.
+- The Full Test results component renders dual task results, the exact Task 2 retry error when a partial response occurs, and a dedicated `Không có bài làm` panel for `no_response` tasks; weighted Overall treats each `no_response` task as band 0 while Task 2 keeps double weight.
 - The essay submission component captures the selected prompt, task type, essay type, essay body, and optional read-only model-answer mode, prefetches eligible sample essays in the background, shows read-only task/type badges for custom questions, and owns the standalone task-based countdown plus time-up dialog.
 - Direct custom grading reuses the shared `POST /grading` typed-text contract for typed input, while the file path uses `POST /grading/from-file` after extraction.
 - The writing guide panel loads per-question writing guidance through React Query and shows generic guide content when the API fails.
@@ -123,7 +123,7 @@ flowchart TD
 - Sample essay first generation uses the existing lazy cache pattern; concurrent cold-cache requests can duplicate AI calls until a lock or in-progress marker is added.
 - `POST /grading` validates the shared request schema and delegates to server-side grading.
 - `POST /grading/from-file` accepts one multipart file plus prompt metadata, validates the file size and essay metadata, extracts text, and then delegates to the same grading service.
-- `POST /grading/full-test` validates the shared Full Test request schema, grades Task 1 then Task 2 in sequence, and is decorated with `@QuotaCost(2)`.
+- `POST /grading/full-test` validates the shared Full Test request schema, grades Task 1 then Task 2 in sequence, returns per-task union results where empty/whitespace content becomes `no_response` without AI grading or essay persistence, and is decorated with `@QuotaCost(2)`.
 - `POST /grading/:submissionId/rewrite` is auth- and quota-guarded, returns a full essay rewrite, extracts 10 improved collocation phrases from the rewritten content, and returns upgraded score metadata when generated or replayed from a complete cache.
 - Grading output generation uses JSON mode, bounded feedback arrays, and invalid-output diagnostics such as finish reason, token counts, and response length.
 - The grading prompt no longer requests `vocabularyEnhancements`; new grades do not produce vocabulary sections.
@@ -154,7 +154,7 @@ flowchart TD
 
 ### Contracts Layer
 
-- `packages/contracts/src/grading-contracts.ts` exports Zod schemas and inferred TypeScript types, including the shared Full Test request and partial/completed response shapes.
+- `packages/contracts/src/grading-contracts.ts` exports Zod schemas and inferred TypeScript types, including the shared Full Test request and the Full Test-specific per-task union response, while the normal grading response stays on the banded 4–9 grading contract.
 - API request validation imports the contract package.
 - The web app imports contract types for API payloads and display labels.
 

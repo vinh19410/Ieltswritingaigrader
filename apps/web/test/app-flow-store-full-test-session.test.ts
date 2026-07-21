@@ -42,7 +42,7 @@ test("hydrates Full Test essay content and violation count from persisted sessio
     "wb_full_test_session",
     JSON.stringify({
       ...sampleQuestions,
-      task1Result: { overallBand: 6.5 },
+      task1Result: { status: "no_response" },
       task2Result: { overallBand: 7 },
       task2Error: null,
       task1EssayContent: "Task 1 persisted essay.",
@@ -58,9 +58,22 @@ test("hydrates Full Test essay content and violation count from persisted sessio
 
     assert.equal(state.task1EssayContent, "Task 1 persisted essay.");
     assert.equal(state.task2EssayContent, "Task 2 persisted essay.");
-    assert.equal(state.task1Result?.overallBand, 6.5);
+    assert.deepEqual(state.task1Result, { status: "no_response" });
     assert.equal(state.task2Result?.overallBand, 7);
     assert.equal(state.fullTestViolationCount, 2);
+
+    state.setFullTestResult("task1", {
+      status: "no_response",
+      essay: {
+        content: "",
+        question: sampleQuestions.task1Question.prompt,
+        questionId: sampleQuestions.task1Question.id,
+        task: "task1",
+        type: "bar chart",
+      },
+    });
+    assert.deepEqual(useAppFlowStore.getState().task1Result, { status: "no_response" });
+    assert.equal(useAppFlowStore.getState().task1EssayContent, "");
 
     state.setFullTestLiveEssay("task1", "Live draft task 1");
     state.setFullTestViolationCount(3);

@@ -89,11 +89,137 @@ describe('GradingController file submissions', () => {
   });
 });
 
+describe('GradingController full test submissions', () => {
+  it('returns two no-response results without grading when both essays are empty', async () => {
+    const context = createControllerContext();
+    const body = validFullTestBody({ task1Content: '', task2Content: '' });
+
+    const response = await context.controller.submitFullTestGrading(body, 'user-1', context.request);
+
+    assert.equal(response.status, 'completed');
+    if (response.status !== 'completed') assert.fail('Expected completed response');
+    assertNoResponseResult(response.task1Result, body.essays.task1);
+    assertNoResponseResult(response.task2Result, body.essays.task2);
+    assert.deepEqual(context.grading.gradeEssayCalls, []);
+  });
+
+  it('grades only Task 2 when Task 1 is empty', async () => {
+    const context = createControllerContext();
+    const body = validFullTestBody({ task1Content: '', task2Content: 'Task 2 essay.' });
+
+    const response = await context.controller.submitFullTestGrading(body, 'user-1', context.request);
+
+    assert.equal(response.status, 'completed');
+    if (response.status !== 'completed') assert.fail('Expected completed response');
+    assertNoResponseResult(response.task1Result, body.essays.task1);
+    assert.deepEqual(context.grading.gradeEssayCalls, [{
+      request: { essay: body.essays.task2 },
+      userId: 'user-1',
+    }]);
+  });
+
+  it('grades only Task 1 when Task 2 contains whitespace', async () => {
+    const context = createControllerContext();
+    const body = validFullTestBody({ task1Content: 'Task 1 essay.', task2Content: '  \n\t ' });
+
+    const response = await context.controller.submitFullTestGrading(body, 'user-1', context.request);
+
+    assert.equal(response.status, 'completed');
+    if (response.status !== 'completed') assert.fail('Expected completed response');
+    assertNoResponseResult(response.task2Result, body.essays.task2);
+    assert.deepEqual(context.grading.gradeEssayCalls, [{
+      request: { essay: body.essays.task1 },
+      userId: 'user-1',
+    }]);
+  });
+
+  it('keeps grading both non-empty essays', async () => {
+    const context = createControllerContext();
+    const body = validFullTestBody({ task1Content: 'Task 1 essay.', task2Content: 'Task 2 essay.' });
+
+    const response = await context.controller.submitFullTestGrading(body, 'user-1', context.request);
+
+    assert.equal(response.status, 'completed');
+    assert.deepEqual(context.grading.gradeEssayCalls, [
+      { request: { essay: body.essays.task1 }, userId: 'user-1' },
+      { request: { essay: body.essays.task2 }, userId: 'user-1' },
+    ]);
+  });
+
+  it('keeps the partial response when non-empty Task 2 grading fails', async () => {
+    const context = createControllerContext({ gradingErrorTask: 'task2' });
+    const body = validFullTestBody({ task1Content: 'Task 1 essay.', task2Content: 'Task 2 essay.' });
+
+    const response = await context.controller.submitFullTestGrading(body, 'user-1', context.request);
+
+    assert.deepEqual(response, {
+      status: 'partial',
+      task1Result: { essay: body.essays.task1 },
+      task2Error: 'Task 2 grading failed. Please retry Task 2 from the results screen.',
+    });
+    assert.deepEqual(context.grading.gradeEssayCalls, [
+      { request: { essay: body.essays.task1 }, userId: 'user-1' },
+      { request: { essay: body.essays.task2 }, userId: 'user-1' },
+    ]);
+  });
+});
+
 function validBody(): Record<string, string> {
   return {
     question: 'Describe the chart in detail.',
     task: 'task1',
     type: 'bar chart',
+  };
+}
+
+function assertNoResponseResult(result: unknown, essay: unknown): void {
+  assert.deepEqual(result, {
+    status: 'no_response',
+    overallBand: 0,
+    taskResponse: noResponseCriterion(),
+    coherenceCohesion: noResponseCriterion(),
+    lexicalResource: noResponseCriterion(),
+    grammaticalRange: noResponseCriterion(),
+    essay,
+    errors: [],
+    wordCount: 0,
+  });
+}
+
+function noResponseCriterion() {
+  return {
+    band: 0,
+    description: 'Không có bài làm.',
+    strengths: [],
+    weaknesses: [],
+    suggestions: [],
+  };
+}
+
+function validFullTestBody({
+  task1Content,
+  task2Content,
+}: {
+  task1Content: string;
+  task2Content: string;
+}) {
+  return {
+    essays: {
+      task1: {
+        content: task1Content,
+        question: 'Describe the chart in detail.',
+        task: 'task1' as const,
+        type: 'bar chart' as const,
+        questionId: 'question-1',
+      },
+      task2: {
+        content: task2Content,
+        question: 'Discuss both views.',
+        task: 'task2' as const,
+        type: 'discussion' as const,
+        questionId: 'question-2',
+      },
+    },
   };
 }
 
@@ -120,9 +246,11 @@ function createMulterFile(overrides: Partial<Express.Multer.File> = {}): Express
 
 function createControllerContext({
   extractedText = 'Extracted text.',
+  gradingErrorTask,
   rewriteError,
 }: {
   extractedText?: string;
+  gradingErrorTask?: 'task1' | 'task2';
   rewriteError?: Error;
 } = {}) {
   const request = {
@@ -133,6 +261,8 @@ function createControllerContext({
     gradeEssayCalls: [] as Array<{ request: unknown; userId: string }>,
     async gradeEssay(requestArg: unknown, userId: string) {
       this.gradeEssayCalls.push({ request: requestArg, userId });
+      const task = (requestArg as { essay: { task: 'task1' | 'task2' } }).essay.task;
+      if (task === gradingErrorTask) throw new Error(`${task} grading failed`);
       return { essay: (requestArg as { essay: unknown }).essay };
     },
   };

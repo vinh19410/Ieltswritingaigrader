@@ -198,15 +198,44 @@ export const fileGradingSubmitResponseSchema = z.object({
 
 export type FileGradingSubmitResponse = z.infer<typeof fileGradingSubmitResponseSchema>
 
+const noResponseCriteriaScoreSchema = z.object({
+  band: z.literal(0),
+  description: z.string(),
+  strengths: z.array(z.union([strengthItemSchema, z.string()])),
+  weaknesses: z.array(z.string()),
+  suggestions: z.array(z.union([suggestionItemSchema, z.string()])),
+})
+
+export const noResponseGradingResultSchema = z.object({
+  status: z.literal('no_response'),
+  overallBand: z.literal(0),
+  taskResponse: noResponseCriteriaScoreSchema,
+  coherenceCohesion: noResponseCriteriaScoreSchema,
+  lexicalResource: noResponseCriteriaScoreSchema,
+  grammaticalRange: noResponseCriteriaScoreSchema,
+  essay: essaySubmissionSchema,
+  errors: z.array(grammarErrorSchema),
+  wordCount: z.literal(0),
+})
+
+export type NoResponseGradingResult = z.infer<typeof noResponseGradingResultSchema>
+
+export const fullTestTaskResultSchema = z.union([
+  gradingResponseSchema,
+  noResponseGradingResultSchema,
+])
+
+export type FullTestTaskResult = z.infer<typeof fullTestTaskResultSchema>
+
 export const fullTestGradingSubmitResponseSchema = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('completed'),
-    task1Result: gradingResponseSchema,
-    task2Result: gradingResponseSchema,
+    task1Result: fullTestTaskResultSchema,
+    task2Result: fullTestTaskResultSchema,
   }),
   z.object({
     status: z.literal('partial'),
-    task1Result: gradingResponseSchema,
+    task1Result: fullTestTaskResultSchema,
     task2Error: z.string(),
   }),
 ])

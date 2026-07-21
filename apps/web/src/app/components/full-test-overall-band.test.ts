@@ -12,6 +12,10 @@ describe('fullTestOverallBand', () => {
     assert.equal(fullTestOverallBand(6.5, 6.5), 6.5);
     // (5 + 2*8) / 3 = 7
     assert.equal(fullTestOverallBand(5, 8), 7);
+    // An unanswered Task 1 is band 0 while Task 2 keeps its official double weight.
+    assert.equal(fullTestOverallBand(0, 6), 4);
+    // An unanswered Task 2 still contributes band 0 at double weight.
+    assert.equal(fullTestOverallBand(6, 0), 2);
   });
 
   it('roundToNearestHalf supports half-band steps', () => {
