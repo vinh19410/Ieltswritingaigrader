@@ -11,6 +11,7 @@ import {
   type GradingRequest,
 } from '@writebuddy/contracts';
 import { buildGradingPrompt } from './grading-prompt-builder';
+import { sanitizeStrengthsSummary } from './word-count-warning';
 
 const mockEssay: GradingRequest = {
   essay: {
@@ -314,6 +315,31 @@ describe('GradingService - Schema Validation', () => {
 
     assert.equal(gradingResponseSchema.safeParse(response).success, false);
     assert.equal(fileGradingResponseSchema.safeParse(response).success, true);
+  });
+
+  it('requests strengthsSummary for both tasks and consequence depth only for Task 2', () => {
+    const task2 = buildGradingPrompt(
+      'task2',
+      'opinion',
+      'Some people think technology has made life better. To what extent do you agree?',
+      mockEssay.essay.content,
+    );
+    assert.match(task2.system, /strengthsSummary/);
+    assert.match(task2.system, /cause → effect → result\/consequence/i);
+
+    const task1 = buildGradingPrompt(
+      'task1',
+      'bar chart',
+      'The chart shows population growth.',
+      'The chart illustrates population growth over ten years.',
+    );
+    assert.match(task1.system, /strengthsSummary/);
+    assert.doesNotMatch(task1.system, /cause → effect → result\/consequence/i);
+  });
+
+  it('sanitizes strengthsSummary length before trusting AI output', () => {
+    assert.equal(sanitizeStrengthsSummary(['a', 'b', 'c', 'd']), undefined);
+    assert.deepEqual(sanitizeStrengthsSummary(['a', 'b', 'c', 'd', 'e']), ['a', 'b', 'c', 'd', 'e']);
   });
 });
 

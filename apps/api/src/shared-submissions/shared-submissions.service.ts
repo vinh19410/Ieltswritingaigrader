@@ -371,6 +371,9 @@ function mapSharedGrading(grading: Record<string, unknown> | null): SharedSubmis
     lexicalResource: grading.lexicalResource as never,
     grammaticalRange: grading.grammaticalRange as never,
     errors: (grading.errors as never) ?? [],
+    ...(typeof grading.wordCount === 'number' ? { wordCount: grading.wordCount } : {}),
+    ...(grading.wordCountWarning ? { wordCountWarning: grading.wordCountWarning as never } : {}),
+    ...(grading.strengthsSummary ? { strengthsSummary: grading.strengthsSummary as never } : {}),
     ...(grading.paragraphFeedback ? { paragraphFeedback: grading.paragraphFeedback as never } : {}),
     ...(grading.vocabularyEnhancements
       ? { vocabularyEnhancements: grading.vocabularyEnhancements as never }

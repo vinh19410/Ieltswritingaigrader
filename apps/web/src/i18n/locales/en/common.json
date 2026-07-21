@@ -224,6 +224,16 @@
       "competent": "Competent",
       "modest": "Modest",
       "needsImprovement": "Needs Improvement"
+    },
+    "wordCountWarning": {
+      "underTitle": "Word count below IELTS minimum",
+      "underBody": "Your essay has {{count}} words; the official minimum is {{min}}. Short answers often lose Task Response marks.",
+      "overTitle": "Word count is quite long",
+      "overBody": "Your essay has {{count}} words (recommended up to about {{max}}). Very long answers can add errors without gaining marks."
+    },
+    "strengthsSummary": {
+      "title": "Strengths & upgrade direction",
+      "subtitle": "Holistic coaching across ideas, coherence, vocabulary, and grammar."
     }
   },
   "emailCapture": {

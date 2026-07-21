@@ -135,6 +135,16 @@ const upgradedBandsSchema = z.object({
   grammaticalRange: bandScoreSchema,
 })
 
+export const wordCountWarningSchema = z.object({
+  status: z.enum(['under', 'over']),
+  min: z.number().int().positive(),
+  max: z.number().int().positive().optional(),
+  count: z.number().int().min(0),
+  messageVi: z.string().min(1),
+})
+
+export type WordCountWarning = z.infer<typeof wordCountWarningSchema>
+
 export const gradingResponseSchema = z.object({
   overallBand: bandScoreSchema,
   taskResponse: criteriaScoreSchema,
@@ -151,6 +161,9 @@ export const gradingResponseSchema = z.object({
   upgradedBands: upgradedBandsSchema.optional(),
   upgradedOverallBand: bandScoreSchema.optional(),
   wordCount: z.number().int().min(1).optional(),
+  wordCountWarning: wordCountWarningSchema.optional(),
+  /** Holistic coaching bullets (5–7). Optional for backward-compatible stored results. */
+  strengthsSummary: z.array(z.string().min(1)).min(5).max(7).optional(),
 })
 
 export const gradingRewriteResponseSchema = z.object({

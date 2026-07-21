@@ -196,6 +196,17 @@ For each criterion provide:
   - "explanation": Vietnamese explanation of WHY this fix improves the band score
 - subCriteria: object with keys listed below and integer scores 0-10 assessing specific sub-dimensions of this criterion
 
+Also provide a top-level holistic strengths summary:
+- strengthsSummary: array of 5 to 7 short Vietnamese coaching sentences (not per-criterion)
+- Cover all four dimensions across the set: thinking/task ideas · coherence · vocabulary · grammar
+- Each sentence should praise a concrete strength and briefly guide how to push the next half-band when useful
+- Do not copy the per-criterion strengths arrays verbatim; synthesize a learner-facing overview
+
+${isTask1 ? '' : `Task 2 idea-depth guidance (applies to taskResponse ideaDevelopment and exampleQuality):
+- Evaluate whether body arguments complete a clear cause → effect → result/consequence chain rather than stopping at a claim + vague example
+- Prefer evidence of concrete outcomes (who is affected, what changes, why it matters) over generic illustrations
+- When ideaDevelopment or exampleQuality is weak, cite missing consequence links or non-specific examples in weaknesses/suggestions
+`}
 Also identify grammar/vocabulary errors:
 - category: error type name (in English)
 - count: how many instances found
@@ -304,6 +315,15 @@ Return ONLY valid JSON in this exact format:
       "comment": "<Vietnamese paragraph feedback>",
       "rewrite": "<improved English paragraph>"
     }
+  ],
+  "strengthsSummary": [
+    "<Vietnamese coaching sentence covering thinking/task>",
+    "<Vietnamese coaching sentence covering coherence>",
+    "<Vietnamese coaching sentence covering vocabulary>",
+    "<Vietnamese coaching sentence covering grammar>",
+    "<Vietnamese coaching sentence with upgrade direction>",
+    "<optional sixth Vietnamese coaching sentence>",
+    "<optional seventh Vietnamese coaching sentence>"
   ]
 }
 
@@ -313,7 +333,8 @@ Rules:
 - Be specific — cite actual phrases/sentences from the essay as evidence
 - Every strengths/weaknesses item MUST include one short exact phrase copied verbatim from the Essay section and enclosed in straight double quotes ("..."); do not use single quotes or unquoted paraphrases
 - For each allowed paragraph label you can clearly identify, add one paragraphFeedback entry with an exact quoted substring from that paragraph (30 words max, never 31+ words), a Vietnamese comment, and an improved English rewrite of that paragraph
-- Before returning JSON, self-check all 8 strengths/weaknesses arrays: strengths items must be objects with "text", "canUpgradeFurther", "upgradeHint", and weaknesses items must be strings with straight double-quoted essay evidence; also verify all suggestions arrays have objects with "problem", "fix", "explanation" — rewrite any non-conforming item before output
+- strengthsSummary MUST be an array of 5–7 non-empty Vietnamese strings covering thinking, coherence, vocabulary, and grammar coaching
+- Before returning JSON, self-check all 8 strengths/weaknesses arrays: strengths items must be objects with "text", "canUpgradeFurther", "upgradeHint", and weaknesses items must be strings with straight double-quoted essay evidence; also verify all suggestions arrays have objects with "problem", "fix", "explanation"; also verify strengthsSummary length is 5–7 — rewrite any non-conforming item before output
 - Identify all significant error categories found, with 1-2 examples each and at least 4 total inline error examples across the errors array when the essay contains enough genuine issues; each example must include a "criterion" field
 - Keep quoted essay text under 18 words per error example
 - For each error example, correction must be a complete corrected English sentence with enough surrounding context, not an isolated phrase

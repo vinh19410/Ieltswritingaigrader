@@ -15,6 +15,11 @@ import { ScoreDeltaCard } from "./score-delta-card";
 import type { CriterionTabValue } from "./grading-criterion-tab-values";
 import { getGradingAnnotationSelectionState } from "./grading-annotation-selection";
 import { shouldShowResultShareActions } from "./share-url-helpers";
+import { GradingWordCountWarningBanner } from "./grading-word-count-warning-banner";
+import {
+  GradingStrengthsSummarySection,
+  shouldShowStrengthsSummary,
+} from "./grading-strengths-summary-section";
 
 interface GradingResultsProps {
   result: GradingResult;
@@ -90,9 +95,17 @@ export function GradingResults({
 
       {previousResult && <ScoreDeltaCard previous={previousResult} current={result} />}
 
+      {result.wordCountWarning ? (
+        <GradingWordCountWarningBanner warning={result.wordCountWarning} />
+      ) : null}
+
       <div className="grid gap-4 lg:grid-cols-2">
         {question && <QuestionSummarySection question={question} />}
         <OverallBandSection result={result} />
+
+        {shouldShowStrengthsSummary(result.strengthsSummary) ? (
+          <GradingStrengthsSummarySection strengthsSummary={result.strengthsSummary} />
+        ) : null}
 
         {essayContent && annotationModel && (
           <AnnotatedEssaySection
