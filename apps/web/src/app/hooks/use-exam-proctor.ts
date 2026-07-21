@@ -14,6 +14,8 @@ import {
   UNCLEAN_LEAVE_KEY,
 } from "./exam-proctor-dom";
 
+const MAX_AUTO_FORCE_ATTEMPTS = 2;
+
 export type UseExamProctorOptions = {
   enabled: boolean;
   sessionKey: string | null;
@@ -27,6 +29,7 @@ export type UseExamProctorResult = {
   remainingWarnings: number;
   acknowledgeWarning: () => void;
   beginTeardown: () => void;
+  cancelTeardown: () => void;
   requestExamFullscreen: () => Promise<void>;
 };
 
@@ -44,7 +47,8 @@ export function useExamProctor({
   const stateRef = useRef<ProctorSignalState>(createInitialProctorState(initialViolationCount));
   const pendingEventsRef = useRef<ProctorEvent[]>([]);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const forcedRef = useRef(false);
+  const forceInFlightRef = useRef(false);
+  const autoForceAttemptsRef = useRef(0);
   const onViolationCountChangeRef = useRef(onViolationCountChange);
   const onForceSubmitRef = useRef(onForceSubmit);
   const initialCountRef = useRef(initialViolationCount);
@@ -53,6 +57,15 @@ export function useExamProctor({
   onForceSubmitRef.current = onForceSubmit;
   initialCountRef.current = initialViolationCount;
 
+  const tryForceSubmit = useCallback(() => {
+    if (forceInFlightRef.current) return;
+    if (autoForceAttemptsRef.current >= MAX_AUTO_FORCE_ATTEMPTS) return;
+    forceInFlightRef.current = true;
+    autoForceAttemptsRef.current += 1;
+    setShowWarning(false);
+    onForceSubmitRef.current();
+  }, []);
+
   const applyResult = useCallback((next: ProctorSignalState, justViolated: boolean) => {
     const previousCount = stateRef.current.violationCount;
     stateRef.current = next;
@@ -60,17 +73,16 @@ export function useExamProctor({
       setViolationCount(next.violationCount);
       onViolationCountChangeRef.current(next.violationCount);
     }
-    if (!justViolated) return;
 
     if (next.violationCount >= FORCE_SUBMIT_AT) {
-      if (forcedRef.current) return;
-      forcedRef.current = true;
-      setShowWarning(false);
-      onForceSubmitRef.current();
+      tryForceSubmit();
       return;
     }
-    setShowWarning(true);
-  }, []);
+
+    if (justViolated) {
+      setShowWarning(true);
+    }
+  }, [tryForceSubmit]);
 
   const flushEvents = useCallback(() => {
     const batch = pendingEventsRef.current;
@@ -110,6 +122,21 @@ export function useExamProctor({
     }
   }, [sessionKey]);
 
+  /** Re-enable leave tracking after a failed submit (caps auto-force retries). */
+  const cancelTeardown = useCallback(() => {
+    forceInFlightRef.current = false;
+    const signals = readDocumentSignals();
+    let state = reduceProctorEvent(stateRef.current, { type: "teardown", value: false }).state;
+    state = reduceProctorEvent(state, { type: "visibility", value: signals.isVisible }).state;
+    state = reduceProctorEvent(state, { type: "focus", value: signals.isFocused }).state;
+    state = {
+      ...state,
+      isFullscreen: signals.isFullscreen,
+      fullscreenNotRequired: state.fullscreenNotRequired || !signals.isFullscreen,
+    };
+    stateRef.current = state;
+  }, []);
+
   const acknowledgeWarning = useCallback(() => {
     void requestExamFullscreen().then((ok) => {
       if (!ok) {
@@ -144,7 +171,7 @@ export function useExamProctor({
       fullscreenNotRequired: !signals.isFullscreen,
     };
     setViolationCount(seedCount);
-    forcedRef.current = seedCount >= FORCE_SUBMIT_AT;
+    forceInFlightRef.current = false;
 
     if (
       typeof sessionStorage !== "undefined" &&
@@ -154,7 +181,16 @@ export function useExamProctor({
       sessionStorage.removeItem(UNCLEAN_LEAVE_KEY);
       const penalty = reduceProctorEvent(stateRef.current, { type: "reloadPenalty" });
       applyResult(penalty.state, penalty.justViolated);
+    } else if (seedCount >= FORCE_SUBMIT_AT) {
+      applyResult(stateRef.current, true);
     }
+
+    const markUncleanLeave = () => {
+      if (stateRef.current.isTearingDown) return;
+      if (typeof sessionStorage !== "undefined" && sessionKey) {
+        sessionStorage.setItem(UNCLEAN_LEAVE_KEY, sessionKey);
+      }
+    };
 
     const onVisibility = () => {
       enqueue({ type: "visibility", value: document.visibilityState !== "hidden" });
@@ -165,10 +201,7 @@ export function useExamProctor({
       enqueue({ type: "fullscreen", value: Boolean(document.fullscreenElement) });
     };
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (stateRef.current.isTearingDown) return;
-      if (typeof sessionStorage !== "undefined" && sessionKey) {
-        sessionStorage.setItem(UNCLEAN_LEAVE_KEY, sessionKey);
-      }
+      markUncleanLeave();
       event.preventDefault();
       event.returnValue = "";
     };
@@ -178,6 +211,7 @@ export function useExamProctor({
     window.addEventListener("blur", onBlur);
     document.addEventListener("fullscreenchange", onFullscreen);
     window.addEventListener("beforeunload", onBeforeUnload);
+    window.addEventListener("pagehide", markUncleanLeave);
 
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
@@ -185,6 +219,7 @@ export function useExamProctor({
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("fullscreenchange", onFullscreen);
       window.removeEventListener("beforeunload", onBeforeUnload);
+      window.removeEventListener("pagehide", markUncleanLeave);
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current);
         debounceTimerRef.current = null;
@@ -197,6 +232,7 @@ export function useExamProctor({
     remainingWarnings: Math.max(0, FORCE_SUBMIT_AT - violationCount),
     acknowledgeWarning,
     beginTeardown,
+    cancelTeardown,
     requestExamFullscreen: async () => {
       const ok = await requestExamFullscreen();
       if (!ok) {

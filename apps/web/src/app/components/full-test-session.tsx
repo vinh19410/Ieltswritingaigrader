@@ -67,11 +67,15 @@ export function FullTestSession() {
   task1EssayRef.current = task1Essay;
   task2EssayRef.current = task2Essay;
 
-  const proctorRef = useRef<{ beginTeardown: () => void } | null>(null);
+  const proctorRef = useRef<{
+    beginTeardown: () => void;
+    cancelTeardown: () => void;
+  } | null>(null);
 
   const submitFullTest = useCallback(async () => {
     if (!task1Question || !task2Question || didSubmitRef.current) return;
     didSubmitRef.current = true;
+    // Pause leave counting while submit is in-flight; re-arm if the request fails.
     proctorRef.current?.beginTeardown();
     setIsSubmitting(true);
     try {
@@ -92,6 +96,7 @@ export function FullTestSession() {
       void navigate({ to: "/full-test/results" });
     } catch (error) {
       didSubmitRef.current = false;
+      proctorRef.current?.cancelTeardown();
       queryClient.invalidateQueries({ queryKey: ["quota"] });
       if (error instanceof QuotaExceededError) {
         setQuotaInfo({ remaining: 0, resetAt: error.resetAt, total: PRICING_TIERS.free.dailyGradingLimit });
