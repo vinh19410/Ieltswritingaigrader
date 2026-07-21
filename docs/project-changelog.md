@@ -1,5 +1,9 @@
 # Project Changelog
 
+## 2026-07-21
+
+- Share dialog now lets submission owners open the current same-origin shared page when sharing is active, so they can use the existing comments surface to post, edit, and delete their own comments.
+
 ## 2026-07-20
 
 - Added authenticated submission sharing: owner enable/disable from results and submission detail, opaque share tokens in `submission_shares`, and live shared reads of essay/grading data without exposing owner or internal submission IDs.
