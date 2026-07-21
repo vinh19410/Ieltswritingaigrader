@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   composePdfFromCanvas,
   formatGradingPdfFilename,
+  PDF_PAGE_MARGIN_MM,
   renderAndDownloadGradingPdf,
   withTimeout,
   type JsPdfLike,
@@ -39,6 +43,13 @@ function makeDocument(): PdfExportDocument {
   };
 }
 
+type AddImageCall = {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
 class FakeJsPdf implements JsPdfLike {
   internal = {
     pageSize: {
@@ -48,7 +59,17 @@ class FakeJsPdf implements JsPdfLike {
   };
   pages = 0;
   saved: string[] = [];
-  addImage() {}
+  images: AddImageCall[] = [];
+  addImage(
+    _imageData: string,
+    _format: string,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+  ) {
+    this.images.push({ x, y, w, h });
+  }
   addPage() {
     this.pages += 1;
   }
@@ -138,9 +159,59 @@ describe("composePdfFromCanvas", () => {
     const empty = { width: 0, height: 0 } as HTMLCanvasElement;
     assert.throws(() => composePdfFromCanvas(empty, FakeJsPdf), /empty canvas/i);
   });
+
+  it("places every page slice inside top/bottom margins (not flush to edges)", () => {
+    const previousDocument = globalThis.document;
+    // @ts-expect-error minimal canvas/document for paging
+    globalThis.document = {
+      createElement(tag: string) {
+        if (tag !== "canvas") return {};
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => ({
+            fillStyle: "",
+            fillRect() {},
+            drawImage() {},
+          }),
+          toDataURL: () => "data:image/jpeg;base64,page",
+        };
+      },
+    };
+
+    try {
+      // Tall canvas forces multi-page A4 slices (210×297mm content area with margins).
+      const tall = { width: 794, height: 4000 } as HTMLCanvasElement;
+      const doc = composePdfFromCanvas(tall, FakeJsPdf) as FakeJsPdf;
+
+      assert.ok(doc.images.length >= 2, "expected multi-page composition");
+      const margin = PDF_PAGE_MARGIN_MM;
+      const contentWidth = 210 - margin * 2;
+      for (const image of doc.images) {
+        assert.equal(image.x, margin);
+        assert.equal(image.y, margin);
+        assert.equal(image.w, contentWidth);
+        assert.ok(image.h <= 297 - margin * 2 + 0.01);
+      }
+    } finally {
+      globalThis.document = previousDocument;
+    }
+  });
 });
 
 describe("renderAndDownloadGradingPdf", () => {
+  it("loads html2canvas-pro (oklch support) instead of upstream html2canvas", () => {
+    // Tailwind v4 + theme.css emit oklch(); html2canvas@1.4.1 throws
+    // "Attempting to parse an unsupported color function \"oklch\"".
+    const exportSourcePath = join(
+      dirname(fileURLToPath(import.meta.url)),
+      "../src/app/components/grading-result-pdf-export.ts",
+    );
+    const source = readFileSync(exportSourcePath, "utf8");
+    assert.match(source, /import\(["']html2canvas-pro["']\)/);
+    assert.equal(/import\(["']html2canvas["']\)/.test(source), false);
+  });
+
   it("exports a function for one-click capture download", () => {
     assert.equal(typeof renderAndDownloadGradingPdf, "function");
   });

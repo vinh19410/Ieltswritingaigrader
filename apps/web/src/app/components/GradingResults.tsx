@@ -93,22 +93,23 @@ export function GradingResults({
     readOnly,
   });
 
+  const exportButton = showExport ? (
+    <GradingResultExportButton
+      mode="single"
+      result={result}
+      essayContent={essayContent}
+      question={question}
+      readOnly={readOnly}
+      className="w-full sm:w-auto"
+    />
+  ) : null;
+
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4">
       {showShareActions && result.submissionId ? (
-        <ResultShareTopBar submissionId={result.submissionId} />
-      ) : null}
-
-      {showExport ? (
-        <div className="flex flex-wrap justify-end gap-2">
-          <GradingResultExportButton
-            mode="single"
-            result={result}
-            essayContent={essayContent}
-            question={question}
-            readOnly={readOnly}
-          />
-        </div>
+        <ResultShareTopBar submissionId={result.submissionId} actions={exportButton} />
+      ) : exportButton ? (
+        <div className="flex flex-wrap justify-end gap-2">{exportButton}</div>
       ) : null}
 
       {previousResult && <ScoreDeltaCard previous={previousResult} current={result} />}

@@ -18,6 +18,9 @@ const DEFAULT_LABELS = DEFAULT_PDF_EXPORT_UI_LABELS;
 const CAPTURE_TIMEOUT_MS = 45_000;
 const FONT_WAIT_MS = 3_000;
 
+/** A4 page margins (mm) so canvas slices do not flush to page edges. */
+export const PDF_PAGE_MARGIN_MM = 12;
+
 export function formatGradingPdfFilename(
   mode: PdfExportDocument["mode"],
   exportedAtIso: string,
@@ -102,6 +105,7 @@ export type GradingPdfRenderDeps = {
 export function composePdfFromCanvas(
   canvas: HTMLCanvasElement,
   jsPDF: new (opts: object) => JsPdfLike,
+  marginMm: number = PDF_PAGE_MARGIN_MM,
 ): JsPdfLike {
   if (canvas.width <= 0 || canvas.height <= 0) {
     throw new Error("PDF capture produced an empty canvas");
@@ -110,18 +114,22 @@ export function composePdfFromCanvas(
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
-  const imgWidth = pageWidth;
+  const margin = Math.max(0, marginMm);
+  // Content box inside margins — each page slice leaves white padding at edges.
+  const contentWidth = Math.max(1, pageWidth - margin * 2);
+  const contentHeight = Math.max(1, pageHeight - margin * 2);
 
   const pageCanvas = document.createElement("canvas");
-  const pxPerMm = canvas.width / pageWidth;
-  const pageHeightPx = Math.ceil(pageHeight * pxPerMm);
+  const pxPerMm = canvas.width / contentWidth;
+  // floor so each slice fits inside the content box (keeps bottom margin).
+  const pageContentHeightPx = Math.max(1, Math.floor(contentHeight * pxPerMm));
   pageCanvas.width = canvas.width;
 
   let renderedHeight = 0;
   let pageIndex = 0;
 
   while (renderedHeight < canvas.height) {
-    const sliceHeight = Math.min(pageHeightPx, canvas.height - renderedHeight);
+    const sliceHeight = Math.min(pageContentHeightPx, canvas.height - renderedHeight);
     // Resetting height clears the bitmap; re-acquire 2d context each slice.
     pageCanvas.height = sliceHeight;
     const pageCtx = pageCanvas.getContext("2d");
@@ -143,9 +151,9 @@ export function composePdfFromCanvas(
     );
 
     const pageData = pageCanvas.toDataURL("image/jpeg", 0.92);
-    const sliceHeightMm = (sliceHeight * imgWidth) / canvas.width;
+    const sliceHeightMm = (sliceHeight * contentWidth) / canvas.width;
     if (pageIndex > 0) doc.addPage();
-    doc.addImage(pageData, "JPEG", 0, 0, imgWidth, sliceHeightMm);
+    doc.addImage(pageData, "JPEG", margin, margin, contentWidth, sliceHeightMm);
 
     renderedHeight += sliceHeight;
     pageIndex += 1;
@@ -179,8 +187,10 @@ async function resolveCaptureDeps(
     };
   }
 
+  // html2canvas-pro: fork with oklch/oklab/lab/lch support (Tailwind v4 + theme.css).
+  // Upstream html2canvas@1.4.1 throws: Attempting to parse unsupported color function "oklch".
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-    import("html2canvas"),
+    import("html2canvas-pro"),
     import("jspdf"),
   ]);
 

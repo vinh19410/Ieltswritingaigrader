@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronsUpDown, FilePlus2, PencilLine } from "lucide-react";
 import type { GrammarError, InlineErrorCriterion } from "@writebuddy/contracts";
@@ -114,7 +114,14 @@ export function AnnotatedEssaySection({
   );
 }
 
-export function ResultShareTopBar({ submissionId }: { submissionId: string }) {
+export function ResultShareTopBar({
+  submissionId,
+  actions,
+}: {
+  submissionId: string;
+  /** Optional CTAs rendered before Share (e.g. Export PDF), same row on sm+. */
+  actions?: ReactNode;
+}) {
   const { t } = useTranslation("common");
 
   return (
@@ -122,11 +129,14 @@ export function ResultShareTopBar({ submissionId }: { submissionId: string }) {
       <h2 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
         {t("grading.resultsTitle")}
       </h2>
-      <ShareSubmissionDialog
-        submissionId={submissionId}
-        triggerVariant="default"
-        triggerClassName="sm:w-auto sm:flex-none"
-      />
+      <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+        {actions}
+        <ShareSubmissionDialog
+          submissionId={submissionId}
+          triggerVariant="default"
+          triggerClassName="sm:w-auto sm:flex-none"
+        />
+      </div>
     </div>
   );
 }
