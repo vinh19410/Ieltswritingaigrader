@@ -15,6 +15,7 @@ import {
   SetupShell,
   pickRandomQuestion,
 } from "./full-test-setup-parts";
+import { requestExamFullscreen } from "../hooks/use-exam-proctor";
 import { usePaywallDisabled } from "../hooks/use-paywall-disabled";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
@@ -97,7 +98,14 @@ export function FullTestSetup({ onStart }: FullTestSetupProps) {
             {isRandomLoading ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}
             {t("fullTest.setup.randomizeAgain")}
           </Button>
-          <Button className="gap-2" onClick={() => onStart(selectedTask1, selectedTask2)}>
+          <Button
+            className="gap-2"
+            onClick={() => {
+              void requestExamFullscreen().finally(() => {
+                onStart(selectedTask1, selectedTask2);
+              });
+            }}
+          >
             <Play className="size-4" />
             {t("fullTest.setup.startCta")}
           </Button>

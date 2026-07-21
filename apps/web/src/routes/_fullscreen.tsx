@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { AuthTokenProvider } from "../app/auth-token-provider";
 import { ProductDeviceGuard } from "../app/components/product-device-guard";
 import { WriteBuddyIcon } from "../app/components/writebuddy-logo";
+import { useAppFlowStore } from "../app/app-flow-store";
 
 export const Route = createFileRoute("/_fullscreen")({
   component: FullscreenLayout,
@@ -11,27 +12,34 @@ export const Route = createFileRoute("/_fullscreen")({
 function FullscreenLayout() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const hasFullTestQuestions = useAppFlowStore(
+    (state) => Boolean(state.task1Question && state.task2Question),
+  );
+  // Hide SPA back escape hatch while the timed Full Test session is active.
+  const hideBack = pathname === "/full-test" && hasFullTestQuestions;
 
   return (
     <AuthTokenProvider>
       <ProductDeviceGuard>
         <div className="flex h-screen flex-col overflow-hidden bg-background">
           <header className="sticky top-0 z-20 flex shrink-0 items-center gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur">
-            <button
-              type="button"
-              onClick={() => {
-                if (pathname === "/submit/custom") {
-                  void navigate({ to: "/questions", search: { tab: "custom" } });
-                  return;
-                }
-                void navigate({ to: "/questions" });
-              }}
-              aria-label="Back to questions"
-              className="inline-flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
-              <ArrowLeft className="size-4" />
-              Back
-            </button>
+            {!hideBack && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (pathname === "/submit/custom") {
+                    void navigate({ to: "/questions", search: { tab: "custom" } });
+                    return;
+                  }
+                  void navigate({ to: "/questions" });
+                }}
+                aria-label="Back to questions"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <ArrowLeft className="size-4" />
+                Back
+              </button>
+            )}
             <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
               <WriteBuddyIcon size={16} />
               WriteBuddy

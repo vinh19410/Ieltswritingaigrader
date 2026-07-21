@@ -163,6 +163,12 @@
       "gradingFullTestHint": "Có thể mất 1-2 phút vì hệ thống chấm cả Task 1 và Task 2. Vui lòng không tắt màn hình hoặc đóng trang.",
       "timeWarning": "Còn dưới 5 phút!"
     },
+    "proctor": {
+      "warningTitle": "XIN HÃY QUAY LẠI BÀI LÀM",
+      "remainingWarning": "Bạn đã rời bài thi. Còn {{count}} lần cảnh báo trước khi hệ thống tự động nộp bài.",
+      "finalWarning": "Cảnh báo lần cuối. Nếu rời bài thêm lần nữa, bài sẽ được nộp tự động.",
+      "returnCta": "Quay lại bài làm"
+    },
     "results": {
       "title": "Kết quả Full Test",
       "average": "Trung bình",

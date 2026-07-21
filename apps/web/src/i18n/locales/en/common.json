@@ -163,6 +163,12 @@
       "gradingFullTestHint": "This can take 1-2 minutes while both Task 1 and Task 2 are graded. Please keep this screen open.",
       "timeWarning": "Under 5 minutes left!"
     },
+    "proctor": {
+      "warningTitle": "XIN HÃY QUAY LẠI BÀI LÀM",
+      "remainingWarning": "You left the exam. {{count}} warning(s) remaining before automatic submission.",
+      "finalWarning": "Final warning. Leave again and your test will be submitted automatically.",
+      "returnCta": "Return to exam"
+    },
     "results": {
       "title": "Full Test Results",
       "average": "Average",
