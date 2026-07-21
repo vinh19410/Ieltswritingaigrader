@@ -122,7 +122,7 @@ export function FullTestSetup({ onStart }: FullTestSetupProps) {
           <AlertDescription>{randomError}</AlertDescription>
         </Alert>
       )}
-      <div className="max-w-xl">
+      <div className="w-full">
         <ModeCard
           icon={isRandomLoading ? Loader2 : Play}
           title={t("fullTest.setup.startCta")}
