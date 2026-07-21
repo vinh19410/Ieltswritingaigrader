@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { GradingRewriteResponse, ImprovedEssayCollocation } from "@writebuddy/contracts";
 import {
+  getRewriteRequestView,
   getRewriteSectionCacheAvailability,
   getRewriteSectionDisplayModel,
   shouldFetchRewrite,
@@ -90,5 +91,68 @@ describe("rewrite section display model", () => {
     assert.equal(model.fullEssayRewrite, endpointData.fullEssayRewrite);
     assert.equal(model.upgradedOverallBand, 7.5);
     assert.equal(model.wordCount, 292);
+  });
+});
+
+describe("rewrite request view", () => {
+  it("shows loading chrome while fetching and hides error/retry", () => {
+    assert.deepEqual(
+      getRewriteRequestView({
+        submissionId: "sub-1",
+        isFetching: true,
+        isError: true,
+        errorUpdateCount: 1,
+      }),
+      { showLoading: true, showError: false, canRetry: false },
+    );
+  });
+
+  it("allows exactly one manual retry after the first settled error", () => {
+    // RQ errorUpdateCount is 1 after first fail (not failureCount, which stays 1 forever with retry:false).
+    assert.deepEqual(
+      getRewriteRequestView({
+        submissionId: "sub-1",
+        isFetching: false,
+        isError: true,
+        errorUpdateCount: 1,
+      }),
+      { showLoading: false, showError: true, canRetry: true },
+    );
+  });
+
+  it("makes the second settled error terminal with no retry", () => {
+    assert.deepEqual(
+      getRewriteRequestView({
+        submissionId: "sub-1",
+        isFetching: false,
+        isError: true,
+        errorUpdateCount: 2,
+      }),
+      { showLoading: false, showError: true, canRetry: false },
+    );
+  });
+
+  it("never offers retry without a submissionId (shared viewer)", () => {
+    assert.deepEqual(
+      getRewriteRequestView({
+        submissionId: undefined,
+        isFetching: false,
+        isError: true,
+        errorUpdateCount: 1,
+      }),
+      { showLoading: false, showError: false, canRetry: false },
+    );
+  });
+
+  it("hides request chrome when idle and not in error", () => {
+    assert.deepEqual(
+      getRewriteRequestView({
+        submissionId: "sub-1",
+        isFetching: false,
+        isError: false,
+        errorUpdateCount: 0,
+      }),
+      { showLoading: false, showError: false, canRetry: false },
+    );
   });
 });

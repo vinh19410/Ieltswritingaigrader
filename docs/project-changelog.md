@@ -1,6 +1,8 @@
 # Project Changelog
 
 ## 2026-07-21
+- Limited improved-essay rewrite UI to one manual retry (React Query `errorUpdateCount` + `retryOnMount: false`), with loading chrome during fetch and terminal error after the second failure.
+- Extracted shared grading loading overlay; custom question grading now shows a fixed full-viewport overlay while pending, and double-submit is blocked with a sync guard.
 
 - Share dialog now lets submission owners open the current same-origin shared page when sharing is active, so they can use the existing comments surface to post, edit, and delete their own comments.
 

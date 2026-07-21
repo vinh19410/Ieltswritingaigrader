@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -24,6 +25,8 @@ export function useGradingSubmission({
   const setQuotaInfo = useAppFlowStore((state) => state.setQuotaInfo);
   const setRevisionContent = useAppFlowStore((state) => state.setRevisionContent);
   const queryClient = useQueryClient();
+  // Sync guard: isPending only updates after re-render; double-click in same frame must no-op.
+  const submitInFlightRef = useRef(false);
 
   function invalidateProgressQueries() {
     queryClient.invalidateQueries({ queryKey: ["tracking", "progress"] });
@@ -69,11 +72,21 @@ export function useGradingSubmission({
   });
 
   const submit = (essay: EssaySubmissionPayload) => {
-    mutation.mutate({ essay });
+    if (submitInFlightRef.current || mutation.isPending) return;
+    submitInFlightRef.current = true;
+    mutation.mutate(
+      { essay },
+      { onSettled: () => { submitInFlightRef.current = false; } },
+    );
   };
 
   const submitFile = (essay: Omit<EssaySubmissionPayload, "content">, file: File) => {
-    mutation.mutate({ essay, file });
+    if (submitInFlightRef.current || mutation.isPending) return;
+    submitInFlightRef.current = true;
+    mutation.mutate(
+      { essay, file },
+      { onSettled: () => { submitInFlightRef.current = false; } },
+    );
   };
 
   return { submit, submitFile, isPending: mutation.isPending };
