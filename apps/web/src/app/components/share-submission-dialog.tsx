@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Share2 } from "lucide-react";
+import { Copy, ExternalLink, Share2 } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { updateSubmissionShareState } from "../api-client";
 import { submissionShareStateQueryOptions } from "../server-state-query-options";
-import { buildAbsoluteShareUrl } from "./share-url-helpers";
+import {
+  buildAbsoluteShareUrl,
+  shouldShowOpenSharedSubmissionAction,
+} from "./share-url-helpers";
 import { Button } from "./ui/button";
 import {
   Dialog,
@@ -50,7 +53,11 @@ export function ShareSubmissionDialog({
     },
   });
 
-  const shareUrl = data?.enabled && data.shareToken
+  const showOpenSharedPage = shouldShowOpenSharedSubmissionAction({
+    enabled: data?.enabled,
+    shareToken: data?.shareToken,
+  });
+  const shareUrl = showOpenSharedPage && data?.shareToken
     ? buildAbsoluteShareUrl(data.shareToken)
     : "";
 
@@ -95,21 +102,29 @@ export function ShareSubmissionDialog({
           />
         </div>
 
-        {data?.enabled && shareUrl && (
+        {showOpenSharedPage && shareUrl && (
           <div className="space-y-2">
             <Label htmlFor={urlFieldId}>{t("share.link")}</Label>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <input
                 id={urlFieldId}
                 readOnly
                 value={shareUrl}
-                className="flex-1 rounded-md border bg-muted/40 px-3 py-2 text-sm"
+                className="min-w-0 flex-1 rounded-md border bg-muted/40 px-3 py-2 text-sm"
                 onFocus={(e) => e.currentTarget.select()}
               />
-              <Button type="button" variant="secondary" onClick={() => void handleCopy()}>
-                <Copy className="mr-2 h-4 w-4" />
-                {copied ? t("share.copied") : t("share.copy")}
-              </Button>
+              <div className="flex shrink-0 gap-2">
+                <Button type="button" variant="secondary" onClick={() => void handleCopy()}>
+                  <Copy className="mr-2 h-4 w-4" />
+                  {copied ? t("share.copied") : t("share.copy")}
+                </Button>
+                <Button asChild variant="outline">
+                  <a href={shareUrl}>
+                    <ExternalLink className="mr-2 h-4 w-4" aria-hidden />
+                    {t("share.openSharedPage")}
+                  </a>
+                </Button>
+              </div>
             </div>
             <p className="text-xs text-muted-foreground">{t("share.privacyNote")}</p>
           </div>

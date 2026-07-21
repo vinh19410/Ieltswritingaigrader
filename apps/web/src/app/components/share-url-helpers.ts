@@ -16,3 +16,14 @@ export function shouldShowResultShareActions(input: {
 }): boolean {
   return !input.readOnly && canShareSubmission(input.submissionId);
 }
+
+/**
+ * Gates the "open shared page" action inside ShareSubmissionDialog.
+ * Only when share is enabled and the current token is a non-empty string.
+ */
+export function shouldShowOpenSharedSubmissionAction(input: {
+  enabled?: boolean | null;
+  shareToken?: string | null;
+}): boolean {
+  return Boolean(input.enabled) && typeof input.shareToken === "string" && input.shareToken.length > 0;
+}

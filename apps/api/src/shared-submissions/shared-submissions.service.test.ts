@@ -85,6 +85,49 @@ describe('SharedSubmissionsService', () => {
     assert.equal(list.items.length, 0);
   });
 
+  it('allows owner to create, update, and delete own anonymous and public comments', async () => {
+    const essayId = new ObjectId();
+    const ctx = createContext({ essayId, ownerId: 'owner-1' });
+    const enabled = await ctx.service.setOwnerShareEnabled('owner-1', essayId.toHexString(), true);
+    const token = enabled.shareToken!;
+
+    const anonymous = await ctx.service.createComment(token, 'owner-1', {
+      content: 'Owner self-review',
+      identityMode: 'anonymous',
+    });
+    assert.equal(anonymous.content, 'Owner self-review');
+    assert.equal(anonymous.identityMode, 'anonymous');
+    assert.equal(anonymous.isMine, true);
+
+    const updated = await ctx.service.updateComment(token, 'owner-1', anonymous.id, {
+      content: 'Owner self-review revised',
+    });
+    assert.equal(updated.content, 'Owner self-review revised');
+    assert.equal(updated.isMine, true);
+
+    const listed = await ctx.service.listComments(token, 'owner-1', 1, 20);
+    assert.equal(listed.items.length, 1);
+    assert.equal(listed.items[0]?.isMine, true);
+    assert.equal(listed.items[0]?.content, 'Owner self-review revised');
+
+    await ctx.service.deleteComment(token, 'owner-1', anonymous.id);
+    const afterDelete = await ctx.service.listComments(token, 'owner-1', 1, 20);
+    assert.equal(afterDelete.items.length, 0);
+
+    const publicComment = await ctx.service.createComment(token, 'owner-1', {
+      content: 'Owner public note',
+      identityMode: 'public',
+    });
+    assert.equal(publicComment.identityMode, 'public');
+    assert.equal(publicComment.isMine, true);
+    assert.equal(publicComment.displayName, 'Ada Lovelace');
+    assert.equal(publicComment.avatarUrl, 'https://img.clerk.com/a.png');
+
+    await ctx.service.deleteComment(token, 'owner-1', publicComment.id);
+    const cleaned = await ctx.service.listComments(token, 'owner-1', 1, 20);
+    assert.equal(cleaned.items.length, 0);
+  });
+
   it('fails public comment when clerk identity cannot be resolved', async () => {
     const essayId = new ObjectId();
     const ctx = createContext({ essayId, ownerId: 'owner-1', clerkError: true });
