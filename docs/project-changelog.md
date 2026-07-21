@@ -1,5 +1,22 @@
 # Project Changelog
 
+## 2026-07-21
+
+- Limited improved-essay rewrite UI to one manual retry (React Query `errorUpdateCount` + `retryOnMount: false`), with loading chrome during fetch and terminal error after the second failure.
+- Extracted shared grading loading overlay; custom question grading now shows a fixed full-viewport overlay while pending, and double-submit is blocked with a sync guard.
+- Added deterministic Task 1/Task 2 word-count warnings, an optional validated 5–7-item strengths summary, and official Full Test overall weighting where Task 2 counts twice Task 1.
+- Added client-side Full Test proctoring: fullscreen is requested at start, leaving the active/fullscreen exam state shows up to two warnings, and the third violation force-submits the current drafts. Live drafts and violation count survive reload; a failed forced submission re-arms monitoring.
+- Full Test now treats empty or whitespace-only Task 1/Task 2 content as `no_response` per task, skips AI grading and essay persistence for that task, keeps the sibling non-empty task on the normal grading path, shows `Không có bài làm` in the UI, and keeps the 2-credit Full Test quota cost unchanged.
+- Workspace unit tests now run through `pnpm test`, and the API deployment workflow runs tests plus build/type checks before publishing the production image.
+- Shared pages now let submission owners open and read the current same-origin shared page but prevent self-comments at both API and UI boundaries. Added a dry-run/apply cleanup command and removed the one existing owner self-comment from MongoDB.
+- Hardened the release candidate by scrubbing capability tokens from both shared-page and shared-submission API telemetry paths, aggregating comment-write throttling at 10 requests per authenticated user per minute, and restoring Full Test proctor state after failed submission without counting teardown fullscreen events as violations. CI now includes web `.test.tsx` and API grading-eval tests.
+
+## 2026-07-20
+
+- Added authenticated submission sharing: prominent result-page share action plus owner enable/disable from results and submission detail, opaque share tokens in `submission_shares`, and live shared reads of essay/grading data without exposing owner or internal submission IDs.
+- Added top-level shared comments (`share_comments`) with a named/anonymous switch, author-only edit/delete, page/limit pagination, and write throttling independent of grading quota.
+- Added mobile-friendly `/shared/$shareToken` route outside product device/onboarding guards, cached-only rewrite display for viewers, auth return-url support for `/shared/`, and token hygiene (referrer policy, Sentry scrub, analytics path mask).
+
 ## 2026-07-13
 
 - Guaranteed exactly four task-specific paragraphs for newly generated improved essays: Task 1 uses introduction/overview/body 1/body 2 and Task 2 uses introduction/body 1/body 2/conclusion. The internal model payload is validated before joining into the existing `fullEssayRewrite` string, invalid cached structures regenerate, and the web renders four separate paragraphs without headings while preserving legacy valid four-paragraph replay.
@@ -13,6 +30,10 @@
 - Custom revisions return to `/questions?tab=custom&revise=true` and hydrate task, essay type, prompt, optional Task 1 image, and previous essay text only in revision mode.
 - File-based revisions reuse server-extracted text and never restore or persist the raw upload; normal custom-tab visits still start clean.
 - Added focused route, Zustand, custom hydration, and result-action tests; web/API tests and workspace build/typecheck stay green.
+
+## 2026-07-09
+
+- Added optional Discord deploy notifications to the API GitHub Actions workflow and documented the `DISCORD_WEBHOOK_URL` secret for success/failure alerts.
 
 ## 2026-07-08
 

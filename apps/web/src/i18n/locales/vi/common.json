@@ -1,9 +1,73 @@
 {
-  "actions": { "back": "Quay lại", "next": "Tiếp theo", "save": "Lưu", "cancel": "Hủy", "retry": "Thử lại", "close": "Đóng" },
-  "status": { "loading": "Đang tải...", "error": "Đã xảy ra lỗi", "empty": "Chưa có gì ở đây" },
-  "subscription": { "premium": "Premium", "free": "Miễn phí", "upgrade": "Nâng cấp Pro" },
-  "profile": { "title": "Hồ sơ", "signOut": "Đăng xuất" },
-  "language": { "switchToVi": "Tiếng Việt", "switchToEn": "English" },
+  "actions": {
+    "back": "Quay lại",
+    "next": "Tiếp theo",
+    "save": "Lưu",
+    "cancel": "Hủy",
+    "retry": "Thử lại",
+    "close": "Đóng"
+  },
+  "status": {
+    "loading": "Đang tải...",
+    "error": "Đã xảy ra lỗi",
+    "empty": "Chưa có gì ở đây"
+  },
+  "subscription": {
+    "premium": "Premium",
+    "free": "Miễn phí",
+    "upgrade": "Nâng cấp Pro",
+    "title": "Gói đăng ký",
+    "status": {
+      "active": "Đang hoạt động",
+      "cancelled": "Đã hủy",
+      "expired": "Hết hạn"
+    },
+    "period": {
+      "yearly": "Hàng năm",
+      "monthly": "Hàng tháng"
+    },
+    "expiresOn": "Hết hạn: {{date}}",
+    "autoRenew": {
+      "label": "Tự động gia hạn",
+      "on": "Bạn sẽ nhận nhắc nhở gia hạn trước khi hết hạn",
+      "off": "Gói sẽ hết hạn và chuyển về miễn phí"
+    },
+    "cancel": "Hủy gói",
+    "confirmCancel": {
+      "title": "Hủy gói Premium?",
+      "desc": "Bạn vẫn có thể sử dụng đến ngày {{date}}. Sau đó sẽ chuyển về gói miễn phí.",
+      "confirm": "Xác nhận hủy",
+      "cancelling": "Đang hủy...",
+      "keep": "Giữ gói"
+    },
+    "renew": "Gia hạn",
+    "freeDesc": "Nâng cấp lên Premium để sử dụng đầy đủ tính năng.",
+    "expiredDesc": "Gói Premium đã hết hạn. Gia hạn để tiếp tục sử dụng đầy đủ tính năng."
+  },
+  "profile": {
+    "title": "Hồ sơ",
+    "signOut": "Đăng xuất",
+    "firstName": "Tên",
+    "lastName": "Họ",
+    "firstNamePlaceholder": "Tên",
+    "lastNamePlaceholder": "Họ",
+    "saveChanges": "Lưu thay đổi",
+    "saving": "Đang lưu...",
+    "changeAvatar": "Đổi ảnh đại diện",
+    "toast": {
+      "avatarUpdated": "Đã cập nhật ảnh đại diện",
+      "avatarError": "Không thể tải ảnh lên",
+      "avatarType": "Vui lòng chọn file ảnh",
+      "avatarSize": "Ảnh phải nhỏ hơn 10MB",
+      "profileUpdated": "Đã cập nhật hồ sơ",
+      "profileError": "Không thể cập nhật hồ sơ",
+      "profileRequired": "Tên và họ là bắt buộc"
+    }
+  },
+  "language": {
+    "switchToVi": "Tiếng Việt",
+    "switchToEn": "English"
+  },
   "quota": {
     "blocked": {
       "title": "Đã đạt giới hạn ngày",
@@ -99,6 +163,12 @@
       "gradingFullTestHint": "Có thể mất 1-2 phút vì hệ thống chấm cả Task 1 và Task 2. Vui lòng không tắt màn hình hoặc đóng trang.",
       "timeWarning": "Còn dưới 5 phút!"
     },
+    "proctor": {
+      "warningTitle": "XIN HÃY QUAY LẠI BÀI LÀM",
+      "remainingWarning": "Bạn đã rời bài thi. Còn {{count}} lần cảnh báo trước khi hệ thống tự động nộp bài.",
+      "finalWarning": "Cảnh báo lần cuối. Nếu rời bài thêm lần nữa, bài sẽ được nộp tự động.",
+      "returnCta": "Quay lại bài làm"
+    },
     "results": {
       "title": "Kết quả Full Test",
       "average": "Trung bình",
@@ -108,12 +178,16 @@
       "viewHistory": "Xem lịch sử",
       "task2Failed": "Không thể chấm Task 2. Vui lòng nộp lại.",
       "retryTask2": "Nộp lại Task 2",
+      "noResponse": "Không có bài làm",
+      "noResponseTitle": "Không có bài làm",
+      "noResponseDescription": "Task này để trống nên được ghi nhận là No response và không được gửi sang AI để chấm.",
       "empty": "Chưa có kết quả Full Test."
     }
   },
   "grading": {
     "overall": "Band tổng thể",
     "overallBandDisclaimer": "+/- 0.5: Điểm số chỉ mang tính tham khảo và có thể lệch khoảng 0.5 band.",
+    "resultsTitle": "Kết quả chấm bài",
     "strengths": "Điểm mạnh",
     "improvements": "Cần cải thiện",
     "suggestions": "Gợi ý",
@@ -159,58 +233,16 @@
       "competent": "Khá",
       "modest": "Trung bình",
       "needsImprovement": "Cần cải thiện"
-    }
-  },
-  "subscription": {
-    "premium": "Premium",
-    "free": "Miễn phí",
-    "upgrade": "Nâng cấp Pro",
-    "title": "Gói đăng ký",
-    "status": {
-      "active": "Đang hoạt động",
-      "cancelled": "Đã hủy",
-      "expired": "Hết hạn"
     },
-    "period": {
-      "yearly": "Hàng năm",
-      "monthly": "Hàng tháng"
+    "wordCountWarning": {
+      "underTitle": "Số từ dưới mức tối thiểu IELTS",
+      "underBody": "Bài viết có {{count}} từ; mức tối thiểu chính thức là {{min}}. Bài quá ngắn thường mất điểm Task Response.",
+      "overTitle": "Số từ hơi dài",
+      "overBody": "Bài viết có {{count}} từ (khuyến nghị khoảng tối đa {{max}}). Bài quá dài dễ phát sinh lỗi mà không tăng band."
     },
-    "expiresOn": "Hết hạn: {{date}}",
-    "autoRenew": {
-      "label": "Tự động gia hạn",
-      "on": "Bạn sẽ nhận nhắc nhở gia hạn trước khi hết hạn",
-      "off": "Gói sẽ hết hạn và chuyển về miễn phí"
-    },
-    "cancel": "Hủy gói",
-    "confirmCancel": {
-      "title": "Hủy gói Premium?",
-      "desc": "Bạn vẫn có thể sử dụng đến ngày {{date}}. Sau đó sẽ chuyển về gói miễn phí.",
-      "confirm": "Xác nhận hủy",
-      "cancelling": "Đang hủy...",
-      "keep": "Giữ gói"
-    },
-    "renew": "Gia hạn",
-    "freeDesc": "Nâng cấp lên Premium để sử dụng đầy đủ tính năng.",
-    "expiredDesc": "Gói Premium đã hết hạn. Gia hạn để tiếp tục sử dụng đầy đủ tính năng."
-  },
-  "profile": {
-    "title": "Hồ sơ",
-    "signOut": "Đăng xuất",
-    "firstName": "Tên",
-    "lastName": "Họ",
-    "firstNamePlaceholder": "Tên",
-    "lastNamePlaceholder": "Họ",
-    "saveChanges": "Lưu thay đổi",
-    "saving": "Đang lưu...",
-    "changeAvatar": "Đổi ảnh đại diện",
-    "toast": {
-      "avatarUpdated": "Đã cập nhật ảnh đại diện",
-      "avatarError": "Không thể tải ảnh lên",
-      "avatarType": "Vui lòng chọn file ảnh",
-      "avatarSize": "Ảnh phải nhỏ hơn 10MB",
-      "profileUpdated": "Đã cập nhật hồ sơ",
-      "profileError": "Không thể cập nhật hồ sơ",
-      "profileRequired": "Tên và họ là bắt buộc"
+    "strengthsSummary": {
+      "title": "Điểm mạnh & định hướng nâng cao",
+      "subtitle": "Tổng hợp coaching theo tư duy, mạch lạc, từ vựng và ngữ pháp."
     }
   },
   "emailCapture": {
@@ -275,5 +307,34 @@
       "saved": "Đã lưu cài đặt",
       "error": "Không thể lưu cài đặt"
     }
+  },
+  "share": {
+    "button": "Chia sẻ",
+    "title": "Chia sẻ bài nộp",
+    "description": "Người đã đăng nhập WriteBuddy có thể mở link. Tên của bạn luôn ẩn.",
+    "enabled": "Đang bật chia sẻ",
+    "enabledHint": "Tắt bất cứ lúc nào. Bật lại sẽ tạo link mới.",
+    "link": "Link chia sẻ",
+    "copy": "Sao chép",
+    "copied": "Đã chép",
+    "openSharedPage": "Mở trang chia sẻ",
+    "privacyNote": "Trang chia sẻ không hiển thị danh tính tác giả.",
+    "error": "Không cập nhật được chia sẻ. Thử lại.",
+    "notFound": "Bài chia sẻ không còn khả dụng.",
+    "commentsTitle": "Bình luận",
+    "ownerCannotComment": "Bạn không thể bình luận vào bài chia sẻ của chính mình.",
+    "commentPlaceholder": "Viết nhận xét ngắn...",
+    "identityAnonymous": "Bình luận ẩn danh",
+    "postComment": "Gửi bình luận",
+    "commentError": "Không lưu được bình luận.",
+    "loadingComments": "Đang tải bình luận...",
+    "anonymousLabel": "Ẩn danh",
+    "learner": "Học viên",
+    "edit": "Sửa",
+    "delete": "Xóa",
+    "save": "Lưu",
+    "cancel": "Hủy",
+    "prev": "Trước",
+    "next": "Sau"
   }
 }

@@ -43,6 +43,7 @@ describe("getProductDeviceGuardState", () => {
       "../src/routes/onboarding.tsx",
       "../src/routes/privacy.tsx",
       "../src/routes/terms.tsx",
+      "../src/routes/shared.$shareToken.tsx",
     ];
 
     for (const route of productRoutes) {

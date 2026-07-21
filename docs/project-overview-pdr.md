@@ -1,10 +1,10 @@
 # Project Overview and PDR
 
-Last updated: 2026-07-01
+Last updated: 2026-07-21
 
 ## Overview
 
-**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners type or upload IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace with a Vite + React SPA, Clerk-backed auth, a NestJS API, MongoDB-backed writing-question/grading paths, and shared contracts. Saved submission detail can now replay enriched grading feedback after refresh, but broader durable history, progress, pricing, and production readiness are still demo or future work.
+**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners type or upload IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace with a Vite + React SPA, Clerk-backed auth, a NestJS API, MongoDB-backed writing-question/grading/progress paths, and shared contracts. Authenticated submission history/detail, sharing, and comments exist, but durable Full Test history, drills, pricing, and production readiness are still demo or future work.
 
 ## Brand
 
@@ -30,10 +30,12 @@ Last updated: 2026-07-01
 - Essay submission form after a question is selected.
 - Standalone submit countdown on `/submit/$questionId` and `/submit/custom`, with task-based timing, final-5-minute warning, and time-up dialog.
 - API-backed grading result view.
+- Task-specific word-count warnings and optional holistic strengths in grading results.
 - Saved submission detail that can replay enriched grading feedback after refresh.
+- Authenticated submission sharing with named/anonymous top-level comments; owners can read but not comment on their own shared submission.
 - Clerk-backed auth for protected app/API flows.
-- Random-only Full Test mode for a 60-minute Task 1 + Task 2 mock session.
-- Static progress dashboard.
+- Random-only Full Test mode for a 60-minute Task 1 + Task 2 mock session, client-side proctor warnings/forced submit, `no_response` handling, and Task 2-double-weighted Overall.
+- API-backed tracking dashboard derived from persisted grading data.
 - Local drill exercises with answer feedback.
 - Static pricing cards for B2C and B2B plans.
 - API health endpoint, writing-question endpoints, writing-guide endpoint, and grading route.
@@ -69,7 +71,10 @@ Last updated: 2026-07-01
 | FR9 | User sees a question list before the submit screen | Implemented |
 | FR10 | User sees a task-based submit countdown and can submit or continue at time-up | Implemented |
 | FR11 | User can submit a custom essay either as typed text or a single uploaded file | Implemented |
-| FR12 | User can reopen saved submission detail and see optional sub-criteria and paragraph feedback | Implemented through persisted grading results |
+| FR12 | User can reopen saved submission detail and see optional sub-criteria | Implemented; paragraph feedback remains replayable but hidden from the result UI |
+| FR13 | User can share an authenticated submission and participate in named/anonymous comments | Implemented; owners cannot self-comment |
+| FR14 | Full Test warns on browser compliance violations and force-submits after the third violation | Implemented as client-side enforcement |
+| FR15 | Grading results show deterministic word-count warnings and optional holistic strengths | Implemented |
 
 ## Non-Functional Requirements
 
@@ -93,7 +98,7 @@ Last updated: 2026-07-01
 - API-backed grading needs production hardening, observability, and automated tests.
 - Selected question and displayable latest grading result are browser-memory only; essay text is not copied into the browser flow store.
 - Saved submission detail can replay optional sub-criteria and paragraph feedback, but a full learning-history timeline is still incomplete.
-- Progress and drill screens are not derived from submitted essays.
+- Tracking progress is derived from persisted grading data; drill content is still static.
 - `apps/web/vite.config.ts` references `src/assets`, but no asset folder exists yet.
 - Fallback and reset flows need automated UI coverage.
 

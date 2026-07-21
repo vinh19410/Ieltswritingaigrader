@@ -17,6 +17,7 @@ import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
+import { Route as SharedShareTokenRouteImport } from './routes/shared.$shareToken'
 import { Route as FullscreenPlansRouteImport } from './routes/_fullscreen/plans'
 import { Route as FullscreenFullTestRouteImport } from './routes/_fullscreen/full-test'
 import { Route as FullscreenCheckoutRouteImport } from './routes/_fullscreen/checkout'
@@ -70,6 +71,11 @@ const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => OnboardingRoute,
+} as any)
+const SharedShareTokenRoute = SharedShareTokenRouteImport.update({
+  id: '/shared/$shareToken',
+  path: '/shared/$shareToken',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const FullscreenPlansRoute = FullscreenPlansRouteImport.update({
   id: '/plans',
@@ -172,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof FullscreenCheckoutRoute
   '/full-test': typeof FullscreenFullTestRouteWithChildren
   '/plans': typeof FullscreenPlansRoute
+  '/shared/$shareToken': typeof SharedShareTokenRoute
   '/onboarding/': typeof OnboardingIndexRoute
   '/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
   '/full-test/results': typeof FullscreenFullTestResultsRoute
@@ -193,6 +200,7 @@ export interface FileRoutesByTo {
   '/checkout': typeof FullscreenCheckoutRoute
   '/full-test': typeof FullscreenFullTestRouteWithChildren
   '/plans': typeof FullscreenPlansRoute
+  '/shared/$shareToken': typeof SharedShareTokenRoute
   '/onboarding': typeof OnboardingIndexRoute
   '/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
   '/full-test/results': typeof FullscreenFullTestResultsRoute
@@ -220,6 +228,7 @@ export interface FileRoutesById {
   '/_fullscreen/checkout': typeof FullscreenCheckoutRoute
   '/_fullscreen/full-test': typeof FullscreenFullTestRouteWithChildren
   '/_fullscreen/plans': typeof FullscreenPlansRoute
+  '/shared/$shareToken': typeof SharedShareTokenRoute
   '/onboarding/': typeof OnboardingIndexRoute
   '/_app/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
   '/_fullscreen/full-test/results': typeof FullscreenFullTestResultsRoute
@@ -245,6 +254,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/full-test'
     | '/plans'
+    | '/shared/$shareToken'
     | '/onboarding/'
     | '/submissions/$submissionId'
     | '/full-test/results'
@@ -266,6 +276,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/full-test'
     | '/plans'
+    | '/shared/$shareToken'
     | '/onboarding'
     | '/submissions/$submissionId'
     | '/full-test/results'
@@ -292,6 +303,7 @@ export interface FileRouteTypes {
     | '/_fullscreen/checkout'
     | '/_fullscreen/full-test'
     | '/_fullscreen/plans'
+    | '/shared/$shareToken'
     | '/onboarding/'
     | '/_app/submissions/$submissionId'
     | '/_fullscreen/full-test/results'
@@ -307,6 +319,7 @@ export interface RootRouteChildren {
   OnboardingRoute: typeof OnboardingRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
+  SharedShareTokenRoute: typeof SharedShareTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -366,6 +379,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/onboarding/'
       preLoaderRoute: typeof OnboardingIndexRouteImport
       parentRoute: typeof OnboardingRoute
+    }
+    '/shared/$shareToken': {
+      id: '/shared/$shareToken'
+      path: '/shared/$shareToken'
+      fullPath: '/shared/$shareToken'
+      preLoaderRoute: typeof SharedShareTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_fullscreen/plans': {
       id: '/_fullscreen/plans'
@@ -579,6 +599,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingRoute: OnboardingRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
+  SharedShareTokenRoute: SharedShareTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

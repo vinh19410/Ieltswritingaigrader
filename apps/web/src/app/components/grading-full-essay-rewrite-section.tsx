@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { GradingRewriteResponse, ImprovedEssayCollocation } from "@writebuddy/contracts";
 import { generateFullEssayRewrite } from "../api-client";
@@ -6,6 +7,7 @@ import { Button } from "./ui/button";
 import { HighlightedRewrite } from "./grading-highlighted-rewrite";
 import { GradingUpgradedScoreSummary } from "./grading-upgraded-score-summary";
 import {
+  getRewriteRequestView,
   getRewriteSectionCacheAvailability,
   getRewriteSectionDisplayModel,
   shouldFetchRewrite,
@@ -40,18 +42,36 @@ export function GradingFullEssayRewriteSection({
     cachedWordCount,
   });
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  // Sync guard so double-clicks in the same frame cannot issue two refetches.
+  const retryInFlightRef = useRef(false);
+
+  const { data, isFetching, isError, errorUpdateCount, refetch } = useQuery({
     queryKey: ["grading-rewrite", submissionId],
     queryFn: () => {
       if (!submissionId) throw new Error("submissionId required");
       return generateFullEssayRewrite(submissionId);
     },
     enabled: shouldFetchRewrite(submissionId, cacheAvailability.hasCompleteCachedMetadata),
+    // Global query default is retry: 1 — keep override so rewrite never auto-retries.
     retry: false,
+    // Error + no data remounts via shouldLoadOnMount unless this is false.
+    retryOnMount: false,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     staleTime: Infinity,
   });
 
-  if (!submissionId) return null;
+  const requestView = getRewriteRequestView({
+    submissionId,
+    isFetching,
+    isError,
+    // Prefer errorUpdateCount over failureCount (see helper docs).
+    errorUpdateCount,
+  });
+
+  // Shared viewers have no submissionId; still show complete/replayable cached rewrite.
+  if (!submissionId && !cacheAvailability.hasReplayableCachedData) return null;
 
   // Use cached data only when rewrite and collocations come from the same source.
   const {
@@ -69,6 +89,14 @@ export function GradingFullEssayRewriteSection({
     cachedWordCount,
   });
 
+  function handleRetry() {
+    if (!requestView.canRetry || retryInFlightRef.current || isFetching) return;
+    retryInFlightRef.current = true;
+    void refetch().finally(() => {
+      retryInFlightRef.current = false;
+    });
+  }
+
   return (
     <section className="space-y-3 lg:col-span-2">
       <Card>
@@ -76,16 +104,28 @@ export function GradingFullEssayRewriteSection({
           <CardTitle className="text-lg">Bài viết cải thiện</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {isLoading && (
+          {requestView.showLoading && (
             <p className="text-sm text-muted-foreground">Đang tạo bài viết cải thiện...</p>
           )}
 
-          {isError && (
+          {requestView.showError && (
             <div className="space-y-2">
-              <p className="text-sm text-destructive">Không thể tạo bài viết cải thiện. Vui lòng thử lại.</p>
-              <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
-                Thử lại
-              </Button>
+              <p className="text-sm text-destructive">
+                {requestView.canRetry
+                  ? "Không thể tạo bài viết cải thiện. Vui lòng thử lại."
+                  : "Không thể tạo bài viết cải thiện."}
+              </p>
+              {requestView.canRetry && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isFetching}
+                  onClick={handleRetry}
+                >
+                  Thử lại
+                </Button>
+              )}
             </div>
           )}
 

@@ -20,10 +20,13 @@ import {
   fileEssaySubmissionSchema,
   fullTestGradingRequestSchema,
   gradingRequestSchema,
+  type EssaySubmission,
   type FileGradingSubmitResponse,
   type FullTestGradingSubmitResponse,
+  type FullTestTaskResult,
   type GradingRewriteResponse,
   type GradingSubmitResponse,
+  type NoResponseGradingResult,
 } from '@writebuddy/contracts';
 import { z } from 'zod';
 import { AuthGuard } from '../auth/auth.guard';
@@ -52,6 +55,28 @@ const fileGradingMetadataSchema = z.object({
   type: essayTypeSchema,
   questionId: z.string().optional(),
 });
+
+function createNoResponseGradingResult(essay: EssaySubmission): NoResponseGradingResult {
+  const createCriterion = () => ({
+    band: 0 as const,
+    description: 'Không có bài làm.',
+    strengths: [],
+    weaknesses: [],
+    suggestions: [],
+  });
+
+  return {
+    status: 'no_response',
+    overallBand: 0,
+    taskResponse: createCriterion(),
+    coherenceCohesion: createCriterion(),
+    lexicalResource: createCriterion(),
+    grammaticalRange: createCriterion(),
+    essay,
+    errors: [],
+    wordCount: 0,
+  };
+}
 
 @Controller()
 export class GradingController {
@@ -166,16 +191,30 @@ export class GradingController {
       });
     }
 
-    let task1Result;
-    try {
-      task1Result = await this.gradingService.gradeEssay({ essay: parsed.data.essays.task1 }, userId);
-    } catch (err) {
-      await this.releaseReservedQuota(request);
-      throw err;
+    const task1Essay = parsed.data.essays.task1;
+    let task1Result: FullTestTaskResult;
+    if (task1Essay.content.trim() === '') {
+      task1Result = createNoResponseGradingResult(task1Essay);
+    } else {
+      try {
+        task1Result = await this.gradingService.gradeEssay({ essay: task1Essay }, userId);
+      } catch (err) {
+        await this.releaseReservedQuota(request);
+        throw err;
+      }
+    }
+
+    const task2Essay = parsed.data.essays.task2;
+    if (task2Essay.content.trim() === '') {
+      return {
+        status: 'completed',
+        task1Result,
+        task2Result: createNoResponseGradingResult(task2Essay),
+      };
     }
 
     try {
-      const task2Result = await this.gradingService.gradeEssay({ essay: parsed.data.essays.task2 }, userId);
+      const task2Result = await this.gradingService.gradeEssay({ essay: task2Essay }, userId);
       return { status: 'completed', task1Result, task2Result };
     } catch (err) {
       this.logger.warn(`Full test Task 2 grading failed for user ${userId}`, err);

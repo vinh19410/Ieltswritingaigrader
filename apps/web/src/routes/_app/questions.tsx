@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useAppFlowStore } from "../../app/app-flow-store";
 import { QuestionSelection, type QuestionSelectionTab } from "../../app/components/question-selection";
+import { GradingInProgressOverlay } from "../../app/components/grading-in-progress-overlay";
 import type { WritingQuestion } from "../../app/components/writing-questions";
 import { useGradingSubmission } from "../../app/use-grading-submission";
 import {
@@ -39,15 +40,18 @@ function QuestionsRoute() {
   };
 
   return (
-    <QuestionSelection
-      defaultTab={tab}
-      onSelectQuestion={handleQuestionSelect}
-      onStartFullTest={handleFullTestStart}
-      onSubmitCustomEssay={submit}
-      onSubmitCustomEssayWithFile={submitFile}
-      isCustomGrading={isPending}
-      customQuestionFormState={customQuestionFormState}
-      isCustomRevision={isCustomRevision}
-    />
+    <>
+      {isPending && <GradingInProgressOverlay fullPage />}
+      <QuestionSelection
+        defaultTab={tab}
+        onSelectQuestion={handleQuestionSelect}
+        onStartFullTest={handleFullTestStart}
+        onSubmitCustomEssay={submit}
+        onSubmitCustomEssayWithFile={submitFile}
+        isCustomGrading={isPending}
+        customQuestionFormState={customQuestionFormState}
+        isCustomRevision={isCustomRevision}
+      />
+    </>
   );
 }

@@ -5,6 +5,7 @@ import type { GrammarError, InlineErrorCriterion } from "@writebuddy/contracts";
 import type { QuestionSummary } from "../app-flow-store";
 import type { EssayAnnotationModel } from "./essay-annotation-view";
 import { EssayAnnotationView } from "./essay-annotation-view";
+import { ShareSubmissionDialog } from "./share-submission-dialog";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
@@ -113,27 +114,55 @@ export function AnnotatedEssaySection({
   );
 }
 
-export function ResultActionsSection({
-  onNewEssay,
-  onReviseEssay,
-}: {
-  onNewEssay: () => void;
-  onReviseEssay?: () => void;
-}) {
+export function ResultShareTopBar({ submissionId }: { submissionId: string }) {
   const { t } = useTranslation("common");
 
   return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <h2 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+        {t("grading.resultsTitle")}
+      </h2>
+      <ShareSubmissionDialog
+        submissionId={submissionId}
+        triggerVariant="default"
+        triggerClassName="sm:w-auto sm:flex-none"
+      />
+    </div>
+  );
+}
+
+export function ResultActionsSection({
+  onNewEssay,
+  onReviseEssay,
+  submissionId,
+  readOnly = false,
+}: {
+  onNewEssay?: () => void;
+  onReviseEssay?: () => void;
+  submissionId?: string;
+  readOnly?: boolean;
+}) {
+  const { t } = useTranslation("common");
+
+  if (readOnly) return null;
+
+  return (
     <div className="flex flex-col gap-3 lg:col-span-2 sm:flex-row">
-      {onReviseEssay && (
+      {submissionId ? (
+        <ShareSubmissionDialog submissionId={submissionId} triggerVariant="outline" />
+      ) : null}
+      {onReviseEssay ? (
         <Button type="button" onClick={onReviseEssay} variant="outline" className="w-full sm:flex-1">
           <PencilLine aria-hidden="true" className="mr-2 h-4 w-4" />
           {t("grading.reviseEssay")}
         </Button>
-      )}
-      <Button type="button" onClick={onNewEssay} variant="default" className="w-full sm:flex-1">
-        <FilePlus2 aria-hidden="true" className="mr-2 h-4 w-4" />
-        {t("grading.newEssay")}
-      </Button>
+      ) : null}
+      {onNewEssay ? (
+        <Button type="button" onClick={onNewEssay} variant="default" className="w-full sm:flex-1">
+          <FilePlus2 aria-hidden="true" className="mr-2 h-4 w-4" />
+          {t("grading.newEssay")}
+        </Button>
+      ) : null}
     </div>
   );
 }

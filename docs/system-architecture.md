@@ -1,8 +1,12 @@
 # System Architecture
 
-Last updated: 2026-07-13
+Last updated: 2026-07-21
 
 ## Overview
+
+2026-07-21 grading/Full Test update: `POST /grading` computes task-specific word-count warnings server-side and accepts only a valid optional 5–7-item strengths summary from model output. Full Test Overall uses `(Task 1 + 2 × Task 2) / 3`, rounded to nearest `0.5`; empty task content becomes `no_response` band 0 without AI grading or essay persistence.
+
+2026-07-21 exam-session update: Full Test live drafts and violation count are browser-persisted. A client-side proctor monitors focus, visibility, fullscreen exit, reload, and unclean leave transitions; two violations warn, while the third force-submits the current drafts. This is browser enforcement, not a server-verified invigilation boundary.
 
 2026-07-13 scoring contract update: newly generated original and upgraded criterion bands are integers `4..9`. Backend code derives both overall bands from the four criteria and rounds to nearest `0.5`. Public grading, rewrite, and submission-detail replay schemas remain half-band compatible so legacy `.5` criterion records stay readable and unchanged.
 
@@ -69,12 +73,13 @@ flowchart TD
 
 - `apps/web/src/app/App.tsx` renders the root app shell.
 - `apps/web/src/app/app-shell.tsx` hosts the sidebar shell and reads flow state for sidebar status.
-- `apps/web/src/app/app-flow-store.ts` owns selected question, displayable latest grading result fields, and persisted Full Test pair/timer/result/error state; it does not store raw upload blobs or the submission-history replay payload.
+- `apps/web/src/app/app-flow-store.ts` owns selected question, displayable latest grading result fields, and persisted Full Test pair/timer/live-draft/violation/result/error state; it does not store raw upload blobs or the submission-history replay payload.
 - The sidebar shows Questions, Full Test, Submissions, Tracking, Leaderboard, and Plans as top-level sections.
 - The sidebar highlights Questions while users are on internal `/submit` and `/results` writing-flow routes.
 - The initial Questions route navigates to Submit after a prompt is selected.
 - The Questions route also deep-links `?tab=custom` into the direct custom checker and `?tab=full-test` into the random-only Full Test setup panel.
-- The `/_app` and `/_fullscreen` route groups are product surfaces and are wrapped by `ProductDeviceGuard`; public root/auth/legal/onboarding routes are not wrapped.
+- The `/_app` and `/_fullscreen` route groups are product surfaces and are wrapped by `ProductDeviceGuard`; public root/auth/legal/onboarding routes and authenticated shared-submission route `/shared/$shareToken` are not wrapped.
+- Shared submissions use `submission_shares` (opaque token, owner, submission reference, active/disabled) and `share_comments` (shareId FK, commenter-only edit/delete, public/anonymous identity snapshot). Owner share endpoints live under `/submissions/:id/share`; viewers use `/shared-submissions/:shareToken` (+ comments). Comment writes share a 10-per-minute authenticated-user throttle, independent of proxy IP and grading quota. Shared grading payloads omit `submissionId` so rewrite generation cannot be triggered for viewers, and Sentry scrubbing masks capability tokens in both `/shared/` page paths and `/shared-submissions/` API paths.
 - Submit navigates to Results after grading.
 
 ### Routing Layer
@@ -97,23 +102,24 @@ flowchart TD
 
 - The question selection component loads Task 1 and Task 2 prompts through React Query, exposes the Full Test setup tab, and shows local fallback cards when the API fails.
 - The Full Test setup component supports random Task 1 + Task 2 selection only and blocks when the user has fewer than 2 credits left.
-- The Full Test session component renders an exam-like fullscreen split layout with a read-only prompt pane, optional Task 1 image preview, a full-height essay textarea, live word count, Task 1/Task 2 switcher, shared 60-minute countdown, and submit overlay.
-- The Full Test results component renders dual task results, the average band summary, and the exact Task 2 retry error when a partial response occurs.
+- The Full Test session component renders an exam-like fullscreen split layout with a read-only prompt pane, optional Task 1 image preview, persisted live drafts, live word count, Task 1/Task 2 switcher, shared 60-minute countdown, client-side proctor warnings/forced submit, and submit overlay.
+- The Full Test results component renders dual task results, the exact Task 2 retry error when a partial response occurs, and a dedicated `Không có bài làm` panel for `no_response` tasks; weighted Overall treats each `no_response` task as band 0 while Task 2 keeps double weight.
 - The essay submission component captures the selected prompt, task type, essay type, essay body, and optional read-only model-answer mode, prefetches eligible sample essays in the background, shows read-only task/type badges for custom questions, and owns the standalone task-based countdown plus time-up dialog.
 - Direct custom grading reuses the shared `POST /grading` typed-text contract for typed input, while the file path uses `POST /grading/from-file` after extraction.
 - The writing guide panel loads per-question writing guidance through React Query and shows generic guide content when the API fails.
 - The collocation panel loads per-question English collocations with Vietnamese meanings through React Query and shows generic fallback groups when the API fails or returns malformed legacy data.
-- The grading results component renders the band score breakdown, optional sub-criteria (paragraph feedback is hidden from display), criterion-colored controlled tabs, click-linked essay annotations, and an auto-loaded rewrite split into four separately highlighted paragraph elements without role headings.
-- The error tracking view renders the static progress dashboard with Recharts.
+- The grading results component renders the band score breakdown, deterministic word-count warning when outside the task range, optional validated holistic strengths, optional sub-criteria (paragraph feedback hidden), criterion-colored controlled tabs, click-linked essay annotations, and an auto-loaded rewrite split into four separately highlighted paragraph elements without role headings.
+- The rewrite query disables automatic/remount retries, shows request-state chrome, and permits one manual retry. Custom typed/file grading shares a fixed full-viewport pending overlay and synchronous in-flight guard.
+- The error tracking view renders API-backed progress, band history, and criterion error breakdowns with Recharts.
 - The drill exercises view renders the local practice flow.
 - The subscription plans view renders pricing cards.
 
 ### Client State Layer
 
 - TanStack Query owns writing-question reads, writing-guide reads, collocation reads, sample-essay reads, prefetches, and grading mutation loading/error lifecycle.
-- Zustand owns only selected question and displayable latest grading result fields.
+- Zustand owns selected question, displayable latest grading result fields, and the browser-persisted Full Test demo state.
 - Component state owns filters, pagination offset, essay content, timer, modal, vocabulary search, and the custom file selection state.
-- Full Test persists the chosen question pair, timer start, display-safe task results, and Task 2 partial error in browser storage; normal essay text is still not copied into Zustand.
+- Full Test persists the chosen question pair, timer start, live Task 1/Task 2 drafts, proctor violation count, display-safe task results, and Task 2 partial error in browser storage; normal standalone essay text is still not copied into Zustand.
 
 ### API Layer
 
@@ -126,11 +132,12 @@ flowchart TD
 - Sample essay first generation uses the existing lazy cache pattern; concurrent cold-cache requests can duplicate AI calls until a lock or in-progress marker is added.
 - `POST /grading` validates the shared request schema and delegates to server-side grading.
 - `POST /grading/from-file` accepts one multipart file plus prompt metadata, validates the file size and essay metadata, extracts text, and then delegates to the same grading service.
-- `POST /grading/full-test` validates the shared Full Test request schema, grades Task 1 then Task 2 in sequence, and is decorated with `@QuotaCost(2)`.
+- `POST /grading/full-test` validates the shared Full Test request schema, grades Task 1 then Task 2 in sequence, returns per-task union results where empty/whitespace content becomes `no_response` without AI grading or essay persistence, and is decorated with `@QuotaCost(2)`.
 - `POST /grading/:submissionId/rewrite` is auth- and quota-guarded. Fresh model output must contain exactly four task-specific role/content items; the service validates and joins them before collocation matching, persistence, and the compatible `fullEssayRewrite` response.
 - Rewrite cache hits, legacy fallback, submission replay, and web cache availability require the stored rewrite string to split into exactly four non-empty paragraphs. Structurally invalid cache data regenerates and is never returned as fallback.
 - Fresh grading/rewrite model responses use generated-only integer criterion schemas. Public response/replay schemas keep legacy half-band compatibility.
 - Original grading ignores model-provided overall arithmetic and derives overall before persistence/response. Fresh rewrite generation derives upgraded overall after integer-preserving floor enforcement; legacy `.5` cached scores replay without score-field mutation.
+- Normal grading computes word count and task-specific warning metadata from submitted content, strips model-provided count fields, and keeps a strengths summary only when it contains 5–7 non-empty items.
 - Grading output generation uses JSON mode, bounded feedback arrays, and invalid-output diagnostics such as finish reason, token counts, and response length.
 - The grading prompt no longer requests `vocabularyEnhancements`; new grades do not produce vocabulary sections.
 - `apps/api/src/grading/file-extraction.service.ts` uses OpenAI multimodal extraction for images and PDFs, `mammoth` for DOCX, and truncates extracted text to 8000 chars before grading.
@@ -144,7 +151,7 @@ flowchart TD
 ### Deployment Layer
 
 - `apps/api/Dockerfile` builds the contracts package, builds `@writebuddy/api`, and uses `pnpm deploy --filter @writebuddy/api --prod --legacy` for a pruned production image.
-- `.github/workflows/deploy-api.yml` runs on pushes to `main`, publishes `vinhth102/writebuddy-api:latest` plus a commit-SHA tag for `linux/amd64` and `linux/arm64`, then SSHes to the VPS, restarts the compose `api` service, and polls `/health`.
+- `.github/workflows/deploy-api.yml` runs on API/package/workspace changes pushed to `main`, installs with the frozen lockfile, runs `pnpm run test:ci`, publishes `vinhth102/writebuddy-api:latest` plus a commit-SHA tag for `linux/amd64` and `linux/arm64`, then SSHes to the VPS, restarts the compose `api` service, and polls `/health`.
 - `deploy/vps-docker-compose.yml` is the production VPS template for the API, Redis, and MongoDB, and binds the API to `127.0.0.1:${API_HOST_PORT:-9001}:9001`.
 - `/opt/writebuddy/.env` remains operator-managed and must not be committed.
 
@@ -160,7 +167,7 @@ flowchart TD
 
 ### Contracts Layer
 
-- `packages/contracts/src/grading-contracts.ts` exports Zod schemas and inferred TypeScript types, including the shared Full Test contracts, integer-only generated grading contracts, exact-length generated rewrite paragraphs, and string-compatible public rewrite replay.
+- `packages/contracts/src/grading-contracts.ts` exports Zod schemas and inferred TypeScript types, including Full Test per-task union responses, word-count warnings, holistic strengths, integer-only generated grading contracts, exact-length generated rewrite paragraphs, and string-compatible public rewrite replay.
 - `packages/contracts/src/improved-essay-paragraph-structure.ts` provides the shared canonical four-paragraph join/split boundary.
 - Generated-output schemas require integer criterion bands; public/replay schemas retain half-band criteria and overall compatibility.
 - API request validation imports the contract package.
@@ -188,10 +195,10 @@ flowchart TD
 11. Direct empty `/submit/custom` visits redirect to `/questions?tab=custom` before any quota lookup runs.
 12. Submit uses a React Query mutation to call `POST /grading` with retry disabled. When time runs out, the submit-now path bypasses the manual 50-word button threshold but still respects sample-answer mode.
 13. On success, `submit.tsx` stores displayable grading fields in Zustand and navigates to `/results`.
-14. The grading results component renders the latest in-memory result; when `submissionId` is present, it auto-loads the essay rewrite, improved collocations, upgraded bands, derived upgraded overall band, and word count through `POST /grading/:submissionId/rewrite`.
+14. The grading results component renders the latest in-memory result, including word-count warning and optional holistic strengths. When `submissionId` is present, it auto-loads the essay rewrite, improved collocations, upgraded bands, derived upgraded overall band, and word count through `POST /grading/:submissionId/rewrite`, with one manual retry available after the initial failure.
 15. `/questions?tab=full-test` opens the random-only Full Test setup tab and persists the selected Task 1 and Task 2 pair.
-16. `/full-test` uses the exam-like split layout, shared 60-minute timer, Task 1/Task 2 switcher, and submit overlay while grading runs.
-17. `POST /grading/full-test` returns either a completed dual-result payload or a partial payload when Task 2 fails after Task 1 succeeds.
+16. `/full-test` uses the exam-like split layout, persisted live drafts, shared 60-minute timer, Task 1/Task 2 switcher, browser proctor warning/forced-submit boundary, and submit overlay while grading runs.
+17. `POST /grading/full-test` returns either a completed dual-result payload or a partial payload when Task 2 fails after Task 1 succeeds; an empty task returns `no_response` and contributes band 0 to the Task 2-weighted Overall calculation.
 18. Partial Full Test results persist the display-safe Task 1 result and Task 2 error so the retry path survives a reload.
 19. User can move to drills or reset flow for a new question.
 
@@ -203,10 +210,10 @@ flowchart TD
 4. Valid requests call the grading service. Custom submissions omit `questionId` while regular question submissions carry their real ids.
 5. API receives `POST /grading/from-file` with one multipart file and prompt metadata.
 6. The controller validates file size, metadata, and extracted text, then calls the same grading service after file extraction.
-7. The service validates integer model criteria, derives overall to nearest `0.5`, stores essay/grading records, and returns the normalized contract-shaped grading response.
+7. The service validates integer model criteria, derives overall to nearest `0.5`, computes word count/warning metadata, sanitizes optional holistic strengths, stores essay/grading records, and returns the normalized contract-shaped grading response.
 8. API receives `POST /grading/full-test` with two essays.
 9. The quota guard reads `@QuotaCost(2)` metadata and reserves 2 credits before the controller runs.
-10. Task 1 grading failure releases the reservation; Task 2 failure returns a partial response and keeps the charge.
+10. Empty tasks return `no_response` without AI grading/persistence; Task 1 grading failure releases the reservation, while Task 2 failure returns a partial response and keeps the charge.
 
 ## Writing Question Import Flow
 

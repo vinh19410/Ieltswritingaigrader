@@ -141,6 +141,16 @@ const upgradedBandsSchema = z.object({
   grammaticalRange: bandScoreSchema,
 })
 
+export const wordCountWarningSchema = z.object({
+  status: z.enum(['under', 'over']),
+  min: z.number().int().positive(),
+  max: z.number().int().positive().optional(),
+  count: z.number().int().min(0),
+  messageVi: z.string().min(1),
+})
+
+export type WordCountWarning = z.infer<typeof wordCountWarningSchema>
+
 export const generatedUpgradedBandsSchema = z.object({
   taskResponse: generatedCriterionBandScoreSchema,
   coherenceCohesion: generatedCriterionBandScoreSchema,
@@ -163,7 +173,10 @@ export const gradingResponseSchema = z.object({
   improvedEssayCollocations: z.array(improvedEssayCollocationSchema).optional(),
   upgradedBands: upgradedBandsSchema.optional(),
   upgradedOverallBand: bandScoreSchema.optional(),
-  wordCount: z.number().int().min(1).optional(),
+  wordCount: z.number().int().min(0).optional(),
+  wordCountWarning: wordCountWarningSchema.optional(),
+  /** Holistic coaching bullets (5–7). Optional for backward-compatible stored results. */
+  strengthsSummary: z.array(z.string().min(1)).min(5).max(7).optional(),
 })
 
 export const generatedGradingResponseSchema = z.object({
@@ -174,6 +187,7 @@ export const generatedGradingResponseSchema = z.object({
   errors: z.array(grammarErrorSchema),
   paragraphFeedback: z.array(paragraphFeedbackSchema).optional(),
   vocabularyEnhancements: z.array(vocabularyEnhancementSchema).max(10).optional(),
+  strengthsSummary: z.array(z.string().min(1)).min(5).max(7).optional(),
 })
 
 export type GeneratedGradingResponse = z.infer<typeof generatedGradingResponseSchema>
@@ -183,7 +197,7 @@ export const gradingRewriteResponseSchema = z.object({
   topicCollocations: improvedEssayCollocationsSchema,
   upgradedBands: upgradedBandsSchema.optional(),
   upgradedOverallBand: bandScoreSchema.optional(),
-  wordCount: z.number().int().min(1).optional(),
+  wordCount: z.number().int().min(0).optional(),
 })
 
 export const generatedGradingRewriteResponseSchema = z.object({
@@ -222,15 +236,44 @@ export const fileGradingSubmitResponseSchema = z.object({
 
 export type FileGradingSubmitResponse = z.infer<typeof fileGradingSubmitResponseSchema>
 
+const noResponseCriteriaScoreSchema = z.object({
+  band: z.literal(0),
+  description: z.string(),
+  strengths: z.array(z.union([strengthItemSchema, z.string()])),
+  weaknesses: z.array(z.string()),
+  suggestions: z.array(z.union([suggestionItemSchema, z.string()])),
+})
+
+export const noResponseGradingResultSchema = z.object({
+  status: z.literal('no_response'),
+  overallBand: z.literal(0),
+  taskResponse: noResponseCriteriaScoreSchema,
+  coherenceCohesion: noResponseCriteriaScoreSchema,
+  lexicalResource: noResponseCriteriaScoreSchema,
+  grammaticalRange: noResponseCriteriaScoreSchema,
+  essay: essaySubmissionSchema,
+  errors: z.array(grammarErrorSchema),
+  wordCount: z.literal(0),
+})
+
+export type NoResponseGradingResult = z.infer<typeof noResponseGradingResultSchema>
+
+export const fullTestTaskResultSchema = z.union([
+  gradingResponseSchema,
+  noResponseGradingResultSchema,
+])
+
+export type FullTestTaskResult = z.infer<typeof fullTestTaskResultSchema>
+
 export const fullTestGradingSubmitResponseSchema = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('completed'),
-    task1Result: gradingResponseSchema,
-    task2Result: gradingResponseSchema,
+    task1Result: fullTestTaskResultSchema,
+    task2Result: fullTestTaskResultSchema,
   }),
   z.object({
     status: z.literal('partial'),
-    task1Result: gradingResponseSchema,
+    task1Result: fullTestTaskResultSchema,
     task2Error: z.string(),
   }),
 ])

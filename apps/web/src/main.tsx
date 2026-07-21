@@ -6,6 +6,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { createRoot } from "react-dom/client";
 import { queryClient } from "./app/query-client";
+import { scrubSharedTokenFromSentryEvent } from "./app/shared-analytics-hygiene";
 import { router } from "./router";
 import "./styles/index.css";
 
@@ -21,6 +22,9 @@ if (sentryDsn) {
     dsn: sentryDsn,
     environment: import.meta.env.MODE,
     tracesSampleRate: 0.1,
+    beforeSend(event) {
+      return scrubSharedTokenFromSentryEvent(event);
+    },
   });
 }
 
@@ -37,7 +41,10 @@ if (fbPixelId) {
     document.head.appendChild(t);
   }
   f.fbq('init', fbPixelId);
-  f.fbq('track', 'PageView');
+  // Skip automatic PageView on /shared/* so capability tokens never hit FB.
+  if (!window.location.pathname.startsWith('/shared/')) {
+    f.fbq('track', 'PageView');
+  }
 }
 
 createRoot(document.getElementById("root")!).render(

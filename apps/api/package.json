@@ -12,11 +12,13 @@
     "import:writing-questions": "nest start --entryFile cli -- import",
     "test:writing-questions-importer": "node --test dist/writing-question-importer/*.test.js",
     "typecheck": "tsc --noEmit",
+    "test": "pnpm --filter @writebuddy/contracts build && node --import tsx --test src/app.controller.test.ts src/grading/*.test.ts src/grading/*.spec.ts src/grading-evals/*.test.ts src/quota/*.test.ts src/shared-submissions/*.test.ts src/tracking/*.test.ts src/writing-questions/*.test.ts",
     "seed:vocabulary": "npx tsx --env-file .env src/scripts/seed-vocabulary-cache.ts",
     "test:grading": "pnpm --filter @writebuddy/contracts build && node --import tsx --test src/grading/*.test.ts src/grading/*.spec.ts",
     "eval:grading": "tsx --env-file .env src/grading-evals/run-grading-eval.ts",
     "score:grading-eval": "tsx src/grading-evals/score-grading-eval.ts",
-    "test:grading-evals": "node --import tsx --test src/grading-evals/*.test.ts"
+    "test:grading-evals": "node --import tsx --test src/grading-evals/*.test.ts",
+    "cleanup:owner-share-comments": "node --env-file-if-exists=.env --import tsx src/scripts/remove-owner-share-comments.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1063.0",

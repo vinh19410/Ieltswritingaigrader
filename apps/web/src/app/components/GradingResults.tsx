@@ -6,6 +6,7 @@ import {
   AnnotatedEssaySection,
   QuestionSummarySection,
   ResultActionsSection,
+  ResultShareTopBar,
 } from "./grading-results-feedback-sections";
 import { getMatchedInlineErrorItems } from "./grading-results-inline-error-items";
 import { GradingFullEssayRewriteSection } from "./grading-full-essay-rewrite-section";
@@ -13,14 +14,21 @@ import { CriteriaTabsSection, OverallBandSection } from "./grading-results-score
 import { ScoreDeltaCard } from "./score-delta-card";
 import type { CriterionTabValue } from "./grading-criterion-tab-values";
 import { getGradingAnnotationSelectionState } from "./grading-annotation-selection";
+import { shouldShowResultShareActions } from "./share-url-helpers";
+import { GradingWordCountWarningBanner } from "./grading-word-count-warning-banner";
+import {
+  GradingStrengthsSummarySection,
+  shouldShowStrengthsSummary,
+} from "./grading-strengths-summary-section";
 
 interface GradingResultsProps {
   result: GradingResult;
-  onNewEssay: () => void;
+  onNewEssay?: () => void;
   onReviseEssay?: () => void;
   essayContent?: string;
   previousResult?: GradingResult | null;
   question?: QuestionSummary | null;
+  readOnly?: boolean;
 }
 
 function getScrollBehavior(): ScrollBehavior {
@@ -35,6 +43,7 @@ export function GradingResults({
   essayContent,
   previousResult,
   question,
+  readOnly = false,
 }: GradingResultsProps) {
   const reactId = useId();
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -75,13 +84,30 @@ export function GradingResults({
     flashAnnotation(selection.activeAnnotationId);
   }, [flashAnnotation]);
 
+  const showShareActions = shouldShowResultShareActions({
+    submissionId: result.submissionId,
+    readOnly,
+  });
+
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4">
+      {showShareActions && result.submissionId ? (
+        <ResultShareTopBar submissionId={result.submissionId} />
+      ) : null}
+
       {previousResult && <ScoreDeltaCard previous={previousResult} current={result} />}
+
+      {result.wordCountWarning ? (
+        <GradingWordCountWarningBanner warning={result.wordCountWarning} />
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {question && <QuestionSummarySection question={question} />}
         <OverallBandSection result={result} />
+
+        {shouldShowStrengthsSummary(result.strengthsSummary) ? (
+          <GradingStrengthsSummarySection strengthsSummary={result.strengthsSummary} />
+        ) : null}
 
         {essayContent && annotationModel && (
           <AnnotatedEssaySection
@@ -109,7 +135,12 @@ export function GradingResults({
           upgradedOverallBand={result.upgradedOverallBand}
           wordCount={result.wordCount}
         />
-        <ResultActionsSection onNewEssay={onNewEssay} onReviseEssay={onReviseEssay} />
+        <ResultActionsSection
+          onNewEssay={onNewEssay}
+          onReviseEssay={onReviseEssay}
+          submissionId={showShareActions ? result.submissionId : undefined}
+          readOnly={readOnly}
+        />
       </div>
     </div>
   );

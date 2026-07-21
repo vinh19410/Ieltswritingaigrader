@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -8,6 +8,8 @@ import { PRICING_TIERS, type EssayType } from "@writebuddy/contracts";
 import { QuotaExceededError, submitFullTestForGrading } from "../api-client";
 import { useAppFlowStore, type EssaySubmissionPayload } from "../app-flow-store";
 import { FullTestCountdownTimer } from "./full-test-countdown-timer";
+import { FullTestProctorWarningDialog } from "./full-test-proctor-warning-dialog";
+import { useExamProctor } from "../hooks/use-exam-proctor";
 import { useMediaQuery } from "../hooks/use-media-query";
 import type { WritingQuestion } from "./writing-questions";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./ui/resizable";
@@ -39,30 +41,47 @@ export function FullTestSession() {
   const task1Question = useAppFlowStore((state) => state.task1Question);
   const task2Question = useAppFlowStore((state) => state.task2Question);
   const fullTestTimerStartedAt = useAppFlowStore((state) => state.fullTestTimerStartedAt);
+  const storedTask1Essay = useAppFlowStore((state) => state.task1EssayContent);
+  const storedTask2Essay = useAppFlowStore((state) => state.task2EssayContent);
+  const fullTestViolationCount = useAppFlowStore((state) => state.fullTestViolationCount);
   const setFullTestResult = useAppFlowStore((state) => state.setFullTestResult);
   const setFullTestTask2Error = useAppFlowStore((state) => state.setFullTestTask2Error);
+  const setFullTestLiveEssay = useAppFlowStore((state) => state.setFullTestLiveEssay);
+  const setFullTestViolationCount = useAppFlowStore((state) => state.setFullTestViolationCount);
   const setQuotaInfo = useAppFlowStore((state) => state.setQuotaInfo);
   const [activeTask, setActiveTask] = useState<ActiveTask>("task1");
-  const [task1Essay, setTask1Essay] = useState("");
-  const [task2Essay, setTask2Essay] = useState("");
+  const [task1Essay, setTask1Essay] = useState(() => storedTask1Essay ?? "");
+  const [task2Essay, setTask2Essay] = useState(() => storedTask2Essay ?? "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const didSubmitRef = useRef(false);
   const isLg = useMediaQuery("(min-width: 1024px)");
 
-  const initialRemainingSeconds = useMemo(() => {
+  const initialRemainingSeconds = (() => {
     if (!fullTestTimerStartedAt) return FULL_TEST_SECONDS;
     const elapsedSeconds = Math.floor((Date.now() - fullTestTimerStartedAt) / 1000);
     return Math.min(FULL_TEST_SECONDS, Math.max(0, FULL_TEST_SECONDS - elapsedSeconds));
-  }, [fullTestTimerStartedAt]);
+  })();
+
+  const task1EssayRef = useRef(task1Essay);
+  const task2EssayRef = useRef(task2Essay);
+  task1EssayRef.current = task1Essay;
+  task2EssayRef.current = task2Essay;
+
+  const proctorRef = useRef<{
+    beginTeardown: () => void;
+    cancelTeardown: () => void;
+  } | null>(null);
 
   const submitFullTest = useCallback(async () => {
     if (!task1Question || !task2Question || didSubmitRef.current) return;
     didSubmitRef.current = true;
+    // Pause leave counting while submit is in-flight; re-arm if the request fails.
+    proctorRef.current?.beginTeardown();
     setIsSubmitting(true);
     try {
       const fullTestResponse = await submitFullTestForGrading(
-        toEssayPayload(task1Question, task1Essay),
-        toEssayPayload(task2Question, task2Essay),
+        toEssayPayload(task1Question, task1EssayRef.current),
+        toEssayPayload(task2Question, task2EssayRef.current),
       );
       setFullTestResult("task1", fullTestResponse.data.task1Result);
       if (fullTestResponse.quota) setQuotaInfo(fullTestResponse.quota);
@@ -77,6 +96,7 @@ export function FullTestSession() {
       void navigate({ to: "/full-test/results" });
     } catch (error) {
       didSubmitRef.current = false;
+      proctorRef.current?.cancelTeardown();
       queryClient.invalidateQueries({ queryKey: ["quota"] });
       if (error instanceof QuotaExceededError) {
         setQuotaInfo({ remaining: 0, resetAt: error.resetAt, total: PRICING_TIERS.free.dailyGradingLimit });
@@ -94,10 +114,19 @@ export function FullTestSession() {
     setQuotaInfo,
     t,
     task1Question,
-    task1Essay,
     task2Question,
-    task2Essay,
   ]);
+
+  const proctor = useExamProctor({
+    enabled: Boolean(task1Question && task2Question),
+    sessionKey: fullTestTimerStartedAt ? String(fullTestTimerStartedAt) : null,
+    initialViolationCount: fullTestViolationCount,
+    onViolationCountChange: setFullTestViolationCount,
+    onForceSubmit: () => {
+      void submitFullTest();
+    },
+  });
+  proctorRef.current = proctor;
 
   if (!task1Question || !task2Question) return null;
 
@@ -106,8 +135,23 @@ export function FullTestSession() {
   const activeTaskLabel = activeTask === "task1" ? t("fullTest.setup.task1Label") : t("fullTest.setup.task2Label");
   const wordCount = countWords(activeEssay);
 
+  const updateEssay = (task: ActiveTask, value: string) => {
+    if (task === "task1") {
+      setTask1Essay(value);
+      setFullTestLiveEssay("task1", value);
+    } else {
+      setTask2Essay(value);
+      setFullTestLiveEssay("task2", value);
+    }
+  };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <FullTestProctorWarningDialog
+        open={proctor.showWarning}
+        remainingWarnings={proctor.remainingWarnings}
+        onReturnToExam={proctor.acknowledgeWarning}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
         <div>
           <p className="text-sm font-medium text-muted-foreground">{t("fullTest.badge")}</p>
@@ -155,11 +199,7 @@ export function FullTestSession() {
                   className="field-sizing-fixed min-h-0 flex-1 resize-none leading-relaxed"
                   placeholder={t("fullTest.session.essayPlaceholder")}
                   value={activeEssay}
-                  onChange={(event) =>
-                    activeTask === "task1"
-                      ? setTask1Essay(event.target.value)
-                      : setTask2Essay(event.target.value)
-                  }
+                  onChange={(event) => updateEssay(activeTask, event.target.value)}
                 />
                 <p className="text-right text-xs text-muted-foreground">
                   {t("customQuestion.wordCount", { count: wordCount })}

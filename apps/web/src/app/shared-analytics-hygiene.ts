@@ -1,0 +1,105 @@
+/** Mask capability tokens before third-party analytics sees the path. */
+export function maskSharedPathname(pathname: string): string {
+  return pathname.replace(
+    /\/(shared-submissions|shared)\/[^/?#\s]+/gu,
+    (_match, scope: "shared-submissions" | "shared") => `/${scope}/:shareToken`,
+  );
+}
+
+export function maskSharedLocation(url: string, origin = typeof window !== "undefined" ? window.location.origin : ""): string {
+  try {
+    const parsed = new URL(url, origin || "https://app.local");
+    parsed.pathname = maskSharedPathname(parsed.pathname);
+    // Drop query/hash — share tokens must not ride along.
+    parsed.search = "";
+    parsed.hash = "";
+    return parsed.toString();
+  } catch {
+    return maskSharedPathname(url);
+  }
+}
+
+export function maskSharedAnalyticsPath(shareToken: string): void {
+  if (typeof window === "undefined") return;
+  const maskedPath = maskSharedPathname(`/shared/${shareToken}`);
+  const maskedLocation = `${window.location.origin}${maskedPath}`;
+  const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+  if (typeof gtag === "function") {
+    gtag("event", "page_view", {
+      page_path: maskedPath,
+      page_location: maskedLocation,
+      page_title: document.title,
+    });
+  }
+  const fbq = (window as unknown as { fbq?: (...args: unknown[]) => void }).fbq;
+  if (typeof fbq === "function") {
+    fbq("trackCustom", "SharedSubmissionView", {
+      page_path: maskedPath,
+      page_location: maskedLocation,
+    });
+  }
+}
+
+type SentryLikeEvent = {
+  request?: { url?: string };
+  transaction?: string;
+  extra?: Record<string, unknown>;
+  tags?: Record<string, unknown>;
+  breadcrumbs?: Array<{ data?: Record<string, unknown>; message?: string }>;
+  contexts?: Record<string, unknown>;
+};
+
+export function scrubSharedTokenFromSentryEvent<T extends SentryLikeEvent>(event: T): T {
+  const clone: T = {
+    ...event,
+    request: event.request ? { ...event.request } : event.request,
+    extra: event.extra ? { ...event.extra } : event.extra,
+    tags: event.tags ? { ...event.tags } : event.tags,
+    breadcrumbs: event.breadcrumbs ? event.breadcrumbs.map((b) => ({ ...b, data: b.data ? { ...b.data } : b.data })) : event.breadcrumbs,
+    contexts: event.contexts ? { ...event.contexts } : event.contexts,
+  };
+
+  if (clone.request?.url) {
+    clone.request.url = maskSharedLocation(clone.request.url);
+  }
+  if (typeof clone.transaction === "string") {
+    clone.transaction = maskSharedPathname(clone.transaction);
+  }
+  scrubObjectStrings(clone.extra);
+  scrubObjectStrings(clone.tags);
+  scrubObjectStrings(clone.contexts);
+  if (clone.breadcrumbs) {
+    for (const crumb of clone.breadcrumbs) {
+      if (typeof crumb.message === "string") {
+        crumb.message = scrubSharedTokenText(crumb.message);
+      }
+      scrubObjectStrings(crumb.data);
+    }
+  }
+  return clone;
+}
+
+function scrubObjectStrings(value: unknown): void {
+  if (!value || typeof value !== "object") return;
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) {
+      const item = value[i];
+      if (typeof item === "string") value[i] = scrubSharedTokenText(item);
+      else scrubObjectStrings(item);
+    }
+    return;
+  }
+  const record = value as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    const current = record[key];
+    if (typeof current === "string") record[key] = scrubSharedTokenText(current);
+    else scrubObjectStrings(current);
+  }
+}
+
+function scrubSharedTokenText(value: string): string {
+  return value.replace(
+    /\/(shared-submissions|shared)\/[^/?#\s]+/gu,
+    (_match, scope: "shared-submissions" | "shared") => `/${scope}/:shareToken`,
+  );
+}

@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, type FetchWritingQuestionsParams } from "./api-client";
+import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, fetchSubmissionShareState, fetchSharedSubmission, fetchSharedComments, type FetchWritingQuestionsParams } from "./api-client";
 import type { LeaderboardTab, LeaderboardPeriod, LeaderboardTask } from "@writebuddy/contracts";
 
 function shouldFetchWritingGuide(questionId: string | null | undefined) {
@@ -73,6 +73,33 @@ export function submissionDetailQueryOptions(id: string) {
     queryFn: ({ signal }) => fetchSubmissionDetail(id, { signal }),
     retry: false,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function submissionShareStateQueryOptions(submissionId: string) {
+  return queryOptions({
+    queryKey: ["submission-share", submissionId] as const,
+    queryFn: ({ signal }) => fetchSubmissionShareState(submissionId, { signal }),
+    retry: false,
+    staleTime: 30 * 1000,
+  });
+}
+
+export function sharedSubmissionQueryOptions(shareToken: string) {
+  return queryOptions({
+    queryKey: ["shared-submission", shareToken] as const,
+    queryFn: ({ signal }) => fetchSharedSubmission(shareToken, { signal }),
+    retry: false,
+    staleTime: 60 * 1000,
+  });
+}
+
+export function sharedCommentsQueryOptions(shareToken: string, page = 1) {
+  return queryOptions({
+    queryKey: ["shared-comments", shareToken, page] as const,
+    queryFn: ({ signal }) => fetchSharedComments(shareToken, { page, limit: 20 }, { signal }),
+    retry: false,
+    staleTime: 30 * 1000,
   });
 }
 

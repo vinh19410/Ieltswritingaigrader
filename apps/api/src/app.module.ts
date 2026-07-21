@@ -23,6 +23,7 @@ import { NotificationModule } from './notification/notification.module';
 import { SchedulerModule } from './scheduler/scheduler.module';
 import { VocabularyModule } from './vocabulary/vocabulary.module';
 import { EmailLeadsModule } from './email-leads/email-leads.module';
+import { SharedSubmissionsModule } from './shared-submissions/shared-submissions.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { EmailLeadsModule } from './email-leads/email-leads.module';
     SchedulerModule,
     VocabularyModule,
     EmailLeadsModule,
+    SharedSubmissionsModule,
   ],
   controllers: [AppController],
   providers: [
