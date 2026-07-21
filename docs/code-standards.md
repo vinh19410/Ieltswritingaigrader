@@ -1,6 +1,6 @@
 # Code Standards
 
-Last updated: 2026-07-01
+Last updated: 2026-07-21
 
 ## Purpose
 
@@ -21,11 +21,11 @@ These standards describe the current codebase shape and the conventions to prese
 
 | Area | Pattern |
 | --- | --- |
-| App shell | TanStack Router root route renders a sidebar shell and reads memory-only flow state |
+| App shell | TanStack Router root route renders a sidebar shell and reads transient normal-flow state plus browser-persisted Full Test demo state |
 | Feature views | Self-contained presentational components |
 | Mock data | Local helper module with canned/demo data |
 | Server state | TanStack Query query option helpers own API read keys and mutation lifecycle |
-| Flow state | Zustand owns selected question, displayable latest grading result fields, and Full Test demo state; custom file selection stays component-local |
+| Flow state | Zustand owns selected question, displayable latest grading result fields, and Full Test pair/timer/live-draft/violation/result demo state; custom file selection stays component-local |
 | API | NestJS server with contracts, MongoDB access, writing questions, writing guides, and grading |
 | API importer | Small NodeNext modules with sanitized CLI summary output and MongoDB behind explicit apply mode |
 | Shared contracts | Zod schemas with inferred TypeScript types |
@@ -47,10 +47,10 @@ These standards describe the current codebase shape and the conventions to prese
 - Keep selected question and normal grading result state transient in `/results`; saved submission-detail replay lives in the API/history layer.
 - Use TanStack Query for API reads, cache state, request cancellation, loading, errors, and grading mutation lifecycle.
 - Use Zustand only for local cross-route writing-flow state.
-- Keep essay draft text in component state; do not move it to Zustand or browser storage without explicit product decision.
+- Keep normal standalone essay draft text in component state. Full Test live drafts are the explicit browser-persisted exam-recovery exception; do not broaden that persistence boundary without a product decision.
 - Keep custom file selection and upload state in component state. Raw uploaded files stay out of Zustand and browser storage; only trimmed revision text or display-safe results may cross into the flow store when needed.
 - Keep raw API responses out of Zustand; strip essay text before storing the displayable result needed by `/results`.
-- Treat the Full Test setup/session pair and display-safe result/error state as a browser-persisted demo flow, not durable history.
+- Treat the Full Test setup/session pair, live drafts, proctor violation count, and display-safe result/error state as a browser-persisted demo flow, not durable history or server-verified invigilation.
 - Keep file-grading extraction bounded: normal essays cap at 5000 chars, file-based extracted essays cap at 8000 chars.
 - Avoid adding new `any` usage.
 - Keep mock/demo data isolated in helper modules.
@@ -59,6 +59,7 @@ These standards describe the current codebase shape and the conventions to prese
 - Public question and guide API reads must filter to `status: "published"`; never expose importer drafts directly.
 - Treat `packages/contracts/src/grading-contracts.ts` as the shared boundary for both normal grading and Full Test grading request/response shapes.
 - `POST /grading/full-test` reserves 2 credits with `@QuotaCost(2)`; do not document it as a single-credit operation.
+- Preserve the Full Test per-task `no_response` union and Task 2-double-weighted Overall calculation when changing grading/results code.
 - Do not make random results look deterministic in docs or UI copy.
 
 ## Styling Standards
@@ -84,7 +85,7 @@ These standards describe the current codebase shape and the conventions to prese
 ## Current Code Quality Notes
 
 - `apps/web` enables `strictNullChecks` because TanStack Router requires it.
-- The web writing flow calls the API for grading; progress and drill screens still use static/demo data.
+- The web writing flow calls the API for grading, and tracking progress is derived from persisted grading data; drills still use static/demo data.
 - Some feature files are large enough that future cleanup could split them.
 - The repo has build, typecheck, and root Playwright E2E scripts, plus API-local test scripts. There is still no root lint script.
 

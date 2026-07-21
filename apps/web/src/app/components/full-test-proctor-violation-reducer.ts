@@ -16,6 +16,11 @@ export type ProctorEvent =
   | { type: "setViolationCount"; value: number }
   | { type: "reloadPenalty" };
 
+export type ProctorDocumentSignals = Pick<
+  ProctorSignalState,
+  "isVisible" | "isFocused" | "isFullscreen"
+>;
+
 export type ProctorReduceResult = {
   state: ProctorSignalState;
   isCompliant: boolean;
@@ -42,6 +47,24 @@ export function isProctorCompliant(state: ProctorSignalState): boolean {
     state.isFocused &&
     (state.isFullscreen || state.fullscreenNotRequired)
   );
+}
+
+export function restoreProctorAfterTeardown(
+  state: ProctorSignalState,
+  signals: ProctorDocumentSignals,
+): { state: ProctorSignalState; shouldShowWarning: boolean } {
+  const next: ProctorSignalState = {
+    ...state,
+    isVisible: signals.isVisible,
+    isFocused: signals.isFocused,
+    isFullscreen: signals.isFullscreen,
+    isTearingDown: false,
+  };
+
+  return {
+    state: next,
+    shouldShowWarning: !next.fullscreenNotRequired && !signals.isFullscreen,
+  };
 }
 
 export function reduceProctorEvent(

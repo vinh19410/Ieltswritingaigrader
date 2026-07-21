@@ -7,9 +7,9 @@ Turborepo workspace for WriteBuddy, an AI-powered IELTS Writing grader targeting
 ## What This Repo Is
 
 - A monorepo with a Vite/React web app, a NestJS API, an internal writing-question importer, and shared contracts.
-- Web flow: choose question or use the direct custom checker (single typed essay textarea or one uploaded file) / random Full Test -> submit essay -> API grading result -> progress dashboard -> drills -> plans.
+- Web flow: choose a question or use the direct custom checker (single typed essay textarea or one uploaded file) / random Full Test -> submit essay -> API grading result -> progress dashboard -> drills -> plans; authenticated users can also share a submission and comment on the shared view.
 - Web entry path: `apps/web/index.html` -> `apps/web/src/main.tsx` -> `apps/web/src/router.tsx` -> `apps/web/src/routes/`.
-- Web state: TanStack Query owns API state; Zustand owns memory-only selected-question/result flow state.
+- Web state: TanStack Query owns API state; Zustand owns transient selected-question/result state plus browser-persisted Full Test demo state.
 - API entry path: `apps/api/src/main.ts` -> `apps/api/src/app.module.ts`.
 
 ## Requirements
@@ -17,7 +17,7 @@ Turborepo workspace for WriteBuddy, an AI-powered IELTS Writing grader targeting
 - Node.js `>=22.13`; this matches the workspace engine and API Docker runtime.
 - `pnpm` is the canonical package manager.
 - `pnpm-lock.yaml` is the canonical lockfile.
-- Redis (for BullMQ job queue). Run locally via Docker: `docker compose up redis -d`
+- Redis (for payment-event pub/sub and leaderboard caching). Run locally via Docker: `docker compose up redis -d`
 
 ## Install
 
@@ -111,11 +111,10 @@ docs/                    # Project docs
 ## Current Prototype Limits
 
 - The API is not production-ready; local grading needs MongoDB and OpenAI runtime configuration.
-- No user accounts.
-- Essay submissions and grading results can be written by the API, but there is no user-facing essay history or account-scoped persistence.
+- Clerk-backed user accounts and authenticated submission history/detail exist, but the full learning-history timeline and durable Full Test history are still incomplete.
 - Custom checker supports a single typed essay textarea or one uploaded image/PDF/DOCX file; selected file state is transient, extraction is server-side, and raw uploads are not persisted.
 - URL routes exist for app sections, but selected question and displayable latest grading result are still transient browser memory state.
-- Progress, drills, and pricing are static demo content.
+- Tracking progress is API-backed; drills and pricing remain static demo content.
 - Root Playwright E2E scripts exist, but no E2E specs are written yet and there is still no root lint script.
 - The API has a Docker Hub/VPS deploy path, but production secrets, Docker Hub auth, and web hosting are still operator-managed.
 - No live YouPass crawler, Cloudflare bypass, auto-publish flow, or public sample-answer exposure.
@@ -135,4 +134,4 @@ docs/                    # Project docs
 ## Open Questions
 
 - Should the current API grading path become the production boundary after hardening?
-- Should selected question and draft essay state stay memory-only until user accounts exist?
+- Should selected question and draft essay state stay memory-only until durable history exists?

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronsUpDown, FilePlus2 } from "lucide-react";
+import { ChevronsUpDown, FilePlus2, PencilLine } from "lucide-react";
 import type { GrammarError, InlineErrorCriterion } from "@writebuddy/contracts";
 import type { QuestionSummary } from "../app-flow-store";
 import type { EssayAnnotationModel } from "./essay-annotation-view";
@@ -133,10 +133,12 @@ export function ResultShareTopBar({ submissionId }: { submissionId: string }) {
 
 export function ResultActionsSection({
   onNewEssay,
+  onReviseEssay,
   submissionId,
   readOnly = false,
 }: {
   onNewEssay?: () => void;
+  onReviseEssay?: () => void;
   submissionId?: string;
   readOnly?: boolean;
 }) {
@@ -149,9 +151,15 @@ export function ResultActionsSection({
       {submissionId ? (
         <ShareSubmissionDialog submissionId={submissionId} triggerVariant="outline" />
       ) : null}
+      {onReviseEssay ? (
+        <Button type="button" onClick={onReviseEssay} variant="outline" className="w-full sm:flex-1">
+          <PencilLine aria-hidden="true" className="mr-2 h-4 w-4" />
+          {t("grading.reviseEssay")}
+        </Button>
+      ) : null}
       {onNewEssay ? (
-        <Button onClick={onNewEssay} variant="default" className="w-full sm:flex-1">
-          <FilePlus2 className="mr-2 h-4 w-4" />
+        <Button type="button" onClick={onNewEssay} variant="default" className="w-full sm:flex-1">
+          <FilePlus2 aria-hidden="true" className="mr-2 h-4 w-4" />
           {t("grading.newEssay")}
         </Button>
       ) : null}

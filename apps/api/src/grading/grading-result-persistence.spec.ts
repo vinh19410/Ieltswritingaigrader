@@ -110,19 +110,25 @@ describe('grading result persistence', () => {
       createUsageLogger() as never,
       createEventEmitter() as never,
     );
-    (service as unknown as { openai: unknown }).openai = createOpenAiClient(aiGradingResponse);
+    (service as unknown as { openai: unknown }).openai = createOpenAiClient({
+      ...aiGradingResponse,
+      overallBand: 4,
+    });
 
     const result = await service.gradeEssay(essayRequest, 'user-1');
 
     assert.deepEqual(result.taskResponse.subCriteria, aiGradingResponse.taskResponse.subCriteria);
     assert.deepEqual(result.paragraphFeedback, aiGradingResponse.paragraphFeedback);
+    assert.equal(result.overallBand, 7);
     const persisted = db.gradingResults[0] as {
+      overallBand: number;
       taskResponse: typeof aiGradingResponse.taskResponse;
       paragraphFeedback: typeof aiGradingResponse.paragraphFeedback;
     };
 
     assert.deepEqual(persisted.taskResponse.subCriteria, aiGradingResponse.taskResponse.subCriteria);
     assert.deepEqual(persisted.paragraphFeedback, aiGradingResponse.paragraphFeedback);
+    assert.equal(persisted.overallBand, 7);
 
     const detail = await new SubmissionsService(db as never).findOne('user-1', essayId.toHexString());
 
@@ -130,7 +136,7 @@ describe('grading result persistence', () => {
     assert.deepEqual(detail.gradingResult?.paragraphFeedback, aiGradingResponse.paragraphFeedback);
   });
 
-  it('replays derived upgraded overall band from cached rewrite metadata', async () => {
+  it('replays legacy half-band rewrite criteria without ceiling them', async () => {
     const essayId = new ObjectId();
     const db = createMemoryDb(essayId);
     db.essays.push({
@@ -146,13 +152,14 @@ describe('grading result persistence', () => {
     db.gradingResults.push({
       essayId,
       ...aiGradingResponse,
+      taskResponse: { ...aiGradingResponse.taskResponse, band: 7.5 },
       fullEssayRewrite: VALID_REWRITE_FOR_REPLAY,
       improvedEssayCollocations: createReplayCollocations(),
       upgradedBands: {
-        taskResponse: 7,
+        taskResponse: 7.5,
         coherenceCohesion: 7,
-        lexicalResource: 7.5,
-        grammaticalRange: 6.5,
+        lexicalResource: 8,
+        grammaticalRange: 7,
       },
       upgradedOverallBand: 5.5,
       wordCount: 35,
@@ -160,7 +167,13 @@ describe('grading result persistence', () => {
 
     const detail = await new SubmissionsService(db as never).findOne('user-1', essayId.toHexString());
 
-    assert.equal(detail.gradingResult?.upgradedOverallBand, 7);
+    assert.deepEqual(detail.gradingResult?.upgradedBands, {
+      taskResponse: 7.5,
+      coherenceCohesion: 7,
+      lexicalResource: 8,
+      grammaticalRange: 7,
+    });
+    assert.equal(detail.gradingResult?.upgradedOverallBand, 7.5);
     assert.equal(detail.gradingResult?.wordCount, 35);
   });
 
@@ -309,9 +322,10 @@ function createOpenAiClient(responseBody: unknown) {
 
 const VALID_REWRITE_FOR_REPLAY = [
   'Modern advertising can shape purchasing decisions when consumers pay attention to celebrity endorsements.',
-  'It also builds brand loyalty, raises product awareness, influences buying habits, creates emotional appeal,',
-  'reinforces social trends, encourages thoughtful consumption, and reflects consumer priorities.',
-].join(' ');
+  'It also builds brand loyalty and raises product awareness among potential customers.',
+  'Campaigns influence buying habits, create emotional appeal, and reinforce social trends.',
+  'Thoughtful consumption can ultimately reshape consumer priorities.',
+].join('\n\n');
 
 function createReplayCollocations() {
   return [

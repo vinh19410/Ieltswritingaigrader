@@ -41,6 +41,10 @@ describe("shared submission web helpers", () => {
   it("masks share tokens for analytics and sentry", () => {
     assert.equal(maskSharedPathname("/shared/supersecrettoken"), "/shared/:shareToken");
     assert.equal(
+      maskSharedPathname("/shared-submissions/supersecrettoken/comments"),
+      "/shared-submissions/:shareToken/comments",
+    );
+    assert.equal(
       maskSharedLocation("https://app.writebuddy.vn/shared/supersecrettoken?x=1"),
       "https://app.writebuddy.vn/shared/:shareToken",
     );
@@ -48,12 +52,20 @@ describe("shared submission web helpers", () => {
       request: { url: "https://app.writebuddy.vn/shared/supersecrettoken?x=1" },
       transaction: "/shared/supersecrettoken",
       extra: { path: "/shared/supersecrettoken" },
-      breadcrumbs: [{ message: "open /shared/supersecrettoken", data: { url: "/shared/supersecrettoken" } }],
+      breadcrumbs: [
+        { message: "open /shared/supersecrettoken", data: { url: "/shared/supersecrettoken" } },
+        {
+          message: "fetch /shared-submissions/supersecrettoken/comments",
+          data: { url: "https://api.writebuddy.vn/shared-submissions/supersecrettoken/comments" },
+        },
+      ],
     });
     assert.equal(scrubbed.request?.url?.includes("supersecrettoken"), false);
     assert.equal(scrubbed.transaction, "/shared/:shareToken");
     assert.equal(scrubbed.extra?.path, "/shared/:shareToken");
     assert.equal(scrubbed.breadcrumbs?.[0]?.message?.includes("supersecrettoken"), false);
+    assert.equal(scrubbed.breadcrumbs?.[1]?.message?.includes("supersecrettoken"), false);
+    assert.equal(scrubbed.breadcrumbs?.[1]?.data?.url?.includes("supersecrettoken"), false);
   });
 
   it("never fetches rewrite without submissionId", () => {

@@ -4,6 +4,7 @@ import {
   alignEssayQuoteToText,
   alignGrammarErrorsToEssay,
   fileGradingResponseSchema,
+  generatedGradingResponseSchema,
   gradingResponseSchema,
   inlineErrorCriterionSchema,
   paragraphFeedbackSchema,
@@ -154,6 +155,28 @@ describe('GradingService - Schema Validation', () => {
     assert.equal(result.success, false);
   });
 
+  it('accepts legacy half-band criteria but rejects them for newly generated grading', () => {
+    const legacyResult = gradingResponseSchema.safeParse({ ...mockAIResponse, essay: mockEssay.essay });
+    const generatedResult = generatedGradingResponseSchema.safeParse(mockAIResponse);
+
+    assert.equal(legacyResult.success, true);
+    assert.equal(generatedResult.success, false);
+  });
+
+  it('accepts integer generated criteria and strips untrusted model overall', () => {
+    const generatedResult = generatedGradingResponseSchema.safeParse({
+      ...mockAIResponse,
+      overallBand: 4,
+      taskResponse: { ...mockAIResponse.taskResponse, band: 6 },
+      coherenceCohesion: { ...mockAIResponse.coherenceCohesion, band: 6 },
+      lexicalResource: { ...mockAIResponse.lexicalResource, band: 6 },
+      grammaticalRange: { ...mockAIResponse.grammaticalRange, band: 7 },
+    });
+
+    assert.equal(generatedResult.success, true, generatedResult.error?.message);
+    assert.equal('overallBand' in generatedResult.data, false);
+  });
+
   it('should request enriched grading fields without hard feedback word caps', () => {
     const { system } = buildGradingPrompt(
       'task2',
@@ -180,6 +203,9 @@ describe('GradingService - Schema Validation', () => {
     assert.doesNotMatch(system, /Keep every strengths\/weaknesses\/suggestions item under 20 words/);
     assert.doesNotMatch(system, /maximum 1 example each/);
     assert.doesNotMatch(system, /keyDataSelection/);
+    assert.doesNotMatch(system, /HALF BANDS/u);
+    assert.doesNotMatch(system, /0\.5 increments/u);
+    assert.doesNotMatch(system, /overallBand = average/u);
   });
 
   it('should score from descriptor evidence without a blanket low-band prior', () => {

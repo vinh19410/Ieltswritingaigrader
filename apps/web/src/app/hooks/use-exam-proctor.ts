@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createInitialProctorState,
   reduceProctorEvent,
+  restoreProctorAfterTeardown,
   type ProctorEvent,
   type ProctorSignalState,
 } from "../components/full-test-proctor-violation-reducer";
@@ -125,16 +126,15 @@ export function useExamProctor({
   /** Re-enable leave tracking after a failed submit (caps auto-force retries). */
   const cancelTeardown = useCallback(() => {
     forceInFlightRef.current = false;
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    pendingEventsRef.current = [];
     const signals = readDocumentSignals();
-    let state = reduceProctorEvent(stateRef.current, { type: "teardown", value: false }).state;
-    state = reduceProctorEvent(state, { type: "visibility", value: signals.isVisible }).state;
-    state = reduceProctorEvent(state, { type: "focus", value: signals.isFocused }).state;
-    state = {
-      ...state,
-      isFullscreen: signals.isFullscreen,
-      fullscreenNotRequired: state.fullscreenNotRequired || !signals.isFullscreen,
-    };
-    stateRef.current = state;
+    const restored = restoreProctorAfterTeardown(stateRef.current, signals);
+    stateRef.current = restored.state;
+    if (restored.shouldShowWarning) setShowWarning(true);
   }, []);
 
   const acknowledgeWarning = useCallback(() => {

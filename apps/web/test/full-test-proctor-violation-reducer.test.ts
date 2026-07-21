@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   createInitialProctorState,
   reduceProctorEvent,
+  restoreProctorAfterTeardown,
   type ProctorSignalState,
 } from "../src/app/components/full-test-proctor-violation-reducer.ts";
 
@@ -62,6 +63,39 @@ describe("full-test-proctor-violation-reducer", () => {
     assert.equal(result.justViolated, false);
     assert.equal(result.state.violationCount, 0);
     assert.equal(result.isCompliant, true);
+  });
+
+  it("keeps fullscreen required and asks for re-entry after a failed submit teardown", () => {
+    let state = withFullscreenRequired(createInitialProctorState(1));
+    state = reduceProctorEvent(state, { type: "teardown", value: true }).state;
+    state = reduceProctorEvent(state, { type: "fullscreen", value: false }).state;
+
+    const restored = restoreProctorAfterTeardown(state, {
+      isVisible: true,
+      isFocused: true,
+      isFullscreen: false,
+    });
+
+    assert.equal(restored.state.fullscreenNotRequired, false);
+    assert.equal(restored.state.isFullscreen, false);
+    assert.equal(restored.state.isTearingDown, false);
+    assert.equal(restored.state.violationCount, 1);
+    assert.equal(restored.shouldShowWarning, true);
+  });
+
+  it("keeps unsupported fullscreen fallback after a failed submit teardown", () => {
+    let state = createInitialProctorState(0);
+    state = reduceProctorEvent(state, { type: "fullscreenNotRequired", value: true }).state;
+    state = reduceProctorEvent(state, { type: "teardown", value: true }).state;
+
+    const restored = restoreProctorAfterTeardown(state, {
+      isVisible: true,
+      isFocused: true,
+      isFullscreen: false,
+    });
+
+    assert.equal(restored.state.fullscreenNotRequired, true);
+    assert.equal(restored.shouldShowWarning, false);
   });
 
   it("does not count fullscreen false when fullscreenNotRequired", () => {

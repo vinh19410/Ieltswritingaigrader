@@ -1,6 +1,6 @@
 # Docker Hub VPS Deploy Runbook
 
-Last updated: 2026-07-09
+Last updated: 2026-07-21
 
 ## Overview
 
@@ -20,16 +20,17 @@ Scope hiện tại:
 ```mermaid
 flowchart TD
   A["Push to main or workflow_dispatch"] --> B["GitHub Actions deploy-api.yml"]
-  B --> C["Validate DOCKERHUB_USERNAME and DOCKERHUB_TOKEN"]
-  C --> D["Login Docker Hub"]
-  D --> E["Build multi-arch image from apps/api/Dockerfile"]
-  E --> F["Push Docker Hub tags: latest and github.sha"]
-  F --> G["SSH to VPS /opt/writebuddy"]
-  G --> H["Check Compose image equals expected Docker Hub latest"]
-  H --> I["docker compose pull api"]
-  I --> J["docker compose up -d api"]
-  J --> K["Poll http://localhost:9001/health"]
-  K --> L["Caddy serves https://api.writebuddy.io.vn/health"]
+  B --> C["Install frozen pnpm dependencies"]
+  C --> D["Run pnpm run test:ci"]
+  D --> E["Validate Docker Hub config and login"]
+  E --> F["Build multi-arch image from apps/api/Dockerfile"]
+  F --> G["Push Docker Hub tags: latest and github.sha"]
+  G --> H["SSH to VPS /opt/writebuddy"]
+  H --> I["Check Compose image equals expected Docker Hub latest"]
+  I --> J["docker compose pull api"]
+  J --> K["docker compose up -d api"]
+  K --> L["Poll http://localhost:9001/health"]
+  L --> M["Caddy serves https://api.writebuddy.io.vn/health"]
 ```
 
 ## Current Image Contract
@@ -162,17 +163,19 @@ Deploy is skipped on push when commit message contains:
 Workflow steps:
 
 1. Checkout repo.
-2. Validate Docker Hub config.
-3. Login Docker Hub.
-4. Set up QEMU and Buildx.
-5. Build `linux/amd64,linux/arm64`.
-6. Push `latest` and `${{ github.sha }}`.
-7. SSH to VPS.
-8. Verify Compose image matches expected `vinhth102/writebuddy-api:latest`.
-9. Pull and restart only the `api` service.
-10. Poll local health until Mongo is connected.
-11. Prune unused Docker images.
-12. Send a non-blocking Discord notification when `DISCORD_WEBHOOK_URL` is configured.
+2. Set up pnpm and Node.js, then install with `pnpm install --frozen-lockfile`.
+3. Run `pnpm run test:ci` (workspace tests, build, and typecheck); stop before image publication on failure.
+4. Validate Docker Hub config.
+5. Login Docker Hub.
+6. Set up QEMU and Buildx.
+7. Build `linux/amd64,linux/arm64`.
+8. Push `latest` and `${{ github.sha }}`.
+9. SSH to VPS.
+10. Verify Compose image matches expected `vinhth102/writebuddy-api:latest`.
+11. Pull and restart only the `api` service.
+12. Poll local health until Mongo is connected.
+13. Prune unused Docker images.
+14. Send a non-blocking Discord notification when `DISCORD_WEBHOOK_URL` is configured.
 
 ## Manual VPS Smoke Check
 

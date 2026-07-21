@@ -4,7 +4,7 @@ import type { GradingRewriteResponse, ImprovedEssayCollocation } from "@writebud
 import { generateFullEssayRewrite } from "../api-client";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
-import { createCollocationHighlightSegments } from "./grading-collocation-highlight-segments";
+import { HighlightedRewrite } from "./grading-highlighted-rewrite";
 import { GradingUpgradedScoreSummary } from "./grading-upgraded-score-summary";
 import {
   getRewriteRequestView,
@@ -151,34 +151,6 @@ export function GradingFullEssayRewriteSection({
         </CardContent>
       </Card>
     </section>
-  );
-}
-
-function HighlightedRewrite({
-  fullEssayRewrite,
-  collocations,
-}: {
-  fullEssayRewrite: string;
-  collocations: ImprovedEssayCollocation[];
-}) {
-  const segments = createCollocationHighlightSegments(fullEssayRewrite, collocations);
-
-  return (
-    <p className="text-sm leading-relaxed whitespace-pre-line">
-      {segments.map((seg, i) =>
-        seg.kind === "highlight" ? (
-          <mark
-            key={i}
-            className="bg-yellow-100 dark:bg-yellow-900/40 text-inherit rounded-sm font-medium px-0.5"
-            title={seg.phrase}
-          >
-            {seg.text}
-          </mark>
-        ) : (
-          <span key={i}>{seg.text}</span>
-        )
-      )}
-    </p>
   );
 }
 

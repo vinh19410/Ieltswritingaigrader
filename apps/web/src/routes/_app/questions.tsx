@@ -4,20 +4,30 @@ import { QuestionSelection, type QuestionSelectionTab } from "../../app/componen
 import { GradingInProgressOverlay } from "../../app/components/grading-in-progress-overlay";
 import type { WritingQuestion } from "../../app/components/writing-questions";
 import { useGradingSubmission } from "../../app/use-grading-submission";
+import {
+  createCustomQuestionFormState,
+  parseQuestionsSearch,
+} from "../../app/revision-flow";
 
 export const Route = createFileRoute("/_app/questions")({
-  validateSearch: (search: Record<string, unknown>): { tab?: QuestionSelectionTab } => ({
-    tab: search.tab === "full-test" ? "full-test" : search.tab === "custom" ? "custom" : undefined,
-  }),
+  validateSearch: parseQuestionsSearch,
   component: QuestionsRoute,
 });
 
 function QuestionsRoute() {
   const navigate = useNavigate();
-  const { tab } = Route.useSearch();
+  const { tab, revise } = Route.useSearch();
   const setSelectedQuestion = useAppFlowStore((state) => state.setSelectedQuestion);
   const setFullTestQuestions = useAppFlowStore((state) => state.setFullTestQuestions);
-  const { submit, submitFile, isPending } = useGradingSubmission();
+  const selectedQuestion = useAppFlowStore((state) => state.selectedQuestion);
+  const revisionEssayContent = useAppFlowStore((state) => state.revisionEssayContent);
+  const isCustomRevision = tab === "custom" && revise === true;
+  const customQuestionFormState = createCustomQuestionFormState({
+    isRevision: isCustomRevision,
+    selectedQuestion,
+    revisionEssayContent,
+  });
+  const { submit, submitFile, isPending } = useGradingSubmission({ isRevision: isCustomRevision });
 
   const handleQuestionSelect = (question: WritingQuestion) => {
     setSelectedQuestion(question);
@@ -39,6 +49,8 @@ function QuestionsRoute() {
         onSubmitCustomEssay={submit}
         onSubmitCustomEssayWithFile={submitFile}
         isCustomGrading={isPending}
+        customQuestionFormState={customQuestionFormState}
+        isCustomRevision={isCustomRevision}
       />
     </>
   );

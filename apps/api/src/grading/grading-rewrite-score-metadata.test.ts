@@ -42,6 +42,22 @@ describe('clampUpgradedBandsToFloor', () => {
 
     assert.deepEqual(clampUpgradedBandsToFloor(upgraded, FLOOR), upgraded);
   });
+
+  it('ceils legacy half-band floors so fresh upgraded scores remain integers', () => {
+    const upgraded: UpgradedBands = {
+      taskResponse: 7,
+      coherenceCohesion: 7,
+      lexicalResource: 8,
+      grammaticalRange: 7,
+    };
+
+    assert.deepEqual(clampUpgradedBandsToFloor(upgraded, FLOOR), {
+      taskResponse: 8,
+      coherenceCohesion: 8,
+      lexicalResource: 8,
+      grammaticalRange: 7,
+    });
+  });
 });
 
 describe('extractOriginalBandsFromGrading', () => {

@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-07-08
+Last updated: 2026-07-21
 
 ## Brand
 
@@ -9,6 +9,8 @@ Last updated: 2026-07-08
 ## Status
 
 Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, backward-compatible custom-question submit metadata on `/submit/custom`, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state, Clerk-backed auth, a random-only Full Test demo flow with fullscreen session/results routes, browser-persisted display-safe Full Test results/errors, an exam-like split Full Test session UI with read-only prompt pane, optional Task 1 image preview, full-height essay textarea, task switcher, and Submit All action, a standalone task-based submit countdown on `/submit/$questionId` and `/submit/custom`, submit-page model-answer plus Vietnamese-meaning collocation suggestions for real selected prompts, product-only phone/tablet device guard, and a direct custom checker that now uses one essay textarea, a single image/PDF/DOCX upload, and typed or file grading paths. Saved submission detail can replay optional `subCriteria` after refresh when present (paragraph feedback is hidden from result UI display). Grading results now dedupe aligned inline errors, use criterion-colored controlled tabs, select the matching criterion tab from essay highlights/error list clicks, and use the `lg` split for tablet landscape. The rewrite section now auto-loads when `submissionId` exists, displaying a full essay rewrite, 10 improved collocation phrases with inline highlighting, 4 upgraded criterion bands, derived upgraded overall band, and word count for fresh and complete cached rewrites. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The grading prompt no longer requests `vocabularyEnhancements`; new grades do not produce vocabulary sections, and inline corrections are requested as complete contextual sentences. The web app calls the NestJS API for published questions, writing guides, collocations, sample essays, grading, email signup, Full Test grading, and quota-guarded essay rewrites with improved collocations/upgraded score metadata. The API now has a verified Docker Hub to VPS deploy path: the latest `Deploy API` GitHub Actions run succeeded on 2026-07-03 for commit `e19ef786a92299a8ce49c05f7465dded3897b5c7`, Docker Hub `latest` and SHA tags include `linux/amd64` and `linux/arm64`, Caddy public health returns healthy, and direct public `9001` stays closed. Remaining launch-prep infra work is VPS pull-auth/rate-limit hardening if desired, GitHub production environment protection, old manual container cleanup, deeper smoke coverage, and observability. The latest `gpt-4o-mini` timeout-60 calibration plan is complete by user exception plus IELTS teacher approval assumption despite failed score/quote gates; it is not a production rollout. Durable user-facing essay history is still incomplete. Marketing documentation initialized.
+
+The 2026-07-21 release candidate also adds authenticated submission sharing/comments, browser-only Full Test proctor warnings and forced submit, deterministic word-count warnings, optional holistic strengths, official Task 2-weighted Full Test Overall, `no_response` task handling, and a pre-publish `test:ci` deployment gate.
 
 ## Roadmap
 
@@ -22,7 +24,7 @@ Current state: prototype with monorepo groundwork complete. Rebranding to WriteB
 | 3c. Full Test mode | Done | Add the random-only fullscreen 60-minute two-task mock exam flow |
 | 4. Real grading service | In Progress | Harden API grading and make it production-ready |
 | 5. Data model and history | Pending | Store essays, scores, and progress over time |
-| 6. Auth and account flows | Pending | Add user identity and saved progress |
+| 6. Auth and account flows | Pending | Production-harden the existing Clerk identity and account-scoped progress/history boundaries |
 | 7. Pricing and billing | Pending | Wire plan selection to a payment flow |
 | 8. Teacher workflow | Pending | Support educator-facing review and cohort features |
 | 9. Production launch prep | In Progress | Keep verified Docker Hub/VPS API deploy stable, then add observability, QA gates, and cleanup |

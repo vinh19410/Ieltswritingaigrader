@@ -24,6 +24,7 @@ import {
 interface GradingResultsProps {
   result: GradingResult;
   onNewEssay?: () => void;
+  onReviseEssay?: () => void;
   essayContent?: string;
   previousResult?: GradingResult | null;
   question?: QuestionSummary | null;
@@ -38,6 +39,7 @@ function getScrollBehavior(): ScrollBehavior {
 export function GradingResults({
   result,
   onNewEssay,
+  onReviseEssay,
   essayContent,
   previousResult,
   question,
@@ -135,6 +137,7 @@ export function GradingResults({
         />
         <ResultActionsSection
           onNewEssay={onNewEssay}
+          onReviseEssay={onReviseEssay}
           submissionId={showShareActions ? result.submissionId : undefined}
           readOnly={readOnly}
         />

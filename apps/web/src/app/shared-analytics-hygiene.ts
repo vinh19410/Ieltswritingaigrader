@@ -1,6 +1,9 @@
 /** Mask capability tokens before third-party analytics sees the path. */
 export function maskSharedPathname(pathname: string): string {
-  return pathname.replace(/^\/shared\/[^/]+/u, "/shared/:shareToken");
+  return pathname.replace(
+    /\/(shared-submissions|shared)\/[^/?#\s]+/gu,
+    (_match, scope: "shared-submissions" | "shared") => `/${scope}/:shareToken`,
+  );
 }
 
 export function maskSharedLocation(url: string, origin = typeof window !== "undefined" ? window.location.origin : ""): string {
@@ -95,5 +98,8 @@ function scrubObjectStrings(value: unknown): void {
 }
 
 function scrubSharedTokenText(value: string): string {
-  return value.replace(/\/shared\/[^/?#\s]+/gu, "/shared/:shareToken");
+  return value.replace(
+    /\/(shared-submissions|shared)\/[^/?#\s]+/gu,
+    (_match, scope: "shared-submissions" | "shared") => `/${scope}/:shareToken`,
+  );
 }

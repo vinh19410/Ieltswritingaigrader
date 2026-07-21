@@ -1,11 +1,13 @@
 import {
   prepareImprovedEssayCollocationsForRewrite,
+  splitImprovedEssayParagraphs,
   type ImprovedEssayCollocation,
 } from '@writebuddy/contracts';
 import {
   calculateUpgradedOverallBand,
   clampUpgradedBandsToFloor,
   extractOriginalBandsFromGrading,
+  hasHalfBandCriteria,
   isPositiveRewriteWordCount,
   isUpgradedBands,
   isValidRewriteBand,
@@ -24,6 +26,7 @@ export function getReplayableRewriteCache(grading: Record<string, unknown> | nul
   if (!grading || typeof grading.fullEssayRewrite !== 'string' || !Array.isArray(grading.improvedEssayCollocations)) {
     return null;
   }
+  if (!splitImprovedEssayParagraphs(grading.fullEssayRewrite)) return null;
 
   const parsedCollocations = grading.improvedEssayCollocations.filter(isImprovedEssayCollocation);
   if (parsedCollocations.length !== grading.improvedEssayCollocations.length) return null;
@@ -50,9 +53,10 @@ function getReplayableRewriteScoreMetadata(grading: Record<string, unknown>): Re
     return null;
   }
 
-  // Enforce the score floor on read: an improved essay never displays below the original.
+  // Fresh integer metadata keeps the original-score floor on replay. Legacy
+  // half-band metadata must replay unchanged.
   const originalBands = extractOriginalBandsFromGrading(grading);
-  const upgradedBands = originalBands
+  const upgradedBands = originalBands && !hasHalfBandCriteria(grading.upgradedBands)
     ? clampUpgradedBandsToFloor(grading.upgradedBands, originalBands)
     : grading.upgradedBands;
 

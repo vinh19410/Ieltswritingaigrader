@@ -1,7 +1,7 @@
 {
   "name": "@writebuddy/web",
   "private": true,
-  "version": "0.0.12",
+  "version": "0.0.20",
   "type": "module",
   "engines": {
     "node": ">=20.19"
@@ -9,7 +9,7 @@
   "scripts": {
     "build": "pnpm --filter @writebuddy/contracts build && vite build",
     "dev": "vite",
-    "test": "node --import tsx --test test/*.test.ts src/app/components/*.test.ts",
+    "test": "node --import tsx --test test/*.test.ts test/*.test.tsx src/app/components/*.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {

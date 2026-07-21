@@ -1,12 +1,26 @@
 # Codebase Summary
 
-Last updated: 2026-07-20
+Last updated: 2026-07-21
 
 ## Snapshot
+
+2026-07-21 release update: normal grading now returns deterministic task-specific word-count warnings and an optional validated 5–7-item strengths summary. Full Test Overall uses the official Task 1 + double-weighted Task 2 formula; empty or whitespace-only tasks return `no_response` at band 0 without AI grading or essay persistence.
+
+2026-07-21 Full Test proctoring update: starting the exam requests fullscreen, and the browser monitors visibility, focus, fullscreen exit, reload, and unclean leave signals. The first two compliance violations show return-to-exam warnings; the third force-submits current Task 1/Task 2 drafts. Live drafts and violation count are browser-persisted, and monitoring re-arms after a failed forced submission.
+
+2026-07-21 grading UX update: custom grading uses a shared full-viewport pending overlay plus a synchronous double-submit guard. Improved-essay generation does not auto-retry and exposes at most one manual retry before a terminal error state.
+
+2026-07-20 sharing update: authenticated owners can enable or disable an opaque shared-submission link from result/detail views. The shared route exposes live grading data and top-level named/anonymous comments without owner/internal submission identifiers; owners can read their shared page but cannot comment on their own submission.
+
+2026-07-13 scoring contract update: newly generated original and upgraded criterion scores are integers `4..9`; backend code derives overall scores to nearest `0.5`; legacy half-band criterion rows remain replayable. The 30-case private eval regressed versus the prior accepted-by-exception calibration, so this change is not production-release approval without teacher/product review.
+
+2026-07-13 improved-essay structure update: fresh rewrite generation now validates an internal four-item task-specific paragraph array, joins it into the existing `fullEssayRewrite` string, and rejects empty, misordered, headed, or nested-blank-line content before persistence. Cached rewrites replay only when they split into exactly four non-empty paragraphs, and the web renders those paragraphs as four separate `<p>` elements without role headings.
 
 This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype. The live product is a Vite/React web app with TanStack Router for URL-backed sections, TanStack Query for server state, Zustand for writing-flow state, and Clerk-backed auth. The API is a NestJS service with MongoDB-backed published writing questions, writing guides, collocation suggestions, sample essays, email lead capture, quota-guarded grading paths for both normal essays and Full Test mode, auth-scoped progress/quota records, an auto-lazy improved essay rewrite endpoint with collocation extraction, and an offline grading eval harness for model/prompt comparison before production grading changes. The latest timeout-60 calibrated `gpt-4o-mini` plan is complete by user exception plus IELTS teacher approval assumption despite failed score/quote gates; it is not a clean automated gate pass. Full Test is now random-only: the setup fetches Task 1 and Task 2 independently, falls back to local questions if either request fails or returns empty, and keeps the browser-persisted pair, timer, display-safe results, partial Task 2 error state, and post-grading essay content for annotated result rendering. The Full Test session itself is now an exam-like split UI instead of the structured `EssaySubmission` editor: read-only prompt panel on the left, optional Task 1 image preview, full-height textarea on the right, live word count, responsive resizable split, Task 1/Task 2 switcher, and Submit All action. Standalone submit routes now use a task-based countdown in the submit editor: Task 1 starts at 20:00, Task 2 starts at 40:00, the final 5 minutes switch to destructive warning state, and time-up opens a submit-or-continue dialog. The submit page background-prefetches eligible sample essays so warm-cache toggles render instantly, while cold misses still use the existing fetch-and-error fallback. Custom grading now runs directly from `/questions?tab=custom`: the tab uses one essay textarea with total word count plus a single image/PDF/DOCX upload, and typed submissions still use `POST /grading` while file submissions use `POST /grading/from-file` after server-side extraction. The grading prompt no longer requests `vocabularyEnhancements`; per-criterion `subCriteria` score maps and top-level `paragraphFeedback` remain supported for replay in saved submission detail. New grades no longer produce vocabulary sections in the result UI, and paragraph feedback is hidden from display. The rewrite section now auto-loads when `submissionId` exists, returning a full essay rewrite and up to 10 improved collocation phrases highlighted inline in `GradingResults`. The legacy `/submit/custom` route still exists for backward compatibility, and `/submit/$questionId` can initialize revision editing from unsectioned extracted content. The web app falls back to local question/guide/collocation UI when requests fail. Importer drafts stay hidden from public question reads. Email leads are captured via inline form on the landing page and can be reused in quota-blocked context. The API is now compose-managed on VPS `116.118.9.81` under `/opt/writebuddy`, with a loopback-only bind to `127.0.0.1:9001` and Caddy ingress on `api.writebuddy.io.vn`; the old manual container is still available for rollback until the cleanup window closes. Durable essay-history timeline work, raw file persistence, payments, and web deployment are still incomplete.
 
 2026-07-08 grading UX update: product route groups (`/_app`, `/_fullscreen`) now block phone-sized coarse-pointer devices and ask portrait tablets to rotate, while public landing/auth/legal/onboarding routes remain reachable. Grading results now dedupe aligned inline error spans across categories/criteria, request complete contextual sentence corrections, keep criterion-colored controlled tabs, select the matching tab from essay highlights and inline error list clicks, and use the `lg` split breakpoint for tablet landscape. The rewrite endpoint is tier-aware quota guarded and returns/replays `upgradedBands`, a derived `upgradedOverallBand`, and `wordCount`; stale cached overall values are recalculated from the four upgraded bands.
+
+2026-07-13 revision-flow update: normal grading results again show **Viết lại** beside **Nộp bài khác**. Published/fallback revisions reopen `/submit/:questionId?revise=true`; custom revisions reopen `/questions?tab=custom&revise=true` and hydrate prior task/type/prompt, optional Task 1 image, and essay text only when revision search is active. File revisions use server-extracted text; raw uploads remain component-local and are not restored. Full Test and saved-submission result actions remain unchanged.
 
 ## Repo Shape
 
@@ -59,8 +73,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 8. `/questions?tab=custom` activates the custom question tab, and the same tab now runs direct custom grading with task/type selection, prompt entry, one essay textarea with total word count, and a single image/PDF/DOCX upload. `/submit/custom` still renders the backward-compatible custom submit screen with read-only task/type badges plus a Back button that returns to `/questions?tab=custom`.
 9. Direct empty `/submit/custom` visits redirect to `/questions?tab=custom` before any quota lookup.
 10. `/questions?tab=full-test` opens the Full Test setup tab, fetches Task 1 and Task 2 randomly and independently, and persists the pair plus timer start before `/full-test`.
-11. `/full-test` restores the persisted pair and runs the exam-like split session UI with a shared 60-minute timer before calling the Full Test grading endpoint.
-12. Full Test grading persists display-safe task results and the Task 2 partial error message for the retry path.
+11. `/full-test` restores the persisted pair and live drafts, runs the exam-like split session UI with a shared 60-minute timer, and applies client-side fullscreen/focus/visibility proctoring before calling the Full Test grading endpoint.
+12. Full Test grading persists display-safe task results and the Task 2 partial error message for the retry path; empty tasks use a `no_response` result and Overall keeps Task 2 double weighting.
 13. Saved submission detail can replay optional sub-criteria and paragraph feedback from persisted grading results after refresh.
 14. `/submit` uses a React Query mutation to POST grading input to the API and stores displayable grading fields in Zustand before navigating to `/results`. The standalone submit editor runs the task-based countdown and time-up dialog; Full Test still hides it.
 15. The writing guide panel loads per-question guidance through React Query and falls back to generic Task 1 or Task 2 guidance when the API request fails.
@@ -75,14 +89,16 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/components/custom-question-essay-upload.tsx` | One-file upload control with image/PDF/DOCX acceptance and 10 MB validation |
 | `apps/web/src/app/components/writing-questions.ts` | Shared Task 1 and Task 2 question definitions plus fallback prompts |
 | `apps/web/src/app/components/full-test-setup.tsx` | Random-only Full Test setup with independent Task 1 and Task 2 fetches plus local fallback questions |
-| `apps/web/src/app/components/full-test-session.tsx` | Exam-like split fullscreen session with prompt panel, textarea, task switcher, and submission flow |
-| `apps/web/src/app/components/full-test-results.tsx` | Dual-result view with average band and Task 2 retry path |
+| `apps/web/src/app/components/full-test-session.tsx` | Exam-like split fullscreen session with prompt panel, live persisted drafts, task switcher, proctor warnings, and forced submission flow |
+| `apps/web/src/app/hooks/use-exam-proctor.ts` | Client-side focus/visibility/fullscreen/reload monitoring, warning count, teardown, and capped forced-submit orchestration |
+| `apps/web/src/app/components/full-test-results.tsx` | Dual-result view with Task 2-weighted Overall, `no_response` display, and Task 2 retry path |
 | `apps/web/src/app/components/product-device-guard.tsx` | Product route group guard for unsupported phones and portrait tablet rotate notices |
 | `apps/web/src/app/components/essay-submission/writing-timer.tsx` | Task-based standalone submit countdown with final-five-minute warning and time-up state |
 | `apps/web/src/app/components/essay-submission/writing-guide-panel.tsx` | Per-question writing guide panel with API and generic fallback states |
 | `apps/web/src/app/components/essay-submission/collocation-suggestions-panel.tsx` | Per-question collocation panel with Vietnamese glosses, phrase-only copy, and generic fallback states |
 | `apps/web/src/app/components/EssaySubmission.tsx` | Task selector, prompt input, essay textarea, custom-question read-only task/type badges, model-answer mode with sample prefetch/cache-hit fill, standalone task-based countdown, time-up dialog, submit button, and grading mutation trigger for typed-text submissions |
-| `apps/web/src/app/components/GradingResults.tsx` | Overall band, criterion-colored controlled tabs, click-linked essay annotations, optional sub-criteria grid (paragraph feedback hidden from display), auto-loaded essay rewrite section with improved collocations and upgraded score summary, error examples, drill CTA |
+| `apps/web/src/app/components/GradingResults.tsx` | Overall band, word-count warning, optional holistic strengths, criterion-colored controlled tabs, click-linked essay annotations, optional sub-criteria grid (paragraph feedback hidden from display), auto-loaded four-paragraph essay rewrite section with improved collocations and upgraded score summary, error examples, drill CTA |
+| `apps/web/src/app/components/grading-highlighted-rewrite.tsx` | Splits a validated rewrite string and renders exactly four independently highlighted paragraph elements without headings |
 | `apps/web/src/app/components/ErrorTracking.tsx` | Static Recharts dashboard for progress and error distribution |
 | `apps/web/src/app/components/DrillExercises.tsx` | Local multiple-choice practice flow with score tracking |
 | `apps/web/src/app/components/SubscriptionPlans.tsx` | Static B2C/B2B pricing cards |
@@ -158,6 +174,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - Local web dev port: `9000`.
 - Local API default port: `9001`.
 - Root typecheck command: `pnpm run typecheck`.
+- Root unit-test command: `pnpm test`; the API deploy workflow runs `pnpm run test:ci` before publishing an image.
 - API importer test command: `pnpm --filter @writebuddy/api test:writing-questions-importer`.
 - That importer test command currently exits 0 but runs 0 tests.
 - API grading eval dry-run command: `pnpm --filter @writebuddy/api eval:grading -- --input src/grading-evals/fixtures/sample-cases.json --dry-run`.
@@ -194,8 +211,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 
 - `apps/web/src/app/query-client.ts` sets the TanStack Query defaults for retries and focus refetching.
 - `apps/web/src/app/server-state-query-options.ts` centralizes query keys and fetchers for server state.
-- `apps/web/src/app/app-flow-store.ts` owns the selected question, displayable grading result fields, and persisted Full Test pair/timer/result/error state; essay text is stripped before storage and optional replay data stays in the submission/history layer.
-- `apps/web/src/app/api-client.ts` is the single HTTP client for writing-question, writing-guide, collocation, sample-essay, grading, Full Test grading, and email-leads requests.
+- `apps/web/src/app/app-flow-store.ts` owns the selected question, displayable grading result fields, and persisted Full Test pair/timer/live-draft/violation/result/error state; normal essay text is stripped before storage and optional replay data stays in the submission/history layer.
+- `apps/web/src/app/api-client.ts` is the single HTTP client for writing-question, writing-guide, collocation, sample-essay, grading, Full Test grading, shared-submission/comment, and email-leads requests.
 - `apps/web/src/app/app-shell.tsx` reads flow state and maps internal routes to sidebar highlighting.
 - `apps/web/src/app/app-section-routes.ts` maps visible sections and internal writing-flow screens to URL paths.
 - `apps/web/src/routes/*.tsx` render app sections through TanStack Router file routes.
@@ -205,25 +222,28 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/web/src/app/components/custom-question-setup.tsx` keeps the custom checker prompt, one-file upload, and quota gate local to the feature view while preserving browser-only preview for Task 1 prompt images.
 - `apps/web/src/app/components/custom-question-essay-upload.tsx` accepts one file at a time, hides the textarea while a file is selected, and validates image/PDF/DOCX types plus the 10 MB cap.
 - `apps/web/src/app/components/full-test-setup.tsx` blocks when quota remaining is below 2 and now fetches Task 1 and Task 2 randomly and independently, falling back to local questions if either request fails or returns empty.
-- `apps/web/src/app/components/full-test-session.tsx` renders the exam-like split session UI, persists the start timestamp in `localStorage`, and uses a single 60-minute timer across both tasks.
-- `apps/web/src/app/components/full-test-results.tsx` shows the partial Task 2 retry path with the server error message without discarding Task 1 state.
+- `apps/web/src/app/components/full-test-session.tsx` renders the exam-like split session UI, restores live drafts, uses a single 60-minute timer across both tasks, and integrates the client-side proctor warning/forced-submit boundary.
+- `apps/web/src/app/hooks/use-exam-proctor.ts` debounces focus/visibility/fullscreen signals, adds an unclean-reload penalty, warns for the first two violations, and force-submits on the third while re-arming after failed submission.
+- `apps/web/src/app/components/full-test-results.tsx` shows `no_response` tasks, computes Task 2-weighted Overall, and preserves the partial Task 2 retry path without discarding Task 1 state.
 - `apps/web/src/app/components/essay-submission/writing-guide-panel.tsx` shows API-backed guidance and generic fallbacks when the request fails.
 - `apps/web/src/app/components/essay-submission/collocation-suggestions-panel.tsx` shows API-backed English collocations with Vietnamese meanings and generic fallbacks when the request fails or malformed legacy data is returned.
 - `apps/web/src/app/components/essay-submission/writing-timer.tsx` owns the standalone 20:00/40:00 countdown, the final-five-minute warning state, and the zero-time expiry label.
 - `apps/web/src/app/components/question-selection.tsx` shows API-backed prompts and fallback cards when the question query fails.
 - `apps/web/src/app/components/EssaySubmission.tsx` receives the selected prompt, background-prefetches eligible sample essays, handles model-answer mode, renders read-only task/type badges for custom-question submissions, owns the standalone time-up dialog, and can reopen revision editing from file-extracted content.
-- `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit, including optional sub-criteria when returned by the API (paragraph feedback is hidden from display), criterion-colored controlled tabs, click-to-tab essay annotations, an iPad-landscape-friendly `lg` split, and the essay rewrite section with up to 10 improved collocations plus upgraded score metadata.
+- `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit, including deterministic word-count warnings, optional validated holistic strengths, optional sub-criteria (paragraph feedback hidden), criterion-colored controlled tabs, click-to-tab essay annotations, an iPad-landscape-friendly `lg` split, and the four-paragraph essay rewrite section with up to 10 improved collocations plus upgraded score metadata.
 - `apps/web/src/app/auth-return-url.ts` sanitizes auth return URLs and preserves retry query params for fullscreen submit flows.
 - `apps/web/src/app/components/email-capture-inline.tsx` renders an inline email form with a `source` prop; placed after the features section on the landing page for unauthenticated visitors.
 - `apps/web/src/app/hooks/use-email-capture.ts` wraps email capture mutations with error handling and loading state.
 - `apps/web/src/app/components/ErrorTracking.tsx` and `apps/web/src/app/components/DrillExercises.tsx` are self-contained demo modules.
 - `apps/web/src/styles/theme.css` is the active runtime theme source, not `default_shadcn_theme.css`.
-- `packages/contracts/src/grading-contracts.ts` is the shared boundary for the API grading payload, Full Test grading request/response shapes, inline error criteria, and improved essay rewrite response including collocation phrases plus optional upgraded score metadata.
+- `packages/contracts/src/grading-contracts.ts` separates integer-only generated grading/rewrite schemas from half-band-compatible public/replay schemas; fresh rewrite model output uses exactly four `{ role, content }` items while the public response remains `fullEssayRewrite: string`.
+- `packages/contracts/src/improved-essay-paragraph-structure.ts` owns canonical four-paragraph join/split validation shared by API cache paths and web rendering.
 - `apps/api/src/main.ts` bootstraps the NestJS API server.
 - `apps/api/src/grading/grading.controller.ts` exposes both `POST /grading` and `POST /grading/from-file`; the latter validates multipart metadata, extracts text, and reuses the existing grading service.
 - `apps/api/src/grading/file-extraction.service.ts` handles image, PDF, and DOCX extraction with OpenAI or `mammoth`, caps extracted content at 8000 chars, and rejects empty extractions.
 - `apps/api/src/grading/grading.controller.ts` exposes `POST /grading/full-test` with `@QuotaCost(2)`, partial-result behavior when Task 2 fails after Task 1 succeeds, and a quota-guarded `POST /grading/:submissionId/rewrite`.
-- `apps/api/src/grading/grading.service.ts` caps grading feedback verbosity, persists optional paragraph feedback, dedupes aligned inline error spans, no longer requests vocabularyEnhancements, and logs invalid AI output metadata before returning the generic grading failure message.
+- `apps/api/src/grading/grading.service.ts` validates integer generated criteria, derives overall and word-count warnings server-side, sanitizes optional holistic strengths, persists replayable result fields, dedupes aligned inline errors, and logs invalid model output metadata.
+- `apps/api/src/grading/grading-band-scores.ts` is the deterministic overall-band calculator shared by production grading, rewrite scoring, and eval normalization.
 - `apps/api/src/grading-evals/run-grading-eval.ts` runs private offline grading comparisons without DB writes and supports an API-key-free dry-run.
 - `apps/api/src/grading-evals/score-grading-eval.ts` scores stored eval JSONL output into scrubbed reports without printing full essays.
 - `apps/api/src/writing-questions/writing-questions.controller.ts`, `apps/api/src/grading/grading.controller.ts`, and `apps/api/src/email-leads/email-leads.controller.ts` expose the web-facing API routes.

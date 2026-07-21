@@ -1,6 +1,6 @@
 # Deployment Guide
 
-Last updated: 2026-07-09
+Last updated: 2026-07-21
 
 ## Current Reality
 
@@ -21,7 +21,7 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 - Web build output in `apps/web/dist/`.
 - API build output in `apps/api/dist/`.
 - Contracts build output in `packages/contracts/dist/`.
-- `.github/workflows/deploy-api.yml` builds `apps/api/Dockerfile` for `linux/amd64` and `linux/arm64`, pushes `vinhth102/writebuddy-api` on Docker Hub, restarts the VPS `api` service, checks `/health`, and optionally notifies Discord when `DISCORD_WEBHOOK_URL` is configured.
+- `.github/workflows/deploy-api.yml` installs with the frozen lockfile, runs `pnpm run test:ci`, builds `apps/api/Dockerfile` for `linux/amd64` and `linux/arm64`, pushes `vinhth102/writebuddy-api` on Docker Hub, restarts the VPS `api` service, checks `/health`, and optionally notifies Discord when `DISCORD_WEBHOOK_URL` is configured.
 - `deploy/vps-docker-compose.yml` is the VPS compose template for API, Redis, and MongoDB, with Redis/Mongo healthchecks before API startup and API port `9001` bound to `127.0.0.1` only.
 - Root `.dockerignore` keeps local dependencies, build output, docs, plans, and env files out of the Docker build context.
 - No hosting adapter.
@@ -45,6 +45,8 @@ Pushes to `main` trigger `.github/workflows/deploy-api.yml`:
 
 ```text
 main push
+  -> pnpm install --frozen-lockfile
+  -> pnpm run test:ci
   -> Docker build from repo root
   -> vinhth102/writebuddy-api:latest and vinhth102/writebuddy-api:<github-sha>
   -> SSH to VPS

@@ -15,7 +15,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
+import { SkipThrottle } from '@nestjs/throttler';
 import {
   createShareCommentSchema,
   updateShareCommentSchema,
@@ -23,6 +23,7 @@ import {
 } from '@writebuddy/contracts';
 import { AuthGuard } from '../auth/auth.guard';
 import { UserId } from '../auth/user-id.decorator';
+import { SharedCommentThrottleGuard } from './shared-comment-throttle.guard';
 import { SharedSubmissionsService } from './shared-submissions.service';
 
 @Controller()
@@ -74,7 +75,8 @@ export class SharedSubmissionsController {
   }
 
   @Post('shared-submissions/:shareToken/comments')
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @SkipThrottle()
+  @UseGuards(SharedCommentThrottleGuard)
   createComment(
     @UserId() userId: string,
     @Param('shareToken') shareToken: string,
@@ -88,7 +90,8 @@ export class SharedSubmissionsController {
   }
 
   @Patch('shared-submissions/:shareToken/comments/:commentId')
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @SkipThrottle()
+  @UseGuards(SharedCommentThrottleGuard)
   updateComment(
     @UserId() userId: string,
     @Param('shareToken') shareToken: string,
@@ -103,7 +106,8 @@ export class SharedSubmissionsController {
   }
 
   @Delete('shared-submissions/:shareToken/comments/:commentId')
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @SkipThrottle()
+  @UseGuards(SharedCommentThrottleGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   async deleteComment(
     @UserId() userId: string,

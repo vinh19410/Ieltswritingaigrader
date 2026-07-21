@@ -7,6 +7,7 @@ import { createGradingOpenAiClient } from './grading-openai-runtime';
 import { buildFullEssayRewritePrompt } from './grading-rewrite-prompt-builder';
 import {
   prepareImprovedEssayCollocationsForRewrite,
+  splitImprovedEssayParagraphs,
   type GradingRewriteResponse,
 } from '@writebuddy/contracts';
 import type { EssaySubmission } from '@writebuddy/contracts';
@@ -14,6 +15,7 @@ import {
   calculateUpgradedOverallBand,
   clampUpgradedBandsToFloor,
   extractOriginalBandsFromGrading,
+  hasHalfBandCriteria,
   isPositiveRewriteWordCount,
   isUpgradedBands,
 } from './grading-rewrite-score-metadata';
@@ -41,6 +43,14 @@ export class GradingRewriteService {
   }
 
   async generateFullEssayRewrite(userId: string, submissionId: string): Promise<GradingRewriteResponse> {
+    return this.generateFullEssayRewriteAttempt(userId, submissionId, true);
+  }
+
+  private async generateFullEssayRewriteAttempt(
+    userId: string,
+    submissionId: string,
+    retryOnPersistenceConflict: boolean,
+  ): Promise<GradingRewriteResponse> {
     if (!ObjectId.isValid(submissionId)) {
       throw new NotFoundException('Submission not found');
     }
@@ -58,7 +68,11 @@ export class GradingRewriteService {
 
     let legacyCachedRewrite: GradingRewriteResponse | null = null;
 
-    if (grading.fullEssayRewrite && Array.isArray(grading.improvedEssayCollocations)) {
+    const cachedParagraphs = typeof grading.fullEssayRewrite === 'string'
+      ? splitImprovedEssayParagraphs(grading.fullEssayRewrite)
+      : null;
+
+    if (grading.fullEssayRewrite && Array.isArray(grading.improvedEssayCollocations) && cachedParagraphs) {
       const preparedCache = prepareImprovedEssayCollocationsForRewrite(
         grading.fullEssayRewrite,
         grading.improvedEssayCollocations,
@@ -76,8 +90,8 @@ export class GradingRewriteService {
           };
         } else {
           const originalBands = extractOriginalBandsFromGrading(grading);
-          // Re-clamp stale cached bands that fell below the original essay.
-          const clampedBands = originalBands
+          const preserveLegacyScores = hasHalfBandCriteria(grading.upgradedBands);
+          const clampedBands = originalBands && !preserveLegacyScores
             ? clampUpgradedBandsToFloor(grading.upgradedBands, originalBands)
             : grading.upgradedBands;
           const upgradedOverallBand = calculateUpgradedOverallBand(clampedBands);
@@ -87,16 +101,16 @@ export class GradingRewriteService {
             cacheUpdates.improvedEssayCollocations = preparedCache.collocations;
           }
 
-          if (
+          if (!preserveLegacyScores && (
             clampedBands.taskResponse !== grading.upgradedBands.taskResponse ||
             clampedBands.coherenceCohesion !== grading.upgradedBands.coherenceCohesion ||
             clampedBands.lexicalResource !== grading.upgradedBands.lexicalResource ||
             clampedBands.grammaticalRange !== grading.upgradedBands.grammaticalRange
-          ) {
+          )) {
             cacheUpdates.upgradedBands = clampedBands;
           }
 
-          if (upgradedOverallBand !== grading.upgradedOverallBand) {
+          if (!preserveLegacyScores && upgradedOverallBand !== grading.upgradedOverallBand) {
             cacheUpdates.upgradedOverallBand = upgradedOverallBand;
           }
 
@@ -119,9 +133,11 @@ export class GradingRewriteService {
 
       if (preparedCache.collocations.length !== 10 || preparedCache.missingPhrases.length > 0) {
         this.logger.warn(
-          `Ignoring invalid cached rewrite collocations for submission ${submissionId}: missing=${preparedCache.missingPhrases.join(', ') || 'none'}, count=${preparedCache.collocations.length}`,
+          `Ignoring invalid cached rewrite collocations for submission ${submissionId}: missingCount=${preparedCache.missingPhrases.length}, count=${preparedCache.collocations.length}`,
         );
       }
+    } else if (grading.fullEssayRewrite && !cachedParagraphs) {
+      this.logger.warn(`Ignoring structurally invalid cached rewrite for submission ${submissionId}`);
     }
 
     const essaySubmission: EssaySubmission = {
@@ -160,7 +176,7 @@ export class GradingRewriteService {
       throw new InternalServerErrorException('Essay rewrite generation failed. Please try again later.');
     }
 
-    const generatedRewrite = parseGeneratedRewriteResponse(aiText, originalBands);
+    const generatedRewrite = parseGeneratedRewriteResponse(aiText, essaySubmission.task, originalBands);
     if (!generatedRewrite.ok) {
       const fallback = this.getLegacyCachedRewriteFallback(
         legacyCachedRewrite,
@@ -174,11 +190,12 @@ export class GradingRewriteService {
 
     const { fullEssayRewrite, topicCollocations, upgradedBands, upgradedOverallBand, wordCount } = generatedRewrite.data;
 
-    const rewriteUpdateFilter = grading.fullEssayRewrite || grading.improvedEssayCollocations
-      ? { essayId }
+    const hasObservedRewrite = Object.prototype.hasOwnProperty.call(grading, 'fullEssayRewrite');
+    const rewriteUpdateFilter = hasObservedRewrite
+      ? { essayId, fullEssayRewrite: grading.fullEssayRewrite }
       : { essayId, fullEssayRewrite: { $exists: false } };
 
-    await this.db.collection('grading_results').updateOne(
+    const updateResult = await this.db.collection('grading_results').updateOne(
       rewriteUpdateFilter,
       {
         $set: {
@@ -190,6 +207,16 @@ export class GradingRewriteService {
         },
       },
     );
+
+    if (updateResult.matchedCount === 0) {
+      if (retryOnPersistenceConflict) {
+        this.logger.warn(`Rewrite persistence conflict for submission ${submissionId}; returning stored winner`);
+        return this.generateFullEssayRewriteAttempt(userId, submissionId, false);
+      }
+
+      this.logger.error(`Rewrite persistence conflict could not resolve for submission ${submissionId}`);
+      throw new InternalServerErrorException('Essay rewrite generation failed. Please try again later.');
+    }
 
     return {
       fullEssayRewrite,

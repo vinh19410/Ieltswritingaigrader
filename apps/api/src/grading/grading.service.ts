@@ -9,13 +9,14 @@ import {
   type EssaySubmission,
   type GradingRequest,
   type GradingResponse,
-  gradingResponseSchema,
+  generatedGradingResponseSchema,
 } from '@writebuddy/contracts';
 import { buildGradingPrompt } from './grading-prompt-builder';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 import { createGradingOpenAiClient, GRADING_OPENAI_MAX_ATTEMPTS } from './grading-openai-runtime';
 import { dedupeAlignedGrammarErrors } from './grading-error-normalization';
 import { buildWordCountWarning, sanitizeStrengthsSummary } from './word-count-warning';
+import { calculateOverallBand } from './grading-band-scores';
 
 const GRADING_MAX_COMPLETION_TOKENS = 8000;
 
@@ -149,8 +150,8 @@ export class GradingService {
       throw new InternalServerErrorException('Essay grading failed. Please try again later.');
     }
 
-    // RT1: drop invalid strengthsSummary so one bad array does not fail the whole grade.
-    // Also strip AI wordCount / wordCountWarning — server injects deterministic values.
+    // Keep malformed optional coaching output from invalidating an otherwise usable grade.
+    // Word-count fields are deterministic server values and must not be trusted from the model.
     if (parsed && typeof parsed === 'object') {
       const record = parsed as Record<string, unknown>;
       const sanitizedSummary = sanitizeStrengthsSummary(record.strengthsSummary);
@@ -163,7 +164,7 @@ export class GradingService {
       delete record.wordCountWarning;
     }
 
-    const validated = gradingResponseSchema.omit({ essay: true }).safeParse(parsed);
+    const validated = generatedGradingResponseSchema.safeParse(parsed);
     if (!validated.success) {
       const issues = validated.error.issues
         .slice(0, 5)
@@ -178,8 +179,15 @@ export class GradingService {
 
     const wordCountWarning = buildWordCountWarning(essay.task, wordCount);
     const alignedErrors = alignGrammarErrorsToEssay(essay.content, validated.data.errors);
+    const overallBand = calculateOverallBand({
+      taskResponse: validated.data.taskResponse.band,
+      coherenceCohesion: validated.data.coherenceCohesion.band,
+      lexicalResource: validated.data.lexicalResource.band,
+      grammaticalRange: validated.data.grammaticalRange.band,
+    });
     const gradingResult: Omit<GradingResponse, 'essay'> & { essay: TEssay } = {
       ...validated.data,
+      overallBand,
       essay,
       errors: dedupeAlignedGrammarErrors(alignedErrors),
       submissionId: essayId.toHexString(),
