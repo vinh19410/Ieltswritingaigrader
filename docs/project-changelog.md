@@ -2,6 +2,7 @@
 
 ## 2026-07-21
 
+- Added a global "Góp ý" feedback FAB with authenticated API persistence to MongoDB: `userId` is derived server-side from the Clerk token, input is zod-validated at the boundary, and the captured page context is PII-scrubbed (query/hash stripped, truncated to 500 chars). The FAB is non-dismissable while submitting and is hidden during Full Test; full en/vi i18n. Released as v0.0.22.
 - Limited improved-essay rewrite UI to one manual retry (React Query `errorUpdateCount` + `retryOnMount: false`), with loading chrome during fetch and terminal error after the second failure.
 - Extracted shared grading loading overlay; custom question grading now shows a fixed full-viewport overlay while pending, and double-submit is blocked with a sync guard.
 - Added deterministic Task 1/Task 2 word-count warnings, an optional validated 5–7-item strengths summary, and official Full Test overall weighting where Task 2 counts twice Task 1.
