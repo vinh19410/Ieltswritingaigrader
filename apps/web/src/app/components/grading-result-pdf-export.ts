@@ -1,233 +1,203 @@
-import type { PdfExportDocument, PdfExportTaskSection } from "./grading-result-pdf-export-model";
+import { createElement } from "react";
+import { createRoot } from "react-dom/client";
+import type { PdfExportDocument } from "./grading-result-pdf-export-model";
+import {
+  DEFAULT_PDF_EXPORT_UI_LABELS,
+  type PdfExportUiLabels,
+} from "./grading-result-print-report-labels";
+import {
+  GRADING_PRINT_REPORT_WIDTH_PX,
+  GradingResultPrintReport,
+} from "./grading-result-print-report";
 
-const FONT_URL = "/fonts/NotoSans-Regular.ttf";
-const FONT_VFS_NAME = "NotoSans-Regular.ttf";
-const FONT_FAMILY = "NotoSans";
+export type { PdfExportUiLabels };
 
-export type PdfExportUiLabels = {
-  overall: string;
-  strengths: string;
-  improvements: string;
-  suggestions: string;
-  commonErrors: string;
-  correction: string;
-  essay: string;
-  improvedEssay: string;
-  strengthsSummary: string;
-  prompt: string;
-  wordCount: string;
-  task1: string;
-  task2: string;
-  unavailable: string;
-};
+const DEFAULT_LABELS = DEFAULT_PDF_EXPORT_UI_LABELS;
 
-const DEFAULT_LABELS: PdfExportUiLabels = {
-  overall: "Overall Band",
-  strengths: "Strengths",
-  improvements: "Areas for Improvement",
-  suggestions: "Suggestions",
-  commonErrors: "Common Errors",
-  correction: "Correction",
-  essay: "Essay",
-  improvedEssay: "Improved Essay",
-  strengthsSummary: "Strengths Summary",
-  prompt: "Prompt",
-  wordCount: "Word count",
-  task1: "Task 1",
-  task2: "Task 2",
-  unavailable: "Unavailable",
-};
+const CAPTURE_TIMEOUT_MS = 45_000;
 
-function arrayBufferToBase64(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  const chunkSize = 0x8000;
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    const chunk = bytes.subarray(i, i + chunkSize);
-    binary += String.fromCharCode(...chunk);
-  }
-  return btoa(binary);
-}
-
-async function loadUnicodeFont(doc: {
-  addFileToVFS: (filename: string, filecontent: string) => void;
-  addFont: (postScriptName: string, id: string, fontStyle: string) => void;
-  setFont: (fontName: string, fontStyle?: string) => void;
-}): Promise<void> {
-  const response = await fetch(FONT_URL);
-  if (!response.ok) {
-    throw new Error(`Failed to load PDF font (${response.status})`);
-  }
-  const base64 = arrayBufferToBase64(await response.arrayBuffer());
-  doc.addFileToVFS(FONT_VFS_NAME, base64);
-  doc.addFont(FONT_VFS_NAME, FONT_FAMILY, "normal");
-  doc.setFont(FONT_FAMILY, "normal");
-}
-
-function formatFilename(mode: PdfExportDocument["mode"], exportedAtIso: string): string {
+export function formatGradingPdfFilename(
+  mode: PdfExportDocument["mode"],
+  exportedAtIso: string,
+): string {
   const stamp = exportedAtIso.replace(/[:.]/g, "-").slice(0, 16);
   return `writebuddy-grading-${mode}-${stamp}.pdf`;
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`${label} timed out after ${ms}ms`));
+    }, ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+function waitForNextFrames(count = 2): Promise<void> {
+  return new Promise((resolve) => {
+    const step = (remaining: number) => {
+      if (remaining <= 0) {
+        resolve();
+        return;
+      }
+      requestAnimationFrame(() => step(remaining - 1));
+    };
+    step(count);
+  });
+}
+
+async function waitForPrintLayout(): Promise<void> {
+  if (typeof document !== "undefined" && "fonts" in document) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // Ignore font readiness failures; capture still proceeds with fallbacks.
+    }
+  }
+  await waitForNextFrames(2);
+}
+
 type JsPdfLike = {
   internal: { pageSize: { getWidth: () => number; getHeight: () => number } };
-  setFont: (fontName: string, fontStyle?: string) => void;
-  setFontSize: (size: number) => void;
-  text: (text: string | string[], x: number, y: number) => void;
-  splitTextToSize: (text: string, maxWidth: number) => string[];
+  addImage: (
+    imageData: string,
+    format: string,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+  ) => void;
   addPage: () => void;
   save: (filename: string) => void;
-  addFileToVFS: (filename: string, filecontent: string) => void;
-  addFont: (postScriptName: string, id: string, fontStyle: string) => void;
 };
 
-function createWriter(doc: JsPdfLike) {
-  const margin = 14;
+function composePdfFromCanvas(canvas: HTMLCanvasElement, jsPDF: new (opts: object) => JsPdfLike) {
+  if (canvas.width <= 0 || canvas.height <= 0) {
+    throw new Error("PDF capture produced an empty canvas");
+  }
+
+  const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
-  const maxWidth = pageWidth - margin * 2;
-  let y = margin;
+  const imgWidth = pageWidth;
 
-  const ensureSpace = (needed: number) => {
-    if (y + needed > pageHeight - margin) {
-      doc.addPage();
-      doc.setFont(FONT_FAMILY, "normal");
-      y = margin;
+  const pageCanvas = document.createElement("canvas");
+  const pxPerMm = canvas.width / pageWidth;
+  const pageHeightPx = Math.ceil(pageHeight * pxPerMm);
+  pageCanvas.width = canvas.width;
+
+  let renderedHeight = 0;
+  let pageIndex = 0;
+
+  while (renderedHeight < canvas.height) {
+    const sliceHeight = Math.min(pageHeightPx, canvas.height - renderedHeight);
+    // Resetting height clears the bitmap; re-acquire 2d context each slice.
+    pageCanvas.height = sliceHeight;
+    const pageCtx = pageCanvas.getContext("2d");
+    if (!pageCtx) {
+      throw new Error("Unable to create canvas context for PDF paging");
     }
-  };
+    pageCtx.fillStyle = "#ffffff";
+    pageCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+    pageCtx.drawImage(
+      canvas,
+      0,
+      renderedHeight,
+      canvas.width,
+      sliceHeight,
+      0,
+      0,
+      canvas.width,
+      sliceHeight,
+    );
 
-  const writeLines = (lines: string[], size: number, gap = 1.2) => {
-    doc.setFontSize(size);
-    const lineHeight = size * 0.45;
-    for (const line of lines) {
-      ensureSpace(lineHeight + 2);
-      doc.text(line, margin, y);
-      y += lineHeight;
-    }
-    y += gap;
-  };
+    const pageData = pageCanvas.toDataURL("image/jpeg", 0.92);
+    const sliceHeightMm = (sliceHeight * imgWidth) / canvas.width;
+    if (pageIndex > 0) doc.addPage();
+    doc.addImage(pageData, "JPEG", 0, 0, imgWidth, sliceHeightMm);
 
-  const writeText = (text: string, size = 10) => {
-    const lines = doc.splitTextToSize(text, maxWidth);
-    writeLines(lines, size);
-  };
+    renderedHeight += sliceHeight;
+    pageIndex += 1;
+  }
 
-  const writeHeading = (text: string, size = 14) => {
-    y += 2;
-    writeText(text, size);
-  };
-
-  return { writeText, writeHeading, ensureSpace, finishY: () => y };
+  return doc;
 }
 
-function writeTaskSection(
-  writer: ReturnType<typeof createWriter>,
-  section: PdfExportTaskSection,
-  labels: PdfExportUiLabels,
-) {
-  writer.writeHeading(section.taskLabel, 13);
-
-  if (section.unavailable) {
-    writer.writeText(`${labels.unavailable}: ${section.unavailableReason ?? ""}`, 10);
-    return;
-  }
-
-  if (section.overallBand != null) {
-    writer.writeText(`${labels.overall}: ${section.overallBand.toFixed(1)}`, 11);
-  }
-  if (section.questionTitle) {
-    writer.writeText(section.questionTitle, 11);
-  }
-  if (section.questionType) {
-    writer.writeText(section.questionType, 9);
-  }
-  if (section.prompt) {
-    writer.writeText(`${labels.prompt}: ${section.prompt}`, 9);
-  }
-  if (section.wordCount != null) {
-    writer.writeText(`${labels.wordCount}: ${section.wordCount}`, 9);
-  }
-  if (section.wordCountWarning) {
-    writer.writeText(section.wordCountWarning, 9);
-  }
-
-  for (const criterion of section.criteria) {
-    writer.writeHeading(`${criterion.label} — ${criterion.band.toFixed(1)}`, 11);
-    if (criterion.description) writer.writeText(criterion.description, 9);
-    if (criterion.strengths.length) {
-      writer.writeText(`${labels.strengths}:`, 9);
-      for (const item of criterion.strengths) writer.writeText(`• ${item}`, 9);
-    }
-    if (criterion.weaknesses.length) {
-      writer.writeText(`${labels.improvements}:`, 9);
-      for (const item of criterion.weaknesses) writer.writeText(`• ${item}`, 9);
-    }
-    if (criterion.suggestions.length) {
-      writer.writeText(`${labels.suggestions}:`, 9);
-      for (const item of criterion.suggestions) writer.writeText(`• ${item}`, 9);
-    }
-  }
-
-  if (section.strengthsSummary?.length) {
-    writer.writeHeading(labels.strengthsSummary, 11);
-    for (const item of section.strengthsSummary) writer.writeText(`• ${item}`, 9);
-  }
-
-  if (section.essay) {
-    writer.writeHeading(labels.essay, 11);
-    writer.writeText(section.essay, 9);
-  }
-
-  if (section.topErrors.length) {
-    writer.writeHeading(labels.commonErrors, 11);
-    for (const err of section.topErrors) {
-      writer.writeText(`[${err.category}] ${err.text}`, 9);
-      writer.writeText(`${labels.correction}: ${err.correction}`, 9);
-      if (err.explanation) writer.writeText(err.explanation, 8);
-    }
-  }
-
-  if (section.improvedEssay) {
-    writer.writeHeading(labels.improvedEssay, 11);
-    writer.writeText(section.improvedEssay, 9);
-  }
+function createOffscreenHost(): HTMLDivElement {
+  const host = document.createElement("div");
+  host.setAttribute("data-grading-pdf-export-host", "true");
+  host.style.position = "fixed";
+  host.style.left = "-10000px";
+  host.style.top = "0";
+  host.style.width = `${GRADING_PRINT_REPORT_WIDTH_PX}px`;
+  host.style.background = "#ffffff";
+  host.style.zIndex = "-1";
+  host.style.pointerEvents = "none";
+  document.body.appendChild(host);
+  return host;
 }
 
-/** Dynamically imports jspdf, embeds Unicode font, and downloads the PDF. */
+/**
+ * Mounts the linearized print report off-screen, captures it with html2canvas,
+ * composes multi-page A4 PDF via jspdf, and triggers download.
+ * Capture libraries are loaded only on click (dynamic import).
+ */
 export async function renderAndDownloadGradingPdf(
   documentModel: PdfExportDocument,
   labels: Partial<PdfExportUiLabels> = {},
 ): Promise<void> {
+  if (typeof document === "undefined") {
+    throw new Error("PDF export requires a browser document");
+  }
+
   const ui = { ...DEFAULT_LABELS, ...labels };
-  const { jsPDF } = await import("jspdf");
-  const doc = new jsPDF({ unit: "mm", format: "a4" }) as unknown as JsPdfLike;
+  const host = createOffscreenHost();
+  const root = createRoot(host);
 
-  await loadUnicodeFont(doc);
-  const writer = createWriter(doc);
+  try {
+    root.render(
+      createElement(GradingResultPrintReport, {
+        document: documentModel,
+        labels: ui,
+      }),
+    );
 
-  writer.writeHeading(`${documentModel.brand} — ${documentModel.title}`, 16);
-  writer.writeText(new Date(documentModel.exportedAtIso).toLocaleString(), 9);
-  writer.writeText(`Mode: ${documentModel.mode === "full-test" ? "Full Test" : "Single"}`, 9);
+    await waitForPrintLayout();
 
-  if (documentModel.mode === "full-test") {
-    if (documentModel.overallBand != null) {
-      writer.writeHeading(`${ui.overall}: ${documentModel.overallBand.toFixed(1)}`, 13);
-    }
-    if (documentModel.overallNote) writer.writeText(documentModel.overallNote, 8);
-    if (documentModel.task1Band != null) {
-      writer.writeText(`${ui.task1}: ${Number(documentModel.task1Band).toFixed(1)}`, 10);
-    }
-    if (documentModel.task2Band != null) {
-      writer.writeText(`${ui.task2}: ${Number(documentModel.task2Band).toFixed(1)}`, 10);
-    }
-  } else if (documentModel.overallBand != null) {
-    writer.writeHeading(`${ui.overall}: ${documentModel.overallBand.toFixed(1)}`, 13);
+    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+      import("html2canvas"),
+      import("jspdf"),
+    ]);
+
+    const canvas = await withTimeout(
+      html2canvas(host, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        logging: false,
+        width: GRADING_PRINT_REPORT_WIDTH_PX,
+        windowWidth: GRADING_PRINT_REPORT_WIDTH_PX,
+      }),
+      CAPTURE_TIMEOUT_MS,
+      "PDF capture",
+    );
+
+    const doc = composePdfFromCanvas(
+      canvas,
+      jsPDF as unknown as new (opts: object) => JsPdfLike,
+    );
+    doc.save(formatGradingPdfFilename(documentModel.mode, documentModel.exportedAtIso));
+  } finally {
+    root.unmount();
+    host.remove();
   }
-
-  for (const section of documentModel.sections) {
-    writeTaskSection(writer, section, ui);
-  }
-
-  writer.writeText(documentModel.disclaimer, 8);
-  doc.save(formatFilename(documentModel.mode, documentModel.exportedAtIso));
 }
