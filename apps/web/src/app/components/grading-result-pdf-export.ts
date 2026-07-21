@@ -1,5 +1,6 @@
 import { createElement } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
+import { flushSync } from "react-dom";
 import type { PdfExportDocument } from "./grading-result-pdf-export-model";
 import {
   DEFAULT_PDF_EXPORT_UI_LABELS,
@@ -15,6 +16,7 @@ export type { PdfExportUiLabels };
 const DEFAULT_LABELS = DEFAULT_PDF_EXPORT_UI_LABELS;
 
 const CAPTURE_TIMEOUT_MS = 45_000;
+const FONT_WAIT_MS = 3_000;
 
 export function formatGradingPdfFilename(
   mode: PdfExportDocument["mode"],
@@ -24,7 +26,7 @@ export function formatGradingPdfFilename(
   return `writebuddy-grading-${mode}-${stamp}.pdf`;
 }
 
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+export function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
       reject(new Error(`${label} timed out after ${ms}ms`));
@@ -58,7 +60,12 @@ function waitForNextFrames(count = 2): Promise<void> {
 async function waitForPrintLayout(): Promise<void> {
   if (typeof document !== "undefined" && "fonts" in document) {
     try {
-      await document.fonts.ready;
+      await Promise.race([
+        document.fonts.ready,
+        new Promise<void>((resolve) => {
+          setTimeout(resolve, FONT_WAIT_MS);
+        }),
+      ]);
     } catch {
       // Ignore font readiness failures; capture still proceeds with fallbacks.
     }
@@ -66,7 +73,7 @@ async function waitForPrintLayout(): Promise<void> {
   await waitForNextFrames(2);
 }
 
-type JsPdfLike = {
+export type JsPdfLike = {
   internal: { pageSize: { getWidth: () => number; getHeight: () => number } };
   addImage: (
     imageData: string,
@@ -80,7 +87,22 @@ type JsPdfLike = {
   save: (filename: string) => void;
 };
 
-function composePdfFromCanvas(canvas: HTMLCanvasElement, jsPDF: new (opts: object) => JsPdfLike) {
+export type Html2CanvasFn = (
+  element: HTMLElement,
+  options?: Record<string, unknown>,
+) => Promise<HTMLCanvasElement>;
+
+/** Injectable deps for unit tests (browser defaults used in production). */
+export type GradingPdfRenderDeps = {
+  createRoot: (container: Element | DocumentFragment) => Root;
+  html2canvas: Html2CanvasFn;
+  jsPDF: new (opts: object) => JsPdfLike;
+};
+
+export function composePdfFromCanvas(
+  canvas: HTMLCanvasElement,
+  jsPDF: new (opts: object) => JsPdfLike,
+): JsPdfLike {
   if (canvas.width <= 0 || canvas.height <= 0) {
     throw new Error("PDF capture produced an empty canvas");
   }
@@ -146,14 +168,38 @@ function createOffscreenHost(): HTMLDivElement {
   return host;
 }
 
+async function resolveCaptureDeps(
+  deps?: Partial<GradingPdfRenderDeps>,
+): Promise<GradingPdfRenderDeps> {
+  if (deps?.createRoot && deps.html2canvas && deps.jsPDF) {
+    return {
+      createRoot: deps.createRoot,
+      html2canvas: deps.html2canvas,
+      jsPDF: deps.jsPDF,
+    };
+  }
+
+  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+    import("html2canvas"),
+    import("jspdf"),
+  ]);
+
+  return {
+    createRoot: deps?.createRoot ?? createRoot,
+    html2canvas: (deps?.html2canvas ?? html2canvas) as Html2CanvasFn,
+    jsPDF: (deps?.jsPDF ?? (jsPDF as unknown as new (opts: object) => JsPdfLike)),
+  };
+}
+
 /**
  * Mounts the linearized print report off-screen, captures it with html2canvas,
  * composes multi-page A4 PDF via jspdf, and triggers download.
- * Capture libraries are loaded only on click (dynamic import).
+ * Capture libraries are loaded only on click (dynamic import) unless deps injected.
  */
 export async function renderAndDownloadGradingPdf(
   documentModel: PdfExportDocument,
   labels: Partial<PdfExportUiLabels> = {},
+  deps?: Partial<GradingPdfRenderDeps>,
 ): Promise<void> {
   if (typeof document === "undefined") {
     throw new Error("PDF export requires a browser document");
@@ -161,43 +207,41 @@ export async function renderAndDownloadGradingPdf(
 
   const ui = { ...DEFAULT_LABELS, ...labels };
   const host = createOffscreenHost();
-  const root = createRoot(host);
+  const session: { root: Root | null } = { root: null };
 
   try {
-    root.render(
-      createElement(GradingResultPrintReport, {
-        document: documentModel,
-        labels: ui,
-      }),
-    );
+    await withTimeout(
+      (async () => {
+        const resolved = await resolveCaptureDeps(deps);
+        session.root = resolved.createRoot(host);
+        flushSync(() => {
+          session.root!.render(
+            createElement(GradingResultPrintReport, {
+              document: documentModel,
+              labels: ui,
+            }),
+          );
+        });
 
-    await waitForPrintLayout();
+        await waitForPrintLayout();
 
-    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-      import("html2canvas"),
-      import("jspdf"),
-    ]);
+        const canvas = await resolved.html2canvas(host, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          logging: false,
+          width: GRADING_PRINT_REPORT_WIDTH_PX,
+          windowWidth: GRADING_PRINT_REPORT_WIDTH_PX,
+        });
 
-    const canvas = await withTimeout(
-      html2canvas(host, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: "#ffffff",
-        logging: false,
-        width: GRADING_PRINT_REPORT_WIDTH_PX,
-        windowWidth: GRADING_PRINT_REPORT_WIDTH_PX,
-      }),
+        const doc = composePdfFromCanvas(canvas, resolved.jsPDF);
+        doc.save(formatGradingPdfFilename(documentModel.mode, documentModel.exportedAtIso));
+      })(),
       CAPTURE_TIMEOUT_MS,
-      "PDF capture",
+      "PDF export",
     );
-
-    const doc = composePdfFromCanvas(
-      canvas,
-      jsPDF as unknown as new (opts: object) => JsPdfLike,
-    );
-    doc.save(formatGradingPdfFilename(documentModel.mode, documentModel.exportedAtIso));
   } finally {
-    root.unmount();
+    session.root?.unmount();
     host.remove();
   }
 }
