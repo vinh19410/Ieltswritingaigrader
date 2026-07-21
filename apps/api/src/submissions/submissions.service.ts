@@ -132,6 +132,9 @@ export class SubmissionsService {
             lexicalResource: grading.lexicalResource,
             grammaticalRange: grading.grammaticalRange,
             errors: grading.errors,
+            wordCount: typeof grading.wordCount === 'number' ? grading.wordCount : essay.wordCount,
+            ...(grading.wordCountWarning && { wordCountWarning: grading.wordCountWarning }),
+            ...(grading.strengthsSummary && { strengthsSummary: grading.strengthsSummary }),
             ...(grading.paragraphFeedback && { paragraphFeedback: grading.paragraphFeedback }),
             ...(grading.vocabularyEnhancements && { vocabularyEnhancements: grading.vocabularyEnhancements }),
             ...(rewriteCache && {

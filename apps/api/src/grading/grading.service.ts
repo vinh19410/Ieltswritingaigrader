@@ -15,6 +15,7 @@ import { buildGradingPrompt } from './grading-prompt-builder';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 import { createGradingOpenAiClient, GRADING_OPENAI_MAX_ATTEMPTS } from './grading-openai-runtime';
 import { dedupeAlignedGrammarErrors } from './grading-error-normalization';
+import { buildWordCountWarning, sanitizeStrengthsSummary } from './word-count-warning';
 
 const GRADING_MAX_COMPLETION_TOKENS = 8000;
 
@@ -148,6 +149,20 @@ export class GradingService {
       throw new InternalServerErrorException('Essay grading failed. Please try again later.');
     }
 
+    // RT1: drop invalid strengthsSummary so one bad array does not fail the whole grade.
+    // Also strip AI wordCount / wordCountWarning — server injects deterministic values.
+    if (parsed && typeof parsed === 'object') {
+      const record = parsed as Record<string, unknown>;
+      const sanitizedSummary = sanitizeStrengthsSummary(record.strengthsSummary);
+      if (sanitizedSummary) {
+        record.strengthsSummary = sanitizedSummary;
+      } else {
+        delete record.strengthsSummary;
+      }
+      delete record.wordCount;
+      delete record.wordCountWarning;
+    }
+
     const validated = gradingResponseSchema.omit({ essay: true }).safeParse(parsed);
     if (!validated.success) {
       const issues = validated.error.issues
@@ -161,12 +176,15 @@ export class GradingService {
       throw new InternalServerErrorException('Essay grading failed. Please try again later.');
     }
 
+    const wordCountWarning = buildWordCountWarning(essay.task, wordCount);
     const alignedErrors = alignGrammarErrorsToEssay(essay.content, validated.data.errors);
     const gradingResult: Omit<GradingResponse, 'essay'> & { essay: TEssay } = {
       ...validated.data,
       essay,
       errors: dedupeAlignedGrammarErrors(alignedErrors),
       submissionId: essayId.toHexString(),
+      wordCount,
+      ...(wordCountWarning ? { wordCountWarning } : {}),
     };
 
     try {
@@ -180,6 +198,9 @@ export class GradingService {
         lexicalResource: gradingResult.lexicalResource,
         grammaticalRange: gradingResult.grammaticalRange,
         errors: gradingResult.errors,
+        wordCount: gradingResult.wordCount,
+        ...(gradingResult.wordCountWarning && { wordCountWarning: gradingResult.wordCountWarning }),
+        ...(gradingResult.strengthsSummary && { strengthsSummary: gradingResult.strengthsSummary }),
         ...(gradingResult.paragraphFeedback && { paragraphFeedback: gradingResult.paragraphFeedback }),
         ...(gradingResult.vocabularyEnhancements && { vocabularyEnhancements: gradingResult.vocabularyEnhancements }),
         model: this.model,

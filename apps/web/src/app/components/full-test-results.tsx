@@ -9,10 +9,7 @@ import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
 import { Card, CardContent } from "./ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
-
-function roundToNearestHalf(value: number): number {
-  return Math.round(value * 2) / 2;
-}
+import { fullTestOverallBand } from "./full-test-overall-band";
 
 function toQuestionSummary(question: WritingQuestion | null): QuestionSummary | null {
   if (!question) return null;
@@ -61,7 +58,7 @@ export function FullTestResults() {
 
   const averageBand = useMemo(() => {
     if (!task1Result || !task2Result) return null;
-    return roundToNearestHalf((task1Result.overallBand + task2Result.overallBand) / 2);
+    return fullTestOverallBand(task1Result.overallBand, task2Result.overallBand);
   }, [task1Result, task2Result]);
   const task1QuestionSummary = useMemo(() => toQuestionSummary(task1Question), [task1Question]);
   const task2QuestionSummary = useMemo(() => toQuestionSummary(task2Question), [task2Question]);
