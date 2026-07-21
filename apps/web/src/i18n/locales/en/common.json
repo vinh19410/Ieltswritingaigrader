@@ -243,6 +243,22 @@
     "strengthsSummary": {
       "title": "Strengths & upgrade direction",
       "subtitle": "Holistic coaching across ideas, coherence, vocabulary, and grammar."
+    },
+    "exportPdf": {
+      "button": "Export PDF",
+      "loading": "Exporting…",
+      "success": "PDF downloaded.",
+      "error": "Could not export PDF. Please try again.",
+      "singleTitle": "IELTS Writing Study Report",
+      "fullTestTitle": "IELTS Full Test Study Report",
+      "disclaimer": "AI-generated feedback for study purposes only. Official IELTS scores may differ.",
+      "essay": "Essay",
+      "improvedEssay": "Improved Essay",
+      "prompt": "Prompt",
+      "wordCount": "Word count",
+      "unavailable": "Unavailable",
+      "unavailableMissing": "Result unavailable",
+      "unavailableNoResponse": "No response"
     }
   },
   "emailCapture": {
