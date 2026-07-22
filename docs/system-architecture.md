@@ -1,10 +1,10 @@
 # System Architecture
 
-Last updated: 2026-07-21
+Last updated: 2026-07-22
 
 ## Overview
 
-2026-07-21 PDF export update: signed-in owners export offline grading PDFs entirely on the client. Pure `PdfExportDocument` builders feed a linearized React print report; capture uses dynamic-imported `html2canvas-pro` + `jspdf` multi-page A4. Shared/readOnly/guest views hide the CTA. Full Test exports one combined PDF (Task 2 double-weighted Overall). No server export endpoint.
+2026-07-22 PDF export update: signed-in owners export offline grading PDFs entirely on the client. Pure `PdfExportDocument` builders feed a linearized React print report; capture uses dynamic-imported `html2canvas-pro` + `jspdf` multi-page A4, and the capture path serializes accessible same-origin linked CSS rules into the cloned document via `onclone` so production Vite styles are present synchronously. Shared/readOnly/guest views hide the CTA. Full Test exports one combined PDF (Task 2 double-weighted Overall). No server export endpoint.
 
 2026-07-21 grading feedback framework update: grading prompts add Task 1 chart guidance and Task 2 concrete-example rules; improved-essay Task 2 rewrites inject a body framework with controlled expansion. Prompt-only change — no schema or API contract change.
 

@@ -10,6 +10,10 @@ import {
   GRADING_PRINT_REPORT_WIDTH_PX,
   GradingResultPrintReport,
 } from "./grading-result-print-report";
+import {
+  collectLinkedStylesheetCss,
+  injectLinkedStylesheetCss,
+} from "./grading-result-pdf-capture-styles";
 
 export type { PdfExportUiLabels };
 
@@ -234,6 +238,9 @@ export async function renderAndDownloadGradingPdf(
         });
 
         await waitForPrintLayout();
+        const linkedStylesheetCss = collectLinkedStylesheetCss(
+          Array.from(document.styleSheets),
+        );
 
         const canvas = await resolved.html2canvas(host, {
           scale: 2,
@@ -242,6 +249,9 @@ export async function renderAndDownloadGradingPdf(
           logging: false,
           width: GRADING_PRINT_REPORT_WIDTH_PX,
           windowWidth: GRADING_PRINT_REPORT_WIDTH_PX,
+          onclone: (clonedDocument: Document) => {
+            injectLinkedStylesheetCss(clonedDocument, linkedStylesheetCss);
+          },
         });
 
         const doc = composePdfFromCanvas(canvas, resolved.jsPDF);

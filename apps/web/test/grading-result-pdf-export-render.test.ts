@@ -78,7 +78,9 @@ class FakeJsPdf implements JsPdfLike {
   }
 }
 
-function installMinimalDom() {
+function installMinimalDom(
+  styleSheets: Array<{ href: string | null; cssRules: Array<{ cssText: string }> }> = [],
+) {
   const bodyChildren: Array<{ remove: () => void }> = [];
   const fakeDocument = {
     body: {
@@ -111,6 +113,7 @@ function installMinimalDom() {
       return el;
     },
     fonts: { ready: Promise.resolve() },
+    styleSheets,
   };
 
   const previousDocument = globalThis.document;
@@ -231,10 +234,16 @@ describe("renderAndDownloadGradingPdf", () => {
   });
 
   it("saves PDF via injected capture deps and cleans host on success", async () => {
-    const dom = installMinimalDom();
+    const dom = installMinimalDom([
+      {
+        href: "/assets/index.css",
+        cssRules: [{ cssText: ".flex { display: flex; }" }],
+      },
+    ]);
     const fakePdf = new FakeJsPdf();
     let unmounted = 0;
     let rendered = 0;
+    let clonedStyles = "";
 
     try {
       await renderAndDownloadGradingPdf(makeDocument(), {}, {
@@ -246,11 +255,26 @@ describe("renderAndDownloadGradingPdf", () => {
             unmounted += 1;
           },
         }),
-        html2canvas: async () =>
-          ({
-            width: 794,
-            height: 400,
-          }) as HTMLCanvasElement,
+        html2canvas: async (_host, options) => {
+          const onclone = options?.onclone as
+            | ((clonedDocument: Document, clonedElement: HTMLElement) => void)
+            | undefined;
+          const clonedDocument = {
+            head: {
+              appendChild(node: { textContent: string | null }) {
+                clonedStyles = node.textContent ?? "";
+              },
+            },
+            createElement() {
+              return {
+                textContent: null as string | null,
+                setAttribute() {},
+              };
+            },
+          };
+          onclone?.(clonedDocument as unknown as Document, {} as HTMLElement);
+          return ({ width: 794, height: 400 }) as HTMLCanvasElement;
+        },
         jsPDF: class extends FakeJsPdf {
           constructor() {
             super();
@@ -268,6 +292,7 @@ describe("renderAndDownloadGradingPdf", () => {
       assert.equal(unmounted, 1);
       assert.equal(fakePdf.saved.length, 1);
       assert.match(fakePdf.saved[0]!, /^writebuddy-grading-single-/);
+      assert.equal(clonedStyles, ".flex { display: flex; }");
       assert.equal(dom.bodyChildren.length, 0);
     } finally {
       dom.restore();
