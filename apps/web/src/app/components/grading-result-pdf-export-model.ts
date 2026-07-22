@@ -179,7 +179,7 @@ export function buildSingleGradingPdfDocument(input: {
     ],
     disclaimer:
       input.disclaimer ??
-      "AI-generated feedback for study purposes only. Official IELTS scores may differ.",
+      "Scores and feedback are for reference only. Official IELTS results may differ.",
   };
 }
 
@@ -280,6 +280,6 @@ export function buildFullTestGradingPdfDocument(input: {
     sections,
     disclaimer:
       input.disclaimer ??
-      "AI-generated feedback for study purposes only. Official IELTS scores may differ.",
+      "Scores and feedback are for reference only. Official IELTS results may differ.",
   };
 }

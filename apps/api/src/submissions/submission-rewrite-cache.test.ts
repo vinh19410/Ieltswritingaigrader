@@ -27,6 +27,28 @@ describe('getReplayableRewriteCache paragraph structure', () => {
     assert.equal(getReplayableRewriteCache(grading(paragraphs.join(' '))), null)
     assert.equal(getReplayableRewriteCache(grading(paragraphs.slice(0, 3).join('\n\n'))), null)
   })
+
+  it('omits malformed phonetic cache entries instead of throwing', () => {
+    const malformed = grading(rewrite)
+    malformed.improvedEssayCollocations = phrases.map((phrase, index) => ({
+      phrase,
+      phonetic: index === 0 ? null : `/${phrase}/`,
+      meaningVi: 'nghia ngan',
+    }))
+
+    assert.equal(getReplayableRewriteCache(malformed), null)
+  })
+
+  it('omits empty slash-only phonetic cache entries', () => {
+    const malformed = grading(rewrite)
+    malformed.improvedEssayCollocations = phrases.map((phrase, index) => ({
+      phrase,
+      phonetic: index === 0 ? '//' : `/${phrase}/`,
+      meaningVi: 'nghia ngan',
+    }))
+
+    assert.equal(getReplayableRewriteCache(malformed), null)
+  })
 })
 
 function grading(fullEssayRewrite: string): Record<string, unknown> {

@@ -1,7 +1,11 @@
-import { Injectable, Inject, NotFoundException } from '@nestjs/common';
+import { Injectable, Inject, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { Db } from 'mongodb';
 import { MONGO_DB } from '../database/database.constants';
-import type { VocabularyDirection, VocabularyLookupResponse } from '@writebuddy/contracts';
+import {
+  vocabularyResultSchema,
+  type VocabularyDirection,
+  type VocabularyLookupResponse,
+} from '@writebuddy/contracts';
 
 @Injectable()
 export class VocabularyService {
@@ -17,6 +21,11 @@ export class VocabularyService {
     }
 
     const { _id, createdAt, ...result } = cached;
-    return { cached: true, result: result as any };
+    const parsed = vocabularyResultSchema.safeParse(result);
+    if (!parsed.success) {
+      throw new InternalServerErrorException('Cached vocabulary entry is invalid');
+    }
+
+    return { cached: true, result: parsed.data };
   }
 }

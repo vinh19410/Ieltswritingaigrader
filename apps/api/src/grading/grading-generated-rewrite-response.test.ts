@@ -92,6 +92,15 @@ describe('parseGeneratedRewriteResponse paragraph structure', () => {
     assert.doesNotMatch(result.reason, new RegExp(missingPhrase, 'u'))
     assert.match(result.reason, /count=1/u)
   })
+
+  it('normalizes raw generated phonetic values before returning them', () => {
+    const rawCollocations = collocations().map((item) => ({ ...item, phonetic: item.phonetic.slice(1, -1) }))
+    const result = parseGeneratedRewriteResponse(JSON.stringify(payload({ topicCollocations: rawCollocations })), 'task2')
+
+    assert.equal(result.ok, true)
+    if (!result.ok) return
+    assert.match(result.data.topicCollocations[0]?.phonetic ?? '', /^\/.+\/$/u)
+  })
 })
 
 describe('buildFullEssayRewritePrompt paragraph output', () => {
@@ -119,6 +128,9 @@ describe('buildFullEssayRewritePrompt paragraph output', () => {
 
     assert.match(user, /"role": "conclusion"/u)
     assert.doesNotMatch(user, /"role": "overview"/u)
+    assert.match(user, /phonetic pronunciation/u)
+    assert.match(user, /\/fəˈnet\.ɪk\//u)
+    assert.doesNotMatch(user, /\bipa\b/iu)
   })
 })
 

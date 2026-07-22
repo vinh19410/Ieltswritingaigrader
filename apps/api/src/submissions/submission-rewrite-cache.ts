@@ -1,4 +1,5 @@
 import {
+  improvedEssayCollocationsCacheSchema,
   prepareImprovedEssayCollocationsForRewrite,
   splitImprovedEssayParagraphs,
   type ImprovedEssayCollocation,
@@ -28,10 +29,10 @@ export function getReplayableRewriteCache(grading: Record<string, unknown> | nul
   }
   if (!splitImprovedEssayParagraphs(grading.fullEssayRewrite)) return null;
 
-  const parsedCollocations = grading.improvedEssayCollocations.filter(isImprovedEssayCollocation);
-  if (parsedCollocations.length !== grading.improvedEssayCollocations.length) return null;
+  const parsedCollocations = improvedEssayCollocationsCacheSchema.safeParse(grading.improvedEssayCollocations);
+  if (!parsedCollocations.success) return null;
 
-  const prepared = prepareImprovedEssayCollocationsForRewrite(grading.fullEssayRewrite, parsedCollocations);
+  const prepared = prepareImprovedEssayCollocationsForRewrite(grading.fullEssayRewrite, parsedCollocations.data);
   if (prepared.collocations.length !== 10 || prepared.missingPhrases.length > 0) return null;
 
   const metadata = getReplayableRewriteScoreMetadata(grading);
@@ -70,15 +71,4 @@ function getReplayableRewriteScoreMetadata(grading: Record<string, unknown>): Re
     upgradedOverallBand,
     wordCount: grading.wordCount,
   };
-}
-
-function isImprovedEssayCollocation(value: unknown): value is ImprovedEssayCollocation {
-  if (!value || typeof value !== 'object') return false;
-
-  const candidate = value as Record<string, unknown>;
-  return (
-    typeof candidate.phrase === 'string' &&
-    typeof candidate.phonetic === 'string' &&
-    typeof candidate.meaningVi === 'string'
-  );
 }

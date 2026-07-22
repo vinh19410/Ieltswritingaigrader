@@ -141,6 +141,10 @@ curl --max-time 8 http://116.118.9.81:9001/health # expected to fail externally
 
 For file grading, run a separate multipart request against `POST /grading/from-file`; `/health` only confirms the server boots and MongoDB responds.
 
+## Vocabulary Cache Migration Before Strict Contract Deploy
+
+The vocabulary API now expects `phonetic` and canonical `/.../` values. Before deploying that API version to production, follow the [one-time vocabulary cache migration procedure](./docker-hub-vps-deploy-runbook.md#one-time-vocabulary-cache-migration). The maintenance sequence is: stop/verify seed writers, stop the API, snapshot `vocabulary_cache`, pull the exact API image, run dry-run → apply with `--confirm-db` → dry-run verification, then start the API and smoke lookup/rewrite. The migration never calls OpenAI, is resumable after a CAS conflict or interrupted batch, and must not run automatically at API startup.
+
 ## Reverse Proxy Setup (Caddy)
 
 Caddy is the public ingress for the API on `80/443`; Docker should not expose API port `9001` on a public interface. Caddy routes subdomains to internal ports and handles SSL automatically via Let's Encrypt.

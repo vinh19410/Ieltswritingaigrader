@@ -1,6 +1,6 @@
 # Docker Hub VPS Deploy Runbook
 
-Last updated: 2026-07-21
+Last updated: 2026-07-22
 
 ## Overview
 
@@ -118,6 +118,55 @@ SEPAY_API_TOKEN=...
 SEPAY_WEBHOOK_KEY=...
 RESEND_API_KEY=...
 RESEND_FROM_EMAIL=...
+```
+
+## One-Time Vocabulary Cache Migration
+
+Issue #63 changes the public pronunciation field to `phonetic` and requires canonical `/.../` values. This is a maintenance operation, not an API startup migration. Run it only with the new image already pulled, seed jobs stopped, and a verified backup.
+
+Required order:
+
+1. Confirm `/opt/writebuddy/.env` contains the intended `MONGODB_URI` and explicit `MONGODB_DB_NAME`; do not rely on the application default database name.
+2. Stop/verify every vocabulary seed or writer job.
+3. Stop the API container to keep the maintenance window fenced.
+4. Snapshot only `vocabulary_cache` (or take a provider point-in-time snapshot) and record its timestamp.
+5. Pull the exact API image to be released.
+6. Run dry-run, inspect counts/conflicts/invalid rows, then run apply with exact DB confirmation.
+7. Run dry-run again; it must report zero updates, zero invalid rows, and zero legacy-field documents.
+8. Start the API, verify `/health`, then smoke `POST /vocabulary/lookup` and one rewrite replay before reopening traffic.
+
+Example commands (replace only environment-managed values; never paste secrets into this document):
+
+```bash
+cd /opt/writebuddy
+set -euo pipefail
+test -n "${MONGODB_DB_NAME:?MONGODB_DB_NAME must be explicit}"
+docker compose pull api
+docker compose stop api
+
+# Use the approved MongoDB backup/PITR procedure before this command. For the
+# bundled Compose MongoDB, run the dump inside the MongoDB container so the
+# internal hostname and network are available; store the archive outside the
+# container before applying the migration.
+docker compose exec -T mongodb mongodump --db "$MONGODB_DB_NAME" --collection vocabulary_cache --archive --gzip > "/tmp/vocabulary-cache-${MONGODB_DB_NAME}.archive.gz"
+
+docker compose run --rm --no-deps api node dist/scripts/migrate-vocabulary-cache-phonetic.js --dry-run --confirm-db "$MONGODB_DB_NAME"
+docker compose run --rm --no-deps api node dist/scripts/migrate-vocabulary-cache-phonetic.js --apply --confirm-db "$MONGODB_DB_NAME"
+docker compose run --rm --no-deps api node dist/scripts/migrate-vocabulary-cache-phonetic.js --dry-run --confirm-db "$MONGODB_DB_NAME"
+
+docker compose up -d api
+curl -fsS http://localhost:9001/health
+```
+
+The command uses per-document compare-and-set updates. If a batch is interrupted, keep the API stopped, resolve the writer/backup issue, and rerun; do not bypass the DB confirmation. Apply exits non-zero on invalid rows, CAS conflicts, or failed post-check. Use the pre-migration snapshot for rollback before reopening traffic; code rollback alone cannot recreate the removed legacy field.
+
+Use a Mongo principal limited to the target database/collection (`find`, `update`; backup/restore permissions only for the approved operator) and redact database hostnames/IDs in shared logs.
+
+To restore the pre-migration snapshot before reopening traffic, keep the API
+stopped and stream the saved archive back into the Compose MongoDB container:
+
+```bash
+docker compose exec -T mongodb mongorestore --drop --archive --gzip < "/tmp/vocabulary-cache-${MONGODB_DB_NAME}.archive.gz"
 ```
 
 Choose one permission model.

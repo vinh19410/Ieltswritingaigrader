@@ -1,4 +1,5 @@
 import type { ImprovedEssayCollocation } from './grading-contracts.js'
+import { normalizePhonetic } from './phonetic-contracts.js'
 
 const REQUIRED_PHONETICS = new Map<string, string>([
   ['pay attention to', 'peɪ əˈtɛn.ʃən tuː'],
@@ -18,7 +19,7 @@ export function normalizeImprovedEssayCollocation(
 
   return {
     phrase,
-    phonetic: requiredPhonetic ?? collocation.phonetic.trim(),
+    phonetic: normalizePhonetic(requiredPhonetic ?? collocation.phonetic),
     meaningVi: collocation.meaningVi.trim(),
   }
 }

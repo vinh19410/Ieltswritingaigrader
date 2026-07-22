@@ -186,7 +186,7 @@
   },
   "grading": {
     "overall": "Band tổng thể",
-    "overallBandDisclaimer": "+/- 0.5: Điểm số chỉ mang tính tham khảo và có thể lệch khoảng 0.5 band.",
+    "overallBandDisclaimer": "Điểm số và phản hồi chỉ mang tính chất tham khảo. Kết quả IELTS chính thức có thể khác.",
     "resultsTitle": "Kết quả chấm bài",
     "strengths": "Điểm mạnh",
     "improvements": "Cần cải thiện",
@@ -251,7 +251,7 @@
       "error": "Không xuất được PDF. Vui lòng thử lại.",
       "singleTitle": "Báo cáo chấm IELTS Writing",
       "fullTestTitle": "Báo cáo Full Test IELTS",
-      "disclaimer": "Feedback do AI tạo chỉ dùng để học. Điểm IELTS chính thức có thể khác.",
+      "disclaimer": "Điểm số và phản hồi chỉ mang tính chất tham khảo. Kết quả IELTS chính thức có thể khác.",
       "essay": "Bài viết",
       "improvedEssay": "Bài viết cải thiện",
       "prompt": "Đề bài",

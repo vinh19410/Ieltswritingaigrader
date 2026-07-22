@@ -13,7 +13,7 @@ Output ONLY valid JSON matching this exact schema:
   "word": "<the input word in its base/dictionary form>",
   "direction": "${direction}",
   "definition": "<${isEnVi ? 'Vietnamese definition' : 'English definition with Vietnamese explanation'}>",
-  "ipa": "<IPA phonetic transcription>",
+  "phonetic": "/fəˈnet.ɪk/",
   "partOfSpeech": "<noun/verb/adjective/adverb/etc>",
   "examples": ["<3 example sentences used in IELTS writing context>"],
   "collocations": ["<5-7 common collocations for IELTS writing>"],
@@ -33,6 +33,7 @@ Rules:
 - All definitions, writingTips, and commonMistakes in Vietnamese
 - Examples must be full sentences suitable for IELTS Task 2 or Task 1 writing
 - Collocations should be 2-3 word phrases commonly used in academic writing
+- phonetic pronunciation must be enclosed by exactly one slash pair, like /fəˈnet.ɪk/
 - Synonyms should vary in band level to show progression
 - Return ONLY the JSON object, no other text`;
 
