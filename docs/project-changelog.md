@@ -1,5 +1,11 @@
 # Project Changelog
 
+## 2026-07-22
+
+- Released **v0.0.25**: production PDF export now serializes accessible same-origin linked CSS rules and injects them into the html2canvas `onclone` document before capture, fixing the Vite production stylesheet race in the offline grading PDF path (issue #61).
+- Validation: 283/283 tests pass; build/typecheck 8/8 green; review summary 0 critical / 1 informational.
+- Patch bump 0.0.24 → 0.0.25.
+
 ## 2026-07-21
 
 - Released **v0.0.24**: offline PDF export for grading results (HTML print report captured via html2canvas-pro + jspdf), inline export beside share on result pages, Full Test combined export, and capture timeout/flush hardening. Export is hidden on shared/read-only views.
