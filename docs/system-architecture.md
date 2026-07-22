@@ -136,6 +136,8 @@ flowchart TD
 - `GET /writing-questions/:id/writing-guide` returns generated or stored writing guidance for `published` questions only.
 - `GET /writing-questions/:id/collocations` returns generated or stored collocation groups for `published` questions only; cached groups are accepted only when they already match the `{ phrase, meaning }` item schema.
 - `GET /writing-questions/:id/sample-essay` returns generated or stored sectioned sample essays for `published` questions only.
+- `POST /vocabulary/lookup` reads the `vocabulary_cache` collection and returns a validated vocabulary result with only the canonical `phonetic` field; pronunciation values are normalized to one `/.../` pair.
+- `apps/api/src/scripts/migrate-vocabulary-cache-phonetic.ts` is a one-time, non-startup maintenance command. It defaults to dry-run, requires explicit DB confirmation for writes, applies per-document CAS updates, and must be run before strict vocabulary code is deployed.
 - Sample essay first generation uses the existing lazy cache pattern; concurrent cold-cache requests can duplicate AI calls until a lock or in-progress marker is added.
 - `POST /grading` validates the shared request schema and delegates to server-side grading.
 - `POST /grading/from-file` accepts one multipart file plus prompt metadata, validates the file size and essay metadata, extracts text, and then delegates to the same grading service.
@@ -177,6 +179,7 @@ flowchart TD
 
 - `packages/contracts/src/grading-contracts.ts` exports Zod schemas and inferred TypeScript types, including Full Test per-task union responses, word-count warnings, holistic strengths, integer-only generated grading contracts, exact-length generated rewrite paragraphs, and string-compatible public rewrite replay.
 - `packages/contracts/src/improved-essay-paragraph-structure.ts` provides the shared canonical four-paragraph join/split boundary.
+- `packages/contracts/src/phonetic-contracts.ts` owns the shared pronunciation normalizer/schema used by vocabulary and improved-essay collocation contracts; invalid or empty values fail parsing.
 - Generated-output schemas require integer criterion bands; public/replay schemas retain half-band criteria and overall compatibility.
 - API request validation imports the contract package.
 - The web app imports contract types for API payloads and display labels.

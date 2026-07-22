@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { phoneticSchema, tryNormalizePhonetic } from './phonetic-contracts.js'
 
 export const essayTypeSchema = z.enum([
   'bar chart', 'line graph', 'pie chart', 'table', 'map', 'process', 'mixed', 'unknown',
@@ -126,13 +127,23 @@ export type VocabularyEnhancement = z.infer<typeof vocabularyEnhancementSchema>
 
 export const improvedEssayCollocationSchema = z.object({
   phrase: z.string().min(1),
-  phonetic: z.string().min(1),
+  phonetic: phoneticSchema,
   meaningVi: z.string().min(1),
 })
 
 export type ImprovedEssayCollocation = z.infer<typeof improvedEssayCollocationSchema>
 
 export const improvedEssayCollocationsSchema = z.array(improvedEssayCollocationSchema).length(10)
+
+/**
+ * Cache boundary schema preserves the stored pronunciation so the alignment
+ * helper can detect and persist canonicalization repairs.
+ */
+export const improvedEssayCollocationsCacheSchema = z.array(z.object({
+  phrase: z.string().min(1),
+  phonetic: z.string().refine((value) => tryNormalizePhonetic(value) !== null, 'Invalid phonetic pronunciation'),
+  meaningVi: z.string().min(1),
+})).length(10)
 
 const upgradedBandsSchema = z.object({
   taskResponse: bandScoreSchema,

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { phoneticSchema } from './phonetic-contracts.js'
 
 export const vocabularyDirectionSchema = z.enum(['en-vi', 'vi-en'])
 export type VocabularyDirection = z.infer<typeof vocabularyDirectionSchema>
@@ -13,7 +14,7 @@ export const vocabularyResultSchema = z.object({
   word: z.string(),
   direction: vocabularyDirectionSchema,
   definition: z.string(),
-  ipa: z.string(),
+  phonetic: phoneticSchema,
   partOfSpeech: z.string(),
   examples: z.array(z.string()),
   collocations: z.array(z.string()),

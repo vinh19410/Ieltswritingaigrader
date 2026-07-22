@@ -130,6 +130,19 @@ describe("buildSingleGradingPdfDocument", () => {
     assert.equal(section.essay, undefined);
     assert.equal(section.topErrors.length, 0);
   });
+
+  it("uses an advisory-only fallback when no disclaimer is provided", () => {
+    const single = buildSingleGradingPdfDocument({ result: makeResult() });
+    const full = buildFullTestGradingPdfDocument({
+      task1Result: makeResult({ overallBand: 6 }),
+      task2Result: makeResult({ overallBand: 7 }),
+    });
+
+    assert.equal(single.disclaimer, "Scores and feedback are for reference only. Official IELTS results may differ.");
+    assert.equal(full.disclaimer, "Scores and feedback are for reference only. Official IELTS results may differ.");
+    assert.doesNotMatch(single.disclaimer, /AI/i);
+    assert.doesNotMatch(full.disclaimer, /AI/i);
+  });
 });
 
 describe("buildFullTestGradingPdfDocument", () => {

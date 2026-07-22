@@ -6,6 +6,7 @@ import { MONGO_DB } from '../database/database.constants';
 import { createGradingOpenAiClient } from './grading-openai-runtime';
 import { buildFullEssayRewritePrompt } from './grading-rewrite-prompt-builder';
 import {
+  improvedEssayCollocationsCacheSchema,
   prepareImprovedEssayCollocationsForRewrite,
   splitImprovedEssayParagraphs,
   type GradingRewriteResponse,
@@ -72,10 +73,14 @@ export class GradingRewriteService {
       ? splitImprovedEssayParagraphs(grading.fullEssayRewrite)
       : null;
 
-    if (grading.fullEssayRewrite && Array.isArray(grading.improvedEssayCollocations) && cachedParagraphs) {
+    const parsedCachedCollocations = grading.fullEssayRewrite && cachedParagraphs
+      ? improvedEssayCollocationsCacheSchema.safeParse(grading.improvedEssayCollocations)
+      : null;
+
+    if (grading.fullEssayRewrite && cachedParagraphs && parsedCachedCollocations?.success) {
       const preparedCache = prepareImprovedEssayCollocationsForRewrite(
         grading.fullEssayRewrite,
-        grading.improvedEssayCollocations,
+        parsedCachedCollocations.data,
       );
       const hasCompleteScoreMetadata =
         isUpgradedBands(grading.upgradedBands) &&
@@ -136,6 +141,8 @@ export class GradingRewriteService {
           `Ignoring invalid cached rewrite collocations for submission ${submissionId}: missingCount=${preparedCache.missingPhrases.length}, count=${preparedCache.collocations.length}`,
         );
       }
+    } else if (grading.fullEssayRewrite && cachedParagraphs && parsedCachedCollocations && !parsedCachedCollocations.success) {
+      this.logger.warn(`Ignoring malformed cached rewrite collocations for submission ${submissionId}`);
     } else if (grading.fullEssayRewrite && !cachedParagraphs) {
       this.logger.warn(`Ignoring structurally invalid cached rewrite for submission ${submissionId}`);
     }

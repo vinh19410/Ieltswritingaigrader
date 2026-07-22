@@ -44,9 +44,7 @@ function TermsPage() {
           <div>
             <h2 className="text-lg font-semibold text-foreground mb-2">4. Tuyên bố miễn trừ</h2>
             <p>
-              Điểm số và phản hồi do AI cung cấp chỉ mang tính chất tham khảo. Kết
-              quả có thể khác biệt so với điểm số trong kỳ thi IELTS thực tế. Chúng
-              tôi không đảm bảo độ chính xác tuyệt đối của kết quả chấm điểm.
+              Điểm số và phản hồi chỉ mang tính chất tham khảo. Kết quả IELTS chính thức có thể khác.
             </p>
           </div>
 
