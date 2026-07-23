@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from '../database/database.module';
@@ -5,9 +6,14 @@ import { ImportWritingQuestionsCommand } from './import-writing-questions.comman
 import { CrawlYoupassTask1Command } from './crawl-youpass-task1.command';
 import { CrawlYoupassTask2Command } from './crawl-youpass-task2.command';
 
+const apiEnvFilePaths = [
+  join(__dirname, '..', '..', '.env'), // apps/api/.env (compiled under dist/commands)
+  join(__dirname, '..', '..', '..', '..', '.env'), // monorepo root .env fallback
+];
+
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: apiEnvFilePaths }),
     DatabaseModule,
   ],
   providers: [ImportWritingQuestionsCommand, CrawlYoupassTask1Command, CrawlYoupassTask2Command],
