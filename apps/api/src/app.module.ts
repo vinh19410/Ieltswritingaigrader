@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
@@ -25,10 +26,17 @@ import { VocabularyModule } from './vocabulary/vocabulary.module';
 import { EmailLeadsModule } from './email-leads/email-leads.module';
 import { SharedSubmissionsModule } from './shared-submissions/shared-submissions.module';
 import { FeedbackModule } from './feedback/feedback.module';
+import { AdminModule } from './admin/admin.module';
+
+// Compiled to apps/api/dist/* — earlier path wins when keys overlap (Nest ConfigModule).
+const apiEnvFilePaths = [
+  join(__dirname, '..', '.env'), // apps/api/.env
+  join(__dirname, '..', '..', '..', '.env'), // monorepo root .env fallback
+];
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: apiEnvFilePaths }),
     EventEmitterModule.forRoot(),
     ThrottlerModule.forRoot([
       {
@@ -57,6 +65,7 @@ import { FeedbackModule } from './feedback/feedback.module';
     EmailLeadsModule,
     SharedSubmissionsModule,
     FeedbackModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [

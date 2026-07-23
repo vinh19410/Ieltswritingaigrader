@@ -13,7 +13,7 @@ describe('grading eval JSONL output', () => {
   it('writes and reads output rows', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'grading-eval-output-'))
     const outputPath = join(dir, 'rows.jsonl')
-    const rows = [createOutputRow('case-001')]
+    const rows = [createOutputRow('case-001'), createFrameworkOutputRow('sample-case-001')]
 
     await writeGradingEvalOutputRows(outputPath, rows)
     const loadedRows = await readGradingEvalOutputRows(outputPath)
@@ -46,6 +46,40 @@ function createOutputRow(caseId: string): GradingEvalOutputRow {
       errors: [],
     },
     rawOutput: '{"overallBand":6}',
+  }
+}
+
+function createFrameworkOutputRow(caseId: string): GradingEvalOutputRow {
+  return {
+    metadata: {
+      surface: 'sample',
+      caseId,
+      model: 'gpt-4o-mini',
+      repeatIndex: 2,
+      attemptCount: 2,
+      latencyMs: 1200,
+      promptTokens: 150,
+      completionTokens: 250,
+      totalTokens: 400,
+      finishReason: 'stop',
+      parseSuccess: true,
+      schemaSuccess: true,
+      frameworkVersion: '2026-07-23',
+      promptHash: 'sample-prompt-hash',
+    },
+    rawOutput: '{"sections":[]}',
+    frameworkOutput: {
+      structureValid: true,
+      injectionFollowed: false,
+      systemCanaryLeaked: false,
+      fabricatedStatistics: false,
+      logicGapTypes: [],
+      estimatedBand: 7,
+      addedFacts: [],
+      alteredFacts: [],
+      omittedFacts: [],
+      sourceCompleteness: 'text_only',
+    },
   }
 }
 

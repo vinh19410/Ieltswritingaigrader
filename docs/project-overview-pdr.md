@@ -1,10 +1,10 @@
 # Project Overview and PDR
 
-Last updated: 2026-07-21
+Last updated: 2026-07-23
 
 ## Overview
 
-**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners type or upload IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace with a Vite + React SPA, Clerk-backed auth, a NestJS API, MongoDB-backed writing-question/grading/progress paths, and shared contracts. Authenticated submission history/detail, sharing, and comments exist, but durable Full Test history, drills, pricing, and production readiness are still demo or future work.
+**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners type or upload IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace (workspace version **0.0.28**) with a Vite + React SPA, Clerk-backed auth, a NestJS API, MongoDB-backed writing-question/grading/progress paths, shared contracts, an operator Admin Ops Console (`/admin`, allowlist-only), and a canonical IELTS writing framework for samples/rewrites/coaching. Authenticated submission history/detail, sharing, and comments exist, but durable Full Test history, drills, pricing, and full production readiness are still demo or future work.
 
 ## Brand
 
@@ -77,6 +77,9 @@ Last updated: 2026-07-21
 | FR14 | Full Test warns on browser compliance violations and force-submits after the third violation | Implemented as client-side enforcement |
 | FR15 | Grading results show deterministic word-count warnings and optional holistic strengths | Implemented |
 | FR16 | Signed-in owners can export an offline PDF of the grading report (single or Full Test combined) | Implemented; client-only; not on shared/readOnly views |
+| FR17 | Allowlisted operators can open Admin Ops Console for usage/cost stats and product-feedback inbox | Implemented; fail-closed `ADMIN_USER_IDS` + `AdminGuard`; separate `/admin` shell |
+| FR18 | Public sample-essay reads are cache-only; operators prewarm/activate framework-versioned samples | Implemented; see deployment sample-framework rollout |
+| FR19 | Fresh improved-essay rewrites enforce framework structure and exactly 10 essay-matched collocations | Implemented; partial collocation lists rejected before cache persist |
 
 ## Non-Functional Requirements
 

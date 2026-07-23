@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse } from '@writebuddy/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackListResponse, UsageStatsResponse } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
 import { buildSignInRedirectHref } from './auth-sign-in-redirect'
 
@@ -587,5 +587,59 @@ export async function submitFeedback(body: CreateFeedbackRequest): Promise<Creat
     body: JSON.stringify(body),
   })
   if (!res.ok) throw new Error(`Failed to submit feedback: ${res.status}`)
+  return res.json()
+}
+
+// Admin Ops Console API
+
+export class ApiHttpError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'ApiHttpError'
+    this.status = status
+  }
+}
+
+export async function fetchAdminMe(options: FetchOptions = {}): Promise<AdminMeResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/me`, {
+    headers: await getAuthHeaders(),
+    signal: options.signal,
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Admin me failed: ${res.status}`)
+  return res.json()
+}
+
+export async function fetchAdminUsageStats(
+  params: { from?: string; to?: string; model?: string } = {},
+  options: FetchOptions = {},
+): Promise<UsageStatsResponse> {
+  const search = new URLSearchParams()
+  if (params.from) search.set('from', params.from)
+  if (params.to) search.set('to', params.to)
+  if (params.model) search.set('model', params.model)
+  const qs = search.toString()
+  const res = await authFetch(`${API_BASE_URL}/admin/usage-stats${qs ? `?${qs}` : ''}`, {
+    headers: await getAuthHeaders(),
+    signal: options.signal,
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Admin usage stats failed: ${res.status}`)
+  return res.json()
+}
+
+export async function fetchAdminFeedback(
+  params: { page?: number; limit?: number } = {},
+  options: FetchOptions = {},
+): Promise<AdminFeedbackListResponse> {
+  const search = new URLSearchParams()
+  if (params.page != null) search.set('page', String(params.page))
+  if (params.limit != null) search.set('limit', String(params.limit))
+  const qs = search.toString()
+  const res = await authFetch(`${API_BASE_URL}/admin/feedback${qs ? `?${qs}` : ''}`, {
+    headers: await getAuthHeaders(),
+    signal: options.signal,
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Admin feedback failed: ${res.status}`)
   return res.json()
 }

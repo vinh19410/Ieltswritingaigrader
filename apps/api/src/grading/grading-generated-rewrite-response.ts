@@ -10,6 +10,7 @@ import {
   clampUpgradedBandsToFloor,
   type UpgradedBands,
 } from './grading-rewrite-score-metadata';
+import { validateWritingStructure, type WritingParagraph } from '../ielts-writing-framework/ielts-writing-structure-validator';
 
 export type GeneratedRewriteResponse = {
   fullEssayRewrite: string;
@@ -27,6 +28,7 @@ export function parseGeneratedRewriteResponse(
   aiText: string,
   task: EssaySubmission['task'],
   originalBands?: UpgradedBands | null,
+  options: { enforceFramework?: boolean } = {},
 ): GeneratedRewriteValidationResult {
   if (!aiText.trim()) {
     return { ok: false, reason: 'Rewrite response was empty' };
@@ -71,11 +73,34 @@ export function parseGeneratedRewriteResponse(
 
   const { upgradedBands, wordCount } = validated.data;
 
+  let effectiveWordCount = wordCount;
+  if (options.enforceFramework) {
+    const structure = validateWritingStructure({
+      task,
+      paragraphs: validated.data.paragraphs as WritingParagraph[],
+      reportedWordCount: wordCount,
+      generationMode: true,
+    });
+    const residualIssues = structure.issues.filter((issue) => issue.code !== 'reported_word_count_mismatch');
+    // Trust counted prose over a misreported wordCount field when structure is otherwise valid.
+    if (structure.issues.some((issue) => issue.code === 'reported_word_count_mismatch')) {
+      effectiveWordCount = structure.wordCount;
+    }
+    if (residualIssues.length > 0) {
+      return {
+        ok: false,
+        reason: `Rewrite response framework invalid: ${residualIssues.map(({ code }) => code).join(',')}`,
+      };
+    }
+  }
+
   const preparedCollocations = prepareImprovedEssayCollocationsForRewrite(
     fullEssayRewrite,
     validated.data.topicCollocations,
   );
 
+  // Public contract and rewrite cache require exactly 10 collocations that all appear in
+  // the essay. Reject partial matches so we never persist a list that cannot cache-hit.
   if (preparedCollocations.missingPhrases.length > 0) {
     return {
       ok: false,
@@ -95,7 +120,7 @@ export function parseGeneratedRewriteResponse(
       topicCollocations: preparedCollocations.collocations,
       upgradedBands: clampedBands,
       upgradedOverallBand: calculateUpgradedOverallBand(clampedBands),
-      wordCount,
+      wordCount: effectiveWordCount,
     },
   };
 }

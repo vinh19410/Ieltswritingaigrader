@@ -1,9 +1,10 @@
 ---
 title: "Grading feedback framework — Task 1 guidance / Task 2 concrete examples / improved-essay body structure"
 description: "Enrich grading + rewrite prompts: Task 1 feedback guidance, Task 2 concrete-example rule, improved-essay Task 2 body framework. TDD, unit tests as hard gate."
-status: pending
+status: completed
 priority: P1
 effort: 5h
+issue: 54
 branch: feat/issue-54-grading-feedback-framework
 tags: [grading, prompt, task1, task2, tdd, issue-54]
 created: 2026-07-21

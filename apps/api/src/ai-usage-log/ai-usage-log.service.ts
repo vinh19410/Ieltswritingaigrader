@@ -10,13 +10,17 @@ export class AiUsageLogService {
   constructor(@Inject(MONGO_DB) private readonly db: Db) {}
 
   logUsage(params: LogAiUsageParams): void {
-    const entry: AiUsageLogEntry = { ...params, createdAt: new Date() };
+    void this.logUsageAsync(params).catch((err) => {
+      this.logger.warn('Failed to insert AI usage log', err);
+    });
+  }
 
-    this.db
-      .collection('ai_usage_logs')
-      .insertOne(entry)
-      .catch((err) => {
-        this.logger.warn('Failed to insert AI usage log', err);
-      });
+  async logUsageAsync(params: LogAiUsageParams): Promise<void> {
+    const entry: AiUsageLogEntry = {
+      ...params,
+      error: params.error?.slice(0, 500),
+      createdAt: new Date(),
+    };
+    await this.db.collection<AiUsageLogEntry>('ai_usage_logs').insertOne(entry);
   }
 }

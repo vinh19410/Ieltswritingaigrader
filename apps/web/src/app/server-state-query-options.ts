@@ -6,6 +6,12 @@ function shouldFetchWritingGuide(questionId: string | null | undefined) {
   return Boolean(questionId && questionId !== "custom" && !questionId.startsWith("fallback-"));
 }
 
+export const SAMPLE_ESSAY_STALE_TIME_MS = 5 * 60 * 1000;
+
+export function isSampleEssayCacheFresh(dataUpdatedAt: number | undefined, now = Date.now()) {
+  return Boolean(dataUpdatedAt && now - dataUpdatedAt < SAMPLE_ESSAY_STALE_TIME_MS);
+}
+
 export function writingQuestionsQueryOptions(params: FetchWritingQuestionsParams) {
   return queryOptions({
     queryKey: ["writing-questions", params] as const,
@@ -45,7 +51,7 @@ export function sampleEssayQueryOptions(questionId: string) {
     queryFn: ({ signal }) => fetchSampleEssay(questionId, { signal }),
     enabled: false,
     retry: false,
-    staleTime: Infinity,
+    staleTime: SAMPLE_ESSAY_STALE_TIME_MS,
   });
 }
 

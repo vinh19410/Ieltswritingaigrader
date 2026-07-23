@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { describe, it } from 'node:test';
 import { ObjectId } from 'mongodb';
 import { GradingRewriteService } from './grading-rewrite.service';
@@ -9,6 +10,8 @@ import {
   type ImprovedEssayCollocation,
 } from '@writebuddy/contracts';
 import { buildFullEssayRewritePrompt } from './grading-rewrite-prompt-builder';
+import { createQuestionSourceHash } from './grading-question-source-identity';
+import type { QuestionVisualContentResolver } from './question-visual-content-identity';
 
 const SUBMISSION_ID = '6a48fa9e42456b12a68f2630';
 const USER_ID = 'user-1';
@@ -19,14 +22,33 @@ const UPGRADED_BANDS = {
   grammaticalRange: 6,
 };
 const UPGRADED_OVERALL_BAND = 7;
-const REWRITE_WORD_COUNT = 35;
+const VISUAL_CONTENT_HASH_V1 = createHash('sha256').update('visual revision one').digest('hex');
+const VISUAL_CONTENT_HASH_V2 = createHash('sha256').update('visual revision two').digest('hex');
+function paddedSentence(core: string, wordCount: number): string {
+  const words = core.split(/\s+/u);
+  return `${[...words, ...Array.from({ length: Math.max(0, wordCount - words.length) }, () => 'carefully')].join(' ')}.`;
+}
+
 const VALID_REWRITE_PARAGRAPH_CONTENTS = [
-  'Modern advertising can shape purchasing decisions when consumers pay attention to celebrity endorsements.',
-  'It also builds brand loyalty and raises product awareness among potential customers.',
-  'Campaigns influence buying habits, create emotional appeal, and reinforce social trends.',
-  'Thoughtful consumption can ultimately reshape consumer priorities.',
+  `${paddedSentence('Modern advertising can shape purchasing decisions', 20)} ${paddedSentence('Its influence deserves balanced analysis', 20)}`,
+  [
+    paddedSentence('Consumers pay attention to persuasive messages', 18),
+    paddedSentence('Celebrity endorsements can create trust', 18),
+    paddedSentence('Repeated exposure can strengthen brand loyalty', 18),
+    paddedSentence('Clear campaigns improve product awareness', 18),
+    paddedSentence('These mechanisms gradually change buying habits', 18),
+  ].join(' '),
+  [
+    paddedSentence('Advertising often relies on emotional appeal', 18),
+    paddedSentence('Shared messages can reinforce social trends', 18),
+    paddedSentence('Media literacy encourages thoughtful consumption', 18),
+    paddedSentence('Informed buyers can reassess consumer priorities', 18),
+    paddedSentence('This awareness limits impulsive decisions', 18),
+  ].join(' '),
+  `${paddedSentence('Advertising therefore has substantial influence', 15)} ${paddedSentence('Consumers should respond with informed judgement', 15)}`,
 ] as const;
 const VALID_REWRITE = VALID_REWRITE_PARAGRAPH_CONTENTS.join('\n\n');
+const REWRITE_WORD_COUNT = VALID_REWRITE.split(/\s+/u).length;
 const VALID_PARAGRAPHS = [
   { role: 'introduction', content: VALID_REWRITE_PARAGRAPH_CONTENTS[0] },
   { role: 'body1', content: VALID_REWRITE_PARAGRAPH_CONTENTS[1] },
@@ -85,7 +107,6 @@ describe('grading rewrite response contract', () => {
     assert.doesNotMatch(user, /0\.5–1\.0/u);
   });
 
-  // Phase 3 — improved essay Task 2 body framework (controlled expansion + reconciled constraint)
   it('enforces a Task 2 body framework with controlled example expansion', () => {
     const { system } = buildFullEssayRewritePrompt(
       { content: 'Essay.', question: 'Question?', task: 'task2', type: 'opinion' },
@@ -97,7 +118,6 @@ describe('grading rewrite response contract', () => {
     assert.match(system, /CONTROLLED expansion/);
     assert.match(system, /only if the original lacks an example for an idea/);
     assert.match(system, /ONE plausible illustration/);
-    // hypothetical framing (FIX C1)
     assert.match(system, /hypothetical illustration/);
     assert.match(system, /never as a real event that happened/);
     assert.match(system, /Never change the student's position/);
@@ -109,11 +129,8 @@ describe('grading rewrite response contract', () => {
       { content: 'Essay.', question: 'Question?', task: 'task2', type: 'opinion' },
       null,
     );
-    // old absolute prohibition must be gone
     assert.doesNotMatch(system, /Do NOT add statistics, examples, or claims not present in the original/);
-    // new carve-out permits exactly one illustrative example (FIX C1)
     assert.match(system, /with the SINGLE exception of the one illustrative example/);
-    // realistic student voice preserved
     assert.match(system, /realistic student voice/);
   });
 
@@ -123,10 +140,20 @@ describe('grading rewrite response contract', () => {
       null,
     );
     assert.doesNotMatch(system, /Task 2 body structure/);
-    // Task 1 still forbids inventing new data
     assert.match(system, /do NOT invent new data/);
-    // Task 1 must keep the absolute prohibition — no controlled-expansion carve-out leaks in
     assert.doesNotMatch(system, /SINGLE exception/);
+  });
+
+  it('injects canonical structural rules without turning them into automatic band deductions', () => {
+    const { system } = buildFullEssayRewritePrompt(
+      { content: 'Essay.', question: 'Question?', task: 'task2', type: 'opinion' },
+      null,
+    );
+
+    assert.match(system, /250-300 words/i);
+    assert.match(system, /4-7 (?:full )?sentences/i);
+    assert.match(system, /official IELTS descriptors/i);
+    assert.match(system, /do not automatically deduct/i);
   });
 });
 
@@ -210,7 +237,7 @@ describe('GradingRewriteService collocation cache validation', () => {
           lexicalResource: 8,
           grammaticalRange: 7,
         },
-        wordCount: 36,
+        wordCount: REWRITE_WORD_COUNT,
       }),
     });
 
@@ -219,7 +246,7 @@ describe('GradingRewriteService collocation cache validation', () => {
     assert.equal(context.openAiCalls.length, 1);
     assert.equal(result.upgradedOverallBand, 7.5);
     assert.equal(context.gradingUpdates[0]?.update.$set.upgradedOverallBand, 7.5);
-    assert.equal(context.gradingUpdates[0]?.update.$set.wordCount, 36);
+    assert.equal(context.gradingUpdates[0]?.update.$set.wordCount, REWRITE_WORD_COUNT);
   });
 
   it('serves legacy cached rewrites when metadata backfill generation fails', async () => {
@@ -254,7 +281,7 @@ describe('GradingRewriteService collocation cache validation', () => {
 
     const result = await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
 
-    assert.equal(context.openAiCalls.length, 1);
+    assert.equal(context.openAiCalls.length, 2);
     assert.equal(result.fullEssayRewrite, VALID_REWRITE);
     assert.equal(result.upgradedBands, undefined);
     assert.equal(result.upgradedOverallBand, undefined);
@@ -360,6 +387,229 @@ describe('GradingRewriteService collocation cache validation', () => {
     assert.equal(result.fullEssayRewrite, winnerRewrite);
   });
 
+  it('never starts another provider cycle when the persisted conflict winner is invalid', async () => {
+    const context = createServiceContext({
+      grading: {},
+      openAiContents: [
+        // Valid prose with only a misreported wordCount is accepted after local recount,
+        // so this path uses a single paid provider call before the CAS conflict.
+        createRewriteContent({ wordCount: 1 }),
+        createRewriteContent(),
+      ],
+      updateMatchedCounts: [0],
+      gradingAfterConflict: {
+        fullEssayRewrite: 'invalid winner',
+        improvedEssayCollocations: createCollocations(),
+      },
+    });
+
+    await assert.rejects(
+      () => context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID),
+      (error: unknown) => {
+        assert.equal((error as { providerStarted?: unknown }).providerStarted, true);
+        return true;
+      },
+    );
+    assert.equal(context.openAiCalls.length, 1);
+  });
+
+  it('preserves paid-provider state when a persistence conflict has no valid winner', async () => {
+    const context = createServiceContext({
+      grading: {},
+      updateMatchedCounts: [0],
+    });
+
+    await assert.rejects(
+      () => context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID),
+      (error: unknown) => {
+        assert.equal((error as { providerStarted?: unknown }).providerStarted, true);
+        return true;
+      },
+    );
+    assert.equal(context.openAiCalls.length, 1);
+  });
+
+  it('coalesces concurrent same-process rewrite misses into one provider cycle', async () => {
+    const context = createServiceContext({ grading: {} });
+
+    const [first, second] = await Promise.all([
+      context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID),
+      context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID),
+    ]);
+
+    assert.deepEqual(first, second);
+    assert.equal(context.openAiCalls.length, 1);
+  });
+
+  it('uses one structural repair request and passes issue codes to the repair prompt', async () => {
+    const shortInvalid = createRewriteContent({
+      paragraphs: [
+        { role: 'introduction', content: 'Advertising shapes demand. Consumers should stay alert.' },
+        { role: 'body1', content: 'It can build brand loyalty quickly.' },
+        { role: 'body2', content: 'Emotional appeal still influences buyers.' },
+        { role: 'conclusion', content: 'Careful reading remains important overall.' },
+      ],
+      wordCount: 20,
+    });
+    const context = createServiceContext({
+      grading: {},
+      openAiContents: [
+        shortInvalid,
+        createRewriteContent(),
+      ],
+    });
+
+    const result = await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
+
+    assert.equal(result.wordCount, REWRITE_WORD_COUNT);
+    assert.equal(context.openAiCalls.length, 2);
+    assert.match(JSON.stringify(context.openAiCalls[1]), /word_under_min|body_sentence_count/u);
+    assert.equal(context.usageLogs.length, 2);
+  });
+
+  it('attaches the published visual for standard Task 1 rewrites and stores source identity', async () => {
+    const questionId = new ObjectId();
+    const question = {
+      task: 'task1' as const,
+      type: 'line graph',
+      prompt: 'Compare the chart.',
+      imageUrl: 'https://cms.youpass.vn/assets/chart.png',
+    };
+    const task1Paragraphs = [
+      { role: 'introduction', content: `${paddedSentence('The chart shows shape purchasing decisions', 15)} ${paddedSentence('Readers pay attention to category changes', 15)}` },
+      { role: 'overview', content: `${paddedSentence('Brand loyalty recorded the largest share', 15)} ${paddedSentence('Product awareness remained the smallest measure', 15)}` },
+      { role: 'body1', content: paddedSentence('Celebrity endorsements buying habits and emotional appeal moved together', 45) },
+      { role: 'body2', content: paddedSentence('Social trends thoughtful consumption and consumer priorities changed gradually', 45) },
+    ];
+    const task1Content = createRewriteContent({
+      paragraphs: task1Paragraphs,
+      wordCount: task1Paragraphs.map(({ content }) => content).join(' ').split(/\s+/u).length,
+    });
+    const context = createServiceContext({
+      grading: {},
+      essayOverrides: {
+        task: 'task1',
+        type: 'line graph',
+        question: 'Compare the chart.',
+        questionId: questionId.toString(),
+        questionSourceHash: createQuestionSourceHash(question, question.imageUrl, VISUAL_CONTENT_HASH_V1),
+      },
+      writingQuestion: {
+        _id: questionId,
+        status: 'published',
+        ...question,
+      },
+      openAiContent: task1Content,
+    });
+
+    await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
+
+    assert.match(JSON.stringify(context.openAiCalls[0]), /data:image\/png;base64/u);
+    assert.equal(context.gradingUpdates[0]?.update.$set.rewriteSourceCompleteness, 'verified_visual');
+    assert.equal(typeof context.gradingUpdates[0]?.update.$set.rewriteSourceHash, 'string');
+  });
+
+  it('marks a standard Task 1 rewrite unverifiable when the published question revision changed', async () => {
+    const questionId = new ObjectId();
+    const context = createServiceContext({
+      grading: {},
+      essayOverrides: {
+        task: 'task1',
+        type: 'line graph',
+        question: 'Original chart prompt.',
+        questionId: questionId.toString(),
+        questionSourceHash: createQuestionSourceHash({
+          task: 'task1',
+          type: 'line graph',
+          prompt: 'Original chart prompt.',
+          imageUrl: 'https://cms.youpass.vn/assets/chart.png',
+        }, 'https://cms.youpass.vn/assets/chart.png', VISUAL_CONTENT_HASH_V1),
+      },
+      writingQuestion: {
+        _id: questionId,
+        status: 'published',
+        task: 'task1',
+        type: 'line graph',
+        prompt: 'Revised chart prompt.',
+        imageUrl: 'https://cms.youpass.vn/assets/chart.png',
+      },
+      openAiContent: createTask1RewriteContent(),
+    });
+
+    await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
+
+    assert.doesNotMatch(JSON.stringify(context.openAiCalls[0]), /image_url/u);
+    assert.equal(context.gradingUpdates[0]?.update.$set.rewriteSourceCompleteness, 'unverifiable');
+    assert.equal(context.gradingUpdates[0]?.update.$set.rewriteSourceHash, undefined);
+  });
+
+  it('marks a Task 1 rewrite unverifiable when the visual changes under the same prompt', async () => {
+    const questionId = new ObjectId();
+    const prompt = 'Compare the chart.';
+    const context = createServiceContext({
+      grading: {},
+      essayOverrides: {
+        task: 'task1',
+        type: 'line graph',
+        question: prompt,
+        questionId: questionId.toString(),
+        questionSourceHash: createQuestionSourceHash({
+          task: 'task1',
+          type: 'line graph',
+          prompt,
+          imageUrl: 'https://cms.youpass.vn/assets/chart-v1.png',
+        }, 'https://cms.youpass.vn/assets/chart-v1.png', VISUAL_CONTENT_HASH_V1),
+      },
+      writingQuestion: {
+        _id: questionId,
+        status: 'published',
+        task: 'task1',
+        type: 'line graph',
+        prompt,
+        imageUrl: 'https://cms.youpass.vn/assets/chart-v2.png',
+      },
+      openAiContent: createTask1RewriteContent(),
+    });
+
+    await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
+
+    assert.doesNotMatch(JSON.stringify(context.openAiCalls[0]), /image_url/u);
+    assert.equal(context.gradingUpdates[0]?.update.$set.rewriteSourceCompleteness, 'unverifiable');
+  });
+
+  it('marks a Task 1 rewrite unverifiable when visual bytes change under the same URL', async () => {
+    const questionId = new ObjectId();
+    const imageUrl = 'https://cms.youpass.vn/assets/chart.png';
+    const question = {
+      task: 'task1' as const,
+      type: 'line graph',
+      prompt: 'Compare the chart.',
+      imageUrl,
+    };
+    const context = createServiceContext({
+      grading: {},
+      essayOverrides: {
+        task: 'task1',
+        type: question.type,
+        question: question.prompt,
+        questionId: questionId.toString(),
+        questionSourceHash: createQuestionSourceHash(question, imageUrl, VISUAL_CONTENT_HASH_V1),
+      },
+      visualContentHash: VISUAL_CONTENT_HASH_V2,
+      writingQuestion: {
+        _id: questionId,
+        status: 'published',
+        ...question,
+      },
+      openAiContent: createTask1RewriteContent(),
+    });
+
+    await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
+
+    assert.doesNotMatch(JSON.stringify(context.openAiCalls[0]), /image_url/u);
+    assert.equal(context.gradingUpdates[0]?.update.$set.rewriteSourceCompleteness, 'unverifiable');
+  });
+
   it('replaces an existing non-string rewrite value with an exact CAS filter', async () => {
     const context = createServiceContext({
       grading: { fullEssayRewrite: null },
@@ -387,7 +637,7 @@ describe('GradingRewriteService collocation cache validation', () => {
           lexicalResource: 7, // below original 8 → clamp to 8
           grammaticalRange: 8,
         },
-        wordCount: 34,
+        wordCount: REWRITE_WORD_COUNT,
       }),
     });
 
@@ -454,7 +704,7 @@ describe('GradingRewriteService collocation cache validation', () => {
     };
     const context = createServiceContext({
       grading: {},
-      openAiContent: createRewriteContent({ upgradedBands, wordCount: 34 }),
+      openAiContent: createRewriteContent({ upgradedBands, wordCount: REWRITE_WORD_COUNT }),
     });
 
     const result = await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
@@ -462,10 +712,10 @@ describe('GradingRewriteService collocation cache validation', () => {
     assert.equal(context.openAiCalls.length, 1);
     assert.deepEqual(result.upgradedBands, upgradedBands);
     assert.equal(result.upgradedOverallBand, 7);
-    assert.equal(result.wordCount, 34);
+    assert.equal(result.wordCount, REWRITE_WORD_COUNT);
     assert.deepEqual(context.gradingUpdates[0]?.update.$set.upgradedBands, upgradedBands);
     assert.equal(context.gradingUpdates[0]?.update.$set.upgradedOverallBand, 7);
-    assert.equal(context.gradingUpdates[0]?.update.$set.wordCount, 34);
+    assert.equal(context.gradingUpdates[0]?.update.$set.wordCount, REWRITE_WORD_COUNT);
   });
 });
 
@@ -481,9 +731,13 @@ type RewriteContent = {
 function createServiceContext({
   grading,
   openAiContent = createRewriteContent(),
+  openAiContents,
   openAiError,
   updateMatchedCounts = [],
   gradingAfterConflict,
+  essayOverrides = {},
+  visualContentHash = VISUAL_CONTENT_HASH_V1,
+  writingQuestion,
 }: {
   grading: {
     fullEssayRewrite?: unknown;
@@ -497,9 +751,13 @@ function createServiceContext({
     grammaticalRange?: { band: number };
   };
   openAiContent?: unknown;
+  openAiContents?: unknown[];
   openAiError?: Error;
   updateMatchedCounts?: number[];
   gradingAfterConflict?: Record<string, unknown>;
+  essayOverrides?: Record<string, unknown>;
+  visualContentHash?: string;
+  writingQuestion?: Record<string, unknown>;
 }) {
   const essayId = new ObjectId(SUBMISSION_ID);
   const essay = {
@@ -509,6 +767,7 @@ function createServiceContext({
     question: 'Some people say advertisements influence what people buy. Discuss.',
     task: 'task2',
     type: 'discussion',
+    ...essayOverrides,
   };
   const gradingDoc = { essayId, ...grading };
   const gradingUpdates: Array<{ filter: unknown; update: { $set: Record<string, unknown> } }> = [];
@@ -541,6 +800,14 @@ function createServiceContext({
         };
       }
 
+      if (name === 'writing_questions') {
+        return {
+          async findOne() {
+            return writingQuestion ?? null;
+          },
+        };
+      }
+
       throw new Error(`Unexpected collection ${name}`);
     },
   };
@@ -553,7 +820,18 @@ function createServiceContext({
     },
   };
 
-  const service = new GradingRewriteService(db as never, configService as never);
+  const usageLogs: unknown[] = [];
+  const service = new GradingRewriteService(
+    db as never,
+    configService as never,
+    { async logUsageAsync(value: unknown) { usageLogs.push(value); } } as never,
+  );
+  (service as unknown as { resolveQuestionVisualContent: QuestionVisualContentResolver })
+    .resolveQuestionVisualContent = async (imageUrl) => ({
+      contentHash: visualContentHash,
+      dataUrl: `data:image/png;base64,${Buffer.from(visualContentHash).toString('base64')}`,
+      url: imageUrl,
+    });
   const openAiCalls: unknown[] = [];
   (service as unknown as { openai: unknown }).openai = {
     chat: {
@@ -561,21 +839,23 @@ function createServiceContext({
         async create(payload: unknown) {
           openAiCalls.push(payload);
           if (openAiError) throw openAiError;
+          const content = openAiContents?.shift() ?? openAiContent;
           return {
             choices: [
               {
                 message: {
-                  content: JSON.stringify(openAiContent),
+                  content: JSON.stringify(content),
                 },
               },
             ],
+            usage: { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 },
           };
         },
       },
     },
   };
 
-  return { service, gradingUpdates, openAiCalls };
+  return { service, gradingUpdates, openAiCalls, usageLogs };
 }
 
 function createRewriteContent(overrides: Partial<RewriteContent> = {}): RewriteContent {
@@ -585,6 +865,21 @@ function createRewriteContent(overrides: Partial<RewriteContent> = {}): RewriteC
     upgradedBands: UPGRADED_BANDS,
     wordCount: REWRITE_WORD_COUNT,
     ...overrides,
+  };
+}
+
+function createTask1RewriteContent(): RewriteContent {
+  const paragraphs = [
+    { role: 'introduction', content: `${paddedSentence('The chart shows shape purchasing decisions', 15)} ${paddedSentence('Readers pay attention to category changes', 15)}` },
+    { role: 'overview', content: `${paddedSentence('Brand loyalty recorded the largest share', 15)} ${paddedSentence('Product awareness remained the smallest measure', 15)}` },
+    { role: 'body1', content: paddedSentence('Celebrity endorsements buying habits and emotional appeal moved together', 45) },
+    { role: 'body2', content: paddedSentence('Social trends thoughtful consumption and consumer priorities changed gradually', 45) },
+  ];
+  return {
+    paragraphs,
+    topicCollocations: createCollocations(),
+    upgradedBands: UPGRADED_BANDS,
+    wordCount: paragraphs.map(({ content }) => content).join(' ').split(/\s+/u).length,
   };
 }
 

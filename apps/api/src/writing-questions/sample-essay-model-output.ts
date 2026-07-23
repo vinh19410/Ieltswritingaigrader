@@ -1,0 +1,65 @@
+import type { SampleEssaySection } from '@writebuddy/contracts';
+import {
+  validateWritingStructure,
+  type WritingParagraph,
+  type WritingParagraphRole,
+} from '../ielts-writing-framework/ielts-writing-structure-validator';
+import type { IeltsWritingTask } from '../ielts-writing-framework/ielts-writing-framework';
+
+export const SAMPLE_SECTION_IDS: Record<IeltsWritingTask, string[]> = {
+  task1: ['introduction', 'overview', 'body1', 'body2'],
+  task2: ['introduction', 'body1', 'body2', 'conclusion'],
+};
+
+export function normalizeSampleEssaySections(task: string, sections: unknown[]): SampleEssaySection[] {
+  if (task !== 'task1' && task !== 'task2') throw new Error(`Unsupported writing task: ${task}`);
+
+  const expectedIds = SAMPLE_SECTION_IDS[task];
+  const expectedIdSet = new Set(expectedIds);
+  const sectionMap = new Map<string, string>();
+  const duplicateIds = new Set<string>();
+  const extraIds = new Set<string>();
+
+  for (const section of sections as Array<{ id?: unknown; content?: unknown }>) {
+    const id = String(section.id);
+    if (sectionMap.has(id)) duplicateIds.add(id);
+    if (!expectedIdSet.has(id)) extraIds.add(id);
+    sectionMap.set(id, String(section.content ?? '').trim());
+  }
+
+  if (sections.length !== expectedIds.length || duplicateIds.size || extraIds.size) {
+    throw new Error(`Invalid AI response format: section ids must match ${expectedIds.join(', ')}`);
+  }
+
+  const missingIds = expectedIds.filter((id) => !sectionMap.get(id));
+  if (missingIds.length) throw new Error(`Invalid AI response format: missing sample sections ${missingIds.join(', ')}`);
+
+  return expectedIds.map((id) => ({ id, content: sectionMap.get(id) ?? '' }));
+}
+
+export function parseGeneratedSampleEssay(
+  task: IeltsWritingTask,
+  text: string,
+): { ok: true; sections: SampleEssaySection[] } | { ok: false; issues: string[] } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return { ok: false, issues: ['invalid_json'] };
+  }
+
+  try {
+    const rawSections = (parsed as { sections?: unknown }).sections;
+    if (!Array.isArray(rawSections)) return { ok: false, issues: ['missing_sections'] };
+    const sections = normalizeSampleEssaySections(task, rawSections);
+    const paragraphs: WritingParagraph[] = sections.map(({ id, content }) => ({
+      role: id as WritingParagraphRole,
+      content,
+    }));
+    const structure = validateWritingStructure({ task, paragraphs, generationMode: true });
+    if (structure.issues.length) return { ok: false, issues: structure.issues.map(({ code }) => code) };
+    return { ok: true, sections };
+  } catch (error) {
+    return { ok: false, issues: [error instanceof Error ? error.message : 'invalid_sections'] };
+  }
+}

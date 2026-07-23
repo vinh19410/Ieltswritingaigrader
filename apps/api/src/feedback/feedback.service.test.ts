@@ -93,4 +93,113 @@ describe('FeedbackService', () => {
     assert.equal(doc.allowContact, false);
     assert.deepEqual(doc.context, {});
   });
+
+  it('lists feedback for admin with pagination, sort, and id mapping', async () => {
+    const now = new Date('2026-07-23T12:00:00.000Z');
+    const earlier = new Date('2026-07-22T12:00:00.000Z');
+    const rows = [
+      {
+        _id: new ObjectId('507f1f77bcf86cd799439011'),
+        userId: 'user-1',
+        type: 'bug' as const,
+        message: 'Newest feedback item with enough length.',
+        allowContact: true,
+        context: { path: '/results' },
+        createdAt: now,
+      },
+      {
+        _id: new ObjectId('507f1f77bcf86cd799439012'),
+        userId: 'user-2',
+        type: 'other' as const,
+        message: 'Older feedback item with enough length.',
+        allowContact: false,
+        context: {},
+        createdAt: earlier,
+      },
+    ];
+
+    let findSort: unknown;
+    let findSkip: unknown;
+    let findLimit: unknown;
+
+    const db = {
+      collection() {
+        return {
+          async countDocuments() {
+            return rows.length;
+          },
+          find() {
+            return {
+              sort(spec: unknown) {
+                findSort = spec;
+                return this;
+              },
+              skip(n: number) {
+                findSkip = n;
+                return this;
+              },
+              limit(n: number) {
+                findLimit = n;
+                return this;
+              },
+              async toArray() {
+                return rows;
+              },
+            };
+          },
+        };
+      },
+    };
+
+    const service = new FeedbackService(db as never);
+    const result = await service.listForAdmin(1, 20);
+
+    assert.deepEqual(findSort, { createdAt: -1 });
+    assert.equal(findSkip, 0);
+    assert.equal(findLimit, 20);
+    assert.equal(result.total, 2);
+    assert.equal(result.page, 1);
+    assert.equal(result.limit, 20);
+    assert.equal(result.totalPages, 1);
+    assert.equal(result.items[0]?.id, '507f1f77bcf86cd799439011');
+    assert.equal(result.items[0]?.createdAt, '2026-07-23T12:00:00.000Z');
+    assert.equal(result.items[0]?.context.path, '/results');
+  });
+
+  it('clamps page/limit and returns empty totalPages for empty collection', async () => {
+    const db = {
+      collection() {
+        return {
+          async countDocuments() {
+            return 0;
+          },
+          find() {
+            return {
+              sort() {
+                return this;
+              },
+              skip() {
+                return this;
+              },
+              limit() {
+                return this;
+              },
+              async toArray() {
+                return [];
+              },
+            };
+          },
+        };
+      },
+    };
+
+    const service = new FeedbackService(db as never);
+    const result = await service.listForAdmin(0, 999);
+
+    assert.equal(result.page, 1);
+    assert.equal(result.limit, 50);
+    assert.equal(result.total, 0);
+    assert.equal(result.totalPages, 0);
+    assert.deepEqual(result.items, []);
+  });
 });
