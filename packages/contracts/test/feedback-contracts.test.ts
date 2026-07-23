@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  adminFeedbackListQuerySchema,
+  adminFeedbackListResponseSchema,
+  adminMeResponseSchema,
   createFeedbackRequestSchema,
   createFeedbackResponseSchema,
   feedbackTypeSchema,
@@ -101,5 +104,48 @@ describe('feedback contracts', () => {
     const parsed = createFeedbackResponseSchema.parse({ id: '507f1f77bcf86cd799439011' })
     assert.equal(parsed.id, '507f1f77bcf86cd799439011')
     assert.equal(createFeedbackResponseSchema.safeParse({}).success, false)
+  })
+
+  it('admin feedback list query defaults page/limit and coerces strings', () => {
+    const empty = adminFeedbackListQuerySchema.parse({})
+    assert.equal(empty.page, 1)
+    assert.equal(empty.limit, 20)
+
+    const coerced = adminFeedbackListQuerySchema.parse({ page: '2', limit: '10' })
+    assert.equal(coerced.page, 2)
+    assert.equal(coerced.limit, 10)
+  })
+
+  it('rejects invalid admin feedback list query bounds', () => {
+    assert.equal(adminFeedbackListQuerySchema.safeParse({ page: 0 }).success, false)
+    assert.equal(adminFeedbackListQuerySchema.safeParse({ limit: 0 }).success, false)
+    assert.equal(adminFeedbackListQuerySchema.safeParse({ limit: 51 }).success, false)
+  })
+
+  it('parses admin feedback list response', () => {
+    const parsed = adminFeedbackListResponseSchema.parse({
+      items: [
+        {
+          id: '507f1f77bcf86cd799439011',
+          userId: 'user_1',
+          type: 'bug',
+          message: 'Something broke on results page.',
+          allowContact: false,
+          context: { path: '/results' },
+          createdAt: '2026-07-23T00:00:00.000Z',
+        },
+      ],
+      total: 1,
+      page: 1,
+      limit: 20,
+      totalPages: 1,
+    })
+    assert.equal(parsed.items.length, 1)
+    assert.equal(parsed.items[0]?.type, 'bug')
+  })
+
+  it('parses admin me response', () => {
+    assert.deepEqual(adminMeResponseSchema.parse({ ok: true }), { ok: true })
+    assert.equal(adminMeResponseSchema.safeParse({ ok: false }).success, false)
   })
 })
