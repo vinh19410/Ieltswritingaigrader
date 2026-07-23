@@ -82,6 +82,8 @@ export async function callGradingModel(options: CallGradingModelOptions): Promis
           generationConfigHash,
         })
       }
+      // Back off on 429/TPM and transient provider errors before the next attempt.
+      await new Promise((resolve) => setTimeout(resolve, Math.min(20_000, 2_500 * attempt)))
     }
   }
 

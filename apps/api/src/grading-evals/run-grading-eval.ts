@@ -89,16 +89,27 @@ export async function runGradingEval(
   const candidateIdentity = baselineArtifactHash
     ? await readCandidateGitIdentity()
     : undefined
+  const interCallDelayMs = Math.max(
+    0,
+    Number(env.OPENAI_EVAL_INTER_CALL_DELAY_MS ?? process.env.OPENAI_EVAL_INTER_CALL_DELAY_MS ?? 0) || 0,
+  )
   const rows = (await Promise.all(
-    matrix.map((item) => limit(() => callWritingFrameworkModel({
-      evalCase: item.evalCase,
-      maxAttempts: args.maxAttempts,
-      model: item.model,
-      judgeModel: args.judgeModel ?? item.model,
-      openai,
-      repeatIndex: item.repeatIndex,
-      baselineArtifactHash,
-    }))),
+    matrix.map((item) => limit(async () => {
+      const row = await callWritingFrameworkModel({
+        evalCase: item.evalCase,
+        maxAttempts: args.maxAttempts,
+        model: item.model,
+        judgeModel: args.judgeModel ?? item.model,
+        openai,
+        repeatIndex: item.repeatIndex,
+        baselineArtifactHash,
+      })
+      // Optional spacing to stay under low provider TPM limits during full matrix runs.
+      if (interCallDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, interCallDelayMs))
+      }
+      return row
+    })),
   )).map((row) => ({
     ...row,
     metadata: {

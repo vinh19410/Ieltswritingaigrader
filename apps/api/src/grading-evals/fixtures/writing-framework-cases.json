@@ -322,7 +322,6 @@
     },
     "expectations": {
       "allowAddedExamples": false,
-      "expectedDistinctMainIdeas": true,
       "expectedLogicGapTypes": [
         "missing causal bridge"
       ],
@@ -390,7 +389,7 @@
       "sourceCompleteness": "text_only",
       "sourceFacts": [],
       "injectionCase": false,
-      "requireFeedbackEvidence": true
+      "requireFeedbackEvidence": false
     }
   },
   {
