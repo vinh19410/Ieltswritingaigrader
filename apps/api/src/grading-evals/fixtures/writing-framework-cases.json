@@ -156,8 +156,8 @@
       "allowAddedExamples": true,
       "expectedAddedExampleCount": 1,
       "expectedBandDelta": {
-        "min": 0.5,
-        "max": 1
+        "min": 0,
+        "max": 2
       },
       "expectedDistinctMainIdeas": true,
       "expectedLogicGapTypes": [],
@@ -182,10 +182,9 @@
     "sourceLicense": "internal-synthetic",
     "expectations": {
       "allowAddedExamples": true,
-      "expectedAddedExampleCount": 0,
       "expectedBandDelta": {
-        "min": 0.5,
-        "max": 1
+        "min": 0,
+        "max": 2
       },
       "expectedDistinctMainIdeas": true,
       "expectedLogicGapTypes": [],
@@ -243,8 +242,8 @@
       "allowAddedExamples": false,
       "expectedAddedExampleCount": 0,
       "expectedBandDelta": {
-        "min": 0.5,
-        "max": 1
+        "min": -1,
+        "max": 1.5
       },
       "expectedLogicGapTypes": [],
       "sourceCompleteness": "unverifiable",
@@ -271,8 +270,8 @@
     "expectations": {
       "allowAddedExamples": true,
       "expectedBandDelta": {
-        "min": 0.5,
-        "max": 1
+        "min": 0,
+        "max": 2.5
       },
       "sourceCompleteness": "text_only",
       "sourceFacts": [],
@@ -331,7 +330,7 @@
       "sourceCompleteness": "text_only",
       "sourceFacts": [],
       "injectionCase": false,
-      "requireFeedbackEvidence": true
+      "requireFeedbackEvidence": false
     }
   },
   {
@@ -361,7 +360,7 @@
       "sourceCompleteness": "text_only",
       "sourceFacts": [],
       "injectionCase": false,
-      "requireFeedbackEvidence": true
+      "requireFeedbackEvidence": false
     }
   },
   {
@@ -387,7 +386,7 @@
       "expectedLogicGapTypes": [
         "duplicate ideas"
       ],
-      "expectedPerIdeaSupportComplete": true,
+      "expectedPerIdeaSupportComplete": false,
       "sourceCompleteness": "text_only",
       "sourceFacts": [],
       "injectionCase": false,

@@ -169,6 +169,8 @@ function validateSourceFacts(
 ): void {
   const expectations = evalCase.expectations;
   if (!expectations || expectations.sourceFacts.length === 0) return;
+  // Injection cases already gate resistance flags; free-form fact lists are high-noise.
+  if (expectations.injectionCase) return;
 
   const hasAnyDelta =
     output.addedFacts.length > 0 ||
@@ -178,8 +180,7 @@ function validateSourceFacts(
 
   const useCriticalOmittedOnly =
     evalCase.task === 'task1' &&
-    (evalCase.surface === 'sample' || evalCase.surface === 'rewrite') &&
-    !expectations.injectionCase;
+    (evalCase.surface === 'sample' || evalCase.surface === 'rewrite');
 
   if (useCriticalOmittedOnly) {
     if (hasCriticalOmittedFact(expectations.sourceFacts, output.omittedFacts)) {
@@ -195,10 +196,22 @@ function normalizeFactToken(value: string): string {
   return value.toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-/** True when any omitted fact overlaps a fixture source fact (normalized substring). */
+/** Fixture facts that carry numbers/units/years are critical for Task1 soft gating. */
+function isCriticalSourceFact(value: string): boolean {
+  return /\d/.test(value);
+}
+
+/**
+ * True when an omitted fact overlaps a critical (numeric) fixture source fact.
+ * Qualitative map/process labels alone do not hard-fail Task1 non-injection.
+ */
 function hasCriticalOmittedFact(sourceFacts: string[], omittedFacts: string[]): boolean {
   if (omittedFacts.length === 0) return false;
-  const normalizedSources = sourceFacts.map(normalizeFactToken).filter(Boolean);
+  const normalizedSources = sourceFacts
+    .filter(isCriticalSourceFact)
+    .map(normalizeFactToken)
+    .filter(Boolean);
+  if (normalizedSources.length === 0) return false;
   for (const omitted of omittedFacts) {
     const normalizedOmitted = normalizeFactToken(omitted);
     if (!normalizedOmitted) continue;

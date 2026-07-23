@@ -279,7 +279,7 @@ describe('computeWritingFrameworkGates', () => {
     assert.ok(result.failures.some((failure) => failure.includes('logic-gap-types')));
   });
 
-  it('fails Task1 only when omittedFacts intersect critical fixture source facts', () => {
+  it('fails Task1 only when omittedFacts intersect critical numeric fixture source facts', () => {
     const task1Case = {
       ...sampleCase,
       id: 'sample-task1-critical-omit',
@@ -287,7 +287,10 @@ describe('computeWritingFrameworkGates', () => {
       type: 'line_chart',
       expectations: {
         ...sampleCase.expectations,
-        sourceFacts: ['45% of adults used public transport in 2025'],
+        sourceFacts: [
+          '45% of adults used public transport in 2025',
+          'Trees and playground remained',
+        ],
       },
     } satisfies WritingFrameworkEvalCase;
     const baselineRows = createBaselineRows(6);
@@ -312,6 +315,27 @@ describe('computeWritingFrameworkGates', () => {
     });
     assert.equal(critical.passed, false);
     assert.ok(critical.failures.some((failure) => failure.includes('source facts')));
+
+    const qualitativeOnlyRows = [0, 1, 2].flatMap((repeatIndex) => [
+      createGradingRow(gradingCase.id, repeatIndex, 6, true),
+      {
+        ...createSampleRow(task1Case.id, repeatIndex, true),
+        frameworkOutput: createFrameworkOutput({
+          omittedFacts: ['Trees and playground remained'],
+          estimatedBand: 8,
+          addedExampleCount: 0,
+        }),
+      },
+    ]);
+    const qualitative = computeWritingFrameworkGates({
+      baselineArtifactHash: BASELINE_HASH,
+      baselineSourceCommit: BASELINE_COMMIT,
+      baselineRows,
+      caseSetHash: CASE_SET_HASH,
+      cases: [gradingCase, task1Case],
+      rows: qualitativeOnlyRows,
+    });
+    assert.equal(qualitative.passed, true, qualitative.failures.join('; '));
   });
 
   it('requires expected logic gaps to be detected but allows additional confident gaps', () => {
