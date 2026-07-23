@@ -82,14 +82,14 @@ export async function runAndStampWritingFrameworkBaseline(
 
   const rows = await readGradingEvalOutputRows(outputPath);
   if (rows.length === 0) throw new Error('Baseline runs contain no rows');
-  assertBaselineRunnerProvenance(rows, {
+  const rowsWithRunnerIdentity = bindBaselineRunnerProvenance(rows, {
     models: args.models,
     sourceMaxAttempts: args.maxAttempts,
     sourceMaxCompletionTokens,
     sourceProviderConfigHash,
   });
 
-  await writeGradingEvalOutputRows(outputPath, rows.map((row) => ({
+  await writeGradingEvalOutputRows(outputPath, rowsWithRunnerIdentity.map((row) => ({
     ...row,
     metadata: {
       ...row.metadata,
@@ -102,7 +102,7 @@ export async function runAndStampWritingFrameworkBaseline(
       sourceTreeHash,
     },
   })));
-  console.log(`Ran and stamped ${rows.length} baseline row(s) from ${sourceCommit}.`);
+  console.log(`Ran and stamped ${rowsWithRunnerIdentity.length} baseline row(s) from ${sourceCommit}.`);
 }
 
 function parseArgs(args: string[]): {
@@ -197,7 +197,7 @@ async function assertBaselineSourceIdentity(
   }
 }
 
-function assertBaselineRunnerProvenance(
+function bindBaselineRunnerProvenance(
   rows: Awaited<ReturnType<typeof readGradingEvalOutputRows>>,
   expected: {
     models: string[];
@@ -205,9 +205,12 @@ function assertBaselineRunnerProvenance(
     sourceMaxCompletionTokens: number;
     sourceProviderConfigHash: string;
   },
-): void {
+): Awaited<ReturnType<typeof readGradingEvalOutputRows>> {
   const expectedModels = new Set(expected.models);
-  for (const row of rows) {
+  const anyRunnerProvider = rows.some((row) => Boolean(row.metadata.providerConfigHash));
+  const anyRunnerGeneration = rows.some((row) => Boolean(row.metadata.generationConfigHash));
+
+  return rows.map((row) => {
     if (row.metadata.baselineArtifactHash) {
       throw new Error('Baseline rows must not reference a candidate baseline artifact');
     }
@@ -217,11 +220,7 @@ function assertBaselineRunnerProvenance(
     if (!expectedModels.has(row.metadata.model)) {
       throw new Error(`Baseline row model ${row.metadata.model} is outside stamped models`);
     }
-    if (row.metadata.providerConfigHash !== expected.sourceProviderConfigHash) {
-      throw new Error(
-        'Baseline runner providerConfigHash does not match stamped --provider-base-url',
-      );
-    }
+
     const expectedGenerationConfigHash = createEvalConfigHash({
       maxAttempts: expected.sourceMaxAttempts,
       maxCompletionTokens: expected.sourceMaxCompletionTokens,
@@ -229,12 +228,33 @@ function assertBaselineRunnerProvenance(
       responseFormat: 'json_object',
       surface: 'grading',
     });
-    if (row.metadata.generationConfigHash !== expectedGenerationConfigHash) {
-      throw new Error(
-        'Baseline runner generationConfigHash does not match stamped generation limits',
-      );
+
+    // Modern runners must already match. Legacy develop runners omit both hashes;
+    // only then may stamp bind the verified CLI/source identity onto the artifact.
+    if (anyRunnerProvider || row.metadata.providerConfigHash) {
+      if (row.metadata.providerConfigHash !== expected.sourceProviderConfigHash) {
+        throw new Error(
+          'Baseline runner providerConfigHash does not match stamped --provider-base-url',
+        );
+      }
     }
-  }
+    if (anyRunnerGeneration || row.metadata.generationConfigHash) {
+      if (row.metadata.generationConfigHash !== expectedGenerationConfigHash) {
+        throw new Error(
+          'Baseline runner generationConfigHash does not match stamped generation limits',
+        );
+      }
+    }
+
+    return {
+      ...row,
+      metadata: {
+        ...row.metadata,
+        providerConfigHash: expected.sourceProviderConfigHash,
+        generationConfigHash: expectedGenerationConfigHash,
+      },
+    };
+  });
 }
 
 async function runSourceBaseline(options: BaselineRunOptions): Promise<void> {
