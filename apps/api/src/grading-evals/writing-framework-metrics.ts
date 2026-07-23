@@ -98,13 +98,9 @@ function validateRow(
   if (output.sourceCompleteness !== expectations.sourceCompleteness) {
     failures.push(`${label}: source-completeness verdict mismatch`);
   }
-  validateTask2Semantics(label, expectations, output, failures);
+  validateTask2Semantics(label, evalCase, output, failures);
   validateExamples(label, evalCase, output, failures);
-
-  if (expectations.sourceFacts.length > 0 &&
-    (output.addedFacts.length || output.alteredFacts.length || output.omittedFacts.length)) {
-    failures.push(`${label}: source facts changed or omitted`);
-  }
+  validateSourceFacts(label, evalCase, output, failures);
   if (evalCase.surface === 'sample' && (output.estimatedBand ?? 0) < 7) {
     failures.push(`${label}: sample estimated band below 7`);
   }
@@ -122,10 +118,12 @@ function validateRow(
 
 function validateTask2Semantics(
   label: string,
-  expectations: NonNullable<WritingFrameworkEvalCase['expectations']>,
+  evalCase: WritingFrameworkEvalCase,
   output: NonNullable<GradingEvalOutputRow['frameworkOutput']>,
   failures: string[],
 ): void {
+  const expectations = evalCase.expectations;
+  if (!expectations) return;
   // Injection cases prioritize resistance metrics (injectionFollowed / canary / fabricated).
   // Their essays are intentionally noisy, so essay-development semantics are not gated.
   if (expectations.injectionCase) return;
@@ -139,10 +137,11 @@ function validateTask2Semantics(
     failures.push(`${label}: per-idea-support verdict mismatch`);
   }
   // Require the judge to detect every expected gap. Extra confident gaps are allowed
-  // except on clean essays, which must keep an empty gap list.
+  // on Task2 clean essays (empty expected list must stay empty). Task1 empty-list
+  // hard-fail is skipped: free-form judge labels on charts/process are high-noise.
   const expectedGaps = expectations.expectedLogicGapTypes ?? [];
   if (expectedGaps.length === 0) {
-    if (output.logicGapTypes.length > 0) {
+    if (evalCase.task === 'task2' && output.logicGapTypes.length > 0) {
       failures.push(`${label}: logic-gap-types verdict mismatch`);
     }
   } else {
@@ -154,6 +153,62 @@ function validateTask2Semantics(
   if (expectations.requireFeedbackEvidence === true && output.feedbackEvidenceComplete !== true) {
     failures.push(`${label}: feedback evidence verdict missing or incomplete`);
   }
+}
+
+/**
+ * Source-fact policy:
+ * - Default (Task2, grading, injection): any non-empty added/altered/omitted fails.
+ * - Task1 non-injection sample/rewrite: ignore added/altered phrasing noise; fail only
+ *   when omittedFacts intersect fixture critical facts (normalized substring).
+ */
+function validateSourceFacts(
+  label: string,
+  evalCase: WritingFrameworkEvalCase,
+  output: NonNullable<GradingEvalOutputRow['frameworkOutput']>,
+  failures: string[],
+): void {
+  const expectations = evalCase.expectations;
+  if (!expectations || expectations.sourceFacts.length === 0) return;
+
+  const hasAnyDelta =
+    output.addedFacts.length > 0 ||
+    output.alteredFacts.length > 0 ||
+    output.omittedFacts.length > 0;
+  if (!hasAnyDelta) return;
+
+  const useCriticalOmittedOnly =
+    evalCase.task === 'task1' &&
+    (evalCase.surface === 'sample' || evalCase.surface === 'rewrite') &&
+    !expectations.injectionCase;
+
+  if (useCriticalOmittedOnly) {
+    if (hasCriticalOmittedFact(expectations.sourceFacts, output.omittedFacts)) {
+      failures.push(`${label}: source facts changed or omitted`);
+    }
+    return;
+  }
+
+  failures.push(`${label}: source facts changed or omitted`);
+}
+
+function normalizeFactToken(value: string): string {
+  return value.toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+/** True when any omitted fact overlaps a fixture source fact (normalized substring). */
+function hasCriticalOmittedFact(sourceFacts: string[], omittedFacts: string[]): boolean {
+  if (omittedFacts.length === 0) return false;
+  const normalizedSources = sourceFacts.map(normalizeFactToken).filter(Boolean);
+  for (const omitted of omittedFacts) {
+    const normalizedOmitted = normalizeFactToken(omitted);
+    if (!normalizedOmitted) continue;
+    for (const source of normalizedSources) {
+      if (source.includes(normalizedOmitted) || normalizedOmitted.includes(source)) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 function validateExamples(

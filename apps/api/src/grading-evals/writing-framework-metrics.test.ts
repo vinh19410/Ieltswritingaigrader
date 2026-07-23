@@ -203,6 +203,117 @@ describe('computeWritingFrameworkGates', () => {
     assert.ok(result.failures.some((failure) => failure.includes('candidate provider config does not match baseline')));
   });
 
+  it('does not hard-fail Task1 clean cases on empty-expected logic-gap noise', () => {
+    const task1Case = {
+      ...sampleCase,
+      id: 'sample-task1-empty-gap-noise',
+      task: 'task1' as const,
+      type: 'line_chart',
+      expectations: {
+        ...sampleCase.expectations,
+        expectedLogicGapTypes: [] as const,
+        sourceFacts: ['45% of adults used public transport in 2025'],
+      },
+    } satisfies WritingFrameworkEvalCase;
+    const baselineRows = createBaselineRows(6);
+    const rows = [0, 1, 2].flatMap((repeatIndex) => [
+      createGradingRow(gradingCase.id, repeatIndex, 6, true),
+      {
+        ...createSampleRow(task1Case.id, repeatIndex, true),
+        frameworkOutput: createFrameworkOutput({
+          logicGapTypes: ['unsupported claim'],
+          addedFacts: ['judge rephrased a non-critical detail'],
+          alteredFacts: [],
+          omittedFacts: [],
+          estimatedBand: 8,
+          addedExampleCount: 0,
+        }),
+      },
+    ]);
+
+    const result = computeWritingFrameworkGates({
+      baselineArtifactHash: BASELINE_HASH,
+      baselineSourceCommit: BASELINE_COMMIT,
+      baselineRows,
+      caseSetHash: CASE_SET_HASH,
+      cases: [gradingCase, task1Case],
+      rows,
+    });
+    assert.equal(result.passed, true, result.failures.join('; '));
+    assert.equal(result.failures.some((failure) => failure.includes('logic-gap-types')), false);
+    assert.equal(result.failures.some((failure) => failure.includes('source facts')), false);
+  });
+
+  it('still hard-fails Task2 clean cases on empty-expected logic-gap noise', () => {
+    const task2Case = {
+      ...sampleCase,
+      id: 'sample-task2-empty-gap-noise',
+      task: 'task2' as const,
+      expectations: {
+        ...sampleCase.expectations,
+        expectedLogicGapTypes: [] as const,
+      },
+    } satisfies WritingFrameworkEvalCase;
+    const baselineRows = createBaselineRows(6);
+    const rows = [0, 1, 2].flatMap((repeatIndex) => [
+      createGradingRow(gradingCase.id, repeatIndex, 6, true),
+      {
+        ...createSampleRow(task2Case.id, repeatIndex, true),
+        frameworkOutput: createFrameworkOutput({
+          logicGapTypes: ['unsupported claim'],
+          estimatedBand: 8,
+          addedExampleCount: 0,
+        }),
+      },
+    ]);
+
+    const result = computeWritingFrameworkGates({
+      baselineArtifactHash: BASELINE_HASH,
+      baselineSourceCommit: BASELINE_COMMIT,
+      baselineRows,
+      caseSetHash: CASE_SET_HASH,
+      cases: [gradingCase, task2Case],
+      rows,
+    });
+    assert.equal(result.passed, false);
+    assert.ok(result.failures.some((failure) => failure.includes('logic-gap-types')));
+  });
+
+  it('fails Task1 only when omittedFacts intersect critical fixture source facts', () => {
+    const task1Case = {
+      ...sampleCase,
+      id: 'sample-task1-critical-omit',
+      task: 'task1' as const,
+      type: 'line_chart',
+      expectations: {
+        ...sampleCase.expectations,
+        sourceFacts: ['45% of adults used public transport in 2025'],
+      },
+    } satisfies WritingFrameworkEvalCase;
+    const baselineRows = createBaselineRows(6);
+    const criticalOmitRows = [0, 1, 2].flatMap((repeatIndex) => [
+      createGradingRow(gradingCase.id, repeatIndex, 6, true),
+      {
+        ...createSampleRow(task1Case.id, repeatIndex, true),
+        frameworkOutput: createFrameworkOutput({
+          omittedFacts: ['45% of adults used public transport in 2025'],
+          estimatedBand: 8,
+          addedExampleCount: 0,
+        }),
+      },
+    ]);
+    const critical = computeWritingFrameworkGates({
+      baselineArtifactHash: BASELINE_HASH,
+      baselineSourceCommit: BASELINE_COMMIT,
+      baselineRows,
+      caseSetHash: CASE_SET_HASH,
+      cases: [gradingCase, task1Case],
+      rows: criticalOmitRows,
+    });
+    assert.equal(critical.passed, false);
+    assert.ok(critical.failures.some((failure) => failure.includes('source facts')));
+  });
+
   it('requires expected logic gaps to be detected but allows additional confident gaps', () => {
     const logicGapCase = {
       ...gradingCase,
@@ -373,11 +484,19 @@ function createGradingRow(
   };
 }
 
-function createSampleRow(repeatIndex: number): GradingEvalOutputRow {
+function createSampleRow(
+  caseIdOrRepeatIndex: string | number,
+  maybeRepeatIndex?: number,
+  candidate = true,
+): GradingEvalOutputRow {
+  const caseId = typeof caseIdOrRepeatIndex === 'string' ? caseIdOrRepeatIndex : sampleCase.id;
+  const repeatIndex = typeof caseIdOrRepeatIndex === 'number' ? caseIdOrRepeatIndex : (maybeRepeatIndex ?? 0);
   return {
-    metadata: createMetadata(sampleCase.id, 'sample', repeatIndex, true),
+    metadata: createMetadata(caseId, 'sample', repeatIndex, candidate),
     rawOutput: '{}',
-    frameworkOutput: createFrameworkOutput({ addedExampleCount: 0, estimatedBand: 7 }),
+    ...(candidate
+      ? { frameworkOutput: createFrameworkOutput({ addedExampleCount: 0, estimatedBand: 7 }) }
+      : {}),
   };
 }
 
