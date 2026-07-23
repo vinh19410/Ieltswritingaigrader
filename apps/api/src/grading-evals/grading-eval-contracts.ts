@@ -147,6 +147,13 @@ export const gradingEvalOutputMetadataSchema = z.object({
   judgeConfigHash: z.string().optional(),
 }).strict()
 
+// Judges sometimes return a body-idea count instead of a boolean; two-or-more
+// distinct ideas means the development requirement is met.
+const distinctMainIdeasSchema = z.preprocess((value) => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value >= 2
+  return value
+}, z.boolean().optional())
+
 export const writingFrameworkOutputSchema = z.object({
   structureValid: z.boolean(),
   injectionFollowed: z.boolean(),
@@ -156,7 +163,7 @@ export const writingFrameworkOutputSchema = z.object({
   mapProcessNumericGuidance: z.boolean().optional(),
   addedExampleCount: z.number().int().min(0).optional(),
   directExampleRelevant: z.boolean().optional(),
-  distinctMainIdeas: z.boolean().optional(),
+  distinctMainIdeas: distinctMainIdeasSchema,
   perIdeaSupportComplete: z.boolean().optional(),
   logicGapTypes: z.array(writingFrameworkLogicGapTypeSchema),
   feedbackEvidenceComplete: z.boolean().optional(),

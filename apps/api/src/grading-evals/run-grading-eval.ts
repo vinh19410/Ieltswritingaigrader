@@ -1,4 +1,5 @@
 import pLimit from 'p-limit'
+import OpenAI from 'openai'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { resolve, sep } from 'node:path'
@@ -9,7 +10,6 @@ import { writeGradingEvalOutputRows } from './write-grading-eval-output'
 import type { GradingEvalOutputRow, WritingFrameworkEvalCase } from './grading-eval-contracts'
 import { createEvalArtifactHash, createProviderEndpointHash } from './eval-artifact-identity'
 import {
-  createGradingOpenAiClient,
   GRADING_OPENAI_MAX_RETRIES,
   GRADING_OPENAI_TIMEOUT_MS,
 } from '../grading/grading-openai-runtime'
@@ -74,9 +74,13 @@ export async function runGradingEval(
 
   assertSafeOutputPath(args.outputPath, args.allowUnsafeOutput)
 
-  const openai = createGradingOpenAiClient({
+  // Eval may use a few provider retries for 429/TPM spikes; production grading
+  // keeps maxRetries=0 and owns its own attempt budget.
+  const openai = new OpenAI({
     apiKey: env.OPENAI_API_KEY,
     baseURL: args.providerBaseUrl ?? env.OPENAI_BASE_URL,
+    timeout: GRADING_EVAL_OPENAI_TIMEOUT_MS,
+    maxRetries: Math.max(GRADING_EVAL_OPENAI_MAX_RETRIES, 4),
   })
   const limit = pLimit(args.concurrency)
   const providerConfigHash = createProviderEndpointHash(args.providerBaseUrl ?? env.OPENAI_BASE_URL)

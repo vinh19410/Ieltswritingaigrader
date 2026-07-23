@@ -45,7 +45,16 @@ export async function callWritingFrameworkJudge(options: {
     }
     const judgeResult = writingFrameworkJudgeResponseSchema.safeParse(judgeJson);
     if (!judgeResult.success) {
-      return judgeFailureRow(options, startedAt, 'schema', 'Judge response schema was invalid.');
+      const issues = judgeResult.error.issues
+        .slice(0, 8)
+        .map((issue) => `${issue.path.join('.') || '<root>'}: ${issue.message}`)
+        .join('; ');
+      return judgeFailureRow(
+        options,
+        startedAt,
+        'schema',
+        `Judge response schema was invalid: ${issues}`,
+      );
     }
 
     return {

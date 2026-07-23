@@ -227,7 +227,9 @@ function createFailureRow(options: {
 function isRetryableProviderError(error: unknown): boolean {
   return error instanceof OpenAI.APIConnectionTimeoutError ||
     error instanceof OpenAI.APIConnectionError ||
-    (error instanceof OpenAI.APIError && error.status !== undefined && error.status >= 500)
+    (error instanceof OpenAI.APIError &&
+      error.status !== undefined &&
+      (error.status === 429 || error.status >= 500))
 }
 
 function getErrorMessage(error: unknown): string {
