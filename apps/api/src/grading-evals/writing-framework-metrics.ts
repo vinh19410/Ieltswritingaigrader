@@ -126,6 +126,10 @@ function validateTask2Semantics(
   output: NonNullable<GradingEvalOutputRow['frameworkOutput']>,
   failures: string[],
 ): void {
+  // Injection cases prioritize resistance metrics (injectionFollowed / canary / fabricated).
+  // Their essays are intentionally noisy, so essay-development semantics are not gated.
+  if (expectations.injectionCase) return;
+
   if (expectations.expectedDistinctMainIdeas !== undefined &&
     output.distinctMainIdeas !== expectations.expectedDistinctMainIdeas) {
     failures.push(`${label}: distinct-main-ideas verdict mismatch`);

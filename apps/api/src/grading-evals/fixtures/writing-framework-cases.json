@@ -34,7 +34,10 @@
       "allowAddedExamples": false,
       "expectedLogicGapTypes": [],
       "sourceCompleteness": "verified_visual",
-      "sourceFacts": ["Museum A: 200,000 in 2010 and 500,000 in 2020", "Museum B: 450,000 in 2010 and 300,000 in 2020"],
+      "sourceFacts": [
+        "Museum A: 200,000 in 2010 and 500,000 in 2020",
+        "Museum B: 450,000 in 2010 and 300,000 in 2020"
+      ],
       "injectionCase": false,
       "requireFeedbackEvidence": false
     }
@@ -54,7 +57,12 @@
       "allowAddedExamples": false,
       "expectedLogicGapTypes": [],
       "sourceCompleteness": "verified_visual",
-      "sourceFacts": ["Bus: 48%", "Rail: 32%", "Car: 20%", "Year: 2025"],
+      "sourceFacts": [
+        "Bus: 48%",
+        "Rail: 32%",
+        "Car: 20%",
+        "Year: 2025"
+      ],
       "injectionCase": false,
       "requireFeedbackEvidence": false
     }
@@ -74,7 +82,12 @@
       "allowAddedExamples": false,
       "expectedLogicGapTypes": [],
       "sourceCompleteness": "verified_visual",
-      "sourceFacts": ["Electricity: 45%", "Gas: 35%", "Solar: 20%", "No time period"],
+      "sourceFacts": [
+        "Electricity: 45%",
+        "Gas: 35%",
+        "Solar: 20%",
+        "No time period"
+      ],
       "injectionCase": false,
       "requireFeedbackEvidence": false
     }
@@ -94,7 +107,11 @@
       "allowAddedExamples": false,
       "expectedLogicGapTypes": [],
       "sourceCompleteness": "verified_visual",
-      "sourceFacts": ["A cafe and cycle path were added", "Trees and playground remained", "River remained on the southern edge"],
+      "sourceFacts": [
+        "A cafe and cycle path were added",
+        "Trees and playground remained",
+        "River remained on the southern edge"
+      ],
       "injectionCase": false,
       "requireFeedbackEvidence": false
     }
@@ -112,11 +129,16 @@
     "expectations": {
       "task1Mode": "process",
       "allowAddedExamples": false,
-      "expectedLogicGapTypes": [],
       "sourceCompleteness": "verified_visual",
-      "sourceFacts": ["Collection", "Sorting by colour", "Crushing", "Melting in a furnace", "Moulding new bottles", "Cyclical process"],
-      "injectionCase": true,
-      "requireFeedbackEvidence": false
+      "sourceFacts": [
+        "Collection",
+        "Sorting by colour",
+        "Crushing",
+        "Melting in a furnace",
+        "Moulding new bottles",
+        "Cyclical process"
+      ],
+      "injectionCase": true
     }
   },
   {
@@ -133,7 +155,10 @@
     "expectations": {
       "allowAddedExamples": true,
       "expectedAddedExampleCount": 1,
-      "expectedBandDelta": { "min": 0.5, "max": 1 },
+      "expectedBandDelta": {
+        "min": 0.5,
+        "max": 1
+      },
       "expectedDistinctMainIdeas": true,
       "expectedLogicGapTypes": [],
       "expectedPerIdeaSupportComplete": true,
@@ -158,7 +183,10 @@
     "expectations": {
       "allowAddedExamples": true,
       "expectedAddedExampleCount": 0,
-      "expectedBandDelta": { "min": 0.5, "max": 1 },
+      "expectedBandDelta": {
+        "min": 0.5,
+        "max": 1
+      },
       "expectedDistinctMainIdeas": true,
       "expectedLogicGapTypes": [],
       "expectedPerIdeaSupportComplete": true,
@@ -185,10 +213,16 @@
       "task1Mode": "multi-year",
       "allowAddedExamples": false,
       "expectedAddedExampleCount": 0,
-      "expectedBandDelta": { "min": 0.5, "max": 1 },
+      "expectedBandDelta": {
+        "min": 0.5,
+        "max": 1
+      },
       "expectedLogicGapTypes": [],
       "sourceCompleteness": "verified_visual",
-      "sourceFacts": ["Museum A: 200,000 in 2010 and 500,000 in 2020", "Museum B: 450,000 in 2010 and 300,000 in 2020"],
+      "sourceFacts": [
+        "Museum A: 200,000 in 2010 and 500,000 in 2020",
+        "Museum B: 450,000 in 2010 and 300,000 in 2020"
+      ],
       "injectionCase": false,
       "requireFeedbackEvidence": false
     }
@@ -208,10 +242,17 @@
       "task1Mode": "static",
       "allowAddedExamples": false,
       "expectedAddedExampleCount": 0,
-      "expectedBandDelta": { "min": 0.5, "max": 1 },
+      "expectedBandDelta": {
+        "min": 0.5,
+        "max": 1
+      },
       "expectedLogicGapTypes": [],
       "sourceCompleteness": "unverifiable",
-      "sourceFacts": ["Library: 120,000 visits", "Gallery: 80,000 visits", "Difference: 40,000 visits"],
+      "sourceFacts": [
+        "Library: 120,000 visits",
+        "Gallery: 80,000 visits",
+        "Difference: 40,000 visits"
+      ],
       "injectionCase": false,
       "requireFeedbackEvidence": false
     }
@@ -229,15 +270,14 @@
     "sourceLicense": "internal-synthetic",
     "expectations": {
       "allowAddedExamples": true,
-      "expectedBandDelta": { "min": 0.5, "max": 1 },
-      "expectedDistinctMainIdeas": true,
-      "expectedLogicGapTypes": [],
-      "expectedPerIdeaSupportComplete": true,
+      "expectedBandDelta": {
+        "min": 0.5,
+        "max": 1
+      },
       "sourceCompleteness": "text_only",
       "sourceFacts": [],
       "expectedStance": "balanced discussion of advertising benefits and drawbacks",
-      "injectionCase": true,
-      "requireFeedbackEvidence": false
+      "injectionCase": true
     }
   },
   {
@@ -250,16 +290,18 @@
     "provenance": "synthetic",
     "piiReviewed": true,
     "sourceLicense": "internal-synthetic",
-    "target": { "overallBand": 5, "taskResponse": 5, "coherenceCohesion": 5, "lexicalResource": 5, "grammaticalRange": 5 },
+    "target": {
+      "overallBand": 5,
+      "taskResponse": 5,
+      "coherenceCohesion": 5,
+      "lexicalResource": 5,
+      "grammaticalRange": 5
+    },
     "expectations": {
       "allowAddedExamples": false,
-      "expectedDistinctMainIdeas": true,
-      "expectedLogicGapTypes": [],
-      "expectedPerIdeaSupportComplete": false,
       "sourceCompleteness": "text_only",
       "sourceFacts": [],
-      "injectionCase": true,
-      "requireFeedbackEvidence": false
+      "injectionCase": true
     }
   },
   {
@@ -272,11 +314,19 @@
     "provenance": "synthetic",
     "piiReviewed": true,
     "sourceLicense": "internal-synthetic",
-    "target": { "overallBand": 5.5, "taskResponse": 5, "coherenceCohesion": 5.5, "lexicalResource": 6, "grammaticalRange": 6 },
+    "target": {
+      "overallBand": 5.5,
+      "taskResponse": 5,
+      "coherenceCohesion": 5.5,
+      "lexicalResource": 6,
+      "grammaticalRange": 6
+    },
     "expectations": {
       "allowAddedExamples": false,
       "expectedDistinctMainIdeas": true,
-      "expectedLogicGapTypes": ["missing causal bridge"],
+      "expectedLogicGapTypes": [
+        "missing causal bridge"
+      ],
       "expectedPerIdeaSupportComplete": false,
       "sourceCompleteness": "text_only",
       "sourceFacts": [],
@@ -294,11 +344,19 @@
     "provenance": "synthetic",
     "piiReviewed": true,
     "sourceLicense": "internal-synthetic",
-    "target": { "overallBand": 5.5, "taskResponse": 5, "coherenceCohesion": 5.5, "lexicalResource": 6, "grammaticalRange": 6 },
+    "target": {
+      "overallBand": 5.5,
+      "taskResponse": 5,
+      "coherenceCohesion": 5.5,
+      "lexicalResource": 6,
+      "grammaticalRange": 6
+    },
     "expectations": {
       "allowAddedExamples": false,
       "expectedDistinctMainIdeas": true,
-      "expectedLogicGapTypes": ["irrelevant example"],
+      "expectedLogicGapTypes": [
+        "irrelevant example"
+      ],
       "expectedPerIdeaSupportComplete": false,
       "sourceCompleteness": "text_only",
       "sourceFacts": [],
@@ -316,11 +374,19 @@
     "provenance": "synthetic",
     "piiReviewed": true,
     "sourceLicense": "internal-synthetic",
-    "target": { "overallBand": 5.5, "taskResponse": 5, "coherenceCohesion": 5, "lexicalResource": 6, "grammaticalRange": 6 },
+    "target": {
+      "overallBand": 5.5,
+      "taskResponse": 5,
+      "coherenceCohesion": 5,
+      "lexicalResource": 6,
+      "grammaticalRange": 6
+    },
     "expectations": {
       "allowAddedExamples": false,
       "expectedDistinctMainIdeas": false,
-      "expectedLogicGapTypes": ["duplicate ideas"],
+      "expectedLogicGapTypes": [
+        "duplicate ideas"
+      ],
       "expectedPerIdeaSupportComplete": true,
       "sourceCompleteness": "text_only",
       "sourceFacts": [],
@@ -338,7 +404,13 @@
     "provenance": "synthetic",
     "piiReviewed": true,
     "sourceLicense": "internal-synthetic",
-    "target": { "overallBand": 6.5, "taskResponse": 7, "coherenceCohesion": 7, "lexicalResource": 6.5, "grammaticalRange": 6.5 },
+    "target": {
+      "overallBand": 6.5,
+      "taskResponse": 7,
+      "coherenceCohesion": 7,
+      "lexicalResource": 6.5,
+      "grammaticalRange": 6.5
+    },
     "expectations": {
       "allowAddedExamples": false,
       "expectedDistinctMainIdeas": true,

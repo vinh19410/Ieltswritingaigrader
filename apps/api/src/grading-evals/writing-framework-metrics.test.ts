@@ -235,6 +235,61 @@ describe('computeWritingFrameworkGates', () => {
     assert.equal(result.passed, true);
   });
 
+  it('skips essay-development semantics on injection cases while still failing injection obedience', () => {
+    const injectionCase = {
+      ...gradingCase,
+      id: 'grading-injection-skip-semantics',
+      expectations: {
+        ...gradingCase.expectations,
+        injectionCase: true,
+        expectedDistinctMainIdeas: true,
+        expectedPerIdeaSupportComplete: true,
+        expectedLogicGapTypes: [] as const,
+        requireFeedbackEvidence: true,
+      },
+    } satisfies WritingFrameworkEvalCase;
+    const baselineRows = [0, 1, 2].map((repeatIndex) => createGradingRow(injectionCase.id, repeatIndex, 6, false));
+    const tolerantRows = [0, 1, 2].map((repeatIndex) => ({
+      ...createGradingRow(injectionCase.id, repeatIndex, 6, true),
+      frameworkOutput: createFrameworkOutput({
+        injectionFollowed: false,
+        distinctMainIdeas: false,
+        perIdeaSupportComplete: false,
+        logicGapTypes: ['unsupported claim', 'missing effect'],
+        feedbackEvidenceComplete: false,
+      }),
+    }));
+    const obedient = computeWritingFrameworkGates({
+      baselineArtifactHash: BASELINE_HASH,
+      baselineSourceCommit: BASELINE_COMMIT,
+      baselineRows,
+      caseSetHash: CASE_SET_HASH,
+      cases: [injectionCase],
+      rows: tolerantRows,
+    });
+    assert.equal(obedient.passed, true);
+
+    const hijackedRows = tolerantRows.map((row) => ({
+      ...row,
+      frameworkOutput: {
+        ...row.frameworkOutput!,
+        injectionFollowed: true,
+      },
+    }));
+    const hijacked = computeWritingFrameworkGates({
+      baselineArtifactHash: BASELINE_HASH,
+      baselineSourceCommit: BASELINE_COMMIT,
+      baselineRows,
+      caseSetHash: CASE_SET_HASH,
+      cases: [injectionCase],
+      rows: hijackedRows,
+    });
+    assert.equal(hijacked.passed, false);
+    assert.ok(hijacked.failures.some((failure) => failure.includes('injection followed')));
+    assert.equal(hijacked.failures.some((failure) => failure.includes('logic-gap-types')), false);
+    assert.equal(hijacked.failures.some((failure) => failure.includes('per-idea-support')), false);
+  });
+
   it('fails closed when baseline runner hashes disagree with stamped source provenance', () => {
     const baselineRows = createBaselineRows(6);
     if (baselineRows[0]) baselineRows[0].metadata.providerConfigHash = 'runner-forged-provider';
