@@ -28,3 +28,35 @@ export const createFeedbackResponseSchema = z.object({
   id: z.string().min(1),
 })
 export type CreateFeedbackResponse = z.infer<typeof createFeedbackResponseSchema>
+
+/** Admin ops: paginated feedback inbox query. */
+export const adminFeedbackListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+})
+export type AdminFeedbackListQuery = z.infer<typeof adminFeedbackListQuerySchema>
+
+export const adminFeedbackItemSchema = z.object({
+  id: z.string().min(1),
+  userId: z.string().min(1),
+  type: feedbackTypeSchema,
+  message: z.string(),
+  allowContact: z.boolean(),
+  context: feedbackContextSchema,
+  createdAt: z.string().min(1),
+})
+export type AdminFeedbackItem = z.infer<typeof adminFeedbackItemSchema>
+
+export const adminFeedbackListResponseSchema = z.object({
+  items: z.array(adminFeedbackItemSchema),
+  total: z.number().int().min(0),
+  page: z.number().int().min(1),
+  limit: z.number().int().min(1),
+  totalPages: z.number().int().min(0),
+})
+export type AdminFeedbackListResponse = z.infer<typeof adminFeedbackListResponseSchema>
+
+export const adminMeResponseSchema = z.object({
+  ok: z.literal(true),
+})
+export type AdminMeResponse = z.infer<typeof adminMeResponseSchema>

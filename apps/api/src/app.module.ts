@@ -25,6 +25,7 @@ import { VocabularyModule } from './vocabulary/vocabulary.module';
 import { EmailLeadsModule } from './email-leads/email-leads.module';
 import { SharedSubmissionsModule } from './shared-submissions/shared-submissions.module';
 import { FeedbackModule } from './feedback/feedback.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { FeedbackModule } from './feedback/feedback.module';
     EmailLeadsModule,
     SharedSubmissionsModule,
     FeedbackModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [

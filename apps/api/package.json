@@ -1,7 +1,7 @@
 {
   "name": "@writebuddy/api",
   "private": true,
-  "version": "0.0.26",
+  "version": "0.0.27",
   "scripts": {
     "build": "nest build",
     "dev": "nest start --watch",
@@ -12,7 +12,7 @@
     "import:writing-questions": "nest start --entryFile cli -- import",
     "test:writing-questions-importer": "node --test dist/writing-question-importer/*.test.js",
     "typecheck": "tsc --noEmit",
-    "test": "pnpm --filter @writebuddy/contracts build && node --import tsx --test src/app.controller.test.ts src/feedback/*.test.ts src/grading/*.test.ts src/grading/*.spec.ts src/grading-evals/*.test.ts src/quota/*.test.ts src/shared-submissions/*.test.ts src/submissions/*.test.ts src/tracking/*.test.ts src/vocabulary/*.test.ts src/writing-questions/*.test.ts src/scripts/*.test.ts",
+    "test": "pnpm --filter @writebuddy/contracts build && node --import tsx --test src/app.controller.test.ts src/auth/*.test.ts src/feedback/*.test.ts src/grading/*.test.ts src/grading/*.spec.ts src/grading-evals/*.test.ts src/quota/*.test.ts src/shared-submissions/*.test.ts src/submissions/*.test.ts src/tracking/*.test.ts src/vocabulary/*.test.ts src/writing-questions/*.test.ts src/scripts/*.test.ts",
     "seed:vocabulary": "npx tsx --env-file .env src/scripts/seed-vocabulary-cache.ts",
     "migrate:vocabulary-cache": "tsx --env-file .env src/scripts/migrate-vocabulary-cache-phonetic.ts",
     "test:grading": "pnpm --filter @writebuddy/contracts build && node --import tsx --test src/grading/*.test.ts src/grading/*.spec.ts",

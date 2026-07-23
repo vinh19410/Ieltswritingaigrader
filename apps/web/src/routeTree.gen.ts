@@ -12,12 +12,15 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as FullscreenRouteImport } from './routes/_fullscreen'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as SharedShareTokenRouteImport } from './routes/shared.$shareToken'
+import { Route as AdminFeedbackRouteImport } from './routes/admin/feedback'
 import { Route as FullscreenPlansRouteImport } from './routes/_fullscreen/plans'
 import { Route as FullscreenFullTestRouteImport } from './routes/_fullscreen/full-test'
 import { Route as FullscreenCheckoutRouteImport } from './routes/_fullscreen/checkout'
@@ -50,6 +53,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FullscreenRoute = FullscreenRouteImport.update({
   id: '/_fullscreen',
   getParentRoute: () => rootRouteImport,
@@ -72,10 +80,20 @@ const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
   path: '/',
   getParentRoute: () => OnboardingRoute,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
 const SharedShareTokenRoute = SharedShareTokenRouteImport.update({
   id: '/shared/$shareToken',
   path: '/shared/$shareToken',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminFeedbackRoute = AdminFeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
+  getParentRoute: () => AdminRoute,
 } as any)
 const FullscreenPlansRoute = FullscreenPlansRouteImport.update({
   id: '/plans',
@@ -163,6 +181,7 @@ const AppSubmissionsSubmissionIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/onboarding': typeof OnboardingRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -178,7 +197,9 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof FullscreenCheckoutRoute
   '/full-test': typeof FullscreenFullTestRouteWithChildren
   '/plans': typeof FullscreenPlansRoute
+  '/admin/feedback': typeof AdminFeedbackRoute
   '/shared/$shareToken': typeof SharedShareTokenRoute
+  '/admin/': typeof AdminIndexRoute
   '/onboarding/': typeof OnboardingIndexRoute
   '/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
   '/full-test/results': typeof FullscreenFullTestResultsRoute
@@ -200,7 +221,9 @@ export interface FileRoutesByTo {
   '/checkout': typeof FullscreenCheckoutRoute
   '/full-test': typeof FullscreenFullTestRouteWithChildren
   '/plans': typeof FullscreenPlansRoute
+  '/admin/feedback': typeof AdminFeedbackRoute
   '/shared/$shareToken': typeof SharedShareTokenRoute
+  '/admin': typeof AdminIndexRoute
   '/onboarding': typeof OnboardingIndexRoute
   '/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
   '/full-test/results': typeof FullscreenFullTestResultsRoute
@@ -213,6 +236,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/_fullscreen': typeof FullscreenRouteWithChildren
+  '/admin': typeof AdminRouteWithChildren
   '/onboarding': typeof OnboardingRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -228,7 +252,9 @@ export interface FileRoutesById {
   '/_fullscreen/checkout': typeof FullscreenCheckoutRoute
   '/_fullscreen/full-test': typeof FullscreenFullTestRouteWithChildren
   '/_fullscreen/plans': typeof FullscreenPlansRoute
+  '/admin/feedback': typeof AdminFeedbackRoute
   '/shared/$shareToken': typeof SharedShareTokenRoute
+  '/admin/': typeof AdminIndexRoute
   '/onboarding/': typeof OnboardingIndexRoute
   '/_app/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
   '/_fullscreen/full-test/results': typeof FullscreenFullTestResultsRoute
@@ -239,6 +265,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/onboarding'
     | '/privacy'
     | '/terms'
@@ -254,7 +281,9 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/full-test'
     | '/plans'
+    | '/admin/feedback'
     | '/shared/$shareToken'
+    | '/admin/'
     | '/onboarding/'
     | '/submissions/$submissionId'
     | '/full-test/results'
@@ -276,7 +305,9 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/full-test'
     | '/plans'
+    | '/admin/feedback'
     | '/shared/$shareToken'
+    | '/admin'
     | '/onboarding'
     | '/submissions/$submissionId'
     | '/full-test/results'
@@ -288,6 +319,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_auth'
     | '/_fullscreen'
+    | '/admin'
     | '/onboarding'
     | '/privacy'
     | '/terms'
@@ -303,7 +335,9 @@ export interface FileRouteTypes {
     | '/_fullscreen/checkout'
     | '/_fullscreen/full-test'
     | '/_fullscreen/plans'
+    | '/admin/feedback'
     | '/shared/$shareToken'
+    | '/admin/'
     | '/onboarding/'
     | '/_app/submissions/$submissionId'
     | '/_fullscreen/full-test/results'
@@ -316,6 +350,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
   FullscreenRoute: typeof FullscreenRouteWithChildren
+  AdminRoute: typeof AdminRouteWithChildren
   OnboardingRoute: typeof OnboardingRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
@@ -343,6 +378,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_fullscreen': {
@@ -380,12 +422,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingIndexRouteImport
       parentRoute: typeof OnboardingRoute
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/shared/$shareToken': {
       id: '/shared/$shareToken'
       path: '/shared/$shareToken'
       fullPath: '/shared/$shareToken'
       preLoaderRoute: typeof SharedShareTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/feedback': {
+      id: '/admin/feedback'
+      path: '/feedback'
+      fullPath: '/admin/feedback'
+      preLoaderRoute: typeof AdminFeedbackRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/_fullscreen/plans': {
       id: '/_fullscreen/plans'
@@ -579,6 +635,18 @@ const FullscreenRouteWithChildren = FullscreenRoute._addFileChildren(
   FullscreenRouteChildren,
 )
 
+interface AdminRouteChildren {
+  AdminFeedbackRoute: typeof AdminFeedbackRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminFeedbackRoute: AdminFeedbackRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 interface OnboardingRouteChildren {
   OnboardingIndexRoute: typeof OnboardingIndexRoute
 }
@@ -596,6 +664,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
   FullscreenRoute: FullscreenRouteWithChildren,
+  AdminRoute: AdminRouteWithChildren,
   OnboardingRoute: OnboardingRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
