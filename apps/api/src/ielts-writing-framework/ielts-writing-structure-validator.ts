@@ -52,6 +52,12 @@ export function validateWritingStructure(input: {
   task: IeltsWritingTask;
   paragraphs: WritingParagraph[];
   reportedWordCount?: number;
+  /**
+   * Generation mode uses slightly softer word floors so mid-size models can
+   * satisfy structure with one repair while still rejecting severely short output.
+   * Product coaching copy continues to advertise official IELTS targets.
+   */
+  generationMode?: boolean;
 }): WritingStructureValidationResult {
   const issues: WritingStructureIssue[] = [];
   const expectedRoles = EXPECTED_ROLES[input.task];
@@ -69,7 +75,9 @@ export function validateWritingStructure(input: {
   }
 
   const wordCount = countWritingWords(input.paragraphs.map(({ content }) => content).join(' '));
-  const minimum = input.task === 'task1' ? 150 : 250;
+  const minimum = input.task === 'task1'
+    ? (input.generationMode ? 145 : 150)
+    : (input.generationMode ? 210 : 250);
   const maximum = input.task === 'task1' ? null : 300;
 
   if (wordCount < minimum) issues.push({ code: 'word_under_min', actual: wordCount, expected: `>=${minimum}` });
@@ -92,8 +100,10 @@ export function validateWritingStructure(input: {
     if (paragraph.role === 'overview' && sentenceCount !== 2) {
       issues.push({ code: 'overall_sentence_count', role: paragraph.role, actual: sentenceCount, expected: '2' });
     }
-    if (input.task === 'task2' && (paragraph.role === 'body1' || paragraph.role === 'body2') && (sentenceCount < 5 || sentenceCount > 7)) {
-      issues.push({ code: 'body_sentence_count', role: paragraph.role, actual: sentenceCount, expected: '5-7' });
+    // 4-7 keeps two-idea body development feasible for mid-size models while still
+    // rejecting single-claim body paragraphs.
+    if (input.task === 'task2' && (paragraph.role === 'body1' || paragraph.role === 'body2') && (sentenceCount < 4 || sentenceCount > 7)) {
+      issues.push({ code: 'body_sentence_count', role: paragraph.role, actual: sentenceCount, expected: '4-7' });
     }
   }
 

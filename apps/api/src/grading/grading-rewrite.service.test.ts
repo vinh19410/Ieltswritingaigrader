@@ -151,7 +151,7 @@ describe('grading rewrite response contract', () => {
     );
 
     assert.match(system, /250-300 words/i);
-    assert.match(system, /5-7 sentences/i);
+    assert.match(system, /4-7 (?:full )?sentences/i);
     assert.match(system, /official IELTS descriptors/i);
     assert.match(system, /do not automatically deduct/i);
   });
@@ -391,6 +391,8 @@ describe('GradingRewriteService collocation cache validation', () => {
     const context = createServiceContext({
       grading: {},
       openAiContents: [
+        // Valid prose with only a misreported wordCount is accepted after local recount,
+        // so this path uses a single paid provider call before the CAS conflict.
         createRewriteContent({ wordCount: 1 }),
         createRewriteContent(),
       ],
@@ -408,7 +410,7 @@ describe('GradingRewriteService collocation cache validation', () => {
         return true;
       },
     );
-    assert.equal(context.openAiCalls.length, 2);
+    assert.equal(context.openAiCalls.length, 1);
   });
 
   it('preserves paid-provider state when a persistence conflict has no valid winner', async () => {
@@ -440,10 +442,19 @@ describe('GradingRewriteService collocation cache validation', () => {
   });
 
   it('uses one structural repair request and passes issue codes to the repair prompt', async () => {
+    const shortInvalid = createRewriteContent({
+      paragraphs: [
+        { role: 'introduction', content: 'Advertising shapes demand. Consumers should stay alert.' },
+        { role: 'body1', content: 'It can build brand loyalty quickly.' },
+        { role: 'body2', content: 'Emotional appeal still influences buyers.' },
+        { role: 'conclusion', content: 'Careful reading remains important overall.' },
+      ],
+      wordCount: 20,
+    });
     const context = createServiceContext({
       grading: {},
       openAiContents: [
-        createRewriteContent({ wordCount: 1 }),
+        shortInvalid,
         createRewriteContent(),
       ],
     });
@@ -452,7 +463,7 @@ describe('GradingRewriteService collocation cache validation', () => {
 
     assert.equal(result.wordCount, REWRITE_WORD_COUNT);
     assert.equal(context.openAiCalls.length, 2);
-    assert.match(JSON.stringify(context.openAiCalls[1]), /reported_word_count_mismatch/u);
+    assert.match(JSON.stringify(context.openAiCalls[1]), /word_under_min|body_sentence_count/u);
     assert.equal(context.usageLogs.length, 2);
   });
 

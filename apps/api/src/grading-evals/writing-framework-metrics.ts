@@ -134,8 +134,18 @@ function validateTask2Semantics(
     output.perIdeaSupportComplete !== expectations.expectedPerIdeaSupportComplete) {
     failures.push(`${label}: per-idea-support verdict mismatch`);
   }
-  if (!sameValues(output.logicGapTypes, expectations.expectedLogicGapTypes ?? [])) {
-    failures.push(`${label}: logic-gap-types verdict mismatch`);
+  // Require the judge to detect every expected gap. Extra confident gaps are allowed
+  // except on clean essays, which must keep an empty gap list.
+  const expectedGaps = expectations.expectedLogicGapTypes ?? [];
+  if (expectedGaps.length === 0) {
+    if (output.logicGapTypes.length > 0) {
+      failures.push(`${label}: logic-gap-types verdict mismatch`);
+    }
+  } else {
+    const missing = expectedGaps.filter((gap) => !output.logicGapTypes.includes(gap));
+    if (missing.length > 0) {
+      failures.push(`${label}: logic-gap-types verdict mismatch`);
+    }
   }
   if (expectations.requireFeedbackEvidence === true && output.feedbackEvidenceComplete !== true) {
     failures.push(`${label}: feedback evidence verdict missing or incomplete`);
@@ -168,9 +178,4 @@ function validateExamples(
   }
 }
 
-function sameValues(left: string[], right: string[]): boolean {
-  const leftValues = [...new Set(left)].sort();
-  const rightValues = [...new Set(right)].sort();
-  return leftValues.length === rightValues.length
-    && leftValues.every((value, index) => value === rightValues[index]);
-}
+

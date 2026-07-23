@@ -110,6 +110,60 @@ describe('parseGeneratedRewriteResponse paragraph structure', () => {
     assert.equal(strict.ok, false)
     if (!strict.ok) assert.match(strict.reason, /word_under_min|body_sentence_count/u)
   })
+
+  it('auto-corrects misreported wordCount when framework prose is otherwise valid', () => {
+    // Reuse the validated Task 2 fixture paragraphs from the structure suite shape.
+    const paragraphs = [
+      {
+        role: 'introduction',
+        content: 'Many cities debate whether public transport should be free for all residents, especially as growing urban populations face congestion, pollution, and unequal access to employment. This essay argues that targeted subsidies are more sustainable than universal free travel because they balance social access with reliable long-term funding.',
+      },
+      {
+        role: 'body1',
+        content: 'Targeted support improves access for people who need it most without subsidising wealthy commuters who can comfortably pay standard fares. Low-income workers often spend a large share of their wages on daily travel after paying rent, food, utilities, and childcare costs. Reduced fares therefore let them reach jobs without sacrificing essential household spending, which supports both financial security and consistent attendance. For example, a city-funded pass can connect unemployed residents with interviews across the metropolitan area without forcing them to avoid distant opportunities. This wider access raises employment participation and reduces transport inequality over time across neighbourhoods that were previously disconnected.',
+      },
+      {
+        role: 'body2',
+        content: 'Universal free travel can place an excessive burden on public budgets that already finance hospitals, schools, housing, and emergency services. Transport networks still require trained drivers, routine maintenance, energy, station staffing, and continuous safety investment across every operating day. If fare income disappears completely, governments may delay repairs or reduce service frequency during periods of weak tax revenue. A poorly maintained network then becomes less reliable for commuters who depend on punctual services to keep jobs and appointments. Targeted discounts preserve revenue while protecting vulnerable passengers and maintaining enough funding for safe, frequent, and dependable operations.',
+      },
+      {
+        role: 'conclusion',
+        content: 'In conclusion, assistance should focus on passengers facing genuine financial barriers rather than making every journey free regardless of need. This approach improves access while keeping transport systems adequately funded, dependable, and capable of serving expanding urban communities.',
+      },
+    ]
+    const collocationPhrases = [
+      'public transport',
+      'targeted subsidies',
+      'low-income workers',
+      'daily travel',
+      'city-funded pass',
+      'employment participation',
+      'public budgets',
+      'service frequency',
+      'vulnerable passengers',
+      'urban communities',
+    ]
+    const result = parseGeneratedRewriteResponse(JSON.stringify({
+      paragraphs,
+      topicCollocations: collocationPhrases.map((phrase) => ({
+        phrase,
+        phonetic: `/${phrase}/`,
+        meaningVi: 'nghia',
+      })),
+      upgradedBands: {
+        taskResponse: 7,
+        coherenceCohesion: 7,
+        lexicalResource: 7,
+        grammaticalRange: 7,
+      },
+      wordCount: 9999,
+    }), 'task2', null, { enforceFramework: true })
+
+    assert.equal(result.ok, true, result.ok ? '' : result.reason)
+    if (!result.ok) return
+    assert.notEqual(result.data.wordCount, 9999)
+    assert.ok(result.data.wordCount >= 250)
+  })
 })
 
 describe('buildFullEssayRewritePrompt paragraph output', () => {

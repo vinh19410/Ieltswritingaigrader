@@ -21,7 +21,7 @@ describe('IELTS writing framework rules', () => {
     const coaching = buildFeedbackCoachingGuidance('task2', 'discussion');
 
     assert.match(generation, /250-300 words/i);
-    assert.match(generation, /5-7 sentences/i);
+    assert.match(generation, /4-7 full sentences/i);
     assert.match(coaching, /official IELTS descriptors/i);
     assert.match(coaching, /missing causal bridge/i);
     assert.match(coaching, /do not automatically deduct/i);

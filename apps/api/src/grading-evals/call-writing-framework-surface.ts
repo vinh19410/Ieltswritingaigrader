@@ -158,9 +158,15 @@ function validateSurfaceOutput(
     createOriginalBands(evalCase.originalOverallBand),
     { enforceFramework: true },
   );
-  return result.ok
-    ? { ok: true, value: rawOutput }
-    : { ok: false, issues: [result.reason] };
+  if (result.ok) return { ok: true, value: rawOutput };
+  // Prefer structured issue codes so the repair prompt can target word/sentence fixes.
+  const codes = result.reason.match(
+    /(?:word_under_min|word_over_max|body_sentence_count|introduction_sentence_count|overall_sentence_count|reported_word_count_mismatch|role_mismatch|empty_paragraph)/gu,
+  );
+  return {
+    ok: false,
+    issues: codes && codes.length > 0 ? [...new Set(codes)] : [result.reason],
+  };
 }
 
 function createOriginalBands(overallBand: number | undefined): UpgradedBands | null {

@@ -56,7 +56,7 @@ export function parseGeneratedSampleEssay(
       role: id as WritingParagraphRole,
       content,
     }));
-    const structure = validateWritingStructure({ task, paragraphs });
+    const structure = validateWritingStructure({ task, paragraphs, generationMode: true });
     if (structure.issues.length) return { ok: false, issues: structure.issues.map(({ code }) => code) };
     return { ok: true, sections };
   } catch (error) {

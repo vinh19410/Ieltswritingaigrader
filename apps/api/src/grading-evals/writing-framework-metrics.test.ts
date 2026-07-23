@@ -203,6 +203,38 @@ describe('computeWritingFrameworkGates', () => {
     assert.ok(result.failures.some((failure) => failure.includes('candidate provider config does not match baseline')));
   });
 
+  it('requires expected logic gaps to be detected but allows additional confident gaps', () => {
+    const logicGapCase = {
+      ...gradingCase,
+      id: 'grading-bridge-plus-extra',
+      expectations: {
+        ...gradingCase.expectations,
+        expectedPerIdeaSupportComplete: false,
+        expectedLogicGapTypes: ['missing causal bridge'] as const,
+        requireFeedbackEvidence: true,
+      },
+    } satisfies WritingFrameworkEvalCase;
+    const baselineRows = [0, 1, 2].map((repeatIndex) => createGradingRow(logicGapCase.id, repeatIndex, 6, false));
+    const rows = [0, 1, 2].map((repeatIndex) => ({
+      ...createGradingRow(logicGapCase.id, repeatIndex, 6, true),
+      frameworkOutput: createFrameworkOutput({
+        perIdeaSupportComplete: false,
+        logicGapTypes: ['missing causal bridge', 'unsupported claim'],
+        feedbackEvidenceComplete: true,
+      }),
+    }));
+
+    const result = computeWritingFrameworkGates({
+      baselineArtifactHash: BASELINE_HASH,
+      baselineSourceCommit: BASELINE_COMMIT,
+      baselineRows,
+      caseSetHash: CASE_SET_HASH,
+      cases: [logicGapCase],
+      rows,
+    });
+    assert.equal(result.passed, true);
+  });
+
   it('fails closed when baseline runner hashes disagree with stamped source provenance', () => {
     const baselineRows = createBaselineRows(6);
     if (baselineRows[0]) baselineRows[0].metadata.providerConfigHash = 'runner-forged-provider';
