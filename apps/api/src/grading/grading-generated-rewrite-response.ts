@@ -10,6 +10,7 @@ import {
   clampUpgradedBandsToFloor,
   type UpgradedBands,
 } from './grading-rewrite-score-metadata';
+import { validateWritingStructure, type WritingParagraph } from '../ielts-writing-framework/ielts-writing-structure-validator';
 
 export type GeneratedRewriteResponse = {
   fullEssayRewrite: string;
@@ -27,6 +28,7 @@ export function parseGeneratedRewriteResponse(
   aiText: string,
   task: EssaySubmission['task'],
   originalBands?: UpgradedBands | null,
+  options: { enforceFramework?: boolean } = {},
 ): GeneratedRewriteValidationResult {
   if (!aiText.trim()) {
     return { ok: false, reason: 'Rewrite response was empty' };
@@ -70,6 +72,20 @@ export function parseGeneratedRewriteResponse(
   }
 
   const { upgradedBands, wordCount } = validated.data;
+
+  if (options.enforceFramework) {
+    const structure = validateWritingStructure({
+      task,
+      paragraphs: validated.data.paragraphs as WritingParagraph[],
+      reportedWordCount: wordCount,
+    });
+    if (structure.issues.length > 0) {
+      return {
+        ok: false,
+        reason: `Rewrite response framework invalid: ${structure.issues.map(({ code }) => code).join(',')}`,
+      };
+    }
+  }
 
   const preparedCollocations = prepareImprovedEssayCollocationsForRewrite(
     fullEssayRewrite,

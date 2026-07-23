@@ -4,6 +4,8 @@ Last updated: 2026-07-22
 
 ## Snapshot
 
+2026-07-23 IELTS writing framework update: canonical Task 1/2 generation rules and structural validation now cover staged sample prewarm and fresh rewrites; grading feedback uses matching coaching without replacing official descriptors. Public sample reads are cache-only, staged entries use framework version plus semantic source hash, activation is atomic, web sample queries revalidate within five minutes, and legacy cache remains available for rollback. Standard Task 1 rewrites use published visuals only when the saved task/type/prompt/URL/content digest still matches; paid rewrite attempts retain quota and awaited telemetry, and same-process misses coalesce. The eval harness now dispatches grading/rewrite/sample surfaces with semantic regression gates.
+
 2026-07-23 release candidate update: the workspace version is now `0.0.26`. Issue #63 standardizes pronunciation data on the canonical `phonetic` field, keeps the vocabulary cache migration as a one-time operator step, and updates the advisory disclaimer wording across score and PDF surfaces. The deployment workflow now publishes on `main` without auto-restarting production; manual rollout requires an immutable SHA, DB confirmation, zero-update/zero-conflict migration preflight, rollback protection, and health/version/vocabulary smoke checks. Fresh verification is 310/310 tests, 8/8 build/typecheck tasks, deploy validator/actionlint pass, and final review clear.
 
 2026-07-22 PDF export update: signed-in owners can export a linearized offline PDF of the grading report from result views (single task or combined Full Test). Capture path is client-only: off-screen React print report → `collectLinkedStylesheetCss` / `injectLinkedStylesheetCss` → `html2canvas-pro` (oklch-safe) → multi-page A4 via `jspdf`. Hidden on shared/readOnly and guest views.
@@ -62,7 +64,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/styles/` | Tailwind v4 + theme CSS |
 | `apps/api/src/main.ts` | NestJS bootstrap with CORS and the API server entry point |
 | `apps/api/src/grading/` | Normal grading controller and service, grading persistence tests |
-| `apps/api/src/grading-evals/` | Offline grading eval CLI, private-safe fixture schema, metric/report helpers, and tests |
+| `apps/api/src/grading-evals/` | Surface-discriminated grading/rewrite/sample eval CLI, private-safe fixtures, metric/gate/report helpers, and tests |
+| `apps/api/src/ielts-writing-framework/` | Canonical Task 1/2 rules, structural validator, bounded repair orchestration, semantic source hashing, and multimodal source policy |
 | `apps/api/src/writing-question-importer/` | Internal CLI modules for local writing-question JSON imports into MongoDB draft records |
 | `packages/contracts/src/` | Shared Zod schemas and inferred request/response types |
 | `.env.example` | Placeholder MongoDB env names; no real sensitive values |
@@ -196,6 +199,11 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - API grading eval dry-run command: `pnpm --filter @writebuddy/api eval:grading -- --input src/grading-evals/fixtures/sample-cases.json --dry-run`.
 - API grading eval test command: `pnpm --filter @writebuddy/api test:grading-evals`.
 - API grading eval scorer command: `pnpm --filter @writebuddy/api score:grading-eval -- --input <cases.json> --runs <eval-output.jsonl> --report-dir <dir>`.
+- Writing framework dry-run command: `pnpm --filter @writebuddy/api eval:writing-framework -- --input src/grading-evals/fixtures/writing-framework-cases.json --models gpt-4o-mini --judge-model gpt-5.4-mini --repeat 3 --dry-run`.
+- Writing framework live command requires a `--judge-model` distinct from every generation model plus `--baseline-runs <stamped-target-commit-baseline.jsonl>`; it persists the baseline artifact hash in every candidate row.
+- Baseline orchestration command: `pnpm --filter @writebuddy/api baseline:writing-framework -- --input src/grading-evals/fixtures/writing-framework-grading-baseline-cases.json --output <fresh-baseline.jsonl> --source-worktree <clean-target-worktree> --expected-commit <independently-selected-target-sha> --provider-base-url <explicit-url> --models gpt-4o-mini --repeat 3 --max-attempts 2`.
+- Writing framework gate command: `pnpm --filter @writebuddy/api gate:writing-framework -- --input src/grading-evals/fixtures/writing-framework-cases.json --runs src/grading-evals/output/writing-framework.jsonl --baseline-runs <stamped-target-commit-baseline.jsonl> --baseline-commit <target-sha> --repeat 3`.
+- Sample framework operator command: `pnpm --filter @writebuddy/api prewarm:sample-essay-framework -- --apply --activate`; use `--rollback` before binary rollback.
 - Root Playwright E2E command: `pnpm run test:e2e`.
 - API importer dry-run command: `pnpm --filter @writebuddy/api import:writing-questions -- --input <file>`.
 - API importer write command: add `--apply`.
@@ -270,7 +278,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/api/src/grading-evals/score-grading-eval.ts` scores stored eval JSONL output into scrubbed reports without printing full essays.
 - `apps/api/src/writing-questions/writing-questions.controller.ts`, `apps/api/src/grading/grading.controller.ts`, and `apps/api/src/email-leads/email-leads.controller.ts` expose the web-facing API routes.
 - `apps/api/src/writing-questions/writing-questions.service.ts` filters public question reads to `status: "published"`.
-- `apps/api/src/writing-questions/sample-essay.service.ts` lazily generates and caches sectioned model answers for published questions.
+- `apps/api/src/writing-questions/sample-essay.service.ts` owns cache-only public reads; operator prewarm/activation lives in `sample-essay-framework.service.ts` and `prewarm-sample-essay-framework.command.ts`.
 - `apps/api/src/writing-questions/collocation.service.ts` lazily generates and caches collocation groups with `{ phrase, meaning }` items for published questions.
 - `apps/api/src/email-leads/email-leads.service.ts` handles MongoDB upsert with deduplication on unique email index.
 - `apps/api/src/writing-question-importer/writing-question-repository.ts` is the MongoDB persistence boundary for draft question records.

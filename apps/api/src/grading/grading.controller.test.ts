@@ -87,6 +87,19 @@ describe('GradingController file submissions', () => {
 
     assertQuotaReleased(context);
   });
+
+  it('keeps rewrite quota consumed when provider work already started', async () => {
+    const error = Object.assign(new Error('paid rewrite failed'), { providerStarted: true });
+    const context = createControllerContext({ rewriteError: error });
+
+    await assert.rejects(
+      () => context.controller.generateRewrite('submission-1', 'user-1', context.request),
+      /paid rewrite failed/u,
+    );
+
+    assert.deepEqual(context.quota.releaseSlotsCalls, []);
+    assert.notEqual(context.request.quotaReservation, undefined);
+  });
 });
 
 describe('GradingController full test submissions', () => {

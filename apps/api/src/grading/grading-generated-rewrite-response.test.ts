@@ -101,6 +101,15 @@ describe('parseGeneratedRewriteResponse paragraph structure', () => {
     if (!result.ok) return
     assert.match(result.data.topicCollocations[0]?.phonetic ?? '', /^\/.+\/$/u)
   })
+
+  it('enforces the canonical framework only for fresh generation', () => {
+    const response = JSON.stringify(payload())
+
+    assert.equal(parseGeneratedRewriteResponse(response, 'task2').ok, true)
+    const strict = parseGeneratedRewriteResponse(response, 'task2', null, { enforceFramework: true })
+    assert.equal(strict.ok, false)
+    if (!strict.ok) assert.match(strict.reason, /word_under_min|body_sentence_count/u)
+  })
 })
 
 describe('buildFullEssayRewritePrompt paragraph output', () => {

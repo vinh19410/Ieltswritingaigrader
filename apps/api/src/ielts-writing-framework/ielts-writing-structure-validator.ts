@@ -1,0 +1,101 @@
+import type { IeltsWritingTask } from './ielts-writing-framework';
+
+export type WritingParagraphRole = 'introduction' | 'overview' | 'body1' | 'body2' | 'conclusion';
+
+export interface WritingParagraph {
+  role: WritingParagraphRole;
+  content: string;
+}
+
+export type WritingStructureIssueCode =
+  | 'role_mismatch'
+  | 'empty_paragraph'
+  | 'word_under_min'
+  | 'word_over_max'
+  | 'reported_word_count_mismatch'
+  | 'introduction_sentence_count'
+  | 'overall_sentence_count'
+  | 'body_sentence_count';
+
+export interface WritingStructureIssue {
+  code: WritingStructureIssueCode;
+  role?: WritingParagraphRole;
+  actual?: number;
+  expected?: string;
+}
+
+export interface WritingStructureValidationResult {
+  wordCount: number;
+  issues: WritingStructureIssue[];
+}
+
+const EXPECTED_ROLES: Record<IeltsWritingTask, WritingParagraphRole[]> = {
+  task1: ['introduction', 'overview', 'body1', 'body2'],
+  task2: ['introduction', 'body1', 'body2', 'conclusion'],
+};
+
+export function countWritingWords(value: string): number {
+  return value.trim() ? value.trim().split(/\s+/u).length : 0;
+}
+
+export function countEnglishSentences(value: string): number {
+  const protectedText = value
+    .replaceAll(/\r?\n+/g, ' ')
+    .replaceAll(/(\d)\.(\d)/g, '$1∯$2')
+    .replaceAll(/\b(?:e\.g|i\.e|mr|mrs|ms|dr|prof|sr|jr)\./giu, (match) => match.replaceAll('.', '∯'))
+    .replaceAll(/\b([A-Z])\.(?=\s+[A-Z])/g, '$1∯');
+
+  return protectedText.match(/[.!?]+(?:["'”’\])}]+)?(?=\s|$)/gu)?.length ?? 0;
+}
+
+export function validateWritingStructure(input: {
+  task: IeltsWritingTask;
+  paragraphs: WritingParagraph[];
+  reportedWordCount?: number;
+}): WritingStructureValidationResult {
+  const issues: WritingStructureIssue[] = [];
+  const expectedRoles = EXPECTED_ROLES[input.task];
+  const actualRoles = input.paragraphs.map(({ role }) => role);
+
+  if (
+    actualRoles.length !== expectedRoles.length
+    || actualRoles.some((role, index) => role !== expectedRoles[index])
+  ) {
+    issues.push({ code: 'role_mismatch', expected: expectedRoles.join(',') });
+  }
+
+  for (const paragraph of input.paragraphs) {
+    if (!paragraph.content.trim()) issues.push({ code: 'empty_paragraph', role: paragraph.role });
+  }
+
+  const wordCount = countWritingWords(input.paragraphs.map(({ content }) => content).join(' '));
+  const minimum = input.task === 'task1' ? 150 : 250;
+  const maximum = input.task === 'task1' ? null : 300;
+
+  if (wordCount < minimum) issues.push({ code: 'word_under_min', actual: wordCount, expected: `>=${minimum}` });
+  if (maximum !== null && wordCount > maximum) {
+    issues.push({ code: 'word_over_max', actual: wordCount, expected: `<=${maximum}` });
+  }
+  if (input.reportedWordCount !== undefined && input.reportedWordCount !== wordCount) {
+    issues.push({
+      code: 'reported_word_count_mismatch',
+      actual: input.reportedWordCount,
+      expected: String(wordCount),
+    });
+  }
+
+  for (const paragraph of input.paragraphs) {
+    const sentenceCount = countEnglishSentences(paragraph.content);
+    if (paragraph.role === 'introduction' && sentenceCount !== 2) {
+      issues.push({ code: 'introduction_sentence_count', role: paragraph.role, actual: sentenceCount, expected: '2' });
+    }
+    if (paragraph.role === 'overview' && sentenceCount !== 2) {
+      issues.push({ code: 'overall_sentence_count', role: paragraph.role, actual: sentenceCount, expected: '2' });
+    }
+    if (input.task === 'task2' && (paragraph.role === 'body1' || paragraph.role === 'body2') && (sentenceCount < 5 || sentenceCount > 7)) {
+      issues.push({ code: 'body_sentence_count', role: paragraph.role, actual: sentenceCount, expected: '5-7' });
+    }
+  }
+
+  return { wordCount, issues };
+}

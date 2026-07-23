@@ -21,20 +21,29 @@ describe('parseGradingEvalArgs', () => {
         '--models',
         'gpt-4o-mini,gpt-5.4-mini',
         '--dry-run',
+        '--baseline-runs',
+        'baseline.jsonl',
+        '--judge-model',
+        'judge-model',
         '--limit',
         '3',
         '--repeat',
         '2',
+        '--provider-base-url',
+        'https://api.openai.com/v1/',
       ],
       {},
       new Date('2026-06-30T00:00:00.000Z'),
     )
 
     assert.equal(args.dryRun, true)
+    assert.equal(args.baselineRunsPath, 'baseline.jsonl')
+    assert.equal(args.judgeModel, 'judge-model')
     assert.equal(args.inputPath, 'cases.json')
     assert.deepEqual(args.modelNames, ['gpt-4o-mini', 'gpt-5.4-mini'])
     assert.equal(args.limit, 3)
     assert.equal(args.repeat, 2)
+    assert.equal(args.providerBaseUrl, 'https://api.openai.com/v1')
     assert.match(args.outputPath, /grading-eval-20260630T000000\.jsonl$/u)
   })
 

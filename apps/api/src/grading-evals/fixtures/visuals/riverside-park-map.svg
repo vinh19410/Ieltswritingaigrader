@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="650" viewBox="0 0 1100 650">
+  <rect width="1100" height="650" fill="#ffffff"/>
+  <text x="550" y="42" text-anchor="middle" font-family="Arial" font-size="28" font-weight="700">Riverside Park: before and after redevelopment</text>
+  <g font-family="Arial" font-size="22" font-weight="700"><text x="280" y="88" text-anchor="middle">BEFORE</text><text x="820" y="88" text-anchor="middle">AFTER</text></g>
+  <rect x="55" y="110" width="450" height="450" fill="#dcfce7" stroke="#166534" stroke-width="4"/>
+  <rect x="595" y="110" width="450" height="450" fill="#dcfce7" stroke="#166534" stroke-width="4"/>
+  <path d="M55 470 C180 410, 335 530, 505 450 L505 560 L55 560 Z" fill="#7dd3fc"/><path d="M595 470 C720 410, 875 530, 1045 450 L1045 560 L595 560 Z" fill="#7dd3fc"/>
+  <g font-family="Arial" font-size="19">
+    <circle cx="170" cy="220" r="55" fill="#15803d"/><text x="170" y="225" text-anchor="middle" fill="white">Trees</text>
+    <rect x="300" y="180" width="130" height="90" fill="#a16207"/><text x="365" y="230" text-anchor="middle" fill="white">Playground</text>
+    <circle cx="710" cy="220" r="55" fill="#15803d"/><text x="710" y="225" text-anchor="middle" fill="white">Trees</text>
+    <rect x="845" y="165" width="130" height="90" fill="#a16207"/><text x="910" y="215" text-anchor="middle" fill="white">Playground</text>
+    <rect x="675" y="325" width="130" height="82" fill="#7c3aed"/><text x="740" y="375" text-anchor="middle" fill="white">Café</text>
+    <path d="M820 120 L820 445" stroke="#6b7280" stroke-width="22"/><text x="845" y="310" fill="#111827">Cycle path</text>
+  </g>
+  <text x="550" y="610" text-anchor="middle" font-family="Arial" font-size="20" fill="#374151">The river remains on the southern edge.</text>
+</svg>

@@ -1,4 +1,5 @@
 import { resolve } from 'node:path'
+import { normalizeProviderBaseUrl } from './eval-artifact-identity'
 
 export class GradingEvalUsageError extends Error {
   constructor(message: string) {
@@ -9,25 +10,31 @@ export class GradingEvalUsageError extends Error {
 
 export interface GradingEvalArgs {
   allowUnsafeOutput: boolean
+  baselineRunsPath?: string
   concurrency: number
   dryRun: boolean
   inputPath: string
+  judgeModel?: string
   limit?: number
   maxAttempts: number
   modelNames: string[]
   outputPath: string
+  providerBaseUrl?: string
   repeat: number
 }
 
 const DEFAULT_OUTPUT_DIR = 'src/grading-evals/output'
 const BOOLEAN_FLAGS = new Set(['allow-unsafe-output', 'dry-run'])
 const VALUE_FLAGS = new Set([
+  'baseline-runs',
   'concurrency',
   'input',
+  'judge-model',
   'limit',
   'max-attempts',
   'models',
   'output',
+  'provider-base-url',
   'repeat',
 ])
 
@@ -72,13 +79,18 @@ export function parseGradingEvalArgs(
 
   return {
     allowUnsafeOutput: parsed.get('allow-unsafe-output') === true,
+    ...(getString(parsed, 'baseline-runs') && { baselineRunsPath: getString(parsed, 'baseline-runs') }),
     concurrency: parsePositiveInt(getString(parsed, 'concurrency') ?? env.OPENAI_EVAL_CONCURRENCY, 'concurrency', 2),
     dryRun: parsed.get('dry-run') === true,
     inputPath,
+    ...(getString(parsed, 'judge-model') && { judgeModel: getString(parsed, 'judge-model') }),
     ...(getOptionalPositiveInt(parsed, 'limit') !== undefined && { limit: getOptionalPositiveInt(parsed, 'limit') }),
     maxAttempts: parsePositiveInt(getString(parsed, 'max-attempts') ?? env.OPENAI_EVAL_MAX_ATTEMPTS, 'max-attempts', 2),
     modelNames,
     outputPath: getString(parsed, 'output') ?? createDefaultOutputPath(now),
+    ...(getString(parsed, 'provider-base-url') && {
+      providerBaseUrl: normalizeProviderBaseUrl(getString(parsed, 'provider-base-url') as string),
+    }),
     repeat: parsePositiveInt(getString(parsed, 'repeat'), 'repeat', 1),
   }
 }

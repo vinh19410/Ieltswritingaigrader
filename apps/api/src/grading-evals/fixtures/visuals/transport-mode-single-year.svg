@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="650" viewBox="0 0 1000 650">
+  <rect width="1000" height="650" fill="#ffffff"/>
+  <text x="500" y="52" text-anchor="middle" font-family="Arial" font-size="28" font-weight="700">Commuters by transport mode in 2025 (%)</text>
+  <line x1="130" y1="540" x2="900" y2="540" stroke="#1f2937" stroke-width="3"/>
+  <line x1="130" y1="100" x2="130" y2="540" stroke="#1f2937" stroke-width="3"/>
+  <g font-family="Arial" font-size="22" text-anchor="middle">
+    <rect x="210" y="156" width="150" height="384" fill="#2563eb"/><text x="285" y="145" fill="#111827" font-weight="700">48%</text><text x="285" y="580">Bus</text>
+    <rect x="430" y="284" width="150" height="256" fill="#16a34a"/><text x="505" y="273" fill="#111827" font-weight="700">32%</text><text x="505" y="580">Rail</text>
+    <rect x="650" y="380" width="150" height="160" fill="#f59e0b"/><text x="725" y="369" fill="#111827" font-weight="700">20%</text><text x="725" y="580">Car</text>
+  </g>
+</svg>
