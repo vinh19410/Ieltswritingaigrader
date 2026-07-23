@@ -45,6 +45,7 @@ ${isTask1
     : '- Source completeness is unverifiable because no trusted published visual is attached. Preserve only facts present in the essay and question; do not claim complete visual coverage.'}
 - Do NOT add statistics, data points, examples, or claims not present in the original essay or question`
   : `- Do NOT add statistics, data points, or new factual claims — with the SINGLE exception of the one illustrative example permitted by the Task 2 body-structure rules below. Present any such example as a hypothetical illustration (e.g. "for instance, students in a country like Finland might..."), never as a real event that happened. Never fabricate statistics.
+- Example budget: across the whole rewrite, at most ONE sentence may use "for example" / "for instance" / "e.g.". If the original essay already has such an illustration, rewrite that same illustration only — do not invent a second city/country/scenario example.
 ${TASK_2_BODY_FRAMEWORK}`}
 - Canonical generation framework:
 ${buildGenerationRules(essay.task, essay.type)}

@@ -23,8 +23,11 @@ Field definitions (use exact types):
 - stancePreserved (boolean, rewrite/sample Task 2): thesis side preserved when applicable; otherwise true.
 - fabricatedStatistics (boolean): true ONLY when the generated output invents concrete numeric statistics/percentages/years not supported by the question, essay, or source facts. Do not mark true for vague qualitative claims.
 - mapProcessNumericGuidance (boolean): true only if map/process output invents measurements/quantities.
-- addedExampleCount (integer >=0): count of NEW illustrative examples introduced by the generator (not original essay examples). Cap conceptually at 0-2.
-- directExampleRelevant (boolean): if addedExampleCount>0, whether those examples support the thesis.
+- addedExampleCount (integer 0 or 1 only): count of NEW illustrative examples introduced by the generator beyond the original essay.
+  Count only explicit openers such as "for example", "for instance", or "e.g.". Do NOT count every "such as" list.
+  Rewrite: compare against the original essay — if the rewrite keeps an existing example and adds none, return 0.
+  Task 1: always 0. Framework maximum is ONE new illustration total.
+- directExampleRelevant (boolean): if addedExampleCount>0, whether that single example supports the thesis; if addedExampleCount=0, true.
 - estimatedBand (number 4-9): rough overall band of generated essay/feedback quality.
 - distinctMainIdeas (boolean — never a count): for Task 2 body development, true iff there are two different main ideas across body paragraphs.
 - perIdeaSupportComplete (boolean): each main idea has explanation and support/effect.

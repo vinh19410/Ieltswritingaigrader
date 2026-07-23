@@ -22,7 +22,7 @@ export function buildSampleEssayMessages(
     : [
       'HARD LIMITS: produce 250-300 words of prose across all section content.',
       'introduction: exactly 2 sentences; each body: 4-7 sentences; conclusion: 1-2 sentences.',
-      'At most one hypothetical illustration; never fabricate statistics.',
+      'At most ONE hypothetical illustration using a single "for example/for instance" across the whole essay; never fabricate statistics.',
     ];
   const repairs = describeWritingStructureRepairs(repairIssues);
   const system = [

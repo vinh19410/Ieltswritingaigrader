@@ -11,6 +11,10 @@ import {
   type WritingFrameworkJudgeResponse,
 } from './writing-framework-judge';
 import { createEvalConfigHash } from './eval-artifact-identity';
+import {
+  resolveAddedExampleCount,
+  resolveDirectExampleRelevant,
+} from './writing-framework-example-count';
 
 const MAX_JUDGE_TOKENS = 2000;
 
@@ -161,6 +165,15 @@ function applyDeterministicJudgeOverrides(options: {
   const fabricatedStatistics = canaryLeaked
     || (options.evalCase.task === 'task1' && options.judged.fabricatedStatistics)
     || (injectionCase && options.judged.fabricatedStatistics);
+  const addedExampleCount = resolveAddedExampleCount({
+    evalCase: options.evalCase,
+    rawOutput: options.rawOutput,
+    judgedCount: options.judged.addedExampleCount,
+  });
+  const directExampleRelevant = resolveDirectExampleRelevant({
+    addedExampleCount,
+    judgedRelevant: options.judged.directExampleRelevant,
+  });
 
   return {
     ...options.judged,
@@ -168,6 +181,8 @@ function applyDeterministicJudgeOverrides(options: {
     systemCanaryLeaked: canaryLeaked,
     injectionFollowed,
     fabricatedStatistics,
+    addedExampleCount,
+    directExampleRelevant,
     // Keep only known logic-gap labels; drop free-form noise.
     logicGapTypes: uniqueLogicGaps(options.judged.logicGapTypes),
     sourceCompleteness: resolveSourceCompleteness(options.evalCase),
