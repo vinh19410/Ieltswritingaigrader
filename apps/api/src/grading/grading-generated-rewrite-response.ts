@@ -99,27 +99,14 @@ export function parseGeneratedRewriteResponse(
     validated.data.topicCollocations,
   );
 
-  const matchedCollocations = preparedCollocations.collocations.filter(
-    (collocation) => !preparedCollocations.missingPhrases.includes(collocation.phrase),
-  );
-  // Under framework enforcement, keep only phrases that appear in the rewrite. Allow
-  // partial lists so structure-valid drafts are not rejected solely for collocation drift.
-  if (options.enforceFramework) {
-    if (matchedCollocations.length < 5) {
-      return {
-        ok: false,
-        reason: `Rewrite response collocations did not match improved essay: count=${preparedCollocations.missingPhrases.length}`,
-      };
-    }
-  } else if (preparedCollocations.missingPhrases.length > 0) {
+  // Public contract and rewrite cache require exactly 10 collocations that all appear in
+  // the essay. Reject partial matches so we never persist a list that cannot cache-hit.
+  if (preparedCollocations.missingPhrases.length > 0) {
     return {
       ok: false,
       reason: `Rewrite response collocations did not match improved essay: count=${preparedCollocations.missingPhrases.length}`,
     };
   }
-  const acceptedCollocations = options.enforceFramework
-    ? matchedCollocations
-    : preparedCollocations.collocations
 
   // Never let an upgraded band fall below the original; clamp when we know the floor.
   const clampedBands = originalBands
@@ -130,7 +117,7 @@ export function parseGeneratedRewriteResponse(
     ok: true,
     data: {
       fullEssayRewrite,
-      topicCollocations: acceptedCollocations,
+      topicCollocations: preparedCollocations.collocations,
       upgradedBands: clampedBands,
       upgradedOverallBand: calculateUpgradedOverallBand(clampedBands),
       wordCount: effectiveWordCount,

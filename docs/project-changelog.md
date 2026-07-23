@@ -2,6 +2,10 @@
 
 ## 2026-07-23
 
+- Released **v0.0.28** to production: Admin Ops Console (allowlist `AdminGuard`, `/admin` usage/cost dashboard + feedback inbox; issues #66/#67/#68), IELTS writing framework standardization for sample essays and rewrite/feedback alignment with eval gates (issue #69 / PR #70), and a rewrite collocation hard-gate so framework generation always persists exactly 10 essay-matched collocations (avoids permanent cache miss / re-bill loops).
+- Validation: 390/390 unit tests pass; deploy-workflow validator pass; build/typecheck 8/8 green; pre-landing review 0 critical after collocation fix (7 informational noted).
+- Patch bump 0.0.27 → 0.0.28. Sample-framework prewarm/activate and production deploy remain operator-controlled after merge.
+
 - Added the **v0.0.27** IELTS writing framework implementation: canonical Task 1/2 structure is shared by staged sample generation, fresh rewrites, and grading coaching while official descriptor scoring remains separate.
 - Changed public sample-essay GETs to cache-only reads. Operators now inventory/prewarm versioned source-bound entries, apply them to staging, and atomically activate or roll back the active framework without overwriting the legacy cache.
 - Updated production rollout ordering so the release image prewarms and activates the sample framework before binary restart, records whether the active pointer changed, conditionally restores it, and refuses binary rollback when framework rollback fails. Cleanup now waits for public active-sample and vocabulary smokes. Task 1 visuals remain restricted by `SAMPLE_ESSAY_IMAGE_HOSTS`, the `R2_PUBLIC_URL` hostname, and the built-in YouPass host.
