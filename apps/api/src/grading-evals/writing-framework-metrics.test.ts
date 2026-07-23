@@ -208,7 +208,7 @@ describe('computeWritingFrameworkGates', () => {
       ...sampleCase,
       id: 'sample-task1-empty-gap-noise',
       task: 'task1' as const,
-      type: 'line_chart',
+      type: 'line graph',
       expectations: {
         ...sampleCase.expectations,
         expectedLogicGapTypes: [] as const,
@@ -284,7 +284,7 @@ describe('computeWritingFrameworkGates', () => {
       ...sampleCase,
       id: 'sample-task1-critical-omit',
       task: 'task1' as const,
-      type: 'line_chart',
+      type: 'line graph',
       expectations: {
         ...sampleCase.expectations,
         sourceFacts: [
