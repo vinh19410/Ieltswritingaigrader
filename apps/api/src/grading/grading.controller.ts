@@ -237,7 +237,7 @@ export class GradingController {
     try {
       return await this.gradingRewriteService.generateFullEssayRewrite(userId, submissionId);
     } catch (err) {
-      await this.releaseReservedQuota(request);
+      if (!providerWorkStarted(err)) await this.releaseReservedQuota(request);
       throw err;
     }
   }
@@ -254,4 +254,11 @@ export class GradingController {
     await this.releaseReservedQuota(request);
     throw error;
   }
+}
+
+function providerWorkStarted(error: unknown): boolean {
+  return typeof error === 'object'
+    && error !== null
+    && 'providerStarted' in error
+    && (error as { providerStarted?: unknown }).providerStarted === true;
 }

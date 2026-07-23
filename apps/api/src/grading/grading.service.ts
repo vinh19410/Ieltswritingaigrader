@@ -17,6 +17,11 @@ import { createGradingOpenAiClient, GRADING_OPENAI_MAX_ATTEMPTS } from './gradin
 import { dedupeAlignedGrammarErrors } from './grading-error-normalization';
 import { buildWordCountWarning, sanitizeStrengthsSummary } from './word-count-warning';
 import { calculateOverallBand } from './grading-band-scores';
+import { resolveSubmittedQuestionSourceHash } from './grading-question-source-identity';
+import {
+  resolveQuestionVisualContentIdentity,
+  type QuestionVisualContentResolver,
+} from './question-visual-content-identity';
 
 const GRADING_MAX_COMPLETION_TOKENS = 8000;
 
@@ -25,6 +30,7 @@ export class GradingService {
   private readonly openai: OpenAI;
   private readonly model: string;
   private readonly logger = new Logger(GradingService.name);
+  private readonly resolveQuestionVisualContent: QuestionVisualContentResolver = resolveQuestionVisualContentIdentity;
 
   constructor(
     @Inject(MONGO_DB) private readonly db: Db,
@@ -47,6 +53,12 @@ export class GradingService {
   ): Promise<Omit<GradingResponse, 'essay'> & { essay: TEssay }> {
     const { essay } = request;
     const wordCount = essay.content.split(/\s+/).filter((w) => w.length > 0).length;
+    const questionSourceHashPromise = resolveSubmittedQuestionSourceHash({
+      configService: this.configService,
+      db: this.db,
+      essay,
+      resolveVisualContent: this.resolveQuestionVisualContent,
+    });
 
     const essayDoc = {
       userId,
@@ -194,6 +206,18 @@ export class GradingService {
       wordCount,
       ...(wordCountWarning ? { wordCountWarning } : {}),
     };
+
+    const questionSourceHash = await questionSourceHashPromise;
+    if (questionSourceHash) {
+      try {
+        await this.db.collection('essays').updateOne(
+          { _id: essayId, userId },
+          { $set: { questionSourceHash } },
+        );
+      } catch (err) {
+        this.logger.warn('Failed to persist Task 1 visual identity; rewrite will remain unverifiable', err);
+      }
+    }
 
     try {
       await this.db.collection('grading_results').insertOne({

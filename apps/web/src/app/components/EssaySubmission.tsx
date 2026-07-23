@@ -25,7 +25,6 @@ import {
   type WritingQuestion,
   type WritingTaskType,
 } from "./writing-questions";
-import type { fetchSampleEssay } from "../api-client";
 import { Badge } from "./ui/badge";
 import { WritingGuidePanel } from "./essay-submission/writing-guide-panel";
 import { CollocationSuggestionsPanel } from "./essay-submission/collocation-suggestions-panel";
@@ -36,7 +35,10 @@ import {
   type EssaySection,
 } from "./essay-submission/structured-essay-form";
 import { useAppFlowStore } from "../app-flow-store";
-import { sampleEssayQueryOptions } from "../server-state-query-options";
+import {
+  isSampleEssayCacheFresh,
+  sampleEssayQueryOptions,
+} from "../server-state-query-options";
 import { Switch } from "./ui/switch";
 import { cn } from "./ui/utils";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "./ui/resizable";
@@ -55,8 +57,6 @@ interface EssaySubmissionProps {
   isRevision?: boolean;
   enableSampleMode?: boolean;
 }
-
-type SampleEssayData = Awaited<ReturnType<typeof fetchSampleEssay>>;
 
 type BuildEssayPayloadOptions = {
   allowIncomplete: boolean;
@@ -233,12 +233,14 @@ export function EssaySubmission({
     setIsSampleMode(true);
 
     const sampleEssayOptions = sampleEssayQueryOptions(selectedQuestion.id);
-    const cached = queryClient.getQueryData<SampleEssayData>(sampleEssayOptions.queryKey);
-    if (cached) {
+    const cached = queryClient.getQueryData<{
+      sections: Array<{ id: string; content: string }>;
+    }>(sampleEssayOptions.queryKey);
+    const cachedAt = queryClient.getQueryState(sampleEssayOptions.queryKey)?.dataUpdatedAt ?? 0;
+    if (cached && isSampleEssayCacheFresh(cachedAt)) {
       handleSectionsChange(fillSampleSections(taskType, cached.sections));
       return;
     }
-
     setIsFetchingSample(true);
 
     try {

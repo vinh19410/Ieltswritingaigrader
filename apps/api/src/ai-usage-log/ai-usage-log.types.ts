@@ -6,7 +6,12 @@ export type AiUsageType =
   | 'entry-test'
   | 'vocabulary'
   | 'collocation_suggestions'
-  | 'sample_essay';
+  | 'sample_essay'
+  | 'grading_rewrite';
+
+export type AiAttemptKind = 'initial' | 'repair';
+export type AiValidationOutcome = 'valid' | 'invalid' | 'provider_error';
+export type AiSourceCompleteness = 'verified_visual' | 'text_only' | 'unverifiable';
 
 export interface AiUsageLogEntry {
   userId: string;
@@ -19,6 +24,10 @@ export interface AiUsageLogEntry {
   latencyMs: number;
   success: boolean;
   error?: string;
+  frameworkVersion?: string;
+  attemptKind?: AiAttemptKind;
+  validationOutcome?: AiValidationOutcome;
+  sourceCompleteness?: AiSourceCompleteness;
   createdAt: Date;
 }
 
@@ -33,4 +42,8 @@ export interface LogAiUsageParams {
   latencyMs: number;
   success: boolean;
   error?: string;
+  frameworkVersion?: string;
+  attemptKind?: AiAttemptKind;
+  validationOutcome?: AiValidationOutcome;
+  sourceCompleteness?: AiSourceCompleteness;
 }

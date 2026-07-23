@@ -217,13 +217,42 @@ jobs:
               rollback_image="writebuddy-api-rollback:${RELEASE_SHA}"
               docker image tag "$previous_image_id" "$rollback_image"
             fi
+            framework_changed=0
 
             rollback() {
+              if [ "$framework_changed" -eq 1 ]; then
+                echo "Switching the sample essay framework back before binary rollback"
+                if ! WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps api \
+                  node dist/cli.js prewarm-sample-essay-framework --rollback; then
+                  echo "Sample essay framework rollback failed; refusing binary rollback"
+                  return 1
+                fi
+              else
+                echo "Sample essay framework was already active; leaving its pointer unchanged"
+              fi
               if [ -n "$rollback_image" ]; then
                 echo "Rolling back API to the previous image"
                 WRITEBUDDY_API_IMAGE="$rollback_image" docker compose up -d api || true
               fi
             }
+
+            if ! framework_output="$(
+              WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps api \
+                node dist/cli.js prewarm-sample-essay-framework --apply --activate
+            )"; then
+              echo "Sample essay framework prewarm or activation failed; refusing deploy"
+              exit 1
+            fi
+            printf '%s\n' "$framework_output"
+            if ! printf '%s\n' "$framework_output" | grep -q '"mode":"activate"'; then
+              echo "Sample essay framework did not activate; rolling it back before refusing deploy"
+              framework_changed=1
+              rollback
+              exit 1
+            fi
+            if printf '%s\n' "$framework_output" | grep -q '"changed":true'; then
+              framework_changed=1
+            fi
 
             if ! WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose up -d api; then
               rollback
@@ -254,6 +283,57 @@ jobs:
             printf '%s\n' "$version_payload"
             if ! printf '%s\n' "$version_payload" | grep -Fq "$RELEASE_SHA"; then
               echo "Deployed API version does not match the requested commit"
+              rollback
+              exit 1
+            fi
+
+            if ! sample_question_id="$(
+              WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps \
+                --entrypoint node api -e '
+                  const { MongoClient } = require("mongodb");
+                  (async () => {
+                    const uri = process.env.MONGODB_URI;
+                    const dbName = process.env.MONGODB_DB_NAME;
+                    if (!uri || !dbName) throw new Error("MongoDB environment is incomplete");
+                    const client = new MongoClient(uri, { appName: "writebuddy-sample-framework-smoke" });
+                    try {
+                      await client.connect();
+                      const db = client.db(dbName);
+                      const config = await db.collection("sample_essay_framework_config").findOne({ _id: "active" });
+                      if (!config?.activeVersion) throw new Error("sample framework has no active version");
+                      const row = await db.collection("writing_questions").findOne(
+                        {
+                          status: "published",
+                          task: "task1",
+                          imageUrl: { $type: "string" },
+                          [`sampleEssayFrameworks.${config.activeVersion}`]: { $exists: true },
+                        },
+                        { projection: { _id: 1 } },
+                      );
+                      if (!row) throw new Error("active sample framework has no smoke-test question");
+                      process.stdout.write(row._id.toString());
+                    } finally {
+                      await client.close();
+                    }
+                  })().catch((error) => {
+                    console.error(error.message);
+                    process.exit(1);
+                  });
+                '
+            )"; then
+              rollback
+              exit 1
+            fi
+            sample_question_id="$(printf '%s' "$sample_question_id" | tr -d '\r\n')"
+            if ! sample_response="$(
+              curl -fsS "http://localhost:9001/writing-questions/${sample_question_id}/sample-essay"
+            )"; then
+              rollback
+              exit 1
+            fi
+            printf '%s\n' "$sample_response"
+            if ! printf '%s\n' "$sample_response" | grep -q '"sections"'; then
+              echo "Sample framework smoke response is missing sections"
               rollback
               exit 1
             fi

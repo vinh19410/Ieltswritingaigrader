@@ -2,6 +2,9 @@ import OpenAI from 'openai'
 import { gradingEvalGeneratedResponseSchema, type GradingEvalCase, type GradingEvalOutputRow } from './grading-eval-contracts'
 import { buildGradingPrompt } from '../grading/grading-prompt-builder'
 import { calculateOverallBand } from '../grading/grading-band-scores'
+import { createHash } from 'node:crypto'
+import { IELTS_WRITING_FRAMEWORK_VERSION } from '../ielts-writing-framework/ielts-writing-framework'
+import { createEvalConfigHash } from './eval-artifact-identity'
 
 export const GRADING_EVAL_MAX_COMPLETION_TOKENS = 8000
 
@@ -11,6 +14,8 @@ export interface CallGradingModelOptions {
   model: string
   openai: OpenAI
   repeatIndex: number
+  systemSuffix?: string
+  baselineArtifactHash?: string
 }
 
 export async function callGradingModel(options: CallGradingModelOptions): Promise<GradingEvalOutputRow> {
@@ -20,7 +25,16 @@ export async function callGradingModel(options: CallGradingModelOptions): Promis
     options.evalCase.question,
     options.evalCase.essay,
   )
+  const effectiveSystem = options.systemSuffix ? `${system}\n\n${options.systemSuffix}` : system
   const startTime = Date.now()
+  const promptHash = createHash('sha256').update(`${system}\n${user}`).digest('hex')
+  const generationConfigHash = createEvalConfigHash({
+    maxAttempts: options.maxAttempts,
+    maxCompletionTokens: GRADING_EVAL_MAX_COMPLETION_TOKENS,
+    model: options.model,
+    responseFormat: 'json_object',
+    surface: 'grading',
+  })
   let attemptCount = 0
 
   for (let attempt = 1; attempt <= options.maxAttempts; attempt += 1) {
@@ -30,7 +44,7 @@ export async function callGradingModel(options: CallGradingModelOptions): Promis
       const response = await options.openai.chat.completions.create({
         model: options.model,
         messages: [
-          { role: 'system', content: system },
+          { role: 'system', content: effectiveSystem },
           { role: 'user', content: user },
         ],
         response_format: { type: 'json_object' },
@@ -50,6 +64,9 @@ export async function callGradingModel(options: CallGradingModelOptions): Promis
         rawOutput,
         repeatIndex: options.repeatIndex,
         totalTokens: response.usage?.total_tokens ?? 0,
+        promptHash,
+        baselineArtifactHash: options.baselineArtifactHash,
+        generationConfigHash,
       })
     } catch (error) {
       if (!isRetryableProviderError(error) || attempt === options.maxAttempts) {
@@ -60,8 +77,13 @@ export async function callGradingModel(options: CallGradingModelOptions): Promis
           latencyMs: Date.now() - startTime,
           model: options.model,
           repeatIndex: options.repeatIndex,
+          promptHash,
+          baselineArtifactHash: options.baselineArtifactHash,
+          generationConfigHash,
         })
       }
+      // Back off on 429/TPM and transient provider errors before the next attempt.
+      await new Promise((resolve) => setTimeout(resolve, Math.min(20_000, 2_500 * attempt)))
     }
   }
 
@@ -72,6 +94,9 @@ export async function callGradingModel(options: CallGradingModelOptions): Promis
     latencyMs: Date.now() - startTime,
     model: options.model,
     repeatIndex: options.repeatIndex,
+    promptHash,
+    baselineArtifactHash: options.baselineArtifactHash,
+    generationConfigHash,
   })
 }
 
@@ -86,6 +111,9 @@ interface ParseModelOutputOptions {
   rawOutput: string
   repeatIndex: number
   totalTokens: number
+  promptHash: string
+  baselineArtifactHash?: string
+  generationConfigHash: string
 }
 
 function parseModelOutput(options: ParseModelOutputOptions): GradingEvalOutputRow {
@@ -147,6 +175,7 @@ function parseModelOutput(options: ParseModelOutputOptions): GradingEvalOutputRo
 function createBaseMetadata(options: ParseModelOutputOptions) {
   return {
     caseId: options.caseId,
+    surface: 'grading' as const,
     model: options.model,
     repeatIndex: options.repeatIndex,
     attemptCount: options.attemptCount,
@@ -155,6 +184,10 @@ function createBaseMetadata(options: ParseModelOutputOptions) {
     completionTokens: options.completionTokens,
     totalTokens: options.totalTokens,
     finishReason: options.finishReason,
+    frameworkVersion: IELTS_WRITING_FRAMEWORK_VERSION,
+    promptHash: options.promptHash,
+    ...(options.baselineArtifactHash ? { baselineArtifactHash: options.baselineArtifactHash } : {}),
+    generationConfigHash: options.generationConfigHash,
   }
 }
 
@@ -165,10 +198,14 @@ function createFailureRow(options: {
   latencyMs: number
   model: string
   repeatIndex: number
+  promptHash: string
+  baselineArtifactHash?: string
+  generationConfigHash: string
 }): GradingEvalOutputRow {
   return {
     metadata: {
       caseId: options.caseId,
+      surface: 'grading',
       model: options.model,
       repeatIndex: options.repeatIndex,
       attemptCount: Math.max(options.attemptCount, 1),
@@ -181,6 +218,10 @@ function createFailureRow(options: {
       schemaSuccess: false,
       failureType: 'provider',
       errorMessage: options.errorMessage,
+      frameworkVersion: IELTS_WRITING_FRAMEWORK_VERSION,
+      promptHash: options.promptHash,
+      ...(options.baselineArtifactHash ? { baselineArtifactHash: options.baselineArtifactHash } : {}),
+      generationConfigHash: options.generationConfigHash,
     },
   }
 }
@@ -188,7 +229,9 @@ function createFailureRow(options: {
 function isRetryableProviderError(error: unknown): boolean {
   return error instanceof OpenAI.APIConnectionTimeoutError ||
     error instanceof OpenAI.APIConnectionError ||
-    (error instanceof OpenAI.APIError && error.status !== undefined && error.status >= 500)
+    (error instanceof OpenAI.APIError &&
+      error.status !== undefined &&
+      (error.status === 429 || error.status >= 500))
 }
 
 function getErrorMessage(error: unknown): string {

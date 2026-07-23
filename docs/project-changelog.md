@@ -2,6 +2,13 @@
 
 ## 2026-07-23
 
+- Added the **v0.0.27** IELTS writing framework implementation: canonical Task 1/2 structure is shared by staged sample generation, fresh rewrites, and grading coaching while official descriptor scoring remains separate.
+- Changed public sample-essay GETs to cache-only reads. Operators now inventory/prewarm versioned source-bound entries, apply them to staging, and atomically activate or roll back the active framework without overwriting the legacy cache.
+- Updated production rollout ordering so the release image prewarms and activates the sample framework before binary restart, records whether the active pointer changed, conditionally restores it, and refuses binary rollback when framework rollback fails. Cleanup now waits for public active-sample and vocabulary smokes. Task 1 visuals remain restricted by `SAMPLE_ESSAY_IMAGE_HOSTS`, the `R2_PUBLIC_URL` hostname, and the built-in YouPass host.
+- Added writing-framework dry-run/live eval and gate entry points, with injection fixtures covering grading as well as sample/rewrite surfaces. Provider-backed evaluation requires `OPENAI_API_KEY`; this changelog update does not record a live eval pass.
+- Replaced broken remote visual eval URLs with checked-in synthetic PNG fixtures and safe hydration. Expanded semantic gates to cover Task 1 single-year/static/map/process visuals, two distinct Task 2 ideas, per-idea support, six logic-gap categories, feedback evidence, and rewrite example addition/preservation.
+- Bound candidate eval rows to a stamped target-commit baseline artifact, including clean commit/tree and normalized grading case-set provenance; stabilized prompt hashes against per-repeat canaries and fail-closed on matrix/config/finish-reason identity or grading MAE/accuracy/swing regression.
+- Fixed sample-framework legacy rollback so stale history cannot be revived, and downgraded Task 1 rewrite source completeness when the published task/type/prompt/visual URL or bounded visual-content digest no longer matches the saved submission.
 - Prepared official release candidate **v0.0.26** for issue #63: canonical `phonetic` pronunciation data, one-time cache migration tooling, and advisory disclaimer wording across score/PDF/legal surfaces.
 - Hardened rollout ordering: pushes to `main` publish `linux/amd64` images only; production deploy requires a manual full-SHA dispatch, DB confirmation, zero-update/zero-conflict migration preflight, rollback tagging, and health/version/vocabulary smoke checks.
 - Validation: 310/310 tests pass; build/typecheck 8/8 green; deploy workflow validator and `actionlint` pass; final review has no blocker.

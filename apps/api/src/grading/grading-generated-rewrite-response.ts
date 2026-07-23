@@ -10,6 +10,7 @@ import {
   clampUpgradedBandsToFloor,
   type UpgradedBands,
 } from './grading-rewrite-score-metadata';
+import { validateWritingStructure, type WritingParagraph } from '../ielts-writing-framework/ielts-writing-structure-validator';
 
 export type GeneratedRewriteResponse = {
   fullEssayRewrite: string;
@@ -27,6 +28,7 @@ export function parseGeneratedRewriteResponse(
   aiText: string,
   task: EssaySubmission['task'],
   originalBands?: UpgradedBands | null,
+  options: { enforceFramework?: boolean } = {},
 ): GeneratedRewriteValidationResult {
   if (!aiText.trim()) {
     return { ok: false, reason: 'Rewrite response was empty' };
@@ -71,17 +73,53 @@ export function parseGeneratedRewriteResponse(
 
   const { upgradedBands, wordCount } = validated.data;
 
+  let effectiveWordCount = wordCount;
+  if (options.enforceFramework) {
+    const structure = validateWritingStructure({
+      task,
+      paragraphs: validated.data.paragraphs as WritingParagraph[],
+      reportedWordCount: wordCount,
+      generationMode: true,
+    });
+    const residualIssues = structure.issues.filter((issue) => issue.code !== 'reported_word_count_mismatch');
+    // Trust counted prose over a misreported wordCount field when structure is otherwise valid.
+    if (structure.issues.some((issue) => issue.code === 'reported_word_count_mismatch')) {
+      effectiveWordCount = structure.wordCount;
+    }
+    if (residualIssues.length > 0) {
+      return {
+        ok: false,
+        reason: `Rewrite response framework invalid: ${residualIssues.map(({ code }) => code).join(',')}`,
+      };
+    }
+  }
+
   const preparedCollocations = prepareImprovedEssayCollocationsForRewrite(
     fullEssayRewrite,
     validated.data.topicCollocations,
   );
 
-  if (preparedCollocations.missingPhrases.length > 0) {
+  const matchedCollocations = preparedCollocations.collocations.filter(
+    (collocation) => !preparedCollocations.missingPhrases.includes(collocation.phrase),
+  );
+  // Under framework enforcement, keep only phrases that appear in the rewrite. Allow
+  // partial lists so structure-valid drafts are not rejected solely for collocation drift.
+  if (options.enforceFramework) {
+    if (matchedCollocations.length < 5) {
+      return {
+        ok: false,
+        reason: `Rewrite response collocations did not match improved essay: count=${preparedCollocations.missingPhrases.length}`,
+      };
+    }
+  } else if (preparedCollocations.missingPhrases.length > 0) {
     return {
       ok: false,
       reason: `Rewrite response collocations did not match improved essay: count=${preparedCollocations.missingPhrases.length}`,
     };
   }
+  const acceptedCollocations = options.enforceFramework
+    ? matchedCollocations
+    : preparedCollocations.collocations
 
   // Never let an upgraded band fall below the original; clamp when we know the floor.
   const clampedBands = originalBands
@@ -92,10 +130,10 @@ export function parseGeneratedRewriteResponse(
     ok: true,
     data: {
       fullEssayRewrite,
-      topicCollocations: preparedCollocations.collocations,
+      topicCollocations: acceptedCollocations,
       upgradedBands: clampedBands,
       upgradedOverallBand: calculateUpgradedOverallBand(clampedBands),
-      wordCount,
+      wordCount: effectiveWordCount,
     },
   };
 }

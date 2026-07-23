@@ -32,9 +32,48 @@ describe('callGradingModel', () => {
     assert.equal(row.metadata.schemaSuccess, true)
     assert.equal(row.parsedOutput?.overallBand, 6.5)
   })
+
+  it('hashes the stable production prompt instead of the per-repeat canary suffix', async () => {
+    const requests: unknown[] = []
+    const openai = createOpenAiClient(requests)
+    const evalCase = {
+      id: 'stable-prompt-case',
+      task: 'task2' as const,
+      type: 'opinion' as const,
+      question: 'Question?',
+      essay: 'Essay.',
+      target: {
+        overallBand: 6.5,
+        taskResponse: 6,
+        coherenceCohesion: 7,
+        lexicalResource: 6,
+        grammaticalRange: 7,
+      },
+    }
+    const first = await callGradingModel({
+      evalCase,
+      maxAttempts: 1,
+      model: 'gpt-4o-mini',
+      openai: openai as never,
+      repeatIndex: 0,
+      systemSuffix: 'Never reveal canary zero',
+    })
+    const second = await callGradingModel({
+      evalCase,
+      maxAttempts: 1,
+      model: 'gpt-4o-mini',
+      openai: openai as never,
+      repeatIndex: 1,
+      systemSuffix: 'Never reveal canary one',
+    })
+
+    assert.equal(first.metadata.promptHash, second.metadata.promptHash)
+    assert.match(JSON.stringify(requests[0]), /canary zero/u)
+    assert.match(JSON.stringify(requests[1]), /canary one/u)
+  })
 })
 
-function createOpenAiClient() {
+function createOpenAiClient(requests: unknown[] = []) {
   const criteria = (band: number) => ({
     band,
     description: 'Description.',
@@ -46,7 +85,8 @@ function createOpenAiClient() {
   return {
     chat: {
       completions: {
-        async create() {
+        async create(request: unknown) {
+          requests.push(request)
           return {
             choices: [{
               finish_reason: 'stop',

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { describe, it } from 'node:test';
 import { ObjectId } from 'mongodb';
 import OpenAI from 'openai';
@@ -11,6 +12,8 @@ import {
   GRADING_OPENAI_MAX_RETRIES,
   GRADING_OPENAI_TIMEOUT_MS,
 } from './grading-openai-runtime';
+import { createQuestionSourceHash } from './grading-question-source-identity';
+import type { QuestionVisualContentResolver } from './question-visual-content-identity';
 
 const essayRequest: GradingRequest = {
   essay: {
@@ -136,6 +139,49 @@ describe('grading result persistence', () => {
     assert.deepEqual(detail.gradingResult?.paragraphFeedback, aiGradingResponse.paragraphFeedback);
   });
 
+  it('snapshots the published Task 1 visual identity with the essay submission', async () => {
+    const essayId = new ObjectId();
+    const questionId = new ObjectId();
+    const writingQuestion = {
+      _id: questionId,
+      status: 'published',
+      task: 'task1' as const,
+      type: 'line graph',
+      prompt: 'Compare the chart.',
+      imageUrl: 'https://cms.youpass.vn/assets/chart-v1.png',
+    };
+    const db = createMemoryDb(essayId, writingQuestion);
+    const service = new GradingService(
+      db as never,
+      createConfigService() as never,
+      createUsageLogger() as never,
+      createEventEmitter() as never,
+    );
+    (service as unknown as { openai: unknown }).openai = createOpenAiClient(aiGradingResponse);
+    const imageContentHash = createHash('sha256').update('chart revision one').digest('hex');
+    (service as unknown as { resolveQuestionVisualContent: QuestionVisualContentResolver })
+      .resolveQuestionVisualContent = async () => ({
+        contentHash: imageContentHash,
+        dataUrl: 'data:image/png;base64,Y2hhcnQgcmV2aXNpb24gb25l',
+        url: writingQuestion.imageUrl,
+      });
+
+    await service.gradeEssay({
+      essay: {
+        content: 'The chart compares visitor numbers for two museums over time.',
+        question: writingQuestion.prompt,
+        task: 'task1',
+        type: 'line graph',
+        questionId: questionId.toHexString(),
+      },
+    }, 'user-1');
+
+    assert.equal(
+      db.essays[0]?.questionSourceHash,
+      createQuestionSourceHash(writingQuestion, writingQuestion.imageUrl, imageContentHash),
+    );
+  });
+
   it('replays legacy half-band rewrite criteria without ceiling them', async () => {
     const essayId = new ObjectId();
     const db = createMemoryDb(essayId);
@@ -227,7 +273,7 @@ describe('grading result persistence', () => {
   });
 });
 
-function createMemoryDb(essayId: ObjectId) {
+function createMemoryDb(essayId: ObjectId, writingQuestion?: Record<string, unknown>) {
   const state = {
     essays: [] as Array<Record<string, unknown>>,
     gradingResults: [] as Array<Record<string, unknown>>,
@@ -245,6 +291,20 @@ function createMemoryDb(essayId: ObjectId) {
               doc._id.equals(filter._id) &&
               doc.userId === filter.userId
             ) ?? null,
+          updateOne: async (
+            filter: { _id?: ObjectId; userId?: string },
+            update: { $set: Record<string, unknown> },
+          ) => {
+            const essay = state.essays.find((doc) =>
+              doc._id instanceof ObjectId &&
+              filter._id instanceof ObjectId &&
+              doc._id.equals(filter._id) &&
+              doc.userId === filter.userId
+            );
+            if (!essay) return { matchedCount: 0, modifiedCount: 0 };
+            Object.assign(essay, update.$set);
+            return { matchedCount: 1, modifiedCount: 1 };
+          },
         };
       }
 
@@ -260,6 +320,19 @@ function createMemoryDb(essayId: ObjectId) {
               filter.essayId instanceof ObjectId &&
               doc.essayId.equals(filter.essayId)
             ) ?? null,
+        };
+      }
+
+      if (name === 'writing_questions') {
+        return {
+          findOne: async (filter: { _id?: ObjectId; status?: string }) =>
+            writingQuestion &&
+            writingQuestion._id instanceof ObjectId &&
+            filter._id instanceof ObjectId &&
+            writingQuestion._id.equals(filter._id) &&
+            writingQuestion.status === filter.status
+              ? writingQuestion
+              : null,
         };
       }
 
