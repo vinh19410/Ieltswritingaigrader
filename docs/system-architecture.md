@@ -1,10 +1,12 @@
 # System Architecture
 
-Last updated: 2026-07-22
+Last updated: 2026-07-23
 
 ## Overview
 
-2026-07-23 IELTS writing framework update: sample essays, fresh improved-essay rewrites, and grading coaching now share canonical Task 1/2 guidance while official descriptor scoring remains separate. Public sample GET is cache-only; operators prewarm versioned/source-hashed entries into staging and atomically activate them, preserving the legacy cache for binary rollback. Standard Task 1 rewrites load the published visual only after matching the submission snapshot, including a bounded SHA-256 digest of the visual bytes; custom, missing, changed, or unavailable visuals are internally marked source-completeness unverifiable. Fresh sample/rewrite generation has one structural repair at most, provider retries disabled, awaited paid-attempt telemetry, and process-local request coalescing. The offline eval runner dispatches grading/rewrite/sample surfaces and fail-closes facts, stance, fabricated statistics, prompt injection, and system-canary leakage.
+2026-07-23 official release **v0.0.28**: Admin Ops Console and IELTS writing framework ship together. Admin APIs live under `/admin/*` with class-level `AuthGuard` + fail-closed `AdminGuard` (`ADMIN_USER_IDS` CSV). Web operators use a separate `/admin` shell (Usage/Cost + Feedback inbox) gated by `GET /admin/me`; student product nav has no admin entry. Rewrite generation hard-gates exactly 10 essay-matched collocations before persistence/cache hit.
+
+2026-07-23 IELTS writing framework: sample essays, fresh improved-essay rewrites, and grading coaching share canonical Task 1/2 guidance while official descriptor scoring remains separate. Public sample GET is cache-only; operators prewarm versioned/source-hashed entries into staging and atomically activate them, preserving the legacy cache for binary rollback. Standard Task 1 rewrites load the published visual only after matching the submission snapshot, including a bounded SHA-256 digest of the visual bytes; custom, missing, changed, or unavailable visuals are internally marked source-completeness unverifiable. Fresh sample/rewrite generation has one structural repair at most, provider retries disabled, awaited paid-attempt telemetry, and process-local request coalescing. The offline eval runner dispatches grading/rewrite/sample surfaces and fail-closes facts, stance, fabricated statistics, prompt injection, and system-canary leakage.
 
 2026-07-22 PDF export update: signed-in owners export offline grading PDFs entirely on the client. Pure `PdfExportDocument` builders feed a linearized React print report; capture uses dynamic-imported `html2canvas-pro` + `jspdf` multi-page A4, and the capture path serializes accessible same-origin linked CSS rules into the cloned document via `onclone` so production Vite styles are present synchronously. Shared/readOnly/guest views hide the CTA. Full Test exports one combined PDF (Task 2 double-weighted Overall). No server export endpoint.
 
@@ -144,8 +146,8 @@ flowchart TD
 - `POST /grading` validates the shared request schema and delegates to server-side grading.
 - `POST /grading/from-file` accepts one multipart file plus prompt metadata, validates the file size and essay metadata, extracts text, and then delegates to the same grading service.
 - `POST /grading/full-test` validates the shared Full Test request schema, grades Task 1 then Task 2 in sequence, returns per-task union results where empty/whitespace content becomes `no_response` without AI grading or essay persistence, and is decorated with `@QuotaCost(2)`.
-- `POST /grading/:submissionId/rewrite` is auth- and quota-guarded. Fresh model output must contain exactly four task-specific role/content items and pass canonical word/sentence checks; one repair call is allowed. Standard Task 1 rewrites attach the published visual only when current task/type/prompt, normalized URL, and a freshly fetched SHA-256 content digest match the saved submission snapshot. Visual fetches revalidate redirects against trusted hosts, require image content, time out after five seconds, and stop above 5 MiB; changed/custom/missing/unavailable cases remain `unverifiable`. Same-process misses coalesce, and quota is refunded only when failure occurs before provider work begins.
-- Rewrite cache hits, legacy fallback, submission replay, and web cache availability require the stored rewrite string to split into exactly four non-empty paragraphs. Structurally invalid cache data regenerates and is never returned as fallback.
+- `POST /grading/:submissionId/rewrite` is auth- and quota-guarded. Fresh model output must contain exactly four task-specific role/content items and pass canonical word/sentence checks; one repair call is allowed. Framework generation also hard-gates exactly 10 essay-matched topic collocations (all must appear in the rewrite); partial lists are rejected so they are never persisted as a permanent cache miss. Standard Task 1 rewrites attach the published visual only when current task/type/prompt, normalized URL, and a freshly fetched SHA-256 content digest match the saved submission snapshot. Visual fetches revalidate redirects against trusted hosts, require image content, time out after five seconds, and stop above 5 MiB; changed/custom/missing/unavailable cases remain `unverifiable`. Same-process misses coalesce, and quota is refunded only when failure occurs before provider work begins.
+- Rewrite cache hits, legacy fallback, submission replay, and web cache availability require the stored rewrite string to split into exactly four non-empty paragraphs **and** exactly 10 aligned collocations. Structurally invalid cache data regenerates and is never returned as fallback.
 - Fresh grading/rewrite model responses use generated-only integer criterion schemas. Public response/replay schemas keep legacy half-band compatibility.
 - Original grading ignores model-provided overall arithmetic and derives overall before persistence/response. Fresh rewrite generation derives upgraded overall after integer-preserving floor enforcement; legacy `.5` cached scores replay without score-field mutation.
 - Normal grading computes word count and task-specific warning metadata from submitted content, strips model-provided count fields, and keeps a strengths summary only when it contains 5–7 non-empty items.
@@ -160,10 +162,20 @@ flowchart TD
 - Local development defaults the API to port `9001`.
 - The API needs MongoDB and OpenAI env values for full local grading behavior.
 
+### Admin Ops Layer
+
+- Enablement: `ADMIN_USER_IDS` comma-separated Clerk user ids in API env. Empty/missing → empty allowlist → all admin routes 403 (fail-closed). Restart API after change. Parser: `apps/api/src/auth/admin-user-ids.ts`; guard: `apps/api/src/auth/admin.guard.ts`.
+- API surface (all `@UseGuards(AuthGuard, AdminGuard)`):
+  - `GET /admin/me` → `{ ok: true }` for allowlisted callers (`apps/api/src/admin/admin.controller.ts`)
+  - `GET /admin/feedback` → paginated product-feedback inbox (same controller; service `FeedbackService.listForAdmin`)
+  - `GET /admin/usage-stats` → token/cost aggregates by day/model (`apps/api/src/ai-usage-log/ai-usage-stats.controller.ts`)
+- Web surface: separate shell under `/admin` and `/admin/feedback` (`apps/web/src/routes/admin*`, `admin-shell.tsx`). `AdminGate` calls `GET /admin/me` only; 401/403 redirects to product `/questions`. No student-sidebar admin link; operators navigate by URL.
+- Deploy env documented in [deployment-guide](./deployment-guide.md) and [docker-hub-vps-deploy-runbook](./docker-hub-vps-deploy-runbook.md).
+
 ### Deployment Layer
 
 - `apps/api/Dockerfile` builds the contracts package, builds `@writebuddy/api`, and uses `pnpm deploy --filter @writebuddy/api --prod --legacy` for a pruned production image.
-- `.github/workflows/deploy-api.yml` separates publication from rollout. API/package/workspace pushes to `main` run `pnpm run test:ci` and publish `latest` plus an immutable SHA tag for `linux/amd64`, but never restart production. Manual dispatch requires the published SHA and exact DB confirmation, runs the migration dry-run with that image, refuses non-canonical cache state, deploys the SHA with a temporary rollback tag, then checks health, commit version, and vocabulary lookup.
+- `.github/workflows/deploy-api.yml` separates publication from rollout. API/package/workspace pushes to `main` run `pnpm run test:ci` and publish `latest` plus an immutable SHA tag for `linux/amd64`, but never restart production. Manual dispatch requires the published SHA and exact DB confirmation, runs the migration dry-run with that image, stages/activates the sample-essay framework before binary restart, refuses non-canonical cache state, deploys the SHA with a temporary rollback tag, then checks health, commit version, active public sample, and vocabulary lookup.
 - `deploy/vps-docker-compose.yml` is the production VPS template for the API, Redis, and MongoDB, and binds the API to `127.0.0.1:${API_HOST_PORT:-9001}:9001`.
 - `/opt/writebuddy/.env` remains operator-managed and must not be committed.
 

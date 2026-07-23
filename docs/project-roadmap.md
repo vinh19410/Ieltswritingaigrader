@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-07-22
+Last updated: 2026-07-23
 
 ## Brand
 
@@ -8,9 +8,15 @@ Last updated: 2026-07-22
 
 ## Status
 
-Current state: prototype with monorepo groundwork complete. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, backward-compatible custom-question submit metadata on `/submit/custom`, URL-backed app sections through TanStack Router, TanStack Query for API state, Zustand for transient writing-flow state, Clerk-backed auth, a random-only Full Test demo flow with fullscreen session/results routes, browser-persisted display-safe Full Test results/errors, an exam-like split Full Test session UI with read-only prompt pane, optional Task 1 image preview, full-height essay textarea, task switcher, and Submit All action, a standalone task-based submit countdown on `/submit/$questionId` and `/submit/custom`, submit-page model-answer plus Vietnamese-meaning collocation suggestions for real selected prompts, product-only phone/tablet device guard, and a direct custom checker that now uses one essay textarea, a single image/PDF/DOCX upload, and typed or file grading paths. Saved submission detail can replay optional `subCriteria` after refresh when present (paragraph feedback is hidden from result UI display). Grading results now dedupe aligned inline errors, use criterion-colored controlled tabs, select the matching criterion tab from essay highlights/error list clicks, and use the `lg` split for tablet landscape. The rewrite section now auto-loads when `submissionId` exists, displaying a full essay rewrite, 10 improved collocation phrases with inline highlighting, 4 upgraded criterion bands, derived upgraded overall band, and word count for fresh and complete cached rewrites. Email lead capture integrated: modal trigger post-grading, inline form on quota-blocked view. The grading prompt no longer requests `vocabularyEnhancements`; new grades do not produce vocabulary sections, and inline corrections are requested as complete contextual sentences. The web app calls the NestJS API for published questions, writing guides, collocations, sample essays, grading, email signup, Full Test grading, and quota-guarded essay rewrites with improved collocations/upgraded score metadata. The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Caddy ingress. Pushes to `main` publish immutable SHA images without restarting production; rollout is a manual, migration-gated dispatch with exact-image health/version/vocabulary smoke and rollback protection. Remaining launch-prep infra work is VPS pull-auth/rate-limit hardening if desired, GitHub production environment protection, old manual container cleanup, authenticated rewrite smoke automation, and observability. The latest `gpt-4o-mini` timeout-60 calibration plan is complete by user exception plus IELTS teacher approval assumption despite failed score/quote gates; it is not a production rollout. Durable user-facing essay history is still incomplete. Marketing documentation initialized.
+Current state: prototype with monorepo groundwork complete; official workspace release **v0.0.28**. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test demo (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, owner PDF export, and global product-feedback FAB.
 
-The 2026-07-21 release candidate also adds authenticated submission sharing/comments, browser-only Full Test proctor warnings and forced submit, deterministic word-count warnings, optional holistic strengths, official Task 2-weighted Full Test Overall, `no_response` task handling, a pre-publish `test:ci` deployment gate, owner client-side Export PDF (HTML print capture via `html2canvas-pro` + `jspdf`; single + combined Full Test; hidden on shared/readOnly), Task 1/Task 2 grading-prompt feedback enrichment plus improved-essay Task 2 body framework, and a share-dialog action-button overflow fix for long VI labels.
+**Shipped in v0.0.28 (maintainer-facing):**
+
+- Admin Ops Console: `ADMIN_USER_IDS` fail-closed allowlist, `/admin` Usage/Cost + Feedback inbox (see [system-architecture](./system-architecture.md#admin-ops-layer)).
+- IELTS writing framework: cache-only public sample GETs, staged prewarm/atomic activate, rewrite framework enforcement, multi-surface eval gates (see [deployment-guide](./deployment-guide.md#sample-essay-framework-rollout)).
+- Rewrite collocation hard-gate: persist only when exactly 10 essay-matched collocations align (avoids permanent cache miss / re-bill).
+
+The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Caddy ingress. Pushes to `main` publish immutable SHA images without restarting production; rollout is a manual, migration-gated dispatch that prewarms/activates the sample framework, then health/version/active-sample/vocabulary smoke with rollback protection. Remaining launch-prep infra: VPS pull-auth/rate-limit hardening if desired, GitHub production environment protection, old manual container cleanup, authenticated rewrite smoke automation, observability. Latest `gpt-4o-mini` timeout-60 calibration remains accepted-by-exception, not a clean automated gate pass. Durable Full Test history still incomplete.
 
 ## Roadmap
 
@@ -35,7 +41,7 @@ The 2026-07-21 release candidate also adds authenticated submission sharing/comm
 
 - Integrate email leads with marketing automation or CRM backend for nurture sequences.
 - Decide whether the Full Test flow stays demo-only or becomes the next persisted learning workflow.
-- Decide whether sample essay generation needs first-request concurrency control before production traffic.
+- Sample public GETs are cache-only (v0.0.28); keep operator prewarm/activate in the release path and monitor active-sample smoke.
 - Add focused tests for the Full Test split-session layout, task switcher, and responsive resizable panes.
 - Add focused tests for collocation cache validation, random-only Full Test fallback branches, direct custom checker textarea/upload routing, file extraction failure handling, and web fallback rendering.
 - Add route-level/DOM integration coverage for product device guard and result annotation tab selection once a browser/component test harness exists.
@@ -89,7 +95,7 @@ The 2026-07-21 release candidate also adds authenticated submission sharing/comm
 - API-backed grading may be mistaken for production-ready behavior.
 - A large prototype cleanup could drift into unnecessary scope.
 - Full Test may be mistaken for durable user history even though its browser state is still session-bound.
-- Sample essay first generation may issue duplicate AI calls under concurrent cache misses until a locking strategy exists.
+- Sample public path is cache-only, but incomplete prewarm/activate still leaves cold misses for users until operators run the framework command.
 - The API grading path could be mistaken for hardened production grading if docs and route messages drift.
 - Grading model decisions could be made from synthetic smoke data instead of private teacher-scored eval metrics.
 - Prompt calibration was accepted by exception despite failed score/quote gates; release work must keep those caveats visible.
