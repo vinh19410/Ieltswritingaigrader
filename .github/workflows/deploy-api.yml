@@ -11,6 +11,15 @@ on:
       - 'pnpm-lock.yaml'
       - 'turbo.json'
   workflow_dispatch:
+    inputs:
+      release_sha:
+        description: Full commit SHA of an image already published by a main push
+        required: true
+        type: string
+      confirm_database:
+        description: Exact production MONGODB_DB_NAME confirmed by the operator
+        required: true
+        type: string
 
 concurrency:
   group: deploy-api-production
@@ -21,13 +30,12 @@ env:
   VPS_APP_DIR: /opt/writebuddy
 
 jobs:
-  build-and-deploy:
+  build_and_push:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]')
+    if: ${{ github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip ci]') }}
     permissions:
       contents: read
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -104,27 +112,129 @@ jobs:
           cache-from: type=registry,ref=${{ steps.image.outputs.image }}:buildcache
           cache-to: type=registry,ref=${{ steps.image.outputs.image }}:buildcache,mode=max
 
-      - name: Deploy to VPS
+  deploy_production:
+    name: Deploy production
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout release history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate release SHA belongs to main
+        shell: bash
+        env:
+          RELEASE_SHA: ${{ inputs.release_sha }}
+        run: |
+          if ! [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "release_sha must be a full lowercase Git commit SHA"
+            exit 1
+          fi
+          git fetch --no-tags origin main
+          git cat-file -e "${RELEASE_SHA}^{commit}"
+          if ! git merge-base --is-ancestor "$RELEASE_SHA" FETCH_HEAD; then
+            echo "release_sha must belong to origin/main"
+            exit 1
+          fi
+
+      - name: Validate migrated cache and deploy exact image
         uses: appleboy/ssh-action@v1
+        env:
+          RELEASE_IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.IMAGE_REPOSITORY }}:${{ inputs.release_sha }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          CONFIRM_DATABASE: ${{ inputs.confirm_database }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
+          envs: RELEASE_IMAGE,RELEASE_SHA,CONFIRM_DATABASE
           script: |
-            set -e
+            set -eu
             cd "${{ env.VPS_APP_DIR }}"
-            expected_image="${{ steps.image.outputs.image }}:latest"
-            if ! docker compose config --images | grep -Fx "$expected_image" >/dev/null; then
-              echo "VPS compose WRITEBUDDY_API_IMAGE must be $expected_image"
-              echo "Configured images:"
+
+            if ! printf '%s\n' "$RELEASE_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+              echo "release_sha must be a full lowercase Git commit SHA"
+              exit 1
+            fi
+            if [ -z "$CONFIRM_DATABASE" ]; then
+              echo "confirm_database is required"
+              exit 1
+            fi
+
+            configured_image="$(docker compose config --images | awk '/writebuddy-api:/ { print; exit }')"
+            expected_repository="${RELEASE_IMAGE%:*}"
+            configured_repository="${configured_image%:*}"
+            if [ -z "$configured_image" ] || [ "$configured_repository" != "$expected_repository" ]; then
+              echo "VPS compose WRITEBUDDY_API_IMAGE must use repository $expected_repository"
               docker compose config --images
               exit 1
             fi
-            docker compose pull api
-            docker compose up -d api
+
+            WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose pull api
+
+            compose_db_name="$(
+              WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps \
+                --entrypoint sh api -c 'printf "%s" "$MONGODB_DB_NAME"'
+            )"
+            compose_db_name="$(printf '%s' "$compose_db_name" | tr -d '\r\n')"
+            if [ -z "$compose_db_name" ]; then
+              echo "MONGODB_DB_NAME must be explicit in the Compose api service environment"
+              exit 1
+            fi
+            if [ "$compose_db_name" != "$CONFIRM_DATABASE" ]; then
+              echo "confirm_database does not match the Compose api MONGODB_DB_NAME"
+              exit 1
+            fi
+
+            migration_output="$(
+              WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps api \
+                node dist/scripts/migrate-vocabulary-cache-phonetic.js \
+                --dry-run --confirm-db "$CONFIRM_DATABASE"
+            )"
+            printf '%s\n' "$migration_output"
+            if ! printf '%s\n' "$migration_output" | grep -q '"updates":0'; then
+              echo "Vocabulary cache migration is still required; follow the runbook before deploy"
+              exit 1
+            fi
+            if ! printf '%s\n' "$migration_output" | grep -q '"invalid":0'; then
+              echo "Vocabulary cache contains invalid rows; refusing deploy"
+              exit 1
+            fi
+            if ! printf '%s\n' "$migration_output" | grep -q '"conflicts":0'; then
+              echo "Vocabulary cache contains phonetic/legacy conflicts; refusing deploy"
+              exit 1
+            fi
+
+            previous_container="$(docker compose ps -aq api)"
+            rollback_image=""
+            if [ -n "$previous_container" ]; then
+              previous_image_id="$(docker inspect --format '{{.Image}}' "$previous_container")"
+              rollback_image="writebuddy-api-rollback:${RELEASE_SHA}"
+              docker image tag "$previous_image_id" "$rollback_image"
+            fi
+
+            rollback() {
+              if [ -n "$rollback_image" ]; then
+                echo "Rolling back API to the previous image"
+                WRITEBUDDY_API_IMAGE="$rollback_image" docker compose up -d api || true
+              fi
+            }
+
+            if ! WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose up -d api; then
+              rollback
+              exit 1
+            fi
+
             healthy=0
             for attempt in $(seq 1 30); do
-              if curl -fsS http://localhost:9001/health | tee /tmp/writebuddy-api-health.json | grep -q '"mongo"[[:space:]]*:[[:space:]]*"connected"'; then
+              if curl -fsS http://localhost:9001/health \
+                | tee /tmp/writebuddy-api-health.json \
+                | grep -q '"mongo"[[:space:]]*:[[:space:]]*"connected"'; then
                 cat /tmp/writebuddy-api-health.json
                 healthy=1
                 break
@@ -132,21 +242,92 @@ jobs:
               sleep 2
             done
             if [ "$healthy" -ne 1 ]; then
-              docker compose logs --tail=120 api
+              docker compose logs --tail=120 api || true
+              rollback
               exit 1
+            fi
+
+            if ! version_payload="$(curl -fsS http://localhost:9001/version)"; then
+              rollback
+              exit 1
+            fi
+            printf '%s\n' "$version_payload"
+            if ! printf '%s\n' "$version_payload" | grep -Fq "$RELEASE_SHA"; then
+              echo "Deployed API version does not match the requested commit"
+              rollback
+              exit 1
+            fi
+
+            if ! smoke_payload="$(
+              WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps \
+                --entrypoint node api -e '
+                  const { MongoClient } = require("mongodb");
+                  (async () => {
+                    const uri = process.env.MONGODB_URI;
+                    const dbName = process.env.MONGODB_DB_NAME;
+                    if (!uri || !dbName) throw new Error("MongoDB environment is incomplete");
+                    const client = new MongoClient(uri, { appName: "writebuddy-deploy-smoke" });
+                    try {
+                      await client.connect();
+                      const row = await client.db(dbName).collection("vocabulary_cache").findOne(
+                        {
+                          word: { $type: "string" },
+                          direction: { $in: ["en-vi", "vi-en"] },
+                        },
+                        { projection: { _id: 0, word: 1, direction: 1 } },
+                      );
+                      if (!row) throw new Error("vocabulary_cache has no smoke-test row");
+                      process.stdout.write(JSON.stringify(row));
+                    } finally {
+                      await client.close();
+                    }
+                  })().catch((error) => {
+                    console.error(error.message);
+                    process.exit(1);
+                  });
+                '
+            )"; then
+              rollback
+              exit 1
+            fi
+
+            if ! vocabulary_response="$(
+              curl -fsS \
+                -H 'Content-Type: application/json' \
+                --data "$smoke_payload" \
+                http://localhost:9001/vocabulary/lookup
+            )"; then
+              rollback
+              exit 1
+            fi
+            printf '%s\n' "$vocabulary_response"
+            if ! printf '%s\n' "$vocabulary_response" \
+              | grep -Eq '"phonetic"[[:space:]]*:[[:space:]]*"/[^"/]+/"'; then
+              echo "Vocabulary smoke response is not canonical"
+              rollback
+              exit 1
+            fi
+
+            if [ -n "$rollback_image" ]; then
+              docker image rm "$rollback_image" || true
             fi
             docker image prune -f
 
-  notify-discord:
+  notify_discord:
     name: Notify Discord
     runs-on: ubuntu-latest
-    needs: build-and-deploy
+    needs:
+      - build_and_push
+      - deploy_production
     if: ${{ always() && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[skip ci]')) }}
     permissions:
       contents: read
     env:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-      DEPLOY_RESULT: ${{ needs.build-and-deploy.result }}
+      PUBLISH_RESULT: ${{ needs.build_and_push.result }}
+      DEPLOY_RESULT: ${{ needs.deploy_production.result }}
+      EVENT_NAME: ${{ github.event_name }}
+      DEPLOY_SHA: ${{ inputs.release_sha }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
@@ -159,7 +340,15 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          case "$DEPLOY_RESULT" in
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            pipeline_result="$DEPLOY_RESULT"
+            action_name="production deploy"
+          else
+            pipeline_result="$PUBLISH_RESULT"
+            action_name="image publish"
+          fi
+
+          case "$pipeline_result" in
             success)
               status="[SUCCESS]"
               status_vi="thanh cong"
@@ -178,12 +367,13 @@ jobs:
               ;;
             *)
               status="[UNKNOWN]"
-              status_vi="$DEPLOY_RESULT"
+              status_vi="$pipeline_result"
               ;;
           esac
 
-          short_sha="${GITHUB_SHA:0:7}"
-          message="${status} WriteBuddy API deploy ${status_vi}
+          short_sha="${DEPLOY_SHA:-$GITHUB_SHA}"
+          short_sha="${short_sha:0:7}"
+          message="${status} WriteBuddy API ${action_name} ${status_vi}
           Repo: ${GITHUB_REPOSITORY}
           Branch: ${GITHUB_REF_NAME}
           Commit: ${short_sha}

@@ -102,6 +102,7 @@ async function seedWord(
 
 async function main() {
   if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI required');
+  if (!process.env.MONGODB_DB_NAME) throw new Error('MONGODB_DB_NAME required');
   if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY required');
 
   const words: string[] = JSON.parse(readFileSync(WORD_LIST_FILE, 'utf-8'));
@@ -115,7 +116,7 @@ async function main() {
 
   const client = new MongoClient(process.env.MONGODB_URI);
   await client.connect();
-  const db = client.db(process.env.MONGODB_DB_NAME ?? 'ielts_writing_ai_grader');
+  const db = client.db(process.env.MONGODB_DB_NAME);
   const collection = db.collection('vocabulary_cache');
 
   await collection.createIndex({ word: 1, direction: 1 }, { unique: true });

@@ -47,14 +47,16 @@ Create one public pronunciation contract: key `phonetic`, value normalized to ex
 ## Rollout
 
 - Beta PR targets `develop`; repository has no automatic beta deploy or beta workflow.
-- Before stable production deploy: stop and verify seed/writers, snapshot `vocabulary_cache`, run migration dry-run, apply, verify, deploy API, smoke lookup/rewrite, then deploy web separately.
+- A push to `main` publishes the strict API image but does not restart production.
+- Before stable production deploy: stop and verify seed/writers, snapshot `vocabulary_cache`, run the migration with the immutable SHA image, and verify a zero-update dry-run.
+- Production rollout is a manual workflow dispatch with the same full SHA and exact DB confirmation. The workflow independently checks the Compose DB name, migration state, deployed commit, health, and vocabulary lookup; authenticated rewrite replay remains an operator smoke.
 - Rollback after `$unset` requires the pre-migration snapshot; code fallback is intentionally not retained.
 
 ## Delivery Status
 
 - Implementation, tests, build/typecheck, active-source audit, and durable docs are complete.
 - No beta PR, merge, hosted CI run, deploy, or production migration is recorded here.
-- Production migration remains a separate, operator-owned maintenance step in the runbook; it was intentionally not run during beta work.
+- Production migration remains a separate, operator-owned maintenance step in the runbook; the official ship pipeline does not execute it.
 
 ## Open Questions
 

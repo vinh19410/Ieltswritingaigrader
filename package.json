@@ -1,7 +1,7 @@
 {
   "name": "writebuddy",
   "private": true,
-  "version": "0.0.25",
+  "version": "0.0.26",
   "packageManager": "pnpm@11.2.2",
   "type": "module",
   "engines": {
@@ -16,7 +16,8 @@
     "build": "turbo run build",
     "check": "turbo run build typecheck",
     "test": "turbo run test",
-    "test:ci": "pnpm test && pnpm run check",
+    "test:ci": "pnpm test && pnpm run test:deploy-workflow && pnpm run check",
+    "test:deploy-workflow": "node scripts/validate-api-deploy-workflow.mjs",
     "dev": "turbo run dev",
     "test:e2e": "playwright test --config=playwright.config.ts",
     "test:e2e:headed": "playwright test --config=playwright.config.ts --headed",

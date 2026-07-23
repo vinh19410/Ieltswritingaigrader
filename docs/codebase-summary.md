@@ -4,6 +4,8 @@ Last updated: 2026-07-22
 
 ## Snapshot
 
+2026-07-23 release candidate update: the workspace version is now `0.0.26`. Issue #63 standardizes pronunciation data on the canonical `phonetic` field, keeps the vocabulary cache migration as a one-time operator step, and updates the advisory disclaimer wording across score and PDF surfaces. The deployment workflow now publishes on `main` without auto-restarting production; manual rollout requires an immutable SHA, DB confirmation, zero-update/zero-conflict migration preflight, rollback protection, and health/version/vocabulary smoke checks. Fresh verification is 310/310 tests, 8/8 build/typecheck tasks, deploy validator/actionlint pass, and final review clear.
+
 2026-07-22 PDF export update: signed-in owners can export a linearized offline PDF of the grading report from result views (single task or combined Full Test). Capture path is client-only: off-screen React print report → `collectLinkedStylesheetCss` / `injectLinkedStylesheetCss` → `html2canvas-pro` (oklch-safe) → multi-page A4 via `jspdf`. Hidden on shared/readOnly and guest views.
 
 2026-07-21 grading feedback framework update: Task 1 chart guidance (time-point trend vs comparison language) and Task 2 concrete-example rules enrich the grading prompt; improved-essay rewrites inject a Task 2 body framework (`topic sentence → idea → example → effect`) with controlled expansion only.
@@ -202,7 +204,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - API output directory: `apps/api/dist/`.
 - Contracts output directory: `packages/contracts/dist/`.
 - API Docker image build command: `docker build -f apps/api/Dockerfile -t writebuddy-api:test .`.
-- API deploy workflow publishes `vinhth102/writebuddy-api:latest` and a commit-SHA tag for `linux/amd64` and `linux/arm64` on pushes to `main`.
+- API workflow publishes `vinhth102/writebuddy-api:latest` and a commit-SHA tag for `linux/amd64` on pushes to `main`; production deploy is a separate manual dispatch gated by migration preflight.
 - No root lint script is defined yet; root Playwright E2E scripts exist but no E2E specs are written yet.
 - Web deployment remains operator-defined.
 

@@ -9,7 +9,8 @@ Tài liệu này mô tả flow deploy API hiện tại của WriteBuddy.
 Scope hiện tại:
 
 - Web app chưa có deploy tự động trong flow này.
-- API deploy tự động qua GitHub Actions khi push lên `main` hoặc chạy `workflow_dispatch`.
+- Push lên `main` chỉ test, build và publish Docker image; không tự restart production.
+- Production deploy chỉ chạy thủ công qua `workflow_dispatch` với full `release_sha` và `confirm_database`.
 - Docker image publish lên Docker Hub repo `vinhth102/writebuddy-api`.
 - VPS chạy Docker Compose tại `/opt/writebuddy`.
 - Caddy public ingress: `https://api.writebuddy.io.vn` -> `localhost:9001`.
@@ -19,18 +20,18 @@ Scope hiện tại:
 
 ```mermaid
 flowchart TD
-  A["Push to main or workflow_dispatch"] --> B["GitHub Actions deploy-api.yml"]
-  B --> C["Install frozen pnpm dependencies"]
-  C --> D["Run pnpm run test:ci"]
-  D --> E["Validate Docker Hub config and login"]
-  E --> F["Build multi-arch image from apps/api/Dockerfile"]
-  F --> G["Push Docker Hub tags: latest and github.sha"]
-  G --> H["SSH to VPS /opt/writebuddy"]
-  H --> I["Check Compose image equals expected Docker Hub latest"]
-  I --> J["docker compose pull api"]
-  J --> K["docker compose up -d api"]
-  K --> L["Poll http://localhost:9001/health"]
-  L --> M["Caddy serves https://api.writebuddy.io.vn/health"]
+  A["Push API change to main"] --> B["Run pnpm run test:ci"]
+  B --> C["Build linux/amd64 image"]
+  C --> D["Publish latest and immutable SHA tags"]
+  D --> E["Operator runs required maintenance with SHA image"]
+  E --> F["Manual workflow_dispatch"]
+  F --> G["Confirm DB matches Compose service env"]
+  G --> H["Run migration dry-run with SHA image"]
+  H --> I{"updates=0 and invalid=0?"}
+  I -->|No| J["Refuse deploy"]
+  I -->|Yes| K["Deploy exact SHA with rollback tag"]
+  K --> L["Health, version and vocabulary smoke"]
+  L --> M["Caddy serves production API"]
 ```
 
 ## Current Image Contract
@@ -43,13 +44,13 @@ vinhth102/writebuddy-api:<github-sha>
 vinhth102/writebuddy-api:buildcache
 ```
 
-VPS Compose must use:
+VPS Compose keeps the repository contract:
 
 ```bash
 WRITEBUDDY_API_IMAGE=vinhth102/writebuddy-api:latest
 ```
 
-The workflow checks this before deploy. If VPS `.env` still points to another image, deploy stops before `docker compose pull api`.
+The manual deploy checks that repository, but overrides the tag with the requested immutable SHA for pull, preflight, deploy and smoke checks. If VPS `.env` points to another repository, deploy stops before changing the API container.
 
 ## GitHub Setup
 
@@ -68,6 +69,13 @@ Required Actions secrets:
 | `VPS_USER` | SSH user that can run Docker Compose in `/opt/writebuddy` |
 | `VPS_SSH_KEY` | Private SSH key for `VPS_USER` |
 | `DISCORD_WEBHOOK_URL` | Optional Discord incoming webhook URL for API deploy success/failure notifications |
+
+Required manual workflow inputs:
+
+| Name | Purpose |
+| --- | --- |
+| `release_sha` | Full 40-character lowercase commit SHA already published by a `main` push |
+| `confirm_database` | Exact production `MONGODB_DB_NAME`; workflow cross-checks it against the Compose API service env |
 
 Notes:
 
@@ -126,22 +134,31 @@ Issue #63 changes the public pronunciation field to `phonetic` and requires cano
 
 Required order:
 
-1. Confirm `/opt/writebuddy/.env` contains the intended `MONGODB_URI` and explicit `MONGODB_DB_NAME`; do not rely on the application default database name.
+1. Choose the exact published SHA image and confirm `/opt/writebuddy/.env` contains the intended `MONGODB_URI` plus explicit `MONGODB_DB_NAME`.
 2. Stop/verify every vocabulary seed or writer job.
 3. Stop the API container to keep the maintenance window fenced.
 4. Snapshot only `vocabulary_cache` (or take a provider point-in-time snapshot) and record its timestamp.
 5. Pull the exact API image to be released.
 6. Run dry-run, inspect counts/conflicts/invalid rows, then run apply with exact DB confirmation.
 7. Run dry-run again; it must report zero updates, zero invalid rows, and zero legacy-field documents.
-8. Start the API, verify `/health`, then smoke `POST /vocabulary/lookup` and one rewrite replay before reopening traffic.
+8. Leave the API stopped, run the manual deploy workflow with the same SHA and confirmed DB, then perform the authenticated rewrite replay smoke before reopening traffic.
 
 Example commands (replace only environment-managed values; never paste secrets into this document):
 
 ```bash
 cd /opt/writebuddy
 set -euo pipefail
-test -n "${MONGODB_DB_NAME:?MONGODB_DB_NAME must be explicit}"
-docker compose pull api
+RELEASE_SHA="<full-40-character-main-sha>"
+RELEASE_IMAGE="vinhth102/writebuddy-api:${RELEASE_SHA}"
+EXPECTED_MONGODB_DB_NAME="<approved-production-db-name>"
+
+WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose pull api
+MONGODB_DB_NAME="$(
+  WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps \
+    --entrypoint sh api -c 'printf "%s" "$MONGODB_DB_NAME"'
+)"
+test -n "$MONGODB_DB_NAME"
+test "$MONGODB_DB_NAME" = "$EXPECTED_MONGODB_DB_NAME"
 docker compose stop api
 
 # Use the approved MongoDB backup/PITR procedure before this command. For the
@@ -150,12 +167,12 @@ docker compose stop api
 # container before applying the migration.
 docker compose exec -T mongodb mongodump --db "$MONGODB_DB_NAME" --collection vocabulary_cache --archive --gzip > "/tmp/vocabulary-cache-${MONGODB_DB_NAME}.archive.gz"
 
-docker compose run --rm --no-deps api node dist/scripts/migrate-vocabulary-cache-phonetic.js --dry-run --confirm-db "$MONGODB_DB_NAME"
-docker compose run --rm --no-deps api node dist/scripts/migrate-vocabulary-cache-phonetic.js --apply --confirm-db "$MONGODB_DB_NAME"
-docker compose run --rm --no-deps api node dist/scripts/migrate-vocabulary-cache-phonetic.js --dry-run --confirm-db "$MONGODB_DB_NAME"
+WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps api node dist/scripts/migrate-vocabulary-cache-phonetic.js --dry-run --confirm-db "$MONGODB_DB_NAME"
+WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps api node dist/scripts/migrate-vocabulary-cache-phonetic.js --apply --confirm-db "$MONGODB_DB_NAME"
+WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps api node dist/scripts/migrate-vocabulary-cache-phonetic.js --dry-run --confirm-db "$MONGODB_DB_NAME"
 
-docker compose up -d api
-curl -fsS http://localhost:9001/health
+# Keep the API stopped. In GitHub Actions, run "Deploy API" manually with:
+# release_sha=$RELEASE_SHA and confirm_database=$MONGODB_DB_NAME.
 ```
 
 The command uses per-document compare-and-set updates. If a batch is interrupted, keep the API stopped, resolve the writer/backup issue, and rerun; do not bypass the DB confirmation. Apply exits non-zero on invalid rows, CAS conflicts, or failed post-check. Use the pre-migration snapshot for rollback before reopening traffic; code rollback alone cannot recreate the removed legacy field.
@@ -196,35 +213,41 @@ echo "<DOCKERHUB_READ_TOKEN>" | docker login -u vinhth102 --password-stdin
 
 Use a read token. Do not paste real token into docs or shell history beyond the stdin pipe.
 
-## Automatic Deploy
+## Image Publish and Manual Deploy
 
-Deploy starts when:
+Image publication starts when:
 
 - A commit is pushed to `main`.
-- Or someone runs the GitHub Actions workflow manually via `workflow_dispatch`.
 
-Deploy is skipped on push when commit message contains:
+Image publication is skipped when the pushed commit message contains:
 
 ```text
 [skip ci]
 ```
 
-Workflow steps:
+Push workflow steps:
 
 1. Checkout repo.
 2. Set up pnpm and Node.js, then install with `pnpm install --frozen-lockfile`.
 3. Run `pnpm run test:ci` (workspace tests, build, and typecheck); stop before image publication on failure.
 4. Validate Docker Hub config.
 5. Login Docker Hub.
-6. Set up QEMU and Buildx.
-7. Build `linux/amd64,linux/arm64`.
+6. Set up Buildx.
+7. Build `linux/amd64`.
 8. Push `latest` and `${{ github.sha }}`.
-9. SSH to VPS.
-10. Verify Compose image matches expected `vinhth102/writebuddy-api:latest`.
-11. Pull and restart only the `api` service.
-12. Poll local health until Mongo is connected.
-13. Prune unused Docker images.
-14. Send a non-blocking Discord notification when `DISCORD_WEBHOOK_URL` is configured.
+9. Send a non-blocking image-publication notification when `DISCORD_WEBHOOK_URL` is configured.
+
+Manual `workflow_dispatch` deploy steps:
+
+1. Require a full `release_sha` and exact `confirm_database`.
+2. SSH to `/opt/writebuddy` and verify the Compose image repository.
+3. Pull the exact SHA image; never deploy `latest` implicitly.
+4. Read `MONGODB_DB_NAME` from the Compose API service environment and compare it with `confirm_database`.
+5. Run the vocabulary migration dry-run using the same SHA image; refuse deploy unless it reports zero updates and zero invalid rows.
+6. Tag the current container image locally for rollback, deploy the SHA image, then poll `/health`.
+7. Verify `/version` reports the requested SHA and smoke `POST /vocabulary/lookup` with an existing cache row.
+8. Roll back automatically on health/version/vocabulary failure; otherwise prune the rollback tag and unused images.
+9. Send a non-blocking deployment notification when `DISCORD_WEBHOOK_URL` is configured.
 
 ## Manual VPS Smoke Check
 
@@ -232,9 +255,11 @@ Run on VPS:
 
 ```bash
 cd /opt/writebuddy
+RELEASE_SHA="<full-40-character-main-sha>"
+RELEASE_IMAGE="vinhth102/writebuddy-api:${RELEASE_SHA}"
 docker compose config --images
-docker compose pull api
-docker compose up -d api
+WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose pull api
+WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose up -d api
 docker compose ps api
 curl -fsS http://localhost:9001/health
 curl -fsS http://localhost:9001/version
@@ -243,7 +268,7 @@ ss -tulpn | grep ':9001'
 
 Expected:
 
-- Images include `vinhth102/writebuddy-api:latest`.
+- The running API uses the approved immutable SHA image.
 - API service is running.
 - `/health` returns `"ok":true` and `"mongo":"connected"`.
 - `/version` returns `service`, `version`, `buildAt`, and `commit`.
@@ -267,19 +292,18 @@ Expected:
 
 ## Docker Hub Manifest Verification
 
-After a successful deploy, verify both tags are multi-arch:
+After publication, verify both tags contain the supported runtime platform:
 
 ```bash
 docker buildx imagetools inspect vinhth102/writebuddy-api:latest
 docker buildx imagetools inspect vinhth102/writebuddy-api:<github-sha>
 ```
 
-Required platforms:
+Required platform:
 
 - `linux/amd64`
-- `linux/arm64`
 
-If `linux/arm64` is missing, the deploy path is not fully verified.
+The current VPS path intentionally publishes `linux/amd64` only.
 
 ## Rollback
 
@@ -313,7 +337,10 @@ Use old GHCR image only as fallback history, not normal rollback path.
 | Symptom | Likely Cause | Fix |
 | --- | --- | --- |
 | Workflow fails at Docker Hub validation | Missing `DOCKERHUB_USERNAME` or `DOCKERHUB_TOKEN` | Add variable/secret in GitHub Actions |
-| Workflow fails before `docker compose pull api` | VPS `.env` image mismatch | Set `WRITEBUDDY_API_IMAGE=vinhth102/writebuddy-api:latest` |
+| Manual deploy rejects `release_sha` | Input is not a full lowercase 40-character SHA | Copy the immutable SHA tag published by the `main` workflow |
+| Workflow fails before exact-image pull | VPS `.env` repository mismatch | Set `WRITEBUDDY_API_IMAGE=vinhth102/writebuddy-api:latest` |
+| Manual deploy reports migration updates | Production cache still has legacy/non-canonical rows | Keep strict deploy paused and complete the one-time migration with the same SHA image |
+| Manual deploy reports DB mismatch | `confirm_database` differs from Compose service env | Verify the intended DB; do not bypass the comparison |
 | SSH step cannot `cd /opt/writebuddy` | `VPS_USER` lacks directory access | Fix ownership model for `/opt/writebuddy` |
 | `docker compose pull api` fails | Docker Hub auth/rate/private repo issue | Run Docker Hub login on VPS |
 | Public health fails but local health works | Caddy/DNS issue | Check Caddyfile, DNS A record, Caddy logs |
@@ -324,6 +351,7 @@ Use old GHCR image only as fallback history, not normal rollback path.
 
 - GitHub `environment: production` not enabled yet.
 - Docker Hub repo visibility decision still open: public vs private.
+- Authenticated rewrite replay remains an operator smoke because the workflow does not manufacture a production user/submission token.
 - No automated deep smoke test for OpenAI, Clerk, Redis, Resend, SePay, or file extraction.
 - Web app deploy is separate and not covered by this runbook.
 

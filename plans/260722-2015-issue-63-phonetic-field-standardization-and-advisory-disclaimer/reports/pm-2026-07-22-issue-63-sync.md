@@ -15,7 +15,7 @@ Implementation phases 1–4 complete. Plan checkboxes, phase frontmatter, phase 
 
 | Gate | Result |
 |---|---|
-| `pnpm run test:ci` | exit 0; contracts 31/31, API 166/166, web 109/109 |
+| `pnpm run test:ci` | Beta snapshot: exit 0; contracts 31/31, API 166/166, web 109/109. Official candidate after rollout guards: 310/310 |
 | Turbo build/typecheck | exit 0; 8/8 tasks |
 | Migration compiled artifact | `node apps/api/dist/scripts/migrate-vocabulary-cache-phonetic.js --help` exit 0 |
 | Active-source search | legacy `ipa` limited to migration adapter/tests; old disclaimer only in negative test coverage |

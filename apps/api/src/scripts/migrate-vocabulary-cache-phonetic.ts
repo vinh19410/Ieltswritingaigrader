@@ -29,6 +29,26 @@ export type VocabularyMigrationPlan = {
   unchanged: number;
 };
 
+export type VocabularyMigrationRuntimeConfig = {
+  uri: string;
+  dbName: string;
+};
+
+export function validateVocabularyMigrationRuntimeConfig(input: {
+  uri: string | undefined;
+  dbName: string | undefined;
+  apply: boolean;
+  confirmDb: string | undefined;
+}): VocabularyMigrationRuntimeConfig {
+  if (!input.uri) throw new Error('MONGODB_URI is required');
+  if (!input.dbName) throw new Error('MONGODB_DB_NAME is required');
+  if (input.apply && input.confirmDb !== input.dbName) {
+    throw new Error('Refusing --apply: --confirm-db must exactly match MONGODB_DB_NAME');
+  }
+
+  return { uri: input.uri, dbName: input.dbName };
+}
+
 export function isVocabularyCacheMigrationComplete(plan: VocabularyMigrationPlan): boolean {
   return plan.updates.length === 0 && plan.conflicts.length === 0 && plan.invalid.length === 0;
 }
@@ -131,20 +151,15 @@ async function main(): Promise<void> {
     return;
   }
 
-  const uri = process.env.MONGODB_URI;
-  const dbName = process.env.MONGODB_DB_NAME;
   const apply = args.has('--apply');
   const confirmDbIndex = process.argv.indexOf('--confirm-db');
   const confirmDb = confirmDbIndex >= 0 ? process.argv[confirmDbIndex + 1] : undefined;
-
-  if (!uri) throw new Error('MONGODB_URI is required');
-  if (!dbName) throw new Error('MONGODB_DB_NAME is required');
-  if (apply && confirmDb !== dbName) {
-    throw new Error('Refusing --apply: --confirm-db must exactly match MONGODB_DB_NAME');
-  }
-  if (apply && process.env.NODE_ENV === 'production' && dbName === 'ielts_writing_ai_grader') {
-    throw new Error('Refusing --apply against the implicit production database name');
-  }
+  const { uri, dbName } = validateVocabularyMigrationRuntimeConfig({
+    uri: process.env.MONGODB_URI,
+    dbName: process.env.MONGODB_DB_NAME,
+    apply,
+    confirmDb,
+  });
 
   const client = new MongoClient(uri, { appName: 'writebuddy-vocabulary-phonetic-migration' });
   try {

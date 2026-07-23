@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  applyVocabularyCacheMigration,
   buildVocabularyCasFilter,
   isVocabularyCacheMigrationComplete,
   planVocabularyCacheMigration,
+  validateVocabularyMigrationRuntimeConfig,
 } from './migrate-vocabulary-cache-phonetic'
 
 describe('vocabulary cache migration planner', () => {
@@ -84,5 +86,59 @@ describe('vocabulary cache migration planner', () => {
         { $and: [{ ipa: { $exists: true } }, { ipa: { $eq: 'old' } }] },
       ],
     })
+  })
+
+  it('accepts an explicitly confirmed production database name', () => {
+    assert.deepEqual(validateVocabularyMigrationRuntimeConfig({
+      uri: 'mongodb://mongodb:27017',
+      dbName: 'ielts_writing_ai_grader',
+      apply: true,
+      confirmDb: 'ielts_writing_ai_grader',
+    }), {
+      uri: 'mongodb://mongodb:27017',
+      dbName: 'ielts_writing_ai_grader',
+    })
+  })
+
+  it('rejects apply when the explicit database confirmation differs', () => {
+    assert.throws(() => validateVocabularyMigrationRuntimeConfig({
+      uri: 'mongodb://mongodb:27017',
+      dbName: 'ielts_writing_ai_grader',
+      apply: true,
+      confirmDb: 'another_database',
+    }), /must exactly match MONGODB_DB_NAME/u)
+  })
+
+  it('applies planned writes in bounded batches', async () => {
+    const operations: unknown[][] = []
+    const collection = {
+      async bulkWrite(batch: unknown[]) {
+        operations.push(batch)
+        return { matchedCount: batch.length, modifiedCount: batch.length }
+      },
+    }
+    const plan = planVocabularyCacheMigration([
+      { _id: 'one', ipa: 'wʌn' },
+      { _id: 'two', ipa: 'tuː' },
+    ])
+
+    const result = await applyVocabularyCacheMigration(collection as never, plan, 1)
+
+    assert.deepEqual(result, { matched: 2, modified: 2 })
+    assert.equal(operations.length, 2)
+  })
+
+  it('fails closed when a compare-and-set write no longer matches', async () => {
+    const collection = {
+      async bulkWrite() {
+        return { matchedCount: 0, modifiedCount: 0 }
+      },
+    }
+    const plan = planVocabularyCacheMigration([{ _id: 'changed', ipa: 'old' }])
+
+    await assert.rejects(
+      applyVocabularyCacheMigration(collection as never, plan),
+      /Migration CAS conflict/u,
+    )
   })
 })
