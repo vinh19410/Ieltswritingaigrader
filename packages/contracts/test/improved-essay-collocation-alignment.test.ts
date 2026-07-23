@@ -18,13 +18,13 @@ describe('improved essay collocation alignment', () => {
     assert.equal(improvedEssayCollocationPhraseMatchesRewrite(rewrite, 'pay attention to'), true)
   })
 
-  it('normalizes the required IPA for pay attention to', () => {
+  it('normalizes the required pronunciation for pay attention to', () => {
     const prepared = prepareImprovedEssayCollocationsForRewrite(
       'Consumers pay attention to trusted recommendations.',
       [collocation('pay attention to', 'pay ə-TEN-shən tə it')],
     )
 
-    assert.equal(prepared.collocations[0]?.phonetic, 'peɪ əˈtɛn.ʃən tuː')
+    assert.equal(prepared.collocations[0]?.phonetic, '/peɪ əˈtɛn.ʃən tuː/')
     assert.equal(prepared.changed, true)
   })
 })

@@ -1,5 +1,12 @@
 # Project Changelog
 
+## 2026-07-23
+
+- Prepared official release candidate **v0.0.26** for issue #63: canonical `phonetic` pronunciation data, one-time cache migration tooling, and advisory disclaimer wording across score/PDF/legal surfaces.
+- Hardened rollout ordering: pushes to `main` publish `linux/amd64` images only; production deploy requires a manual full-SHA dispatch, DB confirmation, zero-update/zero-conflict migration preflight, rollback tagging, and health/version/vocabulary smoke checks.
+- Validation: 310/310 tests pass; build/typecheck 8/8 green; deploy workflow validator and `actionlint` pass; final review has no blocker.
+- Patch bump 0.0.25 → 0.0.26. Production cache migration and deploy remain operator-controlled after merge.
+
 ## 2026-07-22
 
 - Released **v0.0.25**: production PDF export now serializes accessible same-origin linked CSS rules and injects them into the html2canvas `onclone` document before capture, fixing the Vite production stylesheet race in the offline grading PDF path (issue #61).

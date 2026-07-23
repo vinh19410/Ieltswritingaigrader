@@ -148,11 +148,33 @@ describe('GradingRewriteService collocation cache validation', () => {
     assert.equal(result.upgradedOverallBand, UPGRADED_OVERALL_BAND);
     assert.deepEqual(result.upgradedBands, UPGRADED_BANDS);
     assert.equal(result.wordCount, REWRITE_WORD_COUNT);
-    assert.equal(findCollocation(result.topicCollocations, 'pay attention to')?.phonetic, 'peɪ əˈtɛn.ʃən tuː');
+    assert.equal(findCollocation(result.topicCollocations, 'pay attention to')?.phonetic, '/peɪ əˈtɛn.ʃən tuː/');
     assert.equal(context.gradingUpdates.length, 1);
     assert.equal(
       findCollocation(context.gradingUpdates[0]?.update.$set.improvedEssayCollocations, 'pay attention to')?.phonetic,
-      'peɪ əˈtɛn.ʃən tuː',
+      '/peɪ əˈtɛn.ʃən tuː/',
+    );
+  });
+
+  it('persists slash repair for arbitrary cached pronunciation values', async () => {
+    const context = createServiceContext({
+      grading: {
+        fullEssayRewrite: VALID_REWRITE,
+        improvedEssayCollocations: createCollocations({ shapePurchasingPhonetic: 'shape purchases' }),
+        upgradedBands: UPGRADED_BANDS,
+        upgradedOverallBand: UPGRADED_OVERALL_BAND,
+        wordCount: REWRITE_WORD_COUNT,
+      },
+    });
+
+    const result = await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
+
+    assert.equal(context.openAiCalls.length, 0);
+    assert.equal(findCollocation(result.topicCollocations, 'shape purchasing decisions')?.phonetic, '/shape purchases/');
+    assert.equal(context.gradingUpdates.length, 1);
+    assert.equal(
+      findCollocation(context.gradingUpdates[0]?.update.$set.improvedEssayCollocations, 'shape purchasing decisions')?.phonetic,
+      '/shape purchases/',
     );
   });
 
@@ -258,7 +280,7 @@ describe('GradingRewriteService collocation cache validation', () => {
     assert.equal(result.fullEssayRewrite, VALID_REWRITE);
     assert.equal(result.upgradedOverallBand, UPGRADED_OVERALL_BAND);
     assert.equal(findCollocation(result.topicCollocations, 'shape purchasing decisions')?.phrase, 'shape purchasing decisions');
-    assert.equal(findCollocation(result.topicCollocations, 'pay attention to')?.phonetic, 'peɪ əˈtɛn.ʃən tuː');
+    assert.equal(findCollocation(result.topicCollocations, 'pay attention to')?.phonetic, '/peɪ əˈtɛn.ʃən tuː/');
     assert.equal(context.gradingUpdates.length, 1);
     assert.equal(context.gradingUpdates[0]?.update.$set.fullEssayRewrite, VALID_REWRITE);
   });
@@ -280,6 +302,25 @@ describe('GradingRewriteService collocation cache validation', () => {
     assert.equal(context.openAiCalls.length, 1);
     assert.equal(result.fullEssayRewrite, VALID_REWRITE);
     assert.equal(context.gradingUpdates[0]?.update.$set.fullEssayRewrite, VALID_REWRITE);
+  });
+
+  it('regenerates cached rewrites with slash-only phonetics', async () => {
+    const collocations = createCollocations();
+    collocations[0] = collocation('shape purchasing decisions', '//');
+    const context = createServiceContext({
+      grading: {
+        fullEssayRewrite: VALID_REWRITE,
+        improvedEssayCollocations: collocations,
+        upgradedBands: UPGRADED_BANDS,
+        upgradedOverallBand: UPGRADED_OVERALL_BAND,
+        wordCount: REWRITE_WORD_COUNT,
+      },
+    });
+
+    const result = await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
+
+    assert.equal(context.openAiCalls.length, 1);
+    assert.equal(findCollocation(result.topicCollocations, 'shape purchasing decisions')?.phonetic, '/shape purchasing decisions/');
   });
 
   it('does not serve a structurally invalid cache when generation fails', async () => {
@@ -559,11 +600,13 @@ function createPublicRewriteContent(overrides: Record<string, unknown> = {}) {
 
 function createCollocations({
   payAttentionPhonetic = '/pay attention to/',
+  shapePurchasingPhonetic = '/shape purchasing decisions/',
 }: {
   payAttentionPhonetic?: string;
+  shapePurchasingPhonetic?: string;
 } = {}): ImprovedEssayCollocation[] {
   return [
-    collocation('shape purchasing decisions'),
+    collocation('shape purchasing decisions', shapePurchasingPhonetic),
     collocation('pay attention to', payAttentionPhonetic),
     collocation('celebrity endorsements'),
     collocation('brand loyalty'),

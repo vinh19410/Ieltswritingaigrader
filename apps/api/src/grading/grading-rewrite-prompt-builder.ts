@@ -80,7 +80,7 @@ ${paragraphJson}
   "topicCollocations": [
     {
       "phrase": "<exact phrase as it appears in the paragraph content>",
-      "phonetic": "<IPA or readable phonetic approximation>",
+      "phonetic": "/fəˈnet.ɪk/",
       "meaningVi": "<concise Vietnamese meaning>"
     }
   ],
@@ -97,6 +97,7 @@ Rules for topicCollocations:
 - Exactly 10 items in the topicCollocations array
 - Each phrase must be copied verbatim from the combined paragraph content
 - Choose topic-specific phrases: collocations, verb-noun pairs, or expressions particularly useful for this IELTS topic area
+- phonetic pronunciation must be enclosed by exactly one slash pair, like /fəˈnet.ɪk/
 - meaningVi must be concise (under 12 words)
 
 Rules for upgradedBands:

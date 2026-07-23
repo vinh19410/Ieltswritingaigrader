@@ -186,7 +186,7 @@
   },
   "grading": {
     "overall": "Overall Band",
-    "overallBandDisclaimer": "+/- 0.5: Scores are estimates and may vary by about 0.5 band.",
+    "overallBandDisclaimer": "Scores and feedback are for reference only. Official IELTS results may differ.",
     "resultsTitle": "Grading Results",
     "strengths": "Strengths",
     "improvements": "Areas for Improvement",
@@ -251,7 +251,7 @@
       "error": "Could not export PDF. Please try again.",
       "singleTitle": "IELTS Writing Study Report",
       "fullTestTitle": "IELTS Full Test Study Report",
-      "disclaimer": "AI-generated feedback for study purposes only. Official IELTS scores may differ.",
+      "disclaimer": "Scores and feedback are for reference only. Official IELTS results may differ.",
       "essay": "Essay",
       "improvedEssay": "Improved Essay",
       "prompt": "Prompt",

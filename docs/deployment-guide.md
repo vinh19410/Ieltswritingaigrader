@@ -1,10 +1,10 @@
 # Deployment Guide
 
-Last updated: 2026-07-21
+Last updated: 2026-07-23
 
 ## Current Reality
 
-The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. The live container uses `vinhth102/writebuddy-api:latest`, `restart: unless-stopped`, and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, Redis, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Public question reads expose only `published` records. File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
+The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while manual releases override it with an approved immutable SHA; the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, Redis, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Public question reads expose only `published` records. File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
 
 ## Verified Commands
 
@@ -21,7 +21,7 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 - Web build output in `apps/web/dist/`.
 - API build output in `apps/api/dist/`.
 - Contracts build output in `packages/contracts/dist/`.
-- `.github/workflows/deploy-api.yml` installs with the frozen lockfile, runs `pnpm run test:ci`, builds `apps/api/Dockerfile` for `linux/amd64` and `linux/arm64`, pushes `vinhth102/writebuddy-api` on Docker Hub, restarts the VPS `api` service, checks `/health`, and optionally notifies Discord when `DISCORD_WEBHOOK_URL` is configured.
+- `.github/workflows/deploy-api.yml` installs with the frozen lockfile, runs `pnpm run test:ci`, builds `apps/api/Dockerfile` for `linux/amd64`, and publishes `latest` plus immutable SHA tags on pushes to `main`. Production restart is a separate manual dispatch that requires the SHA and DB confirmation, verifies the migration dry-run is clean, deploys the exact image with rollback protection, checks `/health` and `/version`, and smokes vocabulary lookup.
 - `deploy/vps-docker-compose.yml` is the VPS compose template for API, Redis, and MongoDB, with Redis/Mongo healthchecks before API startup and API port `9001` bound to `127.0.0.1` only.
 - Root `.dockerignore` keeps local dependencies, build output, docs, plans, and env files out of the Docker build context.
 - No hosting adapter.
@@ -41,7 +41,7 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 
 Vietnamese operator runbook: [Docker Hub VPS deploy runbook](./docker-hub-vps-deploy-runbook.md).
 
-Pushes to `main` trigger `.github/workflows/deploy-api.yml`:
+Pushes to `main` publish an API image through `.github/workflows/deploy-api.yml`:
 
 ```text
 main push
@@ -49,10 +49,10 @@ main push
   -> pnpm run test:ci
   -> Docker build from repo root
   -> vinhth102/writebuddy-api:latest and vinhth102/writebuddy-api:<github-sha>
-  -> SSH to VPS
-  -> docker compose pull api && docker compose up -d api
-  -> poll http://localhost:9001/health
+  -> stop before any VPS restart
 ```
+
+After the one-time vocabulary migration is complete, run the same workflow manually with `release_sha=<full main SHA>` and `confirm_database=<exact Compose MONGODB_DB_NAME>`. The manual path pulls that SHA, verifies the cache dry-run is clean, deploys with a rollback tag, then checks health, version, and vocabulary lookup.
 
 Required GitHub Actions variable:
 
@@ -70,7 +70,7 @@ Required GitHub Actions secrets:
 | `VPS_SSH_KEY` | Private SSH key for that user |
 | `DISCORD_WEBHOOK_URL` | Optional Discord incoming webhook URL for API deploy success/failure notifications |
 
-The workflow uses Docker Hub token auth and fails fast if `DOCKERHUB_USERNAME` or `DOCKERHUB_TOKEN` is missing. During SSH deploy, it also checks that VPS Compose is configured for `${DOCKERHUB_USERNAME}/writebuddy-api:latest` before pulling. Add `environment: production` only after confirming the GitHub production environment already exists and contains the Docker Hub variable/secret plus the VPS SSH secrets.
+The publish job uses Docker Hub token auth and fails fast if `DOCKERHUB_USERNAME` or `DOCKERHUB_TOKEN` is missing. The manual deploy checks that VPS Compose uses the expected repository before pulling the requested immutable SHA. Add `environment: production` only after confirming the GitHub production environment already exists and contains the Docker Hub variable/secret plus the VPS SSH secrets.
 
 One-time VPS setup:
 
@@ -140,6 +140,10 @@ curl --max-time 8 http://116.118.9.81:9001/health # expected to fail externally
 ```
 
 For file grading, run a separate multipart request against `POST /grading/from-file`; `/health` only confirms the server boots and MongoDB responds.
+
+## Vocabulary Cache Migration Before Strict Contract Deploy
+
+The vocabulary API now expects `phonetic` and canonical `/.../` values. Pushes to `main` publish images but do not restart production. Before manually deploying this strict API, follow the [one-time vocabulary cache migration procedure](./docker-hub-vps-deploy-runbook.md#one-time-vocabulary-cache-migration): stop/verify writers, stop the API, snapshot `vocabulary_cache`, pull the exact SHA image, derive and confirm the DB name from the Compose API service env, run dry-run → apply → dry-run verification, then dispatch the deploy workflow with that SHA and DB confirmation. The workflow independently refuses deploy while migration updates remain, verifies the deployed commit, and smokes vocabulary lookup. The migration never calls OpenAI and is resumable after CAS conflict/interruption.
 
 ## Reverse Proxy Setup (Caddy)
 
