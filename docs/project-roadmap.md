@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-07-23
+Last updated: 2026-07-24
 
 ## Brand
 
@@ -8,13 +8,13 @@ Last updated: 2026-07-23
 
 ## Status
 
-Current state: prototype with monorepo groundwork complete; official workspace release **v0.0.28**. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test demo (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, owner PDF export, and global product-feedback FAB.
+Current state: prototype with monorepo groundwork complete; official workspace release **v0.0.30**. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test demo (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, owner PDF export, and global product-feedback FAB.
 
-**Shipped in v0.0.28 (maintainer-facing):**
+**Shipped in v0.0.30 (maintainer-facing):**
 
-- Admin Ops Console: `ADMIN_USER_IDS` fail-closed allowlist, `/admin` Usage/Cost + Feedback inbox (see [system-architecture](./system-architecture.md#admin-ops-layer)).
-- IELTS writing framework: cache-only public sample GETs, staged prewarm/atomic activate, rewrite framework enforcement, multi-surface eval gates (see [deployment-guide](./deployment-guide.md#sample-essay-framework-rollout)).
-- Rewrite collocation hard-gate: persist only when exactly 10 essay-matched collocations align (avoids permanent cache miss / re-bill).
+- Admin sidebar refactor: `/admin` navigation moved from header tabs to a dedicated left sidebar (`admin-nav.ts` + `admin-sidebar-menu.tsx`); student navigation unchanged (issue #76).
+- Phonetic prompt hardening: `vocabulary-prompt-builder.ts` and `grading-rewrite-prompt-builder.ts` now require IPA symbols and forbid English respelling in generated phonetic fields; British preference for IELTS context.
+- Word-count warning under-minimum only (v0.0.29): new grading no longer attaches over-length warnings; web and PDF export hide legacy `over` status.
 
 The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Caddy ingress. Pushes to `main` publish immutable SHA images without restarting production; rollout is a manual, migration-gated dispatch that prewarms/activates the sample framework, then health/version/active-sample/vocabulary smoke with rollback protection. Remaining launch-prep infra: VPS pull-auth/rate-limit hardening if desired, GitHub production environment protection, old manual container cleanup, authenticated rewrite smoke automation, observability. Latest `gpt-4o-mini` timeout-60 calibration remains accepted-by-exception, not a clean automated gate pass. Durable Full Test history still incomplete.
 

@@ -1,8 +1,12 @@
 # Codebase Summary
 
-Last updated: 2026-07-23
+Last updated: 2026-07-24
 
 ## Snapshot
+
+2026-07-24 official release **v0.0.30**: Admin `/admin` navigation refactored from header tabs to a dedicated left sidebar (issue #76 / PR #77); `admin-nav.ts` owns the `AdminNavItem` type and `isAdminNavItemActive` helper; `admin-sidebar-menu.tsx` consumes it — student navigation unchanged. API phonetic prompt hardening: both `vocabulary-prompt-builder.ts` and `grading-rewrite-prompt-builder.ts` now require IPA phonetic symbols (schwa ə, stress marks ˈ ˌ, length ː, British preference) and explicitly forbid English respelling such as `/thuh/` or `/kuhm-PEHRZ/`; rewrite builder adds the multi-word phrase phonetic rule. Auth gating, schemas, and API contracts unchanged. Workspace version is `0.0.30`. Validation: 393/393 unit tests, typecheck 4/4 green; pre-landing review 0 critical / 4 informational.
+
+2026-07-24 patch **v0.0.29**: word-count warning is under-minimum only (issue #71 / PR #74). New grading no longer attaches an over-length warning; web banner and PDF export hide legacy stored `over` status while the contracts union still accepts historical payloads. Validation: 391/391 tests, typecheck green.
 
 2026-07-23 official release **v0.0.28**: Admin Ops Console + IELTS writing framework + rewrite collocation hard-gate. Workspace version is `0.0.28` (root `package.json`). Validation recorded in [project-changelog](./project-changelog.md): 390/390 unit tests, deploy-workflow validator, build/typecheck 8/8.
 
@@ -62,7 +66,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `packages/contracts/src/shared-submission-contracts.ts` | Shared submission/share-comment Zod contracts and token helpers |
 | `packages/contracts/src/feedback-contracts.ts` | Product-feedback request/response Zod contracts |
 | `apps/web/src/app/components/global-feedback-fab.tsx` | Mini extended Góp ý FAB + feedback dialog (hidden during active Full Test) |
-| `apps/web/src/routes/admin.tsx` | Admin layout: `AdminGate` + separate `AdminShell` (not student sidebar) |
+| `apps/web/src/app/admin-nav.ts` | `AdminNavItem` type and `isAdminNavItemActive` active-state helper for admin left sidebar |
+| `apps/web/src/routes/admin.tsx` | Admin layout: `AdminGate` + `AdminShell` with dedicated left sidebar (`admin-sidebar-menu.tsx`), not student `AppSidebarMenu` |
 | `apps/web/src/routes/admin/index.tsx` | Usage/cost dashboard |
 | `apps/web/src/routes/admin/feedback.tsx` | Feedback inbox |
 | `apps/web/src/router.tsx` | TanStack Router instance and router type registration |
@@ -268,11 +273,11 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/web/src/app/components/question-selection.tsx` shows API-backed prompts and fallback cards when the question query fails.
 - `apps/web/src/app/components/EssaySubmission.tsx` receives the selected prompt, background-prefetches eligible sample essays, handles model-answer mode, renders read-only task/type badges for custom-question submissions, owns the standalone time-up dialog, and can reopen revision editing from file-extracted content.
 - `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit, including deterministic word-count warnings, optional validated holistic strengths, optional sub-criteria (paragraph feedback hidden), criterion-colored controlled tabs, click-to-tab essay annotations, an iPad-landscape-friendly `lg` split, the four-paragraph essay rewrite section with exactly 10 improved collocations plus upgraded score metadata, and owner Export PDF via `grading-result-export-button.tsx`.
-- Admin Ops: `AdminGate` probes `GET /admin/me`; non-admin deep links redirect to `/questions`. API admin routes stay class-guarded with `AuthGuard` then `AdminGuard`.
+- Admin Ops: `AdminGate` probes `GET /admin/me`; non-admin deep links redirect to `/questions`. API admin routes stay class-guarded with `AuthGuard` then `AdminGuard`. Web admin navigation uses `admin-nav.ts` (`isAdminNavItemActive`) for active-state logic in `admin-sidebar-menu.tsx`.
 - `apps/web/src/app/components/grading-result-pdf-export.ts` mounts `GradingResultPrintReport` off-screen, captures with `html2canvas-pro` (oklch-safe fork; upstream `html2canvas` rejects Tailwind v4 colors), and downloads multi-page A4 via `jspdf`. Full Test uses one combined PDF with Task 2-weighted Overall.
 - `apps/api/src/grading/grading-prompt-builder.ts` injects Task 1 chart feedback guidance (single time point → comparison language; ≥2 → trend language; map/process caveat) and Task 2 concrete-example rules into the grading system prompt.
 - `apps/api/src/grading/grading-rewrite-prompt-builder.ts` injects the Task 2 body framework into improved-essay rewrites only, with controlled expansion of at most one hypothetical illustration.
-- Vocabulary lookup now uses `phonetic` as its sole pronunciation field, normalizes values to `/.../`, and validates cache responses before returning them. The one-time `migrate-vocabulary-cache-phonetic.ts` command converts legacy cache rows without model calls; production operators must dry-run/apply it with an explicit DB confirmation before deploying strict API code.
+- Vocabulary lookup now uses `phonetic` as its sole pronunciation field, normalizes values to `/.../`, and validates cache responses before returning them. `apps/api/src/vocabulary/vocabulary-prompt-builder.ts` and `apps/api/src/grading/grading-rewrite-prompt-builder.ts` both require IPA phonetic symbols (schwa ə, stress marks ˈ ˌ, length ː, consonants/vowels) and forbid English respelling such as `/thuh/` or `/kuhm-PEHRZ/`; British phonetic preference applies for IELTS context. The rewrite builder additionally requires space-separated IPA for multi-word phrases.
 - `apps/web/src/app/auth-return-url.ts` sanitizes auth return URLs and preserves retry query params for fullscreen submit flows.
 - `apps/web/src/app/components/email-capture-inline.tsx` renders an inline email form with a `source` prop; placed after the features section on the landing page for unauthenticated visitors.
 - `apps/web/src/app/hooks/use-email-capture.ts` wraps email capture mutations with error handling and loading state.
