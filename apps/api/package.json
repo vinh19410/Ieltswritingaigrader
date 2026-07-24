@@ -1,7 +1,7 @@
 {
   "name": "@writebuddy/api",
   "private": true,
-  "version": "0.0.28",
+  "version": "0.0.29",
   "scripts": {
     "build": "nest build",
     "dev": "nest start --watch",

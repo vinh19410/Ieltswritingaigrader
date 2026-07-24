@@ -1,5 +1,11 @@
 # Project Changelog
 
+## 2026-07-24
+
+- Released **v0.0.29** to production: word-count warning is under-minimum only (issue #71 / PR #74). New grading no longer attaches an over-length warning; web banner and PDF export hide legacy stored `over` status while the contracts union still accepts historical payloads.
+- Validation: 391/391 unit tests pass; typecheck green; pre-landing review 0 critical / 2 informational (banner helper unit test gap; duplicated under-filter in PDF model).
+- Patch bump 0.0.28 → 0.0.29.
+
 ## 2026-07-23
 
 - Released **v0.0.28** to production: Admin Ops Console (allowlist `AdminGuard`, `/admin` usage/cost dashboard + feedback inbox; issues #66/#67/#68), IELTS writing framework standardization for sample essays and rewrite/feedback alignment with eval gates (issue #69 / PR #70), and a rewrite collocation hard-gate so framework generation always persists exactly 10 essay-matched collocations (avoids permanent cache miss / re-bill loops).
