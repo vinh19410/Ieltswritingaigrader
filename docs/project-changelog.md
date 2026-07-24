@@ -2,6 +2,10 @@
 
 ## 2026-07-24
 
+- Released **v0.0.30** to production: admin `/admin` navigation refactored from header tabs to a dedicated left sidebar (issue #76 / PR #77); `admin-nav.ts` + `admin-sidebar-menu.tsx` own active-state logic and navigation items — student `AppSidebarMenu` unchanged. API phonetic prompt hardening: `vocabulary-prompt-builder.ts` and `grading-rewrite-prompt-builder.ts` now explicitly forbid English respelling (IPA symbols + British preference for IELTS; multi-word phrase rule added to rewrite builder). Auth gating unchanged; no schema/API contract change.
+- Validation: 393/393 unit tests pass; typecheck 4/4 green; pre-landing review 0 critical / 4 informational.
+- Patch bump 0.0.29 → 0.0.30.
+
 - Released **v0.0.29** to production: word-count warning is under-minimum only (issue #71 / PR #74). New grading no longer attaches an over-length warning; web banner and PDF export hide legacy stored `over` status while the contracts union still accepts historical payloads.
 - Validation: 391/391 unit tests pass; typecheck green; pre-landing review 0 critical / 2 informational (banner helper unit test gap; duplicated under-filter in PDF model).
 - Patch bump 0.0.28 → 0.0.29.

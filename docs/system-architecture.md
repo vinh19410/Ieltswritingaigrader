@@ -1,8 +1,10 @@
 # System Architecture
 
-Last updated: 2026-07-23
+Last updated: 2026-07-24
 
 ## Overview
+
+2026-07-24 official release **v0.0.30**: Admin `/admin` navigation refactored from header tabs to a dedicated left sidebar; `admin-nav.ts` provides `isAdminNavItemActive` and the `AdminNavItem` type, consumed by `admin-sidebar-menu.tsx`. Auth gating unchanged. API phonetic prompt hardening: `vocabulary-prompt-builder.ts` and `grading-rewrite-prompt-builder.ts` now require IPA symbols and forbid English respelling for IELTS context; no schema or API contract change.
 
 2026-07-23 official release **v0.0.28**: Admin Ops Console and IELTS writing framework ship together. Admin APIs live under `/admin/*` with class-level `AuthGuard` + fail-closed `AdminGuard` (`ADMIN_USER_IDS` CSV). Web operators use a separate `/admin` shell (Usage/Cost + Feedback inbox) gated by `GET /admin/me`; student product nav has no admin entry. Rewrite generation hard-gates exactly 10 essay-matched collocations before persistence/cache hit.
 
@@ -140,7 +142,7 @@ flowchart TD
 - `GET /writing-questions/:id/writing-guide` returns generated or stored writing guidance for `published` questions only.
 - `GET /writing-questions/:id/collocations` returns generated or stored collocation groups for `published` questions only; cached groups are accepted only when they already match the `{ phrase, meaning }` item schema.
 - `GET /writing-questions/:id/sample-essay` is a cache-only public read for `published` questions. It returns the atomically active staged framework entry, falls back to the untouched legacy cache only before first activation, and never invokes OpenAI or writes MongoDB on a request miss.
-- `POST /vocabulary/lookup` reads the `vocabulary_cache` collection and returns a validated vocabulary result with only the canonical `phonetic` field; pronunciation values are normalized to one `/.../` pair.
+- `POST /vocabulary/lookup` reads the `vocabulary_cache` collection and returns a validated vocabulary result with only the canonical `phonetic` field; pronunciation values are normalized to one `/.../` pair. `apps/api/src/vocabulary/vocabulary-prompt-builder.ts` requires IPA phonetic symbols and forbids English respelling (e.g. `/thuh/`, `/kuhm-PEHRZ/`) with British preference for IELTS context.
 - `apps/api/src/scripts/migrate-vocabulary-cache-phonetic.ts` is a one-time, non-startup maintenance command. It defaults to dry-run, requires explicit DB confirmation for writes, applies per-document CAS updates, and must be run before strict vocabulary code is deployed.
 - Operator sample generation and activation are owned by `apps/api/src/writing-questions/sample-essay-framework.service.ts` and `apps/api/src/commands/prewarm-sample-essay-framework.command.ts`.
 - `POST /grading` validates the shared request schema and delegates to server-side grading.
@@ -153,7 +155,7 @@ flowchart TD
 - Normal grading computes word count and task-specific warning metadata from submitted content, strips model-provided count fields, and keeps a strengths summary only when it contains 5–7 non-empty items.
 - Grading output generation uses JSON mode, bounded feedback arrays, and invalid-output diagnostics such as finish reason, token counts, and response length.
 - The grading prompt no longer requests `vocabularyEnhancements`; new grades do not produce vocabulary sections.
-- Grading prompt builders inject task-specific feedback guidance: Task 1 chart language (comparison vs trend by time-point count; map/process caveat) and Task 2 concrete-example rules. Improved-essay Task 2 rewrites inject a body framework (`topic sentence → idea → example → effect`) with controlled expansion of at most one hypothetical illustration.
+- Grading prompt builders inject task-specific feedback guidance: Task 1 chart language (comparison vs trend by time-point count; map/process caveat) and Task 2 concrete-example rules. Improved-essay Task 2 rewrites inject a body framework (`topic sentence → idea → example → effect`) with controlled expansion of at most one hypothetical illustration. The rewrite prompt builder also requires IPA phonetic symbols and forbids English respelling for collocation pronunciation fields, with space-separated IPA for multi-word phrases; British preference for IELTS context.
 - `apps/api/src/grading/file-extraction.service.ts` uses OpenAI multimodal extraction for images and PDFs, `mammoth` for DOCX, and truncates extracted text to 8000 chars before grading.
 - `apps/api/src/grading-evals/` contains the CLI-only offline eval harness with surface-discriminated grading/rewrite/sample cases, safe local PNG hydration, production prompt adapters, stable prompt/framework/config identity, baseline-bound JSONL output, grading metrics, and writing-framework semantic gates for idea distinctness, support completeness, logic-gap diagnosis, examples, source facts, and injection resistance. Live framework evaluation requires `OPENAI_API_KEY`; dry-run and unit tests remain key-free.
 - `pnpm --filter @writebuddy/api eval:grading -- --input src/grading-evals/fixtures/sample-cases.json --dry-run` validates smoke fixtures without calling OpenAI.
@@ -169,7 +171,7 @@ flowchart TD
   - `GET /admin/me` → `{ ok: true }` for allowlisted callers (`apps/api/src/admin/admin.controller.ts`)
   - `GET /admin/feedback` → paginated product-feedback inbox (same controller; service `FeedbackService.listForAdmin`)
   - `GET /admin/usage-stats` → token/cost aggregates by day/model (`apps/api/src/ai-usage-log/ai-usage-stats.controller.ts`)
-- Web surface: separate shell under `/admin` and `/admin/feedback` (`apps/web/src/routes/admin*`, `admin-shell.tsx` + `admin-sidebar-menu.tsx`). `AdminGate` calls `GET /admin/me` only; 401/403 redirects to product `/questions`. Admin has its own left sidebar (not the student `AppSidebarMenu`); no admin link in the student sidebar.
+- Web surface: separate shell under `/admin` and `/admin/feedback` (`apps/web/src/routes/admin*`, `admin-shell.tsx` + `admin-sidebar-menu.tsx`). `AdminGate` calls `GET /admin/me` only; 401/403 redirects to product `/questions`. Admin has its own left sidebar driven by `admin-nav.ts` (`isAdminNavItemActive`), not the student `AppSidebarMenu`; no admin link in the student sidebar.
 - Deploy env documented in [deployment-guide](./deployment-guide.md) and [docker-hub-vps-deploy-runbook](./docker-hub-vps-deploy-runbook.md).
 
 ### Deployment Layer
