@@ -117,7 +117,11 @@ Rules for topicCollocations:
 - Exactly 10 items in the topicCollocations array
 - Each phrase must be copied verbatim from the combined paragraph content
 - Choose topic-specific phrases: collocations, verb-noun pairs, or expressions particularly useful for this IELTS topic area
-- phonetic pronunciation must be enclosed by exactly one slash pair, like /fəˈnet.ɪk/
+- phonetic pronunciation must be enclosed by exactly one slash pair and use phonetic symbols, like /fəˈnet.ɪk/ or /ðə bɑː tʃɑːt kəmˈpeəz/
+- Use schwa ə, stress marks ˈ ˌ, length ː, and phonetic consonants/vowels (ʃ tʃ ð θ ŋ ɪ æ ɒ ɔ ʊ etc.) as needed
+- NEVER use English respelling or dictionary guides such as /thuh/, /kuhm-PEHRZ/, /prih-FUR/, /WAH-ching/, or hyphenated ALL-CAPS stress spellings
+- For multi-word phrases, give space-separated phonetic pronunciation for the whole phrase — not letter-by-letter English spelling
+- Prefer British phonetic pronunciation when UK/US variants differ (IELTS context)
 - meaningVi must be concise (under 12 words)
 
 Rules for upgradedBands:
