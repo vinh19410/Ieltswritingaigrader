@@ -33,7 +33,10 @@ Rules:
 - All definitions, writingTips, and commonMistakes in Vietnamese
 - Examples must be full sentences suitable for IELTS Task 2 or Task 1 writing
 - Collocations should be 2-3 word phrases commonly used in academic writing
-- phonetic pronunciation must be enclosed by exactly one slash pair, like /fəˈnet.ɪk/
+- phonetic pronunciation must be enclosed by exactly one slash pair and use phonetic symbols, like /fəˈnet.ɪk/
+- Use schwa ə, stress marks ˈ ˌ, length ː, and phonetic consonants/vowels (ʃ tʃ ð θ ŋ ɪ æ ɒ ɔ ʊ etc.) as needed
+- NEVER use English respelling or dictionary guides such as /thuh/, /kuhm-PEHRZ/, /prih-FUR/, /WAH-ching/, or hyphenated ALL-CAPS stress spellings
+- Prefer British phonetic pronunciation when UK/US variants differ (IELTS context)
 - Synonyms should vary in band level to show progression
 - Return ONLY the JSON object, no other text`;
 
