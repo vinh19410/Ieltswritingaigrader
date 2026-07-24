@@ -17,24 +17,16 @@ export function buildWordCountWarning(
   task: WordCountTask,
   wordCount: number,
 ): WordCountWarning | undefined {
-  const { min, max } = WORD_COUNT_THRESHOLDS[task];
+  const { min } = WORD_COUNT_THRESHOLDS[task];
 
+  // New grading only warns below the official IELTS minimum.
+  // Over-length essays get no warning field; legacy stored `over` is filtered in web/PDF.
   if (wordCount < min) {
     return {
       status: 'under',
       min,
       count: wordCount,
       messageVi: `Bài viết chỉ có ${wordCount} từ, thấp hơn mức tối thiểu ${min} từ của ${task === 'task1' ? 'Task 1' : 'Task 2'}.`,
-    };
-  }
-
-  if (wordCount > max) {
-    return {
-      status: 'over',
-      min,
-      max,
-      count: wordCount,
-      messageVi: `Bài viết có ${wordCount} từ, dài hơn mức khuyến nghị khoảng ${max} từ cho ${task === 'task1' ? 'Task 1' : 'Task 2'}.`,
     };
   }
 

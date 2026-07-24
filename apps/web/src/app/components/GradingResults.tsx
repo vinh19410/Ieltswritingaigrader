@@ -15,7 +15,10 @@ import { ScoreDeltaCard } from "./score-delta-card";
 import type { CriterionTabValue } from "./grading-criterion-tab-values";
 import { getGradingAnnotationSelectionState } from "./grading-annotation-selection";
 import { shouldShowResultShareActions } from "./share-url-helpers";
-import { GradingWordCountWarningBanner } from "./grading-word-count-warning-banner";
+import {
+  GradingWordCountWarningBanner,
+  isUnderWordCountWarning,
+} from "./grading-word-count-warning-banner";
 import {
   GradingStrengthsSummarySection,
   shouldShowStrengthsSummary,
@@ -114,7 +117,7 @@ export function GradingResults({
 
       {previousResult && <ScoreDeltaCard previous={previousResult} current={result} />}
 
-      {result.wordCountWarning ? (
+      {isUnderWordCountWarning(result.wordCountWarning) ? (
         <GradingWordCountWarningBanner warning={result.wordCountWarning} />
       ) : null}
 
