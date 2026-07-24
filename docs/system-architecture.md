@@ -169,7 +169,7 @@ flowchart TD
   - `GET /admin/me` → `{ ok: true }` for allowlisted callers (`apps/api/src/admin/admin.controller.ts`)
   - `GET /admin/feedback` → paginated product-feedback inbox (same controller; service `FeedbackService.listForAdmin`)
   - `GET /admin/usage-stats` → token/cost aggregates by day/model (`apps/api/src/ai-usage-log/ai-usage-stats.controller.ts`)
-- Web surface: separate shell under `/admin` and `/admin/feedback` (`apps/web/src/routes/admin*`, `admin-shell.tsx`). `AdminGate` calls `GET /admin/me` only; 401/403 redirects to product `/questions`. No student-sidebar admin link; operators navigate by URL.
+- Web surface: separate shell under `/admin` and `/admin/feedback` (`apps/web/src/routes/admin*`, `admin-shell.tsx` + `admin-sidebar-menu.tsx`). `AdminGate` calls `GET /admin/me` only; 401/403 redirects to product `/questions`. Admin has its own left sidebar (not the student `AppSidebarMenu`); no admin link in the student sidebar.
 - Deploy env documented in [deployment-guide](./deployment-guide.md) and [docker-hub-vps-deploy-runbook](./docker-hub-vps-deploy-runbook.md).
 
 ### Deployment Layer
