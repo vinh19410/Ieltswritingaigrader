@@ -141,7 +141,11 @@ function buildGradedTaskSection(input: {
     prompt: input.question?.prompt,
     overallBand: input.result.overallBand,
     wordCount: input.result.wordCount,
-    wordCountWarning: input.result.wordCountWarning?.messageVi,
+    // Legacy stored `over` warnings are not user-facing in UI or PDF.
+    wordCountWarning:
+      input.result.wordCountWarning?.status === "under"
+        ? input.result.wordCountWarning.messageVi
+        : undefined,
     criteria: mapCriteria(input.result, input.criterionLabels),
     strengthsSummary: input.result.strengthsSummary,
     essay: input.essayContent?.trim() ? input.essayContent : undefined,
