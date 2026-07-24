@@ -56,13 +56,7 @@ function makeResult(overrides: Partial<GradingResult> = {}): GradingResult {
     strengthsSummary: ["Clear position", "Good cohesion", "Adequate range", "Few grammar slips", "Readable tone"],
     fullEssayRewrite: "Improved essay body.",
     wordCount: 280,
-    wordCountWarning: {
-      status: "over",
-      min: 250,
-      max: 300,
-      count: 280,
-      messageVi: "Hơi dài",
-    },
+    wordCountWarning: undefined,
     ...overrides,
   };
 }
@@ -129,6 +123,34 @@ describe("buildSingleGradingPdfDocument", () => {
     assert.equal(section.strengthsSummary, undefined);
     assert.equal(section.essay, undefined);
     assert.equal(section.topErrors.length, 0);
+    assert.equal(section.wordCountWarning, undefined);
+  });
+
+  it("exports under word-count warnings but ignores legacy over status", () => {
+    const underDoc = buildSingleGradingPdfDocument({
+      result: makeResult({
+        wordCountWarning: {
+          status: "under",
+          min: 250,
+          count: 200,
+          messageVi: "Thiếu từ",
+        },
+      }),
+    });
+    assert.equal(underDoc.sections[0]!.wordCountWarning, "Thiếu từ");
+
+    const overDoc = buildSingleGradingPdfDocument({
+      result: makeResult({
+        wordCountWarning: {
+          status: "over",
+          min: 250,
+          max: 340,
+          count: 400,
+          messageVi: "Hơi dài",
+        },
+      }),
+    });
+    assert.equal(overDoc.sections[0]!.wordCountWarning, undefined);
   });
 
   it("uses an advisory-only fallback when no disclaimer is provided", () => {

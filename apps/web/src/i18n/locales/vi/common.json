@@ -236,9 +236,7 @@
     },
     "wordCountWarning": {
       "underTitle": "Số từ dưới mức tối thiểu IELTS",
-      "underBody": "Bài viết có {{count}} từ; mức tối thiểu chính thức là {{min}}. Bài quá ngắn thường mất điểm Task Response.",
-      "overTitle": "Số từ hơi dài",
-      "overBody": "Bài viết có {{count}} từ (khuyến nghị khoảng tối đa {{max}}). Bài quá dài dễ phát sinh lỗi mà không tăng band."
+      "underBody": "Bài viết có {{count}} từ; mức tối thiểu chính thức là {{min}}. Bài quá ngắn thường mất điểm Task Response."
     },
     "strengthsSummary": {
       "title": "Điểm mạnh & định hướng nâng cao",
