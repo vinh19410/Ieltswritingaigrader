@@ -12,14 +12,17 @@ import {
   UseFilters,
   UseInterceptors,
   Req,
+  Res,
   Logger,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import {
   essayTypeSchema,
   fileEssaySubmissionSchema,
   fullTestGradingRequestSchema,
   gradingRequestSchema,
+  type EmailGradingPdfResponse,
   type EssaySubmission,
   type FileGradingSubmitResponse,
   type FullTestGradingSubmitResponse,
@@ -39,6 +42,11 @@ import { GradingService } from './grading.service';
 import { GradingRewriteService } from './grading-rewrite.service';
 import { FileExtractionService } from './file-extraction.service';
 import { ReleaseReservedQuotaOnErrorFilter } from './release-reserved-quota-on-error.filter';
+import {
+  GradingEmailRateLimitedException,
+  GradingEmailService,
+  GRADING_EMAIL_MAX_PDF_BYTES,
+} from './grading-email.service';
 
 const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
 const FILE_UPLOAD_LIMITS = {
@@ -49,11 +57,24 @@ const FILE_UPLOAD_LIMITS = {
   fieldSize: 8192,
   parts: 5,
 };
+const EMAIL_PDF_UPLOAD_LIMITS = {
+  fileSize: GRADING_EMAIL_MAX_PDF_BYTES,
+  files: 1,
+  fields: 3,
+  fieldNameSize: 50,
+  fieldSize: 8192,
+  parts: 4,
+};
 const fileGradingMetadataSchema = z.object({
   question: z.string().min(1).max(2000),
   task: z.enum(['task1', 'task2']),
   type: essayTypeSchema,
   questionId: z.string().optional(),
+});
+const emailGradingPdfMetadataSchema = z.object({
+  submissionId: z.string().min(1),
+  mode: z.enum(['single', 'full-test']).default('single'),
+  overallBand: z.coerce.number().optional(),
 });
 
 function createNoResponseGradingResult(essay: EssaySubmission): NoResponseGradingResult {
@@ -87,6 +108,7 @@ export class GradingController {
     private readonly gradingRewriteService: GradingRewriteService,
     private readonly quotaService: QuotaService,
     private readonly fileExtractionService: FileExtractionService,
+    private readonly gradingEmailService: GradingEmailService,
   ) {}
 
   @Post('grading')
@@ -167,6 +189,49 @@ export class GradingController {
       return { status: 'completed', result };
     } catch (err) {
       await this.releaseReservedQuota(request);
+      throw err;
+    }
+  }
+
+  @Post('grading/email-pdf')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard)
+  @UseInterceptors(FileInterceptor('file', { limits: EMAIL_PDF_UPLOAD_LIMITS }))
+  async emailGradingPdf(
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Body() body: Record<string, string>,
+    @UserId() userId: string,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<EmailGradingPdfResponse> {
+    if (!file) {
+      throw new BadRequestException({ ok: false, message: 'Missing PDF file' });
+    }
+
+    if (file.size > GRADING_EMAIL_MAX_PDF_BYTES) {
+      throw new PayloadTooLargeException({ ok: false, message: 'PDF must be under 8 MB' });
+    }
+
+    const parsed = emailGradingPdfMetadataSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        ok: false,
+        message: 'Invalid email PDF request',
+        issues: parsed.error.flatten(),
+      });
+    }
+
+    try {
+      return await this.gradingEmailService.sendGradingPdfEmail({
+        userId,
+        submissionId: parsed.data.submissionId,
+        pdfBuffer: file.buffer,
+        mode: parsed.data.mode,
+        overallBand: parsed.data.overallBand,
+      });
+    } catch (err) {
+      if (err instanceof GradingEmailRateLimitedException) {
+        response.setHeader('Retry-After', String(err.retryAfterSeconds));
+      }
       throw err;
     }
   }

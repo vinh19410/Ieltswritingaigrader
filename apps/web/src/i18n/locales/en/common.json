@@ -157,10 +157,10 @@
       "nextTask": "Next: Task 2",
       "backTask1": "Back to Task 1",
       "submitAll": "Submit Full Test",
-      "gradingTask1": "Grading Task 1...",
-      "gradingTask2": "Grading Task 2...",
-      "gradingFullTest": "Grading full test...",
-      "gradingFullTestHint": "This can take 1-2 minutes while both Task 1 and Task 2 are graded. Please keep this screen open.",
+      "gradingTask1": "Task 1 is being sent to your teacher...",
+      "gradingTask2": "Task 2 is being sent to your teacher...",
+      "gradingFullTest": "Your full test is being sent to your teacher...",
+      "gradingFullTestHint": "Your teacher needs 1-2 minutes to review both Task 1 and Task 2. Please keep this screen open.",
       "timeWarning": "Under 5 minutes left!"
     },
     "proctor": {
@@ -180,7 +180,7 @@
       "retryTask2": "Resubmit Task 2",
       "noResponse": "No response",
       "noResponseTitle": "No response submitted",
-      "noResponseDescription": "This task was left blank, so it was recorded as No response and was not sent for AI grading.",
+      "noResponseDescription": "This task was left blank, so it was recorded as No response and was not sent to your teacher for grading.",
       "empty": "No Full Test results yet."
     }
   },
@@ -257,6 +257,21 @@
       "unavailable": "Unavailable",
       "unavailableMissing": "Result unavailable",
       "unavailableNoResponse": "No response"
+    },
+    "emailPdf": {
+      "button": "Email PDF",
+      "loading": "Sending…",
+      "success": "Report emailed to your inbox.",
+      "error": "Could not email the report. Please try again.",
+      "errorNoVerifiedEmail": "Add and verify a primary email in your account to receive the report.",
+      "errorRateLimited": "You've reached today's email limit. Please try again tomorrow.",
+      "errorSendFailed": "The email service is temporarily unavailable. Please try again later."
+    },
+    "autoEmailPrompt": {
+      "message": "Want your PDF report emailed to you automatically after each grade?",
+      "enable": "Enable",
+      "notNow": "Not now",
+      "enabledToast": "Auto-email enabled. Future reports will be emailed to you automatically."
     }
   },
   "emailCapture": {
@@ -306,7 +321,7 @@
     "essayUploadSelected": "The uploaded essay file will be extracted and graded directly.",
     "wordCount": "{{count}} words",
     "submitCta": "Grade essay",
-    "gradingCta": "Grading...",
+    "gradingCta": "Sending your essay to your teacher...",
     "startCta": "Start Writing"
   },
   "settings": {
@@ -317,6 +332,12 @@
     "selectCurrentBand": "Select current band",
     "selectTargetBand": "Select target band",
     "notSet": "Not set",
+    "emailGradingPdf": {
+      "title": "Auto-email grading reports",
+      "description": "Automatically email a PDF report to your verified inbox after each grade.",
+      "on": "On",
+      "off": "Off"
+    },
     "toast": {
       "saved": "Settings saved",
       "error": "Failed to save settings"

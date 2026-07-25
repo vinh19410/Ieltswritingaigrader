@@ -24,6 +24,7 @@ import {
   shouldShowStrengthsSummary,
 } from "./grading-strengths-summary-section";
 import { GradingResultExportButton } from "./grading-result-export-button";
+import { GradingResultEmailButton } from "./grading-result-email-button";
 
 interface GradingResultsProps {
   result: GradingResult;
@@ -97,14 +98,24 @@ export function GradingResults({
   });
 
   const exportButton = showExport ? (
-    <GradingResultExportButton
-      mode="single"
-      result={result}
-      essayContent={essayContent}
-      question={question}
-      readOnly={readOnly}
-      className="w-full sm:w-auto"
-    />
+    <>
+      <GradingResultExportButton
+        mode="single"
+        result={result}
+        essayContent={essayContent}
+        question={question}
+        readOnly={readOnly}
+        className="w-full sm:w-auto"
+      />
+      <GradingResultEmailButton
+        mode="single"
+        result={result}
+        essayContent={essayContent}
+        question={question}
+        readOnly={readOnly}
+        className="w-full sm:w-auto"
+      />
+    </>
   ) : null;
 
   return (

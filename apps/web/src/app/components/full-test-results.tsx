@@ -17,6 +17,8 @@ import { FullTestNoResponsePanel } from "./full-test-no-response-panel";
 import { getFullTestTaskBand, isNoResponseResult } from "./full-test-result-display";
 import { FullTestResultsSummary } from "./full-test-results-summary";
 import { GradingResultExportButton } from "./grading-result-export-button";
+import { GradingResultEmailButton } from "./grading-result-email-button";
+import { GradingPostGradeAutoEmail } from "./grading-post-grade-auto-email";
 
 function toQuestionSummary(question: WritingQuestion | null): QuestionSummary | null {
   if (!question) return null;
@@ -108,6 +110,15 @@ export function FullTestResults() {
             task1Question={task1QuestionSummary}
             task2Question={task2QuestionSummary}
           />
+          <GradingResultEmailButton
+            mode="full-test"
+            task1Result={task1Result}
+            task2Result={task2Result}
+            task1EssayContent={task1EssayContent}
+            task2EssayContent={task2EssayContent}
+            task1Question={task1QuestionSummary}
+            task2Question={task2QuestionSummary}
+          />
           <Button variant="outline" className="gap-2" onClick={() => void navigate({ to: "/submissions" })}>
             <History className="size-4" />
             {t("fullTest.results.viewHistory")}
@@ -118,6 +129,16 @@ export function FullTestResults() {
           </Button>
         </div>
       </div>
+
+      <GradingPostGradeAutoEmail
+        mode="full-test"
+        task1Result={task1Result}
+        task2Result={task2Result}
+        task1EssayContent={task1EssayContent}
+        task2EssayContent={task2EssayContent}
+        task1Question={task1QuestionSummary}
+        task2Question={task2QuestionSummary}
+      />
 
       <FullTestResultsSummary
         task1Result={task1Result}

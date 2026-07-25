@@ -26,8 +26,8 @@
     "submitError": "Nộp bài thất bại. Vui lòng thử lại."
   },
   "grade": "Chấm điểm",
-  "gradingInProgress": "Đang chấm bài...",
-  "gradingInProgressHint": "Quá trình này thường mất 1-2 phút. Vui lòng không tắt màn hình hoặc đóng trang.",
+  "gradingInProgress": "Bài viết đang được gửi đến giáo viên",
+  "gradingInProgressHint": "Giáo viên cần khoảng 1-2 phút để chấm kỹ bài viết của bạn. Vui lòng không tắt màn hình hoặc đóng trang.",
   "wordCountShort": "{{count}} từ",
   "sampleMode": "Bài mẫu",
   "sampleLoading": "Đang tải bài mẫu...",

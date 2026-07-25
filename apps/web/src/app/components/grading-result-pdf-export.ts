@@ -92,6 +92,7 @@ export type JsPdfLike = {
   ) => void;
   addPage: () => void;
   save: (filename: string) => void;
+  output: (type: "arraybuffer") => ArrayBuffer;
 };
 
 export type Html2CanvasFn = (
@@ -205,16 +206,22 @@ async function resolveCaptureDeps(
   };
 }
 
+export type GradingPdfRenderOutput = {
+  doc: JsPdfLike;
+  filename: string;
+};
+
 /**
  * Mounts the linearized print report off-screen, captures it with html2canvas,
- * composes multi-page A4 PDF via jspdf, and triggers download.
- * Capture libraries are loaded only on click (dynamic import) unless deps injected.
+ * and composes the multi-page A4 PDF via jspdf. Shared by the download and email
+ * flows so both produce byte-identical output. Capture libraries are loaded only
+ * on click (dynamic import) unless deps injected.
  */
-export async function renderAndDownloadGradingPdf(
+async function renderGradingPdfDocument(
   documentModel: PdfExportDocument,
   labels: Partial<PdfExportUiLabels> = {},
   deps?: Partial<GradingPdfRenderDeps>,
-): Promise<void> {
+): Promise<GradingPdfRenderOutput> {
   if (typeof document === "undefined") {
     throw new Error("PDF export requires a browser document");
   }
@@ -224,7 +231,7 @@ export async function renderAndDownloadGradingPdf(
   const session: { root: Root | null } = { root: null };
 
   try {
-    await withTimeout(
+    return await withTimeout(
       (async () => {
         const resolved = await resolveCaptureDeps(deps);
         session.root = resolved.createRoot(host);
@@ -255,7 +262,8 @@ export async function renderAndDownloadGradingPdf(
         });
 
         const doc = composePdfFromCanvas(canvas, resolved.jsPDF);
-        doc.save(formatGradingPdfFilename(documentModel.mode, documentModel.exportedAtIso));
+        const filename = formatGradingPdfFilename(documentModel.mode, documentModel.exportedAtIso);
+        return { doc, filename };
       })(),
       CAPTURE_TIMEOUT_MS,
       "PDF export",
@@ -264,4 +272,24 @@ export async function renderAndDownloadGradingPdf(
     session.root?.unmount();
     host.remove();
   }
+}
+
+/** Renders the report to raw PDF bytes for upload (e.g. emailing the report). */
+export async function renderGradingPdfToUint8Array(
+  documentModel: PdfExportDocument,
+  labels: Partial<PdfExportUiLabels> = {},
+  deps?: Partial<GradingPdfRenderDeps>,
+): Promise<{ bytes: Uint8Array; filename: string }> {
+  const { doc, filename } = await renderGradingPdfDocument(documentModel, labels, deps);
+  return { bytes: new Uint8Array(doc.output("arraybuffer")), filename };
+}
+
+/** Renders the report and triggers a browser download via jsPDF's native save(). */
+export async function renderAndDownloadGradingPdf(
+  documentModel: PdfExportDocument,
+  labels: Partial<PdfExportUiLabels> = {},
+  deps?: Partial<GradingPdfRenderDeps>,
+): Promise<void> {
+  const { doc, filename } = await renderGradingPdfDocument(documentModel, labels, deps);
+  doc.save(filename);
 }

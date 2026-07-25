@@ -7,7 +7,7 @@ Last updated: 2026-07-01
 | Element | Value |
 |---------|-------|
 | Product Name | WriteBuddy |
-| Tagline | "AI-powered IELTS writing feedback, instantly" |
+| Tagline | "Expert IELTS Writing feedback, instantly" |
 | Industry | EdTech — IELTS Test Preparation |
 | Vibe | Friendly, approachable, companion-like |
 | Domain (target) | writebuddy.ai or writebuddy.io |

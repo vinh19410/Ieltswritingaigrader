@@ -73,7 +73,7 @@ export function AppShell() {
 
           <footer className="border-t pt-6 text-center text-sm text-muted-foreground">
             <p>
-              AI-powered IELTS Writing assessment | Band scores calibrated to official IELTS criteria
+              IELTS Writing assessment | Band scores calibrated to official IELTS criteria
             </p>
           </footer>
         </div>

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { phoneticSchema, tryNormalizePhonetic } from './phonetic-contracts.js'
+import { phoneticSchema, strictPhoneticSchema, tryNormalizePhonetic } from './phonetic-contracts.js'
 
 export const essayTypeSchema = z.enum([
   'bar chart', 'line graph', 'pie chart', 'table', 'map', 'process', 'mixed', 'unknown',
@@ -145,6 +145,18 @@ export const improvedEssayCollocationsCacheSchema = z.array(z.object({
   meaningVi: z.string().min(1),
 })).length(10)
 
+/**
+ * Generation-only boundary: rejects English respelling in `phonetic` in addition to
+ * everything `improvedEssayCollocationSchema` already checks. Use only to validate
+ * fresh AI output; cache/read paths must keep using `improvedEssayCollocationSchema`
+ * / `improvedEssayCollocationsCacheSchema` so already-stored respelling keeps serving.
+ */
+export const generatedImprovedEssayCollocationSchema = improvedEssayCollocationSchema.extend({
+  phonetic: strictPhoneticSchema,
+})
+
+export const generatedImprovedEssayCollocationsSchema = z.array(generatedImprovedEssayCollocationSchema).length(10)
+
 const upgradedBandsSchema = z.object({
   taskResponse: bandScoreSchema,
   coherenceCohesion: bandScoreSchema,
@@ -216,7 +228,7 @@ export const generatedGradingRewriteResponseSchema = z.object({
     role: z.enum(['introduction', 'overview', 'body1', 'body2', 'conclusion']),
     content: z.string().min(1),
   })).length(4),
-  topicCollocations: improvedEssayCollocationsSchema,
+  topicCollocations: generatedImprovedEssayCollocationsSchema,
   upgradedBands: generatedUpgradedBandsSchema,
   wordCount: z.number().int().min(1),
 })

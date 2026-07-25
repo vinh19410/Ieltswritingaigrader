@@ -34,6 +34,29 @@ describe('parseGeneratedRewriteResponse paragraph structure', () => {
     assert.equal(result.ok, true)
   })
 
+  it('tags each rejection with a stable, non-prose failure code', () => {
+    const empty = parseGeneratedRewriteResponse('   ', 'task2')
+    const invalidJson = parseGeneratedRewriteResponse('not json', 'task2')
+    const collocationMismatch = parseGeneratedRewriteResponse(JSON.stringify(payload({
+      topicCollocations: [...collocations().slice(0, 9), collocation('private learner phrase')],
+    })), 'task2')
+
+    assert.equal(empty.ok, false)
+    if (!empty.ok) assert.equal(empty.code, 'empty_response')
+    assert.equal(invalidJson.ok, false)
+    if (!invalidJson.ok) assert.equal(invalidJson.code, 'invalid_json')
+    assert.equal(collocationMismatch.ok, false)
+    if (!collocationMismatch.ok) assert.equal(collocationMismatch.code, 'collocation_mismatch')
+  })
+
+  it('tags framework-invalid rejections with the framework_structure code', () => {
+    const response = JSON.stringify(payload())
+    const strict = parseGeneratedRewriteResponse(response, 'task2', null, { enforceFramework: true })
+
+    assert.equal(strict.ok, false)
+    if (!strict.ok) assert.equal(strict.code, 'framework_structure')
+  })
+
   it('rejects wrong role order, missing items, empty content, and visible headings', () => {
     const wrongRole = parseGeneratedRewriteResponse(JSON.stringify(payload({
       paragraphs: [task2Paragraphs[0], task2Paragraphs[2], task2Paragraphs[1], task2Paragraphs[3]],
@@ -147,6 +170,19 @@ describe('parseGeneratedRewriteResponse paragraph structure', () => {
     assert.match(result.reason, /count=5/u)
   })
 
+  it('rejects English respelling phonetic values on the generation path with a schema_invalid code', () => {
+    const respelledCollocations = [
+      ...collocations().slice(0, 9),
+      { ...collocations()[9], phonetic: '/WAH-ching/' },
+    ]
+    const result = parseGeneratedRewriteResponse(JSON.stringify(payload({ topicCollocations: respelledCollocations })), 'task2')
+
+    assert.equal(result.ok, false)
+    if (result.ok) return
+    assert.equal(result.code, 'schema_invalid')
+    assert.match(result.reason, /phonetic/iu)
+  })
+
   it('normalizes raw generated phonetic values before returning them', () => {
     const rawCollocations = collocations().map((item) => ({ ...item, phonetic: item.phonetic.slice(1, -1) }))
     const result = parseGeneratedRewriteResponse(JSON.stringify(payload({ topicCollocations: rawCollocations })), 'task2')
@@ -233,6 +269,61 @@ describe('buildFullEssayRewritePrompt paragraph output', () => {
     assert.match(user, /"content":/u)
     assert.doesNotMatch(user, /"fullEssayRewrite"/u)
     assert.match(system, /Do not include paragraph headings inside content/u)
+  })
+
+  it('emits a verbatim collocation repair block with no expand-to-260 text for a collocation-only repair', () => {
+    const { system, user } = buildFullEssayRewritePrompt({
+      content: 'Essay.',
+      question: 'Question?',
+      task: 'task2',
+      type: 'opinion',
+    }, null, {
+      repairIssues: ['Rewrite response collocations did not match improved essay: count=3'],
+    })
+
+    assert.match(system, /Repair requirements \(collocations\)/u)
+    assert.match(system, /copied character-for-character/u)
+    assert.doesNotMatch(system, /Repair requirements:/u)
+    assert.doesNotMatch(user, /Expand to at least/u)
+    assert.doesNotMatch(user, /CRITICAL REPAIR: The previous draft failed structure checks/u)
+    assert.match(user, /CRITICAL REPAIR: The previous draft's topicCollocations did not all appear verbatim/u)
+  })
+
+  it('emits a slash-wrapped IPA repair block with no expand-to-260 text for a phonetic-only repair', () => {
+    const { system, user } = buildFullEssayRewritePrompt({
+      content: 'Essay.',
+      question: 'Question?',
+      task: 'task2',
+      type: 'opinion',
+    }, null, {
+      repairIssues: ['Rewrite response schema invalid: topicCollocations.3.phonetic: Phonetic pronunciation must use IPA notation (e.g. /fəˈnet.ɪk/), not English respelling like /WAH-ching/'],
+    })
+
+    assert.match(system, /Repair requirements \(phonetic\)/u)
+    assert.match(system, /wrapped in exactly one slash pair/u)
+    assert.doesNotMatch(system, /Repair requirements:/u)
+    assert.doesNotMatch(system, /Repair requirements \(collocations\)/u)
+    assert.doesNotMatch(user, /Expand to at least/u)
+    assert.doesNotMatch(user, /CRITICAL REPAIR: The previous draft failed structure checks/u)
+    assert.match(user, /CRITICAL REPAIR: The previous draft's topicCollocations had an invalid "phonetic" value/u)
+    assert.match(user, /wrapped in exactly one slash pair/u)
+  })
+
+  it('keeps the expand-to-260 structure guidance for a framework-only repair with no collocation block', () => {
+    const { system, user } = buildFullEssayRewritePrompt({
+      content: 'Essay.',
+      question: 'Question?',
+      task: 'task2',
+      type: 'opinion',
+    }, null, {
+      repairIssues: ['Rewrite response framework invalid: word_under_min,body_sentence_count'],
+    })
+
+    assert.match(system, /Repair requirements:/u)
+    assert.doesNotMatch(system, /Repair requirements \(collocations\)/u)
+    assert.match(user, /Expand to at least 260 words/u)
+    assert.match(user, /CRITICAL REPAIR: The previous draft failed structure checks/u)
+    assert.doesNotMatch(user, /topicCollocations did not all appear verbatim/u)
   })
 
   it('requests the Task 2 conclusion role', () => {
