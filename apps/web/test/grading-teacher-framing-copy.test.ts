@@ -20,12 +20,18 @@ const AI_WORD = /\bAI\b/
 describe('teacher-framed grading overlay copy', () => {
   it('sends the essay to the teacher in Vietnamese', () => {
     assert.equal(viSubmission.gradingInProgress, 'Bài viết đang được gửi đến giáo viên')
-    assert.match(viSubmission.gradingInProgressHint, /1[-–]2 phút/)
+    assert.equal(
+      viSubmission.gradingInProgressHint,
+      'Bài viết đang được gửi đến giáo viên. Vui lòng không tắt màn hình hoặc đóng trang.',
+    )
   })
 
   it('sends the essay to the teacher in English', () => {
     assert.equal(enSubmission.gradingInProgress, 'Your essay is being sent to your teacher')
-    assert.match(enSubmission.gradingInProgressHint, /1[-–]2 minutes/)
+    assert.equal(
+      enSubmission.gradingInProgressHint,
+      'Your essay is being sent to your teacher. Please keep this screen open.',
+    )
   })
 })
 

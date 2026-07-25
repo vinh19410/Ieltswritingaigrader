@@ -27,7 +27,7 @@
   },
   "grade": "Grade Essay",
   "gradingInProgress": "Your essay is being sent to your teacher",
-  "gradingInProgressHint": "Your teacher usually takes 1-2 minutes to review carefully. Please keep this screen open.",
+  "gradingInProgressHint": "Your essay is being sent to your teacher. Please keep this screen open.",
   "wordCountShort": "{{count}} words",
   "sampleMode": "Model answer",
   "sampleLoading": "Loading model answer...",

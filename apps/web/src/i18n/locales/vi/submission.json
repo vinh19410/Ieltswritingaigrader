@@ -27,7 +27,7 @@
   },
   "grade": "Chấm điểm",
   "gradingInProgress": "Bài viết đang được gửi đến giáo viên",
-  "gradingInProgressHint": "Giáo viên cần khoảng 1-2 phút để chấm kỹ bài viết của bạn. Vui lòng không tắt màn hình hoặc đóng trang.",
+  "gradingInProgressHint": "Bài viết đang được gửi đến giáo viên. Vui lòng không tắt màn hình hoặc đóng trang.",
   "wordCountShort": "{{count}} từ",
   "sampleMode": "Bài mẫu",
   "sampleLoading": "Đang tải bài mẫu...",
