@@ -108,7 +108,7 @@ function callToActionBlock(pdfUrl: string | undefined): string {
 
   return `
           <tr>
-            <td align="center" style="padding:0 28px 12px 28px;">
+            <td align="center" style="padding:0 28px 24px 28px;">
               <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td align="center" bgcolor="${ACCENT}" style="border-radius:8px;">
@@ -124,12 +124,6 @@ function callToActionBlock(pdfUrl: string | undefined): string {
                   </td>
                 </tr>
               </table>
-            </td>
-          </tr>
-          <tr>
-            <td align="center" style="padding:0 28px 24px 28px;font-family:${FONT_STACK};font-size:12px;line-height:1.6;color:#a1a1aa;word-break:break-all;">
-              Nếu nút không hoạt động, dùng liên kết này:<br>
-              <a href="${safeUrl}" style="color:${ACCENT};text-decoration:underline;">${safeUrl}</a>
             </td>
           </tr>`;
 }

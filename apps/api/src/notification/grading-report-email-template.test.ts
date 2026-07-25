@@ -40,6 +40,7 @@ describe('gradingReportEmailTemplate', () => {
     assert.match(html, /Tải báo cáo PDF/);
     assert.match(html, /href="https:\/\/cdn\.example\.com\/report\.pdf"/);
     assert.doesNotMatch(html, /đính kèm trong email này/);
+    assert.doesNotMatch(html, /Nếu nút không hoạt động/);
   });
 
   it('falls back to the attachment wording when no PDF url is set', () => {
