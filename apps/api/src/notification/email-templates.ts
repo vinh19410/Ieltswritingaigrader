@@ -27,6 +27,40 @@ export function paymentReceiptTemplate(data: ReceiptData): string {
 </html>`;
 }
 
+interface GradingReportEmailData {
+  mode: 'single' | 'full-test';
+  overallBand?: number;
+  exportedAtIso: string;
+}
+
+export function gradingReportEmailTemplate(data: GradingReportEmailData): string {
+  const dateFormatted = new Date(data.exportedAtIso).toLocaleDateString('vi-VN', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+  const modeLabel = data.mode === 'full-test' ? 'Full Test' : 'bài viết';
+  const bandRow = typeof data.overallBand === 'number'
+    ? `<tr><td style="padding: 8px 0; color: #666;">Overall Band</td><td style="padding: 8px 0; text-align: right;"><strong>${data.overallBand}</strong></td></tr>`
+    : '';
+
+  return `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"></head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+  <h2 style="color: #1a1a1a;">Báo cáo chấm điểm IELTS Writing</h2>
+  <p>Đây là báo cáo chấm điểm ${modeLabel} của bạn, xuất ngày <strong>${dateFormatted}</strong>.</p>
+  <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+    ${bandRow}
+  </table>
+  <p>File PDF đầy đủ được đính kèm trong email này.</p>
+  <p style="color: #666; font-size: 14px;">Điểm số và nhận xét chỉ mang tính tham khảo. Kết quả IELTS chính thức có thể khác.</p>
+  <p style="color: #666; font-size: 14px;">— Đội ngũ WriteBuddy</p>
+</body>
+</html>`;
+}
+
 export function renewalReminderTemplate(endDate: Date): string {
   const dateFormatted = endDate.toLocaleDateString('vi-VN', {
     year: 'numeric',

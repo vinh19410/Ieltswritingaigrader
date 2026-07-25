@@ -8,6 +8,7 @@ import {
   formatGradingPdfFilename,
   PDF_PAGE_MARGIN_MM,
   renderAndDownloadGradingPdf,
+  renderGradingPdfToUint8Array,
   withTimeout,
   type JsPdfLike,
 } from "../src/app/components/grading-result-pdf-export.ts";
@@ -75,6 +76,9 @@ class FakeJsPdf implements JsPdfLike {
   }
   save(filename: string) {
     this.saved.push(filename);
+  }
+  output(_type: "arraybuffer") {
+    return new ArrayBuffer(4);
   }
 }
 
@@ -320,6 +324,58 @@ describe("renderAndDownloadGradingPdf", () => {
           }),
         /capture boom/,
       );
+      assert.equal(unmounted, 1);
+      assert.equal(dom.bodyChildren.length, 0);
+    } finally {
+      dom.restore();
+    }
+  });
+});
+
+describe("renderGradingPdfToUint8Array", () => {
+  it("rejects in non-browser environments without a document", async () => {
+    const previous = globalThis.document;
+    // @ts-expect-error intentional delete for node test
+    delete globalThis.document;
+    try {
+      await assert.rejects(
+        () => renderGradingPdfToUint8Array(makeDocument()),
+        /browser document/i,
+      );
+    } finally {
+      globalThis.document = previous;
+    }
+  });
+
+  it("returns PDF bytes and filename via the shared capture pipeline (no download side effect)", async () => {
+    const dom = installMinimalDom([
+      { href: "/assets/index.css", cssRules: [{ cssText: ".flex { display: flex; }" }] },
+    ]);
+    let unmounted = 0;
+    const outputBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46]); // %PDF
+
+    try {
+      const { bytes, filename } = await renderGradingPdfToUint8Array(makeDocument(), {}, {
+        createRoot: () => ({
+          render() {},
+          unmount() {
+            unmounted += 1;
+          },
+        }),
+        html2canvas: async () => ({ width: 794, height: 400 }) as HTMLCanvasElement,
+        jsPDF: class extends FakeJsPdf {
+          save() {
+            throw new Error("save() must not be called by the byte-array export path");
+          }
+          output(_type: "arraybuffer") {
+            return outputBytes.buffer;
+          }
+        },
+      });
+
+      assert.ok(bytes instanceof Uint8Array);
+      assert.deepEqual([...bytes], [0x25, 0x50, 0x44, 0x46]);
+      assert.match(filename, /^writebuddy-grading-single-/);
       assert.equal(unmounted, 1);
       assert.equal(dom.bodyChildren.length, 0);
     } finally {

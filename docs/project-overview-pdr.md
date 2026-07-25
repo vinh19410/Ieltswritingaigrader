@@ -11,7 +11,7 @@ Last updated: 2026-07-23
 | Element | Value |
 |---------|-------|
 | Name | WriteBuddy |
-| Tagline | "AI-powered IELTS writing feedback, instantly" |
+| Tagline | "Expert IELTS Writing feedback, instantly" |
 | Industry | EdTech — IELTS Test Preparation |
 | Market | Vietnam (primary), Southeast Asia (future) |
 | Model | Free Trial + Subscription (B2C + B2B) |

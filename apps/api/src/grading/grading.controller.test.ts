@@ -4,6 +4,7 @@ import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
 import { describe, it } from 'node:test';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { GradingController } from './grading.controller';
+import { GradingEmailRateLimitedException } from './grading-email.service';
 
 describe('GradingController file submissions', () => {
   it('releases quota and rejects missing files', async () => {
@@ -177,6 +178,96 @@ describe('GradingController full test submissions', () => {
   });
 });
 
+describe('GradingController email-pdf endpoint', () => {
+  it('rejects a missing PDF file', async () => {
+    const context = createControllerContext();
+
+    await assert.rejects(
+      () => context.controller.emailGradingPdf(undefined, { submissionId: 'sub-1' }, 'user-1', createFakeResponse().response),
+      BadRequestException,
+    );
+    assert.deepEqual(context.gradingEmail.sendGradingPdfEmailCalls, []);
+  });
+
+  it('rejects a PDF over 8 MB before delegating to the service', async () => {
+    const context = createControllerContext();
+
+    await assert.rejects(
+      () => context.controller.emailGradingPdf(
+        createMulterFile({ size: 8 * 1024 * 1024 + 1 }),
+        { submissionId: 'sub-1' },
+        'user-1',
+        createFakeResponse().response,
+      ),
+      PayloadTooLargeException,
+    );
+    assert.deepEqual(context.gradingEmail.sendGradingPdfEmailCalls, []);
+  });
+
+  it('rejects a request missing submissionId', async () => {
+    const context = createControllerContext();
+
+    await assert.rejects(
+      () => context.controller.emailGradingPdf(createMulterFile(), {}, 'user-1', createFakeResponse().response),
+      BadRequestException,
+    );
+    assert.deepEqual(context.gradingEmail.sendGradingPdfEmailCalls, []);
+  });
+
+  it('delegates to GradingEmailService and returns its response on success', async () => {
+    const context = createControllerContext();
+    const file = createMulterFile();
+
+    const response = await context.controller.emailGradingPdf(
+      file,
+      { submissionId: 'sub-1', mode: 'full-test', overallBand: '6.5' },
+      'user-1',
+      createFakeResponse().response,
+    );
+
+    assert.deepEqual(response, { ok: true, messageId: 'stub-message-id' });
+    assert.deepEqual(context.gradingEmail.sendGradingPdfEmailCalls, [{
+      userId: 'user-1',
+      submissionId: 'sub-1',
+      pdfBuffer: file.buffer,
+      mode: 'full-test',
+      overallBand: 6.5,
+    }]);
+  });
+
+  it('propagates ownership/magic/verified-email/Resend failures raised by the service', async () => {
+    const context = createControllerContext({ emailError: new BadRequestException('bad magic') });
+
+    await assert.rejects(
+      () => context.controller.emailGradingPdf(createMulterFile(), { submissionId: 'sub-1' }, 'user-1', createFakeResponse().response),
+      BadRequestException,
+    );
+  });
+
+  it('sets the Retry-After header when the service reports the daily cap reached', async () => {
+    const context = createControllerContext({ emailError: new GradingEmailRateLimitedException(3600) });
+    const fakeResponse = createFakeResponse();
+
+    await assert.rejects(
+      () => context.controller.emailGradingPdf(createMulterFile(), { submissionId: 'sub-1' }, 'user-1', fakeResponse.response),
+      GradingEmailRateLimitedException,
+    );
+    assert.equal(fakeResponse.headers.get('Retry-After'), '3600');
+  });
+});
+
+function createFakeResponse() {
+  const headers = new Map<string, string>();
+  return {
+    headers,
+    response: {
+      setHeader: (name: string, value: string) => {
+        headers.set(name, value);
+      },
+    } as never,
+  };
+}
+
 function validBody(): Record<string, string> {
   return {
     question: 'Describe the chart in detail.',
@@ -261,10 +352,12 @@ function createControllerContext({
   extractedText = 'Extracted text.',
   gradingErrorTask,
   rewriteError,
+  emailError,
 }: {
   extractedText?: string;
   gradingErrorTask?: 'task1' | 'task2';
   rewriteError?: Error;
+  emailError?: Error;
 } = {}) {
   const request = {
     userId: 'user-1',
@@ -300,10 +393,26 @@ function createControllerContext({
     },
   };
 
+  const gradingEmail = {
+    sendGradingPdfEmailCalls: [] as unknown[],
+    async sendGradingPdfEmail(args: unknown) {
+      this.sendGradingPdfEmailCalls.push(args);
+      if (emailError) throw emailError;
+      return { ok: true as const, messageId: 'stub-message-id' };
+    },
+  };
+
   return {
-    controller: new GradingController(grading as never, rewrite as never, quota as never, extraction as never),
+    controller: new GradingController(
+      grading as never,
+      rewrite as never,
+      quota as never,
+      extraction as never,
+      gradingEmail as never,
+    ),
     extraction,
     grading,
+    gradingEmail,
     quota,
     rewrite,
     request,

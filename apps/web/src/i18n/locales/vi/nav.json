@@ -1,5 +1,5 @@
 {
-  "brand": { "name": "IELTS Writing", "tagline": "AI Chấm Bài" },
+  "brand": { "name": "IELTS Writing", "tagline": "Giáo viên IELTS" },
   "items": {
     "questions": { "label": "Câu hỏi", "desc": "Chọn đề bài" },
     "full-test": { "label": "Full Test", "desc": "Thi thử 60 phút" },

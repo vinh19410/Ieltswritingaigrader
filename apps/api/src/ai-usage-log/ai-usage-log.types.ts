@@ -12,6 +12,18 @@ export type AiUsageType =
 export type AiAttemptKind = 'initial' | 'repair';
 export type AiValidationOutcome = 'valid' | 'invalid' | 'provider_error';
 export type AiSourceCompleteness = 'verified_visual' | 'text_only' | 'unverifiable';
+/** Stable, non-prose failure classification for monitoring — never derive this by regexing `error`. */
+export type AiFailureCode =
+  | 'empty_response'
+  | 'invalid_json'
+  | 'schema_invalid'
+  | 'role_mismatch'
+  | 'visible_heading'
+  | 'invalid_paragraph_content'
+  | 'framework_structure'
+  | 'collocation_mismatch'
+  | 'timeout'
+  | 'provider';
 
 export interface AiUsageLogEntry {
   userId: string;
@@ -28,6 +40,7 @@ export interface AiUsageLogEntry {
   attemptKind?: AiAttemptKind;
   validationOutcome?: AiValidationOutcome;
   sourceCompleteness?: AiSourceCompleteness;
+  failureCode?: AiFailureCode;
   createdAt: Date;
 }
 
@@ -46,4 +59,5 @@ export interface LogAiUsageParams {
   attemptKind?: AiAttemptKind;
   validationOutcome?: AiValidationOutcome;
   sourceCompleteness?: AiSourceCompleteness;
+  failureCode?: AiFailureCode;
 }

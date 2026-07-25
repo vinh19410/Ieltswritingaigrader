@@ -1,6 +1,7 @@
 import type { EssaySubmission } from '@writebuddy/contracts';
 import type { ObjectId } from 'mongodb';
 import type OpenAI from 'openai';
+import type { AiFailureCode } from '../ai-usage-log/ai-usage-log.types';
 import type { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 import { IELTS_WRITING_FRAMEWORK_VERSION } from '../ielts-writing-framework/ielts-writing-framework';
 import { runValidatedWritingGeneration } from '../ielts-writing-framework/validated-writing-generation';
@@ -12,7 +13,35 @@ import { buildFullEssayRewritePrompt } from './grading-rewrite-prompt-builder';
 import type { UpgradedBands } from './grading-rewrite-score-metadata';
 import type { GradingRewriteSource } from './grading-rewrite-source';
 
-const REWRITE_MAX_COMPLETION_TOKENS = 3000;
+const REWRITE_MAX_COMPLETION_TOKENS = 4000;
+
+/** Total wall-clock budget across the initial + repair OpenAI calls combined. */
+export const REWRITE_WALL_BUDGET_MS = 90_000;
+
+/** Typed error raised when the combined initial+repair OpenAI calls exceed the wall budget. */
+export class RewriteWallBudgetExceededError extends Error {
+  constructor() {
+    super('Rewrite generation exceeded the 90s wall-clock budget');
+    this.name = 'RewriteWallBudgetExceededError';
+  }
+}
+
+/** Races a promise against a deadline, rejecting with `onTimeout()` if the deadline wins. */
+export function withTimeout<T>(promise: Promise<T>, timeoutMs: number, onTimeout: () => Error): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(onTimeout()), timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
 
 export async function generateValidatedGradingRewrite(options: {
   aiUsageLogService: AiUsageLogService;
@@ -23,10 +52,23 @@ export async function generateValidatedGradingRewrite(options: {
   originalBands: UpgradedBands | null;
   rewriteSource: GradingRewriteSource;
   userId: string;
+  now?: () => number;
 }): Promise<GeneratedRewriteResponse> {
+  const now = options.now ?? Date.now;
+  const startedAt = now();
   const responses = new Map<string, OpenAI.Chat.Completions.ChatCompletion>();
+  // Populated by validate() for the attempt currently in flight and read back by the immediately
+  // following onAttempt() call — runValidatedWritingGeneration awaits each attempt sequentially,
+  // so a single mutable slot is safe without attempt-keyed bookkeeping.
+  let lastFailureCode: AiFailureCode | undefined;
+
   const generated = await runValidatedWritingGeneration({
     callModel: async ({ attemptKind, previousIssues }) => {
+      const remainingMs = REWRITE_WALL_BUDGET_MS - (now() - startedAt);
+      if (remainingMs <= 0) {
+        throw new RewriteWallBudgetExceededError();
+      }
+
       const { system, user } = buildFullEssayRewritePrompt(options.essaySubmission, options.originalBands, {
         sourceCompleteness: options.rewriteSource.sourceCompleteness,
         repairIssues: attemptKind === 'repair' ? previousIssues : [],
@@ -37,15 +79,19 @@ export async function generateValidatedGradingRewrite(options: {
             { type: 'image_url', image_url: { url: options.rewriteSource.imageUrl } },
           ]
         : [{ type: 'text', text: user }];
-      const response = await options.openai.chat.completions.create({
-        model: options.model,
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: userContent },
-        ],
-        response_format: { type: 'json_object' },
-        max_completion_tokens: REWRITE_MAX_COMPLETION_TOKENS,
-      });
+      const response = await withTimeout(
+        options.openai.chat.completions.create({
+          model: options.model,
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content: userContent },
+          ],
+          response_format: { type: 'json_object' },
+          max_completion_tokens: REWRITE_MAX_COMPLETION_TOKENS,
+        }),
+        remainingMs,
+        () => new RewriteWallBudgetExceededError(),
+      );
       responses.set(attemptKind, response);
       return response.choices[0]?.message?.content ?? '';
     },
@@ -56,12 +102,21 @@ export async function generateValidatedGradingRewrite(options: {
         options.originalBands,
         { enforceFramework: true },
       );
-      return result.ok
-        ? { ok: true as const, value: result.data }
-        : { ok: false as const, issues: [result.reason] };
+      if (result.ok) {
+        return { ok: true as const, value: result.data };
+      }
+      lastFailureCode = result.code;
+      return { ok: false as const, issues: [result.reason] };
     },
     onAttempt: async (event) => {
       const response = responses.get(event.attemptKind);
+      // Provider-error attempts never reach validate(), so lastFailureCode would otherwise be
+      // stale from a prior attempt — classify those from providerError instead.
+      const failureCode = event.validationOutcome === 'valid'
+        ? undefined
+        : event.validationOutcome === 'provider_error'
+          ? (event.providerError instanceof RewriteWallBudgetExceededError ? 'timeout' as const : 'provider' as const)
+          : lastFailureCode;
       await options.aiUsageLogService.logUsageAsync({
         userId: options.userId,
         type: 'grading_rewrite',
@@ -79,6 +134,7 @@ export async function generateValidatedGradingRewrite(options: {
         attemptKind: event.attemptKind,
         validationOutcome: event.validationOutcome,
         sourceCompleteness: options.rewriteSource.sourceCompleteness,
+        failureCode,
       });
     },
   });

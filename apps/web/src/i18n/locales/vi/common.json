@@ -157,10 +157,10 @@
       "nextTask": "Tiếp theo: Task 2",
       "backTask1": "Quay lại Task 1",
       "submitAll": "Nộp bài Full Test",
-      "gradingTask1": "Đang chấm Task 1...",
-      "gradingTask2": "Đang chấm Task 2...",
-      "gradingFullTest": "Đang chấm Full Test...",
-      "gradingFullTestHint": "Có thể mất 1-2 phút vì hệ thống chấm cả Task 1 và Task 2. Vui lòng không tắt màn hình hoặc đóng trang.",
+      "gradingTask1": "Task 1 đang được gửi đến giáo viên...",
+      "gradingTask2": "Task 2 đang được gửi đến giáo viên...",
+      "gradingFullTest": "Bài Full Test đang được gửi đến giáo viên...",
+      "gradingFullTestHint": "Giáo viên cần khoảng 1-2 phút để chấm cả Task 1 và Task 2. Vui lòng không tắt màn hình hoặc đóng trang.",
       "timeWarning": "Còn dưới 5 phút!"
     },
     "proctor": {
@@ -180,7 +180,7 @@
       "retryTask2": "Nộp lại Task 2",
       "noResponse": "Không có bài làm",
       "noResponseTitle": "Không có bài làm",
-      "noResponseDescription": "Task này để trống nên được ghi nhận là No response và không được gửi sang AI để chấm.",
+      "noResponseDescription": "Task này để trống nên được ghi nhận là No response và không được gửi đến giáo viên để chấm.",
       "empty": "Chưa có kết quả Full Test."
     }
   },
@@ -257,6 +257,21 @@
       "unavailable": "Không có",
       "unavailableMissing": "Chưa có kết quả",
       "unavailableNoResponse": "Không làm bài"
+    },
+    "emailPdf": {
+      "button": "Gửi PDF đến email",
+      "loading": "Đang gửi…",
+      "success": "Đã gửi báo cáo đến email của bạn.",
+      "error": "Không gửi được báo cáo. Vui lòng thử lại.",
+      "errorNoVerifiedEmail": "Vui lòng thêm và xác minh email chính trong tài khoản để nhận báo cáo.",
+      "errorRateLimited": "Bạn đã đạt giới hạn gửi email hôm nay. Vui lòng thử lại vào ngày mai.",
+      "errorSendFailed": "Dịch vụ email tạm thời không khả dụng. Vui lòng thử lại sau."
+    },
+    "autoEmailPrompt": {
+      "message": "Bạn muốn tự động nhận báo cáo PDF qua email sau mỗi lần chấm điểm?",
+      "enable": "Bật",
+      "notNow": "Chưa cần",
+      "enabledToast": "Đã bật gửi email tự động. Các báo cáo sau này sẽ được gửi đến email của bạn."
     }
   },
   "emailCapture": {
@@ -306,7 +321,7 @@
     "essayUploadSelected": "Tệp bài viết đã tải lên sẽ được trích xuất và chấm trực tiếp.",
     "wordCount": "{{count}} từ",
     "submitCta": "Chấm bài",
-    "gradingCta": "Đang chấm...",
+    "gradingCta": "Đang gửi bài đến giáo viên...",
     "startCta": "Bắt đầu viết"
   },
   "settings": {
@@ -317,6 +332,12 @@
     "selectCurrentBand": "Chọn band hiện tại",
     "selectTargetBand": "Chọn band mục tiêu",
     "notSet": "Chưa đặt",
+    "emailGradingPdf": {
+      "title": "Tự động gửi email báo cáo chấm điểm",
+      "description": "Tự động gửi báo cáo PDF đến email đã xác minh của bạn sau mỗi lần chấm điểm.",
+      "on": "Đang bật",
+      "off": "Đang tắt"
+    },
     "toast": {
       "saved": "Đã lưu cài đặt",
       "error": "Không thể lưu cài đặt"

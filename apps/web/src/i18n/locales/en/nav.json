@@ -1,5 +1,5 @@
 {
-  "brand": { "name": "IELTS Writing", "tagline": "AI Grader" },
+  "brand": { "name": "IELTS Writing", "tagline": "IELTS Teacher" },
   "items": {
     "questions": { "label": "Questions", "desc": "Pick a prompt" },
     "full-test": { "label": "Full Test", "desc": "60-min mock test" },

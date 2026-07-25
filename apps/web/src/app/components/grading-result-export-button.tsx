@@ -9,12 +9,12 @@ import type {
   QuestionSummary,
 } from "../app-flow-store";
 import { Button } from "./ui/button";
-import {
-  buildFullTestGradingPdfDocument,
-  buildSingleGradingPdfDocument,
-  isGradedFullTestResult,
-} from "./grading-result-pdf-export-model";
+import { isGradedFullTestResult } from "./grading-result-pdf-export-model";
 import { renderAndDownloadGradingPdf } from "./grading-result-pdf-export";
+import {
+  buildGradingPdfUiLabels,
+  buildTranslatedGradingPdfDocument,
+} from "./grading-result-pdf-export-translations";
 import {
   hasFullTestExportableContent,
   shouldShowExportPdfAction,
@@ -70,55 +70,25 @@ export function GradingResultExportButton(props: GradingResultExportButtonProps)
   const handleExport = async () => {
     setExporting(true);
     try {
-      const criterionLabels = {
-        taskResponse: t("grading.criterionNav.taskResponse"),
-        coherenceCohesion: t("grading.criterionNav.coherenceCohesion"),
-        lexicalResource: t("grading.criterionNav.lexicalResource"),
-        grammaticalRange: t("grading.criterionNav.grammaticalRange"),
-      };
-
       const documentModel =
         props.mode === "single"
-          ? buildSingleGradingPdfDocument({
+          ? buildTranslatedGradingPdfDocument(t, {
+              mode: "single",
               result: props.result,
               essayContent: props.essayContent,
               question: props.question,
-              criterionLabels,
-              title: t("grading.exportPdf.singleTitle"),
-              disclaimer: t("grading.exportPdf.disclaimer"),
             })
-          : buildFullTestGradingPdfDocument({
+          : buildTranslatedGradingPdfDocument(t, {
+              mode: "full-test",
               task1Result: props.task1Result,
               task2Result: props.task2Result,
               task1EssayContent: props.task1EssayContent,
               task2EssayContent: props.task2EssayContent,
               task1Question: props.task1Question,
               task2Question: props.task2Question,
-              criterionLabels,
-              title: t("grading.exportPdf.fullTestTitle"),
-              disclaimer: t("grading.exportPdf.disclaimer"),
-              unavailableLabels: {
-                missing: t("grading.exportPdf.unavailableMissing"),
-                noResponse: t("grading.exportPdf.unavailableNoResponse"),
-              },
             });
 
-      await renderAndDownloadGradingPdf(documentModel, {
-        overall: t("grading.overall"),
-        strengths: t("grading.strengths"),
-        improvements: t("grading.improvements"),
-        suggestions: t("grading.suggestions"),
-        commonErrors: t("grading.commonErrors"),
-        correction: t("grading.correction"),
-        essay: t("grading.exportPdf.essay"),
-        improvedEssay: t("grading.exportPdf.improvedEssay"),
-        strengthsSummary: t("grading.strengthsSummary.title"),
-        prompt: t("grading.exportPdf.prompt"),
-        wordCount: t("grading.exportPdf.wordCount"),
-        task1: t("fullTest.setup.task1Label"),
-        task2: t("fullTest.setup.task2Label"),
-        unavailable: t("grading.exportPdf.unavailable"),
-      });
+      await renderAndDownloadGradingPdf(documentModel, buildGradingPdfUiLabels(t));
       toast.success(t("grading.exportPdf.success"));
     } catch (error) {
       console.error(error);

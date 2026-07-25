@@ -5,6 +5,7 @@ import { updateUserSettings } from "../api-client";
 import { userSettingsQueryOptions } from "../server-state-query-options";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Switch } from "./ui/switch";
 import { Loader2 } from "lucide-react";
 
 const BAND_VALUES = ["null", "4", "4.5", "5", "5.5", "6", "6.5", "7", "7.5", "8", "8.5", "9"];
@@ -40,6 +41,10 @@ export function UserSettingsForm() {
   const handleCurrentChange = (value: string) => {
     const currentBand = value === "null" ? null : parseFloat(value);
     mutation.mutate({ currentBand });
+  };
+
+  const handleEmailGradingPdfChange = (checked: boolean) => {
+    mutation.mutate({ emailGradingPdf: checked, emailGradingPdfPromptSeen: true });
   };
 
   if (isLoading) {
@@ -95,6 +100,26 @@ export function UserSettingsForm() {
               ))}
             </SelectContent>
           </Select>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('settings.emailGradingPdf.title')}</CardTitle>
+          <CardDescription>{t('settings.emailGradingPdf.description')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-3">
+            <Switch
+              checked={data?.emailGradingPdf ?? false}
+              onCheckedChange={handleEmailGradingPdfChange}
+              disabled={mutation.isPending}
+              aria-label={t('settings.emailGradingPdf.title')}
+            />
+            <span className="text-sm text-muted-foreground">
+              {(data?.emailGradingPdf ?? false) ? t('settings.emailGradingPdf.on') : t('settings.emailGradingPdf.off')}
+            </span>
+          </div>
         </CardContent>
       </Card>
     </div>

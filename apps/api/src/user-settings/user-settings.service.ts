@@ -10,12 +10,21 @@ export class UserSettingsService {
   async getSettings(userId: string): Promise<UserSettings> {
     const doc = await this.db.collection('user_settings').findOne({ userId });
     if (!doc) {
-      return { targetBand: null, currentBand: null, onboardingCompleted: false };
+      return {
+        targetBand: null,
+        currentBand: null,
+        onboardingCompleted: false,
+        emailGradingPdf: false,
+        emailGradingPdfPromptSeen: false,
+      };
     }
     return {
       targetBand: doc.targetBand ?? null,
       currentBand: doc.currentBand ?? null,
       onboardingCompleted: doc.onboardingCompleted ?? false,
+      // Existing users predate these fields — default false rather than opting anyone in silently.
+      emailGradingPdf: doc.emailGradingPdf ?? false,
+      emailGradingPdfPromptSeen: doc.emailGradingPdfPromptSeen ?? false,
     };
   }
 
@@ -23,6 +32,10 @@ export class UserSettingsService {
     const setFields: Record<string, unknown> = { updatedAt: new Date() };
     if (data.targetBand !== undefined) setFields.targetBand = data.targetBand;
     if (data.currentBand !== undefined) setFields.currentBand = data.currentBand;
+    if (data.emailGradingPdf !== undefined) setFields.emailGradingPdf = data.emailGradingPdf;
+    if (data.emailGradingPdfPromptSeen !== undefined) {
+      setFields.emailGradingPdfPromptSeen = data.emailGradingPdfPromptSeen;
+    }
 
     await this.db.collection('user_settings').updateOne(
       { userId },

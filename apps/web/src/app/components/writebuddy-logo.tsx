@@ -54,7 +54,7 @@ export function WriteBuddyLogo({ size = 32, showWordmark = true, className }: Wr
             className="block truncate text-muted-foreground"
             style={{ fontSize: taglineSize }}
           >
-            IELTS Writing AI
+            IELTS Writing
           </span>
         </div>
       )}
