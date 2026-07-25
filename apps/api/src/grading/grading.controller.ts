@@ -18,11 +18,14 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import {
+  ensureGradingPdfRequestSchema,
   essayTypeSchema,
   fileEssaySubmissionSchema,
   fullTestGradingRequestSchema,
   gradingRequestSchema,
+  SERVER_PDF_DISABLED_CODE,
   type EmailGradingPdfResponse,
+  type EnsureGradingPdfResponse,
   type EssaySubmission,
   type FileGradingSubmitResponse,
   type FullTestGradingSubmitResponse,
@@ -47,6 +50,8 @@ import {
   GradingEmailService,
   GRADING_EMAIL_MAX_PDF_BYTES,
 } from './grading-email.service';
+import { FullTestSessionService } from './pdf/full-test-session.service';
+import { GradingPdfArtifactService } from './pdf/grading-pdf-artifact.service';
 
 const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
 const FILE_UPLOAD_LIMITS = {
@@ -99,6 +104,12 @@ function createNoResponseGradingResult(essay: EssaySubmission): NoResponseGradin
   };
 }
 
+/** A skipped task has no stored essay, so it contributes no submission id to the session. */
+function submissionIdOf(result: FullTestTaskResult | null): string | null {
+  if (!result || 'status' in result) return null;
+  return result.submissionId ?? null;
+}
+
 @Controller()
 export class GradingController {
   private readonly logger = new Logger(GradingController.name);
@@ -109,6 +120,8 @@ export class GradingController {
     private readonly quotaService: QuotaService,
     private readonly fileExtractionService: FileExtractionService,
     private readonly gradingEmailService: GradingEmailService,
+    private readonly fullTestSessionService: FullTestSessionService,
+    private readonly gradingPdfArtifactService: GradingPdfArtifactService,
   ) {}
 
   @Post('grading')
@@ -271,23 +284,81 @@ export class GradingController {
 
     const task2Essay = parsed.data.essays.task2;
     if (task2Essay.content.trim() === '') {
+      const task2Result = createNoResponseGradingResult(task2Essay);
       return {
         status: 'completed',
         task1Result,
-        task2Result: createNoResponseGradingResult(task2Essay),
+        task2Result,
+        ...(await this.persistFullTestSession(userId, task1Result, task2Result)),
       };
     }
 
     try {
       const task2Result = await this.gradingService.gradeEssay({ essay: task2Essay }, userId);
-      return { status: 'completed', task1Result, task2Result };
+      return {
+        status: 'completed',
+        task1Result,
+        task2Result,
+        ...(await this.persistFullTestSession(userId, task1Result, task2Result)),
+      };
     } catch (err) {
       this.logger.warn(`Full test Task 2 grading failed for user ${userId}`, err);
       return {
         status: 'partial',
         task1Result,
         task2Error: 'Task 2 grading failed. Please retry Task 2 from the results screen.',
+        ...(await this.persistFullTestSession(userId, task1Result, null)),
       };
+    }
+  }
+
+  @Post('grading/pdf/ensure')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard)
+  async ensureGradingPdf(
+    @Body() body: unknown,
+    @UserId() userId: string,
+  ): Promise<EnsureGradingPdfResponse> {
+    const parsed = ensureGradingPdfRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        ok: false,
+        message: 'Invalid grading PDF request',
+        issues: parsed.error.flatten(),
+      });
+    }
+
+    if (!this.gradingPdfArtifactService.isEnabled()) {
+      throw new BadRequestException({
+        ok: false,
+        code: SERVER_PDF_DISABLED_CODE,
+        message: 'Server-side PDF generation is not enabled for this deployment.',
+      });
+    }
+
+    return this.gradingPdfArtifactService.ensure(userId, parsed.data);
+  }
+
+  /**
+   * Full Test grades two essays through separate `gradeEssay` calls, so the pairing is recorded
+   * here once rather than inside the grading service, which would create a session per task.
+   */
+  private async persistFullTestSession(
+    userId: string,
+    task1Result: FullTestTaskResult,
+    task2Result: FullTestTaskResult | null,
+  ): Promise<{ fullTestSessionId?: string }> {
+    try {
+      const sessionId = await this.fullTestSessionService.create({
+        userId,
+        task1SubmissionId: submissionIdOf(task1Result),
+        task2SubmissionId: submissionIdOf(task2Result),
+      });
+      return sessionId ? { fullTestSessionId: sessionId } : {};
+    } catch (err) {
+      // The report pairing is a convenience; losing it must not fail a successful grading.
+      this.logger.warn(`Failed to persist full test session for user ${userId}`, err);
+      return {};
     }
   }
 
