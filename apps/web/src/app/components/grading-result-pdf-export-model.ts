@@ -1,4 +1,21 @@
-import type { CriteriaScore, GrammarError, SuggestionItem, StrengthItem } from "@writebuddy/contracts";
+import {
+  DEFAULT_PDF_EXPORT_CRITERION_LABELS,
+  PDF_EXPORT_DEFAULT_BRAND,
+  PDF_EXPORT_DEFAULT_DISCLAIMER,
+  PDF_EXPORT_FULL_TEST_OVERALL_NOTE,
+  PDF_EXPORT_MAX_ERROR_EXAMPLES,
+} from "@writebuddy/contracts";
+import type {
+  CriteriaScore,
+  GrammarError,
+  PdfExportCriterion,
+  PdfExportCriterionLabels,
+  PdfExportDocument,
+  PdfExportErrorExample,
+  PdfExportTaskSection,
+  SuggestionItem,
+  StrengthItem,
+} from "@writebuddy/contracts";
 import type {
   FullTestDisplayResult,
   GradingResult,
@@ -7,69 +24,16 @@ import type {
 import { fullTestOverallBand } from "./full-test-overall-band";
 import { getFullTestTaskBand, isNoResponseResult } from "./full-test-result-display";
 
-export const PDF_EXPORT_MAX_ERROR_EXAMPLES = 12;
-
-export type PdfExportCriterion = {
-  key: string;
-  label: string;
-  band: number;
-  description: string;
-  strengths: string[];
-  weaknesses: string[];
-  suggestions: string[];
+export { PDF_EXPORT_MAX_ERROR_EXAMPLES };
+export type {
+  PdfExportCriterion,
+  PdfExportCriterionLabels,
+  PdfExportDocument,
+  PdfExportErrorExample,
+  PdfExportTaskSection,
 };
 
-export type PdfExportErrorExample = {
-  category: string;
-  text: string;
-  correction: string;
-  explanation: string;
-};
-
-export type PdfExportTaskSection = {
-  taskKey: "single" | "task1" | "task2";
-  taskLabel: string;
-  unavailable?: boolean;
-  unavailableReason?: string;
-  questionTitle?: string;
-  questionType?: string;
-  prompt?: string;
-  overallBand?: number;
-  wordCount?: number;
-  wordCountWarning?: string;
-  criteria: PdfExportCriterion[];
-  strengthsSummary?: string[];
-  essay?: string;
-  topErrors: PdfExportErrorExample[];
-  improvedEssay?: string;
-};
-
-export type PdfExportDocument = {
-  mode: "single" | "full-test";
-  brand: string;
-  exportedAtIso: string;
-  title: string;
-  overallBand?: number;
-  overallNote?: string;
-  task1Band?: number | null;
-  task2Band?: number | null;
-  sections: PdfExportTaskSection[];
-  disclaimer: string;
-};
-
-export type PdfExportCriterionLabels = {
-  taskResponse: string;
-  coherenceCohesion: string;
-  lexicalResource: string;
-  grammaticalRange: string;
-};
-
-const DEFAULT_CRITERION_LABELS: PdfExportCriterionLabels = {
-  taskResponse: "Task Response",
-  coherenceCohesion: "Coherence & Cohesion",
-  lexicalResource: "Lexical Resource",
-  grammaticalRange: "Grammatical Range & Accuracy",
-};
+const DEFAULT_CRITERION_LABELS = DEFAULT_PDF_EXPORT_CRITERION_LABELS;
 
 function normalizeStrength(item: string | StrengthItem): string {
   if (typeof item === "string") return item;
@@ -167,7 +131,7 @@ export function buildSingleGradingPdfDocument(input: {
   const exportedAt = input.exportedAt ?? new Date();
   return {
     mode: "single",
-    brand: input.brand ?? "WriteBuddy",
+    brand: input.brand ?? PDF_EXPORT_DEFAULT_BRAND,
     exportedAtIso: exportedAt.toISOString(),
     title: input.title ?? "IELTS Writing Study Report",
     overallBand: input.result.overallBand,
@@ -181,9 +145,7 @@ export function buildSingleGradingPdfDocument(input: {
         criterionLabels: input.criterionLabels,
       }),
     ],
-    disclaimer:
-      input.disclaimer ??
-      "Scores and feedback are for reference only. Official IELTS results may differ.",
+    disclaimer: input.disclaimer ?? PDF_EXPORT_DEFAULT_DISCLAIMER,
   };
 }
 
@@ -274,16 +236,14 @@ export function buildFullTestGradingPdfDocument(input: {
 
   return {
     mode: "full-test",
-    brand: input.brand ?? "WriteBuddy",
+    brand: input.brand ?? PDF_EXPORT_DEFAULT_BRAND,
     exportedAtIso: exportedAt.toISOString(),
     title: input.title ?? "IELTS Full Test Study Report",
     overallBand,
-    overallNote: "Overall uses Task 2 double-weighted average (rounded to nearest 0.5).",
+    overallNote: PDF_EXPORT_FULL_TEST_OVERALL_NOTE,
     task1Band,
     task2Band,
     sections,
-    disclaimer:
-      input.disclaimer ??
-      "Scores and feedback are for reference only. Official IELTS results may differ.",
+    disclaimer: input.disclaimer ?? PDF_EXPORT_DEFAULT_DISCLAIMER,
   };
 }

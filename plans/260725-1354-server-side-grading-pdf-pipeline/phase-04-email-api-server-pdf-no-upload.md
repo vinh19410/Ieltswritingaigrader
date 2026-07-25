@@ -46,7 +46,7 @@ POST /grading/email-report { submissionId | fullTestSessionId }
 
 ## Availability Flag
 
-The server pipeline only runs when `GRADING_PDF_WORKER_URL` is configured. The API exposes that
+The server pipeline only runs when `GRADING_PDF_PUBLIC_URL` is configured. The API exposes that
 state so the web app can pick a path, and the legacy multipart endpoint plus its client renderer
 stay in place until a follow-up issue retires them. Never send an email without a working pdfUrl:
 when the server path is on but the artifact is not ready within the wait budget, soft-fail rather

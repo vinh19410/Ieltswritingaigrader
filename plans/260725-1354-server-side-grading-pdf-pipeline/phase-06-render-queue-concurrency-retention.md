@@ -11,14 +11,14 @@ dependencies: [3]
 
 ## Overview
 
-Enqueue PDF generate **immediately after successful grading** (single + Full Test). Mongo job state machine + schedule poller; never block grading HTTP on Worker. R2 TTL/retention cleanup.
+Enqueue PDF generate **immediately after successful grading** (single + Full Test). Mongo job state machine + schedule poller; never block grading HTTP on the render. R2 TTL/retention cleanup.
 
 ## Requirements
 
 - Functional: on grade success → insert `grading_pdf_jobs` `queued` with scope ids
-- Functional: worker claims jobs, calls ensure/Worker, marks `ready|failed`, retry ≤2
+- Functional: poller claims jobs, calls ensure, marks `ready|failed`, retry ≤2
 - Functional: email/download still `ensure-if-missing` if job lagging
-- Non-functional: concurrency 1–2 Nest→Worker calls; retention default 90d
+- Non-functional: 1–2 concurrent renders so PDF CPU cannot starve request handling; retention default 90d
 
 ## Architecture
 
@@ -53,7 +53,7 @@ Prefer enqueue after DB commit; use `setImmediate`/queue microtask so HTTP retur
 
 ## Success Criteria
 
-- [ ] Grade HTTP does not wait on Worker round-trip.
+- [ ] Grade HTTP does not wait on the PDF render.
 - [ ] Within reasonable window, artifact ready without user action.
 - [ ] Expired objects removed by cleanup.
 
