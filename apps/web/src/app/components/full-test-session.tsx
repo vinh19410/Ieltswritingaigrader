@@ -2,11 +2,12 @@ import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { Loader2, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { toast } from "sonner";
 import { PRICING_TIERS, type EssayType } from "@writebuddy/contracts";
 import { QuotaExceededError, submitFullTestForGrading } from "../api-client";
 import { useAppFlowStore, type EssaySubmissionPayload } from "../app-flow-store";
+import { GradingInProgressOverlay } from "./grading-in-progress-overlay";
 import { FullTestCountdownTimer } from "./full-test-countdown-timer";
 import { FullTestProctorWarningDialog } from "./full-test-proctor-warning-dialog";
 import { useExamProctor } from "../hooks/use-exam-proctor";
@@ -167,19 +168,7 @@ export function FullTestSession() {
         />
       </div>
       <div className="relative min-h-0 flex-1">
-        {isSubmitting && (
-          <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
-            <div aria-live="polite" role="status" className="flex max-w-sm flex-col items-center gap-2 rounded-lg border bg-card px-6 py-5 text-center shadow-lg">
-              <Loader2 className="size-8 animate-spin text-primary" />
-              <p className="text-sm font-medium text-muted-foreground">
-                {t("fullTest.session.gradingFullTest")}
-              </p>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {t("fullTest.session.gradingFullTestHint")}
-              </p>
-            </div>
-          </div>
-        )}
+        {isSubmitting && <GradingInProgressOverlay />}
         {!isSubmitting && (
           <ResizablePanelGroup direction={isLg ? "horizontal" : "vertical"} className="min-h-0 flex-1">
             <ResizablePanel defaultSize={45} minSize={25}>

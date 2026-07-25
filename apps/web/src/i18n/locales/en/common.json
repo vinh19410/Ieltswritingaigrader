@@ -157,10 +157,6 @@
       "nextTask": "Next: Task 2",
       "backTask1": "Back to Task 1",
       "submitAll": "Submit Full Test",
-      "gradingTask1": "Task 1 is being sent to your teacher...",
-      "gradingTask2": "Task 2 is being sent to your teacher...",
-      "gradingFullTest": "Your full test is being sent to your teacher...",
-      "gradingFullTestHint": "Your teacher needs 1-2 minutes to review both Task 1 and Task 2. Please keep this screen open.",
       "timeWarning": "Under 5 minutes left!"
     },
     "proctor": {

@@ -20,22 +20,34 @@ const AI_WORD = /\bAI\b/
 describe('teacher-framed grading overlay copy', () => {
   it('sends the essay to the teacher in Vietnamese', () => {
     assert.equal(viSubmission.gradingInProgress, 'Bài viết đang được gửi đến giáo viên')
-    assert.match(viSubmission.gradingInProgressHint, /1[-–]2 phút/)
+    assert.equal(
+      viSubmission.gradingInProgressHint,
+      'Bài viết đang được gửi đến giáo viên. Vui lòng không tắt màn hình hoặc đóng trang.',
+    )
   })
 
   it('sends the essay to the teacher in English', () => {
     assert.equal(enSubmission.gradingInProgress, 'Your essay is being sent to your teacher')
-    assert.match(enSubmission.gradingInProgressHint, /1[-–]2 minutes/)
+    assert.equal(
+      enSubmission.gradingInProgressHint,
+      'Your essay is being sent to your teacher. Please keep this screen open.',
+    )
   })
 })
 
 describe('teacher-framed Full Test and custom CTA copy', () => {
-  it('frames Full Test grading strings around the teacher in both locales', () => {
-    for (const key of ['gradingTask1', 'gradingTask2', 'gradingFullTest'] as const) {
-      assert.doesNotMatch(viCommon.fullTest.session[key], AI_WORD)
-      assert.doesNotMatch(enCommon.fullTest.session[key], AI_WORD)
-      assert.match(viCommon.fullTest.session[key], /giáo viên/i)
-      assert.match(enCommon.fullTest.session[key], /teacher/i)
+  it('unifies the Full Test loading overlay to the single shared teacher hint', () => {
+    const fullTestSession = readFileSync(
+      new URL('../src/app/components/full-test-session.tsx', import.meta.url),
+      'utf8',
+    )
+    // Full Test reuses the shared overlay instead of its own dual-line markup.
+    assert.match(fullTestSession, /GradingInProgressOverlay/)
+    assert.doesNotMatch(fullTestSession, /gradingFullTest/)
+    // Dead per-task/full-test loading keys are pruned from both locales.
+    for (const key of ['gradingTask1', 'gradingTask2', 'gradingFullTest', 'gradingFullTestHint'] as const) {
+      assert.equal(viCommon.fullTest.session[key], undefined)
+      assert.equal(enCommon.fullTest.session[key], undefined)
     }
   })
 
