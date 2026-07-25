@@ -15,10 +15,13 @@ export interface GradingReportEmailInput {
   mode: 'single' | 'full-test';
   overallBand?: number;
   exportedAtIso: string;
-  attachment: {
+  /** Legacy client-rendered path. Mutually exclusive with `pdfUrl`. */
+  attachment?: {
     filename: string;
     content: Buffer;
   };
+  /** Server-rendered path: HTML links to the public R2 object. */
+  pdfUrl?: string;
 }
 
 export interface GradingReportEmailResult {
@@ -112,11 +115,19 @@ export class NotificationService {
   }
 
   /**
-   * Sends the grading report PDF as a Resend attachment. Unlike the other notification
-   * methods above, this awaits and rethrows on failure so the caller (grading email
-   * endpoint) can map the failure to a 502 instead of silently reporting success.
+   * Sends the grading report email. Prefer `pdfUrl` (server path, no attachment bytes); the
+   * multipart attachment path stays for deployments where server PDF is not configured.
+   * Unlike the other notification methods above, this awaits and rethrows on failure so the
+   * caller can map the failure to a 502 instead of silently reporting success.
    */
   async sendGradingReport(input: GradingReportEmailInput): Promise<GradingReportEmailResult> {
+    if (!input.pdfUrl && !input.attachment) {
+      throw new Error('Grading report email requires either pdfUrl or an attachment');
+    }
+    if (input.pdfUrl && !/^https:\/\//i.test(input.pdfUrl)) {
+      throw new Error('Grading report pdfUrl must be an https URL');
+    }
+
     const { data, error } = await this.resend.emails.send({
       from: this.fromEmail,
       to: input.to,
@@ -125,13 +136,18 @@ export class NotificationService {
         mode: input.mode,
         overallBand: input.overallBand,
         exportedAtIso: input.exportedAtIso,
+        pdfUrl: input.pdfUrl,
       }),
-      attachments: [
-        {
-          filename: input.attachment.filename,
-          content: input.attachment.content,
-        },
-      ],
+      ...(input.attachment && !input.pdfUrl
+        ? {
+            attachments: [
+              {
+                filename: input.attachment.filename,
+                content: input.attachment.content,
+              },
+            ],
+          }
+        : {}),
     });
 
     if (error || !data?.id) {

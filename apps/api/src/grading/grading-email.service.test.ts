@@ -145,14 +145,41 @@ function createFakeNotificationService(overrides: {
   };
 }
 
+function createServerPdfStubs() {
+  return {
+    artifacts: {
+      isEnabled: () => false,
+      ensure: async (): Promise<{ status: 'pending' | 'ready' | 'failed'; publicUrl?: string }> => ({
+        status: 'failed',
+      }),
+    },
+    source: {
+      buildDocument: async () => ({
+        mode: 'single' as const,
+        overallBand: 6.5,
+      }),
+    },
+    sessions: {
+      findOwned: async () => null,
+    },
+  };
+}
+
 function buildService(
   essay: { _id: ObjectId; userId: string } | null,
   notificationOverrides: { verifiedEmail?: string | null; sendError?: Error } = {},
 ) {
   const { db, counters, sentLog } = createFakeDb(essay);
   const notification = createFakeNotificationService(notificationOverrides);
-  const service = new GradingEmailService(db as never, notification as never);
-  return { service, notification, counters, sentLog };
+  const stubs = createServerPdfStubs();
+  const service = new GradingEmailService(
+    db as never,
+    notification as never,
+    stubs.artifacts as never,
+    stubs.source as never,
+    stubs.sessions as never,
+  );
+  return { service, notification, counters, sentLog, stubs };
 }
 
 describe('GradingEmailService ownership and validation', () => {
@@ -225,7 +252,14 @@ describe('GradingEmailService daily rate limit', () => {
       findOne: (query: { _id?: ObjectId; userId?: string }) => Promise<{ _id: ObjectId; userId: string } | null>;
     }).findOne = async (query) => (query.userId === OWNER_ID ? { _id: query._id!, userId: OWNER_ID } : null);
     const notification = createFakeNotificationService();
-    const service = new GradingEmailService(db as never, notification as never);
+    const stubs = createServerPdfStubs();
+    const service = new GradingEmailService(
+      db as never,
+      notification as never,
+      stubs.artifacts as never,
+      stubs.source as never,
+      stubs.sessions as never,
+    );
 
     for (let i = 0; i < GRADING_EMAIL_DAILY_LIMIT; i++) {
       const result = await service.sendGradingPdfEmail({
@@ -260,7 +294,14 @@ describe('GradingEmailService daily rate limit', () => {
     }).findOne = async (query) =>
       query.userId ? { _id: query._id!, userId: query.userId } : null;
     const notification = createFakeNotificationService();
-    const service = new GradingEmailService(db as never, notification as never);
+    const stubs = createServerPdfStubs();
+    const service = new GradingEmailService(
+      db as never,
+      notification as never,
+      stubs.artifacts as never,
+      stubs.source as never,
+      stubs.sessions as never,
+    );
 
     for (let i = 0; i < GRADING_EMAIL_DAILY_LIMIT; i++) {
       await service.sendGradingPdfEmail({
@@ -428,7 +469,14 @@ describe('GradingEmailService submission-level idempotency', () => {
     const essayA = createEssay({ userId: 'user-a' });
     const { db } = createFakeDb(essayA);
     const notification = createFakeNotificationService();
-    const service = new GradingEmailService(db as never, notification as never);
+    const stubs = createServerPdfStubs();
+    const service = new GradingEmailService(
+      db as never,
+      notification as never,
+      stubs.artifacts as never,
+      stubs.source as never,
+      stubs.sessions as never,
+    );
 
     const resultA = await service.sendGradingPdfEmail({
       userId: 'user-a',
@@ -450,5 +498,50 @@ describe('GradingEmailService submission-level idempotency', () => {
     assert.equal(notification.sendGradingReportCalls.length, 2);
     assert.notEqual(resultA.messageId, undefined);
     assert.notEqual(resultB.messageId, undefined);
+  });
+});
+
+describe('GradingEmailService server PDF report path', () => {
+  it('rejects when server PDF is disabled', async () => {
+    const essay = createEssay();
+    const { service } = buildService(essay);
+
+    await assert.rejects(
+      () =>
+        service.sendGradingReportEmail({
+          userId: OWNER_ID,
+          scope: { scopeType: 'submission', scopeId: essay._id.toHexString() },
+        }),
+      (err: BadRequestException) =>
+        (err.getResponse() as { code?: string }).code === 'SERVER_PDF_DISABLED',
+    );
+  });
+
+  it('ensures the PDF then emails a public link with no attachment', async () => {
+    const essay = createEssay();
+    const { service, notification, stubs } = buildService(essay, {
+      verifiedEmail: 'owner-verified@example.com',
+    });
+    stubs.artifacts.isEnabled = () => true;
+    stubs.artifacts.ensure = async () => ({
+      status: 'ready' as const,
+      publicUrl: 'https://pdf.example.com/grading-pdfs/a/b.pdf',
+    });
+
+    const result = await service.sendGradingReportEmail({
+      userId: OWNER_ID,
+      scope: { scopeType: 'submission', scopeId: essay._id.toHexString() },
+    });
+
+    assert.equal(result.ok, true);
+    assert.equal(notification.sendGradingReportCalls.length, 1);
+    const call = notification.sendGradingReportCalls[0] as {
+      to: string;
+      pdfUrl?: string;
+      attachment?: unknown;
+    };
+    assert.equal(call.to, 'owner-verified@example.com');
+    assert.equal(call.pdfUrl, 'https://pdf.example.com/grading-pdfs/a/b.pdf');
+    assert.equal(call.attachment, undefined);
   });
 });

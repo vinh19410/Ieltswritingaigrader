@@ -178,6 +178,99 @@ describe('GradingController full test submissions', () => {
   });
 });
 
+describe('GradingController full test session persistence', () => {
+  it('records one session pairing both graded submissions', async () => {
+    const context = createControllerContext({ withSubmissionIds: true });
+    const body = validFullTestBody({ task1Content: 'Task 1 essay.', task2Content: 'Task 2 essay.' });
+
+    const response = await context.controller.submitFullTestGrading(body, 'user-1', context.request);
+
+    assert.equal(response.fullTestSessionId, 'stub-full-test-session-id');
+    assert.deepEqual(context.fullTestSessions.createCalls, [
+      {
+        userId: 'user-1',
+        task1SubmissionId: 'submission-task1',
+        task2SubmissionId: 'submission-task2',
+      },
+    ]);
+  });
+
+  it('records a session for a partial grading so Task 1 stays downloadable', async () => {
+    const context = createControllerContext({ withSubmissionIds: true, gradingErrorTask: 'task2' });
+    const body = validFullTestBody({ task1Content: 'Task 1 essay.', task2Content: 'Task 2 essay.' });
+
+    const response = await context.controller.submitFullTestGrading(body, 'user-1', context.request);
+
+    assert.equal(response.status, 'partial');
+    assert.equal(response.fullTestSessionId, 'stub-full-test-session-id');
+    assert.deepEqual(context.fullTestSessions.createCalls, [
+      { userId: 'user-1', task1SubmissionId: 'submission-task1', task2SubmissionId: null },
+    ]);
+  });
+
+  it('omits the session id when no task produced a submission', async () => {
+    const context = createControllerContext({ withSubmissionIds: true });
+    const body = validFullTestBody({ task1Content: '', task2Content: '' });
+
+    const response = await context.controller.submitFullTestGrading(body, 'user-1', context.request);
+
+    assert.equal(response.fullTestSessionId, undefined);
+  });
+
+  it('still returns the grading when persisting the session fails', async () => {
+    const context = createControllerContext({ withSubmissionIds: true });
+    context.fullTestSessions.create = async () => {
+      throw new Error('mongo unavailable');
+    };
+    const body = validFullTestBody({ task1Content: 'Task 1 essay.', task2Content: 'Task 2 essay.' });
+
+    const response = await context.controller.submitFullTestGrading(body, 'user-1', context.request);
+
+    assert.equal(response.status, 'completed');
+    assert.equal(response.fullTestSessionId, undefined);
+  });
+});
+
+describe('GradingController ensure grading pdf endpoint', () => {
+  it('reports the feature as disabled when the deployment has no R2 configuration', async () => {
+    const context = createControllerContext({ serverPdfEnabled: false });
+
+    await assert.rejects(
+      () => context.controller.ensureGradingPdf({ scopeType: 'submission', scopeId: 'abc' }, 'user-1'),
+      (err: BadRequestException) =>
+        (err.getResponse() as { code?: string }).code === 'SERVER_PDF_DISABLED',
+    );
+    assert.deepEqual(context.gradingPdfArtifacts.ensureCalls, []);
+  });
+
+  it('rejects a malformed scope before touching the artifact service', async () => {
+    const context = createControllerContext({ serverPdfEnabled: true });
+
+    await assert.rejects(
+      () => context.controller.ensureGradingPdf({ scopeType: 'essay', scopeId: 'abc' }, 'user-1'),
+      BadRequestException,
+    );
+    assert.deepEqual(context.gradingPdfArtifacts.ensureCalls, []);
+  });
+
+  it('returns the artifact url for an enabled deployment', async () => {
+    const context = createControllerContext({ serverPdfEnabled: true });
+
+    const response = await context.controller.ensureGradingPdf(
+      { scopeType: 'full-test', scopeId: 'session-1' },
+      'user-1',
+    );
+
+    assert.deepEqual(response, {
+      status: 'ready',
+      publicUrl: 'https://pdf.example.com/report.pdf',
+    });
+    assert.deepEqual(context.gradingPdfArtifacts.ensureCalls, [
+      { userId: 'user-1', scope: { scopeType: 'full-test', scopeId: 'session-1' } },
+    ]);
+  });
+});
+
 describe('GradingController email-pdf endpoint', () => {
   it('rejects a missing PDF file', async () => {
     const context = createControllerContext();
@@ -353,11 +446,15 @@ function createControllerContext({
   gradingErrorTask,
   rewriteError,
   emailError,
+  withSubmissionIds = false,
+  serverPdfEnabled = false,
 }: {
   extractedText?: string;
   gradingErrorTask?: 'task1' | 'task2';
   rewriteError?: Error;
   emailError?: Error;
+  withSubmissionIds?: boolean;
+  serverPdfEnabled?: boolean;
 } = {}) {
   const request = {
     userId: 'user-1',
@@ -369,7 +466,10 @@ function createControllerContext({
       this.gradeEssayCalls.push({ request: requestArg, userId });
       const task = (requestArg as { essay: { task: 'task1' | 'task2' } }).essay.task;
       if (task === gradingErrorTask) throw new Error(`${task} grading failed`);
-      return { essay: (requestArg as { essay: unknown }).essay };
+      return {
+        essay: (requestArg as { essay: unknown }).essay,
+        ...(withSubmissionIds && { submissionId: `submission-${task}` }),
+      };
     },
   };
   const quota = {
@@ -395,10 +495,52 @@ function createControllerContext({
 
   const gradingEmail = {
     sendGradingPdfEmailCalls: [] as unknown[],
+    sendGradingReportEmailCalls: [] as unknown[],
     async sendGradingPdfEmail(args: unknown) {
       this.sendGradingPdfEmailCalls.push(args);
       if (emailError) throw emailError;
       return { ok: true as const, messageId: 'stub-message-id' };
+    },
+    async sendGradingReportEmail(args: unknown) {
+      this.sendGradingReportEmailCalls.push(args);
+      if (emailError) throw emailError;
+      return { ok: true as const, messageId: 'stub-report-message-id' };
+    },
+  };
+
+  const fullTestSessions = {
+    createCalls: [] as Array<{
+      userId: string;
+      task1SubmissionId?: string | null;
+      task2SubmissionId?: string | null;
+    }>,
+    async create(input: {
+      userId: string;
+      task1SubmissionId?: string | null;
+      task2SubmissionId?: string | null;
+    }) {
+      this.createCalls.push(input);
+      if (!input.task1SubmissionId && !input.task2SubmissionId) return null;
+      return 'stub-full-test-session-id';
+    },
+  };
+
+  const gradingPdfArtifacts = {
+    ensureCalls: [] as unknown[],
+    enabled: serverPdfEnabled,
+    isEnabled() {
+      return this.enabled;
+    },
+    async ensure(userId: string, scope: unknown) {
+      this.ensureCalls.push({ userId, scope });
+      return { status: 'ready' as const, publicUrl: 'https://pdf.example.com/report.pdf' };
+    },
+  };
+
+  const gradingPdfJobs = {
+    enqueueCalls: [] as unknown[],
+    enqueue(userId: string, scope: unknown) {
+      this.enqueueCalls.push({ userId, scope });
     },
   };
 
@@ -409,10 +551,16 @@ function createControllerContext({
       quota as never,
       extraction as never,
       gradingEmail as never,
+      fullTestSessions as never,
+      gradingPdfArtifacts as never,
+      gradingPdfJobs as never,
     ),
     extraction,
+    fullTestSessions,
     grading,
     gradingEmail,
+    gradingPdfArtifacts,
+    gradingPdfJobs,
     quota,
     rewrite,
     request,

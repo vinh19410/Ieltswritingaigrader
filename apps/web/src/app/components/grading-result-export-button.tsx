@@ -19,6 +19,10 @@ import {
   hasFullTestExportableContent,
   shouldShowExportPdfAction,
 } from "./grading-result-pdf-export-visibility";
+import {
+  buildGradingPdfScope,
+  tryOpenServerGradingPdf,
+} from "./grading-server-pdf-client";
 import { cn } from "./ui/utils";
 
 type SingleExportProps = {
@@ -39,6 +43,7 @@ type FullTestExportProps = {
   task2EssayContent?: string | null;
   task1Question?: QuestionSummary | null;
   task2Question?: QuestionSummary | null;
+  fullTestSessionId?: string | null;
   readOnly?: boolean;
   className?: string;
   variant?: "default" | "outline" | "secondary" | "ghost";
@@ -70,6 +75,26 @@ export function GradingResultExportButton(props: GradingResultExportButtonProps)
   const handleExport = async () => {
     setExporting(true);
     try {
+      const submissionId =
+        props.mode === "single"
+          ? props.result.submissionId
+          : (isGradedFullTestResult(props.task1Result) ? props.task1Result.submissionId : undefined) ??
+            (isGradedFullTestResult(props.task2Result) ? props.task2Result.submissionId : undefined);
+
+      const scope = buildGradingPdfScope({
+        mode: props.mode,
+        submissionId,
+        fullTestSessionId: props.mode === "full-test" ? props.fullTestSessionId : null,
+      });
+
+      if (scope) {
+        const serverResult = await tryOpenServerGradingPdf(scope);
+        if (serverResult === "opened") {
+          toast.success(t("grading.exportPdf.success"));
+          return;
+        }
+      }
+
       const documentModel =
         props.mode === "single"
           ? buildTranslatedGradingPdfDocument(t, {

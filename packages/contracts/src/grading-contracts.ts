@@ -288,16 +288,24 @@ export const fullTestTaskResultSchema = z.union([
 
 export type FullTestTaskResult = z.infer<typeof fullTestTaskResultSchema>
 
+/**
+ * Present once the server persists the Task 1 + Task 2 pairing. Download and email use it to
+ * address the combined report; it is absent when neither task produced a stored submission.
+ */
+const fullTestSessionIdSchema = z.string().min(1).optional()
+
 export const fullTestGradingSubmitResponseSchema = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('completed'),
     task1Result: fullTestTaskResultSchema,
     task2Result: fullTestTaskResultSchema,
+    fullTestSessionId: fullTestSessionIdSchema,
   }),
   z.object({
     status: z.literal('partial'),
     task1Result: fullTestTaskResultSchema,
     task2Error: z.string(),
+    fullTestSessionId: fullTestSessionIdSchema,
   }),
 ])
 

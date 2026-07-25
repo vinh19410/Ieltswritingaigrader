@@ -8,11 +8,20 @@ import {
   Logger,
   NotFoundException,
   OnModuleInit,
+  ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import {
+  SERVER_PDF_DISABLED_CODE,
+  SERVER_PDF_NOT_READY_CODE,
+  type GradingPdfScope,
+} from '@writebuddy/contracts';
 import { Db, ObjectId } from 'mongodb';
 import { MONGO_DB } from '../database/database.constants';
 import { NotificationService } from '../notification/notification.service';
+import { FullTestSessionService } from './pdf/full-test-session.service';
+import { GradingPdfArtifactService } from './pdf/grading-pdf-artifact.service';
+import { GradingPdfSourceService } from './pdf/grading-pdf-source.service';
 
 const PDF_MAGIC_BYTES = Buffer.from('%PDF-', 'ascii');
 export const GRADING_EMAIL_MAX_PDF_BYTES = 8 * 1024 * 1024;
@@ -40,6 +49,11 @@ export interface SendGradingPdfEmailInput {
   overallBand?: number;
 }
 
+export interface SendGradingReportEmailInput {
+  userId: string;
+  scope: GradingPdfScope;
+}
+
 export interface SendGradingPdfEmailResult {
   ok: true;
   messageId: string;
@@ -56,6 +70,9 @@ export class GradingEmailService implements OnModuleInit {
   constructor(
     @Inject(MONGO_DB) private readonly db: Db,
     private readonly notificationService: NotificationService,
+    private readonly gradingPdfArtifacts: GradingPdfArtifactService,
+    private readonly gradingPdfSource: GradingPdfSourceService,
+    private readonly fullTestSessions: FullTestSessionService,
   ) {
     this.counters = this.db.collection('grading_email_daily_counters');
     this.sentLog = this.db.collection('grading_email_sends');
@@ -137,6 +154,90 @@ export class GradingEmailService implements OnModuleInit {
   }
 
   /**
+   * Server-side path: ensure the PDF is on R2, then email an HTML link. Never attaches PDF bytes.
+   * The send-log key is the scope id so Full Test sessions share the same idempotency rules.
+   */
+  async sendGradingReportEmail(input: SendGradingReportEmailInput): Promise<SendGradingPdfEmailResult> {
+    if (!this.gradingPdfArtifacts.isEnabled()) {
+      throw new BadRequestException({
+        ok: false,
+        code: SERVER_PDF_DISABLED_CODE,
+        message: 'Server-side PDF generation is not enabled for this deployment.',
+      });
+    }
+
+    await this.assertScopeOwnership(input.userId, input.scope);
+
+    const sendKey = input.scope.scopeId;
+    const prior = await this.sentLog.findOne({ userId: input.userId, submissionId: sendKey });
+    if (prior?.status === 'sent' && typeof prior.messageId === 'string') {
+      return { ok: true, messageId: prior.messageId };
+    }
+    if (prior?.status === 'pending') {
+      return { ok: true, messageId: typeof prior.messageId === 'string' ? prior.messageId : 'pending' };
+    }
+
+    await this.assertDailyCapAvailable(input.userId);
+
+    const recipient = await this.notificationService.getVerifiedPrimaryEmail(input.userId);
+    if (!recipient) {
+      throw new UnprocessableEntityException({
+        ok: false,
+        code: 'NO_VERIFIED_PRIMARY_EMAIL',
+        message: 'A verified primary email is required to send the grading report.',
+      });
+    }
+
+    const reserved = await this.tryReserveSendSlot(input.userId, sendKey);
+    if (!reserved.acquired) {
+      return reserved.result;
+    }
+
+    try {
+      const ensured = await this.gradingPdfArtifacts.ensure(input.userId, input.scope);
+      if (ensured.status !== 'ready' || !ensured.publicUrl) {
+        throw new ServiceUnavailableException({
+          ok: false,
+          code: SERVER_PDF_NOT_READY_CODE,
+          message: 'The grading report PDF is not ready yet. Please try again shortly.',
+        });
+      }
+
+      const document = await this.gradingPdfSource.buildDocument(input.userId, input.scope);
+      await this.reserveDailySlot(input.userId);
+
+      const exportedAtIso = new Date().toISOString();
+      const { messageId } = await this.notificationService.sendGradingReport({
+        to: recipient,
+        mode: document.mode,
+        overallBand: document.overallBand,
+        exportedAtIso,
+        pdfUrl: ensured.publicUrl,
+      });
+
+      await this.markSendComplete(input.userId, sendKey, messageId);
+      return { ok: true, messageId };
+    } catch (err) {
+      await this.releaseSendSlot(input.userId, sendKey);
+      if (
+        err instanceof GradingEmailRateLimitedException ||
+        err instanceof ServiceUnavailableException ||
+        err instanceof BadRequestException ||
+        err instanceof NotFoundException ||
+        err instanceof UnprocessableEntityException
+      ) {
+        throw err;
+      }
+      this.logger.error(`Failed to email grading report for ${input.scope.scopeType}:${sendKey}`, err);
+      throw new BadGatewayException({
+        ok: false,
+        code: 'GRADING_EMAIL_SEND_FAILED',
+        message: 'Failed to send the grading report email. Please try again later.',
+      });
+    }
+  }
+
+  /**
    * Insert a pending send-log row to claim the unique {userId, submissionId} lock.
    * Duplicate-key means a concurrent request already owns the send — do not call Resend again.
    */
@@ -205,6 +306,18 @@ export class GradingEmailService implements OnModuleInit {
     const essay = await this.db.collection('essays').findOne({ _id: new ObjectId(submissionId), userId });
     if (!essay) {
       throw new NotFoundException('Submission not found');
+    }
+  }
+
+  private async assertScopeOwnership(userId: string, scope: GradingPdfScope): Promise<void> {
+    if (scope.scopeType === 'submission') {
+      await this.assertOwnership(userId, scope.scopeId);
+      return;
+    }
+
+    const session = await this.fullTestSessions.findOwned(userId, scope.scopeId);
+    if (!session) {
+      throw new NotFoundException('Full test session not found');
     }
   }
 

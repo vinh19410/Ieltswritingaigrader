@@ -45,6 +45,7 @@ export function FullTestSession() {
   const storedTask2Essay = useAppFlowStore((state) => state.task2EssayContent);
   const fullTestViolationCount = useAppFlowStore((state) => state.fullTestViolationCount);
   const setFullTestResult = useAppFlowStore((state) => state.setFullTestResult);
+  const setFullTestSessionId = useAppFlowStore((state) => state.setFullTestSessionId);
   const setFullTestTask2Error = useAppFlowStore((state) => state.setFullTestTask2Error);
   const setFullTestLiveEssay = useAppFlowStore((state) => state.setFullTestLiveEssay);
   const setFullTestViolationCount = useAppFlowStore((state) => state.setFullTestViolationCount);
@@ -91,6 +92,7 @@ export function FullTestSession() {
         setFullTestTask2Error(fullTestResponse.data.task2Error);
         toast.error(fullTestResponse.data.task2Error);
       }
+      setFullTestSessionId(fullTestResponse.data.fullTestSessionId ?? null);
       queryClient.invalidateQueries({ queryKey: ["tracking", "progress"] });
       queryClient.invalidateQueries({ queryKey: ["quota"] });
       void navigate({ to: "/full-test/results" });
@@ -110,6 +112,7 @@ export function FullTestSession() {
     navigate,
     queryClient,
     setFullTestResult,
+    setFullTestSessionId,
     setFullTestTask2Error,
     setQuotaInfo,
     t,
