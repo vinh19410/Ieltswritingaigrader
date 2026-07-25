@@ -36,6 +36,7 @@ type PersistedFullTestSession = {
   task1EssayContent?: string | null;
   task2EssayContent?: string | null;
   fullTestViolationCount?: number;
+  fullTestSessionId?: string | null;
 };
 
 type AppFlowState = {
@@ -54,6 +55,7 @@ type AppFlowState = {
   task1EssayContent: string | null;
   task2EssayContent: string | null;
   fullTestViolationCount: number;
+  fullTestSessionId: string | null;
   elapsedSeconds: number;
   fullTestTimerStartedAt: number | null;
   setSelectedQuestion: (question: WritingQuestion) => void;
@@ -67,6 +69,7 @@ type AppFlowState = {
   setFullTestLiveEssay: (task: FullTestTask, content: string) => void;
   setFullTestViolationCount: (count: number) => void;
   setFullTestElapsedSeconds: (seconds: number) => void;
+  setFullTestSessionId: (sessionId: string | null) => void;
   clearGradingResult: () => void;
   resetFlow: () => void;
   resetFullTest: () => void;
@@ -150,6 +153,7 @@ function persistFullTestSnapshot(snapshot: {
   task1EssayContent: string | null;
   task2EssayContent: string | null;
   fullTestViolationCount: number;
+  fullTestSessionId?: string | null;
 }): void {
   if (!snapshot.task1Question || !snapshot.task2Question) return;
 
@@ -162,6 +166,7 @@ function persistFullTestSnapshot(snapshot: {
     task1EssayContent: snapshot.task1EssayContent,
     task2EssayContent: snapshot.task2EssayContent,
     fullTestViolationCount: snapshot.fullTestViolationCount,
+    fullTestSessionId: snapshot.fullTestSessionId ?? null,
   });
 }
 
@@ -182,6 +187,7 @@ function readFullTestSession(): PersistedFullTestSession | null {
           task1EssayContent: typeof parsed.task1EssayContent === "string" ? parsed.task1EssayContent : null,
           task2EssayContent: typeof parsed.task2EssayContent === "string" ? parsed.task2EssayContent : null,
           fullTestViolationCount: normalizeViolationCount(parsed.fullTestViolationCount),
+          fullTestSessionId: typeof parsed.fullTestSessionId === "string" ? parsed.fullTestSessionId : null,
         }
       : null;
   } catch {
@@ -207,6 +213,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
   task1EssayContent: persistedFullTestSession?.task1EssayContent ?? null,
   task2EssayContent: persistedFullTestSession?.task2EssayContent ?? null,
   fullTestViolationCount: persistedFullTestSession?.fullTestViolationCount ?? 0,
+  fullTestSessionId: persistedFullTestSession?.fullTestSessionId ?? null,
   elapsedSeconds: 0,
   fullTestTimerStartedAt: readFullTestTimerStartedAt(),
   setSelectedQuestion: (question) => set({
@@ -237,6 +244,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
       task1EssayContent: null,
       task2EssayContent: null,
       fullTestViolationCount: 0,
+      fullTestSessionId: null,
     });
     set({
       task1Question,
@@ -247,6 +255,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
       task1EssayContent: null,
       task2EssayContent: null,
       fullTestViolationCount: 0,
+      fullTestSessionId: null,
       elapsedSeconds: 0,
       fullTestTimerStartedAt: startedAt,
     });
@@ -265,6 +274,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
         task1EssayContent: essayContent,
         task2EssayContent: state.task2EssayContent,
         fullTestViolationCount: state.fullTestViolationCount,
+        fullTestSessionId: state.fullTestSessionId,
       });
       return { task1Result: displayResult, task1EssayContent: essayContent };
     }
@@ -278,6 +288,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
       task1EssayContent: state.task1EssayContent,
       task2EssayContent: essayContent,
       fullTestViolationCount: state.fullTestViolationCount,
+      fullTestSessionId: state.fullTestSessionId,
     });
     return { task2Result: displayResult, task2Error: null, task2EssayContent: essayContent };
   }),
@@ -291,6 +302,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
       task1EssayContent: state.task1EssayContent,
       task2EssayContent: state.task2EssayContent,
       fullTestViolationCount: state.fullTestViolationCount,
+      fullTestSessionId: state.fullTestSessionId,
     });
 
     return { task2Error: error };
@@ -307,6 +319,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
       task1EssayContent,
       task2EssayContent,
       fullTestViolationCount: state.fullTestViolationCount,
+      fullTestSessionId: state.fullTestSessionId,
     });
     return { task1EssayContent, task2EssayContent };
   }),
@@ -321,10 +334,25 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
       task1EssayContent: state.task1EssayContent,
       task2EssayContent: state.task2EssayContent,
       fullTestViolationCount,
+      fullTestSessionId: state.fullTestSessionId,
     });
     return { fullTestViolationCount };
   }),
   setFullTestElapsedSeconds: (seconds) => set({ elapsedSeconds: seconds }),
+  setFullTestSessionId: (sessionId) => set((state) => {
+    persistFullTestSnapshot({
+      task1Question: state.task1Question,
+      task2Question: state.task2Question,
+      task1Result: state.task1Result,
+      task2Result: state.task2Result,
+      task2Error: state.task2Error,
+      task1EssayContent: state.task1EssayContent,
+      task2EssayContent: state.task2EssayContent,
+      fullTestViolationCount: state.fullTestViolationCount,
+      fullTestSessionId: sessionId,
+    });
+    return { fullTestSessionId: sessionId };
+  }),
   clearGradingResult: () => set({ gradingResult: null, resultQuestionSummary: null }),
   resetFlow: () => set({
     selectedQuestion: null,
@@ -347,6 +375,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
       task1EssayContent: null,
       task2EssayContent: null,
       fullTestViolationCount: 0,
+      fullTestSessionId: null,
       elapsedSeconds: 0,
       fullTestTimerStartedAt: null,
     });

@@ -63,6 +63,7 @@ export function FullTestResults() {
   const task2Error = useAppFlowStore((state) => state.task2Error);
   const task1EssayContent = useAppFlowStore((state) => state.task1EssayContent);
   const task2EssayContent = useAppFlowStore((state) => state.task2EssayContent);
+  const fullTestSessionId = useAppFlowStore((state) => state.fullTestSessionId);
   const resetFullTest = useAppFlowStore((state) => state.resetFullTest);
   const setSelectedQuestion = useAppFlowStore((state) => state.setSelectedQuestion);
 
@@ -109,6 +110,7 @@ export function FullTestResults() {
             task2EssayContent={task2EssayContent}
             task1Question={task1QuestionSummary}
             task2Question={task2QuestionSummary}
+            fullTestSessionId={fullTestSessionId}
           />
           <GradingResultEmailButton
             mode="full-test"
@@ -118,6 +120,7 @@ export function FullTestResults() {
             task2EssayContent={task2EssayContent}
             task1Question={task1QuestionSummary}
             task2Question={task2QuestionSummary}
+            fullTestSessionId={fullTestSessionId}
           />
           <Button variant="outline" className="gap-2" onClick={() => void navigate({ to: "/submissions" })}>
             <History className="size-4" />
@@ -138,6 +141,7 @@ export function FullTestResults() {
         task2EssayContent={task2EssayContent}
         task1Question={task1QuestionSummary}
         task2Question={task2QuestionSummary}
+        fullTestSessionId={fullTestSessionId}
       />
 
       <FullTestResultsSummary

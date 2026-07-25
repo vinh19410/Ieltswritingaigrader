@@ -18,6 +18,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import {
+  emailGradingReportRequestSchema,
   ensureGradingPdfRequestSchema,
   essayTypeSchema,
   fileEssaySubmissionSchema,
@@ -25,6 +26,7 @@ import {
   gradingRequestSchema,
   SERVER_PDF_DISABLED_CODE,
   type EmailGradingPdfResponse,
+  type EmailGradingReportResponse,
   type EnsureGradingPdfResponse,
   type EssaySubmission,
   type FileGradingSubmitResponse,
@@ -52,6 +54,7 @@ import {
 } from './grading-email.service';
 import { FullTestSessionService } from './pdf/full-test-session.service';
 import { GradingPdfArtifactService } from './pdf/grading-pdf-artifact.service';
+import { GradingPdfJobService } from './pdf/grading-pdf-job.service';
 
 const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
 const FILE_UPLOAD_LIMITS = {
@@ -122,6 +125,7 @@ export class GradingController {
     private readonly gradingEmailService: GradingEmailService,
     private readonly fullTestSessionService: FullTestSessionService,
     private readonly gradingPdfArtifactService: GradingPdfArtifactService,
+    private readonly gradingPdfJobService: GradingPdfJobService,
   ) {}
 
   @Post('grading')
@@ -145,6 +149,7 @@ export class GradingController {
 
     try {
       const result = await this.gradingService.gradeEssay(parsed.data, userId);
+      this.enqueueSubmissionPdf(userId, result.submissionId);
       return { status: 'completed', result };
     } catch (err) {
       await this.releaseReservedQuota(request);
@@ -199,9 +204,44 @@ export class GradingController {
 
       const essay = essayParsed.data;
       const result = await this.gradingService.gradeEssay({ essay }, userId);
+      this.enqueueSubmissionPdf(userId, result.submissionId);
       return { status: 'completed', result };
     } catch (err) {
       await this.releaseReservedQuota(request);
+      throw err;
+    }
+  }
+
+  /**
+   * Server PDF path: JSON body with a scope, no upload. The multipart `email-pdf` endpoint stays
+   * for deployments where `GRADING_PDF_PUBLIC_URL` is unset.
+   */
+  @Post('grading/email-report')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard)
+  async emailGradingReport(
+    @Body() body: unknown,
+    @UserId() userId: string,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<EmailGradingReportResponse> {
+    const parsed = emailGradingReportRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        ok: false,
+        message: 'Invalid email report request',
+        issues: parsed.error.flatten(),
+      });
+    }
+
+    try {
+      return await this.gradingEmailService.sendGradingReportEmail({
+        userId,
+        scope: parsed.data,
+      });
+    } catch (err) {
+      if (err instanceof GradingEmailRateLimitedException) {
+        response.setHeader('Retry-After', String(err.retryAfterSeconds));
+      }
       throw err;
     }
   }
@@ -354,12 +394,21 @@ export class GradingController {
         task1SubmissionId: submissionIdOf(task1Result),
         task2SubmissionId: submissionIdOf(task2Result),
       });
-      return sessionId ? { fullTestSessionId: sessionId } : {};
+      if (sessionId) {
+        this.gradingPdfJobService.enqueue(userId, { scopeType: 'full-test', scopeId: sessionId });
+        return { fullTestSessionId: sessionId };
+      }
+      return {};
     } catch (err) {
       // The report pairing is a convenience; losing it must not fail a successful grading.
       this.logger.warn(`Failed to persist full test session for user ${userId}`, err);
       return {};
     }
+  }
+
+  private enqueueSubmissionPdf(userId: string, submissionId: string | undefined): void {
+    if (!submissionId) return;
+    this.gradingPdfJobService.enqueue(userId, { scopeType: 'submission', scopeId: submissionId });
   }
 
   @Post('grading/:submissionId/rewrite')

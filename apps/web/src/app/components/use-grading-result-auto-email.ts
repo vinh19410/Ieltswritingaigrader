@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { emailGradingPdf, GradingEmailError } from "../api-client";
+import { GradingEmailError } from "../api-client";
 import { shouldAutoSendGradingEmail } from "./grading-auto-email-visibility";
 import { renderGradingPdfToUint8Array } from "./grading-result-pdf-export";
 import {
@@ -8,6 +8,11 @@ import {
   buildTranslatedGradingPdfDocument,
   type BuildGradingPdfExportArgs,
 } from "./grading-result-pdf-export-translations";
+import {
+  buildGradingPdfScope,
+  emailGradingPdf,
+  tryEmailServerGradingReport,
+} from "./grading-server-pdf-client";
 
 type TranslateFn = (key: string) => string;
 
@@ -21,6 +26,8 @@ interface UseGradingResultAutoEmailInput {
   /** True only when the user opted in AND this render is an owner-facing, non-read-only view. */
   enabled: boolean;
   submissionId: string | undefined;
+  fullTestSessionId?: string | null;
+  mode?: "single" | "full-test";
   /** True once there is a complete document to send (e.g. Full Test settled on both tasks). */
   readyToSend: boolean;
   overallBand: number | undefined;
@@ -66,7 +73,20 @@ export function useGradingResultAutoEmail(input: UseGradingResultAutoEmailInput)
 
     void (async () => {
       try {
-        const { t, overallBand } = latestRef.current;
+        const { t, overallBand, mode, fullTestSessionId } = latestRef.current;
+        const scope = buildGradingPdfScope({
+          mode: mode ?? documentArgs.mode,
+          submissionId: confirmedSubmissionId,
+          fullTestSessionId,
+        });
+        if (scope) {
+          const serverResult = await tryEmailServerGradingReport(scope);
+          if (serverResult === "sent") {
+            toast.success(t("grading.emailPdf.success"));
+            return;
+          }
+        }
+
         const documentModel = buildTranslatedGradingPdfDocument(t, documentArgs);
         const { bytes, filename } = await renderGradingPdfToUint8Array(documentModel, buildGradingPdfUiLabels(t));
         await emailGradingPdf(confirmedSubmissionId, bytes, filename, {

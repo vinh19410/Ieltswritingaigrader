@@ -262,6 +262,49 @@ export async function emailGradingPdf(
   return res.json()
 }
 
+export type GradingPdfScopeRequest = {
+  scopeType: 'submission' | 'full-test'
+  scopeId: string
+}
+
+async function throwGradingEmailError(res: Response): Promise<never> {
+  const err = await res.json().catch(() => ({}))
+  const body = err as { code?: string; message?: string }
+  const retryAfterHeader = res.headers.get('Retry-After')
+  const retryAfterSeconds = retryAfterHeader ? parseInt(retryAfterHeader, 10) : null
+  throw new GradingEmailError(
+    res.status,
+    body.message ?? `Request failed: ${res.status}`,
+    body.code,
+    Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : null,
+  )
+}
+
+/** Server path: email an HTML link to the R2 PDF. Falls back to `emailGradingPdf` when disabled. */
+export async function emailGradingReport(scope: GradingPdfScopeRequest): Promise<EmailGradingPdfResponse> {
+  const authHeaders = await getAuthHeaders()
+  const res = await authFetch(`${API_BASE_URL}/grading/email-report`, {
+    method: 'POST',
+    headers: { ...authHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify(scope),
+  })
+  if (!res.ok) await throwGradingEmailError(res)
+  return res.json()
+}
+
+export async function ensureGradingPdf(
+  scope: GradingPdfScopeRequest,
+): Promise<{ status: 'pending' | 'ready' | 'failed'; publicUrl?: string }> {
+  const authHeaders = await getAuthHeaders()
+  const res = await authFetch(`${API_BASE_URL}/grading/pdf/ensure`, {
+    method: 'POST',
+    headers: { ...authHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify(scope),
+  })
+  if (!res.ok) await throwGradingEmailError(res)
+  return res.json()
+}
+
 function parseQuotaHeaders(res: Response): QuotaInfo | null {
   const remaining = res.headers.get('X-RateLimit-Remaining')
   const resetAt = res.headers.get('X-RateLimit-Reset')

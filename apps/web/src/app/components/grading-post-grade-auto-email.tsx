@@ -34,6 +34,7 @@ type FullTestProps = {
   task2EssayContent?: string | null;
   task1Question?: QuestionSummary | null;
   task2Question?: QuestionSummary | null;
+  fullTestSessionId?: string | null;
   readOnly?: boolean;
 };
 
@@ -90,6 +91,8 @@ export function GradingPostGradeAutoEmail(props: GradingPostGradeAutoEmailProps)
   useGradingResultAutoEmail({
     enabled: Boolean(isSignedIn) && !props.readOnly && settings?.emailGradingPdf === true,
     submissionId,
+    fullTestSessionId: props.mode === "full-test" ? props.fullTestSessionId : null,
+    mode: props.mode,
     readyToSend,
     overallBand,
     documentArgs,

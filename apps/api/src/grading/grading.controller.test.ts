@@ -495,10 +495,16 @@ function createControllerContext({
 
   const gradingEmail = {
     sendGradingPdfEmailCalls: [] as unknown[],
+    sendGradingReportEmailCalls: [] as unknown[],
     async sendGradingPdfEmail(args: unknown) {
       this.sendGradingPdfEmailCalls.push(args);
       if (emailError) throw emailError;
       return { ok: true as const, messageId: 'stub-message-id' };
+    },
+    async sendGradingReportEmail(args: unknown) {
+      this.sendGradingReportEmailCalls.push(args);
+      if (emailError) throw emailError;
+      return { ok: true as const, messageId: 'stub-report-message-id' };
     },
   };
 
@@ -531,6 +537,13 @@ function createControllerContext({
     },
   };
 
+  const gradingPdfJobs = {
+    enqueueCalls: [] as unknown[],
+    enqueue(userId: string, scope: unknown) {
+      this.enqueueCalls.push({ userId, scope });
+    },
+  };
+
   return {
     controller: new GradingController(
       grading as never,
@@ -540,12 +553,14 @@ function createControllerContext({
       gradingEmail as never,
       fullTestSessions as never,
       gradingPdfArtifacts as never,
+      gradingPdfJobs as never,
     ),
     extraction,
     fullTestSessions,
     grading,
     gradingEmail,
     gradingPdfArtifacts,
+    gradingPdfJobs,
     quota,
     rewrite,
     request,

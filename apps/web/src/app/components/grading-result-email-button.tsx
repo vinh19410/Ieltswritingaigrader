@@ -9,7 +9,7 @@ import type {
   QuestionSummary,
 } from "../app-flow-store";
 import { Button } from "./ui/button";
-import { emailGradingPdf, GradingEmailError } from "../api-client";
+import { GradingEmailError } from "../api-client";
 import { renderGradingPdfToUint8Array } from "./grading-result-pdf-export";
 import {
   buildGradingPdfUiLabels,
@@ -20,6 +20,11 @@ import {
   hasFullTestExportableContent,
   shouldShowExportPdfAction,
 } from "./grading-result-pdf-export-visibility";
+import {
+  buildGradingPdfScope,
+  emailGradingPdf,
+  tryEmailServerGradingReport,
+} from "./grading-server-pdf-client";
 import { fullTestOverallBand } from "./full-test-overall-band";
 import { getFullTestTaskBand } from "./full-test-result-display";
 import { cn } from "./ui/utils";
@@ -42,6 +47,7 @@ type FullTestEmailProps = {
   task2EssayContent?: string | null;
   task1Question?: QuestionSummary | null;
   task2Question?: QuestionSummary | null;
+  fullTestSessionId?: string | null;
   readOnly?: boolean;
   className?: string;
   variant?: "default" | "outline" | "secondary" | "ghost";
@@ -105,6 +111,20 @@ export function GradingResultEmailButton(props: GradingResultEmailButtonProps) {
     if (!submissionId) return;
     setSending(true);
     try {
+      const scope = buildGradingPdfScope({
+        mode: props.mode,
+        submissionId,
+        fullTestSessionId: props.mode === "full-test" ? props.fullTestSessionId : null,
+      });
+
+      if (scope) {
+        const serverResult = await tryEmailServerGradingReport(scope);
+        if (serverResult === "sent") {
+          toast.success(t("grading.emailPdf.success"));
+          return;
+        }
+      }
+
       const documentModel =
         props.mode === "single"
           ? buildTranslatedGradingPdfDocument(t, {
