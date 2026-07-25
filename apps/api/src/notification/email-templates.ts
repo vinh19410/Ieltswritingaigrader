@@ -1,3 +1,8 @@
+export {
+  gradingReportEmailTemplate,
+  type GradingReportEmailData,
+} from './grading-report-email-template';
+
 interface ReceiptData {
   amount: number;
   orderCode: string;
@@ -22,54 +27,6 @@ export function paymentReceiptTemplate(data: ReceiptData): string {
     <tr><td style="padding: 8px 0; color: #666;">Số tiền</td><td style="padding: 8px 0; text-align: right;"><strong>${amountFormatted}đ</strong></td></tr>
   </table>
   <p>Bạn đã có thể sử dụng đầy đủ tính năng của WriteBuddy.</p>
-  <p style="color: #666; font-size: 14px;">— Đội ngũ WriteBuddy</p>
-</body>
-</html>`;
-}
-
-interface GradingReportEmailData {
-  mode: 'single' | 'full-test';
-  overallBand?: number;
-  exportedAtIso: string;
-  /** When set, the email links to the public PDF instead of attaching bytes. */
-  pdfUrl?: string;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-export function gradingReportEmailTemplate(data: GradingReportEmailData): string {
-  const dateFormatted = new Date(data.exportedAtIso).toLocaleDateString('vi-VN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-  const modeLabel = data.mode === 'full-test' ? 'Full Test' : 'bài viết';
-  const bandRow = typeof data.overallBand === 'number'
-    ? `<tr><td style="padding: 8px 0; color: #666;">Overall Band</td><td style="padding: 8px 0; text-align: right;"><strong>${data.overallBand}</strong></td></tr>`
-    : '';
-  const pdfCta = data.pdfUrl
-    ? `<p style="margin: 28px 0;"><a href="${escapeHtml(data.pdfUrl)}" style="display: inline-block; background: #2563eb; color: #ffffff; text-decoration: none; padding: 12px 20px; border-radius: 6px; font-weight: 600;">Tải báo cáo PDF</a></p>
-  <p style="color: #666; font-size: 13px;">Nếu nút không mở được, dùng liên kết này: <a href="${escapeHtml(data.pdfUrl)}">${escapeHtml(data.pdfUrl)}</a></p>`
-    : '<p>File PDF đầy đủ được đính kèm trong email này.</p>';
-
-  return `
-<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"></head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-  <h2 style="color: #1a1a1a;">Báo cáo chấm điểm IELTS Writing</h2>
-  <p>Đây là báo cáo chấm điểm ${modeLabel} của bạn, xuất ngày <strong>${dateFormatted}</strong>.</p>
-  <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
-    ${bandRow}
-  </table>
-  ${pdfCta}
-  <p style="color: #666; font-size: 14px;">Điểm số và nhận xét chỉ mang tính tham khảo. Kết quả IELTS chính thức có thể khác.</p>
   <p style="color: #666; font-size: 14px;">— Đội ngũ WriteBuddy</p>
 </body>
 </html>`;
