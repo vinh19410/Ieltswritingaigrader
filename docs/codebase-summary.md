@@ -10,7 +10,7 @@ Last updated: 2026-07-24
 
 2026-07-23 official release **v0.0.28**: Admin Ops Console + IELTS writing framework + rewrite collocation hard-gate. Workspace version is `0.0.28` (root `package.json`). Validation recorded in [project-changelog](./project-changelog.md): 390/390 unit tests, deploy-workflow validator, build/typecheck 8/8.
 
-- **Admin Ops Console:** fail-closed Clerk allowlist via `ADMIN_USER_IDS` + `AdminGuard` after `AuthGuard`; web shell at `/admin` (Usage/Cost + Feedback inbox) gated by `GET /admin/me` only — no browser-side allowlist. Student nav stays free of admin links. Owners: `apps/api/src/auth/admin.guard.ts`, `apps/api/src/admin/`, `apps/api/src/ai-usage-log/ai-usage-stats.controller.ts`, `apps/web/src/routes/admin*`, `apps/web/src/app/admin-shell.tsx`, `apps/web/src/app/components/admin-gate.tsx`. Enable path: operator env (see [deployment-guide](./deployment-guide.md)).
+- **Admin Ops Console:** fail-closed Clerk allowlist via `ADMIN_USER_IDS` + `AdminGuard` after `AuthGuard`; web shell at `/admin` (Usage/Cost + Feedback inbox + Users) gated by `GET /admin/me` only — no browser-side allowlist. Student nav stays free of admin links. Owners: `apps/api/src/auth/admin.guard.ts`, `apps/api/src/admin/`, `apps/api/src/ai-usage-log/ai-usage-stats.controller.ts`, `apps/web/src/routes/admin*`, `apps/web/src/app/admin-shell.tsx`, `apps/web/src/app/components/admin-gate.tsx`. Enable path: operator env (see [deployment-guide](./deployment-guide.md)).
 - **IELTS writing framework:** canonical Task 1/2 generation rules and structural validation cover staged sample prewarm and fresh rewrites; grading feedback uses matching coaching without replacing official descriptors. Public sample GETs are cache-only; staged entries use framework version + semantic source hash; activation is atomic; legacy cache remains for rollback. Standard Task 1 rewrites attach published visuals only when saved task/type/prompt/URL/content digest still matches. Eval harness dispatches grading/rewrite/sample surfaces with semantic regression gates. Owners: `apps/api/src/ielts-writing-framework/`, sample prewarm in `apps/api/src/writing-questions/sample-essay-framework.service.ts` + `apps/api/src/commands/prewarm-sample-essay-framework.command.ts`.
 - **Rewrite collocation hard-gate:** framework generation persists only when exactly 10 essay-matched collocations pass alignment; partial lists are rejected so cache cannot permanently miss and re-bill. Verified at `grading-generated-rewrite-response.ts`, `grading-rewrite-cache.ts`, `submission-rewrite-cache.ts`, and `packages/contracts/src/improved-essay-collocation-alignment.ts`.
 
@@ -59,7 +59,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/api-client.ts` | HTTP client for writing questions, writing guides, collocations, sample essays, grading, Full Test grading, shared submissions/comments, product feedback, and email-leads requests |
 | `apps/api/src/shared-submissions/` | Owner share lifecycle + authenticated shared submission/comments APIs |
 | `apps/api/src/feedback/` | Authenticated product-feedback `POST /feedback` + MongoDB persistence; admin list via `listForAdmin` |
-| `apps/api/src/admin/` | Admin Ops `GET /admin/me`, `GET /admin/feedback` behind `AuthGuard` + `AdminGuard` |
+| `apps/api/src/admin/` | Admin Ops `GET /admin/me`, `GET /admin/feedback`, `GET /admin/users` behind `AuthGuard` + `AdminGuard` |
 | `apps/api/src/ai-usage-log/` | AI usage logging + admin `GET /admin/usage-stats` |
 | `apps/api/src/auth/admin.guard.ts` | Fail-closed allowlist guard over `ADMIN_USER_IDS` |
 | `apps/api/src/auth/admin-user-ids.ts` | CSV parser for admin Clerk user ids |
@@ -70,6 +70,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/routes/admin.tsx` | Admin layout: `AdminGate` + `AdminShell` with dedicated left sidebar (`admin-sidebar-menu.tsx`), not student `AppSidebarMenu` |
 | `apps/web/src/routes/admin/index.tsx` | Usage/cost dashboard |
 | `apps/web/src/routes/admin/feedback.tsx` | Feedback inbox |
+| `apps/web/src/routes/admin/users.tsx` | Admin users directory (search/sort + latest overall band) |
 | `apps/web/src/router.tsx` | TanStack Router instance and router type registration |
 | `apps/web/src/routeTree.gen.ts` | Generated TanStack file route tree; do not hand-edit |
 | `apps/web/src/routes/` | File-based section routes for Questions, Submit, Results, Progress, Drills, Plans, and fullscreen Full Test routes |

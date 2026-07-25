@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackListResponse, UsageStatsResponse, EmailGradingPdfResponse } from '@writebuddy/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackListResponse, AdminUsersListResponse, UsageStatsResponse, EmailGradingPdfResponse } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
 import { buildSignInRedirectHref } from './auth-sign-in-redirect'
 
@@ -688,5 +688,28 @@ export async function fetchAdminFeedback(
     signal: options.signal,
   })
   if (!res.ok) throw new ApiHttpError(res.status, `Admin feedback failed: ${res.status}`)
+  return res.json()
+}
+
+export async function fetchAdminUsers(
+  params: {
+    page?: number
+    limit?: number
+    q?: string
+    sort?: 'createdAt' | 'lastGradedAt' | 'overallBand'
+  } = {},
+  options: FetchOptions = {},
+): Promise<AdminUsersListResponse> {
+  const search = new URLSearchParams()
+  if (params.page != null) search.set('page', String(params.page))
+  if (params.limit != null) search.set('limit', String(params.limit))
+  if (params.q) search.set('q', params.q)
+  if (params.sort) search.set('sort', params.sort)
+  const qs = search.toString()
+  const res = await authFetch(`${API_BASE_URL}/admin/users${qs ? `?${qs}` : ''}`, {
+    headers: await getAuthHeaders(),
+    signal: options.signal,
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Admin users failed: ${res.status}`)
   return res.json()
 }
