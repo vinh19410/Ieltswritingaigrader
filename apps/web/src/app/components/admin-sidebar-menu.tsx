@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { ArrowLeft, BarChart3, Inbox } from "lucide-react";
+import { ArrowLeft, BarChart3, Inbox, Users } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { isAdminNavItemActive, type AdminNavItem } from "../admin-nav";
 import { WriteBuddyIcon } from "./writebuddy-logo";
@@ -24,6 +24,7 @@ const NAV: (AdminNavItem & {
 })[] = [
   { to: "/admin", label: "Usage / Cost", icon: BarChart3, exact: true },
   { to: "/admin/feedback", label: "Feedback inbox", icon: Inbox, exact: false },
+  { to: "/admin/users", label: "Users", icon: Users, exact: false },
 ];
 
 export function AdminSidebarMenu() {
