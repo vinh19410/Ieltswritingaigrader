@@ -157,10 +157,6 @@
       "nextTask": "Tiếp theo: Task 2",
       "backTask1": "Quay lại Task 1",
       "submitAll": "Nộp bài Full Test",
-      "gradingTask1": "Task 1 đang được gửi đến giáo viên...",
-      "gradingTask2": "Task 2 đang được gửi đến giáo viên...",
-      "gradingFullTest": "Bài Full Test đang được gửi đến giáo viên...",
-      "gradingFullTestHint": "Giáo viên cần khoảng 1-2 phút để chấm cả Task 1 và Task 2. Vui lòng không tắt màn hình hoặc đóng trang.",
       "timeWarning": "Còn dưới 5 phút!"
     },
     "proctor": {
