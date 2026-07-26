@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { BadRequestException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
+import { ObjectId } from 'mongodb';
 import { AdminUsersService } from './admin-users.service';
 
 type FakeClerkUser = {
@@ -27,17 +32,61 @@ function makeService(opts: {
   clerkUsers?: FakeClerkUser[];
   subscriptions?: Array<Record<string, unknown>>;
   grades?: Array<Record<string, unknown>>;
+  essays?: Array<Record<string, unknown>>;
   clerkQueryImpl?: (params: Record<string, unknown>) => {
     data: FakeClerkUser[];
     totalCount: number;
   };
+  clerkGetUserImpl?: (userId: string) => Promise<FakeClerkUser>;
 }) {
   const subscriptions = opts.subscriptions ?? [];
   const grades = opts.grades ?? [];
   const clerkUsers = opts.clerkUsers ?? [];
+  const essays = opts.essays ?? [];
 
   const db = {
     collection(name: string) {
+      if (name === 'essays') {
+        return {
+          async countDocuments(filter: { userId: string }) {
+            return essays.filter((e) => e.userId === filter.userId).length;
+          },
+          async findOne(filter: { _id: ObjectId; userId: string }) {
+            return (
+              essays.find(
+                (e) =>
+                  (e._id as ObjectId).equals(filter._id) &&
+                  e.userId === filter.userId,
+              ) ?? null
+            );
+          },
+          aggregate(pipeline: object[]) {
+            const stages = pipeline as Array<Record<string, unknown>>;
+            const match = stages.find((s) => s.$match) as
+              | { $match: { userId?: string } }
+              | undefined;
+            const targetUserId = match?.$match?.userId;
+            const matched = essays.filter((e) => e.userId === targetUserId);
+            return {
+              async toArray() {
+                return matched.map((e) => ({
+                  id: String(e._id),
+                  questionSnippet: String(e.question ?? '').slice(0, 100),
+                  task: e.task,
+                  type: e.type,
+                  overallBand: 0,
+                  taskResponse: 0,
+                  coherenceCohesion: 0,
+                  lexicalResource: 0,
+                  grammaticalRange: 0,
+                  wordCount: e.wordCount,
+                  submittedAt: (e.submittedAt as Date).toISOString(),
+                }));
+              },
+            };
+          },
+        };
+      }
       if (name === 'subscriptions') {
         return {
           find(filter: { userId: { $in: string[] } }) {
@@ -53,6 +102,15 @@ function makeService(opts: {
       }
       if (name === 'grading_results') {
         return {
+          async findOne(filter: { essayId: ObjectId }) {
+            return (
+              grades.find(
+                (g) =>
+                  g.essayId instanceof ObjectId &&
+                  (g.essayId as ObjectId).equals(filter.essayId),
+              ) ?? null
+            );
+          },
           aggregate(pipeline: object[]) {
             // Support both enrich ($match+$sort+$group) and listMongoFirst (+$facet).
             const stages = pipeline as Array<Record<string, unknown>>;
@@ -184,8 +242,20 @@ function makeService(opts: {
     return { data: page, totalCount: list.length };
   };
 
+  const defaultGetUser = async (userId: string) => {
+    if (opts.clerkGetUserImpl) return opts.clerkGetUserImpl(userId);
+    const found = clerkUsers.find((u) => u.id === userId);
+    if (!found) {
+      const err = new Error('Not Found') as Error & { status: number; clerkError: true };
+      err.status = 404;
+      err.clerkError = true;
+      throw err;
+    }
+    return found;
+  };
+
   service.setClerkClientForTests({
-    users: { getUserList: defaultGetUserList },
+    users: { getUserList: defaultGetUserList, getUser: defaultGetUser },
   } as never);
 
   return service;
@@ -349,5 +419,144 @@ describe('AdminUsersService', () => {
         }),
       (err: unknown) => err instanceof BadRequestException,
     );
+  });
+
+  describe('getUser', () => {
+    it('happy path maps Clerk user to list-item shape', async () => {
+      const service = makeService({
+        clerkUsers: [alice],
+        subscriptions: [
+          { userId: 'user_alice', tier: 'premium', status: 'active', endDate: null },
+        ],
+        grades: [
+          {
+            userId: 'user_alice',
+            overallBand: 6.5,
+            gradedAt: new Date('2026-07-20T00:00:00.000Z'),
+          },
+        ],
+      });
+
+      const user = await service.getUser('user_alice');
+      assert.equal(user.userId, 'user_alice');
+      assert.equal(user.email, 'alice@example.com');
+      assert.equal(user.plan.tier, 'premium');
+      assert.equal(user.overallBand, 6.5);
+    });
+
+    it('throws NotFound when Clerk 404s and no Mongo identity exists', async () => {
+      const service = makeService({ clerkUsers: [] });
+      await assert.rejects(
+        () => service.getUser('user_ghost'),
+        (err: unknown) => err instanceof NotFoundException,
+      );
+    });
+
+    it('falls back to Mongo Anonymous profile when Clerk 404s but grades exist', async () => {
+      const service = makeService({
+        clerkUsers: [],
+        grades: [
+          {
+            userId: 'user_deleted',
+            overallBand: 5,
+            gradedAt: new Date('2026-07-15T00:00:00.000Z'),
+          },
+        ],
+      });
+
+      const user = await service.getUser('user_deleted');
+      assert.equal(user.displayName, 'Anonymous');
+      assert.equal(user.email, null);
+      assert.equal(user.overallBand, 5);
+      assert.equal(user.lastGradedAt, '2026-07-15T00:00:00.000Z');
+    });
+
+    it('falls back to Mongo Anonymous profile when Clerk 404s but essays exist without grades', async () => {
+      const service = makeService({
+        clerkUsers: [],
+        essays: [
+          {
+            _id: new ObjectId(),
+            userId: 'user_ungraded',
+            question: 'Q?',
+            task: 'task2',
+            type: 'opinion',
+            wordCount: 200,
+            submittedAt: new Date('2026-07-10T00:00:00.000Z'),
+          },
+        ],
+      });
+
+      const user = await service.getUser('user_ungraded');
+      assert.equal(user.displayName, 'Anonymous');
+      assert.equal(user.overallBand, null);
+    });
+
+    it('maps non-404 Clerk errors to BadGateway, not NotFound', async () => {
+      const service = makeService({
+        clerkUsers: [alice],
+        clerkGetUserImpl: async () => {
+          const err = new Error('Clerk unavailable') as Error & { status: number };
+          err.status = 500;
+          throw err;
+        },
+      });
+
+      await assert.rejects(
+        () => service.getUser('user_alice'),
+        (err: unknown) => err instanceof BadGatewayException,
+      );
+    });
+
+    it('maps status-less Clerk/network errors to BadGateway, not NotFound', async () => {
+      const service = makeService({
+        clerkUsers: [alice],
+        clerkGetUserImpl: async () => {
+          throw new TypeError('fetch failed');
+        },
+      });
+
+      await assert.rejects(
+        () => service.getUser('user_alice'),
+        (err: unknown) => err instanceof BadGatewayException,
+      );
+    });
+  });
+
+  describe('listSubmissions / getSubmission', () => {
+    const essayId = new ObjectId();
+    const targetEssay = {
+      _id: essayId,
+      userId: 'user_target',
+      question: 'Some question about climate change and its effects?',
+      task: 'task2',
+      type: 'opinion',
+      wordCount: 260,
+      submittedAt: new Date('2026-07-05T00:00:00.000Z'),
+    };
+
+    it('lists submissions scoped to the target userId', async () => {
+      const service = makeService({
+        essays: [targetEssay, { ...targetEssay, _id: new ObjectId(), userId: 'other' }],
+      });
+
+      const result = await service.listSubmissions('user_target', 1, 10);
+      assert.equal(result.total, 1);
+      assert.equal(result.items[0]?.id, essayId.toHexString());
+    });
+
+    it('returns submission detail for the owning user', async () => {
+      const service = makeService({ essays: [targetEssay] });
+      const detail = await service.getSubmission('user_target', essayId.toHexString());
+      assert.equal(detail.id, essayId.toHexString());
+    });
+
+    it('throws NotFound when submission belongs to a different user', async () => {
+      const service = makeService({ essays: [targetEssay] });
+      await assert.rejects(
+        () => service.getSubmission('someone_else', essayId.toHexString()),
+        (err: unknown) => err instanceof NotFoundException,
+      );
+    });
   });
 });

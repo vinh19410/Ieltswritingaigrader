@@ -2,15 +2,21 @@ import {
   BadRequestException,
   Controller,
   Get,
+  Param,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import {
   adminFeedbackListQuerySchema,
+  adminUserSubmissionsListQuerySchema,
   adminUsersListQuerySchema,
   type AdminFeedbackListResponse,
   type AdminMeResponse,
+  type AdminUserDetail,
   type AdminUsersListResponse,
+  type PaginatedResponse,
+  type SubmissionDetail,
+  type SubmissionListItem,
 } from '@writebuddy/contracts';
 import { AuthGuard } from '../auth/auth.guard';
 import { AdminGuard } from '../auth/admin.guard';
@@ -58,5 +64,38 @@ export class AdminController {
     }
 
     return this.adminUsersService.list(parsed.data);
+  }
+
+  @Get('users/:userId')
+  async getUser(@Param('userId') userId: string): Promise<AdminUserDetail> {
+    return this.adminUsersService.getUser(userId);
+  }
+
+  @Get('users/:userId/submissions')
+  async listUserSubmissions(
+    @Param('userId') userId: string,
+    @Query() query: Record<string, unknown>,
+  ): Promise<PaginatedResponse<SubmissionListItem>> {
+    const parsed = adminUserSubmissionsListQuerySchema.safeParse(query);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        message: 'Invalid query',
+        issues: parsed.error.flatten(),
+      });
+    }
+
+    return this.adminUsersService.listSubmissions(
+      userId,
+      parsed.data.page,
+      parsed.data.limit,
+    );
+  }
+
+  @Get('users/:userId/submissions/:submissionId')
+  async getUserSubmission(
+    @Param('userId') userId: string,
+    @Param('submissionId') submissionId: string,
+  ): Promise<SubmissionDetail> {
+    return this.adminUsersService.getSubmission(userId, submissionId);
   }
 }

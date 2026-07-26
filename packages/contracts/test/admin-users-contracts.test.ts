@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  adminUserDetailSchema,
   adminUserListItemSchema,
+  adminUserSubmissionsListQuerySchema,
   adminUsersListQuerySchema,
   adminUsersListResponseSchema,
 } from '../src/admin-users-contracts.ts'
@@ -63,5 +65,26 @@ describe('admin users contracts', () => {
       totalPages: 0,
     })
     assert.equal(missing.success, false)
+  })
+
+  it('admin user detail matches list item shape', () => {
+    const payload = {
+      userId: 'user_1',
+      displayName: 'Alice',
+      email: 'a@example.com',
+      imageUrl: null,
+      plan: { tier: 'premium', status: 'active', endDate: null },
+      overallBand: 6.5,
+      lastGradedAt: '2026-07-25T00:00:00.000Z',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    }
+    assert.deepEqual(adminUserDetailSchema.parse(payload), adminUserListItemSchema.parse(payload))
+  })
+
+  it('coerces admin submissions list query with default limit 10', () => {
+    const parsed = adminUserSubmissionsListQuerySchema.parse({})
+    assert.equal(parsed.page, 1)
+    assert.equal(parsed.limit, 10)
+    assert.equal(adminUserSubmissionsListQuerySchema.safeParse({ limit: 51 }).success, false)
   })
 })

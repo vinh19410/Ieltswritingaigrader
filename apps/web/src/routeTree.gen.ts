@@ -9,61 +9,43 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as AppRouteImport } from './routes/_app'
-import { Route as AuthRouteImport } from './routes/_auth'
-import { Route as FullscreenRouteImport } from './routes/_fullscreen'
-import { Route as AdminRouteImport } from './routes/admin'
-import { Route as OnboardingRouteImport } from './routes/onboarding'
-import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
-import { Route as AppLeaderboardRouteImport } from './routes/_app/leaderboard'
-import { Route as AppProfileRouteImport } from './routes/_app/profile'
-import { Route as AppQuestionsRouteImport } from './routes/_app/questions'
-import { Route as AppResultsRouteImport } from './routes/_app/results'
-import { Route as AppSubmissionsRouteImport } from './routes/_app/submissions'
-import { Route as AppTrackingRouteImport } from './routes/_app/tracking'
-import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
-import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
-import { Route as AuthSsoCallbackRouteImport } from './routes/_auth/sso-callback'
-import { Route as FullscreenCheckoutRouteImport } from './routes/_fullscreen/checkout'
-import { Route as FullscreenFullTestRouteImport } from './routes/_fullscreen/full-test'
-import { Route as FullscreenPlansRouteImport } from './routes/_fullscreen/plans'
-import { Route as AdminIndexRouteImport } from './routes/admin/index'
-import { Route as AdminFeedbackRouteImport } from './routes/admin/feedback'
-import { Route as AdminUsersRouteImport } from './routes/admin/users'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as FullscreenRouteImport } from './routes/_fullscreen'
+import { Route as AuthRouteImport } from './routes/_auth'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as SharedShareTokenRouteImport } from './routes/shared.$shareToken'
+import { Route as AdminUsersRouteImport } from './routes/admin/users'
+import { Route as AdminFeedbackRouteImport } from './routes/admin/feedback'
+import { Route as FullscreenPlansRouteImport } from './routes/_fullscreen/plans'
+import { Route as FullscreenFullTestRouteImport } from './routes/_fullscreen/full-test'
+import { Route as FullscreenCheckoutRouteImport } from './routes/_fullscreen/checkout'
+import { Route as AuthSsoCallbackRouteImport } from './routes/_auth/sso-callback'
+import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
+import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
+import { Route as AppTrackingRouteImport } from './routes/_app/tracking'
+import { Route as AppSubmissionsRouteImport } from './routes/_app/submissions'
+import { Route as AppResultsRouteImport } from './routes/_app/results'
+import { Route as AppQuestionsRouteImport } from './routes/_app/questions'
+import { Route as AppProfileRouteImport } from './routes/_app/profile'
+import { Route as AppLeaderboardRouteImport } from './routes/_app/leaderboard'
+import { Route as AdminUsersIndexRouteImport } from './routes/admin/users.index'
 import { Route as AppSubmissionsIndexRouteImport } from './routes/_app/submissions.index'
-import { Route as AppSubmissionsSubmissionIdRouteImport } from './routes/_app/submissions.$submissionId'
-import { Route as FullscreenFullTestResultsRouteImport } from './routes/_fullscreen/full-test.results'
+import { Route as AdminUsersUserIdRouteImport } from './routes/admin/users.$userId'
 import { Route as FullscreenSubmitQuestionIdRouteImport } from './routes/_fullscreen/submit.$questionId'
+import { Route as FullscreenFullTestResultsRouteImport } from './routes/_fullscreen/full-test.results'
+import { Route as AppSubmissionsSubmissionIdRouteImport } from './routes/_app/submissions.$submissionId'
+import { Route as AdminUsersUserIdIndexRouteImport } from './routes/admin/users.$userId.index'
+import { Route as AdminUsersUserIdSubmissionsSubmissionIdRouteImport } from './routes/admin/users.$userId.submissions.$submissionId'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppRoute = AppRouteImport.update({
-  id: '/_app',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/_auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FullscreenRoute = FullscreenRouteImport.update({
-  id: '/_fullscreen',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OnboardingRoute = OnboardingRouteImport.update({
-  id: '/onboarding',
-  path: '/onboarding',
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -71,74 +53,51 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TermsRoute = TermsRouteImport.update({
-  id: '/terms',
-  path: '/terms',
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppLeaderboardRoute = AppLeaderboardRouteImport.update({
-  id: '/leaderboard',
-  path: '/leaderboard',
-  getParentRoute: () => AppRoute,
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppProfileRoute = AppProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => AppRoute,
+const FullscreenRoute = FullscreenRouteImport.update({
+  id: '/_fullscreen',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppQuestionsRoute = AppQuestionsRouteImport.update({
-  id: '/questions',
-  path: '/questions',
-  getParentRoute: () => AppRoute,
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppResultsRoute = AppResultsRouteImport.update({
-  id: '/results',
-  path: '/results',
-  getParentRoute: () => AppRoute,
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppSubmissionsRoute = AppSubmissionsRouteImport.update({
-  id: '/submissions',
-  path: '/submissions',
-  getParentRoute: () => AppRoute,
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppTrackingRoute = AppTrackingRouteImport.update({
-  id: '/tracking',
-  path: '/tracking',
-  getParentRoute: () => AppRoute,
-} as any)
-const AuthSignInRoute = AuthSignInRouteImport.update({
-  id: '/sign-in',
-  path: '/sign-in',
-  getParentRoute: () => AuthRoute,
-} as any)
-const AuthSignUpRoute = AuthSignUpRouteImport.update({
-  id: '/sign-up',
-  path: '/sign-up',
-  getParentRoute: () => AuthRoute,
-} as any)
-const AuthSsoCallbackRoute = AuthSsoCallbackRouteImport.update({
-  id: '/sso-callback',
-  path: '/sso-callback',
-  getParentRoute: () => AuthRoute,
-} as any)
-const FullscreenCheckoutRoute = FullscreenCheckoutRouteImport.update({
-  id: '/checkout',
-  path: '/checkout',
-  getParentRoute: () => FullscreenRoute,
-} as any)
-const FullscreenFullTestRoute = FullscreenFullTestRouteImport.update({
-  id: '/full-test',
-  path: '/full-test',
-  getParentRoute: () => FullscreenRoute,
-} as any)
-const FullscreenPlansRoute = FullscreenPlansRouteImport.update({
-  id: '/plans',
-  path: '/plans',
-  getParentRoute: () => FullscreenRoute,
+const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => OnboardingRoute,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const SharedShareTokenRoute = SharedShareTokenRouteImport.update({
+  id: '/shared/$shareToken',
+  path: '/shared/$shareToken',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminFeedbackRoute = AdminFeedbackRouteImport.update({
@@ -146,31 +105,86 @@ const AdminFeedbackRoute = AdminFeedbackRouteImport.update({
   path: '/feedback',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminUsersRoute = AdminUsersRouteImport.update({
-  id: '/users',
-  path: '/users',
-  getParentRoute: () => AdminRoute,
+const FullscreenPlansRoute = FullscreenPlansRouteImport.update({
+  id: '/plans',
+  path: '/plans',
+  getParentRoute: () => FullscreenRoute,
 } as any)
-const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
+const FullscreenFullTestRoute = FullscreenFullTestRouteImport.update({
+  id: '/full-test',
+  path: '/full-test',
+  getParentRoute: () => FullscreenRoute,
+} as any)
+const FullscreenCheckoutRoute = FullscreenCheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => FullscreenRoute,
+} as any)
+const AuthSsoCallbackRoute = AuthSsoCallbackRouteImport.update({
+  id: '/sso-callback',
+  path: '/sso-callback',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSignUpRoute = AuthSignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSignInRoute = AuthSignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AppTrackingRoute = AppTrackingRouteImport.update({
+  id: '/tracking',
+  path: '/tracking',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSubmissionsRoute = AppSubmissionsRouteImport.update({
+  id: '/submissions',
+  path: '/submissions',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppResultsRoute = AppResultsRouteImport.update({
+  id: '/results',
+  path: '/results',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppQuestionsRoute = AppQuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProfileRoute = AppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLeaderboardRoute = AppLeaderboardRouteImport.update({
+  id: '/leaderboard',
+  path: '/leaderboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => OnboardingRoute,
-} as any)
-const SharedShareTokenRoute = SharedShareTokenRouteImport.update({
-  id: '/shared/$shareToken',
-  path: '/shared/$shareToken',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AdminUsersRoute,
 } as any)
 const AppSubmissionsIndexRoute = AppSubmissionsIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AppSubmissionsRoute,
 } as any)
-const AppSubmissionsSubmissionIdRoute =
-  AppSubmissionsSubmissionIdRouteImport.update({
-    id: '/$submissionId',
-    path: '/$submissionId',
-    getParentRoute: () => AppSubmissionsRoute,
+const AdminUsersUserIdRoute = AdminUsersUserIdRouteImport.update({
+  id: '/$userId',
+  path: '/$userId',
+  getParentRoute: () => AdminUsersRoute,
+} as any)
+const FullscreenSubmitQuestionIdRoute =
+  FullscreenSubmitQuestionIdRouteImport.update({
+    id: '/submit/$questionId',
+    path: '/submit/$questionId',
+    getParentRoute: () => FullscreenRoute,
   } as any)
 const FullscreenFullTestResultsRoute =
   FullscreenFullTestResultsRouteImport.update({
@@ -178,11 +192,22 @@ const FullscreenFullTestResultsRoute =
     path: '/results',
     getParentRoute: () => FullscreenFullTestRoute,
   } as any)
-const FullscreenSubmitQuestionIdRoute =
-  FullscreenSubmitQuestionIdRouteImport.update({
-    id: '/submit/$questionId',
-    path: '/submit/$questionId',
-    getParentRoute: () => FullscreenRoute,
+const AppSubmissionsSubmissionIdRoute =
+  AppSubmissionsSubmissionIdRouteImport.update({
+    id: '/$submissionId',
+    path: '/$submissionId',
+    getParentRoute: () => AppSubmissionsRoute,
+  } as any)
+const AdminUsersUserIdIndexRoute = AdminUsersUserIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminUsersUserIdRoute,
+} as any)
+const AdminUsersUserIdSubmissionsSubmissionIdRoute =
+  AdminUsersUserIdSubmissionsSubmissionIdRouteImport.update({
+    id: '/submissions/$submissionId',
+    path: '/submissions/$submissionId',
+    getParentRoute: () => AdminUsersUserIdRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -204,14 +229,18 @@ export interface FileRoutesByFullPath {
   '/full-test': typeof FullscreenFullTestRouteWithChildren
   '/plans': typeof FullscreenPlansRoute
   '/admin/feedback': typeof AdminFeedbackRoute
-  '/admin/users': typeof AdminUsersRoute
+  '/admin/users': typeof AdminUsersRouteWithChildren
   '/shared/$shareToken': typeof SharedShareTokenRoute
   '/admin/': typeof AdminIndexRoute
   '/onboarding/': typeof OnboardingIndexRoute
   '/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
   '/full-test/results': typeof FullscreenFullTestResultsRoute
   '/submit/$questionId': typeof FullscreenSubmitQuestionIdRoute
+  '/admin/users/$userId': typeof AdminUsersUserIdRouteWithChildren
   '/submissions/': typeof AppSubmissionsIndexRoute
+  '/admin/users/': typeof AdminUsersIndexRoute
+  '/admin/users/$userId/': typeof AdminUsersUserIdIndexRoute
+  '/admin/users/$userId/submissions/$submissionId': typeof AdminUsersUserIdSubmissionsSubmissionIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -229,7 +258,6 @@ export interface FileRoutesByTo {
   '/full-test': typeof FullscreenFullTestRouteWithChildren
   '/plans': typeof FullscreenPlansRoute
   '/admin/feedback': typeof AdminFeedbackRoute
-  '/admin/users': typeof AdminUsersRoute
   '/shared/$shareToken': typeof SharedShareTokenRoute
   '/admin': typeof AdminIndexRoute
   '/onboarding': typeof OnboardingIndexRoute
@@ -237,6 +265,9 @@ export interface FileRoutesByTo {
   '/full-test/results': typeof FullscreenFullTestResultsRoute
   '/submit/$questionId': typeof FullscreenSubmitQuestionIdRoute
   '/submissions': typeof AppSubmissionsIndexRoute
+  '/admin/users': typeof AdminUsersIndexRoute
+  '/admin/users/$userId': typeof AdminUsersUserIdIndexRoute
+  '/admin/users/$userId/submissions/$submissionId': typeof AdminUsersUserIdSubmissionsSubmissionIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -261,14 +292,18 @@ export interface FileRoutesById {
   '/_fullscreen/full-test': typeof FullscreenFullTestRouteWithChildren
   '/_fullscreen/plans': typeof FullscreenPlansRoute
   '/admin/feedback': typeof AdminFeedbackRoute
-  '/admin/users': typeof AdminUsersRoute
+  '/admin/users': typeof AdminUsersRouteWithChildren
   '/shared/$shareToken': typeof SharedShareTokenRoute
   '/admin/': typeof AdminIndexRoute
   '/onboarding/': typeof OnboardingIndexRoute
   '/_app/submissions/$submissionId': typeof AppSubmissionsSubmissionIdRoute
   '/_fullscreen/full-test/results': typeof FullscreenFullTestResultsRoute
   '/_fullscreen/submit/$questionId': typeof FullscreenSubmitQuestionIdRoute
+  '/admin/users/$userId': typeof AdminUsersUserIdRouteWithChildren
   '/_app/submissions/': typeof AppSubmissionsIndexRoute
+  '/admin/users/': typeof AdminUsersIndexRoute
+  '/admin/users/$userId/': typeof AdminUsersUserIdIndexRoute
+  '/admin/users/$userId/submissions/$submissionId': typeof AdminUsersUserIdSubmissionsSubmissionIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -298,7 +333,11 @@ export interface FileRouteTypes {
     | '/submissions/$submissionId'
     | '/full-test/results'
     | '/submit/$questionId'
+    | '/admin/users/$userId'
     | '/submissions/'
+    | '/admin/users/'
+    | '/admin/users/$userId/'
+    | '/admin/users/$userId/submissions/$submissionId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -316,7 +355,6 @@ export interface FileRouteTypes {
     | '/full-test'
     | '/plans'
     | '/admin/feedback'
-    | '/admin/users'
     | '/shared/$shareToken'
     | '/admin'
     | '/onboarding'
@@ -324,6 +362,9 @@ export interface FileRouteTypes {
     | '/full-test/results'
     | '/submit/$questionId'
     | '/submissions'
+    | '/admin/users'
+    | '/admin/users/$userId'
+    | '/admin/users/$userId/submissions/$submissionId'
   id:
     | '__root__'
     | '/'
@@ -354,7 +395,11 @@ export interface FileRouteTypes {
     | '/_app/submissions/$submissionId'
     | '/_fullscreen/full-test/results'
     | '/_fullscreen/submit/$questionId'
+    | '/admin/users/$userId'
     | '/_app/submissions/'
+    | '/admin/users/'
+    | '/admin/users/$userId/'
+    | '/admin/users/$userId/submissions/$submissionId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -371,46 +416,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_app': {
-      id: '/_app'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AppRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_auth': {
-      id: '/_auth'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_fullscreen': {
-      id: '/_fullscreen'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof FullscreenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/onboarding': {
-      id: '/onboarding'
-      path: '/onboarding'
-      fullPath: '/onboarding'
-      preLoaderRoute: typeof OnboardingRouteImport
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -420,102 +430,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/terms': {
-      id: '/terms'
-      path: '/terms'
-      fullPath: '/terms'
-      preLoaderRoute: typeof TermsRouteImport
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/leaderboard': {
-      id: '/_app/leaderboard'
-      path: '/leaderboard'
-      fullPath: '/leaderboard'
-      preLoaderRoute: typeof AppLeaderboardRouteImport
-      parentRoute: typeof AppRoute
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/profile': {
-      id: '/_app/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof AppProfileRouteImport
-      parentRoute: typeof AppRoute
+    '/_fullscreen': {
+      id: '/_fullscreen'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof FullscreenRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/questions': {
-      id: '/_app/questions'
-      path: '/questions'
-      fullPath: '/questions'
-      preLoaderRoute: typeof AppQuestionsRouteImport
-      parentRoute: typeof AppRoute
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/results': {
-      id: '/_app/results'
-      path: '/results'
-      fullPath: '/results'
-      preLoaderRoute: typeof AppResultsRouteImport
-      parentRoute: typeof AppRoute
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/submissions': {
-      id: '/_app/submissions'
-      path: '/submissions'
-      fullPath: '/submissions'
-      preLoaderRoute: typeof AppSubmissionsRouteImport
-      parentRoute: typeof AppRoute
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/tracking': {
-      id: '/_app/tracking'
-      path: '/tracking'
-      fullPath: '/tracking'
-      preLoaderRoute: typeof AppTrackingRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_auth/sign-in': {
-      id: '/_auth/sign-in'
-      path: '/sign-in'
-      fullPath: '/sign-in'
-      preLoaderRoute: typeof AuthSignInRouteImport
-      parentRoute: typeof AuthRoute
-    }
-    '/_auth/sign-up': {
-      id: '/_auth/sign-up'
-      path: '/sign-up'
-      fullPath: '/sign-up'
-      preLoaderRoute: typeof AuthSignUpRouteImport
-      parentRoute: typeof AuthRoute
-    }
-    '/_auth/sso-callback': {
-      id: '/_auth/sso-callback'
-      path: '/sso-callback'
-      fullPath: '/sso-callback'
-      preLoaderRoute: typeof AuthSsoCallbackRouteImport
-      parentRoute: typeof AuthRoute
-    }
-    '/_fullscreen/checkout': {
-      id: '/_fullscreen/checkout'
-      path: '/checkout'
-      fullPath: '/checkout'
-      preLoaderRoute: typeof FullscreenCheckoutRouteImport
-      parentRoute: typeof FullscreenRoute
-    }
-    '/_fullscreen/full-test': {
-      id: '/_fullscreen/full-test'
-      path: '/full-test'
-      fullPath: '/full-test'
-      preLoaderRoute: typeof FullscreenFullTestRouteImport
-      parentRoute: typeof FullscreenRoute
-    }
-    '/_fullscreen/plans': {
-      id: '/_fullscreen/plans'
-      path: '/plans'
-      fullPath: '/plans'
-      preLoaderRoute: typeof FullscreenPlansRouteImport
-      parentRoute: typeof FullscreenRoute
+    '/onboarding/': {
+      id: '/onboarding/'
+      path: '/'
+      fullPath: '/onboarding/'
+      preLoaderRoute: typeof OnboardingIndexRouteImport
+      parentRoute: typeof OnboardingRoute
     }
     '/admin/': {
       id: '/admin/'
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/shared/$shareToken': {
+      id: '/shared/$shareToken'
+      path: '/shared/$shareToken'
+      fullPath: '/shared/$shareToken'
+      preLoaderRoute: typeof SharedShareTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/feedback': {
@@ -525,26 +507,96 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminFeedbackRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/users': {
-      id: '/admin/users'
-      path: '/users'
-      fullPath: '/admin/users'
-      preLoaderRoute: typeof AdminUsersRouteImport
-      parentRoute: typeof AdminRoute
+    '/_fullscreen/plans': {
+      id: '/_fullscreen/plans'
+      path: '/plans'
+      fullPath: '/plans'
+      preLoaderRoute: typeof FullscreenPlansRouteImport
+      parentRoute: typeof FullscreenRoute
     }
-    '/onboarding/': {
-      id: '/onboarding/'
+    '/_fullscreen/full-test': {
+      id: '/_fullscreen/full-test'
+      path: '/full-test'
+      fullPath: '/full-test'
+      preLoaderRoute: typeof FullscreenFullTestRouteImport
+      parentRoute: typeof FullscreenRoute
+    }
+    '/_fullscreen/checkout': {
+      id: '/_fullscreen/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof FullscreenCheckoutRouteImport
+      parentRoute: typeof FullscreenRoute
+    }
+    '/_auth/sso-callback': {
+      id: '/_auth/sso-callback'
+      path: '/sso-callback'
+      fullPath: '/sso-callback'
+      preLoaderRoute: typeof AuthSsoCallbackRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/sign-up': {
+      id: '/_auth/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof AuthSignUpRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/sign-in': {
+      id: '/_auth/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof AuthSignInRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_app/tracking': {
+      id: '/_app/tracking'
+      path: '/tracking'
+      fullPath: '/tracking'
+      preLoaderRoute: typeof AppTrackingRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/submissions': {
+      id: '/_app/submissions'
+      path: '/submissions'
+      fullPath: '/submissions'
+      preLoaderRoute: typeof AppSubmissionsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/results': {
+      id: '/_app/results'
+      path: '/results'
+      fullPath: '/results'
+      preLoaderRoute: typeof AppResultsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/questions': {
+      id: '/_app/questions'
+      path: '/questions'
+      fullPath: '/questions'
+      preLoaderRoute: typeof AppQuestionsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/profile': {
+      id: '/_app/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AppProfileRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/leaderboard': {
+      id: '/_app/leaderboard'
+      path: '/leaderboard'
+      fullPath: '/leaderboard'
+      preLoaderRoute: typeof AppLeaderboardRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/admin/users/': {
+      id: '/admin/users/'
       path: '/'
-      fullPath: '/onboarding/'
-      preLoaderRoute: typeof OnboardingIndexRouteImport
-      parentRoute: typeof OnboardingRoute
-    }
-    '/shared/$shareToken': {
-      id: '/shared/$shareToken'
-      path: '/shared/$shareToken'
-      fullPath: '/shared/$shareToken'
-      preLoaderRoute: typeof SharedShareTokenRouteImport
-      parentRoute: typeof rootRouteImport
+      fullPath: '/admin/users/'
+      preLoaderRoute: typeof AdminUsersIndexRouteImport
+      parentRoute: typeof AdminUsersRoute
     }
     '/_app/submissions/': {
       id: '/_app/submissions/'
@@ -553,12 +605,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSubmissionsIndexRouteImport
       parentRoute: typeof AppSubmissionsRoute
     }
-    '/_app/submissions/$submissionId': {
-      id: '/_app/submissions/$submissionId'
-      path: '/$submissionId'
-      fullPath: '/submissions/$submissionId'
-      preLoaderRoute: typeof AppSubmissionsSubmissionIdRouteImport
-      parentRoute: typeof AppSubmissionsRoute
+    '/admin/users/$userId': {
+      id: '/admin/users/$userId'
+      path: '/$userId'
+      fullPath: '/admin/users/$userId'
+      preLoaderRoute: typeof AdminUsersUserIdRouteImport
+      parentRoute: typeof AdminUsersRoute
+    }
+    '/_fullscreen/submit/$questionId': {
+      id: '/_fullscreen/submit/$questionId'
+      path: '/submit/$questionId'
+      fullPath: '/submit/$questionId'
+      preLoaderRoute: typeof FullscreenSubmitQuestionIdRouteImport
+      parentRoute: typeof FullscreenRoute
     }
     '/_fullscreen/full-test/results': {
       id: '/_fullscreen/full-test/results'
@@ -567,12 +626,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FullscreenFullTestResultsRouteImport
       parentRoute: typeof FullscreenFullTestRoute
     }
-    '/_fullscreen/submit/$questionId': {
-      id: '/_fullscreen/submit/$questionId'
-      path: '/submit/$questionId'
-      fullPath: '/submit/$questionId'
-      preLoaderRoute: typeof FullscreenSubmitQuestionIdRouteImport
-      parentRoute: typeof FullscreenRoute
+    '/_app/submissions/$submissionId': {
+      id: '/_app/submissions/$submissionId'
+      path: '/$submissionId'
+      fullPath: '/submissions/$submissionId'
+      preLoaderRoute: typeof AppSubmissionsSubmissionIdRouteImport
+      parentRoute: typeof AppSubmissionsRoute
+    }
+    '/admin/users/$userId/': {
+      id: '/admin/users/$userId/'
+      path: '/'
+      fullPath: '/admin/users/$userId/'
+      preLoaderRoute: typeof AdminUsersUserIdIndexRouteImport
+      parentRoute: typeof AdminUsersUserIdRoute
+    }
+    '/admin/users/$userId/submissions/$submissionId': {
+      id: '/admin/users/$userId/submissions/$submissionId'
+      path: '/submissions/$submissionId'
+      fullPath: '/admin/users/$userId/submissions/$submissionId'
+      preLoaderRoute: typeof AdminUsersUserIdSubmissionsSubmissionIdRouteImport
+      parentRoute: typeof AdminUsersUserIdRoute
     }
   }
 }
@@ -654,15 +727,43 @@ const FullscreenRouteWithChildren = FullscreenRoute._addFileChildren(
   FullscreenRouteChildren,
 )
 
+interface AdminUsersUserIdRouteChildren {
+  AdminUsersUserIdIndexRoute: typeof AdminUsersUserIdIndexRoute
+  AdminUsersUserIdSubmissionsSubmissionIdRoute: typeof AdminUsersUserIdSubmissionsSubmissionIdRoute
+}
+
+const AdminUsersUserIdRouteChildren: AdminUsersUserIdRouteChildren = {
+  AdminUsersUserIdIndexRoute: AdminUsersUserIdIndexRoute,
+  AdminUsersUserIdSubmissionsSubmissionIdRoute:
+    AdminUsersUserIdSubmissionsSubmissionIdRoute,
+}
+
+const AdminUsersUserIdRouteWithChildren =
+  AdminUsersUserIdRoute._addFileChildren(AdminUsersUserIdRouteChildren)
+
+interface AdminUsersRouteChildren {
+  AdminUsersUserIdRoute: typeof AdminUsersUserIdRouteWithChildren
+  AdminUsersIndexRoute: typeof AdminUsersIndexRoute
+}
+
+const AdminUsersRouteChildren: AdminUsersRouteChildren = {
+  AdminUsersUserIdRoute: AdminUsersUserIdRouteWithChildren,
+  AdminUsersIndexRoute: AdminUsersIndexRoute,
+}
+
+const AdminUsersRouteWithChildren = AdminUsersRoute._addFileChildren(
+  AdminUsersRouteChildren,
+)
+
 interface AdminRouteChildren {
   AdminFeedbackRoute: typeof AdminFeedbackRoute
-  AdminUsersRoute: typeof AdminUsersRoute
+  AdminUsersRoute: typeof AdminUsersRouteWithChildren
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminFeedbackRoute: AdminFeedbackRoute,
-  AdminUsersRoute: AdminUsersRoute,
+  AdminUsersRoute: AdminUsersRouteWithChildren,
   AdminIndexRoute: AdminIndexRoute,
 }
 
