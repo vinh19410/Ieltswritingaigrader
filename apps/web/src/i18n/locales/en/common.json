@@ -237,37 +237,6 @@
     "strengthsSummary": {
       "title": "Strengths & upgrade direction",
       "subtitle": "Holistic coaching across ideas, coherence, vocabulary, and grammar."
-    },
-    "exportPdf": {
-      "button": "Export PDF",
-      "loading": "Exporting…",
-      "success": "PDF downloaded.",
-      "error": "Could not export PDF. Please try again.",
-      "singleTitle": "IELTS Writing Study Report",
-      "fullTestTitle": "IELTS Full Test Study Report",
-      "disclaimer": "Scores and feedback are for reference only. Official IELTS results may differ.",
-      "essay": "Essay",
-      "improvedEssay": "Improved Essay",
-      "prompt": "Prompt",
-      "wordCount": "Word count",
-      "unavailable": "Unavailable",
-      "unavailableMissing": "Result unavailable",
-      "unavailableNoResponse": "No response"
-    },
-    "emailPdf": {
-      "button": "Email PDF",
-      "loading": "Sending…",
-      "success": "Report emailed to your inbox.",
-      "error": "Could not email the report. Please try again.",
-      "errorNoVerifiedEmail": "Add and verify a primary email in your account to receive the report.",
-      "errorRateLimited": "You've reached today's email limit. Please try again tomorrow.",
-      "errorSendFailed": "The email service is temporarily unavailable. Please try again later."
-    },
-    "autoEmailPrompt": {
-      "message": "Want your PDF report emailed to you automatically after each grade?",
-      "enable": "Enable",
-      "notNow": "Not now",
-      "enabledToast": "Auto-email enabled. Future reports will be emailed to you automatically."
     }
   },
   "emailCapture": {
@@ -329,8 +298,8 @@
     "selectTargetBand": "Select target band",
     "notSet": "Not set",
     "emailGradingPdf": {
-      "title": "Auto-email grading reports",
-      "description": "Automatically email a PDF report to your verified inbox after each grade.",
+      "title": "Auto-email grading results",
+      "description": "Automatically email a link to your result to your verified inbox after each grade.",
       "on": "On",
       "off": "Off"
     },

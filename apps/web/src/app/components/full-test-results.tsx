@@ -16,9 +16,6 @@ import { fullTestOverallBand } from "./full-test-overall-band";
 import { FullTestNoResponsePanel } from "./full-test-no-response-panel";
 import { getFullTestTaskBand, isNoResponseResult } from "./full-test-result-display";
 import { FullTestResultsSummary } from "./full-test-results-summary";
-import { GradingResultExportButton } from "./grading-result-export-button";
-import { GradingResultEmailButton } from "./grading-result-email-button";
-import { GradingPostGradeAutoEmail } from "./grading-post-grade-auto-email";
 
 function toQuestionSummary(question: WritingQuestion | null): QuestionSummary | null {
   if (!question) return null;
@@ -48,7 +45,6 @@ function ResultPanel({
       onNewEssay={onNewEssay}
       essayContent={essayContent ?? undefined}
       question={question}
-      showExport={false}
     />
   );
 }
@@ -63,7 +59,6 @@ export function FullTestResults() {
   const task2Error = useAppFlowStore((state) => state.task2Error);
   const task1EssayContent = useAppFlowStore((state) => state.task1EssayContent);
   const task2EssayContent = useAppFlowStore((state) => state.task2EssayContent);
-  const fullTestSessionId = useAppFlowStore((state) => state.fullTestSessionId);
   const resetFullTest = useAppFlowStore((state) => state.resetFullTest);
   const setSelectedQuestion = useAppFlowStore((state) => state.setSelectedQuestion);
 
@@ -102,26 +97,6 @@ export function FullTestResults() {
           <h1 className="text-2xl font-bold">{t("fullTest.results.title")}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <GradingResultExportButton
-            mode="full-test"
-            task1Result={task1Result}
-            task2Result={task2Result}
-            task1EssayContent={task1EssayContent}
-            task2EssayContent={task2EssayContent}
-            task1Question={task1QuestionSummary}
-            task2Question={task2QuestionSummary}
-            fullTestSessionId={fullTestSessionId}
-          />
-          <GradingResultEmailButton
-            mode="full-test"
-            task1Result={task1Result}
-            task2Result={task2Result}
-            task1EssayContent={task1EssayContent}
-            task2EssayContent={task2EssayContent}
-            task1Question={task1QuestionSummary}
-            task2Question={task2QuestionSummary}
-            fullTestSessionId={fullTestSessionId}
-          />
           <Button variant="outline" className="gap-2" onClick={() => void navigate({ to: "/submissions" })}>
             <History className="size-4" />
             {t("fullTest.results.viewHistory")}
@@ -132,17 +107,6 @@ export function FullTestResults() {
           </Button>
         </div>
       </div>
-
-      <GradingPostGradeAutoEmail
-        mode="full-test"
-        task1Result={task1Result}
-        task2Result={task2Result}
-        task1EssayContent={task1EssayContent}
-        task2EssayContent={task2EssayContent}
-        task1Question={task1QuestionSummary}
-        task2Question={task2QuestionSummary}
-        fullTestSessionId={fullTestSessionId}
-      />
 
       <FullTestResultsSummary
         task1Result={task1Result}

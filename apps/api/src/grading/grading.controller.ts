@@ -12,26 +12,20 @@ import {
   UseFilters,
   UseInterceptors,
   Req,
-  Res,
   Logger,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import type { Response } from 'express';
 import {
-  emailGradingReportRequestSchema,
-  ensureGradingPdfRequestSchema,
   essayTypeSchema,
   fileEssaySubmissionSchema,
   fullTestGradingRequestSchema,
+  fullTestOverallBand,
   gradingRequestSchema,
-  SERVER_PDF_DISABLED_CODE,
-  type EmailGradingPdfResponse,
-  type EmailGradingReportResponse,
-  type EnsureGradingPdfResponse,
   type EssaySubmission,
   type FileGradingSubmitResponse,
   type FullTestGradingSubmitResponse,
   type FullTestTaskResult,
+  type GradingResponse,
   type GradingRewriteResponse,
   type GradingSubmitResponse,
   type NoResponseGradingResult,
@@ -47,14 +41,9 @@ import { GradingService } from './grading.service';
 import { GradingRewriteService } from './grading-rewrite.service';
 import { FileExtractionService } from './file-extraction.service';
 import { ReleaseReservedQuotaOnErrorFilter } from './release-reserved-quota-on-error.filter';
-import {
-  GradingEmailRateLimitedException,
-  GradingEmailService,
-  GRADING_EMAIL_MAX_PDF_BYTES,
-} from './grading-email.service';
-import { FullTestSessionService } from './pdf/full-test-session.service';
-import { GradingPdfArtifactService } from './pdf/grading-pdf-artifact.service';
-import { GradingPdfJobService } from './pdf/grading-pdf-job.service';
+import { GradingEmailService } from './grading-email.service';
+import { buildGradingReportEmailBreakdown } from './grading-report-email-breakdown';
+import { FullTestSessionService } from './full-test-session.service';
 
 const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
 const FILE_UPLOAD_LIMITS = {
@@ -65,24 +54,11 @@ const FILE_UPLOAD_LIMITS = {
   fieldSize: 8192,
   parts: 5,
 };
-const EMAIL_PDF_UPLOAD_LIMITS = {
-  fileSize: GRADING_EMAIL_MAX_PDF_BYTES,
-  files: 1,
-  fields: 3,
-  fieldNameSize: 50,
-  fieldSize: 8192,
-  parts: 4,
-};
 const fileGradingMetadataSchema = z.object({
   question: z.string().min(1).max(2000),
   task: z.enum(['task1', 'task2']),
   type: essayTypeSchema,
   questionId: z.string().optional(),
-});
-const emailGradingPdfMetadataSchema = z.object({
-  submissionId: z.string().min(1),
-  mode: z.enum(['single', 'full-test']).default('single'),
-  overallBand: z.coerce.number().optional(),
 });
 
 function createNoResponseGradingResult(essay: EssaySubmission): NoResponseGradingResult {
@@ -113,6 +89,16 @@ function submissionIdOf(result: FullTestTaskResult | null): string | null {
   return result.submissionId ?? null;
 }
 
+/**
+ * Band a task contributes to the Full Test overall, matching the in-app results view: a graded task
+ * uses its overall band, a no-response task counts as 0, and an absent task drops out entirely.
+ */
+function bandOfTask(result: FullTestTaskResult | null): number | null {
+  if (!result) return null;
+  if ('status' in result) return result.status === 'no_response' ? 0 : null;
+  return result.overallBand;
+}
+
 @Controller()
 export class GradingController {
   private readonly logger = new Logger(GradingController.name);
@@ -124,8 +110,6 @@ export class GradingController {
     private readonly fileExtractionService: FileExtractionService,
     private readonly gradingEmailService: GradingEmailService,
     private readonly fullTestSessionService: FullTestSessionService,
-    private readonly gradingPdfArtifactService: GradingPdfArtifactService,
-    private readonly gradingPdfJobService: GradingPdfJobService,
   ) {}
 
   @Post('grading')
@@ -149,7 +133,7 @@ export class GradingController {
 
     try {
       const result = await this.gradingService.gradeEssay(parsed.data, userId);
-      this.enqueueSubmissionPdf(userId, result.submissionId);
+      this.autoSendSingleReport(userId, result);
       return { status: 'completed', result };
     } catch (err) {
       await this.releaseReservedQuota(request);
@@ -204,87 +188,10 @@ export class GradingController {
 
       const essay = essayParsed.data;
       const result = await this.gradingService.gradeEssay({ essay }, userId);
-      this.enqueueSubmissionPdf(userId, result.submissionId);
+      this.autoSendSingleReport(userId, result);
       return { status: 'completed', result };
     } catch (err) {
       await this.releaseReservedQuota(request);
-      throw err;
-    }
-  }
-
-  /**
-   * Server PDF path: JSON body with a scope, no upload. The multipart `email-pdf` endpoint stays
-   * for deployments where `GRADING_PDF_PUBLIC_URL` is unset.
-   */
-  @Post('grading/email-report')
-  @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard)
-  async emailGradingReport(
-    @Body() body: unknown,
-    @UserId() userId: string,
-    @Res({ passthrough: true }) response: Response,
-  ): Promise<EmailGradingReportResponse> {
-    const parsed = emailGradingReportRequestSchema.safeParse(body);
-    if (!parsed.success) {
-      throw new BadRequestException({
-        ok: false,
-        message: 'Invalid email report request',
-        issues: parsed.error.flatten(),
-      });
-    }
-
-    try {
-      return await this.gradingEmailService.sendGradingReportEmail({
-        userId,
-        scope: parsed.data,
-      });
-    } catch (err) {
-      if (err instanceof GradingEmailRateLimitedException) {
-        response.setHeader('Retry-After', String(err.retryAfterSeconds));
-      }
-      throw err;
-    }
-  }
-
-  @Post('grading/email-pdf')
-  @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard)
-  @UseInterceptors(FileInterceptor('file', { limits: EMAIL_PDF_UPLOAD_LIMITS }))
-  async emailGradingPdf(
-    @UploadedFile() file: Express.Multer.File | undefined,
-    @Body() body: Record<string, string>,
-    @UserId() userId: string,
-    @Res({ passthrough: true }) response: Response,
-  ): Promise<EmailGradingPdfResponse> {
-    if (!file) {
-      throw new BadRequestException({ ok: false, message: 'Missing PDF file' });
-    }
-
-    if (file.size > GRADING_EMAIL_MAX_PDF_BYTES) {
-      throw new PayloadTooLargeException({ ok: false, message: 'PDF must be under 8 MB' });
-    }
-
-    const parsed = emailGradingPdfMetadataSchema.safeParse(body);
-    if (!parsed.success) {
-      throw new BadRequestException({
-        ok: false,
-        message: 'Invalid email PDF request',
-        issues: parsed.error.flatten(),
-      });
-    }
-
-    try {
-      return await this.gradingEmailService.sendGradingPdfEmail({
-        userId,
-        submissionId: parsed.data.submissionId,
-        pdfBuffer: file.buffer,
-        mode: parsed.data.mode,
-        overallBand: parsed.data.overallBand,
-      });
-    } catch (err) {
-      if (err instanceof GradingEmailRateLimitedException) {
-        response.setHeader('Retry-After', String(err.retryAfterSeconds));
-      }
       throw err;
     }
   }
@@ -352,36 +259,10 @@ export class GradingController {
     }
   }
 
-  @Post('grading/pdf/ensure')
-  @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard)
-  async ensureGradingPdf(
-    @Body() body: unknown,
-    @UserId() userId: string,
-  ): Promise<EnsureGradingPdfResponse> {
-    const parsed = ensureGradingPdfRequestSchema.safeParse(body);
-    if (!parsed.success) {
-      throw new BadRequestException({
-        ok: false,
-        message: 'Invalid grading PDF request',
-        issues: parsed.error.flatten(),
-      });
-    }
-
-    if (!this.gradingPdfArtifactService.isEnabled()) {
-      throw new BadRequestException({
-        ok: false,
-        code: SERVER_PDF_DISABLED_CODE,
-        message: 'Server-side PDF generation is not enabled for this deployment.',
-      });
-    }
-
-    return this.gradingPdfArtifactService.ensure(userId, parsed.data);
-  }
-
   /**
    * Full Test grades two essays through separate `gradeEssay` calls, so the pairing is recorded
    * here once rather than inside the grading service, which would create a session per task.
+   * Once persisted, the report auto-email is triggered against the durable session id.
    */
   private async persistFullTestSession(
     userId: string,
@@ -395,7 +276,7 @@ export class GradingController {
         task2SubmissionId: submissionIdOf(task2Result),
       });
       if (sessionId) {
-        this.gradingPdfJobService.enqueue(userId, { scopeType: 'full-test', scopeId: sessionId });
+        this.autoSendFullTestReport(userId, sessionId, task1Result, task2Result);
         return { fullTestSessionId: sessionId };
       }
       return {};
@@ -406,9 +287,50 @@ export class GradingController {
     }
   }
 
-  private enqueueSubmissionPdf(userId: string, submissionId: string | undefined): void {
-    if (!submissionId) return;
-    this.gradingPdfJobService.enqueue(userId, { scopeType: 'submission', scopeId: submissionId });
+  /** Fire-and-forget the report email for a single graded essay; soft-fails inside the service. */
+  private autoSendSingleReport(userId: string, result: GradingResponse): void {
+    if (!result.submissionId) return;
+    void this.gradingEmailService.autoSendAfterGrade({
+      userId,
+      sendKey: result.submissionId,
+      deepLinkSubmissionId: result.submissionId,
+      mode: 'single',
+      overallBand: result.overallBand,
+      breakdown: buildGradingReportEmailBreakdown({
+        mode: 'single',
+        taskResponseBand: result.taskResponse.band,
+        coherenceCohesionBand: result.coherenceCohesion.band,
+        lexicalResourceBand: result.lexicalResource.band,
+        grammaticalRangeBand: result.grammaticalRange.band,
+      }),
+    });
+  }
+
+  /** Fire-and-forget the combined report email once per Full Test session. */
+  private autoSendFullTestReport(
+    userId: string,
+    sessionId: string,
+    task1Result: FullTestTaskResult,
+    task2Result: FullTestTaskResult | null,
+  ): void {
+    const deepLinkSubmissionId = submissionIdOf(task1Result) ?? submissionIdOf(task2Result);
+    if (!deepLinkSubmissionId) return;
+
+    const task1Band = bandOfTask(task1Result);
+    const task2Band = bandOfTask(task2Result);
+    // Mirror the in-app results view: an overall band exists only when both tasks are present
+    // (a no-response task counts as 0); if one task is missing entirely, no overall is reported.
+    const overallBand =
+      task1Band != null && task2Band != null ? fullTestOverallBand(task1Band, task2Band) : undefined;
+
+    void this.gradingEmailService.autoSendAfterGrade({
+      userId,
+      sendKey: sessionId,
+      deepLinkSubmissionId,
+      mode: 'full-test',
+      overallBand,
+      breakdown: buildGradingReportEmailBreakdown({ mode: 'full-test', task1Band, task2Band }),
+    });
   }
 
   @Post('grading/:submissionId/rewrite')

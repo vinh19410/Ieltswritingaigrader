@@ -1,8 +1,22 @@
 # System Architecture
 
-Last updated: 2026-07-25
+Last updated: 2026-07-26
 
 ## Overview
+
+2026-07-26 grading report auto-email + PDF removal: the entire grading-PDF pipeline (client export/print,
+server render/R2 artifact/job queue, `POST /grading/email-pdf|email-report|pdf/ensure`, and the
+`grading_pdf_*` collections) is deleted. After each successful grade the API auto-sends a report email
+server-side via `GradingEmailService.autoSendAfterGrade`, called fire-and-forget from `GradingController`
+(`POST /grading`, `/grading/from-file`, `/grading/full-test`). The email carries no attachment; its
+"Xem kết quả" CTA deep-links to `{WEB_APP_ORIGIN}/submissions/{submissionId}` (Full Test uses the durable
+`fullTestSessionId` for idempotency and Task 1's submission id for the link). Sends stay idempotent on the
+send key (`grading_email_sends`), daily-capped (`grading_email_daily_counters`), require a Clerk-verified
+primary email (fails closed), and soft-fail so a send error never blocks grading. Auto-send is gated by
+`user_settings.emailGradingPdf`, now defaulting to `true` for new/missing users while any stored `false`
+opt-out is preserved; the one-time `emailGradingPdfPromptSeen` nudge is gone. Requires `WEB_APP_ORIGIN`;
+when unset the auto-email is skipped. R2/Mongo cleanup ships as an operator dry-run script,
+`apps/api/src/scripts/purge-grading-pdf-artifacts.ts`.
 
 2026-07-25 grading PDF email update: `POST /grading/email-pdf` (Clerk-authed) accepts the client-rendered
 grading PDF (same `renderGradingPdfToUint8Array` capture pipeline as PDF export) plus `submissionId`/`mode`,
@@ -136,7 +150,7 @@ flowchart TD
 - The writing guide panel loads per-question writing guidance through React Query and shows generic guide content when the API fails.
 - The collocation panel loads per-question English collocations with Vietnamese meanings through React Query and shows generic fallback groups when the API fails or returns malformed legacy data.
 - The grading results component renders the band score breakdown, deterministic word-count warning when outside the task range, optional validated holistic strengths, optional sub-criteria (paragraph feedback hidden), criterion-colored controlled tabs, click-linked essay annotations, and an auto-loaded rewrite split into four separately highlighted paragraph elements without role headings.
-- Owner result views expose client-side Export PDF (`grading-result-export-button.tsx`): pure document model → off-screen print report → `html2canvas-pro` capture → `jspdf` multi-page download. Hidden when `readOnly` or signed-out; Full Test uses one combined PDF when at least one task is AI-graded.
+- Owner result views have no client PDF export/print/email; grading reports are auto-emailed server-side after each grade with a deep link to `{WEB_APP_ORIGIN}/submissions/{submissionId}` (see the 2026-07-26 overview entry).
 - The rewrite query disables automatic/remount retries, shows request-state chrome, and permits one manual retry. Custom typed/file grading shares a fixed full-viewport pending overlay and synchronous in-flight guard.
 - The error tracking view renders API-backed progress, band history, and criterion error breakdowns with Recharts.
 - The drill exercises view renders the local practice flow.
@@ -279,7 +293,7 @@ flowchart TD
 - shadcn-style wrappers for reusable controls.
 - lucide-react for icons.
 - Recharts for charts and progress visuals.
-- `html2canvas-pro` + `jspdf` for client-only grading PDF export (dynamic import on click; no server PDF path).
+- Grading reports are delivered by server-side auto-email (Resend) with an in-app deep link; there is no client or server PDF generation.
 - Official MongoDB Node driver for API persistence and importer operations.
 
 ## Current Architectural Constraints

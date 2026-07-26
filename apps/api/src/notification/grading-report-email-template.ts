@@ -14,8 +14,8 @@ export interface GradingReportEmailData {
   overallBand?: number;
   exportedAtIso: string;
   breakdown?: GradingReportBreakdownItem[];
-  /** When set, the email links to the public PDF instead of attaching bytes. */
-  pdfUrl?: string;
+  /** Absolute https link to the durable in-app result the CTA opens. */
+  resultUrl: string;
 }
 
 const FONT_STACK = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -94,17 +94,8 @@ function breakdownBlock(items: GradingReportBreakdownItem[] | undefined): string
           </tr>`;
 }
 
-function callToActionBlock(pdfUrl: string | undefined): string {
-  if (!pdfUrl) {
-    return `
-          <tr>
-            <td align="center" style="padding:0 28px 24px 28px;font-family:${FONT_STACK};font-size:15px;line-height:1.55;color:#52525b;">
-              File PDF đầy đủ được đính kèm trong email này.
-            </td>
-          </tr>`;
-  }
-
-  const safeUrl = escapeHtml(pdfUrl);
+function callToActionBlock(resultUrl: string): string {
+  const safeUrl = escapeHtml(resultUrl);
 
   return `
           <tr>
@@ -115,11 +106,11 @@ function callToActionBlock(pdfUrl: string | undefined): string {
                     <!--[if mso]>
                     <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${safeUrl}" style="height:48px;v-text-anchor:middle;width:240px;" arcsize="16%" stroke="f" fillcolor="${ACCENT}">
                       <w:anchorlock/>
-                      <center style="color:#ffffff;font-family:Segoe UI,sans-serif;font-size:16px;font-weight:600;">Tải báo cáo PDF</center>
+                      <center style="color:#ffffff;font-family:Segoe UI,sans-serif;font-size:16px;font-weight:600;">Xem kết quả</center>
                     </v:roundrect>
                     <![endif]-->
                     <!--[if !mso]><!-- -->
-                    <a href="${safeUrl}" target="_blank" style="display:inline-block;padding:15px 40px;font-family:${FONT_STACK};font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;background-color:${ACCENT};mso-hide:all;">Tải báo cáo PDF</a>
+                    <a href="${safeUrl}" target="_blank" style="display:inline-block;padding:15px 40px;font-family:${FONT_STACK};font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;background-color:${ACCENT};mso-hide:all;">Xem kết quả</a>
                     <!--<![endif]-->
                   </td>
                 </tr>
@@ -178,7 +169,7 @@ export function gradingReportEmailTemplate(data: GradingReportEmailData): string
           </tr>
 ${bandScoreBlock(data.overallBand)}
 ${breakdownBlock(data.breakdown)}
-${callToActionBlock(data.pdfUrl)}
+${callToActionBlock(data.resultUrl)}
 
           <tr>
             <td style="padding:4px 28px 0 28px;">
@@ -217,7 +208,7 @@ ${callToActionBlock(data.pdfUrl)}
           <tr>
             <td align="center" style="background-color:#fafafa;border-top:1px solid ${CARD_BORDER};padding:18px 28px;font-family:${FONT_STACK};font-size:11px;line-height:1.6;color:#a1a1aa;">
               <strong style="color:${TEXT_MUTED};">WriteBuddy</strong> · Expert IELTS Writing feedback, instantly.<br>
-              Bạn nhận email này vì đã yêu cầu gửi báo cáo chấm điểm.
+              Bạn nhận email này vì đã bật gửi báo cáo chấm điểm trong phần Cài đặt.
             </td>
           </tr>
 

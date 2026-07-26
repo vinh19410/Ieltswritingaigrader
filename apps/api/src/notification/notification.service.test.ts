@@ -100,7 +100,7 @@ describe('NotificationService.sendGradingReport', () => {
         to: 'owner@example.com',
         mode: 'single',
         exportedAtIso: new Date().toISOString(),
-        attachment: { filename: 'report.pdf', content: Buffer.from('%PDF-1.4') },
+        resultUrl: 'https://app.writebuddy.vn/submissions/abc123',
       }),
       /Invalid attachment/,
     );
@@ -121,12 +121,36 @@ describe('NotificationService.sendGradingReport', () => {
         to: 'owner@example.com',
         mode: 'single',
         exportedAtIso: new Date().toISOString(),
-        attachment: { filename: 'report.pdf', content: Buffer.from('%PDF-1.4') },
+        resultUrl: 'https://app.writebuddy.vn/submissions/abc123',
       }),
     );
   });
 
-  it('returns the Resend message id and forwards the attachment on success', async () => {
+  it('rejects a non-https result url before calling Resend', async () => {
+    const service = createService();
+    let called = false;
+    (service as unknown as { resend: unknown }).resend = {
+      emails: {
+        async send() {
+          called = true;
+          return { data: { id: 'x' }, error: null };
+        },
+      },
+    };
+
+    await assert.rejects(
+      () => service.sendGradingReport({
+        to: 'owner@example.com',
+        mode: 'single',
+        exportedAtIso: new Date().toISOString(),
+        resultUrl: 'http://insecure.example.com/submissions/abc',
+      }),
+      /https/,
+    );
+    assert.equal(called, false);
+  });
+
+  it('returns the Resend message id and links to the result without any attachment', async () => {
     const service = createService();
     const sendCalls: unknown[] = [];
     (service as unknown as { resend: unknown }).resend = {
@@ -143,13 +167,14 @@ describe('NotificationService.sendGradingReport', () => {
       mode: 'full-test',
       overallBand: 7,
       exportedAtIso: new Date().toISOString(),
-      attachment: { filename: 'report.pdf', content: Buffer.from('%PDF-1.4') },
+      resultUrl: 'https://app.writebuddy.vn/submissions/abc123',
     });
 
     assert.deepEqual(result, { messageId: 'resend-msg-123' });
     assert.equal(sendCalls.length, 1);
-    const call = sendCalls[0] as { to: string; attachments: Array<{ filename: string; content: Buffer }> };
+    const call = sendCalls[0] as { to: string; html: string; attachments?: unknown };
     assert.equal(call.to, 'owner@example.com');
-    assert.equal(call.attachments[0]?.filename, 'report.pdf');
+    assert.equal(call.attachments, undefined);
+    assert.match(call.html, /https:\/\/app\.writebuddy\.vn\/submissions\/abc123/);
   });
 });
