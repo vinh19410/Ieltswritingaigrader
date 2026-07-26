@@ -29,4 +29,12 @@ describe("isAdminNavItemActive", () => {
     assert.equal(isAdminNavItemActive("/admin", users), false);
     assert.equal(isAdminNavItemActive("/admin/usersx", users), false);
   });
+
+  it("marks Users active on nested user detail and submission detail paths", () => {
+    assert.equal(isAdminNavItemActive("/admin/users/user_123", users), true);
+    assert.equal(
+      isAdminNavItemActive("/admin/users/user_123/submissions/sub_456", users),
+      true,
+    );
+  });
 });

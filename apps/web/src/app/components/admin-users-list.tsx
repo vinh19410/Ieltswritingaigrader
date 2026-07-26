@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
 import type { AdminUsersListQuery } from "@writebuddy/contracts";
 import { fetchAdminUsers } from "../api-client";
 import { Button } from "./ui/button";
@@ -36,6 +37,7 @@ function truncateId(id: string): string {
 }
 
 export function AdminUsersList() {
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [qDraft, setQDraft] = useState("");
   const [q, setQ] = useState("");
@@ -162,9 +164,25 @@ export function AdminUsersList() {
                 </TableHeader>
                 <TableBody>
                   {data.items.map((item) => (
-                    <TableRow key={item.userId}>
+                    <TableRow
+                      key={item.userId}
+                      className="cursor-pointer"
+                      onClick={() => {
+                        void navigate({
+                          to: "/admin/users/$userId",
+                          params: { userId: item.userId },
+                        });
+                      }}
+                    >
                       <TableCell>
-                        <div className="font-medium">{item.displayName}</div>
+                        <Link
+                          to="/admin/users/$userId"
+                          params={{ userId: item.userId }}
+                          className="block font-medium hover:underline"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {item.displayName}
+                        </Link>
                         <div className="text-xs text-muted-foreground">
                           {truncateId(item.userId)}
                         </div>

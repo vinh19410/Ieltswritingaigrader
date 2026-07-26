@@ -42,3 +42,16 @@ export const adminUsersListResponseSchema = z.object({
   universe: z.enum(['clerk', 'graded']),
 })
 export type AdminUsersListResponse = z.infer<typeof adminUsersListResponseSchema>
+
+/** Single admin user profile — same fields as list row. */
+export const adminUserDetailSchema = adminUserListItemSchema
+export type AdminUserDetail = z.infer<typeof adminUserDetailSchema>
+
+/** Paginated submissions for a target user under admin. */
+export const adminUserSubmissionsListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+})
+export type AdminUserSubmissionsListQuery = z.infer<
+  typeof adminUserSubmissionsListQuerySchema
+>

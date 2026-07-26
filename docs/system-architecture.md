@@ -186,8 +186,11 @@ flowchart TD
   - `GET /admin/me` → `{ ok: true }` for allowlisted callers (`apps/api/src/admin/admin.controller.ts`)
   - `GET /admin/feedback` → paginated product-feedback inbox (same controller; service `FeedbackService.listForAdmin`)
   - `GET /admin/users` → paginated admin user directory with plan + latest graded `overallBand` (`AdminUsersService`; response includes `universe: clerk|graded`)
+  - `GET /admin/users/:userId` → single-user profile (Clerk + plan/grades; Clerk 404 falls back to Mongo Anonymous profile when essays/grades exist)
+  - `GET /admin/users/:userId/submissions` → paginated submission history for target user (shared query helpers with student submissions)
+  - `GET /admin/users/:userId/submissions/:submissionId` → read-only essay + grading for target user
   - `GET /admin/usage-stats` → token/cost aggregates by day/model (`apps/api/src/ai-usage-log/ai-usage-stats.controller.ts`)
-- Web surface: separate shell under `/admin`, `/admin/feedback`, and `/admin/users` (`apps/web/src/routes/admin*`, `admin-shell.tsx` + `admin-sidebar-menu.tsx`). `AdminGate` calls `GET /admin/me` only; 401/403 redirects to product `/questions`. Admin has its own left sidebar driven by `admin-nav.ts` (`isAdminNavItemActive`), not the student `AppSidebarMenu`; no admin link in the student sidebar.
+- Web surface: separate shell under `/admin`, `/admin/feedback`, `/admin/users`, `/admin/users/$userId`, and `/admin/users/$userId/submissions/$submissionId` (`apps/web/src/routes/admin*`, `admin-shell.tsx` + `admin-sidebar-menu.tsx`). User detail is read-only (no share/comment/email PDF/rewrite). `AdminGate` calls `GET /admin/me` only; 401/403 redirects to product `/questions`. Admin has its own left sidebar driven by `admin-nav.ts` (`isAdminNavItemActive`), not the student `AppSidebarMenu`; no admin link in the student sidebar.
 - Deploy env documented in [deployment-guide](./deployment-guide.md) and [docker-hub-vps-deploy-runbook](./docker-hub-vps-deploy-runbook.md).
 
 ### Deployment Layer

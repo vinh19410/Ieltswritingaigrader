@@ -1,18 +1,33 @@
 import {
+  BadGatewayException,
   BadRequestException,
   Inject,
   Injectable,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createClerkClient } from '@clerk/backend';
 import type { Db } from 'mongodb';
 import type {
+  AdminUserDetail,
   AdminUserListItem,
   AdminUsersListQuery,
   AdminUsersListResponse,
+  PaginatedResponse,
+  SubmissionDetail,
+  SubmissionListItem,
 } from '@writebuddy/contracts';
 import { MONGO_DB } from '../database/database.constants';
+import {
+  getSubmissionForUser,
+  listSubmissionsForUser,
+} from '../submissions/submission-query-helpers';
+import {
+  buildAnonymousUserProfile,
+  hasEssaysForUser,
+  isClerkNotFoundError,
+} from './admin-user-profile-helpers';
 
 const FREE_PLAN = { tier: 'free', status: null, endDate: null } as const;
 /** Cap Clerk search ids before intersecting with Mongo-sort universe. */
@@ -72,6 +87,61 @@ export class AdminUsersService {
       return this.listClerkFirst(safePage, safeLimit, q);
     }
     return this.listMongoFirst(safePage, safeLimit, sort, q);
+  }
+
+  /**
+   * Resolve a single admin user profile.
+   * Clerk 404 falls back to a Mongo-only "Anonymous" profile when the user
+   * has essays or grading results (same shape as the graded list universe).
+   * Non-404 Clerk failures surface as BadGateway, never as a false NotFound.
+   */
+  async getUser(userId: string): Promise<AdminUserDetail> {
+    let clerkUser: ClerkUserLike | undefined;
+    try {
+      clerkUser = (await this.clerkClient.users.getUser(
+        userId,
+      )) as unknown as ClerkUserLike;
+    } catch (err) {
+      if (!isClerkNotFoundError(err)) {
+        this.logger.warn(`Clerk getUser failed for ${userId}`, err);
+        throw new BadGatewayException(
+          'Unable to resolve user from Clerk. Please try again.',
+        );
+      }
+    }
+
+    const [plans, grades] = await Promise.all([
+      this.loadPlans([userId]),
+      this.loadLatestGrades([userId]),
+    ]);
+
+    if (clerkUser) {
+      return this.toItem(clerkUser, plans.get(userId), grades.get(userId));
+    }
+
+    const grade = grades.get(userId);
+    const hasMongoIdentity =
+      grade !== undefined || (await hasEssaysForUser(this.db, userId));
+    if (!hasMongoIdentity) {
+      throw new NotFoundException('User not found');
+    }
+
+    return buildAnonymousUserProfile(userId, plans.get(userId), grade);
+  }
+
+  async listSubmissions(
+    userId: string,
+    page: number,
+    limit: number,
+  ): Promise<PaginatedResponse<SubmissionListItem>> {
+    return listSubmissionsForUser(this.db, userId, page, limit);
+  }
+
+  async getSubmission(
+    userId: string,
+    submissionId: string,
+  ): Promise<SubmissionDetail> {
+    return getSubmissionForUser(this.db, userId, submissionId);
   }
 
   private async listClerkFirst(

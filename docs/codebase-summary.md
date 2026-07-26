@@ -59,7 +59,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/api-client.ts` | HTTP client for writing questions, writing guides, collocations, sample essays, grading, Full Test grading, shared submissions/comments, product feedback, and email-leads requests |
 | `apps/api/src/shared-submissions/` | Owner share lifecycle + authenticated shared submission/comments APIs |
 | `apps/api/src/feedback/` | Authenticated product-feedback `POST /feedback` + MongoDB persistence; admin list via `listForAdmin` |
-| `apps/api/src/admin/` | Admin Ops `GET /admin/me`, `GET /admin/feedback`, `GET /admin/users` behind `AuthGuard` + `AdminGuard` |
+| `apps/api/src/admin/` | Admin Ops `GET /admin/me`, `GET /admin/feedback`, `GET /admin/users`, `GET /admin/users/:userId`, submissions list/detail behind `AuthGuard` + `AdminGuard` |
+| `apps/api/src/submissions/submission-query-helpers.ts` | Shared essay list/detail queries used by student `SubmissionsService` and admin user history |
 | `apps/api/src/ai-usage-log/` | AI usage logging + admin `GET /admin/usage-stats` |
 | `apps/api/src/auth/admin.guard.ts` | Fail-closed allowlist guard over `ADMIN_USER_IDS` |
 | `apps/api/src/auth/admin-user-ids.ts` | CSV parser for admin Clerk user ids |
@@ -70,7 +71,10 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/routes/admin.tsx` | Admin layout: `AdminGate` + `AdminShell` with dedicated left sidebar (`admin-sidebar-menu.tsx`), not student `AppSidebarMenu` |
 | `apps/web/src/routes/admin/index.tsx` | Usage/cost dashboard |
 | `apps/web/src/routes/admin/feedback.tsx` | Feedback inbox |
-| `apps/web/src/routes/admin/users.tsx` | Admin users directory (search/sort + latest overall band) |
+| `apps/web/src/routes/admin/users.tsx` | Admin users layout (`Outlet`) |
+| `apps/web/src/routes/admin/users.index.tsx` | Admin users directory (search/sort + latest overall band) |
+| `apps/web/src/routes/admin/users.$userId.index.tsx` | Admin user profile header + submission history (read-only) |
+| `apps/web/src/routes/admin/users.$userId.submissions.$submissionId.tsx` | Admin read-only submission detail (no share/export/rewrite) |
 | `apps/web/src/router.tsx` | TanStack Router instance and router type registration |
 | `apps/web/src/routeTree.gen.ts` | Generated TanStack file route tree; do not hand-edit |
 | `apps/web/src/routes/` | File-based section routes for Questions, Submit, Results, Progress, Drills, Plans, and fullscreen Full Test routes |
