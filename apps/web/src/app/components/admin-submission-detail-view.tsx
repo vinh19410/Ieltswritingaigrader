@@ -31,7 +31,6 @@ export function AdminSubmissionDetailView({ userId, submission }: AdminSubmissio
           }}
           essayContent={submission.essay.content}
           readOnly
-          showExport={false}
         />
       ) : (
         <div className="text-center py-8 text-muted-foreground">

@@ -44,7 +44,7 @@ export function UserSettingsForm() {
   };
 
   const handleEmailGradingPdfChange = (checked: boolean) => {
-    mutation.mutate({ emailGradingPdf: checked, emailGradingPdfPromptSeen: true });
+    mutation.mutate({ emailGradingPdf: checked });
   };
 
   if (isLoading) {
@@ -111,13 +111,13 @@ export function UserSettingsForm() {
         <CardContent>
           <div className="flex items-center gap-3">
             <Switch
-              checked={data?.emailGradingPdf ?? false}
+              checked={data?.emailGradingPdf ?? true}
               onCheckedChange={handleEmailGradingPdfChange}
               disabled={mutation.isPending}
               aria-label={t('settings.emailGradingPdf.title')}
             />
             <span className="text-sm text-muted-foreground">
-              {(data?.emailGradingPdf ?? false) ? t('settings.emailGradingPdf.on') : t('settings.emailGradingPdf.off')}
+              {(data?.emailGradingPdf ?? true) ? t('settings.emailGradingPdf.on') : t('settings.emailGradingPdf.off')}
             </span>
           </div>
         </CardContent>

@@ -9,17 +9,15 @@ const approvedVi = 'Điểm số và phản hồi chỉ mang tính chất tham k
 const approvedEn = 'Scores and feedback are for reference only. Official IELTS results may differ.'
 
 describe('advisory disclaimer copy', () => {
-  it('uses approved Vietnamese wording in score and PDF surfaces', () => {
+  it('uses approved Vietnamese wording in the score surface', () => {
     assert.equal(viCommon.grading.overallBandDisclaimer, approvedVi)
-    assert.equal(viCommon.grading.exportPdf.disclaimer, approvedVi)
     assert.match(terms, new RegExp(approvedVi.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u'))
   })
 
   it('uses advisory-only English fallback and removes AI wording', () => {
-    assert.equal(enCommon.grading.exportPdf.disclaimer, approvedEn)
     assert.equal(enCommon.grading.overallBandDisclaimer, approvedEn)
-    assert.doesNotMatch(enCommon.grading.exportPdf.disclaimer, /AI/i)
-    assert.doesNotMatch(viCommon.grading.exportPdf.disclaimer, /AI/i)
+    assert.doesNotMatch(enCommon.grading.overallBandDisclaimer, /AI/i)
+    assert.doesNotMatch(viCommon.grading.overallBandDisclaimer, /AI/i)
     assert.doesNotMatch(terms, /do AI cung cấp|Feedback do AI tạo/iu)
   })
 })

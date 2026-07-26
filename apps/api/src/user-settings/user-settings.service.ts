@@ -14,17 +14,16 @@ export class UserSettingsService {
         targetBand: null,
         currentBand: null,
         onboardingCompleted: false,
-        emailGradingPdf: false,
-        emailGradingPdfPromptSeen: false,
+        // New/missing users are opted in; only an explicit stored false opts out.
+        emailGradingPdf: true,
       };
     }
     return {
       targetBand: doc.targetBand ?? null,
       currentBand: doc.currentBand ?? null,
       onboardingCompleted: doc.onboardingCompleted ?? false,
-      // Existing users predate these fields — default false rather than opting anyone in silently.
-      emailGradingPdf: doc.emailGradingPdf ?? false,
-      emailGradingPdfPromptSeen: doc.emailGradingPdfPromptSeen ?? false,
+      // Default true when the field is missing; a deliberately stored false is preserved.
+      emailGradingPdf: doc.emailGradingPdf ?? true,
     };
   }
 
@@ -33,9 +32,6 @@ export class UserSettingsService {
     if (data.targetBand !== undefined) setFields.targetBand = data.targetBand;
     if (data.currentBand !== undefined) setFields.currentBand = data.currentBand;
     if (data.emailGradingPdf !== undefined) setFields.emailGradingPdf = data.emailGradingPdf;
-    if (data.emailGradingPdfPromptSeen !== undefined) {
-      setFields.emailGradingPdfPromptSeen = data.emailGradingPdfPromptSeen;
-    }
 
     await this.db.collection('user_settings').updateOne(
       { userId },

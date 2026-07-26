@@ -98,9 +98,6 @@ assets/
 # Exception: use-mcp ships a persistent tool catalog at assets/tools.json
 !claude/skills/use-mcp/assets/
 !claude/skills/use-mcp/assets/**
-# Exception: Nest grading PDF Unicode font (required by nest-cli assets copy)
-!apps/api/src/grading/pdf/assets/
-!apps/api/src/grading/pdf/assets/**
 
 # External repos for study/reference
 external/

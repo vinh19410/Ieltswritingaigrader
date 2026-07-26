@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Db, ObjectId } from 'mongodb';
-import { MONGO_DB } from '../../database/database.constants';
+import { MONGO_DB } from '../database/database.constants';
 
 export interface FullTestSession {
   id: string;
@@ -17,8 +17,9 @@ export interface CreateFullTestSessionInput {
 }
 
 /**
- * A Full Test report spans two independently graded essays. Persisting the pairing means the
- * combined PDF can be rebuilt from Mongo alone, without the browser's in-memory store.
+ * A Full Test report spans two independently graded essays. Persisting the pairing gives the
+ * grading report email a stable session id to key idempotency on, and lets any later view rebuild
+ * the pairing from Mongo alone without the browser's in-memory store.
  */
 @Injectable()
 export class FullTestSessionService {
@@ -32,7 +33,7 @@ export class FullTestSessionService {
       .catch((err) => this.logger.warn('Failed to ensure full_test_sessions index', err));
   }
 
-  /** Returns null when neither task was graded, since there would be nothing to rebuild. */
+  /** Returns null when neither task was graded, since there would be nothing to pair. */
   async create(input: CreateFullTestSessionInput): Promise<string | null> {
     const task1SubmissionId = input.task1SubmissionId ?? null;
     const task2SubmissionId = input.task2SubmissionId ?? null;

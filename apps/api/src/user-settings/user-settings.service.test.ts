@@ -31,70 +31,63 @@ function createFakeDb(seed: Record<string, unknown> | null = null) {
 }
 
 describe('UserSettingsService.getSettings', () => {
-  it('defaults emailGradingPdf and emailGradingPdfPromptSeen to false when no settings doc exists', async () => {
+  it('defaults emailGradingPdf to true when no settings doc exists', async () => {
     const db = createFakeDb(null);
-    const service = new UserSettingsService(db as never);
-
-    const settings = await service.getSettings(USER_ID);
-
-    assert.equal(settings.emailGradingPdf, false);
-    assert.equal(settings.emailGradingPdfPromptSeen, false);
-  });
-
-  it('defaults existing users (doc predates the fields) to false rather than opting them in', async () => {
-    const db = createFakeDb({ targetBand: 7, currentBand: 6, onboardingCompleted: true });
-    const service = new UserSettingsService(db as never);
-
-    const settings = await service.getSettings(USER_ID);
-
-    assert.equal(settings.emailGradingPdf, false);
-    assert.equal(settings.emailGradingPdfPromptSeen, false);
-  });
-
-  it('reflects a previously persisted true value', async () => {
-    const db = createFakeDb({ emailGradingPdf: true, emailGradingPdfPromptSeen: true });
     const service = new UserSettingsService(db as never);
 
     const settings = await service.getSettings(USER_ID);
 
     assert.equal(settings.emailGradingPdf, true);
-    assert.equal(settings.emailGradingPdfPromptSeen, true);
+  });
+
+  it('defaults existing users (doc predates the field) to true', async () => {
+    const db = createFakeDb({ targetBand: 7, currentBand: 6, onboardingCompleted: true });
+    const service = new UserSettingsService(db as never);
+
+    const settings = await service.getSettings(USER_ID);
+
+    assert.equal(settings.emailGradingPdf, true);
+  });
+
+  it('preserves a deliberately stored false (opt-out) rather than defaulting to true', async () => {
+    const db = createFakeDb({ emailGradingPdf: false });
+    const service = new UserSettingsService(db as never);
+
+    const settings = await service.getSettings(USER_ID);
+
+    assert.equal(settings.emailGradingPdf, false);
+  });
+
+  it('reflects a previously persisted true value', async () => {
+    const db = createFakeDb({ emailGradingPdf: true });
+    const service = new UserSettingsService(db as never);
+
+    const settings = await service.getSettings(USER_ID);
+
+    assert.equal(settings.emailGradingPdf, true);
   });
 });
 
 describe('UserSettingsService.updateSettings', () => {
-  it('persists emailGradingPdf and emailGradingPdfPromptSeen independently of band fields', async () => {
+  it('persists an explicit emailGradingPdf opt-out independently of band fields', async () => {
     const db = createFakeDb(null);
     const service = new UserSettingsService(db as never);
 
-    const updated = await service.updateSettings(USER_ID, { emailGradingPdf: true });
-    assert.equal(updated.emailGradingPdf, true);
-    assert.equal(updated.emailGradingPdfPromptSeen, false);
+    const updated = await service.updateSettings(USER_ID, { emailGradingPdf: false });
+    assert.equal(updated.emailGradingPdf, false);
 
-    const updated2 = await service.updateSettings(USER_ID, { emailGradingPdfPromptSeen: true });
-    assert.equal(updated2.emailGradingPdf, true, 'prior true value survives an unrelated partial update');
-    assert.equal(updated2.emailGradingPdfPromptSeen, true);
+    const updated2 = await service.updateSettings(USER_ID, { targetBand: 7 });
+    assert.equal(updated2.emailGradingPdf, false, 'prior false value survives an unrelated partial update');
+    assert.equal(updated2.targetBand, 7);
   });
 
   it('survives reload: settings persisted via updateSettings are read back by getSettings', async () => {
     const db = createFakeDb(null);
     const service = new UserSettingsService(db as never);
 
-    await service.updateSettings(USER_ID, { emailGradingPdf: true, emailGradingPdfPromptSeen: true });
+    await service.updateSettings(USER_ID, { emailGradingPdf: false });
     const reloaded = await service.getSettings(USER_ID);
 
-    assert.equal(reloaded.emailGradingPdf, true);
-    assert.equal(reloaded.emailGradingPdfPromptSeen, true);
-  });
-
-  it('does not touch emailGradingPdf when only band fields are updated', async () => {
-    const db = createFakeDb({ emailGradingPdf: true, emailGradingPdfPromptSeen: true });
-    const service = new UserSettingsService(db as never);
-
-    const updated = await service.updateSettings(USER_ID, { targetBand: 7 });
-
-    assert.equal(updated.emailGradingPdf, true);
-    assert.equal(updated.emailGradingPdfPromptSeen, true);
-    assert.equal(updated.targetBand, 7);
+    assert.equal(reloaded.emailGradingPdf, false);
   });
 });

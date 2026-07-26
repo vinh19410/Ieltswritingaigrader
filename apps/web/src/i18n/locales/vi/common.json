@@ -237,37 +237,6 @@
     "strengthsSummary": {
       "title": "Điểm mạnh & định hướng nâng cao",
       "subtitle": "Tổng hợp coaching theo tư duy, mạch lạc, từ vựng và ngữ pháp."
-    },
-    "exportPdf": {
-      "button": "Xuất PDF",
-      "loading": "Đang xuất…",
-      "success": "Đã tải PDF.",
-      "error": "Không xuất được PDF. Vui lòng thử lại.",
-      "singleTitle": "Báo cáo chấm IELTS Writing",
-      "fullTestTitle": "Báo cáo Full Test IELTS",
-      "disclaimer": "Điểm số và phản hồi chỉ mang tính chất tham khảo. Kết quả IELTS chính thức có thể khác.",
-      "essay": "Bài viết",
-      "improvedEssay": "Bài viết cải thiện",
-      "prompt": "Đề bài",
-      "wordCount": "Số từ",
-      "unavailable": "Không có",
-      "unavailableMissing": "Chưa có kết quả",
-      "unavailableNoResponse": "Không làm bài"
-    },
-    "emailPdf": {
-      "button": "Gửi PDF đến email",
-      "loading": "Đang gửi…",
-      "success": "Đã gửi báo cáo đến email của bạn.",
-      "error": "Không gửi được báo cáo. Vui lòng thử lại.",
-      "errorNoVerifiedEmail": "Vui lòng thêm và xác minh email chính trong tài khoản để nhận báo cáo.",
-      "errorRateLimited": "Bạn đã đạt giới hạn gửi email hôm nay. Vui lòng thử lại vào ngày mai.",
-      "errorSendFailed": "Dịch vụ email tạm thời không khả dụng. Vui lòng thử lại sau."
-    },
-    "autoEmailPrompt": {
-      "message": "Bạn muốn tự động nhận báo cáo PDF qua email sau mỗi lần chấm điểm?",
-      "enable": "Bật",
-      "notNow": "Chưa cần",
-      "enabledToast": "Đã bật gửi email tự động. Các báo cáo sau này sẽ được gửi đến email của bạn."
     }
   },
   "emailCapture": {
@@ -329,8 +298,8 @@
     "selectTargetBand": "Chọn band mục tiêu",
     "notSet": "Chưa đặt",
     "emailGradingPdf": {
-      "title": "Tự động gửi email báo cáo chấm điểm",
-      "description": "Tự động gửi báo cáo PDF đến email đã xác minh của bạn sau mỗi lần chấm điểm.",
+      "title": "Tự động gửi email kết quả chấm",
+      "description": "Tự động gửi email kèm liên kết xem kết quả đến email đã xác minh của bạn sau mỗi lần chấm điểm.",
       "on": "Đang bật",
       "off": "Đang tắt"
     },
