@@ -9,12 +9,14 @@ import {
   renewalReminderTemplate,
   gradingReportEmailTemplate,
 } from './email-templates';
+import type { GradingReportBreakdownItem } from './grading-report-email-template';
 
 export interface GradingReportEmailInput {
   to: string;
   mode: 'single' | 'full-test';
   overallBand?: number;
   exportedAtIso: string;
+  breakdown?: GradingReportBreakdownItem[];
   /** Legacy client-rendered path. Mutually exclusive with `pdfUrl`. */
   attachment?: {
     filename: string;
@@ -136,6 +138,7 @@ export class NotificationService {
         mode: input.mode,
         overallBand: input.overallBand,
         exportedAtIso: input.exportedAtIso,
+        breakdown: input.breakdown,
         pdfUrl: input.pdfUrl,
       }),
       ...(input.attachment && !input.pdfUrl

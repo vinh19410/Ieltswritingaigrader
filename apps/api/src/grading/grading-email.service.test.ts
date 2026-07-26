@@ -157,6 +157,24 @@ function createServerPdfStubs() {
       buildDocument: async () => ({
         mode: 'single' as const,
         overallBand: 6.5,
+        sections: [
+          {
+            taskKey: 'single' as const,
+            taskLabel: 'Task 2',
+            criteria: [
+              {
+                key: 'taskResponse',
+                label: 'Task Response',
+                band: 6.5,
+                description: '',
+                strengths: [],
+                weaknesses: [],
+                suggestions: [],
+              },
+            ],
+            topErrors: [],
+          },
+        ],
       }),
     },
     sessions: {

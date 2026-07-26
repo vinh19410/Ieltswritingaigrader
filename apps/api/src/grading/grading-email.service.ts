@@ -19,6 +19,7 @@ import {
 import { Db, ObjectId } from 'mongodb';
 import { MONGO_DB } from '../database/database.constants';
 import { NotificationService } from '../notification/notification.service';
+import { buildGradingReportEmailBreakdown } from './grading-report-email-breakdown';
 import { FullTestSessionService } from './pdf/full-test-session.service';
 import { GradingPdfArtifactService } from './pdf/grading-pdf-artifact.service';
 import { GradingPdfSourceService } from './pdf/grading-pdf-source.service';
@@ -212,6 +213,7 @@ export class GradingEmailService implements OnModuleInit {
         mode: document.mode,
         overallBand: document.overallBand,
         exportedAtIso,
+        breakdown: buildGradingReportEmailBreakdown(document),
         pdfUrl: ensured.publicUrl,
       });
 
