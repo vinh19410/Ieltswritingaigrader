@@ -375,13 +375,33 @@ describe('GradingEmailService Resend failures', () => {
       to: string;
       mode: string;
       overallBand?: number;
+      breakdown?: unknown;
       attachment: { filename: string; content: Buffer };
     };
     assert.equal(call.to, 'owner-verified@example.com');
     assert.equal(call.mode, 'full-test');
     assert.equal(call.overallBand, 6.5);
+    assert.equal(call.breakdown, undefined);
     assert.ok(call.attachment.filename.endsWith('.pdf'));
     assert.ok(call.attachment.content.equals(PDF_BYTES));
+  });
+
+  it('rebuilds criterion tiles for a single-essay attachment email', async () => {
+    const essay = createEssay();
+    const { service, notification } = buildService(essay, { verifiedEmail: 'owner-verified@example.com' });
+
+    await service.sendGradingPdfEmail({
+      userId: OWNER_ID,
+      submissionId: essay._id.toHexString(),
+      pdfBuffer: PDF_BYTES,
+      mode: 'single',
+      overallBand: 6.5,
+    });
+
+    const call = notification.sendGradingReportCalls[0] as {
+      breakdown?: Array<{ label: string; band: number }>;
+    };
+    assert.deepEqual(call.breakdown, [{ label: 'Task Response', band: 6.5 }]);
   });
 });
 

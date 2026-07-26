@@ -19,6 +19,7 @@ import {
 import { Db, ObjectId } from 'mongodb';
 import { MONGO_DB } from '../database/database.constants';
 import { NotificationService } from '../notification/notification.service';
+import type { GradingReportBreakdownItem } from '../notification/grading-report-email-template';
 import { buildGradingReportEmailBreakdown } from './grading-report-email-breakdown';
 import { FullTestSessionService } from './pdf/full-test-session.service';
 import { GradingPdfArtifactService } from './pdf/grading-pdf-artifact.service';
@@ -126,12 +127,17 @@ export class GradingEmailService implements OnModuleInit {
     try {
       await this.reserveDailySlot(input.userId);
 
+      // Attachment path only has a submissionId. Rebuild criterion tiles for single essays from
+      // Mongo; Full Test needs a session id we do not receive here, so those emails omit the grid.
+      const breakdown = await this.tryBuildAttachmentBreakdown(input.userId, input);
+
       const exportedAtIso = new Date().toISOString();
       const { messageId } = await this.notificationService.sendGradingReport({
         to: recipient,
         mode: input.mode,
         overallBand: input.overallBand,
         exportedAtIso,
+        breakdown,
         attachment: {
           filename: this.buildFilename(input.mode, exportedAtIso),
           content: input.pdfBuffer,
@@ -371,6 +377,32 @@ export class GradingEmailService implements OnModuleInit {
   private buildFilename(mode: 'single' | 'full-test', exportedAtIso: string): string {
     const stamp = exportedAtIso.replace(/[:.]/g, '-').slice(0, 16);
     return `writebuddy-grading-${mode}-${stamp}.pdf`;
+  }
+
+  /**
+   * Best-effort criterion tiles for the client-rendered attachment path. Full Test needs a session
+   * id the multipart endpoint never receives, so those emails keep the overall band only.
+   */
+  private async tryBuildAttachmentBreakdown(
+    userId: string,
+    input: Pick<SendGradingPdfEmailInput, 'mode' | 'submissionId'>,
+  ): Promise<GradingReportBreakdownItem[] | undefined> {
+    if (input.mode !== 'single') return undefined;
+
+    try {
+      const document = await this.gradingPdfSource.buildDocument(userId, {
+        scopeType: 'submission',
+        scopeId: input.submissionId,
+      });
+      const breakdown = buildGradingReportEmailBreakdown(document);
+      return breakdown.length > 0 ? breakdown : undefined;
+    } catch (err) {
+      this.logger.warn(
+        `Could not rebuild grading email breakdown for submission ${input.submissionId}; sending without tiles`,
+        err,
+      );
+      return undefined;
+    }
   }
 }
 
