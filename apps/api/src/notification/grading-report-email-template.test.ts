@@ -29,7 +29,7 @@ describe('gradingReportEmailTemplate', () => {
     assert.match(html, /bài viết/);
   });
 
-  it('renders the download button plus a plain-text link when a PDF url is set', () => {
+  it('renders the download button when a PDF url is set', () => {
     const html = gradingReportEmailTemplate({
       mode: 'single',
       overallBand: 6.5,
