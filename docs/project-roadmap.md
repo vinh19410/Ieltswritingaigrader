@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-07-24
+Last updated: 2026-07-27
 
 ## Brand
 
@@ -8,13 +8,19 @@ Last updated: 2026-07-24
 
 ## Status
 
-Current state: prototype with monorepo groundwork complete; official workspace release **v0.0.30**. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test demo (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, owner PDF export, and global product-feedback FAB.
+Current state: prototype with monorepo groundwork complete; official workspace release **v0.0.31**. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test demo (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin users directory, Task 1 severity badges, and global product-feedback FAB.
 
-**Shipped in v0.0.30 (maintainer-facing):**
+**Shipped in v0.0.31 (maintainer-facing):**
 
-- Admin sidebar refactor: `/admin` navigation moved from header tabs to a dedicated left sidebar (`admin-nav.ts` + `admin-sidebar-menu.tsx`); student navigation unchanged (issue #76).
-- Phonetic prompt hardening: `vocabulary-prompt-builder.ts` and `grading-rewrite-prompt-builder.ts` now require IPA symbols and forbid English respelling in generated phonetic fields; British preference for IELTS context.
-- Word-count warning under-minimum only (v0.0.29): new grading no longer attaches over-length warnings; web and PDF export hide legacy `over` status.
+- Task 1 error severity taxonomy + enforced rewrite feedback + UI badges (issue #95 / PR #96).
+- Grading PDF pipeline removed; server auto-email with submission deep-link (issue #93 / PR #94). Requires `WEB_APP_ORIGIN`.
+- Admin users list with overall band + read-only user detail/history (issues #84/#91 / PRs #85/#92).
+- Teacher framing UX, rewrite reliability, grading loading/email polish (issue #81 / PRs #82/#87–#90).
+
+**Previously in v0.0.30:**
+
+- Admin sidebar refactor (issue #76); phonetic prompt hardening against English respelling (PR #78).
+- Word-count warning under-minimum only (v0.0.29).
 
 The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Caddy ingress. Pushes to `main` publish immutable SHA images without restarting production; rollout is a manual, migration-gated dispatch that prewarms/activates the sample framework, then health/version/active-sample/vocabulary smoke with rollback protection. Remaining launch-prep infra: VPS pull-auth/rate-limit hardening if desired, GitHub production environment protection, old manual container cleanup, authenticated rewrite smoke automation, observability. Latest `gpt-4o-mini` timeout-60 calibration remains accepted-by-exception, not a clean automated gate pass. Durable Full Test history still incomplete.
 

@@ -294,7 +294,7 @@ export const fullTestTaskResultSchema = z.union([
 export type FullTestTaskResult = z.infer<typeof fullTestTaskResultSchema>
 
 /**
- * Present once the server persists the Task 1 + Task 2 pairing. Download and email use it to
+ * Present once the server persists the Task 1 + Task 2 pairing. Auto-email uses it to
  * address the combined report; it is absent when neither task produced a stored submission.
  */
 const fullTestSessionIdSchema = z.string().min(1).optional()

@@ -1,8 +1,10 @@
 # System Architecture
 
-Last updated: 2026-07-26
+Last updated: 2026-07-27
 
 ## Overview
+
+2026-07-27 official release **v0.0.31**: Task 1 error severity taxonomy; grading PDF pipeline removed in favor of server auto-email with `{WEB_APP_ORIGIN}/submissions/{id}` deep-link; admin users list + read-only detail/history; teacher framing / rewrite reliability. Deploy checklists require `WEB_APP_ORIGIN` https.
 
 2026-07-26 grading report auto-email + PDF removal: the entire grading-PDF pipeline (client export/print,
 server render/R2 artifact/job queue, `POST /grading/email-pdf|email-report|pdf/ensure`, and the
@@ -18,20 +20,8 @@ opt-out is preserved; the one-time `emailGradingPdfPromptSeen` nudge is gone. Re
 when unset the auto-email is skipped. R2/Mongo cleanup ships as an operator dry-run script,
 `apps/api/src/scripts/purge-grading-pdf-artifacts.ts`.
 
-2026-07-25 grading PDF email update: `POST /grading/email-pdf` (Clerk-authed) accepts the client-rendered
-grading PDF (same `renderGradingPdfToUint8Array` capture pipeline as PDF export) plus `submissionId`/`mode`,
-validates `%PDF-` magic bytes and ownership, requires a Clerk-verified primary email (fails closed), and
-sends it via Resend (`NotificationService.sendGradingReport`). `GradingEmailService` is idempotent on
-`{userId, submissionId}` (a `grading_email_sends` unique index short-circuits repeat/duplicate calls before
-touching the daily cap or Resend) and enforces a 3/day-per-user cap (`grading_email_daily_counters`) with a
-`Retry-After` header on 429. Auto-email is opt-in via `user_settings.emailGradingPdf` (default `false`) plus
-a one-time `emailGradingPdfPromptSeen` "Enable/Not now" nudge on the first exportable grading result; when
-enabled, the grading-success routes (`/results`, Full Test results — not historical submission-detail views)
-trigger the same email call once per submission after grading, soft-failing via toast so a send failure never
-blocks the grading UX. Full Test auto-email waits for both tasks to settle and sends one combined PDF. Server
-PDF rendering (headless Chromium) was evaluated and rejected as unnecessary for this feature — the client
-render + upload path already used by PDF export/email is reused as-is; see
-`plans/reports/spike-server-pdf-email-2026-07-25.md`.
+2026-07-25 (superseded by 2026-07-26): historical client PDF upload + `POST /grading/email-pdf` path and
+opt-in nudge UI. No longer current — see the 2026-07-26 entry.
 
 2026-07-24 official release **v0.0.30**: Admin `/admin` navigation refactored from header tabs to a dedicated left sidebar; `admin-nav.ts` provides `isAdminNavItemActive` and the `AdminNavItem` type, consumed by `admin-sidebar-menu.tsx`. Auth gating unchanged. API phonetic prompt hardening: `vocabulary-prompt-builder.ts` and `grading-rewrite-prompt-builder.ts` now require IPA symbols and forbid English respelling for IELTS context; no schema or API contract change.
 

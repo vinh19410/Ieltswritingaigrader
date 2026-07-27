@@ -1,10 +1,10 @@
 # Deployment Guide
 
-Last updated: 2026-07-23
+Last updated: 2026-07-27
 
 ## Current Reality
 
-Workspace release **v0.0.28**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while manual releases override it with an approved immutable SHA; the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, Redis, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Public question reads expose only `published` records. Public sample-essay GETs are cache-only; paid generation belongs to the operator prewarm command, not request traffic. File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
+Workspace release **v0.0.31**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while manual releases override it with an approved immutable SHA; the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, Redis, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs are cache-only; paid generation belongs to the operator prewarm command, not request traffic. File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
 
 ## Verified Commands
 
@@ -121,9 +121,12 @@ SEPAY_API_TOKEN=...
 SEPAY_WEBHOOK_KEY=...
 RESEND_API_KEY=...
 RESEND_FROM_EMAIL=noreply@writebuddy.vn
+# Absolute https origin of the web app (no trailing slash). Required for grading
+# report auto-email deep links after PDF removal. When unset/non-https, auto-email is skipped.
+WEB_APP_ORIGIN=https://app.writebuddy.vn
 ```
 
-During live cutovers, preserve the full existing runtime env set rather than rebuilding from a short list. This avoids silently dropping values such as `REDIS_URL`, `CORS_ORIGIN`, `SENTRY_DSN`, throttle/quota flags, payment/email keys, or future operator-managed config.
+During live cutovers, preserve the full existing runtime env set rather than rebuilding from a short list. This avoids silently dropping values such as `REDIS_URL`, `CORS_ORIGIN`, `SENTRY_DSN`, `WEB_APP_ORIGIN`, throttle/quota flags, payment/email keys, or future operator-managed config. Verify `WEB_APP_ORIGIN` is present and https before promoting a release that relies on grading auto-email.
 
 For private Docker Hub repositories, or to reduce Docker Hub pull-limit risk, log in on the VPS once with a Docker Hub token that can read the image:
 

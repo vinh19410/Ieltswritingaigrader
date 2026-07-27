@@ -1,5 +1,12 @@
 # Project Changelog
 
+## 2026-07-27
+
+- Released **v0.0.31** to production: Task 1 error severity taxonomy with enforced rewrite feedback and UI badges (issue #95 / PR #96); grading PDF pipeline removed in favor of server auto-email with submission deep-link (issue #93 / PR #94; requires `WEB_APP_ORIGIN`); admin users list with overall band plus read-only user detail/history (issues #84/#91); teacher framing / rewrite reliability and grading loading/email polish (issue #81 / PRs #82/#87–#90).
+- Deploy docs now list `WEB_APP_ORIGIN` in cutover checklists so auto-email cannot silently no-op after PDF removal.
+- Validation: 580/580 unit tests pass; typecheck green; pre-landing review 0 critical after deploy-doc fix (8 informational noted).
+- Patch bump 0.0.31-beta.3 → 0.0.31.
+
 ## 2026-07-24
 
 - Released **v0.0.30** to production: admin `/admin` navigation refactored from header tabs to a dedicated left sidebar (issue #76 / PR #77); `admin-nav.ts` + `admin-sidebar-menu.tsx` own active-state logic and navigation items — student `AppSidebarMenu` unchanged. API phonetic prompt hardening: `vocabulary-prompt-builder.ts` and `grading-rewrite-prompt-builder.ts` now explicitly forbid English respelling (IPA symbols + British preference for IELTS; multi-word phrase rule added to rewrite builder). Auth gating unchanged; no schema/API contract change.
