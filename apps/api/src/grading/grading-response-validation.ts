@@ -3,6 +3,7 @@ import {
   validateGeneratedGradingResponse,
   type GeneratedGradingResponse,
 } from '@writebuddy/contracts';
+import { applyTask1ErrorCriterionDerivation } from './grading-error-normalization';
 import { sanitizeStrengthsSummary } from './word-count-warning';
 
 /**
@@ -92,8 +93,21 @@ export function parseValidatedGradingResponse(
     );
   }
 
+  // Task 1: fill criterion + missing severity from taxonomy before enforcement so a
+  // model that sends errorType=SVA without severity still hits critical rewrite rules.
+  const responseForEnforcement: GeneratedGradingResponse =
+    task === 'task1'
+      ? {
+          ...validated.data,
+          errors: applyTask1ErrorCriterionDerivation(validated.data.errors),
+        }
+      : validated.data;
+
   try {
-    validateGeneratedGradingResponse(validated.data, task === 'task1' ? 'task1' : 'task2');
+    validateGeneratedGradingResponse(
+      responseForEnforcement,
+      task === 'task1' ? 'task1' : 'task2',
+    );
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     throw new GradingResponseRejection(
@@ -102,5 +116,5 @@ export function parseValidatedGradingResponse(
     );
   }
 
-  return validated.data;
+  return responseForEnforcement;
 }

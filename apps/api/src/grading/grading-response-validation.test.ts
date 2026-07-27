@@ -150,6 +150,56 @@ describe('parseValidatedGradingResponse', () => {
     );
   });
 
+  it('rejects task 1 when errorType maps to critical but model omitted severity and left correction unchanged', () => {
+    const body = buildResponseBody({
+      errors: [
+        {
+          category: 'Subject-verb agreement',
+          count: 1,
+          examples: [
+            {
+              text: 'the chart show',
+              correction: 'the chart show',
+              explanation: 'Chủ ngữ số ít cần động từ số ít.',
+              criterion: 'taskResponse',
+              errorType: 'SVA',
+            },
+          ],
+        },
+      ],
+    });
+
+    assert.throws(
+      () => parseValidatedGradingResponse(attemptFor(body, 'task1')),
+      (err: unknown) =>
+        err instanceof GradingResponseRejection && /Rewrite required/u.test(err.usageError),
+    );
+  });
+
+  it('returns taxonomy-filled severity on an accepted task 1 grade', () => {
+    const body = buildResponseBody({
+      errors: [
+        {
+          category: 'Spelling',
+          count: 1,
+          examples: [
+            {
+              text: 'procent',
+              correction: 'percent',
+              explanation: 'Sai chính tả.',
+              criterion: 'grammaticalRange',
+              errorType: 'SPELLING',
+            },
+          ],
+        },
+      ],
+    });
+
+    const result = parseValidatedGradingResponse(attemptFor(body, 'task1'));
+    assert.equal(result.errors[0]?.examples[0]?.severity, 'minor');
+    assert.equal(result.errors[0]?.examples[0]?.criterion, 'lexicalResource');
+  });
+
   it('accepts the same unrewritten error shape for task 2', () => {
     const body = buildResponseBody({
       errors: [

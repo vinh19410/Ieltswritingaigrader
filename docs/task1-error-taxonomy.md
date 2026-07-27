@@ -54,10 +54,14 @@ Filtering runs on the server after `overallBand` is computed. It is not left to 
 
 ## Enforcement (fresh AI output only)
 
-For Task 1 responses only, `validateGeneratedGradingResponse` requires:
+For Task 1 responses only, after taxonomy defaults are applied:
 
-- `critical` / `major` examples have non-empty `correction` and `instructorGuidance`
-- `correction` differs from `text` after normalization
+1. Missing `severity` is filled from `errorType` → `defaultSeverity` when the code is known.
+2. `validateGeneratedGradingResponse` then requires:
+   - `critical` / `major` examples have non-empty `explanation` (Vietnamese guidance)
+   - `correction` differs from `text` after normalization
+
+`instructorGuidance` remains optional in the schema (prompt still asks for it for every error via ERROR_QUALITY_RULES) but is not the hard gate.
 
 This runs on **generated** AI output, not on the stored `gradingResponseSchema` used to re-read historical `grading_results`.
 

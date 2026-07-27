@@ -80,5 +80,22 @@ describe('buildGradingPrompt', () => {
       assert(task1System().includes('Return ONLY valid JSON'))
       assert(task2System().includes('Return ONLY valid JSON'))
     })
+
+    it('asks task 1 for errorType and severity on every error example', () => {
+      const system = task1System()
+      assert(system.includes('"errorType": "SVA"'))
+      assert(system.includes('"severity": "critical"'))
+      assert(
+        system.includes(
+          'every error example MUST include "errorType" (taxonomy code) and "severity"',
+        ),
+      )
+    })
+
+    it('does not require task 2 errorType/severity emission rules', () => {
+      const system = task2System()
+      assert(!system.includes('every error example MUST include "errorType"'))
+      assert(system.includes('"errorType": "<optional for Task 2>"'))
+    })
   })
 })

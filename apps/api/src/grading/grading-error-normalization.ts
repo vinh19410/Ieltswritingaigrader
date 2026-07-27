@@ -1,5 +1,9 @@
 import type { GrammarError, ErrorSeverity, GrammarErrorExample } from '@writebuddy/contracts';
-import { ERROR_SEVERITY_RANK, deriveErrorCriterion } from '../ielts-writing-framework/task1-error-taxonomy';
+import {
+  ERROR_SEVERITY_RANK,
+  deriveErrorCriterion,
+  getDefaultSeverity,
+} from '../ielts-writing-framework/task1-error-taxonomy';
 
 function normalizeAlignedSpan(value: string): string {
   return value
@@ -109,19 +113,31 @@ export function filterErrorsByBand(errors: GrammarError[], overallBand: number):
 }
 
 /**
- * Apply Task 1 error criterion derivation: when errorType maps to a taxonomy entry,
- * overwrite criterion with the derived value. When errorType is absent or unknown,
- * preserve the model-provided criterion. Never produce undefined criterion.
+ * Apply Task 1 taxonomy defaults to model-reported errors.
+ *
+ * When errorType maps to a taxonomy entry:
+ * - overwrite criterion with the derived value (model criterion is not trusted)
+ * - fill severity from defaultSeverity only when the model omitted severity
+ *
+ * When errorType is absent or unknown, keep model criterion/severity as-is.
+ * Never produce undefined criterion.
  */
 export function applyTask1ErrorCriterionDerivation(errors: GrammarError[]): GrammarError[] {
   return errors.map((errorCategory) => {
     const examples = errorCategory.examples.map((example) => {
       const derived = deriveErrorCriterion(example.errorType);
-      // Only override if derivation succeeded; otherwise keep model value
+      const defaultSeverity = getDefaultSeverity(example.errorType);
+      let next = example;
+
       if (derived !== null) {
-        return { ...example, criterion: derived };
+        next = { ...next, criterion: derived };
       }
-      return example;
+      // Model-provided severity wins; taxonomy default is a fill, not an override.
+      if (next.severity === undefined && defaultSeverity !== null) {
+        next = { ...next, severity: defaultSeverity };
+      }
+
+      return next;
     });
 
     return { ...errorCategory, examples };

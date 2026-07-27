@@ -171,7 +171,12 @@ function buildTask1ErrorInstruction(): string {
   }
 
   let output = `=== TASK 1 ERROR TAXONOMY ===
-When identifying errors in Task 1 essays, classify each error into one of these types:
+When identifying errors in Task 1 essays, classify each error into one of these types.
+For EVERY error example you MUST set:
+- "errorType": exactly one code from the list below (use OTHER only when no code fits)
+- "severity": that type's default severity unless the impact is clearly worse (never invent a new severity string)
+- "criterion": the criterion listed for that errorType (server may re-derive it)
+- For severity critical or major: correction MUST rewrite the span (not copy text), and explanation MUST be non-empty Vietnamese guidance
 `;
 
   const criteriaOrder = ['grammaticalRange', 'lexicalResource', 'coherenceCohesion', 'taskResponse'];
@@ -374,6 +379,8 @@ Return ONLY valid JSON in this exact format:
           "correction": "<complete corrected English sentence with enough surrounding context>",
           "explanation": "<Vietnamese sentence>",
           "criterion": "grammaticalRange",
+          "errorType": "${isTask1 ? 'SVA' : '<optional for Task 2>'}",
+          "severity": "${isTask1 ? 'critical' : '<optional: critical|major|minor|low>'}",
           "instructorGuidance": "<English: why it's wrong + IELTS principle violated>",
           "ieltsSuggestion": "<English: 2-3 academic alternatives with brief register note>"
         }
@@ -408,7 +415,7 @@ Rules:
 - strengthsSummary MUST be an array of 5–7 non-empty Vietnamese strings covering thinking, coherence, vocabulary, and grammar coaching
 - Before returning JSON, self-check all 8 strengths/weaknesses arrays: strengths items must be objects with "text", "canUpgradeFurther", "upgradeHint", and weaknesses items must be strings with straight double-quoted essay evidence; also verify all suggestions arrays have objects with "problem", "fix", "explanation"; also verify strengthsSummary length is 5–7 — rewrite any non-conforming item before output
 - Identify all significant error categories found, with 1-2 examples each and at least 4 total inline error examples across the errors array when the essay contains enough genuine issues; each example must include a "criterion" field
-- Keep quoted essay text under 18 words per error example
+${isTask1 ? '- Task 1 only: every error example MUST include "errorType" (taxonomy code) and "severity" (critical|major|minor|low); critical/major require a real rewrite in correction and non-empty explanation\n' : ''}- Keep quoted essay text under 18 words per error example
 - For each error example, correction must be a complete corrected English sentence with enough surrounding context, not an isolated phrase
 - Every error example text must preserve the essay's original casing, punctuation, and wording
 - REMEMBER: Score from descriptor evidence. Do not inflate unsupported high bands, and do not cap high-band evidence because of isolated slips.`;

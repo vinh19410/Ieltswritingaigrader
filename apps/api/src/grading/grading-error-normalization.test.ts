@@ -432,6 +432,50 @@ describe('applyTask1ErrorCriterionDerivation', () => {
     assert.equal(derived[0]?.examples[0]?.criterion, 'taskResponse');
   });
 
+  it('fills missing severity from taxonomy defaultSeverity', () => {
+    const errors: GrammarError[] = [
+      {
+        category: 'SVA',
+        count: 1,
+        examples: [
+          {
+            text: 'the chart show',
+            correction: 'the chart shows',
+            explanation: 'Chủ ngữ số ít.',
+            criterion: 'taskResponse',
+            errorType: 'SVA',
+          },
+        ],
+      },
+    ];
+
+    const derived = applyTask1ErrorCriterionDerivation(errors);
+    assert.equal(derived[0]!.examples[0]!.severity, 'critical');
+    assert.equal(derived[0]!.examples[0]!.criterion, 'grammaticalRange');
+  });
+
+  it('does not override model-provided severity with taxonomy default', () => {
+    const errors: GrammarError[] = [
+      {
+        category: 'SVA',
+        count: 1,
+        examples: [
+          {
+            text: 'the chart show',
+            correction: 'the chart shows',
+            explanation: 'Chủ ngữ số ít.',
+            criterion: 'grammaticalRange',
+            errorType: 'SVA',
+            severity: 'major',
+          },
+        ],
+      },
+    ];
+
+    const derived = applyTask1ErrorCriterionDerivation(errors);
+    assert.equal(derived[0]!.examples[0]!.severity, 'major');
+  });
+
   it('never produces undefined criterion', () => {
     const errors: GrammarError[] = [
       {
