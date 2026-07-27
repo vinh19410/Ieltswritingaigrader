@@ -273,6 +273,316 @@ describe('grading result persistence', () => {
   });
 });
 
+const TASK1_ESSAY_CONTENT =
+  'The chart show that sales rose sharply in 2020. The figure rise again after a short decline.';
+
+const task1Request: GradingRequest = {
+  essay: {
+    content: TASK1_ESSAY_CONTENT,
+    question: 'The chart below shows sales figures. Summarise the information.',
+    task: 'task1',
+    type: 'bar chart',
+  },
+};
+
+/**
+ * Build a model reply at a chosen band. The model may only report whole-number
+ * criterion bands, so a half-band overall has to come from mixed criteria — pass a
+ * four-value tuple in criterion order for those cases.
+ */
+function bandedResponse(
+  bands: number | [number, number, number, number],
+  errors: unknown[] = [],
+) {
+  const [taskResponse, coherenceCohesion, lexicalResource, grammaticalRange] =
+    typeof bands === 'number' ? [bands, bands, bands, bands] : bands;
+  const criterion = (value: number) => ({ ...aiGradingResponse.taskResponse, band: value });
+  return {
+    taskResponse: criterion(taskResponse),
+    coherenceCohesion: criterion(coherenceCohesion),
+    lexicalResource: criterion(lexicalResource),
+    grammaticalRange: criterion(grammaticalRange),
+    errors,
+  };
+}
+
+describe('grading response recovery inside the attempt loop', () => {
+  it('spends a second model call when the first reply is off-schema, then grades', async () => {
+    const db = createMemoryDb(new ObjectId());
+    const usageLogger = createUsageLogger();
+    const service = new GradingService(
+      db as never,
+      createConfigService() as never,
+      usageLogger as never,
+      createEventEmitter() as never,
+    );
+    const openai = createSequencedOpenAiClient([{ taskResponse: { band: 7 } }, aiGradingResponse]);
+    (service as unknown as { openai: unknown }).openai = openai;
+
+    const result = await service.gradeEssay(essayRequest, 'user-1');
+
+    assert.equal(openai.calls, 2);
+    assert.equal(result.overallBand, 7);
+    assert.equal(db.gradingResults.length, 1);
+    assert.equal(usageLogger.calls.at(-1)?.success, true);
+  });
+
+  it('gives up after the attempt budget when every reply is off-schema', async () => {
+    const db = createMemoryDb(new ObjectId());
+    const usageLogger = createUsageLogger();
+    const service = new GradingService(
+      db as never,
+      createConfigService() as never,
+      usageLogger as never,
+      createEventEmitter() as never,
+    );
+    const openai = createSequencedOpenAiClient([{ taskResponse: { band: 7 } }]);
+    (service as unknown as { openai: unknown }).openai = openai;
+
+    await assert.rejects(() => service.gradeEssay(essayRequest, 'user-1'), /Essay grading failed/u);
+
+    assert.equal(openai.calls, GRADING_OPENAI_MAX_ATTEMPTS);
+    assert.equal(db.gradingResults.length, 0);
+    assert.equal(usageLogger.calls.length, 1);
+    assert.equal(usageLogger.calls[0]?.success, false);
+  });
+
+  it('retries a task 1 reply whose critical error arrives without a rewrite', async () => {
+    const db = createMemoryDb(new ObjectId());
+    const service = new GradingService(
+      db as never,
+      createConfigService() as never,
+      createUsageLogger() as never,
+      createEventEmitter() as never,
+    );
+    const unrewritten = bandedResponse(7, [
+      {
+        category: 'Subject-verb agreement',
+        count: 1,
+        examples: [
+          {
+            text: 'The chart show',
+            correction: 'The chart show',
+            explanation: 'Chủ ngữ số ít cần động từ số ít.',
+            criterion: 'grammaticalRange',
+            severity: 'critical',
+            errorType: 'SVA',
+          },
+        ],
+      },
+    ]);
+    const rewritten = bandedResponse(7, [
+      {
+        category: 'Subject-verb agreement',
+        count: 1,
+        examples: [
+          {
+            text: 'The chart show',
+            correction: 'The chart shows',
+            explanation: 'Chủ ngữ số ít cần động từ số ít.',
+            criterion: 'grammaticalRange',
+            severity: 'critical',
+            errorType: 'SVA',
+          },
+        ],
+      },
+    ]);
+    const openai = createSequencedOpenAiClient([unrewritten, rewritten]);
+    (service as unknown as { openai: unknown }).openai = openai;
+
+    const result = await service.gradeEssay(task1Request, 'user-1');
+
+    assert.equal(openai.calls, 2);
+    assert.equal(result.errors[0]?.examples[0]?.correction, 'The chart shows');
+  });
+
+  it('accepts a task 2 reply that task 1 enforcement would have rejected', async () => {
+    const db = createMemoryDb(new ObjectId());
+    const service = new GradingService(
+      db as never,
+      createConfigService() as never,
+      createUsageLogger() as never,
+      createEventEmitter() as never,
+    );
+    const openai = createSequencedOpenAiClient([
+      {
+        ...aiGradingResponse,
+        errors: [
+          {
+            category: 'Word choice',
+            count: 1,
+            examples: [
+              {
+                text: 'communicate faster',
+                correction: 'communicate faster',
+                explanation: '',
+                criterion: 'lexicalResource',
+                severity: 'critical',
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+    (service as unknown as { openai: unknown }).openai = openai;
+
+    const result = await service.gradeEssay(essayRequest, 'user-1');
+
+    assert.equal(openai.calls, 1);
+    assert.equal(result.errors.length, 1);
+  });
+});
+
+describe('severity-aware error shaping', () => {
+  it('hides polish-level errors from a student still below band 6.5', async () => {
+    const db = createMemoryDb(new ObjectId());
+    const service = new GradingService(
+      db as never,
+      createConfigService() as never,
+      createUsageLogger() as never,
+      createEventEmitter() as never,
+    );
+    (service as unknown as { openai: unknown }).openai = createOpenAiClient(
+      bandedResponse(6, [
+        {
+          category: 'Mixed severity',
+          count: 2,
+          examples: [
+            {
+              text: 'The chart show',
+              correction: 'The chart shows',
+              explanation: 'Sai chủ-động từ.',
+              criterion: 'grammaticalRange',
+              severity: 'critical',
+              errorType: 'SVA',
+            },
+            {
+              text: 'in 2020',
+              correction: 'during 2020',
+              explanation: 'Giới từ tự nhiên hơn.',
+              criterion: 'grammaticalRange',
+              severity: 'minor',
+              errorType: 'PREPOSITION',
+            },
+          ],
+        },
+      ]),
+    );
+
+    const result = await service.gradeEssay(task1Request, 'user-1');
+
+    assert.equal(result.overallBand, 6);
+    assert.equal(result.errors.length, 1);
+    assert.equal(result.errors[0]?.count, 1);
+    assert.equal(result.errors[0]?.examples[0]?.severity, 'critical');
+  });
+
+  it('shows every severity level once the student reaches band 6.5', async () => {
+    const db = createMemoryDb(new ObjectId());
+    const service = new GradingService(
+      db as never,
+      createConfigService() as never,
+      createUsageLogger() as never,
+      createEventEmitter() as never,
+    );
+    (service as unknown as { openai: unknown }).openai = createOpenAiClient(
+      bandedResponse([7, 7, 6, 6], [
+        {
+          category: 'Mixed severity',
+          count: 2,
+          examples: [
+            {
+              text: 'The chart show',
+              correction: 'The chart shows',
+              explanation: 'Sai chủ-động từ.',
+              criterion: 'grammaticalRange',
+              severity: 'critical',
+              errorType: 'SVA',
+            },
+            {
+              text: 'in 2020',
+              correction: 'during 2020',
+              explanation: 'Giới từ tự nhiên hơn.',
+              criterion: 'grammaticalRange',
+              severity: 'minor',
+              errorType: 'PREPOSITION',
+            },
+          ],
+        },
+      ]),
+    );
+
+    const result = await service.gradeEssay(task1Request, 'user-1');
+
+    assert.equal(result.overallBand, 6.5);
+    assert.equal(result.errors[0]?.count, 2);
+  });
+
+  it('re-derives the task 1 criterion from the reported error type', async () => {
+    const db = createMemoryDb(new ObjectId());
+    const service = new GradingService(
+      db as never,
+      createConfigService() as never,
+      createUsageLogger() as never,
+      createEventEmitter() as never,
+    );
+    (service as unknown as { openai: unknown }).openai = createOpenAiClient(
+      bandedResponse(7, [
+        {
+          category: 'Spelling',
+          count: 1,
+          examples: [
+            {
+              text: 'The chart show',
+              correction: 'The chart shows',
+              explanation: 'Sai chính tả.',
+              criterion: 'taskResponse',
+              severity: 'minor',
+              errorType: 'SPELLING',
+            },
+          ],
+        },
+      ]),
+    );
+
+    const result = await service.gradeEssay(task1Request, 'user-1');
+
+    assert.equal(result.errors[0]?.examples[0]?.criterion, 'lexicalResource');
+  });
+
+  it('keeps the model criterion for task 2 where the taxonomy does not apply', async () => {
+    const db = createMemoryDb(new ObjectId());
+    const service = new GradingService(
+      db as never,
+      createConfigService() as never,
+      createUsageLogger() as never,
+      createEventEmitter() as never,
+    );
+    (service as unknown as { openai: unknown }).openai = createOpenAiClient({
+      ...aiGradingResponse,
+      errors: [
+        {
+          category: 'Spelling',
+          count: 1,
+          examples: [
+            {
+              text: 'communicate faster',
+              correction: 'communicate more quickly',
+              explanation: 'Diễn đạt rõ hơn.',
+              criterion: 'taskResponse',
+              errorType: 'SPELLING',
+            },
+          ],
+        },
+      ],
+    });
+
+    const result = await service.gradeEssay(essayRequest, 'user-1');
+
+    assert.equal(result.errors[0]?.examples[0]?.criterion, 'taskResponse');
+  });
+});
+
 function createMemoryDb(essayId: ObjectId, writingQuestion?: Record<string, unknown>) {
   const state = {
     essays: [] as Array<Record<string, unknown>>,
@@ -417,6 +727,34 @@ function createReplayCollocations() {
     phonetic: `/${phrase}/`,
     meaningVi: 'nghia ngan',
   }));
+}
+
+/** Serves one reply per call so a test can script what the model returns on each attempt. */
+function createSequencedOpenAiClient(responseBodies: unknown[]) {
+  let calls = 0;
+
+  return {
+    get calls() {
+      return calls;
+    },
+    chat: {
+      completions: {
+        create: async () => {
+          const body = responseBodies[Math.min(calls, responseBodies.length - 1)];
+          calls += 1;
+          return {
+            choices: [
+              {
+                finish_reason: 'stop',
+                message: { content: typeof body === 'string' ? body : JSON.stringify(body) },
+              },
+            ],
+            usage: { prompt_tokens: 100, completion_tokens: 200, total_tokens: 300 },
+          };
+        },
+      },
+    },
+  };
 }
 
 function createTimedOutOpenAiClient() {

@@ -1,8 +1,10 @@
 # Codebase Summary
 
-Last updated: 2026-07-26
+Last updated: 2026-07-27
 
 ## Snapshot
+
+2026-07-27 Task 1 error severity taxonomy (issue #95): Task 1 grading tags each error example with optional `severity` (`critical`/`major`/`minor`/`low`) and `errorType` from a fixed taxonomy (`apps/api/src/ielts-writing-framework/task1-error-taxonomy.ts`). Server derives criterion from `errorType`, dedupes by span keeping the highest severity, and band-filters so band ≤6.0 keeps only critical+major. Fresh AI output is enforced for critical/major rewrite + instructor guidance via standalone validator (not the stored-result schema). Runtime: `OPENAI_MODEL_TASK1` env hook, 120s timeout, app-level validation retry. Web sorts criterion-tab errors by severity and shows C/M/m badges for non-low severities; legacy results without severity render neutrally. Reference: [task1-error-taxonomy](./task1-error-taxonomy.md).
 
 2026-07-26 grading report auto-email + PDF removal (issue #93): the whole grading-PDF surface is gone —
 client export/print components and their deps (`html2canvas-pro`, `jspdf`, `@react-pdf/renderer`), the

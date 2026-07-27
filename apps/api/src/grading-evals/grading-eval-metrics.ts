@@ -58,6 +58,9 @@ export interface GradingEvalModelMetrics {
   taskResponseMae: number | null
   vocabularyEnhancementPresenceRate: number
   withinHalfOverallRate: number
+  rewritePresenceRate: number | null
+  crossCriterionDuplicateRate: number | null
+  severityStabilityScore: number | null
 }
 
 export interface ComputeGradingEvalMetricsOptions {
@@ -170,6 +173,9 @@ function aggregateModelMetrics(
     taskResponseMae: averageCriterionMae(details, 'taskResponse'),
     vocabularyEnhancementPresenceRate: rate(details.filter((detail) => detail.hasVocabularyEnhancements).length, details.length),
     withinHalfOverallRate: rate(details.filter((detail) => detail.withinHalfOverall).length, details.length),
+    rewritePresenceRate: computeRewritePresenceRate(rows),
+    crossCriterionDuplicateRate: computeCrossCriterionDuplicateRate(rows),
+    severityStabilityScore: computeSeverityStabilityScore(rows),
   }
 }
 
@@ -191,6 +197,140 @@ function averageCriterionMae(
   }
   const deltaKey = deltaKeyByTarget[key]
   return average(details.map((detail) => Number(detail[deltaKey])))
+}
+
+/**
+ * Normalize text for comparison: trim + collapse whitespace + lowercase.
+ */
+function normalizeSpanForComparison(text: string): string {
+  return text
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+}
+
+/**
+ * Compute rewrite-presence rate for critical/major errors.
+ * (count of critical/major with correction !== normalized text) / (count of critical/major)
+ * Returns null if no critical/major errors present.
+ */
+function computeRewritePresenceRate(rows: GradingEvalOutputRow[]): number | null {
+  let criticalMajorCount = 0
+  let rewrittenCount = 0
+
+  for (const row of rows) {
+    if (!row.parsedOutput || !row.metadata.schemaSuccess) continue
+
+    for (const error of row.parsedOutput.errors) {
+      for (const example of error.examples) {
+        const severity = example.severity
+        if (severity !== 'critical' && severity !== 'major') continue
+
+        criticalMajorCount++
+        const normalizedText = normalizeSpanForComparison(example.text)
+        const normalizedCorrection = normalizeSpanForComparison(example.correction)
+        if (normalizedText !== normalizedCorrection) {
+          rewrittenCount++
+        }
+      }
+    }
+  }
+
+  return criticalMajorCount > 0 ? rewrittenCount / criticalMajorCount : null
+}
+
+/**
+ * Compute cross-criterion duplicate rate.
+ * (count of distinct spans appearing in 2+ criteria) / (total distinct spans)
+ * Returns null if no errors present.
+ */
+function computeCrossCriterionDuplicateRate(rows: GradingEvalOutputRow[]): number | null {
+  const spanToCriteria = new Map<string, Set<string>>()
+
+  for (const row of rows) {
+    if (!row.parsedOutput || !row.metadata.schemaSuccess) continue
+
+    for (const error of row.parsedOutput.errors) {
+      for (const example of error.examples) {
+        const normalized = normalizeSpanForComparison(example.text)
+        if (!spanToCriteria.has(normalized)) {
+          spanToCriteria.set(normalized, new Set())
+        }
+        spanToCriteria.get(normalized)!.add(example.criterion)
+      }
+    }
+  }
+
+  if (spanToCriteria.size === 0) return null
+
+  let duplicateCount = 0
+  for (const criteria of spanToCriteria.values()) {
+    if (criteria.size >= 2) {
+      duplicateCount++
+    }
+  }
+
+  return duplicateCount / spanToCriteria.size
+}
+
+/**
+ * Compute severity stability score.
+ * For each errorType, find the modal (most common) severity.
+ * Then compute: (sum of errors matching their type's modal severity) / (total errors with both errorType and severity)
+ * Returns null if no errors with both fields present.
+ */
+function computeSeverityStabilityScore(rows: GradingEvalOutputRow[]): number | null {
+  const errorTypeToSeverities = new Map<string, string[]>()
+  let totalWithBothFields = 0
+
+  // Collect all severities per errorType
+  for (const row of rows) {
+    if (!row.parsedOutput || !row.metadata.schemaSuccess) continue
+
+    for (const error of row.parsedOutput.errors) {
+      for (const example of error.examples) {
+        if (!example.errorType || !example.severity) continue
+
+        totalWithBothFields++
+        if (!errorTypeToSeverities.has(example.errorType)) {
+          errorTypeToSeverities.set(example.errorType, [])
+        }
+        errorTypeToSeverities.get(example.errorType)!.push(example.severity)
+      }
+    }
+  }
+
+  if (totalWithBothFields === 0) return null
+
+  // Compute modal severity per errorType
+  const errorTypeToModal = new Map<string, string>()
+  for (const [errorType, severities] of errorTypeToSeverities.entries()) {
+    const severityCount = new Map<string, number>()
+    for (const severity of severities) {
+      severityCount.set(severity, (severityCount.get(severity) ?? 0) + 1)
+    }
+    const modal = Array.from(severityCount.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] ?? severities[0]
+    errorTypeToModal.set(errorType, modal)
+  }
+
+  // Count matches to modal
+  let matchCount = 0
+  for (const row of rows) {
+    if (!row.parsedOutput || !row.metadata.schemaSuccess) continue
+
+    for (const error of row.parsedOutput.errors) {
+      for (const example of error.examples) {
+        if (!example.errorType || !example.severity) continue
+
+        const modal = errorTypeToModal.get(example.errorType)
+        if (example.severity === modal) {
+          matchCount++
+        }
+      }
+    }
+  }
+
+  return matchCount / totalWithBothFields
 }
 
 function groupRowsByModel(rows: GradingEvalOutputRow[]): Map<string, GradingEvalOutputRow[]> {
