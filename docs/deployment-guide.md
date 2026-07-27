@@ -4,7 +4,7 @@ Last updated: 2026-07-27
 
 ## Current Reality
 
-Workspace release **v0.0.31**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while manual releases override it with an approved immutable SHA; the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, Redis, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs are cache-only; paid generation belongs to the operator prewarm command, not request traffic. File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
+Workspace release **v0.0.31**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while production deploys override it with the immutable SHA from the successful `main` publish (or from a manual redeploy input); the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, Redis, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs are cache-only; paid generation belongs to the operator prewarm command, not request traffic. File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
 
 ## Verified Commands
 
@@ -21,7 +21,7 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 - Web build output in `apps/web/dist/`.
 - API build output in `apps/api/dist/`.
 - Contracts build output in `packages/contracts/dist/`.
-- `.github/workflows/deploy-api.yml` installs with the frozen lockfile, runs `pnpm run test:ci`, builds `apps/api/Dockerfile` for `linux/amd64`, and publishes `latest` plus immutable SHA tags on pushes to `main`. Production restart is a separate manual dispatch that requires the SHA and DB confirmation, verifies the vocabulary migration dry-run, stages and atomically activates the sample framework with the release image, deploys the exact image with rollback protection, checks `/health` and `/version`, then smokes the active public sample endpoint and vocabulary lookup before cleanup.
+- `.github/workflows/deploy-api.yml` installs with the frozen lockfile, runs `pnpm run test:ci`, builds `apps/api/Dockerfile` for `linux/amd64`, and publishes `latest` plus immutable SHA tags on pushes to `main`. After a successful publish, the same workflow auto-deploys that SHA to the VPS using `PRODUCTION_MONGODB_DB_NAME` for DB confirmation, verifies the vocabulary migration dry-run, stages and atomically activates the sample framework with the release image, deploys with rollback protection, checks `/health` and `/version`, then smokes the active public sample endpoint and vocabulary lookup. `workflow_dispatch` remains available to redeploy an already-published SHA with an explicit `confirm_database`.
 - `deploy/vps-docker-compose.yml` is the VPS compose template for API, Redis, and MongoDB, with Redis/Mongo healthchecks before API startup and API port `9001` bound to `127.0.0.1` only.
 - Root `.dockerignore` keeps local dependencies, build output, docs, plans, and env files out of the Docker build context.
 - No hosting adapter.
@@ -41,7 +41,7 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 
 Vietnamese operator runbook: [Docker Hub VPS deploy runbook](./docker-hub-vps-deploy-runbook.md).
 
-Pushes to `main` publish an API image through `.github/workflows/deploy-api.yml`:
+Pushes to `main` publish and deploy an API image through `.github/workflows/deploy-api.yml`:
 
 ```text
 main push
@@ -49,16 +49,19 @@ main push
   -> pnpm run test:ci
   -> Docker build from repo root
   -> vinhth102/writebuddy-api:latest and vinhth102/writebuddy-api:<github-sha>
-  -> stop before any VPS restart
+  -> auto deploy exact SHA to VPS
+  -> confirm DB via PRODUCTION_MONGODB_DB_NAME
+  -> migration dry-run, framework activate, health/version/smoke
 ```
 
-After the one-time vocabulary migration is complete, run the same workflow manually with `release_sha=<full main SHA>` and `confirm_database=<exact Compose MONGODB_DB_NAME>`. The manual path pulls that SHA, verifies the vocabulary cache dry-run, stages and activates the sample framework with the release image, deploys with a rollback tag, then checks health, version, the active public sample endpoint, and vocabulary lookup.
+To redeploy an already-published SHA without rebuilding, run the same workflow manually with `release_sha=<full main SHA>` and `confirm_database=<exact Compose MONGODB_DB_NAME>`. The redeploy path pulls that SHA, verifies the vocabulary cache dry-run, stages and activates the sample framework with the release image, deploys with a rollback tag, then checks health, version, the active public sample endpoint, and vocabulary lookup.
 
-Required GitHub Actions variable:
+Required GitHub Actions variables:
 
 | Variable | Purpose |
 | --- | --- |
 | `DOCKERHUB_USERNAME` | Docker Hub namespace, currently `vinhth102` |
+| `PRODUCTION_MONGODB_DB_NAME` | Exact production `MONGODB_DB_NAME` used by auto-deploy confirmation |
 
 Required GitHub Actions secrets:
 

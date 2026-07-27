@@ -244,7 +244,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - API output directory: `apps/api/dist/`.
 - Contracts output directory: `packages/contracts/dist/`.
 - API Docker image build command: `docker build -f apps/api/Dockerfile -t writebuddy-api:test .`.
-- API workflow publishes `vinhth102/writebuddy-api:latest` and a commit-SHA tag for `linux/amd64` on pushes to `main`; production deploy is a separate manual dispatch gated by migration preflight.
+- API workflow publishes `vinhth102/writebuddy-api:latest` and a commit-SHA tag for `linux/amd64` on pushes to `main`, then auto-deploys that SHA; `workflow_dispatch` remains for redeploying a published SHA.
 - No root lint script is defined yet; root Playwright E2E scripts exist but no E2E specs are written yet.
 - Web deployment remains operator-defined.
 
