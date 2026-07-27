@@ -32,7 +32,7 @@ cleanup: `apps/api/src/scripts/purge-grading-pdf-artifacts.ts` (dry-run default)
 
 2026-07-23 release candidate **v0.0.26** (historical): Issue #63 standardized pronunciation on the canonical `phonetic` field, one-time vocabulary cache migration, advisory disclaimer wording, and publish-on-`main` without auto-restart (manual SHA deploy with migration preflight).
 
-2026-07-22 PDF export update: signed-in owners can export a linearized offline PDF of the grading report from result views (single task or combined Full Test). Capture path is client-only: off-screen React print report → `collectLinkedStylesheetCss` / `injectLinkedStylesheetCss` → `html2canvas-pro` (oklch-safe) → multi-page A4 via `jspdf`. Hidden on shared/readOnly and guest views.
+2026-07-22 (superseded by 2026-07-26): historical client-only grading PDF export. No longer current — see the 2026-07-26 entry.
 
 2026-07-21 grading feedback framework update: Task 1 chart guidance (time-point trend vs comparison language) and Task 2 concrete-example rules enrich the grading prompt; improved-essay rewrites inject a Task 2 body framework (`topic sentence → idea → example → effect`) with controlled expansion only.
 
