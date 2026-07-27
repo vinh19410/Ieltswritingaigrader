@@ -1,4 +1,5 @@
 import { buildFeedbackCoachingGuidance, serializeUntrustedWritingData } from '../ielts-writing-framework/ielts-writing-framework';
+import { TASK1_ERROR_TAXONOMY } from '../ielts-writing-framework/task1-error-taxonomy';
 
 const TASK_RESPONSE_DESCRIPTORS = `
 Band 9: Fully addresses all parts of the task; presents a fully developed position in answer to the question with relevant, fully extended and well supported ideas.
@@ -154,6 +155,40 @@ function formatSubCriteriaExample(keys: string): string {
     .join(', ');
 }
 
+/**
+ * Generate Task 1 error instruction block from the taxonomy.
+ * Each error type is listed with its criterion, default severity, and descriptor anchor.
+ * This is the single source of truth for error types in Task 1 prompts.
+ */
+function buildTask1ErrorInstruction(): string {
+  const errorsByCategory = new Map<string, typeof TASK1_ERROR_TAXONOMY[number][]>();
+
+  for (const entry of TASK1_ERROR_TAXONOMY) {
+    if (!errorsByCategory.has(entry.criterion)) {
+      errorsByCategory.set(entry.criterion, []);
+    }
+    errorsByCategory.get(entry.criterion)!.push(entry);
+  }
+
+  let output = `=== TASK 1 ERROR TAXONOMY ===
+When identifying errors in Task 1 essays, classify each error into one of these types:
+`;
+
+  const criteriaOrder = ['grammaticalRange', 'lexicalResource', 'coherenceCohesion', 'taskResponse'];
+  for (const criterion of criteriaOrder) {
+    const entries = errorsByCategory.get(criterion) || [];
+    if (entries.length === 0) continue;
+
+    output += `\n## ${criterion}\n`;
+    for (const entry of entries) {
+      output += `- **${entry.code}** (${entry.viLabel}): ${entry.defaultSeverity} severity. ${entry.descriptorAnchor}\n`;
+    }
+  }
+
+  output += `=== END TASK 1 ERROR TAXONOMY ===\n`;
+  return output;
+}
+
 export function buildGradingPrompt(
   task: string,
   type: string,
@@ -175,6 +210,10 @@ export function buildGradingPrompt(
     ? 'introduction, overview, body1, body2; use conclusion only if the essay clearly contains one'
     : 'introduction, body1, body2, conclusion; do not use overview';
   const frameworkCoaching = buildFeedbackCoachingGuidance(isTask1 ? 'task1' : 'task2', type);
+  // Interpolated immediately before the sub-criteria header and carrying its own
+  // trailing blank line, so a task 2 prompt keeps the exact spacing it had before
+  // the taxonomy block existed.
+  const task1ErrorInstruction = isTask1 ? `${buildTask1ErrorInstruction()}\n` : '';
 
   const system = `You are a strict IELTS Writing examiner. Score the essay using the OFFICIAL IELTS band descriptors provided below. You must match the essay against these descriptors precisely.
 
@@ -200,7 +239,7 @@ ${SCORING_CALIBRATION_RULES}
 
 ${ERROR_QUALITY_RULES}
 
-=== SUB-CRITERIA KEYS ===
+${task1ErrorInstruction}=== SUB-CRITERIA KEYS ===
 Score each sub-criterion on an integer 0-10 scale.
 - taskResponse (${taskCriteriaName}): ${taskResponseSubCriteriaKeys}
 - coherenceCohesion: ${coherenceCohesionSubCriteriaKeys}

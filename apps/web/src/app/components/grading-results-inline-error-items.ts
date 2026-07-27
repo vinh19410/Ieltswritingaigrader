@@ -1,5 +1,6 @@
 import type { InlineErrorCriterion } from "@writebuddy/contracts";
 import type { EssayAnnotationItem, EssayAnnotationModel } from "./essay-annotation-view";
+import { sortBySeverity } from "./grading-error-severity";
 
 export type CriterionGroups = Record<InlineErrorCriterion, EssayAnnotationItem[]> & {
   uncategorized: EssayAnnotationItem[];
@@ -28,6 +29,11 @@ export function groupMatchedItemsByCriterion(
     } else {
       groups.uncategorized.push(item);
     }
+  }
+
+  // Within each criterion tab, surface critical/major issues first.
+  for (const key of Object.keys(groups) as Array<keyof CriterionGroups>) {
+    groups[key] = sortBySeverity(groups[key]);
   }
 
   return groups;

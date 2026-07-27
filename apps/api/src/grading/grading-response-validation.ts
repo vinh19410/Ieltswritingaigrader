@@ -1,0 +1,106 @@
+import {
+  generatedGradingResponseSchema,
+  validateGeneratedGradingResponse,
+  type GeneratedGradingResponse,
+} from '@writebuddy/contracts';
+import { sanitizeStrengthsSummary } from './word-count-warning';
+
+/**
+ * A model reply that arrived successfully over the wire but is unusable: truncated,
+ * not JSON, off-schema, or missing the rewrite/guidance a high-severity Task 1 error
+ * must carry. The transport succeeded, so the SDK will not retry it; the caller
+ * decides whether to spend another attempt.
+ *
+ * `usageError` is the short reason recorded on the AI usage log; `logDetail` carries
+ * the diagnostic context that should never reach the client.
+ */
+export class GradingResponseRejection extends Error {
+  constructor(
+    readonly usageError: string,
+    readonly logDetail: string,
+  ) {
+    super(usageError);
+    this.name = 'GradingResponseRejection';
+  }
+}
+
+export type GradingResponseAttempt = {
+  aiText: string;
+  finishReason: string | null;
+  completionTokens: number;
+  task: string;
+};
+
+/**
+ * Turn one raw model reply into a validated grading response, or reject it.
+ *
+ * Optional coaching output is sanitized rather than rejected so a malformed extra
+ * does not throw away an otherwise usable grade. Word-count fields are deterministic
+ * server values and are stripped before validation so a model cannot supply them.
+ */
+export function parseValidatedGradingResponse(
+  attempt: GradingResponseAttempt,
+): GeneratedGradingResponse {
+  const { aiText, finishReason, completionTokens, task } = attempt;
+  const context = `finishReason=${finishReason ?? 'unknown'}, completionTokens=${completionTokens}, responseChars=${aiText.length}`;
+
+  if (!aiText) {
+    throw new GradingResponseRejection(
+      'OpenAI returned an empty grading response.',
+      `OpenAI grading returned empty response: ${context}`,
+    );
+  }
+
+  if (finishReason && finishReason !== 'stop') {
+    throw new GradingResponseRejection(
+      `OpenAI ended grading response with finish_reason=${finishReason}.`,
+      `OpenAI grading ended before completion: ${context}`,
+    );
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(aiText);
+  } catch {
+    throw new GradingResponseRejection(
+      'AI grading response was not valid JSON.',
+      `Failed to parse AI grading response as JSON: ${context}`,
+    );
+  }
+
+  if (parsed && typeof parsed === 'object') {
+    const record = parsed as Record<string, unknown>;
+    const sanitizedSummary = sanitizeStrengthsSummary(record.strengthsSummary);
+    if (sanitizedSummary) {
+      record.strengthsSummary = sanitizedSummary;
+    } else {
+      delete record.strengthsSummary;
+    }
+    delete record.wordCount;
+    delete record.wordCountWarning;
+  }
+
+  const validated = generatedGradingResponseSchema.safeParse(parsed);
+  if (!validated.success) {
+    const issues = validated.error.issues
+      .slice(0, 5)
+      .map((issue) => `${issue.path.join('.') || '<root>'}: ${issue.message}`)
+      .join('; ');
+    throw new GradingResponseRejection(
+      `AI grading response schema invalid: ${issues}`,
+      `AI grading response validation failed: ${issues}; ${context}`,
+    );
+  }
+
+  try {
+    validateGeneratedGradingResponse(validated.data, task === 'task1' ? 'task1' : 'task2');
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    throw new GradingResponseRejection(
+      `AI grading response rejected: ${reason}`,
+      `AI grading response failed Task 1 error enforcement: ${reason}; ${context}`,
+    );
+  }
+
+  return validated.data;
+}

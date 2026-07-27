@@ -89,6 +89,9 @@ export const inlineErrorCriterionSchema = z.enum([
 
 export type InlineErrorCriterion = z.infer<typeof inlineErrorCriterionSchema>
 
+export const errorSeveritySchema = z.enum(['critical', 'major', 'minor', 'low'])
+export type ErrorSeverity = z.infer<typeof errorSeveritySchema>
+
 export const grammarErrorExampleSchema = z.object({
   text: z.string(),
   correction: z.string(),
@@ -96,6 +99,8 @@ export const grammarErrorExampleSchema = z.object({
   criterion: inlineErrorCriterionSchema,
   instructorGuidance: z.string().optional(),
   ieltsSuggestion: z.string().optional(),
+  severity: errorSeveritySchema.optional(),
+  errorType: z.string().optional(),
 })
 
 export type GrammarErrorExample = z.infer<typeof grammarErrorExampleSchema>

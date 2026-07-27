@@ -170,3 +170,392 @@ function createCriteria(band: number) {
     suggestions: ['Suggestion one.', 'Suggestion two.'],
   }
 }
+
+describe('rewritePresenceRate', () => {
+  it('computes rate of critical/major errors with different correction', () => {
+    const cases = [createCase()]
+    const rows = [
+      {
+        ...createSuccessfulRow(),
+        parsedOutput: {
+          ...createSuccessfulRow().parsedOutput!,
+          errors: [
+            {
+              category: 'Grammar',
+              count: 2,
+              examples: [
+                {
+                  text: 'students is',
+                  correction: 'students are',
+                  explanation: 'plural',
+                  criterion: 'grammaticalRange' as const,
+                  severity: 'critical' as const,
+                },
+                {
+                  text: 'he have',
+                  correction: 'he have',
+                  explanation: 'unchanged',
+                  criterion: 'grammaticalRange' as const,
+                  severity: 'critical' as const,
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ]
+    const { metrics } = computeGradingEvalMetrics({
+      allowUnknownCost: false,
+      cases,
+      rows,
+    })
+    // 1 out of 2 critical errors have different correction: 50%
+    assert.equal(metrics[0]?.rewritePresenceRate, 0.5)
+  })
+
+  it('returns 1.0 when all critical/major errors have different corrections', () => {
+    const cases = [createCase()]
+    const rows = [
+      {
+        ...createSuccessfulRow(),
+        parsedOutput: {
+          ...createSuccessfulRow().parsedOutput!,
+          errors: [
+            {
+              category: 'Grammar',
+              count: 2,
+              examples: [
+                {
+                  text: 'students is',
+                  correction: 'students are',
+                  explanation: 'plural',
+                  criterion: 'grammaticalRange' as const,
+                  severity: 'major' as const,
+                },
+                {
+                  text: 'he have',
+                  correction: 'he has',
+                  explanation: 'third person',
+                  criterion: 'grammaticalRange' as const,
+                  severity: 'critical' as const,
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ]
+    const { metrics } = computeGradingEvalMetrics({
+      allowUnknownCost: false,
+      cases,
+      rows,
+    })
+    assert.equal(metrics[0]?.rewritePresenceRate, 1.0)
+  })
+
+  it('ignores minor and low severity errors', () => {
+    const cases = [createCase()]
+    const rows = [
+      {
+        ...createSuccessfulRow(),
+        parsedOutput: {
+          ...createSuccessfulRow().parsedOutput!,
+          errors: [
+            {
+              category: 'Grammar',
+              count: 2,
+              examples: [
+                {
+                  text: 'test',
+                  correction: 'test',
+                  explanation: 'unchanged',
+                  criterion: 'grammaticalRange' as const,
+                  severity: 'minor' as const,
+                },
+                {
+                  text: 'test2',
+                  correction: 'test2',
+                  explanation: 'unchanged',
+                  criterion: 'grammaticalRange' as const,
+                  severity: 'low' as const,
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ]
+    const { metrics } = computeGradingEvalMetrics({
+      allowUnknownCost: false,
+      cases,
+      rows,
+    })
+    // No critical/major errors: should be null or 0 depending on implementation
+    assert.ok(metrics[0]?.rewritePresenceRate === null || metrics[0]?.rewritePresenceRate === 0)
+  })
+
+  it('returns null when no critical/major errors present', () => {
+    const cases = [createCase()]
+    const rows = [createSuccessfulRow()]
+    const { metrics } = computeGradingEvalMetrics({
+      allowUnknownCost: false,
+      cases,
+      rows,
+    })
+    // No critical/major errors in default row
+    assert.ok(metrics[0]?.rewritePresenceRate === null || metrics[0]?.rewritePresenceRate === 0)
+  })
+})
+
+describe('crossCriterionDuplicateRate', () => {
+  it('detects duplicate spans across criteria', () => {
+    const cases = [createCase()]
+    const rows = [
+      {
+        ...createSuccessfulRow(),
+        parsedOutput: {
+          ...createSuccessfulRow().parsedOutput!,
+          errors: [
+            {
+              category: 'Grammar',
+              count: 3,
+              examples: [
+                {
+                  text: 'the students',
+                  correction: 'students',
+                  explanation: 'removed article',
+                  criterion: 'grammaticalRange' as const,
+                },
+                {
+                  text: 'the students',
+                  correction: 'those students',
+                  explanation: 'demonstrative',
+                  criterion: 'lexicalResource' as const,
+                },
+                {
+                  text: 'other error',
+                  correction: 'different',
+                  explanation: 'unique',
+                  criterion: 'coherenceCohesion' as const,
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ]
+    const { metrics } = computeGradingEvalMetrics({
+      allowUnknownCost: false,
+      cases,
+      rows,
+    })
+    // 1 duplicate span ('the students') in 2 criteria, plus 1 unique span = 2 distinct spans total, 1 is duplicate: 50%
+    assert.equal(metrics[0]?.crossCriterionDuplicateRate, 0.5)
+  })
+
+  it('returns 0 when no duplicates across criteria', () => {
+    const cases = [createCase()]
+    const rows = [
+      {
+        ...createSuccessfulRow(),
+        parsedOutput: {
+          ...createSuccessfulRow().parsedOutput!,
+          errors: [
+            {
+              category: 'Grammar',
+              count: 2,
+              examples: [
+                {
+                  text: 'text one',
+                  correction: 'text one fixed',
+                  explanation: 'fix1',
+                  criterion: 'grammaticalRange' as const,
+                },
+                {
+                  text: 'text two',
+                  correction: 'text two fixed',
+                  explanation: 'fix2',
+                  criterion: 'lexicalResource' as const,
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ]
+    const { metrics } = computeGradingEvalMetrics({
+      allowUnknownCost: false,
+      cases,
+      rows,
+    })
+    assert.equal(metrics[0]?.crossCriterionDuplicateRate, 0)
+  })
+
+  it('normalizes spans for comparison', () => {
+    const cases = [createCase()]
+    const rows = [
+      {
+        ...createSuccessfulRow(),
+        parsedOutput: {
+          ...createSuccessfulRow().parsedOutput!,
+          errors: [
+            {
+              category: 'Grammar',
+              count: 2,
+              examples: [
+                {
+                  text: '  students  ',
+                  correction: 'students fixed',
+                  explanation: 'fix1',
+                  criterion: 'grammaticalRange' as const,
+                },
+                {
+                  text: 'students',
+                  correction: 'different',
+                  explanation: 'fix2',
+                  criterion: 'lexicalResource' as const,
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ]
+    const { metrics } = computeGradingEvalMetrics({
+      allowUnknownCost: false,
+      cases,
+      rows,
+    })
+    // Normalized: both are 'students', so 1 duplicate: 100%
+    assert.equal(metrics[0]?.crossCriterionDuplicateRate, 1)
+  })
+})
+
+describe('severityStabilityScore', () => {
+  it('returns 1.0 when all same errorType have consistent severity', () => {
+    const cases = [createCase()]
+    const rows = [
+      {
+        ...createSuccessfulRow(),
+        parsedOutput: {
+          ...createSuccessfulRow().parsedOutput!,
+          errors: [
+            {
+              category: 'SVA',
+              count: 2,
+              examples: [
+                {
+                  text: 'text1',
+                  correction: 'fixed1',
+                  explanation: 'fix1',
+                  criterion: 'grammaticalRange' as const,
+                  severity: 'critical' as const,
+                  errorType: 'SVA',
+                },
+                {
+                  text: 'text2',
+                  correction: 'fixed2',
+                  explanation: 'fix2',
+                  criterion: 'grammaticalRange' as const,
+                  severity: 'critical' as const,
+                  errorType: 'SVA',
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ]
+    const { metrics } = computeGradingEvalMetrics({
+      allowUnknownCost: false,
+      cases,
+      rows,
+    })
+    assert.equal(metrics[0]?.severityStabilityScore, 1.0)
+  })
+
+  it('returns <1.0 when errorType has mixed severity assignments', () => {
+    const cases = [createCase()]
+    const rows = [
+      {
+        ...createSuccessfulRow(),
+        parsedOutput: {
+          ...createSuccessfulRow().parsedOutput!,
+          errors: [
+            {
+              category: 'SVA',
+              count: 2,
+              examples: [
+                {
+                  text: 'text1',
+                  correction: 'fixed1',
+                  explanation: 'fix1',
+                  criterion: 'grammaticalRange' as const,
+                  severity: 'critical' as const,
+                  errorType: 'SVA',
+                },
+                {
+                  text: 'text2',
+                  correction: 'fixed2',
+                  explanation: 'fix2',
+                  criterion: 'grammaticalRange' as const,
+                  severity: 'major' as const,
+                  errorType: 'SVA',
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ]
+    const { metrics } = computeGradingEvalMetrics({
+      allowUnknownCost: false,
+      cases,
+      rows,
+    })
+    // SVA appears twice: once critical, once major. No consistency
+    assert.ok(metrics[0]?.severityStabilityScore! < 1.0)
+  })
+
+  it('excludes errors without severity or errorType from denominator', () => {
+    const cases = [createCase()]
+    const rows = [
+      {
+        ...createSuccessfulRow(),
+        parsedOutput: {
+          ...createSuccessfulRow().parsedOutput!,
+          errors: [
+            {
+              category: 'SVA',
+              count: 2,
+              examples: [
+                {
+                  text: 'text1',
+                  correction: 'fixed1',
+                  explanation: 'fix1',
+                  criterion: 'grammaticalRange' as const,
+                  severity: 'critical' as const,
+                  errorType: 'SVA',
+                },
+                {
+                  text: 'text2',
+                  correction: 'fixed2',
+                  explanation: 'fix2',
+                  criterion: 'grammaticalRange' as const,
+                  // No severity or errorType
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ]
+    const { metrics } = computeGradingEvalMetrics({
+      allowUnknownCost: false,
+      cases,
+      rows,
+    })
+    // Only the first error counts: perfect consistency
+    assert.equal(metrics[0]?.severityStabilityScore, 1.0)
+  })
+})

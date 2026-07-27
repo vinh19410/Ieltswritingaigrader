@@ -4,6 +4,12 @@ import { LocateFixed, XCircle } from "lucide-react";
 import type { InlineErrorCriterion } from "@writebuddy/contracts";
 import type { EssayAnnotationItem } from "./essay-annotation-view";
 import { CRITERION_STYLES } from "./grading-inline-error-criterion-styles";
+import {
+  getSeverityBadgeClass,
+  SEVERITY_BADGE_LETTER,
+  shouldShowSeverityBadge,
+  sortBySeverity,
+} from "./grading-error-severity";
 import { Badge } from "./ui/badge";
 import { cn } from "./ui/utils";
 
@@ -17,7 +23,10 @@ export function CriteriaInlineErrors({ criterion, items, onSelect }: CriteriaInl
   const { t } = useTranslation("common");
   const [expanded, setExpanded] = useState(false);
 
-  const matchedItems = useMemo(() => items.filter((i) => i.criterion === criterion), [items, criterion]);
+  const matchedItems = useMemo(
+    () => sortBySeverity(items.filter((i) => i.criterion === criterion)),
+    [items, criterion]
+  );
 
   if (matchedItems.length === 0) return null;
 
@@ -67,6 +76,17 @@ function CriteriaInlineErrorItem({
       )}
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-1.5">
+          {shouldShowSeverityBadge(item.severity) && (
+            <Badge
+              className={cn(
+                "h-4 min-w-4 justify-center px-1 text-[10px] font-bold",
+                getSeverityBadgeClass(item.severity)
+              )}
+              title={item.severity}
+            >
+              {SEVERITY_BADGE_LETTER[item.severity]}
+            </Badge>
+          )}
           <p className={cn("break-words text-xs font-medium line-through", style.textClass)}>
             {item.text}
           </p>
