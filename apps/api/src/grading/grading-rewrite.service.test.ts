@@ -290,14 +290,16 @@ describe('GradingRewriteService collocation cache validation', () => {
 
   it('regenerates cached rewrites when a collocation phrase is missing from the improved essay', async () => {
     const staleRewrite = VALID_REWRITE.replace('shape purchasing decisions', 'shape buying choices');
+    // Deliberately wrong IPA (not English respelling) so this exercises the REQUIRED_PHONETICS
+    // override for "pay attention to" without tripping the fresh-generation strict phonetic schema.
     const context = createServiceContext({
       grading: {
         fullEssayRewrite: staleRewrite,
-        improvedEssayCollocations: createCollocations({ payAttentionPhonetic: 'pay ə-TEN-shən tə it' }),
+        improvedEssayCollocations: createCollocations({ payAttentionPhonetic: 'pay ə tɛn ʃən tə it' }),
       },
       openAiContent: createRewriteContent({
         paragraphs: VALID_PARAGRAPHS,
-        topicCollocations: createCollocations({ payAttentionPhonetic: 'pay ə-TEN-shən tə it' }),
+        topicCollocations: createCollocations({ payAttentionPhonetic: 'pay ə tɛn ʃən tə it' }),
       }),
     });
 

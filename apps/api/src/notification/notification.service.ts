@@ -4,7 +4,26 @@ import { Resend } from 'resend';
 import { createClerkClient } from '@clerk/backend';
 import { Db } from 'mongodb';
 import { MONGO_DB } from '../database/database.constants';
-import { paymentReceiptTemplate, renewalReminderTemplate } from './email-templates';
+import {
+  paymentReceiptTemplate,
+  renewalReminderTemplate,
+  gradingReportEmailTemplate,
+} from './email-templates';
+import type { GradingReportBreakdownItem } from './grading-report-email-template';
+
+export interface GradingReportEmailInput {
+  to: string;
+  mode: 'single' | 'full-test';
+  overallBand?: number;
+  exportedAtIso: string;
+  breakdown?: GradingReportBreakdownItem[];
+  /** Absolute https link to the durable in-app result the CTA opens. */
+  resultUrl: string;
+}
+
+export interface GradingReportEmailResult {
+  messageId: string;
+}
 
 @Injectable()
 export class NotificationService {
@@ -77,5 +96,50 @@ export class NotificationService {
       { clerkId: userId },
       { $unset: { renewalReminderAt: '' } },
     );
+  }
+
+  /** Fails closed: returns null unless Clerk reports the primary email as verified. */
+  async getVerifiedPrimaryEmail(clerkId: string): Promise<string | null> {
+    try {
+      const user = await this.clerkClient.users.getUser(clerkId);
+      const primary = user.emailAddresses?.find((email) => email.id === user.primaryEmailAddressId);
+      if (!primary || primary.verification?.status !== 'verified') return null;
+      return primary.emailAddress;
+    } catch (err) {
+      this.logger.warn(`Failed to resolve verified primary email for user ${clerkId}`, err);
+      return null;
+    }
+  }
+
+  /**
+   * Sends the grading report email with a CTA linking to the durable in-app result. No PDF is
+   * attached or linked. Unlike the other notification methods above, this awaits and rethrows on
+   * failure so the caller can decide how to handle it instead of silently reporting success.
+   */
+  async sendGradingReport(input: GradingReportEmailInput): Promise<GradingReportEmailResult> {
+    if (!/^https:\/\//i.test(input.resultUrl)) {
+      throw new Error('Grading report resultUrl must be an https URL');
+    }
+
+    const { data, error } = await this.resend.emails.send({
+      from: this.fromEmail,
+      to: input.to,
+      subject: 'WriteBuddy — Báo cáo chấm điểm IELTS Writing',
+      html: gradingReportEmailTemplate({
+        mode: input.mode,
+        overallBand: input.overallBand,
+        exportedAtIso: input.exportedAtIso,
+        breakdown: input.breakdown,
+        resultUrl: input.resultUrl,
+      }),
+    });
+
+    if (error || !data?.id) {
+      const message = error?.message ?? 'Resend returned no message id';
+      throw new Error(`Grading report email failed: ${message}`);
+    }
+
+    this.logger.log(`Grading report email sent (messageId=${data.id})`);
+    return { messageId: data.id };
   }
 }

@@ -1,3 +1,8 @@
+export {
+  gradingReportEmailTemplate,
+  type GradingReportEmailData,
+} from './grading-report-email-template';
+
 interface ReceiptData {
   amount: number;
   orderCode: string;

@@ -1,0 +1,265 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import {
+  GradingResponseRejection,
+  parseValidatedGradingResponse,
+} from './grading-response-validation';
+
+const criterion = {
+  band: 7,
+  description: 'Đủ ý.',
+  strengths: ['Có lập trường rõ'],
+  weaknesses: ['Cần thêm ví dụ'],
+  suggestions: ['Mở rộng đoạn thân bài'],
+};
+
+function buildResponseBody(overrides: Record<string, unknown> = {}) {
+  return {
+    taskResponse: criterion,
+    coherenceCohesion: criterion,
+    lexicalResource: criterion,
+    grammaticalRange: criterion,
+    errors: [],
+    ...overrides,
+  };
+}
+
+function attemptFor(body: unknown, task = 'task2') {
+  return {
+    aiText: typeof body === 'string' ? body : JSON.stringify(body),
+    finishReason: 'stop',
+    completionTokens: 200,
+    task,
+  };
+}
+
+describe('parseValidatedGradingResponse', () => {
+  it('returns the validated grade for a well-formed response', () => {
+    const result = parseValidatedGradingResponse(attemptFor(buildResponseBody()));
+
+    assert.equal(result.taskResponse.band, 7);
+    assert.deepEqual(result.errors, []);
+  });
+
+  it('rejects an empty reply', () => {
+    assert.throws(
+      () => parseValidatedGradingResponse({ ...attemptFor(buildResponseBody()), aiText: '' }),
+      (err: unknown) =>
+        err instanceof GradingResponseRejection && /empty grading response/u.test(err.usageError),
+    );
+  });
+
+  it('rejects a truncated reply so a half-written grade never reaches the student', () => {
+    assert.throws(
+      () =>
+        parseValidatedGradingResponse({
+          ...attemptFor(buildResponseBody()),
+          finishReason: 'length',
+        }),
+      (err: unknown) =>
+        err instanceof GradingResponseRejection && /finish_reason=length/u.test(err.usageError),
+    );
+  });
+
+  it('rejects a reply that is not JSON', () => {
+    assert.throws(
+      () => parseValidatedGradingResponse(attemptFor('not json at all')),
+      (err: unknown) =>
+        err instanceof GradingResponseRejection && /not valid JSON/u.test(err.usageError),
+    );
+  });
+
+  it('rejects a reply that misses a required criterion', () => {
+    const body = buildResponseBody();
+    delete (body as Record<string, unknown>).grammaticalRange;
+
+    assert.throws(
+      () => parseValidatedGradingResponse(attemptFor(body)),
+      (err: unknown) =>
+        err instanceof GradingResponseRejection && /schema invalid/u.test(err.usageError),
+    );
+  });
+
+  it('drops malformed optional coaching output instead of failing the whole grade', () => {
+    const result = parseValidatedGradingResponse(
+      attemptFor(buildResponseBody({ strengthsSummary: { unexpected: 'shape' } })),
+    );
+
+    assert.equal(result.strengthsSummary, undefined);
+    assert.equal(result.taskResponse.band, 7);
+  });
+
+  it('discards model-supplied word counts so only server values survive', () => {
+    const result = parseValidatedGradingResponse(
+      attemptFor(buildResponseBody({ wordCount: 999, wordCountWarning: 'made up' })),
+    );
+
+    assert.equal((result as Record<string, unknown>).wordCount, undefined);
+    assert.equal((result as Record<string, unknown>).wordCountWarning, undefined);
+  });
+
+  it('rejects a task 1 grade whose critical error repeats the essay text as its correction', () => {
+    const body = buildResponseBody({
+      errors: [
+        {
+          category: 'Subject-verb agreement',
+          count: 1,
+          examples: [
+            {
+              text: 'the chart show',
+              correction: 'the chart show',
+              explanation: 'Chủ ngữ số ít cần động từ số ít.',
+              criterion: 'grammaticalRange',
+              errorType: 'SVA',
+              severity: 'critical',
+            },
+          ],
+        },
+      ],
+    });
+
+    assert.throws(
+      () => parseValidatedGradingResponse(attemptFor(body, 'task1')),
+      (err: unknown) =>
+        err instanceof GradingResponseRejection && /Rewrite required/u.test(err.usageError),
+    );
+  });
+
+  it('rejects a task 1 grade whose major error carries no explanation', () => {
+    const body = buildResponseBody({
+      errors: [
+        {
+          category: 'Tense',
+          count: 1,
+          examples: [
+            {
+              text: 'the figure rise',
+              correction: 'the figure rose',
+              explanation: '   ',
+              criterion: 'grammaticalRange',
+              errorType: 'TENSE',
+              severity: 'major',
+            },
+          ],
+        },
+      ],
+    });
+
+    assert.throws(
+      () => parseValidatedGradingResponse(attemptFor(body, 'task1')),
+      (err: unknown) =>
+        err instanceof GradingResponseRejection && /Guidance required/u.test(err.usageError),
+    );
+  });
+
+  it('rejects a task 1 grade that omits errorType on an error example', () => {
+    const body = buildResponseBody({
+      errors: [
+        {
+          category: 'Grammar',
+          count: 1,
+          examples: [
+            {
+              text: 'male aged 16-25',
+              correction: 'males aged 16-25',
+              explanation: 'Cần dạng số nhiều.',
+              criterion: 'grammaticalRange',
+              severity: 'minor',
+            },
+          ],
+        },
+      ],
+    });
+
+    assert.throws(
+      () => parseValidatedGradingResponse(attemptFor(body, 'task1')),
+      (err: unknown) =>
+        err instanceof GradingResponseRejection && /errorType required/u.test(err.usageError),
+    );
+  });
+
+  it('rejects task 1 when errorType maps to critical but model omitted severity and left correction unchanged', () => {
+    const body = buildResponseBody({
+      errors: [
+        {
+          category: 'Subject-verb agreement',
+          count: 1,
+          examples: [
+            {
+              text: 'the chart show',
+              correction: 'the chart show',
+              explanation: 'Chủ ngữ số ít cần động từ số ít.',
+              criterion: 'taskResponse',
+              errorType: 'SVA',
+            },
+          ],
+        },
+      ],
+    });
+
+    assert.throws(
+      () => parseValidatedGradingResponse(attemptFor(body, 'task1')),
+      (err: unknown) =>
+        err instanceof GradingResponseRejection && /Rewrite required/u.test(err.usageError),
+    );
+  });
+
+  it('returns taxonomy-filled severity on an accepted task 1 grade', () => {
+    const body = buildResponseBody({
+      errors: [
+        {
+          category: 'Spelling',
+          count: 1,
+          examples: [
+            {
+              text: 'procent',
+              correction: 'percent',
+              explanation: 'Sai chính tả.',
+              criterion: 'grammaticalRange',
+              errorType: 'SPELLING',
+            },
+          ],
+        },
+      ],
+    });
+
+    const result = parseValidatedGradingResponse(attemptFor(body, 'task1'));
+    assert.equal(result.errors[0]?.examples[0]?.severity, 'minor');
+    assert.equal(result.errors[0]?.examples[0]?.criterion, 'lexicalResource');
+  });
+
+  it('accepts the same unrewritten error shape for task 2', () => {
+    const body = buildResponseBody({
+      errors: [
+        {
+          category: 'Subject-verb agreement',
+          count: 1,
+          examples: [
+            {
+              text: 'the chart show',
+              correction: 'the chart show',
+              explanation: '',
+              criterion: 'grammaticalRange',
+              severity: 'critical',
+            },
+          ],
+        },
+      ],
+    });
+
+    const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+
+    assert.equal(result.errors.length, 1);
+  });
+
+  it('keeps the client-facing message free of model diagnostics', () => {
+    try {
+      parseValidatedGradingResponse(attemptFor('not json at all'));
+      assert.fail('expected a rejection');
+    } catch (err) {
+      assert(err instanceof GradingResponseRejection);
+      assert(err.logDetail.includes('completionTokens=200'));
+      assert(!err.usageError.includes('completionTokens'));
+    }
+  });
+});

@@ -19,11 +19,13 @@ import {
   essayTypeSchema,
   fileEssaySubmissionSchema,
   fullTestGradingRequestSchema,
+  fullTestOverallBand,
   gradingRequestSchema,
   type EssaySubmission,
   type FileGradingSubmitResponse,
   type FullTestGradingSubmitResponse,
   type FullTestTaskResult,
+  type GradingResponse,
   type GradingRewriteResponse,
   type GradingSubmitResponse,
   type NoResponseGradingResult,
@@ -39,6 +41,9 @@ import { GradingService } from './grading.service';
 import { GradingRewriteService } from './grading-rewrite.service';
 import { FileExtractionService } from './file-extraction.service';
 import { ReleaseReservedQuotaOnErrorFilter } from './release-reserved-quota-on-error.filter';
+import { GradingEmailService } from './grading-email.service';
+import { buildGradingReportEmailBreakdown } from './grading-report-email-breakdown';
+import { FullTestSessionService } from './full-test-session.service';
 
 const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
 const FILE_UPLOAD_LIMITS = {
@@ -78,6 +83,22 @@ function createNoResponseGradingResult(essay: EssaySubmission): NoResponseGradin
   };
 }
 
+/** A skipped task has no stored essay, so it contributes no submission id to the session. */
+function submissionIdOf(result: FullTestTaskResult | null): string | null {
+  if (!result || 'status' in result) return null;
+  return result.submissionId ?? null;
+}
+
+/**
+ * Band a task contributes to the Full Test overall, matching the in-app results view: a graded task
+ * uses its overall band, a no-response task counts as 0, and an absent task drops out entirely.
+ */
+function bandOfTask(result: FullTestTaskResult | null): number | null {
+  if (!result) return null;
+  if ('status' in result) return result.status === 'no_response' ? 0 : null;
+  return result.overallBand;
+}
+
 @Controller()
 export class GradingController {
   private readonly logger = new Logger(GradingController.name);
@@ -87,6 +108,8 @@ export class GradingController {
     private readonly gradingRewriteService: GradingRewriteService,
     private readonly quotaService: QuotaService,
     private readonly fileExtractionService: FileExtractionService,
+    private readonly gradingEmailService: GradingEmailService,
+    private readonly fullTestSessionService: FullTestSessionService,
   ) {}
 
   @Post('grading')
@@ -110,6 +133,7 @@ export class GradingController {
 
     try {
       const result = await this.gradingService.gradeEssay(parsed.data, userId);
+      this.autoSendSingleReport(userId, result);
       return { status: 'completed', result };
     } catch (err) {
       await this.releaseReservedQuota(request);
@@ -164,6 +188,7 @@ export class GradingController {
 
       const essay = essayParsed.data;
       const result = await this.gradingService.gradeEssay({ essay }, userId);
+      this.autoSendSingleReport(userId, result);
       return { status: 'completed', result };
     } catch (err) {
       await this.releaseReservedQuota(request);
@@ -206,24 +231,106 @@ export class GradingController {
 
     const task2Essay = parsed.data.essays.task2;
     if (task2Essay.content.trim() === '') {
+      const task2Result = createNoResponseGradingResult(task2Essay);
       return {
         status: 'completed',
         task1Result,
-        task2Result: createNoResponseGradingResult(task2Essay),
+        task2Result,
+        ...(await this.persistFullTestSession(userId, task1Result, task2Result)),
       };
     }
 
     try {
       const task2Result = await this.gradingService.gradeEssay({ essay: task2Essay }, userId);
-      return { status: 'completed', task1Result, task2Result };
+      return {
+        status: 'completed',
+        task1Result,
+        task2Result,
+        ...(await this.persistFullTestSession(userId, task1Result, task2Result)),
+      };
     } catch (err) {
       this.logger.warn(`Full test Task 2 grading failed for user ${userId}`, err);
       return {
         status: 'partial',
         task1Result,
         task2Error: 'Task 2 grading failed. Please retry Task 2 from the results screen.',
+        ...(await this.persistFullTestSession(userId, task1Result, null)),
       };
     }
+  }
+
+  /**
+   * Full Test grades two essays through separate `gradeEssay` calls, so the pairing is recorded
+   * here once rather than inside the grading service, which would create a session per task.
+   * Once persisted, the report auto-email is triggered against the durable session id.
+   */
+  private async persistFullTestSession(
+    userId: string,
+    task1Result: FullTestTaskResult,
+    task2Result: FullTestTaskResult | null,
+  ): Promise<{ fullTestSessionId?: string }> {
+    try {
+      const sessionId = await this.fullTestSessionService.create({
+        userId,
+        task1SubmissionId: submissionIdOf(task1Result),
+        task2SubmissionId: submissionIdOf(task2Result),
+      });
+      if (sessionId) {
+        this.autoSendFullTestReport(userId, sessionId, task1Result, task2Result);
+        return { fullTestSessionId: sessionId };
+      }
+      return {};
+    } catch (err) {
+      // The report pairing is a convenience; losing it must not fail a successful grading.
+      this.logger.warn(`Failed to persist full test session for user ${userId}`, err);
+      return {};
+    }
+  }
+
+  /** Fire-and-forget the report email for a single graded essay; soft-fails inside the service. */
+  private autoSendSingleReport(userId: string, result: GradingResponse): void {
+    if (!result.submissionId) return;
+    void this.gradingEmailService.autoSendAfterGrade({
+      userId,
+      sendKey: result.submissionId,
+      deepLinkSubmissionId: result.submissionId,
+      mode: 'single',
+      overallBand: result.overallBand,
+      breakdown: buildGradingReportEmailBreakdown({
+        mode: 'single',
+        taskResponseBand: result.taskResponse.band,
+        coherenceCohesionBand: result.coherenceCohesion.band,
+        lexicalResourceBand: result.lexicalResource.band,
+        grammaticalRangeBand: result.grammaticalRange.band,
+      }),
+    });
+  }
+
+  /** Fire-and-forget the combined report email once per Full Test session. */
+  private autoSendFullTestReport(
+    userId: string,
+    sessionId: string,
+    task1Result: FullTestTaskResult,
+    task2Result: FullTestTaskResult | null,
+  ): void {
+    const deepLinkSubmissionId = submissionIdOf(task1Result) ?? submissionIdOf(task2Result);
+    if (!deepLinkSubmissionId) return;
+
+    const task1Band = bandOfTask(task1Result);
+    const task2Band = bandOfTask(task2Result);
+    // Mirror the in-app results view: an overall band exists only when both tasks are present
+    // (a no-response task counts as 0); if one task is missing entirely, no overall is reported.
+    const overallBand =
+      task1Band != null && task2Band != null ? fullTestOverallBand(task1Band, task2Band) : undefined;
+
+    void this.gradingEmailService.autoSendAfterGrade({
+      userId,
+      sendKey: sessionId,
+      deepLinkSubmissionId,
+      mode: 'full-test',
+      overallBand,
+      breakdown: buildGradingReportEmailBreakdown({ mode: 'full-test', task1Band, task2Band }),
+    });
   }
 
   @Post('grading/:submissionId/rewrite')

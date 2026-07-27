@@ -1,8 +1,24 @@
 # Codebase Summary
 
-Last updated: 2026-07-24
+Last updated: 2026-07-27
 
 ## Snapshot
+
+2026-07-27 official release **v0.0.31**: Task 1 severity taxonomy, grading auto-email (PDF removed; requires `WEB_APP_ORIGIN`), admin users list/detail, teacher framing / rewrite polish. Workspace version `0.0.31`.
+
+2026-07-27 Task 1 error severity taxonomy (issue #95): Task 1 grading tags each error example with optional `severity` (`critical`/`major`/`minor`/`low`) and `errorType` from a fixed taxonomy (`apps/api/src/ielts-writing-framework/task1-error-taxonomy.ts`). Server derives criterion from `errorType`, dedupes by span keeping the highest severity, and band-filters so band ≤6.0 keeps only critical+major. Fresh AI output is enforced for critical/major rewrite + instructor guidance via standalone validator (not the stored-result schema). Runtime: `OPENAI_MODEL_TASK1` env hook, 120s timeout, app-level validation retry. Web sorts criterion-tab errors by severity and shows C/M/m badges for non-low severities; legacy results without severity render neutrally. Reference: [task1-error-taxonomy](./task1-error-taxonomy.md).
+
+2026-07-26 grading report auto-email + PDF removal (issue #93): the whole grading-PDF surface is gone —
+client export/print components and their deps (`html2canvas-pro`, `jspdf`, `@react-pdf/renderer`), the
+server PDF module (`apps/api/src/grading/pdf/*` except the retained `full-test-session.service.ts`),
+`grading-pdf-config.ts`, the `grading-pdf*`/`grading-email` contracts, and the `POST /grading/email-pdf|
+email-report|pdf/ensure` endpoints. Replacement: `GradingEmailService.autoSendAfterGrade` runs
+fire-and-forget from `GradingController` after each grade and emails a report whose CTA deep-links to
+`{WEB_APP_ORIGIN}/submissions/{submissionId}` (no attachment). It is idempotent, daily-capped, verified-
+email-gated, and soft-failing. `user_settings.emailGradingPdf` now defaults to `true` (stored `false`
+preserved); `emailGradingPdfPromptSeen` and the auto-email prompt UI are removed. Shared band math
+(`fullTestOverallBand`, `roundToNearestHalf`) moved to `packages/contracts/src/full-test-band.ts`. Operator
+cleanup: `apps/api/src/scripts/purge-grading-pdf-artifacts.ts` (dry-run default). Requires `WEB_APP_ORIGIN`.
 
 2026-07-24 official release **v0.0.30**: Admin `/admin` navigation refactored from header tabs to a dedicated left sidebar (issue #76 / PR #77); `admin-nav.ts` owns the `AdminNavItem` type and `isAdminNavItemActive` helper; `admin-sidebar-menu.tsx` consumes it — student navigation unchanged. API phonetic prompt hardening: both `vocabulary-prompt-builder.ts` and `grading-rewrite-prompt-builder.ts` now require IPA phonetic symbols (schwa ə, stress marks ˈ ˌ, length ː, British preference) and explicitly forbid English respelling such as `/thuh/` or `/kuhm-PEHRZ/`; rewrite builder adds the multi-word phrase phonetic rule. Auth gating, schemas, and API contracts unchanged. Workspace version is `0.0.30`. Validation: 393/393 unit tests, typecheck 4/4 green; pre-landing review 0 critical / 4 informational.
 
@@ -10,13 +26,13 @@ Last updated: 2026-07-24
 
 2026-07-23 official release **v0.0.28**: Admin Ops Console + IELTS writing framework + rewrite collocation hard-gate. Workspace version is `0.0.28` (root `package.json`). Validation recorded in [project-changelog](./project-changelog.md): 390/390 unit tests, deploy-workflow validator, build/typecheck 8/8.
 
-- **Admin Ops Console:** fail-closed Clerk allowlist via `ADMIN_USER_IDS` + `AdminGuard` after `AuthGuard`; web shell at `/admin` (Usage/Cost + Feedback inbox) gated by `GET /admin/me` only — no browser-side allowlist. Student nav stays free of admin links. Owners: `apps/api/src/auth/admin.guard.ts`, `apps/api/src/admin/`, `apps/api/src/ai-usage-log/ai-usage-stats.controller.ts`, `apps/web/src/routes/admin*`, `apps/web/src/app/admin-shell.tsx`, `apps/web/src/app/components/admin-gate.tsx`. Enable path: operator env (see [deployment-guide](./deployment-guide.md)).
+- **Admin Ops Console:** fail-closed Clerk allowlist via `ADMIN_USER_IDS` + `AdminGuard` after `AuthGuard`; web shell at `/admin` (Usage/Cost + Feedback inbox + Users) gated by `GET /admin/me` only — no browser-side allowlist. Student nav stays free of admin links. Owners: `apps/api/src/auth/admin.guard.ts`, `apps/api/src/admin/`, `apps/api/src/ai-usage-log/ai-usage-stats.controller.ts`, `apps/web/src/routes/admin*`, `apps/web/src/app/admin-shell.tsx`, `apps/web/src/app/components/admin-gate.tsx`. Enable path: operator env (see [deployment-guide](./deployment-guide.md)).
 - **IELTS writing framework:** canonical Task 1/2 generation rules and structural validation cover staged sample prewarm and fresh rewrites; grading feedback uses matching coaching without replacing official descriptors. Public sample GETs are cache-only; staged entries use framework version + semantic source hash; activation is atomic; legacy cache remains for rollback. Standard Task 1 rewrites attach published visuals only when saved task/type/prompt/URL/content digest still matches. Eval harness dispatches grading/rewrite/sample surfaces with semantic regression gates. Owners: `apps/api/src/ielts-writing-framework/`, sample prewarm in `apps/api/src/writing-questions/sample-essay-framework.service.ts` + `apps/api/src/commands/prewarm-sample-essay-framework.command.ts`.
 - **Rewrite collocation hard-gate:** framework generation persists only when exactly 10 essay-matched collocations pass alignment; partial lists are rejected so cache cannot permanently miss and re-bill. Verified at `grading-generated-rewrite-response.ts`, `grading-rewrite-cache.ts`, `submission-rewrite-cache.ts`, and `packages/contracts/src/improved-essay-collocation-alignment.ts`.
 
 2026-07-23 release candidate **v0.0.26** (historical): Issue #63 standardized pronunciation on the canonical `phonetic` field, one-time vocabulary cache migration, advisory disclaimer wording, and publish-on-`main` without auto-restart (manual SHA deploy with migration preflight).
 
-2026-07-22 PDF export update: signed-in owners can export a linearized offline PDF of the grading report from result views (single task or combined Full Test). Capture path is client-only: off-screen React print report → `collectLinkedStylesheetCss` / `injectLinkedStylesheetCss` → `html2canvas-pro` (oklch-safe) → multi-page A4 via `jspdf`. Hidden on shared/readOnly and guest views.
+2026-07-22 (superseded by 2026-07-26): historical client-only grading PDF export. No longer current — see the 2026-07-26 entry.
 
 2026-07-21 grading feedback framework update: Task 1 chart guidance (time-point trend vs comparison language) and Task 2 concrete-example rules enrich the grading prompt; improved-essay rewrites inject a Task 2 body framework (`topic sentence → idea → example → effect`) with controlled expansion only.
 
@@ -59,7 +75,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/api-client.ts` | HTTP client for writing questions, writing guides, collocations, sample essays, grading, Full Test grading, shared submissions/comments, product feedback, and email-leads requests |
 | `apps/api/src/shared-submissions/` | Owner share lifecycle + authenticated shared submission/comments APIs |
 | `apps/api/src/feedback/` | Authenticated product-feedback `POST /feedback` + MongoDB persistence; admin list via `listForAdmin` |
-| `apps/api/src/admin/` | Admin Ops `GET /admin/me`, `GET /admin/feedback` behind `AuthGuard` + `AdminGuard` |
+| `apps/api/src/admin/` | Admin Ops `GET /admin/me`, `GET /admin/feedback`, `GET /admin/users`, `GET /admin/users/:userId`, submissions list/detail behind `AuthGuard` + `AdminGuard` |
+| `apps/api/src/submissions/submission-query-helpers.ts` | Shared essay list/detail queries used by student `SubmissionsService` and admin user history |
 | `apps/api/src/ai-usage-log/` | AI usage logging + admin `GET /admin/usage-stats` |
 | `apps/api/src/auth/admin.guard.ts` | Fail-closed allowlist guard over `ADMIN_USER_IDS` |
 | `apps/api/src/auth/admin-user-ids.ts` | CSV parser for admin Clerk user ids |
@@ -70,6 +87,10 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/routes/admin.tsx` | Admin layout: `AdminGate` + `AdminShell` with dedicated left sidebar (`admin-sidebar-menu.tsx`), not student `AppSidebarMenu` |
 | `apps/web/src/routes/admin/index.tsx` | Usage/cost dashboard |
 | `apps/web/src/routes/admin/feedback.tsx` | Feedback inbox |
+| `apps/web/src/routes/admin/users.tsx` | Admin users layout (`Outlet`) |
+| `apps/web/src/routes/admin/users.index.tsx` | Admin users directory (search/sort + latest overall band) |
+| `apps/web/src/routes/admin/users.$userId.index.tsx` | Admin user profile header + submission history (read-only) |
+| `apps/web/src/routes/admin/users.$userId.submissions.$submissionId.tsx` | Admin read-only submission detail (no share/export/rewrite) |
 | `apps/web/src/router.tsx` | TanStack Router instance and router type registration |
 | `apps/web/src/routeTree.gen.ts` | Generated TanStack file route tree; do not hand-edit |
 | `apps/web/src/routes/` | File-based section routes for Questions, Submit, Results, Progress, Drills, Plans, and fullscreen Full Test routes |
@@ -125,12 +146,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/components/essay-submission/writing-guide-panel.tsx` | Per-question writing guide panel with API and generic fallback states |
 | `apps/web/src/app/components/essay-submission/collocation-suggestions-panel.tsx` | Per-question collocation panel with Vietnamese glosses, phrase-only copy, and generic fallback states |
 | `apps/web/src/app/components/EssaySubmission.tsx` | Task selector, prompt input, essay textarea, custom-question read-only task/type badges, model-answer mode with sample prefetch/cache-hit fill, standalone task-based countdown, time-up dialog, submit button, and grading mutation trigger for typed-text submissions |
-| `apps/web/src/app/components/GradingResults.tsx` | Overall band, word-count warning, optional holistic strengths, criterion-colored controlled tabs, click-linked essay annotations, optional sub-criteria grid (paragraph feedback hidden from display), auto-loaded four-paragraph essay rewrite section with exactly 10 improved collocations and upgraded score summary, error examples, owner Export PDF CTA, drill CTA |
-| `apps/web/src/app/components/grading-result-export-button.tsx` | Owner-facing Export PDF CTA (single or Full Test combined); gates on signed-in + `!readOnly` + exportable content |
-| `apps/web/src/app/components/grading-result-pdf-export.ts` | Client PDF pipeline: mount linearized print report off-screen, capture with `html2canvas-pro`, compose multi-page A4 via dynamic-imported `jspdf` |
-| `apps/web/src/app/components/grading-result-pdf-export-model.ts` | Pure builders for single/Full Test `PdfExportDocument` (criteria, strengths, errors, essay, rewrite) |
-| `apps/web/src/app/components/grading-result-pdf-export-visibility.ts` | Visibility helpers: hide export on readOnly/guest; Full Test needs at least one AI-graded task |
-| `apps/web/src/app/components/grading-result-print-report.tsx` | Linearized print-report React layout used only for PDF capture (not interactive result UI) |
+| `apps/web/src/app/components/GradingResults.tsx` | Overall band, word-count warning, optional holistic strengths, criterion-colored controlled tabs, click-linked essay annotations, optional sub-criteria grid (paragraph feedback hidden from display), auto-loaded four-paragraph essay rewrite section with exactly 10 improved collocations and upgraded score summary, error examples, drill CTA (no PDF/export/email UI) |
 | `apps/web/src/app/components/grading-result-print-report-sections.tsx` | Print-report section primitives (band bars, criteria cards, essay/errors blocks) |
 | `apps/web/src/app/components/grading-highlighted-rewrite.tsx` | Splits a validated rewrite string and renders exactly four independently highlighted paragraph elements without headings |
 | `apps/web/src/app/components/ErrorTracking.tsx` | Static Recharts dashboard for progress and error distribution |
@@ -189,7 +205,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - shadcn-style component wrappers.
 - lucide-react icons.
 - Recharts for charts.
-- `html2canvas-pro` + `jspdf` for client-only grading PDF export (dynamic import on click).
+- Grading reports are auto-emailed server-side (Resend) with an in-app deep link; no client or server PDF generation.
 - Motion, React Hook Form, MUI, and other UI packages are present in dependencies, but the current app scan shows the main demo does not rely on every package equally.
 
 ## Styling Stack
@@ -272,9 +288,9 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - `apps/web/src/app/components/essay-submission/writing-timer.tsx` owns the standalone 20:00/40:00 countdown, the final-five-minute warning state, and the zero-time expiry label.
 - `apps/web/src/app/components/question-selection.tsx` shows API-backed prompts and fallback cards when the question query fails.
 - `apps/web/src/app/components/EssaySubmission.tsx` receives the selected prompt, background-prefetches eligible sample essays, handles model-answer mode, renders read-only task/type badges for custom-question submissions, owns the standalone time-up dialog, and can reopen revision editing from file-extracted content.
-- `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit, including deterministic word-count warnings, optional validated holistic strengths, optional sub-criteria (paragraph feedback hidden), criterion-colored controlled tabs, click-to-tab essay annotations, an iPad-landscape-friendly `lg` split, the four-paragraph essay rewrite section with exactly 10 improved collocations plus upgraded score metadata, and owner Export PDF via `grading-result-export-button.tsx`.
+- `apps/web/src/app/components/GradingResults.tsx` shows the result-first experience after submit, including deterministic word-count warnings, optional validated holistic strengths, optional sub-criteria (paragraph feedback hidden), criterion-colored controlled tabs, click-to-tab essay annotations, an iPad-landscape-friendly `lg` split, and the four-paragraph essay rewrite section with exactly 10 improved collocations plus upgraded score metadata (no PDF/export/email UI).
 - Admin Ops: `AdminGate` probes `GET /admin/me`; non-admin deep links redirect to `/questions`. API admin routes stay class-guarded with `AuthGuard` then `AdminGuard`. Web admin navigation uses `admin-nav.ts` (`isAdminNavItemActive`) for active-state logic in `admin-sidebar-menu.tsx`.
-- `apps/web/src/app/components/grading-result-pdf-export.ts` mounts `GradingResultPrintReport` off-screen, captures with `html2canvas-pro` (oklch-safe fork; upstream `html2canvas` rejects Tailwind v4 colors), and downloads multi-page A4 via `jspdf`. Full Test uses one combined PDF with Task 2-weighted Overall.
+- `apps/api/src/grading/grading-email.service.ts` auto-sends the grading report after each grade via `autoSendAfterGrade` (idempotent, daily-capped, verified-email-gated, soft-failing) with a `{WEB_APP_ORIGIN}/submissions/{submissionId}` deep link; there is no PDF pipeline.
 - `apps/api/src/grading/grading-prompt-builder.ts` injects Task 1 chart feedback guidance (single time point → comparison language; ≥2 → trend language; map/process caveat) and Task 2 concrete-example rules into the grading system prompt.
 - `apps/api/src/grading/grading-rewrite-prompt-builder.ts` injects the Task 2 body framework into improved-essay rewrites only, with controlled expansion of at most one hypothetical illustration.
 - Vocabulary lookup now uses `phonetic` as its sole pronunciation field, normalizes values to `/.../`, and validates cache responses before returning them. `apps/api/src/vocabulary/vocabulary-prompt-builder.ts` and `apps/api/src/grading/grading-rewrite-prompt-builder.ts` both require IPA phonetic symbols (schwa ə, stress marks ˈ ˌ, length ː, consonants/vowels) and forbid English respelling such as `/thuh/` or `/kuhm-PEHRZ/`; British phonetic preference applies for IELTS context. The rewrite builder additionally requires space-separated IPA for multi-word phrases.

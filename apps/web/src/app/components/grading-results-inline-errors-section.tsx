@@ -4,6 +4,11 @@ import { LocateFixed, XCircle } from "lucide-react";
 import type { EssayAnnotationItem, EssayAnnotationModel } from "./essay-annotation-view";
 import type { CriterionKey } from "./grading-inline-error-criterion-styles";
 import { CRITERION_ORDER, CRITERION_STYLES } from "./grading-inline-error-criterion-styles";
+import {
+  getSeverityBadgeClass,
+  getSeverityBadgeLabel,
+  shouldShowSeverityBadge,
+} from "./grading-error-severity";
 import { groupMatchedItemsByCriterion } from "./grading-results-inline-error-items";
 import { Badge } from "./ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
@@ -133,6 +138,17 @@ function InlineErrorItem({
       )}
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
+          {shouldShowSeverityBadge(item.severity) && (
+            <Badge
+              className={cn(
+                "h-5 justify-center px-1.5 text-[10px] font-bold capitalize",
+                getSeverityBadgeClass(item.severity)
+              )}
+              title={item.severity}
+            >
+              {getSeverityBadgeLabel(item.severity)}
+            </Badge>
+          )}
           <p className={cn("break-words text-sm font-medium line-through", style.textClass)}>
             {item.text}
           </p>

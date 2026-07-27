@@ -33,8 +33,9 @@ export function GradingInProgressOverlay({
         className="flex max-w-sm flex-col items-center gap-2 px-6 text-center"
       >
         <Loader2 className="size-8 animate-spin text-primary" />
-        <p className="text-sm font-medium text-muted-foreground">{t("gradingInProgress")}</p>
-        <p className="text-xs leading-relaxed text-muted-foreground">{t("gradingInProgressHint")}</p>
+        <p className="text-sm leading-relaxed font-medium text-muted-foreground">
+          {t("gradingInProgressHint")}
+        </p>
       </div>
     </div>
   );

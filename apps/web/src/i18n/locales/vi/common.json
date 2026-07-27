@@ -157,10 +157,6 @@
       "nextTask": "Tiếp theo: Task 2",
       "backTask1": "Quay lại Task 1",
       "submitAll": "Nộp bài Full Test",
-      "gradingTask1": "Đang chấm Task 1...",
-      "gradingTask2": "Đang chấm Task 2...",
-      "gradingFullTest": "Đang chấm Full Test...",
-      "gradingFullTestHint": "Có thể mất 1-2 phút vì hệ thống chấm cả Task 1 và Task 2. Vui lòng không tắt màn hình hoặc đóng trang.",
       "timeWarning": "Còn dưới 5 phút!"
     },
     "proctor": {
@@ -180,7 +176,7 @@
       "retryTask2": "Nộp lại Task 2",
       "noResponse": "Không có bài làm",
       "noResponseTitle": "Không có bài làm",
-      "noResponseDescription": "Task này để trống nên được ghi nhận là No response và không được gửi sang AI để chấm.",
+      "noResponseDescription": "Task này để trống nên được ghi nhận là No response và không được gửi đến giáo viên để chấm.",
       "empty": "Chưa có kết quả Full Test."
     }
   },
@@ -241,22 +237,6 @@
     "strengthsSummary": {
       "title": "Điểm mạnh & định hướng nâng cao",
       "subtitle": "Tổng hợp coaching theo tư duy, mạch lạc, từ vựng và ngữ pháp."
-    },
-    "exportPdf": {
-      "button": "Xuất PDF",
-      "loading": "Đang xuất…",
-      "success": "Đã tải PDF.",
-      "error": "Không xuất được PDF. Vui lòng thử lại.",
-      "singleTitle": "Báo cáo chấm IELTS Writing",
-      "fullTestTitle": "Báo cáo Full Test IELTS",
-      "disclaimer": "Điểm số và phản hồi chỉ mang tính chất tham khảo. Kết quả IELTS chính thức có thể khác.",
-      "essay": "Bài viết",
-      "improvedEssay": "Bài viết cải thiện",
-      "prompt": "Đề bài",
-      "wordCount": "Số từ",
-      "unavailable": "Không có",
-      "unavailableMissing": "Chưa có kết quả",
-      "unavailableNoResponse": "Không làm bài"
     }
   },
   "emailCapture": {
@@ -306,7 +286,7 @@
     "essayUploadSelected": "Tệp bài viết đã tải lên sẽ được trích xuất và chấm trực tiếp.",
     "wordCount": "{{count}} từ",
     "submitCta": "Chấm bài",
-    "gradingCta": "Đang chấm...",
+    "gradingCta": "Đang gửi bài đến giáo viên...",
     "startCta": "Bắt đầu viết"
   },
   "settings": {
@@ -317,6 +297,12 @@
     "selectCurrentBand": "Chọn band hiện tại",
     "selectTargetBand": "Chọn band mục tiêu",
     "notSet": "Chưa đặt",
+    "emailGradingPdf": {
+      "title": "Tự động gửi email kết quả chấm",
+      "description": "Tự động gửi email kèm liên kết xem kết quả đến email đã xác minh của bạn sau mỗi lần chấm điểm.",
+      "on": "Đang bật",
+      "off": "Đang tắt"
+    },
     "toast": {
       "saved": "Đã lưu cài đặt",
       "error": "Không thể lưu cài đặt"

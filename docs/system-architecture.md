@@ -1,16 +1,35 @@
 # System Architecture
 
-Last updated: 2026-07-24
+Last updated: 2026-07-27
 
 ## Overview
 
+2026-07-27 official release **v0.0.31**: Task 1 error severity taxonomy; grading PDF pipeline removed in favor of server auto-email with `{WEB_APP_ORIGIN}/submissions/{id}` deep-link; admin users list + read-only detail/history; teacher framing / rewrite reliability. Deploy checklists require `WEB_APP_ORIGIN` https.
+
+2026-07-26 grading report auto-email + PDF removal: the entire grading-PDF pipeline (client export/print,
+server render/R2 artifact/job queue, `POST /grading/email-pdf|email-report|pdf/ensure`, and the
+`grading_pdf_*` collections) is deleted. After each successful grade the API auto-sends a report email
+server-side via `GradingEmailService.autoSendAfterGrade`, called fire-and-forget from `GradingController`
+(`POST /grading`, `/grading/from-file`, `/grading/full-test`). The email carries no attachment; its
+"Xem kết quả" CTA deep-links to `{WEB_APP_ORIGIN}/submissions/{submissionId}` (Full Test uses the durable
+`fullTestSessionId` for idempotency and Task 1's submission id for the link). Sends stay idempotent on the
+send key (`grading_email_sends`), daily-capped (`grading_email_daily_counters`), require a Clerk-verified
+primary email (fails closed), and soft-fail so a send error never blocks grading. Auto-send is gated by
+`user_settings.emailGradingPdf`, now defaulting to `true` for new/missing users while any stored `false`
+opt-out is preserved; the one-time `emailGradingPdfPromptSeen` nudge is gone. Requires `WEB_APP_ORIGIN`;
+when unset the auto-email is skipped. R2/Mongo cleanup ships as an operator dry-run script,
+`apps/api/src/scripts/purge-grading-pdf-artifacts.ts`.
+
+2026-07-25 (superseded by 2026-07-26): historical client PDF upload + `POST /grading/email-pdf` path and
+opt-in nudge UI. No longer current — see the 2026-07-26 entry.
+
 2026-07-24 official release **v0.0.30**: Admin `/admin` navigation refactored from header tabs to a dedicated left sidebar; `admin-nav.ts` provides `isAdminNavItemActive` and the `AdminNavItem` type, consumed by `admin-sidebar-menu.tsx`. Auth gating unchanged. API phonetic prompt hardening: `vocabulary-prompt-builder.ts` and `grading-rewrite-prompt-builder.ts` now require IPA symbols and forbid English respelling for IELTS context; no schema or API contract change.
 
-2026-07-23 official release **v0.0.28**: Admin Ops Console and IELTS writing framework ship together. Admin APIs live under `/admin/*` with class-level `AuthGuard` + fail-closed `AdminGuard` (`ADMIN_USER_IDS` CSV). Web operators use a separate `/admin` shell (Usage/Cost + Feedback inbox) gated by `GET /admin/me`; student product nav has no admin entry. Rewrite generation hard-gates exactly 10 essay-matched collocations before persistence/cache hit.
+2026-07-23 official release **v0.0.28**: Admin Ops Console and IELTS writing framework ship together. Admin APIs live under `/admin/*` with class-level `AuthGuard` + fail-closed `AdminGuard` (`ADMIN_USER_IDS` CSV). Web operators use a separate `/admin` shell (Usage/Cost + Feedback inbox + Users directory) gated by `GET /admin/me`; student product nav has no admin entry. Rewrite generation hard-gates exactly 10 essay-matched collocations before persistence/cache hit.
 
 2026-07-23 IELTS writing framework: sample essays, fresh improved-essay rewrites, and grading coaching share canonical Task 1/2 guidance while official descriptor scoring remains separate. Public sample GET is cache-only; operators prewarm versioned/source-hashed entries into staging and atomically activate them, preserving the legacy cache for binary rollback. Standard Task 1 rewrites load the published visual only after matching the submission snapshot, including a bounded SHA-256 digest of the visual bytes; custom, missing, changed, or unavailable visuals are internally marked source-completeness unverifiable. Fresh sample/rewrite generation has one structural repair at most, provider retries disabled, awaited paid-attempt telemetry, and process-local request coalescing. The offline eval runner dispatches grading/rewrite/sample surfaces and fail-closes facts, stance, fabricated statistics, prompt injection, and system-canary leakage.
 
-2026-07-22 PDF export update: signed-in owners export offline grading PDFs entirely on the client. Pure `PdfExportDocument` builders feed a linearized React print report; capture uses dynamic-imported `html2canvas-pro` + `jspdf` multi-page A4, and the capture path serializes accessible same-origin linked CSS rules into the cloned document via `onclone` so production Vite styles are present synchronously. Shared/readOnly/guest views hide the CTA. Full Test exports one combined PDF (Task 2 double-weighted Overall). No server export endpoint.
+2026-07-22 (superseded by 2026-07-26): historical client-only grading PDF export (`PdfExportDocument` / `html2canvas-pro` / `jspdf`). No longer current — see the 2026-07-26 entry.
 
 2026-07-21 grading feedback framework update: grading prompts add Task 1 chart guidance and Task 2 concrete-example rules; improved-essay Task 2 rewrites inject a body framework with controlled expansion. Prompt-only change — no schema or API contract change.
 
@@ -121,7 +140,7 @@ flowchart TD
 - The writing guide panel loads per-question writing guidance through React Query and shows generic guide content when the API fails.
 - The collocation panel loads per-question English collocations with Vietnamese meanings through React Query and shows generic fallback groups when the API fails or returns malformed legacy data.
 - The grading results component renders the band score breakdown, deterministic word-count warning when outside the task range, optional validated holistic strengths, optional sub-criteria (paragraph feedback hidden), criterion-colored controlled tabs, click-linked essay annotations, and an auto-loaded rewrite split into four separately highlighted paragraph elements without role headings.
-- Owner result views expose client-side Export PDF (`grading-result-export-button.tsx`): pure document model → off-screen print report → `html2canvas-pro` capture → `jspdf` multi-page download. Hidden when `readOnly` or signed-out; Full Test uses one combined PDF when at least one task is AI-graded.
+- Owner result views have no client PDF export/print/email; grading reports are auto-emailed server-side after each grade with a deep link to `{WEB_APP_ORIGIN}/submissions/{submissionId}` (see the 2026-07-26 overview entry).
 - The rewrite query disables automatic/remount retries, shows request-state chrome, and permits one manual retry. Custom typed/file grading shares a fixed full-viewport pending overlay and synchronous in-flight guard.
 - The error tracking view renders API-backed progress, band history, and criterion error breakdowns with Recharts.
 - The drill exercises view renders the local practice flow.
@@ -170,8 +189,12 @@ flowchart TD
 - API surface (all `@UseGuards(AuthGuard, AdminGuard)`):
   - `GET /admin/me` → `{ ok: true }` for allowlisted callers (`apps/api/src/admin/admin.controller.ts`)
   - `GET /admin/feedback` → paginated product-feedback inbox (same controller; service `FeedbackService.listForAdmin`)
+  - `GET /admin/users` → paginated admin user directory with plan + latest graded `overallBand` (`AdminUsersService`; response includes `universe: clerk|graded`)
+  - `GET /admin/users/:userId` → single-user profile (Clerk + plan/grades; Clerk 404 falls back to Mongo Anonymous profile when essays/grades exist)
+  - `GET /admin/users/:userId/submissions` → paginated submission history for target user (shared query helpers with student submissions)
+  - `GET /admin/users/:userId/submissions/:submissionId` → read-only essay + grading for target user
   - `GET /admin/usage-stats` → token/cost aggregates by day/model (`apps/api/src/ai-usage-log/ai-usage-stats.controller.ts`)
-- Web surface: separate shell under `/admin` and `/admin/feedback` (`apps/web/src/routes/admin*`, `admin-shell.tsx` + `admin-sidebar-menu.tsx`). `AdminGate` calls `GET /admin/me` only; 401/403 redirects to product `/questions`. Admin has its own left sidebar driven by `admin-nav.ts` (`isAdminNavItemActive`), not the student `AppSidebarMenu`; no admin link in the student sidebar.
+- Web surface: separate shell under `/admin`, `/admin/feedback`, `/admin/users`, `/admin/users/$userId`, and `/admin/users/$userId/submissions/$submissionId` (`apps/web/src/routes/admin*`, `admin-shell.tsx` + `admin-sidebar-menu.tsx`). User detail is read-only (no share/comment/email PDF/rewrite). `AdminGate` calls `GET /admin/me` only; 401/403 redirects to product `/questions`. Admin has its own left sidebar driven by `admin-nav.ts` (`isAdminNavItemActive`), not the student `AppSidebarMenu`; no admin link in the student sidebar.
 - Deploy env documented in [deployment-guide](./deployment-guide.md) and [docker-hub-vps-deploy-runbook](./docker-hub-vps-deploy-runbook.md).
 
 ### Deployment Layer
@@ -260,7 +283,7 @@ flowchart TD
 - shadcn-style wrappers for reusable controls.
 - lucide-react for icons.
 - Recharts for charts and progress visuals.
-- `html2canvas-pro` + `jspdf` for client-only grading PDF export (dynamic import on click; no server PDF path).
+- Grading reports are delivered by server-side auto-email (Resend) with an in-app deep link; there is no client or server PDF generation.
 - Official MongoDB Node driver for API persistence and importer operations.
 
 ## Current Architectural Constraints

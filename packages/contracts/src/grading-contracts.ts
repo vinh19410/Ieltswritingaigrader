@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { phoneticSchema, tryNormalizePhonetic } from './phonetic-contracts.js'
+import { phoneticSchema, strictPhoneticSchema, tryNormalizePhonetic } from './phonetic-contracts.js'
 
 export const essayTypeSchema = z.enum([
   'bar chart', 'line graph', 'pie chart', 'table', 'map', 'process', 'mixed', 'unknown',
@@ -89,6 +89,9 @@ export const inlineErrorCriterionSchema = z.enum([
 
 export type InlineErrorCriterion = z.infer<typeof inlineErrorCriterionSchema>
 
+export const errorSeveritySchema = z.enum(['critical', 'major', 'minor', 'low'])
+export type ErrorSeverity = z.infer<typeof errorSeveritySchema>
+
 export const grammarErrorExampleSchema = z.object({
   text: z.string(),
   correction: z.string(),
@@ -96,6 +99,8 @@ export const grammarErrorExampleSchema = z.object({
   criterion: inlineErrorCriterionSchema,
   instructorGuidance: z.string().optional(),
   ieltsSuggestion: z.string().optional(),
+  severity: errorSeveritySchema.optional(),
+  errorType: z.string().optional(),
 })
 
 export type GrammarErrorExample = z.infer<typeof grammarErrorExampleSchema>
@@ -144,6 +149,18 @@ export const improvedEssayCollocationsCacheSchema = z.array(z.object({
   phonetic: z.string().refine((value) => tryNormalizePhonetic(value) !== null, 'Invalid phonetic pronunciation'),
   meaningVi: z.string().min(1),
 })).length(10)
+
+/**
+ * Generation-only boundary: rejects English respelling in `phonetic` in addition to
+ * everything `improvedEssayCollocationSchema` already checks. Use only to validate
+ * fresh AI output; cache/read paths must keep using `improvedEssayCollocationSchema`
+ * / `improvedEssayCollocationsCacheSchema` so already-stored respelling keeps serving.
+ */
+export const generatedImprovedEssayCollocationSchema = improvedEssayCollocationSchema.extend({
+  phonetic: strictPhoneticSchema,
+})
+
+export const generatedImprovedEssayCollocationsSchema = z.array(generatedImprovedEssayCollocationSchema).length(10)
 
 const upgradedBandsSchema = z.object({
   taskResponse: bandScoreSchema,
@@ -216,7 +233,7 @@ export const generatedGradingRewriteResponseSchema = z.object({
     role: z.enum(['introduction', 'overview', 'body1', 'body2', 'conclusion']),
     content: z.string().min(1),
   })).length(4),
-  topicCollocations: improvedEssayCollocationsSchema,
+  topicCollocations: generatedImprovedEssayCollocationsSchema,
   upgradedBands: generatedUpgradedBandsSchema,
   wordCount: z.number().int().min(1),
 })
@@ -276,16 +293,24 @@ export const fullTestTaskResultSchema = z.union([
 
 export type FullTestTaskResult = z.infer<typeof fullTestTaskResultSchema>
 
+/**
+ * Present once the server persists the Task 1 + Task 2 pairing. Auto-email uses it to
+ * address the combined report; it is absent when neither task produced a stored submission.
+ */
+const fullTestSessionIdSchema = z.string().min(1).optional()
+
 export const fullTestGradingSubmitResponseSchema = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('completed'),
     task1Result: fullTestTaskResultSchema,
     task2Result: fullTestTaskResultSchema,
+    fullTestSessionId: fullTestSessionIdSchema,
   }),
   z.object({
     status: z.literal('partial'),
     task1Result: fullTestTaskResultSchema,
     task2Error: z.string(),
+    fullTestSessionId: fullTestSessionIdSchema,
   }),
 ])
 

@@ -2,12 +2,20 @@ import { useMemo } from "react";
 import {
   findEssayQuoteMatches,
   inlineErrorCriterionSchema,
+  type ErrorSeverity,
   type GrammarError,
   type InlineErrorCriterion,
 } from "@writebuddy/contracts";
 import { cn } from "./ui/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { CRITERION_STYLES } from "./grading-inline-error-criterion-styles";
+import {
+  getSeverityBadgeClass,
+  getSeverityBadgeLabel,
+  parseErrorSeverity,
+  shouldShowSeverityBadge,
+} from "./grading-error-severity";
+import { Badge } from "./ui/badge";
 
 export type EssayAnnotationItem = {
   id: string;
@@ -22,6 +30,8 @@ export type EssayAnnotationItem = {
   criterion?: InlineErrorCriterion;
   instructorGuidance?: string;
   ieltsSuggestion?: string;
+  severity?: ErrorSeverity;
+  errorType?: string;
 };
 
 type TextSegment = { kind: "text"; content: string };
@@ -32,6 +42,7 @@ type AnnotatedSegment = {
   correction: string;
   explanation: string;
   criterion?: InlineErrorCriterion;
+  severity?: ErrorSeverity;
 };
 export type EssayAnnotationSegment = TextSegment | AnnotatedSegment;
 
@@ -70,6 +81,12 @@ export function createEssayAnnotationModel(
         criterion: parseInlineErrorCriterion((example as { criterion?: unknown }).criterion),
         instructorGuidance: (example as { instructorGuidance?: string }).instructorGuidance,
         ieltsSuggestion: (example as { ieltsSuggestion?: string }).ieltsSuggestion,
+        // soft-parse: legacy results without severity/errorType keep fields undefined
+        severity: parseErrorSeverity((example as { severity?: unknown }).severity),
+        errorType:
+          typeof (example as { errorType?: unknown }).errorType === "string"
+            ? (example as { errorType: string }).errorType
+            : undefined,
       };
 
       items.push(item);
@@ -120,6 +137,7 @@ export function createEssayAnnotationModel(
       correction: entry.item.correction,
       explanation: entry.item.explanation,
       criterion: entry.item.criterion,
+      severity: entry.item.severity,
     });
     cursor = entry.end;
   }
@@ -210,6 +228,19 @@ export function EssayAnnotationView({
               </span>
             </PopoverTrigger>
             <PopoverContent className="w-80 text-sm space-y-3" id={`${seg.id}-details`}>
+              {shouldShowSeverityBadge(seg.severity) && (
+                <div className="flex items-center gap-2">
+                  <Badge
+                    className={cn(
+                      "h-5 justify-center px-1.5 text-[10px] font-bold capitalize",
+                      getSeverityBadgeClass(seg.severity)
+                    )}
+                    title={seg.severity}
+                  >
+                    {getSeverityBadgeLabel(seg.severity)}
+                  </Badge>
+                </div>
+              )}
               <div className="space-y-1">
                 <div className="text-xs font-semibold text-green-700 dark:text-green-400 uppercase tracking-wide">
                   Gợi ý sửa

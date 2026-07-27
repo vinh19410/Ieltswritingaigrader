@@ -64,6 +64,27 @@ describe('GradingController file submissions', () => {
     assert.deepEqual(context.quota.releaseSlotsCalls, []);
   });
 
+  it('auto-sends the report after a single file grade produced a submission', async () => {
+    const context = createControllerContext({ withSubmissionIds: true });
+
+    await context.controller.submitFileGrading(createMulterFile(), validBody(), 'user-1', context.request);
+
+    assert.equal(context.gradingEmail.autoSendAfterGradeCalls.length, 1);
+    const call = context.gradingEmail.autoSendAfterGradeCalls[0];
+    assert.equal(call.mode, 'single');
+    assert.equal(call.sendKey, 'submission-task1');
+    assert.equal(call.deepLinkSubmissionId, 'submission-task1');
+    assert.equal(call.overallBand, 6.5);
+  });
+
+  it('does not auto-send when the grade produced no submission id', async () => {
+    const context = createControllerContext();
+
+    await context.controller.submitFileGrading(createMulterFile(), validBody(), 'user-1', context.request);
+
+    assert.deepEqual(context.gradingEmail.autoSendAfterGradeCalls, []);
+  });
+
   it('generates rewrites through the guarded rewrite service', async () => {
     const context = createControllerContext();
 
@@ -177,6 +198,87 @@ describe('GradingController full test submissions', () => {
   });
 });
 
+describe('GradingController full test session persistence', () => {
+  it('records one session pairing both graded submissions and auto-sends the report once', async () => {
+    const context = createControllerContext({ withSubmissionIds: true });
+    const body = validFullTestBody({ task1Content: 'Task 1 essay.', task2Content: 'Task 2 essay.' });
+
+    const response = await context.controller.submitFullTestGrading(body, 'user-1', context.request);
+
+    assert.equal(response.fullTestSessionId, 'stub-full-test-session-id');
+    assert.deepEqual(context.fullTestSessions.createCalls, [
+      {
+        userId: 'user-1',
+        task1SubmissionId: 'submission-task1',
+        task2SubmissionId: 'submission-task2',
+      },
+    ]);
+    assert.equal(context.gradingEmail.autoSendAfterGradeCalls.length, 1);
+    const call = context.gradingEmail.autoSendAfterGradeCalls[0];
+    assert.equal(call.mode, 'full-test');
+    assert.equal(call.sendKey, 'stub-full-test-session-id');
+    assert.equal(call.deepLinkSubmissionId, 'submission-task1');
+  });
+
+  it('emails a Full Test overall that counts a no-response task as band 0, matching the results view', async () => {
+    const context = createControllerContext({ withSubmissionIds: true });
+    const body = validFullTestBody({ task1Content: 'Task 1 essay.', task2Content: '' });
+
+    await context.controller.submitFullTestGrading(body, 'user-1', context.request);
+
+    assert.equal(context.gradingEmail.autoSendAfterGradeCalls.length, 1);
+    const call = context.gradingEmail.autoSendAfterGradeCalls[0];
+    // fullTestOverallBand(6.5, 0) with Task 2 weighted double: round((6.5 + 0)/3) => 2.
+    assert.equal(call.overallBand, 2);
+  });
+
+  it('omits the emailed overall for a partial Full Test where a task never graded', async () => {
+    const context = createControllerContext({ withSubmissionIds: true, gradingErrorTask: 'task2' });
+    const body = validFullTestBody({ task1Content: 'Task 1 essay.', task2Content: 'Task 2 essay.' });
+
+    await context.controller.submitFullTestGrading(body, 'user-1', context.request);
+
+    assert.equal(context.gradingEmail.autoSendAfterGradeCalls.length, 1);
+    assert.equal(context.gradingEmail.autoSendAfterGradeCalls[0].overallBand, undefined);
+  });
+
+  it('records a session for a partial grading so Task 1 stays linkable', async () => {
+    const context = createControllerContext({ withSubmissionIds: true, gradingErrorTask: 'task2' });
+    const body = validFullTestBody({ task1Content: 'Task 1 essay.', task2Content: 'Task 2 essay.' });
+
+    const response = await context.controller.submitFullTestGrading(body, 'user-1', context.request);
+
+    assert.equal(response.status, 'partial');
+    assert.equal(response.fullTestSessionId, 'stub-full-test-session-id');
+    assert.deepEqual(context.fullTestSessions.createCalls, [
+      { userId: 'user-1', task1SubmissionId: 'submission-task1', task2SubmissionId: null },
+    ]);
+  });
+
+  it('omits the session id and skips auto-send when no task produced a submission', async () => {
+    const context = createControllerContext({ withSubmissionIds: true });
+    const body = validFullTestBody({ task1Content: '', task2Content: '' });
+
+    const response = await context.controller.submitFullTestGrading(body, 'user-1', context.request);
+
+    assert.equal(response.fullTestSessionId, undefined);
+    assert.deepEqual(context.gradingEmail.autoSendAfterGradeCalls, []);
+  });
+
+  it('still returns the grading when persisting the session fails', async () => {
+    const context = createControllerContext({ withSubmissionIds: true });
+    context.fullTestSessions.create = async () => {
+      throw new Error('mongo unavailable');
+    };
+    const body = validFullTestBody({ task1Content: 'Task 1 essay.', task2Content: 'Task 2 essay.' });
+
+    const response = await context.controller.submitFullTestGrading(body, 'user-1', context.request);
+
+    assert.equal(response.status, 'completed');
+    assert.equal(response.fullTestSessionId, undefined);
+  });
+});
+
 function validBody(): Record<string, string> {
   return {
     question: 'Describe the chart in detail.',
@@ -261,22 +363,35 @@ function createControllerContext({
   extractedText = 'Extracted text.',
   gradingErrorTask,
   rewriteError,
+  withSubmissionIds = false,
 }: {
   extractedText?: string;
   gradingErrorTask?: 'task1' | 'task2';
   rewriteError?: Error;
+  withSubmissionIds?: boolean;
 } = {}) {
   const request = {
     userId: 'user-1',
     quotaReservation: { reserved: true, cost: 1, dateKey: '2026-07-01' },
   } as AuthenticatedRequest;
+  const gradedCriterion = (band: number) => ({ band });
   const grading = {
     gradeEssayCalls: [] as Array<{ request: unknown; userId: string }>,
     async gradeEssay(requestArg: unknown, userId: string) {
       this.gradeEssayCalls.push({ request: requestArg, userId });
       const task = (requestArg as { essay: { task: 'task1' | 'task2' } }).essay.task;
       if (task === gradingErrorTask) throw new Error(`${task} grading failed`);
-      return { essay: (requestArg as { essay: unknown }).essay };
+      return {
+        essay: (requestArg as { essay: unknown }).essay,
+        ...(withSubmissionIds && {
+          submissionId: `submission-${task}`,
+          overallBand: 6.5,
+          taskResponse: gradedCriterion(6.5),
+          coherenceCohesion: gradedCriterion(6),
+          lexicalResource: gradedCriterion(7),
+          grammaticalRange: gradedCriterion(6.5),
+        }),
+      };
     },
   };
   const quota = {
@@ -300,10 +415,57 @@ function createControllerContext({
     },
   };
 
+  const gradingEmail = {
+    autoSendAfterGradeCalls: [] as Array<{
+      userId: string;
+      sendKey: string;
+      deepLinkSubmissionId: string;
+      mode: 'single' | 'full-test';
+      overallBand?: number;
+      breakdown?: unknown;
+    }>,
+    async autoSendAfterGrade(input: {
+      userId: string;
+      sendKey: string;
+      deepLinkSubmissionId: string;
+      mode: 'single' | 'full-test';
+      overallBand?: number;
+      breakdown?: unknown;
+    }) {
+      this.autoSendAfterGradeCalls.push(input);
+    },
+  };
+
+  const fullTestSessions = {
+    createCalls: [] as Array<{
+      userId: string;
+      task1SubmissionId?: string | null;
+      task2SubmissionId?: string | null;
+    }>,
+    async create(input: {
+      userId: string;
+      task1SubmissionId?: string | null;
+      task2SubmissionId?: string | null;
+    }) {
+      this.createCalls.push(input);
+      if (!input.task1SubmissionId && !input.task2SubmissionId) return null;
+      return 'stub-full-test-session-id';
+    },
+  };
+
   return {
-    controller: new GradingController(grading as never, rewrite as never, quota as never, extraction as never),
+    controller: new GradingController(
+      grading as never,
+      rewrite as never,
+      quota as never,
+      extraction as never,
+      gradingEmail as never,
+      fullTestSessions as never,
+    ),
     extraction,
+    fullTestSessions,
     grading,
+    gradingEmail,
     quota,
     rewrite,
     request,

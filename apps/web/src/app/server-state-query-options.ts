@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, fetchSubmissionShareState, fetchSharedSubmission, fetchSharedComments, type FetchWritingQuestionsParams } from "./api-client";
+import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, fetchSubmissionShareState, fetchSharedSubmission, fetchSharedComments, fetchAdminUser, fetchAdminUserSubmissions, fetchAdminUserSubmissionDetail, type FetchWritingQuestionsParams } from "./api-client";
 import type { LeaderboardTab, LeaderboardPeriod, LeaderboardTask } from "@writebuddy/contracts";
 
 function shouldFetchWritingGuide(questionId: string | null | undefined) {
@@ -156,6 +156,33 @@ export function leaderboardQueryOptions(
     queryFn: ({ signal }) => fetchLeaderboard({ tab, period, task, skip }, { signal }),
     retry: false,
     staleTime: 60 * 1000,
+  });
+}
+
+export function adminUserQueryOptions(userId: string) {
+  return queryOptions({
+    queryKey: ["admin", "user", userId] as const,
+    queryFn: ({ signal }) => fetchAdminUser(userId, { signal }),
+    retry: false,
+    staleTime: 30 * 1000,
+  });
+}
+
+export function adminUserSubmissionsQueryOptions(userId: string, page: number, limit: number) {
+  return queryOptions({
+    queryKey: ["admin", "user", userId, "submissions", page, limit] as const,
+    queryFn: ({ signal }) => fetchAdminUserSubmissions(userId, { page, limit }, { signal }),
+    retry: false,
+    staleTime: 30 * 1000,
+  });
+}
+
+export function adminUserSubmissionDetailQueryOptions(userId: string, submissionId: string) {
+  return queryOptions({
+    queryKey: ["admin", "user", userId, "submission", submissionId] as const,
+    queryFn: ({ signal }) => fetchAdminUserSubmissionDetail(userId, submissionId, { signal }),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
   });
 }
 

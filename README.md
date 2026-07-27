@@ -1,6 +1,6 @@
 # WriteBuddy — IELTS Writing AI Grader
 
-> AI-powered IELTS writing feedback, instantly.
+> Expert IELTS Writing feedback, instantly.
 
 Turborepo workspace for WriteBuddy, an AI-powered IELTS Writing grader targeting the Vietnam market. The original web design source is the Figma file at https://www.figma.com/design/dire7HIOWQCrB7Bu8IE6Eg/IELTS-Writing-AI-Grader.
 
