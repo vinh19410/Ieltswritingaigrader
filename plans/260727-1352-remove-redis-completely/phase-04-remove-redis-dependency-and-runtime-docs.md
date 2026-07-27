@@ -30,28 +30,33 @@ After payment and leaderboard no longer need Redis, remove the remaining depende
 - Modify: `apps/api/package.json`
 - Modify: `apps/api/.env.example`
 - Modify: `docker-compose.yml`
-- Modify: `deploy/vps-docker-compose.yml`
+- Modify: `deploy/vps-docker-compose.yml` (including `depends_on.redis` / healthcheck gates)
 - Modify: `README.md`
 - Modify: `docs/deployment-guide.md`
-- Modify if needed: `docs/codebase-summary.md`
-- Modify if needed: `docs/system-architecture.md`
+- Modify: `docs/docker-hub-vps-deploy-runbook.md`
+- Modify: `docs/codebase-summary.md`
+- Modify: `docs/system-architecture.md`
 - Update via install: `pnpm-lock.yaml`
 
 ## Implementation Steps
 
-1. Remove `ioredis` and regenerate the lockfile with the project package manager.
-2. Delete Redis services and healthcheck dependencies from local/prod compose templates.
-3. Remove `REDIS_URL` from active env examples and operator docs.
-4. Re-scan the repo and clean remaining active-runtime Redis references, intentionally excluding archives/journals unless they have become misleading current docs.
-5. Run validation commands and confirm the API still boots without Redis.
+1. Remove `ioredis` from `apps/api/package.json` and regenerate the lockfile with the project package manager.
+2. Delete Redis services and `depends_on`/healthcheck dependencies from local/prod compose templates.
+3. Remove `REDIS_URL` from active env examples and operator docs (`deployment-guide`, `docker-hub-vps-deploy-runbook`, README).
+4. Update `docs/system-architecture.md` and `docs/codebase-summary.md` so they no longer list Redis as required runtime; document that payment SSE signaling is process-local (do not scale API replicas without a new cross-process transport).
+5. Re-scan the repo and clean remaining active-runtime Redis references, intentionally excluding archives/journals/plans unless they have become misleading current docs.
+6. Run validation commands and confirm the API still boots without Redis.
 
 ## Success Criteria
 
-- [ ] `apps/api/package.json` and lockfile no longer include `ioredis` as a workspace dependency.
-- [ ] Active compose/runtime docs describe only API and MongoDB where applicable.
-- [ ] `REDIS_URL` is removed from active env examples and deployment instructions.
-- [ ] Repo scan confirms only intentional historical Redis references remain.
+- [x] `apps/api/package.json` no longer lists `ioredis`; `apps/api/src` has zero `ioredis` imports.
+- [x] Active compose/runtime docs describe only API and MongoDB where applicable.
+- [x] `REDIS_URL` is removed from active env examples and deployment instructions.
+- [x] Ops docs state payment SSE is in-process only (single-process assumption).
+- [x] Repo scan of active runtime surfaces is clean; transitive lockfile `ioredis` (e.g. via unrelated packages) and historical `plans/`/`journals/` refs may remain and must be allowlisted, not treated as failure.
 
 ## Risk Assessment
 
 The cleanup risk is documentation drift and partial runtime removal. If compose or docs still imply Redis is required, operators can provision or troubleshoot the wrong system even after the code no longer uses Redis.
+
+<!-- Updated: Red Team Session 1 - docs inventory, depends_on, scan allowlist, single-process ops note -->

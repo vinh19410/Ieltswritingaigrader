@@ -201,7 +201,7 @@ flowchart TD
 
 - `apps/api/Dockerfile` builds the contracts package, builds `@writebuddy/api`, and uses `pnpm deploy --filter @writebuddy/api --prod --legacy` for a pruned production image.
 - `.github/workflows/deploy-api.yml` separates publication from rollout. API/package/workspace pushes to `main` run `pnpm run test:ci` and publish `latest` plus an immutable SHA tag for `linux/amd64`, but never restart production. Manual dispatch requires the published SHA and exact DB confirmation, runs the migration dry-run with that image, stages/activates the sample-essay framework before binary restart, refuses non-canonical cache state, deploys the SHA with a temporary rollback tag, then checks health, commit version, active public sample, and vocabulary lookup.
-- `deploy/vps-docker-compose.yml` is the production VPS template for the API, Redis, and MongoDB, and binds the API to `127.0.0.1:${API_HOST_PORT:-9001}:9001`.
+- `deploy/vps-docker-compose.yml` is the production VPS template for the API and MongoDB, and binds the API to `127.0.0.1:${API_HOST_PORT:-9001}:9001`. Payment SSE signaling and leaderboard caching are process-local; do not run multiple API replicas without a replacement cross-process transport.
 - `/opt/writebuddy/.env` remains operator-managed and must not be committed.
 
 ### Writing Question Importer Layer

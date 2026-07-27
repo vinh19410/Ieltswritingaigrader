@@ -1,28 +1,16 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import Redis from 'ioredis';
+import { Injectable, Logger } from '@nestjs/common';
 import { Observable } from 'rxjs';
-
-export const PAYMENT_REDIS = Symbol('PAYMENT_REDIS');
 
 interface SseMessage {
   data: string;
 }
 
+type OrderListener = (message: string) => void;
+
 @Injectable()
-export class PaymentEventService implements OnModuleDestroy {
+export class PaymentEventService {
   private readonly logger = new Logger(PaymentEventService.name);
-  private readonly publisher: Redis;
-  private readonly redisUrl: string;
-
-  constructor(private readonly configService: ConfigService) {
-    this.redisUrl = this.configService.get<string>('REDIS_URL', 'redis://localhost:6379');
-    this.publisher = new Redis(this.redisUrl);
-  }
-
-  async onModuleDestroy() {
-    await this.publisher.quit();
-  }
+  private readonly listeners = new Map<string, Set<OrderListener>>();
 
   async publishOrderCompleted(orderId: string, userId: string): Promise<void> {
     const message = JSON.stringify({
@@ -30,61 +18,84 @@ export class PaymentEventService implements OnModuleDestroy {
       orderId,
       userId,
     });
-    await this.publisher.publish(`order:${orderId}`, message);
+    const handlers = this.listeners.get(orderId);
+    if (!handlers || handlers.size === 0) {
+      this.logger.log(`No SSE listeners for order ${orderId}`);
+      return;
+    }
+    for (const handler of [...handlers]) {
+      handler(message);
+    }
     this.logger.log(`Published payment_confirmed for order ${orderId}`);
   }
 
   subscribe(orderId: string, checkStatus: () => Promise<string>): Observable<SseMessage> {
     return new Observable((subscriber) => {
-      const sub = new Redis(this.redisUrl);
       let closed = false;
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      let heartbeat: ReturnType<typeof setInterval> | undefined;
+      let handler: OrderListener;
 
-      const cleanup = () => {
+      const teardown = () => {
         if (closed) return;
         closed = true;
-        sub.unsubscribe().catch(() => {});
-        sub.disconnect();
+        if (timeout) clearTimeout(timeout);
+        if (heartbeat) clearInterval(heartbeat);
+        const set = this.listeners.get(orderId);
+        if (set) {
+          set.delete(handler);
+          if (set.size === 0) {
+            this.listeners.delete(orderId);
+          }
+        }
       };
 
-      sub.subscribe(`order:${orderId}`).catch((err) => {
-        this.logger.error(`Redis subscribe error: ${err.message}`);
+      const emitTerminal = (payload: unknown) => {
+        if (closed) return;
+        subscriber.next({ data: JSON.stringify(payload) });
         subscriber.complete();
-        cleanup();
-      });
+        teardown();
+      };
 
-      sub.on('message', (_channel: string, message: string) => {
+      handler = (message: string) => {
+        if (closed) return;
         subscriber.next({ data: message });
         subscriber.complete();
-        cleanup();
-      });
+        teardown();
+      };
+
+      let set = this.listeners.get(orderId);
+      if (!set) {
+        set = new Set();
+        this.listeners.set(orderId, set);
+      }
+      set.add(handler);
 
       // Auto-close after 16 min (order TTL 15min + buffer)
-      const timeout = setTimeout(() => {
-        subscriber.next({ data: JSON.stringify({ event: 'timeout' }) });
-        subscriber.complete();
-        cleanup();
+      timeout = setTimeout(() => {
+        emitTerminal({ event: 'timeout' });
       }, 16 * 60 * 1000);
 
       // Re-check DB after subscribing to close race window
-      checkStatus().then((status) => {
-        if (status !== 'pending') {
-          subscriber.next({ data: JSON.stringify({ event: status }) });
-          subscriber.complete();
-          cleanup();
-        }
-      });
+      checkStatus()
+        .then((status) => {
+          if (closed || status === 'pending') return;
+          const event = status === 'completed' ? 'payment_confirmed' : status;
+          emitTerminal({ event });
+        })
+        .catch((err: Error) => {
+          this.logger.warn(`Order status recheck failed for ${orderId}: ${err.message}`);
+        });
 
       // Heartbeat every 30s
-      const heartbeat = setInterval(() => {
+      heartbeat = setInterval(() => {
         if (!closed) {
           subscriber.next({ data: '' });
         }
       }, 30_000);
 
       return () => {
-        clearTimeout(timeout);
-        clearInterval(heartbeat);
-        cleanup();
+        teardown();
       };
     });
   }

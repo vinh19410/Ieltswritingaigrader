@@ -21,9 +21,11 @@ Freeze the exact removal boundary before touching runtime code. This phase inven
 
 ## Architecture
 
-- Payment replacement contract: process-local event delivery for order completion, preserving timeout, heartbeat, and post-subscribe DB recheck semantics.
-- Leaderboard replacement contract: process-local TTL cache with enough behavior to preserve fresh/stale reads, rank caching, and Clerk identity caching.
-- Cleanup contract: once phases 2-3 land, no runtime code or required operator env should reference Redis.
+- Payment replacement contract: process-local **multi-listener** event delivery for order completion, preserving timeout, heartbeat, post-subscribe DB recheck, and client event `payment_confirmed`.
+- Leaderboard replacement contract: process-local dual-TTL cache (fresh 300+jitter / stale 600 / identity 3600) preserving fresh/stale reads, rank sentinel `0`, and Clerk identity caching.
+- Cleanup contract: once phases 2-3 land, no runtime code or required operator env should reference Redis; ops docs must note single-process SSE limitation.
+
+<!-- Updated: Red Team Session 1 - align phase-01 contracts with accepted findings -->
 
 ## Related Code Files
 
@@ -42,9 +44,9 @@ Freeze the exact removal boundary before touching runtime code. This phase inven
 
 ## Success Criteria
 
-- [ ] Remaining Redis touchpoints are fully listed in the plan.
-- [ ] Payment and leaderboard replacement boundaries are explicit.
-- [ ] The plan states that multi-instance coordination is out of scope.
+- [x] Remaining Redis touchpoints are fully listed in the plan.
+- [x] Payment and leaderboard replacement boundaries are explicit.
+- [x] The plan states that multi-instance coordination is out of scope.
 
 ## Risk Assessment
 

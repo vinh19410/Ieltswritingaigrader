@@ -92,4 +92,49 @@ Manual smoke after implementation:
 
 None.
 
+## Validation Log
+
+### Session 1 — 2026-07-27
+**Trigger:** `/ak:vibe --ship --beta` plan gates (reuse existing plan)
+**Questions asked:** 0 (decisions already locked in issue/plan; no material ambiguity)
+
+#### Verification Results
+- Claims checked: 12
+- Verified: 12 | Failed: 0 | Unverified: 0
+- Tier: Standard
+- Failures: none
+- Key verified surfaces: `payment-event.service.ts` Redis pub/sub; `leaderboard-cache.service.ts` dual TTL + rank sentinel; compose/docs `REDIS_URL`; checkout SSE listens for `payment_confirmed`
+
+#### Confirmed Decisions
+- Scope: HOLD SCOPE — no webhook auth expansion, no multi-instance bus
+- Runtime: single-process Nest is acceptable
+- Transport: process-local payment events + in-memory leaderboard TTL cache
+
+#### Whole-Plan Consistency Sweep
+- Unresolved contradictions: 0
+- Propagated red-team accepts into phases 2–4 (fan-out, dual TTL, sentinel, docs inventory, scan allowlist)
+
+## Red Team Review
+
+### Session 1 — 2026-07-27
+Reviewers: Security Adversary, Assumption Destroyer, Failure Mode Analyst
+
+| Finding | Severity | Disposition | Rationale |
+|---------|----------|-------------|-----------|
+| Multi-listener fan-out (not single Map slot) | Critical | Accept | Required SSE parity with Redis PUBLISH; applied to phase 2 |
+| Terminal event must be `payment_confirmed` | Critical | Accept | Client only handles that SSE event; applied to phase 2 |
+| Dual fresh/stale TTL metadata | High | Accept | Required SWR parity; applied to phase 3 |
+| Rank sentinel `0` null-safe | High | Accept | Truthiness on number breaks cache; applied to phase 3 |
+| Docs inventory + `depends_on` + scan allowlist | High | Accept | Cleanup completeness; applied to phase 4 |
+| Idempotent SSE teardown | High | Accept | Leak/race prevention; applied to phase 2 |
+| Public `/sepay-payment` auth hole | Critical | Reject | Pre-existing; HOLD SCOPE — out of Redis removal |
+| Empty `SEPAY_WEBHOOK_KEY` fail-open | High | Reject | Pre-existing config hardening; HOLD SCOPE |
+| Unbounded in-memory cache LRU | Medium | Reject | YAGNI under HOLD SCOPE / single-process |
+| SSE recheck ownership IDOR (theoretical) | Medium | Reject | Ownership already enforced at controller open; no new call path |
+
+### Whole-Plan Consistency Sweep
+- Decision delta applied to phase-02, phase-03, phase-04
+- plan.md success criteria remain compatible
+- Unresolved contradictions: 0
+
 <!-- slug: remove-redis-completely -->
