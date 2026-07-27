@@ -17,7 +17,7 @@ Turborepo workspace for WriteBuddy, an AI-powered IELTS Writing grader targeting
 - Node.js `>=22.13`; this matches the workspace engine and API Docker runtime.
 - `pnpm` is the canonical package manager.
 - `pnpm-lock.yaml` is the canonical lockfile.
-- Redis (for payment-event pub/sub and leaderboard caching). Run locally via Docker: `docker compose up redis -d`
+- MongoDB for local API data. Run locally via Docker: `docker compose up mongodb -d`
 
 ## Install
 
