@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   getSeverityBadgeClass,
   getSeverityRank,
+  getSeverityBadgeLabel,
   parseErrorSeverity,
   shouldShowSeverityBadge,
   sortBySeverity,
@@ -74,19 +75,22 @@ describe("severity badge helpers", () => {
     assert.equal(getSeverityRank("critical"), 0);
   });
 
-  it("hides badge for missing and low severity", () => {
+  it("shows badge for all present severities including low; hides only missing", () => {
     assert.equal(shouldShowSeverityBadge(undefined), false);
-    assert.equal(shouldShowSeverityBadge("low"), false);
+    assert.equal(shouldShowSeverityBadge("low"), true);
     assert.equal(shouldShowSeverityBadge("critical"), true);
     assert.equal(shouldShowSeverityBadge("major"), true);
     assert.equal(shouldShowSeverityBadge("minor"), true);
   });
 
-  it("returns badge class only for visible severities", () => {
+  it("returns badge class and label for visible severities", () => {
     assert.equal(getSeverityBadgeClass(undefined), undefined);
-    assert.equal(getSeverityBadgeClass("low"), undefined);
+    assert.match(getSeverityBadgeClass("low") ?? "", /bg-gray/);
     assert.match(getSeverityBadgeClass("critical") ?? "", /bg-red/);
     assert.match(getSeverityBadgeClass("major") ?? "", /bg-orange/);
     assert.match(getSeverityBadgeClass("minor") ?? "", /bg-yellow/);
+    assert.equal(getSeverityBadgeLabel(undefined), undefined);
+    assert.equal(getSeverityBadgeLabel("critical"), "critical");
+    assert.equal(getSeverityBadgeLabel("low"), "low");
   });
 });

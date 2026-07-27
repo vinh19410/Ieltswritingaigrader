@@ -6,7 +6,7 @@ import type { EssayAnnotationItem } from "./essay-annotation-view";
 import { CRITERION_STYLES } from "./grading-inline-error-criterion-styles";
 import {
   getSeverityBadgeClass,
-  SEVERITY_BADGE_LETTER,
+  getSeverityBadgeLabel,
   shouldShowSeverityBadge,
   sortBySeverity,
 } from "./grading-error-severity";
@@ -79,12 +79,12 @@ function CriteriaInlineErrorItem({
           {shouldShowSeverityBadge(item.severity) && (
             <Badge
               className={cn(
-                "h-4 min-w-4 justify-center px-1 text-[10px] font-bold",
+                "h-4 justify-center px-1.5 text-[10px] font-bold capitalize",
                 getSeverityBadgeClass(item.severity)
               )}
               title={item.severity}
             >
-              {SEVERITY_BADGE_LETTER[item.severity]}
+              {getSeverityBadgeLabel(item.severity)}
             </Badge>
           )}
           <p className={cn("break-words text-xs font-medium line-through", style.textClass)}>

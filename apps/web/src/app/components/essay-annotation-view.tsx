@@ -11,8 +11,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { CRITERION_STYLES } from "./grading-inline-error-criterion-styles";
 import {
   getSeverityBadgeClass,
+  getSeverityBadgeLabel,
   parseErrorSeverity,
-  SEVERITY_BADGE_LETTER,
   shouldShowSeverityBadge,
 } from "./grading-error-severity";
 import { Badge } from "./ui/badge";
@@ -231,12 +231,14 @@ export function EssayAnnotationView({
               {shouldShowSeverityBadge(seg.severity) && (
                 <div className="flex items-center gap-2">
                   <Badge
-                    className={cn("h-5 min-w-5 justify-center px-1 text-[10px] font-bold", getSeverityBadgeClass(seg.severity))}
+                    className={cn(
+                      "h-5 justify-center px-1.5 text-[10px] font-bold capitalize",
+                      getSeverityBadgeClass(seg.severity)
+                    )}
                     title={seg.severity}
                   >
-                    {SEVERITY_BADGE_LETTER[seg.severity]}
+                    {getSeverityBadgeLabel(seg.severity)}
                   </Badge>
-                  <span className="text-xs capitalize text-muted-foreground">{seg.severity}</span>
                 </div>
               )}
               <div className="space-y-1">

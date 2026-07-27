@@ -110,6 +110,7 @@ describe('parseValidatedGradingResponse', () => {
               correction: 'the chart show',
               explanation: 'Chủ ngữ số ít cần động từ số ít.',
               criterion: 'grammaticalRange',
+              errorType: 'SVA',
               severity: 'critical',
             },
           ],
@@ -136,6 +137,7 @@ describe('parseValidatedGradingResponse', () => {
               correction: 'the figure rose',
               explanation: '   ',
               criterion: 'grammaticalRange',
+              errorType: 'TENSE',
               severity: 'major',
             },
           ],
@@ -147,6 +149,32 @@ describe('parseValidatedGradingResponse', () => {
       () => parseValidatedGradingResponse(attemptFor(body, 'task1')),
       (err: unknown) =>
         err instanceof GradingResponseRejection && /Guidance required/u.test(err.usageError),
+    );
+  });
+
+  it('rejects a task 1 grade that omits errorType on an error example', () => {
+    const body = buildResponseBody({
+      errors: [
+        {
+          category: 'Grammar',
+          count: 1,
+          examples: [
+            {
+              text: 'male aged 16-25',
+              correction: 'males aged 16-25',
+              explanation: 'Cần dạng số nhiều.',
+              criterion: 'grammaticalRange',
+              severity: 'minor',
+            },
+          ],
+        },
+      ],
+    });
+
+    assert.throws(
+      () => parseValidatedGradingResponse(attemptFor(body, 'task1')),
+      (err: unknown) =>
+        err instanceof GradingResponseRejection && /errorType required/u.test(err.usageError),
     );
   });
 

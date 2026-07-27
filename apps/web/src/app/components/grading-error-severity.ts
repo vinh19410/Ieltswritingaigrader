@@ -57,11 +57,20 @@ export function sortBySeverity<T extends { severity?: ErrorSeverity }>(
     .map(({ item }) => item);
 }
 
-/** Show badge only when severity is present and not the neutral "low" tier. */
+/**
+ * Show a badge whenever severity is present on a fresh result.
+ * Legacy results without severity stay badge-less (neutral degradation).
+ * Includes `low` so OTHER/low tags remain visible to learners.
+ */
 export function shouldShowSeverityBadge(
   severity: ErrorSeverity | undefined
-): severity is Exclude<ErrorSeverity, "low"> {
-  return severity === "critical" || severity === "major" || severity === "minor";
+): severity is ErrorSeverity {
+  return (
+    severity === "critical" ||
+    severity === "major" ||
+    severity === "minor" ||
+    severity === "low"
+  );
 }
 
 export function getSeverityBadgeClass(
@@ -69,4 +78,12 @@ export function getSeverityBadgeClass(
 ): string | undefined {
   if (!shouldShowSeverityBadge(severity)) return undefined;
   return SEVERITY_BADGE_CLASS[severity];
+}
+
+/** Full severity word for UI tags (critical / major / minor / low). */
+export function getSeverityBadgeLabel(
+  severity: ErrorSeverity | undefined
+): string | undefined {
+  if (!shouldShowSeverityBadge(severity)) return undefined;
+  return severity;
 }

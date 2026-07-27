@@ -50,6 +50,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'bad text',
                 explanation: 'test',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'critical',
               },
             ],
@@ -93,6 +94,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'students are',
                 explanation: 'plural subject needs plural verb',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'critical',
               },
             ],
@@ -114,6 +116,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'students is',
                 explanation: 'test',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'critical',
               },
             ],
@@ -137,6 +140,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'students are',
                 explanation: '',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'critical',
               },
             ],
@@ -160,6 +164,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'students are',
                 explanation: '   ',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'critical',
               },
             ],
@@ -183,6 +188,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'I went',
                 explanation: 'past tense required',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'major',
               },
             ],
@@ -204,6 +210,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'I go',
                 explanation: 'test',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'major',
               },
             ],
@@ -227,6 +234,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'on it',
                 explanation: '',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'minor',
               },
             ],
@@ -248,6 +256,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'something',
                 explanation: '',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'low',
               },
             ],
@@ -257,7 +266,7 @@ describe('validateGeneratedGradingResponse', () => {
       assert.doesNotThrow(() => validateGeneratedGradingResponse(response, 'task1'))
     })
 
-    it('ignores error without severity field', () => {
+    it('throws when Task 1 error is missing errorType', () => {
       const response = buildFakeResponse({
         errors: [
           {
@@ -266,15 +275,41 @@ describe('validateGeneratedGradingResponse', () => {
             examples: [
               {
                 text: 'test',
-                correction: 'test',
-                explanation: '',
+                correction: 'fixed',
+                explanation: 'needed',
                 criterion: 'grammaticalRange',
+                severity: 'minor',
               },
             ],
           },
         ],
       })
-      assert.doesNotThrow(() => validateGeneratedGradingResponse(response, 'task1'))
+      assert.throws(() => validateGeneratedGradingResponse(response, 'task1'), (err: any) => {
+        return err.message.includes('errorType required')
+      })
+    })
+
+    it('throws when Task 1 error has errorType but no severity', () => {
+      const response = buildFakeResponse({
+        errors: [
+          {
+            category: 'TEST',
+            count: 1,
+            examples: [
+              {
+                text: 'test',
+                correction: 'fixed',
+                explanation: 'needed',
+                criterion: 'grammaticalRange',
+                errorType: 'SVA',
+              },
+            ],
+          },
+        ],
+      })
+      assert.throws(() => validateGeneratedGradingResponse(response, 'task1'), (err: any) => {
+        return err.message.includes('severity required')
+      })
     })
 
     it('normalizes whitespace: multiple spaces collapse', () => {
@@ -289,6 +324,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'students is',
                 explanation: 'test',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'critical',
               },
             ],
@@ -312,6 +348,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'students is',
                 explanation: 'test',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'critical',
               },
             ],
@@ -337,6 +374,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: decomposed,
                 explanation: 'test',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'critical',
               },
             ],
@@ -361,6 +399,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'students is',
                 explanation: 'test',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'critical',
               },
             ],
@@ -385,6 +424,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'I went',
                 explanation: '',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'major',
               },
             ],
@@ -409,6 +449,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'students are',
                 explanation: 'plural',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'critical',
               },
               {
@@ -416,6 +457,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'he has',
                 explanation: 'third person',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'critical',
               },
             ],
@@ -437,6 +479,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'students is',
                 explanation: 'test',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'critical',
               },
               {
@@ -444,6 +487,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'he has',
                 explanation: 'valid',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'critical',
               },
             ],
@@ -467,6 +511,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'students is',
                 explanation: 'test',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'critical',
               },
             ],
@@ -492,6 +537,7 @@ describe('validateGeneratedGradingResponse', () => {
                 correction: 'fixed',
                 explanation: 'explanation',
                 criterion: 'grammaticalRange',
+                errorType: 'SVA',
                 severity: 'critical',
               },
             ],
