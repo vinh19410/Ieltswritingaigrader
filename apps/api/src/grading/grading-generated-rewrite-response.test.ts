@@ -326,6 +326,22 @@ describe('buildFullEssayRewritePrompt paragraph output', () => {
     assert.doesNotMatch(user, /topicCollocations did not all appear verbatim/u)
   })
 
+  it('does not request expansion when repairing a word_over_max framework issue', () => {
+    const { user } = buildFullEssayRewritePrompt({
+      content: 'Essay.',
+      question: 'Question?',
+      task: 'task2',
+      type: 'opinion',
+    }, null, {
+      repairIssues: ['Rewrite response framework invalid: word_over_max'],
+    })
+
+    assert.match(user, /CRITICAL REPAIR: The previous draft failed structure checks/u)
+    assert.doesNotMatch(user, /Expand to at least 260 words/u)
+    assert.match(user, /focus on repairing structure while preserving the same arguments and framework roles/u)
+    assert.match(user, /Recount wordCount exactly after repair/u)
+  })
+
   it('requests the Task 2 conclusion role', () => {
     const { user } = buildFullEssayRewritePrompt({
       content: 'Essay.',
