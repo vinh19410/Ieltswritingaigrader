@@ -1,6 +1,6 @@
 # Docker Hub VPS Deploy Runbook
 
-Last updated: 2026-07-27
+Last updated: 2026-07-28
 
 ## Overview
 
@@ -9,11 +9,11 @@ Tài liệu này mô tả flow deploy API hiện tại của WriteBuddy.
 Scope hiện tại:
 
 - Web app chưa có deploy tự động trong flow này.
-- Push lên `main` test, build, publish Docker image, rồi tự deploy SHA đó lên VPS khi job publish thành công.
+- Push lên `main` test, build, publish Docker image, rồi tự deploy SHA đó lên VPS khi job publish thành công và `PRODUCTION_MONGODB_DB_NAME` đã set.
 - Production DB gate dùng Actions variable `PRODUCTION_MONGODB_DB_NAME` (push) hoặc input `confirm_database` (`workflow_dispatch` redeploy).
 - `workflow_dispatch` vẫn dùng để redeploy một SHA đã publish sẵn mà không rebuild.
 - Docker image publish lên Docker Hub repo `vinhth102/writebuddy-api`.
-- VPS chạy Docker Compose tại `/opt/writebuddy`.
+- VPS chạy Docker Compose tại `/opt/writebuddy` (API + MongoDB only; không còn Redis service / `REDIS_URL`).
 - Caddy public ingress: `https://api.writebuddy.io.vn` -> `localhost:9001`.
 - API port `9001` chỉ bind loopback: `127.0.0.1:9001`, không public trực tiếp.
 
@@ -109,7 +109,7 @@ Minimum deploy-related value:
 WRITEBUDDY_API_IMAGE=vinhth102/writebuddy-api:latest
 ```
 
-Keep all runtime values already present. Do not rebuild `.env` from a short example during cutover.
+Keep all runtime values already present. Do not rebuild `.env` from a short example during cutover. `REDIS_URL` is not required; leftover Redis containers on the VPS may be stopped/removed by the operator after cutover.
 
 Important runtime keys normally include:
 

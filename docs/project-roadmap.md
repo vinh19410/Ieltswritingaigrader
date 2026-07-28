@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-07-27
+Last updated: 2026-07-28
 
 ## Brand
 
@@ -8,21 +8,22 @@ Last updated: 2026-07-27
 
 ## Status
 
-Current state: prototype with monorepo groundwork complete; official workspace release **v0.0.31**. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test demo (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin users directory, Task 1 severity badges, and global product-feedback FAB.
+Current state: prototype with monorepo groundwork complete; official workspace release **v0.0.32**. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test demo (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin users directory, Task 1 severity badges, and global product-feedback FAB.
 
-**Shipped in v0.0.31 (maintainer-facing):**
+**Shipped in v0.0.32 (maintainer-facing):**
 
-- Task 1 error severity taxonomy + enforced rewrite feedback + UI badges (issue #95 / PR #96).
-- Grading PDF pipeline removed; server auto-email with submission deep-link (issue #93 / PR #94). Requires `WEB_APP_ORIGIN`.
-- Admin users list with overall band + read-only user detail/history (issues #84/#91 / PRs #85/#92).
-- Teacher framing UX, rewrite reliability, grading loading/email polish (issue #81 / PRs #82/#87–#90).
+- Redis removed from API runtime; payment SSE + leaderboard cache are process-local (single-replica boundary).
+- Compose Redis / `REDIS_URL` removed from active runtime.
+- Auto-deploy production after successful `main` publish when `PRODUCTION_MONGODB_DB_NAME` is set.
 
-**Previously in v0.0.30:**
+**Previously in v0.0.31:**
 
-- Admin sidebar refactor (issue #76); phonetic prompt hardening against English respelling (PR #78).
-- Word-count warning under-minimum only (v0.0.29).
+- Task 1 error severity taxonomy + enforced rewrite feedback + UI badges.
+- Grading PDF pipeline removed; server auto-email with submission deep-link. Requires `WEB_APP_ORIGIN`.
+- Admin users list with overall band + read-only user detail/history.
+- Teacher framing UX, rewrite reliability, grading loading/email polish.
 
-The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Caddy ingress. Pushes to `main` publish immutable SHA images without restarting production; rollout is a manual, migration-gated dispatch that prewarms/activates the sample framework, then health/version/active-sample/vocabulary smoke with rollback protection. Remaining launch-prep infra: VPS pull-auth/rate-limit hardening if desired, GitHub production environment protection, old manual container cleanup, authenticated rewrite smoke automation, observability. Latest `gpt-4o-mini` timeout-60 calibration remains accepted-by-exception, not a clean automated gate pass. Durable Full Test history still incomplete.
+The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Caddy ingress. Pushes to `main` publish immutable SHA images and auto-deploy that SHA when `PRODUCTION_MONGODB_DB_NAME` is set (migration dry-run, sample-framework activate, health/version/active-sample/vocabulary smoke, rollback protection). `workflow_dispatch` remains for redeploying a published SHA. Remaining launch-prep infra: VPS pull-auth/rate-limit hardening if desired, GitHub production environment protection, old manual container cleanup, leftover Redis container cleanup if present, authenticated rewrite smoke automation, observability. Latest `gpt-4o-mini` timeout-60 calibration remains accepted-by-exception, not a clean automated gate pass. Durable Full Test history still incomplete. Do not scale API replicas without a cross-process payment/leaderboard transport.
 
 ## Roadmap
 

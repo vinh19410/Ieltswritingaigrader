@@ -1,5 +1,12 @@
 # Project Changelog
 
+## 2026-07-28
+
+- Released **v0.0.32** to production: Redis removed from API runtime (payment order-status SSE + leaderboard cache process-local; no `ioredis` / `REDIS_URL`; compose Redis service removed); successful `main` publish auto-deploys that SHA when `PRODUCTION_MONGODB_DB_NAME` is set (`workflow_dispatch` redeploy unchanged).
+- Deploy-workflow validator aligned with resolved `RELEASE_IMAGE` output so `test:ci` / auto-deploy gate stays green.
+- Validation: 588/588 unit tests pass; `test:deploy-workflow` green after validator sync.
+- Patch bump 0.0.31 → 0.0.32.
+
 ## 2026-07-27
 
 - Released **v0.0.31** to production: Task 1 error severity taxonomy with enforced rewrite feedback and UI badges (issue #95 / PR #96); grading PDF pipeline removed in favor of server auto-email with submission deep-link (issue #93 / PR #94; requires `WEB_APP_ORIGIN`); admin users list with overall band plus read-only user detail/history (issues #84/#91); teacher framing / rewrite reliability and grading loading/email polish (issue #81 / PRs #82/#87–#90).
