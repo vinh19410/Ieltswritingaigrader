@@ -64,7 +64,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `turbo.json` | Build, dev, and typecheck task graph |
 | `.dockerignore` | Docker build context exclusions for dependencies, output, docs, plans, and env files |
 | `.github/workflows/deploy-api.yml` | API Docker Hub build/push and VPS SSH deploy workflow |
-| `deploy/vps-docker-compose.yml` | VPS compose template for API, Redis, and MongoDB with loopback-only API bind |
+| `deploy/vps-docker-compose.yml` | VPS compose template for API and MongoDB with loopback-only API bind |
 | `tsconfig.base.json` | Shared TypeScript defaults and workspace path aliases |
 | `apps/web/index.html` | Web app bootstrap shell |
 | `apps/web/vite.config.ts` | Vite plugins, TanStack Router generation, `@` alias, fixed local dev port, and `figma:asset/*` resolver |
@@ -244,7 +244,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - API output directory: `apps/api/dist/`.
 - Contracts output directory: `packages/contracts/dist/`.
 - API Docker image build command: `docker build -f apps/api/Dockerfile -t writebuddy-api:test .`.
-- API workflow publishes `vinhth102/writebuddy-api:latest` and a commit-SHA tag for `linux/amd64` on pushes to `main`; production deploy is a separate manual dispatch gated by migration preflight.
+- API workflow publishes `vinhth102/writebuddy-api:latest` and a commit-SHA tag for `linux/amd64` on pushes to `main`, then auto-deploys that SHA; `workflow_dispatch` remains for redeploying a published SHA.
 - No root lint script is defined yet; root Playwright E2E scripts exist but no E2E specs are written yet.
 - Web deployment remains operator-defined.
 

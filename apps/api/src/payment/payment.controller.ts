@@ -70,7 +70,8 @@ export class PaymentController {
     if (!order) throw new NotFoundException();
 
     if (order.status !== 'pending') {
-      return of({ data: JSON.stringify({ event: order.status }) });
+      const event = order.status === 'completed' ? 'payment_confirmed' : order.status;
+      return of({ data: JSON.stringify({ event }) });
     }
 
     return this.eventService.subscribe(id, () =>

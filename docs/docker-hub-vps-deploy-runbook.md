@@ -1,6 +1,6 @@
 # Docker Hub VPS Deploy Runbook
 
-Last updated: 2026-07-22
+Last updated: 2026-07-27
 
 ## Overview
 
@@ -9,8 +9,9 @@ Tài liệu này mô tả flow deploy API hiện tại của WriteBuddy.
 Scope hiện tại:
 
 - Web app chưa có deploy tự động trong flow này.
-- Push lên `main` chỉ test, build và publish Docker image; không tự restart production.
-- Production deploy chỉ chạy thủ công qua `workflow_dispatch` với full `release_sha` và `confirm_database`.
+- Push lên `main` test, build, publish Docker image, rồi tự deploy SHA đó lên VPS khi job publish thành công.
+- Production DB gate dùng Actions variable `PRODUCTION_MONGODB_DB_NAME` (push) hoặc input `confirm_database` (`workflow_dispatch` redeploy).
+- `workflow_dispatch` vẫn dùng để redeploy một SHA đã publish sẵn mà không rebuild.
 - Docker image publish lên Docker Hub repo `vinhth102/writebuddy-api`.
 - VPS chạy Docker Compose tại `/opt/writebuddy`.
 - Caddy public ingress: `https://api.writebuddy.io.vn` -> `localhost:9001`.
@@ -23,15 +24,15 @@ flowchart TD
   A["Push API change to main"] --> B["Run pnpm run test:ci"]
   B --> C["Build linux/amd64 image"]
   C --> D["Publish latest and immutable SHA tags"]
-  D --> E["Operator runs required maintenance with SHA image"]
-  E --> F["Manual workflow_dispatch"]
-  F --> G["Confirm DB matches Compose service env"]
-  G --> H["Run migration dry-run with SHA image"]
-  H --> I{"updates=0 and invalid=0?"}
-  I -->|No| J["Refuse deploy"]
-  I -->|Yes| K["Deploy exact SHA with rollback tag"]
-  K --> L["Health, version and vocabulary smoke"]
-  L --> M["Caddy serves production API"]
+  D --> E["Auto deploy exact SHA to VPS"]
+  E --> F["Confirm DB matches PRODUCTION_MONGODB_DB_NAME"]
+  F --> G["Run migration dry-run with SHA image"]
+  G --> H{"updates=0 and invalid=0?"}
+  H -->|No| I["Refuse deploy"]
+  H -->|Yes| J["Deploy exact SHA with rollback tag"]
+  J --> K["Health, version and vocabulary smoke"]
+  K --> L["Caddy serves production API"]
+  M["Manual workflow_dispatch redeploy"] --> E
 ```
 
 ## Current Image Contract
@@ -59,6 +60,7 @@ Required Actions variable:
 | Name | Value |
 | --- | --- |
 | `DOCKERHUB_USERNAME` | `vinhth102` |
+| `PRODUCTION_MONGODB_DB_NAME` | Exact production `MONGODB_DB_NAME` used for auto-deploy DB confirmation |
 
 Required Actions secrets:
 
@@ -70,12 +72,12 @@ Required Actions secrets:
 | `VPS_SSH_KEY` | Private SSH key for `VPS_USER` |
 | `DISCORD_WEBHOOK_URL` | Optional Discord incoming webhook URL for API deploy success/failure notifications |
 
-Required manual workflow inputs:
+Optional manual workflow inputs (`workflow_dispatch` redeploy only):
 
 | Name | Purpose |
 | --- | --- |
 | `release_sha` | Full 40-character lowercase commit SHA already published by a `main` push |
-| `confirm_database` | Exact production `MONGODB_DB_NAME`; workflow cross-checks it against the Compose API service env |
+| `confirm_database` | Exact production `MONGODB_DB_NAME`; overrides `PRODUCTION_MONGODB_DB_NAME` for that run |
 
 Notes:
 
@@ -116,7 +118,6 @@ NODE_ENV=production
 PORT=9001
 MONGODB_URI=...
 MONGODB_DB_NAME=...
-REDIS_URL=...
 OPENAI_API_KEY=...
 CLERK_SECRET_KEY=...
 CLERK_PUBLISHABLE_KEY=...
@@ -243,19 +244,22 @@ Push workflow steps:
 6. Set up Buildx.
 7. Build `linux/amd64`.
 8. Push `latest` and `${{ github.sha }}`.
-9. Send a non-blocking image-publication notification when `DISCORD_WEBHOOK_URL` is configured.
+9. Auto-deploy that exact SHA to the VPS when publish succeeds.
+10. Send a non-blocking production-deploy notification when `DISCORD_WEBHOOK_URL` is configured.
 
-Manual `workflow_dispatch` deploy steps:
+`workflow_dispatch` redeploy steps:
 
-1. Require a full `release_sha` and exact `confirm_database`.
+1. Require a full `release_sha` and exact `confirm_database` (or fall back to `PRODUCTION_MONGODB_DB_NAME`).
 2. SSH to `/opt/writebuddy` and verify the Compose image repository.
 3. Pull the exact SHA image; never deploy `latest` implicitly.
-4. Read `MONGODB_DB_NAME` from the Compose API service environment and compare it with `confirm_database`.
+4. Read `MONGODB_DB_NAME` from the Compose API service environment and compare it with the confirmed DB name.
 5. Run the vocabulary migration dry-run using the same SHA image; refuse deploy unless it reports zero updates and zero invalid rows.
 6. Tag the current container image locally for rollback, deploy the SHA image, then poll `/health`.
 7. Verify `/version` reports the requested SHA and smoke `POST /vocabulary/lookup` with an existing cache row.
 8. Roll back automatically on health/version/vocabulary failure; otherwise prune the rollback tag and unused images.
 9. Send a non-blocking deployment notification when `DISCORD_WEBHOOK_URL` is configured.
+
+Auto-deploy on `main` push runs the same VPS steps as redeploy, but uses `github.sha` and `PRODUCTION_MONGODB_DB_NAME`.
 
 ## Manual VPS Smoke Check
 
@@ -360,7 +364,7 @@ Use old GHCR image only as fallback history, not normal rollback path.
 - GitHub `environment: production` not enabled yet.
 - Docker Hub repo visibility decision still open: public vs private.
 - Authenticated rewrite replay remains an operator smoke because the workflow does not manufacture a production user/submission token.
-- No automated deep smoke test for OpenAI, Clerk, Redis, Resend, SePay, or file extraction.
+- No automated deep smoke test for OpenAI, Clerk, Resend, SePay, or file extraction.
 - Web app deploy is separate and not covered by this runbook.
 
 ## References

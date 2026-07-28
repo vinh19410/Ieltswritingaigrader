@@ -115,10 +115,23 @@ jobs:
   deploy_production:
     name: Deploy production
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    timeout-minutes: 20
+    needs:
+      - build_and_push
+    # Push: deploy the just-published SHA after a successful build.
+    # Manual dispatch: redeploy an already-published SHA while build_and_push stays skipped.
+    if: >-
+      always() &&
+      !cancelled() &&
+      (
+        (github.event_name == 'push' && needs.build_and_push.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && needs.build_and_push.result == 'skipped')
+      )
     permissions:
       contents: read
+    env:
+      RELEASE_SHA: ${{ inputs.release_sha || github.sha }}
+      CONFIRM_DATABASE: ${{ inputs.confirm_database || vars.PRODUCTION_MONGODB_DB_NAME }}
 
     steps:
       - name: Checkout release history
@@ -126,15 +139,36 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Validate release SHA belongs to main
+      - name: Resolve deploy inputs
+        id: deploy
         shell: bash
         env:
-          RELEASE_SHA: ${{ inputs.release_sha }}
+          RELEASE_SHA: ${{ env.RELEASE_SHA }}
+          CONFIRM_DATABASE: ${{ env.CONFIRM_DATABASE }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
         run: |
           if ! [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
             echo "release_sha must be a full lowercase Git commit SHA"
             exit 1
           fi
+          if [ -z "$CONFIRM_DATABASE" ]; then
+            echo "confirm_database is required (workflow_dispatch input or PRODUCTION_MONGODB_DB_NAME variable)"
+            exit 1
+          fi
+          if [ -z "$DOCKERHUB_USERNAME" ]; then
+            echo "DOCKERHUB_USERNAME variable is required"
+            exit 1
+          fi
+
+          echo "release_sha=${RELEASE_SHA}" >> "$GITHUB_OUTPUT"
+          echo "confirm_database=${CONFIRM_DATABASE}" >> "$GITHUB_OUTPUT"
+          echo "release_image=${DOCKERHUB_USERNAME}/${IMAGE_REPOSITORY}:${RELEASE_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Validate release SHA belongs to main
+        shell: bash
+        env:
+          RELEASE_SHA: ${{ steps.deploy.outputs.release_sha }}
+        run: |
           git fetch --no-tags origin main
           git cat-file -e "${RELEASE_SHA}^{commit}"
           if ! git merge-base --is-ancestor "$RELEASE_SHA" FETCH_HEAD; then
@@ -145,13 +179,14 @@ jobs:
       - name: Validate migrated cache and deploy exact image
         uses: appleboy/ssh-action@v1
         env:
-          RELEASE_IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.IMAGE_REPOSITORY }}:${{ inputs.release_sha }}
-          RELEASE_SHA: ${{ inputs.release_sha }}
-          CONFIRM_DATABASE: ${{ inputs.confirm_database }}
+          RELEASE_IMAGE: ${{ steps.deploy.outputs.release_image }}
+          RELEASE_SHA: ${{ steps.deploy.outputs.release_sha }}
+          CONFIRM_DATABASE: ${{ steps.deploy.outputs.confirm_database }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 15m
           envs: RELEASE_IMAGE,RELEASE_SHA,CONFIRM_DATABASE
           script: |
             set -eu
@@ -407,7 +442,7 @@ jobs:
       PUBLISH_RESULT: ${{ needs.build_and_push.result }}
       DEPLOY_RESULT: ${{ needs.deploy_production.result }}
       EVENT_NAME: ${{ github.event_name }}
-      DEPLOY_SHA: ${{ inputs.release_sha }}
+      DEPLOY_SHA: ${{ inputs.release_sha || github.sha }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
@@ -420,7 +455,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$DEPLOY_RESULT" != "skipped" ]; then
             pipeline_result="$DEPLOY_RESULT"
             action_name="production deploy"
           else
