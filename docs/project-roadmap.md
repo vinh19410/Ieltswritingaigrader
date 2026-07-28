@@ -23,7 +23,7 @@ Current state: prototype with monorepo groundwork complete; official workspace r
 - Admin users list with overall band + read-only user detail/history.
 - Teacher framing UX, rewrite reliability, grading loading/email polish.
 
-The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Caddy ingress. Pushes to `main` publish immutable SHA images and auto-deploy that SHA when `PRODUCTION_MONGODB_DB_NAME` is set (migration dry-run, sample-framework activate, health/version/active-sample/vocabulary smoke, rollback protection). `workflow_dispatch` remains for redeploying a published SHA. Remaining launch-prep infra: VPS pull-auth/rate-limit hardening if desired, GitHub production environment protection, old manual container cleanup, leftover Redis container cleanup if present, authenticated rewrite smoke automation, observability. Latest `gpt-4o-mini` timeout-60 calibration remains accepted-by-exception, not a clean automated gate pass. Durable Full Test history still incomplete. Do not scale API replicas without a cross-process payment/leaderboard transport.
+The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Caddy ingress. Pushes to `main` publish immutable SHA images and auto-deploy that SHA when `PRODUCTION_MONGODB_DB_NAME` is set (DB confirm, rollback-tagged binary swap, `/health` + `/version` only). Vocabulary migration and sample-framework prewarm/activate stay outside deploy as operator/runbook steps. `workflow_dispatch` remains for redeploying a published SHA. Remaining launch-prep infra: VPS pull-auth/rate-limit hardening if desired, GitHub production environment protection, old manual container cleanup, leftover Redis container cleanup if present, authenticated rewrite smoke automation, observability. Latest `gpt-4o-mini` timeout-60 calibration remains accepted-by-exception, not a clean automated gate pass. Durable Full Test history still incomplete. Do not scale API replicas without a cross-process payment/leaderboard transport.
 
 ## Roadmap
 
@@ -48,7 +48,7 @@ The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Ca
 
 - Integrate email leads with marketing automation or CRM backend for nurture sequences.
 - Decide whether the Full Test flow stays demo-only or becomes the next persisted learning workflow.
-- Sample public GETs are cache-only (v0.0.28); keep operator prewarm/activate in the release path and monitor active-sample smoke.
+- Sample public GETs are cache-only (v0.0.28); run operator prewarm/activate from the runbook when a new framework version ships (not inside the deploy job).
 - Add focused tests for the Full Test split-session layout, task switcher, and responsive resizable panes.
 - Add focused tests for collocation cache validation, random-only Full Test fallback branches, direct custom checker textarea/upload routing, file extraction failure handling, and web fallback rendering.
 - Add route-level/DOM integration coverage for product device guard and result annotation tab selection once a browser/component test harness exists.

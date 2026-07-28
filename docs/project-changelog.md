@@ -2,6 +2,7 @@
 
 ## 2026-07-28
 
+- Slimmed API deploy to binary swap only: pull exact SHA, confirm DB, rollback-tagged `compose up`, `/health` + `/version`. Removed in-deploy vocabulary migration dry-run, sample-framework `--apply --activate`, and sample/vocabulary feature smokes (those stay operator/runbook).
 - Released **v0.0.32** to production: Redis removed from API runtime (payment order-status SSE + leaderboard cache process-local; no `ioredis` / `REDIS_URL`; compose Redis service removed); successful `main` publish auto-deploys that SHA when `PRODUCTION_MONGODB_DB_NAME` is set (`workflow_dispatch` redeploy unchanged).
 - Deploy-workflow validator aligned with resolved `RELEASE_IMAGE` output so `test:ci` / auto-deploy gate stays green.
 - Validation: 588/588 unit tests pass; `test:deploy-workflow` green after validator sync.

@@ -4,7 +4,7 @@ Last updated: 2026-07-28
 
 ## Snapshot
 
-2026-07-28 official release **v0.0.32**: Redis fully removed from API runtime — payment SSE fan-out and leaderboard TTL cache are process-local (`PaymentEventService`, `LeaderboardCacheService`); no `ioredis` / `REDIS_URL`; compose templates are API + MongoDB only. Successful `main` publish auto-deploys the SHA when `PRODUCTION_MONGODB_DB_NAME` is set. Workspace version `0.0.32`.
+2026-07-28 official release **v0.0.32**: Redis fully removed from API runtime — payment SSE fan-out and leaderboard TTL cache are process-local (`PaymentEventService`, `LeaderboardCacheService`); no `ioredis` / `REDIS_URL`; compose templates are API + MongoDB only. Successful `main` publish auto-deploys the SHA when `PRODUCTION_MONGODB_DB_NAME` is set (deploy job: DB confirm + health/version only; migration and sample-framework prewarm stay operator/runbook). Workspace version `0.0.32`.
 
 2026-07-27 official release **v0.0.31**: Task 1 severity taxonomy, grading auto-email (PDF removed; requires `WEB_APP_ORIGIN`), admin users list/detail, teacher framing / rewrite polish. Workspace version `0.0.31`.
 
@@ -237,7 +237,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - Writing framework live command requires a `--judge-model` distinct from every generation model plus `--baseline-runs <stamped-target-commit-baseline.jsonl>`; it persists the baseline artifact hash in every candidate row.
 - Baseline orchestration command: `pnpm --filter @writebuddy/api baseline:writing-framework -- --input src/grading-evals/fixtures/writing-framework-grading-baseline-cases.json --output <fresh-baseline.jsonl> --source-worktree <clean-target-worktree> --expected-commit <independently-selected-target-sha> --provider-base-url <explicit-url> --models gpt-4o-mini --repeat 3 --max-attempts 2`.
 - Writing framework gate command: `pnpm --filter @writebuddy/api gate:writing-framework -- --input src/grading-evals/fixtures/writing-framework-cases.json --runs src/grading-evals/output/writing-framework.jsonl --baseline-runs <stamped-target-commit-baseline.jsonl> --baseline-commit <target-sha> --repeat 3`.
-- Sample framework operator command: `pnpm --filter @writebuddy/api prewarm:sample-essay-framework -- --apply --activate`; use `--rollback` before binary rollback.
+- Sample framework operator command: `pnpm --filter @writebuddy/api prewarm:sample-essay-framework -- --apply --activate`; use `--rollback` from the runbook when reverting the active pointer (not part of the deploy job).
 - Root Playwright E2E command: `pnpm run test:e2e`.
 - API importer dry-run command: `pnpm --filter @writebuddy/api import:writing-questions -- --input <file>`.
 - API importer write command: add `--apply`.
@@ -246,7 +246,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - API output directory: `apps/api/dist/`.
 - Contracts output directory: `packages/contracts/dist/`.
 - API Docker image build command: `docker build -f apps/api/Dockerfile -t writebuddy-api:test .`.
-- API workflow publishes `vinhth102/writebuddy-api:latest` and a commit-SHA tag for `linux/amd64` on pushes to `main`, then auto-deploys that SHA; `workflow_dispatch` remains for redeploying a published SHA.
+- API workflow publishes `vinhth102/writebuddy-api:latest` and a commit-SHA tag for `linux/amd64` on pushes to `main`, then auto-deploys that SHA (DB confirm + `/health` + `/version`); `workflow_dispatch` remains for redeploying a published SHA.
 - No root lint script is defined yet; root Playwright E2E scripts exist but no E2E specs are written yet.
 - Web deployment remains operator-defined.
 

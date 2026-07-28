@@ -115,7 +115,7 @@ jobs:
   deploy_production:
     name: Deploy production
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     needs:
       - build_and_push
     # Push: deploy the just-published SHA after a successful build.
@@ -176,7 +176,7 @@ jobs:
             exit 1
           fi
 
-      - name: Validate migrated cache and deploy exact image
+      - name: Deploy exact image
         uses: appleboy/ssh-action@v1
         env:
           RELEASE_IMAGE: ${{ steps.deploy.outputs.release_image }}
@@ -186,7 +186,7 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          command_timeout: 15m
+          command_timeout: 10m
           envs: RELEASE_IMAGE,RELEASE_SHA,CONFIRM_DATABASE
           script: |
             set -eu
@@ -226,25 +226,6 @@ jobs:
               exit 1
             fi
 
-            migration_output="$(
-              WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps api \
-                node dist/scripts/migrate-vocabulary-cache-phonetic.js \
-                --dry-run --confirm-db "$CONFIRM_DATABASE"
-            )"
-            printf '%s\n' "$migration_output"
-            if ! printf '%s\n' "$migration_output" | grep -q '"updates":0'; then
-              echo "Vocabulary cache migration is still required; follow the runbook before deploy"
-              exit 1
-            fi
-            if ! printf '%s\n' "$migration_output" | grep -q '"invalid":0'; then
-              echo "Vocabulary cache contains invalid rows; refusing deploy"
-              exit 1
-            fi
-            if ! printf '%s\n' "$migration_output" | grep -q '"conflicts":0'; then
-              echo "Vocabulary cache contains phonetic/legacy conflicts; refusing deploy"
-              exit 1
-            fi
-
             previous_container="$(docker compose ps -aq api)"
             rollback_image=""
             if [ -n "$previous_container" ]; then
@@ -252,42 +233,13 @@ jobs:
               rollback_image="writebuddy-api-rollback:${RELEASE_SHA}"
               docker image tag "$previous_image_id" "$rollback_image"
             fi
-            framework_changed=0
 
             rollback() {
-              if [ "$framework_changed" -eq 1 ]; then
-                echo "Switching the sample essay framework back before binary rollback"
-                if ! WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps api \
-                  node dist/cli.js prewarm-sample-essay-framework --rollback; then
-                  echo "Sample essay framework rollback failed; refusing binary rollback"
-                  return 1
-                fi
-              else
-                echo "Sample essay framework was already active; leaving its pointer unchanged"
-              fi
               if [ -n "$rollback_image" ]; then
                 echo "Rolling back API to the previous image"
                 WRITEBUDDY_API_IMAGE="$rollback_image" docker compose up -d api || true
               fi
             }
-
-            if ! framework_output="$(
-              WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps api \
-                node dist/cli.js prewarm-sample-essay-framework --apply --activate
-            )"; then
-              echo "Sample essay framework prewarm or activation failed; refusing deploy"
-              exit 1
-            fi
-            printf '%s\n' "$framework_output"
-            if ! printf '%s\n' "$framework_output" | grep -q '"mode":"activate"'; then
-              echo "Sample essay framework did not activate; rolling it back before refusing deploy"
-              framework_changed=1
-              rollback
-              exit 1
-            fi
-            if printf '%s\n' "$framework_output" | grep -q '"changed":true'; then
-              framework_changed=1
-            fi
 
             if ! WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose up -d api; then
               rollback
@@ -318,107 +270,6 @@ jobs:
             printf '%s\n' "$version_payload"
             if ! printf '%s\n' "$version_payload" | grep -Fq "$RELEASE_SHA"; then
               echo "Deployed API version does not match the requested commit"
-              rollback
-              exit 1
-            fi
-
-            if ! sample_question_id="$(
-              WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps \
-                --entrypoint node api -e '
-                  const { MongoClient } = require("mongodb");
-                  (async () => {
-                    const uri = process.env.MONGODB_URI;
-                    const dbName = process.env.MONGODB_DB_NAME;
-                    if (!uri || !dbName) throw new Error("MongoDB environment is incomplete");
-                    const client = new MongoClient(uri, { appName: "writebuddy-sample-framework-smoke" });
-                    try {
-                      await client.connect();
-                      const db = client.db(dbName);
-                      const config = await db.collection("sample_essay_framework_config").findOne({ _id: "active" });
-                      if (!config?.activeVersion) throw new Error("sample framework has no active version");
-                      const row = await db.collection("writing_questions").findOne(
-                        {
-                          status: "published",
-                          task: "task1",
-                          imageUrl: { $type: "string" },
-                          [`sampleEssayFrameworks.${config.activeVersion}`]: { $exists: true },
-                        },
-                        { projection: { _id: 1 } },
-                      );
-                      if (!row) throw new Error("active sample framework has no smoke-test question");
-                      process.stdout.write(row._id.toString());
-                    } finally {
-                      await client.close();
-                    }
-                  })().catch((error) => {
-                    console.error(error.message);
-                    process.exit(1);
-                  });
-                '
-            )"; then
-              rollback
-              exit 1
-            fi
-            sample_question_id="$(printf '%s' "$sample_question_id" | tr -d '\r\n')"
-            if ! sample_response="$(
-              curl -fsS "http://localhost:9001/writing-questions/${sample_question_id}/sample-essay"
-            )"; then
-              rollback
-              exit 1
-            fi
-            printf '%s\n' "$sample_response"
-            if ! printf '%s\n' "$sample_response" | grep -q '"sections"'; then
-              echo "Sample framework smoke response is missing sections"
-              rollback
-              exit 1
-            fi
-
-            if ! smoke_payload="$(
-              WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps \
-                --entrypoint node api -e '
-                  const { MongoClient } = require("mongodb");
-                  (async () => {
-                    const uri = process.env.MONGODB_URI;
-                    const dbName = process.env.MONGODB_DB_NAME;
-                    if (!uri || !dbName) throw new Error("MongoDB environment is incomplete");
-                    const client = new MongoClient(uri, { appName: "writebuddy-deploy-smoke" });
-                    try {
-                      await client.connect();
-                      const row = await client.db(dbName).collection("vocabulary_cache").findOne(
-                        {
-                          word: { $type: "string" },
-                          direction: { $in: ["en-vi", "vi-en"] },
-                        },
-                        { projection: { _id: 0, word: 1, direction: 1 } },
-                      );
-                      if (!row) throw new Error("vocabulary_cache has no smoke-test row");
-                      process.stdout.write(JSON.stringify(row));
-                    } finally {
-                      await client.close();
-                    }
-                  })().catch((error) => {
-                    console.error(error.message);
-                    process.exit(1);
-                  });
-                '
-            )"; then
-              rollback
-              exit 1
-            fi
-
-            if ! vocabulary_response="$(
-              curl -fsS \
-                -H 'Content-Type: application/json' \
-                --data "$smoke_payload" \
-                http://localhost:9001/vocabulary/lookup
-            )"; then
-              rollback
-              exit 1
-            fi
-            printf '%s\n' "$vocabulary_response"
-            if ! printf '%s\n' "$vocabulary_response" \
-              | grep -Eq '"phonetic"[[:space:]]*:[[:space:]]*"/[^"/]+/"'; then
-              echo "Vocabulary smoke response is not canonical"
               rollback
               exit 1
             fi

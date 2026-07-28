@@ -26,14 +26,13 @@ flowchart TD
   C --> D["Publish latest and immutable SHA tags"]
   D --> E["Auto deploy exact SHA to VPS"]
   E --> F["Confirm DB matches PRODUCTION_MONGODB_DB_NAME"]
-  F --> G["Run migration dry-run with SHA image"]
-  G --> H{"updates=0 and invalid=0?"}
-  H -->|No| I["Refuse deploy"]
-  H -->|Yes| J["Deploy exact SHA with rollback tag"]
-  J --> K["Health, version and vocabulary smoke"]
-  K --> L["Caddy serves production API"]
-  M["Manual workflow_dispatch redeploy"] --> E
+  F --> G["Deploy exact SHA with rollback tag"]
+  G --> H["Health and version checks"]
+  H --> I["Caddy serves production API"]
+  J["Manual workflow_dispatch redeploy"] --> E
 ```
+
+Vocabulary migration and sample-framework prewarm/activate are **not** part of this deploy job; run them from the sections below when a release needs them.
 
 ## Current Image Contract
 
@@ -253,13 +252,12 @@ Push workflow steps:
 2. SSH to `/opt/writebuddy` and verify the Compose image repository.
 3. Pull the exact SHA image; never deploy `latest` implicitly.
 4. Read `MONGODB_DB_NAME` from the Compose API service environment and compare it with the confirmed DB name.
-5. Run the vocabulary migration dry-run using the same SHA image; refuse deploy unless it reports zero updates and zero invalid rows.
-6. Tag the current container image locally for rollback, deploy the SHA image, then poll `/health`.
-7. Verify `/version` reports the requested SHA and smoke `POST /vocabulary/lookup` with an existing cache row.
-8. Roll back automatically on health/version/vocabulary failure; otherwise prune the rollback tag and unused images.
-9. Send a non-blocking deployment notification when `DISCORD_WEBHOOK_URL` is configured.
+5. Tag the current container image locally for rollback, deploy the SHA image, then poll `/health`.
+6. Verify `/version` reports the requested SHA.
+7. Roll back automatically on health/version failure; otherwise prune the rollback tag and unused images.
+8. Send a non-blocking deployment notification when `DISCORD_WEBHOOK_URL` is configured.
 
-Auto-deploy on `main` push runs the same VPS steps as redeploy, but uses `github.sha` and `PRODUCTION_MONGODB_DB_NAME`.
+Auto-deploy on `main` push runs the same VPS steps as redeploy, but uses `github.sha` and `PRODUCTION_MONGODB_DB_NAME`. Migration dry-run, sample-framework prewarm/activate, and vocabulary/sample feature smokes stay outside this job.
 
 ## Manual VPS Smoke Check
 
