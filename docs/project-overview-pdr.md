@@ -4,7 +4,7 @@ Last updated: 2026-07-28
 
 ## Overview
 
-**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners type or upload IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace (workspace version **0.0.32**) with a Vite + React SPA, Clerk-backed auth, a NestJS API, MongoDB-backed writing-question/grading/progress paths, shared contracts, an operator Admin Ops Console (`/admin`, allowlist-only), and a canonical IELTS writing framework for samples/rewrites/coaching. Authenticated submission history/detail, sharing, and comments exist, but durable Full Test history, drills, pricing, and full production readiness are still demo or future work.
+**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners type or upload IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace (workspace version **0.0.33**) with a Vite + React SPA, Clerk-backed auth, a NestJS API, MongoDB-backed writing-question/grading/progress paths, shared contracts, an operator Admin Ops Console (`/admin`, allowlist-only), and a canonical IELTS writing framework for samples/rewrites/coaching. Authenticated submission history/detail, sharing, and comments exist, but durable Full Test history, drills, pricing, and full production readiness are still demo or future work.
 
 ## Brand
 

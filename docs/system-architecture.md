@@ -4,7 +4,7 @@ Last updated: 2026-07-28
 
 ## Overview
 
-2026-07-28 official release **v0.0.32**: Redis removed from the API runtime. Payment order-status SSE and leaderboard cache are process-local (single API replica; no cross-process fan-out). `REDIS_URL` and compose Redis services are gone. Successful `main` image publish auto-deploys that SHA when `PRODUCTION_MONGODB_DB_NAME` is set; `workflow_dispatch` still redeploys a published SHA with explicit DB confirmation.
+2026-07-28 official release **v0.0.33**: API deploy job slimmed to binary swap only (DB confirm, rollback-tagged compose up, `/health`, `/version`). Migration and sample-framework prewarm stay operator/runbook; runbook requires pausing auto-deploy during vocabulary migration. Prior **v0.0.32** removed Redis from the API runtime. Payment order-status SSE and leaderboard cache are process-local (single API replica; no cross-process fan-out). Successful `main` image publish auto-deploys that SHA when `PRODUCTION_MONGODB_DB_NAME` is set; `workflow_dispatch` still redeploys a published SHA with explicit DB confirmation.
 
 2026-07-27 official release **v0.0.31**: Task 1 error severity taxonomy; grading PDF pipeline removed in favor of server auto-email with `{WEB_APP_ORIGIN}/submissions/{id}` deep-link; admin users list + read-only detail/history; teacher framing / rewrite reliability. Deploy checklists require `WEB_APP_ORIGIN` https.
 

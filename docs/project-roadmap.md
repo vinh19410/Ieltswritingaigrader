@@ -8,7 +8,12 @@ Last updated: 2026-07-28
 
 ## Status
 
-Current state: prototype with monorepo groundwork complete; official workspace release **v0.0.32**. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test demo (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin users directory, Task 1 severity badges, and global product-feedback FAB.
+Current state: prototype with monorepo groundwork complete; official workspace release **v0.0.33**. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test demo (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin users directory, Task 1 severity badges, and global product-feedback FAB.
+
+**Shipped in v0.0.33 (maintainer-facing):**
+
+- API deploy job slimmed to binary swap only (`/health` + `/version`); migration and sample prewarm stay operator/runbook.
+- Runbook requires pausing auto-deploy during vocabulary migration maintenance.
 
 **Shipped in v0.0.32 (maintainer-facing):**
 

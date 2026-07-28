@@ -4,7 +4,7 @@ Last updated: 2026-07-28
 
 ## Snapshot
 
-2026-07-28 official release **v0.0.32**: Redis fully removed from API runtime — payment SSE fan-out and leaderboard TTL cache are process-local (`PaymentEventService`, `LeaderboardCacheService`); no `ioredis` / `REDIS_URL`; compose templates are API + MongoDB only. Successful `main` publish auto-deploys the SHA when `PRODUCTION_MONGODB_DB_NAME` is set (deploy job: DB confirm + health/version only; migration and sample-framework prewarm stay operator/runbook). Workspace version `0.0.32`.
+2026-07-28 official release **v0.0.33**: slim API deploy (health/version only); migration and sample prewarm operator-owned. Prior **v0.0.32** removed Redis from API runtime — payment SSE fan-out and leaderboard TTL cache are process-local (`PaymentEventService`, `LeaderboardCacheService`); no `ioredis` / `REDIS_URL`; compose templates are API + MongoDB only. Successful `main` publish auto-deploys the SHA when `PRODUCTION_MONGODB_DB_NAME` is set. Workspace version `0.0.33`.
 
 2026-07-27 official release **v0.0.31**: Task 1 severity taxonomy, grading auto-email (PDF removed; requires `WEB_APP_ORIGIN`), admin users list/detail, teacher framing / rewrite polish. Workspace version `0.0.31`.
 
