@@ -24,6 +24,11 @@ function classifyRepairIssues(
   return { phonetic, collocation, framework };
 }
 
+function shouldRequireExpansionForFrameworkIssues(issues: string[]): boolean {
+  if (issues.length === 0) return false;
+  return issues.some((issue) => /word_under_min|body_sentence_count|overall_sentence_count|empty_paragraph/iu.test(issue));
+}
+
 /** Map collocation-verbatim-mismatch validation issues into explicit repair instructions. */
 function describeCollocationRepairs(issues: string[]): string[] {
   if (issues.length === 0) return [];
@@ -70,6 +75,7 @@ export function buildFullEssayRewritePrompt(
     collocation: collocationRepairIssues,
     framework: frameworkRepairIssues,
   } = classifyRepairIssues(context.repairIssues);
+  const shouldRequireExpansion = shouldRequireExpansionForFrameworkIssues(frameworkRepairIssues);
 
   const system = `You are an expert IELTS writing tutor. Rewrite the student's essay to demonstrate one band level higher than the current estimated band. Follow these rules strictly:
 
@@ -138,7 +144,9 @@ ${serializeUntrustedWritingData('essay', essay.content)}
 
 ${originalBandsBlock}Rewrite the essay one band level higher preserving the student's ideas, then identify 10 topic-related vocabulary collocations from the improved essay.
 ${frameworkRepairIssues.length
-  ? `\nCRITICAL REPAIR: The previous draft failed structure checks (${frameworkRepairIssues.join(', ')}). Expand to at least ${essay.task === 'task1' ? '160' : '260'} words before returning. Add concrete support sentences to short body paragraphs. Recount wordCount exactly after expansion.`
+  ? `\nCRITICAL REPAIR: The previous draft failed structure checks (${frameworkRepairIssues.join(', ')}). ${shouldRequireExpansion
+    ? `Expand to at least ${essay.task === 'task1' ? '160' : '260'} words before returning. Add concrete support sentences to short body paragraphs.`
+    : 'Do not add new ideas; focus on repairing structure while preserving the same arguments and framework roles.'} Recount wordCount exactly after repair.`
   : ''}
 ${collocationRepairIssues.length
   ? `\nCRITICAL REPAIR: The previous draft's topicCollocations did not all appear verbatim in the returned paragraphs (${collocationRepairIssues.join(', ')}). Keep the same paragraph wording and choose 10 replacement collocation phrases that are copied exactly, character-for-character, from that wording.`
