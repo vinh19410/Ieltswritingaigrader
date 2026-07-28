@@ -1,8 +1,10 @@
 # System Architecture
 
-Last updated: 2026-07-27
+Last updated: 2026-07-28
 
 ## Overview
+
+2026-07-28 official release **v0.0.33**: API deploy job slimmed to binary swap only (DB confirm, rollback-tagged compose up, `/health`, `/version`). Migration and sample-framework prewarm stay operator/runbook; runbook requires pausing auto-deploy during vocabulary migration. Prior **v0.0.32** removed Redis from the API runtime. Payment order-status SSE and leaderboard cache are process-local (single API replica; no cross-process fan-out). Successful `main` image publish auto-deploys that SHA when `PRODUCTION_MONGODB_DB_NAME` is set; `workflow_dispatch` still redeploys a published SHA with explicit DB confirmation.
 
 2026-07-27 official release **v0.0.31**: Task 1 error severity taxonomy; grading PDF pipeline removed in favor of server auto-email with `{WEB_APP_ORIGIN}/submissions/{id}` deep-link; admin users list + read-only detail/history; teacher framing / rewrite reliability. Deploy checklists require `WEB_APP_ORIGIN` https.
 
@@ -200,7 +202,7 @@ flowchart TD
 ### Deployment Layer
 
 - `apps/api/Dockerfile` builds the contracts package, builds `@writebuddy/api`, and uses `pnpm deploy --filter @writebuddy/api --prod --legacy` for a pruned production image.
-- `.github/workflows/deploy-api.yml` separates publication from rollout. API/package/workspace pushes to `main` run `pnpm run test:ci`, publish `latest` plus an immutable SHA tag for `linux/amd64`, then auto-deploy that SHA when `PRODUCTION_MONGODB_DB_NAME` is set. Manual dispatch still redeploys an already-published SHA with explicit DB confirmation. Both paths run the migration dry-run with that image, stage/activate the sample-essay framework before binary restart, refuse non-canonical cache state, deploy the SHA with a temporary rollback tag, then check health, commit version, active public sample, and vocabulary lookup.
+- `.github/workflows/deploy-api.yml` separates publication from rollout. API/package/workspace pushes to `main` run `pnpm run test:ci`, publish `latest` plus an immutable SHA tag for `linux/amd64`, then auto-deploy that SHA when `PRODUCTION_MONGODB_DB_NAME` is set. Manual dispatch still redeploys an already-published SHA with explicit DB confirmation. Both paths pull the SHA image, confirm the Compose DB name, deploy with a temporary rollback tag, then check `/health` and commit `/version` only. Vocabulary migration and sample-framework prewarm/activate remain operator/runbook work outside the deploy job.
 - `deploy/vps-docker-compose.yml` is the production VPS template for the API and MongoDB, and binds the API to `127.0.0.1:${API_HOST_PORT:-9001}:9001`. Payment SSE signaling and leaderboard caching are process-local; do not run multiple API replicas without a replacement cross-process transport.
 - `/opt/writebuddy/.env` remains operator-managed and must not be committed.
 

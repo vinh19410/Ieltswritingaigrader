@@ -4,7 +4,7 @@ Last updated: 2026-07-28
 
 ## Current Reality
 
-Workspace release **v0.0.32**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while production deploys override it with the immutable SHA from the successful `main` publish (or from a manual redeploy input); the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Payment order-status SSE signaling and leaderboard caching are process-local inside the API (do not scale API replicas without a new cross-process transport). Set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs are cache-only; paid generation belongs to the operator prewarm command, not request traffic. File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
+Workspace release **v0.0.33**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while production deploys override it with the immutable SHA from the successful `main` publish (or from a manual redeploy input); the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Payment order-status SSE signaling and leaderboard caching are process-local inside the API (do not scale API replicas without a new cross-process transport). Set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs are cache-only; paid generation belongs to the operator prewarm command, not request traffic. File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
 
 ## Verified Commands
 
@@ -21,7 +21,7 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 - Web build output in `apps/web/dist/`.
 - API build output in `apps/api/dist/`.
 - Contracts build output in `packages/contracts/dist/`.
-- `.github/workflows/deploy-api.yml` installs with the frozen lockfile, runs `pnpm run test:ci`, builds `apps/api/Dockerfile` for `linux/amd64`, and publishes `latest` plus immutable SHA tags on pushes to `main`. After a successful publish, the same workflow auto-deploys that SHA to the VPS using `PRODUCTION_MONGODB_DB_NAME` for DB confirmation, verifies the vocabulary migration dry-run, stages and atomically activates the sample framework with the release image, deploys with rollback protection, checks `/health` and `/version`, then smokes the active public sample endpoint and vocabulary lookup. `workflow_dispatch` remains available to redeploy an already-published SHA with an explicit `confirm_database`.
+- `.github/workflows/deploy-api.yml` installs with the frozen lockfile, runs `pnpm run test:ci`, builds `apps/api/Dockerfile` for `linux/amd64`, and publishes `latest` plus immutable SHA tags on pushes to `main`. After a successful publish, the same workflow auto-deploys that SHA to the VPS using `PRODUCTION_MONGODB_DB_NAME` for DB confirmation, pulls the exact image, deploys with rollback protection, then checks `/health` and `/version` only. Vocabulary migration and sample-framework prewarm/activate stay operator/runbook steps outside the deploy job. `workflow_dispatch` remains available to redeploy an already-published SHA with an explicit `confirm_database`.
 - `deploy/vps-docker-compose.yml` is the VPS compose template for API and MongoDB, with Mongo healthchecks before API startup and API port `9001` bound to `127.0.0.1` only.
 - Root `.dockerignore` keeps local dependencies, build output, docs, plans, and env files out of the Docker build context.
 - No hosting adapter.
@@ -51,10 +51,10 @@ main push
   -> vinhth102/writebuddy-api:latest and vinhth102/writebuddy-api:<github-sha>
   -> auto deploy exact SHA to VPS
   -> confirm DB via PRODUCTION_MONGODB_DB_NAME
-  -> migration dry-run, framework activate, health/version/smoke
+  -> health + version only
 ```
 
-To redeploy an already-published SHA without rebuilding, run the same workflow manually with `release_sha=<full main SHA>` and `confirm_database=<exact Compose MONGODB_DB_NAME>`. The redeploy path pulls that SHA, verifies the vocabulary cache dry-run, stages and activates the sample framework with the release image, deploys with a rollback tag, then checks health, version, the active public sample endpoint, and vocabulary lookup.
+To redeploy an already-published SHA without rebuilding, run the same workflow manually with `release_sha=<full main SHA>` and `confirm_database=<exact Compose MONGODB_DB_NAME>`. The redeploy path pulls that SHA, confirms the Compose DB name, deploys with a rollback tag, then checks `/health` and `/version` only.
 
 Required GitHub Actions variables:
 
@@ -156,7 +156,7 @@ For file grading, run a separate multipart request against `POST /grading/from-f
 
 ## Vocabulary Cache Migration Before Strict Contract Deploy
 
-The vocabulary API now expects `phonetic` and canonical `/.../` values. Pushes to `main` publish images but do not restart production. Before manually deploying this strict API, follow the [one-time vocabulary cache migration procedure](./docker-hub-vps-deploy-runbook.md#one-time-vocabulary-cache-migration): stop/verify writers, stop the API, snapshot `vocabulary_cache`, pull the exact SHA image, derive and confirm the DB name from the Compose API service env, run dry-run → apply → dry-run verification, then dispatch the deploy workflow with that SHA and DB confirmation. The workflow independently refuses deploy while migration updates remain, verifies the deployed commit, and smokes vocabulary lookup. The migration never calls OpenAI and is resumable after CAS conflict/interruption.
+The vocabulary API expects `phonetic` and canonical `/.../` values. The deploy workflow does **not** run migration dry-run or vocabulary smoke; operators must finish any required cache migration via the [one-time vocabulary cache migration procedure](./docker-hub-vps-deploy-runbook.md#one-time-vocabulary-cache-migration) before relying on strict phonetic contract behavior in production. Typical sequence: **pause auto-deploy** (clear `PRODUCTION_MONGODB_DB_NAME` or avoid `main` pushes during the window), stop/verify writers, stop the API, snapshot `vocabulary_cache`, pull the exact SHA image, derive and confirm the DB name from the Compose API service env, run dry-run → apply → dry-run verification, then redeploy via `workflow_dispatch` or restore auto-deploy. The migration never calls OpenAI and is resumable after CAS conflict/interruption.
 
 ## Sample Essay Framework Rollout
 
@@ -180,7 +180,7 @@ pnpm --filter @writebuddy/api prewarm:sample-essay-framework -- --rollback
 
 Task 1 sample prewarm and standard Task 1 rewrite accept visuals only from `cms.youpass.vn`, comma-separated `SAMPLE_ESSAY_IMAGE_HOSTS`, or the hostname derived from `R2_PUBLIC_URL`. Keep these values in the operator-managed VPS env. Standard rewrite verification snapshots and rechecks a SHA-256 content digest using an image-only, 5 MiB, five-second fetch with redirect host revalidation; failure or digest drift makes the source unverifiable and the visual is not sent to the rewrite model. A missing or rejected visual blocks that sample from activation rather than letting generation invent source data.
 
-The [API deploy workflow](../.github/workflows/deploy-api.yml) owns production ordering: pull and preflight the release image, run `--apply --activate` before restarting the API, then verify health/version plus the active public sample and vocabulary smokes. It records whether activation moved the framework pointer and rolls that pointer back only when changed. Framework rollback must succeed before binary rollback is allowed; image cleanup happens only after all smoke checks succeed.
+The [API deploy workflow](../.github/workflows/deploy-api.yml) only swaps the binary: pull the release SHA, confirm DB name, restart with rollback tagging, then verify `/health` and `/version`. Operators run inventory/`--apply`/`--activate` (and `--rollback` when needed) from the runbook when a new framework version must go live; incomplete prewarm leaves public sample GETs unavailable for that version until the command succeeds.
 
 ## Writing Framework Live Evaluation
 

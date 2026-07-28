@@ -1,10 +1,10 @@
 # Project Overview and PDR
 
-Last updated: 2026-07-27
+Last updated: 2026-07-28
 
 ## Overview
 
-**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners type or upload IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace (workspace version **0.0.31**) with a Vite + React SPA, Clerk-backed auth, a NestJS API, MongoDB-backed writing-question/grading/progress paths, shared contracts, an operator Admin Ops Console (`/admin`, allowlist-only), and a canonical IELTS writing framework for samples/rewrites/coaching. Authenticated submission history/detail, sharing, and comments exist, but durable Full Test history, drills, pricing, and full production readiness are still demo or future work.
+**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners type or upload IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace (workspace version **0.0.33**) with a Vite + React SPA, Clerk-backed auth, a NestJS API, MongoDB-backed writing-question/grading/progress paths, shared contracts, an operator Admin Ops Console (`/admin`, allowlist-only), and a canonical IELTS writing framework for samples/rewrites/coaching. Authenticated submission history/detail, sharing, and comments exist, but durable Full Test history, drills, pricing, and full production readiness are still demo or future work.
 
 ## Brand
 
@@ -78,7 +78,7 @@ Last updated: 2026-07-27
 | FR15 | Grading results show deterministic word-count warnings and optional holistic strengths | Implemented |
 | FR16 | After each grade, the API auto-emails a report with a deep link to the saved submission (no PDF) | Implemented; requires `WEB_APP_ORIGIN` https; gated by `emailGradingPdf` (default true) |
 | FR17 | Allowlisted operators can open Admin Ops Console for usage/cost stats, feedback inbox, and users directory | Implemented; fail-closed `ADMIN_USER_IDS` + `AdminGuard`; separate `/admin` shell |
-| FR18 | Public sample-essay reads are cache-only; operators prewarm/activate framework-versioned samples | Implemented; see deployment sample-framework rollout |
+| FR18 | Public sample-essay reads are cache-only; operators prewarm/activate framework-versioned samples outside the deploy job | Implemented; see deployment sample-framework rollout |
 | FR19 | Fresh improved-essay rewrites enforce framework structure and exactly 10 essay-matched collocations | Implemented; partial collocation lists rejected before cache persist |
 
 ## Non-Functional Requirements

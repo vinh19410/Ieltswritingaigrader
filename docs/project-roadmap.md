@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-07-27
+Last updated: 2026-07-28
 
 ## Brand
 
@@ -8,21 +8,27 @@ Last updated: 2026-07-27
 
 ## Status
 
-Current state: prototype with monorepo groundwork complete; official workspace release **v0.0.31**. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test demo (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin users directory, Task 1 severity badges, and global product-feedback FAB.
+Current state: prototype with monorepo groundwork complete; official workspace release **v0.0.33**. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test demo (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin users directory, Task 1 severity badges, and global product-feedback FAB.
 
-**Shipped in v0.0.31 (maintainer-facing):**
+**Shipped in v0.0.33 (maintainer-facing):**
 
-- Task 1 error severity taxonomy + enforced rewrite feedback + UI badges (issue #95 / PR #96).
-- Grading PDF pipeline removed; server auto-email with submission deep-link (issue #93 / PR #94). Requires `WEB_APP_ORIGIN`.
-- Admin users list with overall band + read-only user detail/history (issues #84/#91 / PRs #85/#92).
-- Teacher framing UX, rewrite reliability, grading loading/email polish (issue #81 / PRs #82/#87–#90).
+- API deploy job slimmed to binary swap only (`/health` + `/version`); migration and sample prewarm stay operator/runbook.
+- Runbook requires pausing auto-deploy during vocabulary migration maintenance.
 
-**Previously in v0.0.30:**
+**Shipped in v0.0.32 (maintainer-facing):**
 
-- Admin sidebar refactor (issue #76); phonetic prompt hardening against English respelling (PR #78).
-- Word-count warning under-minimum only (v0.0.29).
+- Redis removed from API runtime; payment SSE + leaderboard cache are process-local (single-replica boundary).
+- Compose Redis / `REDIS_URL` removed from active runtime.
+- Auto-deploy production after successful `main` publish when `PRODUCTION_MONGODB_DB_NAME` is set.
 
-The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Caddy ingress. Pushes to `main` publish immutable SHA images without restarting production; rollout is a manual, migration-gated dispatch that prewarms/activates the sample framework, then health/version/active-sample/vocabulary smoke with rollback protection. Remaining launch-prep infra: VPS pull-auth/rate-limit hardening if desired, GitHub production environment protection, old manual container cleanup, authenticated rewrite smoke automation, observability. Latest `gpt-4o-mini` timeout-60 calibration remains accepted-by-exception, not a clean automated gate pass. Durable Full Test history still incomplete.
+**Previously in v0.0.31:**
+
+- Task 1 error severity taxonomy + enforced rewrite feedback + UI badges.
+- Grading PDF pipeline removed; server auto-email with submission deep-link. Requires `WEB_APP_ORIGIN`.
+- Admin users list with overall band + read-only user detail/history.
+- Teacher framing UX, rewrite reliability, grading loading/email polish.
+
+The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Caddy ingress. Pushes to `main` publish immutable SHA images and auto-deploy that SHA when `PRODUCTION_MONGODB_DB_NAME` is set (DB confirm, rollback-tagged binary swap, `/health` + `/version` only). Vocabulary migration and sample-framework prewarm/activate stay outside deploy as operator/runbook steps. `workflow_dispatch` remains for redeploying a published SHA. Remaining launch-prep infra: VPS pull-auth/rate-limit hardening if desired, GitHub production environment protection, old manual container cleanup, leftover Redis container cleanup if present, authenticated rewrite smoke automation, observability. Latest `gpt-4o-mini` timeout-60 calibration remains accepted-by-exception, not a clean automated gate pass. Durable Full Test history still incomplete. Do not scale API replicas without a cross-process payment/leaderboard transport.
 
 ## Roadmap
 
@@ -47,7 +53,7 @@ The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Ca
 
 - Integrate email leads with marketing automation or CRM backend for nurture sequences.
 - Decide whether the Full Test flow stays demo-only or becomes the next persisted learning workflow.
-- Sample public GETs are cache-only (v0.0.28); keep operator prewarm/activate in the release path and monitor active-sample smoke.
+- Sample public GETs are cache-only (v0.0.28); run operator prewarm/activate from the runbook when a new framework version ships (not inside the deploy job).
 - Add focused tests for the Full Test split-session layout, task switcher, and responsive resizable panes.
 - Add focused tests for collocation cache validation, random-only Full Test fallback branches, direct custom checker textarea/upload routing, file extraction failure handling, and web fallback rendering.
 - Add route-level/DOM integration coverage for product device guard and result annotation tab selection once a browser/component test harness exists.
