@@ -21,7 +21,6 @@ import {
 import {
   applyTask1ErrorCriterionDerivation,
   dedupeAlignedGrammarErrors,
-  filterErrorsByBand,
 } from './grading-error-normalization';
 import {
   GradingResponseRejection,
@@ -177,7 +176,7 @@ export class GradingService {
       ...validatedResponse,
       overallBand,
       essay,
-      errors: this.prepareGradingErrors(essay, validatedResponse.errors, overallBand),
+      errors: this.prepareGradingErrors(essay, validatedResponse.errors),
       submissionId: essayId.toHexString(),
       wordCount,
       ...(wordCountWarning ? { wordCountWarning } : {}),
@@ -231,18 +230,16 @@ export class GradingService {
    *
    * Alignment first, so every surviving span is quotable from the essay. Task 1 then
    * has its criterion re-derived from the reported error type, which must happen
-   * before deduplication so the same span cannot be counted under two criteria. Band
-   * filtering runs before deduplication so a low-band student is not shown polish-level
-   * notes at all — hiding them here rather than in the prompt keeps the model free to
-   * report everything it finds, and keeps band logic out of the client.
+   * before deduplication so the same span cannot be counted under two criteria. Every
+   * severity the model reports is kept at every band — low-band students, who need the
+   * feedback most, see minor/low notes too; volume is bounded by the prompt, not here.
    */
   private prepareGradingErrors(
     essay: EssaySubmission,
     errors: GeneratedGradingResponse['errors'],
-    overallBand: number,
   ): GradingResponse['errors'] {
     const aligned = alignGrammarErrorsToEssay(essay.content, errors);
     const withCriteria = essay.task === 'task1' ? applyTask1ErrorCriterionDerivation(aligned) : aligned;
-    return dedupeAlignedGrammarErrors(filterErrorsByBand(withCriteria, overallBand));
+    return dedupeAlignedGrammarErrors(withCriteria);
   }
 }

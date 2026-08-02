@@ -434,7 +434,7 @@ describe('grading response recovery inside the attempt loop', () => {
 });
 
 describe('severity-aware error shaping', () => {
-  it('hides polish-level errors from a student still below band 6.5', async () => {
+  it('shows polish-level errors to a student below band 6.5 (no band filtering)', async () => {
     const db = createMemoryDb(new ObjectId());
     const service = new GradingService(
       db as never,
@@ -473,8 +473,12 @@ describe('severity-aware error shaping', () => {
 
     assert.equal(result.overallBand, 6);
     assert.equal(result.errors.length, 1);
-    assert.equal(result.errors[0]?.count, 1);
-    assert.equal(result.errors[0]?.examples[0]?.severity, 'critical');
+    // Band <= 6.0 now keeps every severity, including the minor polish-level note.
+    assert.equal(result.errors[0]?.count, 2);
+    assert.deepEqual(
+      result.errors[0]?.examples.map((example) => example.severity),
+      ['critical', 'minor'],
+    );
   });
 
   it('shows every severity level once the student reaches band 6.5', async () => {
