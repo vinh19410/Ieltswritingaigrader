@@ -299,7 +299,7 @@ Also identify grammar/vocabulary errors:
   - Grammar/sentence structure errors → "grammaticalRange"
   - Linking words, paragraph flow, referencing → "coherenceCohesion"
   - Task relevance, missing key points, unsupported claims → "taskResponse"
-- Return at least 4 total inline error examples across all errors[].examples when the essay contains 4 or more genuine grammar/vocabulary issues; if fewer than 4 genuine issues exist, return every genuine issue and do not invent errors
+- Aim to surface up to 10 distinct, genuine error examples across all errors[].examples to give the learner substantial feedback. If the essay genuinely contains fewer than 10 real issues, return every genuine issue and STOP — never invent, pad, or downgrade trivial stylistic choices into errors to reach a count. Quality and accuracy outrank quantity
 - text MUST be copied verbatim from the Essay section as one contiguous substring
 - Do not use ellipses, paraphrases, rewritten wording, or text copied only from the Question
 
@@ -417,7 +417,7 @@ Rules:
 - For each allowed paragraph label you can clearly identify, add one paragraphFeedback entry with an exact quoted substring from that paragraph (30 words max, never 31+ words), a Vietnamese comment, and an improved English rewrite of that paragraph
 - strengthsSummary MUST be an array of 5–7 non-empty Vietnamese strings covering thinking, coherence, vocabulary, and grammar coaching
 - Before returning JSON, self-check all 8 strengths/weaknesses arrays: strengths items must be objects with "text", "canUpgradeFurther", "upgradeHint", and weaknesses items must be strings with straight double-quoted essay evidence; also verify all suggestions arrays have objects with "problem", "fix", "explanation"; also verify strengthsSummary length is 5–7 — rewrite any non-conforming item before output
-- Identify all significant error categories found, with 1-2 examples each and at least 4 total inline error examples across the errors array when the essay contains enough genuine issues; each example must include a "criterion" field
+- Identify all significant error categories found, with 1-2 examples each and up to 10 genuine inline error examples across the errors array when the essay contains enough genuine issues; each example must include a "criterion" field
 ${isTask1 ? '- Task 1 only: every error example MUST include "errorType" (taxonomy code) and "severity" (critical|major|minor|low); critical/major require a real rewrite in correction and non-empty explanation\n' : ''}- Keep quoted essay text under 18 words per error example
 - For each error example, correction must be a complete corrected English sentence with enough surrounding context, not an isolated phrase
 - Every error example text must preserve the essay's original casing, punctuation, and wording
