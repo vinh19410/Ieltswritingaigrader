@@ -40,6 +40,7 @@ Filtering runs on the server after `overallBand` is computed. It is not left to 
 | `ARTICLE` | grammaticalRange | major | Lỗi mạo từ | Band 6 grammar accuracy |
 | `PREPOSITION` | grammaticalRange | minor | Lỗi giới từ | Band 7 grammar control |
 | `WORD_ORDER` | grammaticalRange | major | Lỗi trật tự từ | Band 6 grammar accuracy |
+| `COMPARISON_STRUCTURE` | grammaticalRange | major | Lỗi cấu trúc so sánh | Band 6 grammar accuracy (comparative/superlative & preference structures: "prefer/rather X to Y", "X times as many", "compared with") |
 | `SPELLING` | lexicalResource | minor | Lỗi chính tả | Band 7 word formation |
 | `WORD_FORM` | lexicalResource | minor | Lỗi hình thức từ | Band 6 word formation |
 | `WORD_CHOICE` | lexicalResource | major | Lỗi lựa chọn từ | Band 6 less-common vocabulary |

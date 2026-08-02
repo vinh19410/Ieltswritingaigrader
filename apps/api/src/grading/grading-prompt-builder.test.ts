@@ -75,6 +75,46 @@ describe('buildGradingPrompt', () => {
     })
   })
 
+  describe('task 1 feedback guidance enrichment', () => {
+    it('instructs overview-quality foregrounding of salient features', () => {
+      const system = task1System()
+      assert(system.includes('foreground'))
+      assert(system.includes('salient'))
+    })
+
+    it('does not turn a weak-but-present overview into MISSING_OVERVIEW', () => {
+      const system = task1System()
+      assert(system.includes('do NOT raise a MISSING_OVERVIEW'))
+    })
+
+    it('instructs body grouping by shared trend with a counter-trend exception split', () => {
+      const system = task1System()
+      assert(system.includes('group'))
+      assert(system.includes('same trend'))
+      assert(system.includes('exception'))
+    })
+
+    it('accepts present simple on a chart with no time reference', () => {
+      const system = task1System()
+      assert(system.includes('no time reference'))
+      assert(system.includes('present simple'))
+      assert(system.includes('do NOT flag a TENSE'))
+    })
+
+    it('keeps the locked single-timepoint COMPARISON rule', () => {
+      const system = task1System()
+      assert(/SINGLE time point[\s\S]*require category grouping and COMPARISON language/.test(system))
+    })
+
+    it('leaves the task 2 system prompt free of task 1 guidance', () => {
+      const system = task2System()
+      for (const literal of ['foreground', 'salient', 'same trend', 'no time reference', 'do NOT flag a TENSE']) {
+        assert(!system.includes(literal), `task 2 leaked guidance literal: ${literal}`)
+      }
+      assert(system.includes('\n\n\n=== SUB-CRITERIA KEYS ==='))
+    })
+  })
+
   describe('json output contract', () => {
     it('still demands raw JSON for both tasks', () => {
       assert(task1System().includes('Return ONLY valid JSON'))
