@@ -86,33 +86,6 @@ export function dedupeAlignedGrammarErrors(errors: GrammarError[]): GrammarError
 }
 
 /**
- * Filter errors by band: keep only critical+major at band <= 6.0, keep all at band > 6.0.
- * Errors with no severity are ALWAYS kept (absent severity is unknown, not low).
- * Recompute count for each category; drop categories with zero examples.
- */
-export function filterErrorsByBand(errors: GrammarError[], overallBand: number): GrammarError[] {
-  if (overallBand > 6.0) {
-    // Keep all levels
-    return errors;
-  }
-
-  // Band <= 6.0: drop minor and low, keep critical, major, and unknown (undefined)
-  const filtered = errors.flatMap((errorCategory) => {
-    const examples = errorCategory.examples.filter((example) => {
-      if (example.severity === undefined) return true; // Always keep unknown
-      if (example.severity === 'critical' || example.severity === 'major') return true;
-      return false; // Drop minor and low
-    });
-
-    return examples.length > 0
-      ? [{ ...errorCategory, count: examples.length, examples }]
-      : [];
-  });
-
-  return filtered;
-}
-
-/**
  * Apply Task 1 taxonomy defaults to model-reported errors.
  *
  * When errorType maps to a taxonomy entry:

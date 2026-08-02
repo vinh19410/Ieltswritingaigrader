@@ -69,7 +69,7 @@ This runs on **generated** AI output, not on the stored `gradingResponseSchema` 
 ## Related files
 
 - Taxonomy: `apps/api/src/ielts-writing-framework/task1-error-taxonomy.ts`
-- Dedupe / band filter / criterion derive: `apps/api/src/grading/grading-error-normalization.ts`
+- Dedupe / criterion derive: `apps/api/src/grading/grading-error-normalization.ts`
 - Enforcement: `packages/contracts/src/grading-generated-response-enforcement.ts`
 - UI sort + badge: `apps/web/src/app/components/grading-error-severity.ts`
 - Env hook: `OPENAI_MODEL_TASK1` in `apps/api/.env.example`
