@@ -65,6 +65,17 @@ export const TASK1_ERROR_TAXONOMY: readonly Task1ErrorTaxonomyEntry[] = [
     descriptorAnchor: 'Band 6: "makes some errors in grammar and punctuation but they rarely reduce communication"',
     viLabel: 'Lỗi trật tự từ',
   },
+  {
+    // Faulty comparative/superlative and preference structures — the central
+    // Task 1 skill for data descriptions ("prefer/rather X to Y", "X times as
+    // many as", "compared with", "the same as"). Without this code such errors
+    // fall into OTHER (low) and are under-penalised versus real examiner marking.
+    code: 'COMPARISON_STRUCTURE',
+    criterion: 'grammaticalRange',
+    defaultSeverity: 'major',
+    descriptorAnchor: 'Band 6: "makes some errors in grammar and punctuation but they rarely reduce communication"',
+    viLabel: 'Lỗi cấu trúc so sánh',
+  },
   // Lexical Resource errors
   {
     code: 'SPELLING',

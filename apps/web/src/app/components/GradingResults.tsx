@@ -11,6 +11,7 @@ import {
 import { getMatchedInlineErrorItems } from "./grading-results-inline-error-items";
 import { GradingFullEssayRewriteSection } from "./grading-full-essay-rewrite-section";
 import { CriteriaTabsSection, OverallBandSection } from "./grading-results-score-sections";
+import { GradingParagraphFeedbackSection } from "./grading-paragraph-feedback-section";
 import { ScoreDeltaCard } from "./score-delta-card";
 import type { CriterionTabValue } from "./grading-criterion-tab-values";
 import { getGradingAnnotationSelectionState } from "./grading-annotation-selection";
@@ -130,6 +131,7 @@ export function GradingResults({
           onTabChange={setActiveCriterionTab}
           onSelectError={scrollToAnnotation}
         />
+        <GradingParagraphFeedbackSection feedback={result.paragraphFeedback} />
         <GradingFullEssayRewriteSection
           submissionId={result.submissionId}
           fullEssayRewrite={result.fullEssayRewrite}
