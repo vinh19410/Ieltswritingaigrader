@@ -41,7 +41,7 @@ export function GradingParagraphFeedbackSection({
   if (!feedback || feedback.length === 0) return null;
 
   return (
-    <section className="space-y-3 xl:col-span-2">
+    <section className="space-y-3 lg:col-span-2">
       <CardTitle className="text-lg">Phân tích từng đoạn văn</CardTitle>
       <div className="grid gap-3 md:grid-cols-2">
         {feedback.map((item, index) => (
