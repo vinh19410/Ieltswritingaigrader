@@ -135,6 +135,9 @@ const TASK_1_FEEDBACK_GUIDANCE = `Task 1 feedback guidance. SCOPE: this guidance
   - SINGLE time point (exactly one time point, no change over time): require category grouping and COMPARISON language (the highest/lowest, X times as many, compared with, whereas, while). Do NOT expect trend language.
   - TWO OR MORE time points: require TREND/CHANGE language (rose steadily, declined sharply, peaked, fluctuated, remained stable) plus comparison of the magnitude of change across periods.
 - Category comparison: when several categories exist, prefer comparison over isolated listing.
+- Overview quality: a strong overview must FOREGROUND 2-3 salient features (the highest and lowest categories, and any counter-trend exception). If an overview is present but does not foreground these salient features, treat it as a WEAKNESS in Task Achievement and say so; do NOT raise a MISSING_OVERVIEW error (that code is only for a genuinely absent overview).
+- Body grouping: group categories that share the same trend into one body paragraph, and split any counter-trend exception into its own group. When the essay lists categories in isolation or mixes trends, cite it in weaknesses and show the correct grouping.
+- Chart tense: if the visual has no time reference (no years, dates, or periods), present simple is acceptable; do NOT flag a TENSE error merely because past tense is absent. Only flag TENSE for a genuine tense error relative to the chart's actual time frame.
 - When any of the above is missing, cite it in weaknesses and give a concrete IELTS suggestion; when present, credit it in strengths.
 `;
 

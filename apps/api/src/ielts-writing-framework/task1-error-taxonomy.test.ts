@@ -87,6 +87,14 @@ describe('TASK1_ERROR_TAXONOMY', () => {
     assert.equal(otherEntry.defaultSeverity, 'low', 'OTHER should have low severity');
   });
 
+  it('includes COMPARISON_STRUCTURE mapped to grammaticalRange with major severity', () => {
+    const entry = TASK1_ERROR_TAXONOMY.find((e) => e.code === 'COMPARISON_STRUCTURE');
+    assert.ok(entry, 'COMPARISON_STRUCTURE entry not found in taxonomy');
+    assert.equal(entry.criterion, 'grammaticalRange');
+    assert.equal(entry.defaultSeverity, 'major');
+    assert.ok(entry.descriptorAnchor.includes('Band'));
+  });
+
   it('descriptorAnchor references band descriptors', () => {
     for (const entry of TASK1_ERROR_TAXONOMY) {
       assert.ok(
@@ -120,6 +128,7 @@ describe('deriveErrorCriterion', () => {
       { code: 'ARTICLE', expectedCriterion: 'grammaticalRange' },
       { code: 'SPELLING', expectedCriterion: 'lexicalResource' },
       { code: 'WORD_CHOICE', expectedCriterion: 'lexicalResource' },
+      { code: 'COMPARISON_STRUCTURE', expectedCriterion: 'grammaticalRange' },
     ];
     for (const tc of testCases) {
       const result = deriveErrorCriterion(tc.code);
@@ -151,6 +160,11 @@ describe('getDefaultSeverity', () => {
   it('returns low severity for OTHER', () => {
     const result = getDefaultSeverity('OTHER');
     assert.equal(result, 'low');
+  });
+
+  it('returns major for COMPARISON_STRUCTURE', () => {
+    const result = getDefaultSeverity('COMPARISON_STRUCTURE');
+    assert.equal(result, 'major');
   });
 });
 
