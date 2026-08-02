@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { GrammarError, GrammarErrorExample } from '@writebuddy/contracts';
-import { gradingResponseSchema, sharedGradingResultSchema } from '@writebuddy/contracts';
+import { alignGrammarErrorsToEssay, gradingResponseSchema, sharedGradingResultSchema } from '@writebuddy/contracts';
 import {
   dedupeAlignedGrammarErrors,
-  filterErrorsByBand,
   applyTask1ErrorCriterionDerivation,
 } from './grading-error-normalization';
 
@@ -225,164 +224,30 @@ describe('dedupeAlignedGrammarErrors', () => {
   });
 });
 
-describe('filterErrorsByBand', () => {
-  it('drops minor and low severity at band 5.5', () => {
-    const errors: GrammarError[] = [
+describe('grading error pipeline keeps every severity at every band', () => {
+  it('retains minor and low severity errors for a low-band essay', () => {
+    const essay =
+      'Firstly, the chart show a big rise. Many people is affected badly. It was a very good thing overall.';
+    const aligned = alignGrammarErrorsToEssay(essay, [
       {
         category: 'Grammar',
         count: 4,
         examples: [
-          example('text1', 'grammaticalRange', { severity: 'critical' }),
-          example('text2', 'grammaticalRange', { severity: 'major' }),
-          example('text3', 'grammaticalRange', { severity: 'minor' }),
-          example('text4', 'grammaticalRange', { severity: 'low' }),
+          example('the chart show', 'grammaticalRange', { severity: 'critical' }),
+          example('Many people is affected', 'grammaticalRange', { severity: 'major' }),
+          example('a very good thing', 'lexicalResource', { severity: 'minor' }),
+          example('overall', 'coherenceCohesion', { severity: 'low' }),
         ],
       },
-    ];
+    ]);
 
-    const filtered = filterErrorsByBand(errors, 5.5);
-    assert.equal(filtered.length, 1);
-    assert.equal(filtered[0]?.count, 2);
-    assert.equal(filtered[0]?.examples.length, 2);
-    assert.deepEqual(
-      filtered[0]?.examples.map((e) => e.severity),
-      ['critical', 'major'],
-    );
-  });
+    const result = dedupeAlignedGrammarErrors(aligned);
+    const severities = result.flatMap((cat) => cat.examples.map((e) => e.severity));
 
-  it('drops minor and low severity at band 6.0 (boundary)', () => {
-    const errors: GrammarError[] = [
-      {
-        category: 'Grammar',
-        count: 2,
-        examples: [
-          example('text1', 'grammaticalRange', { severity: 'major' }),
-          example('text2', 'grammaticalRange', { severity: 'minor' }),
-        ],
-      },
-    ];
-
-    const filtered = filterErrorsByBand(errors, 6.0);
-    assert.equal(filtered[0]?.count, 1);
-    assert.equal(filtered[0]?.examples[0]?.severity, 'major');
-  });
-
-  it('keeps all 4 levels at band 6.1 (boundary+)', () => {
-    const errors: GrammarError[] = [
-      {
-        category: 'Grammar',
-        count: 4,
-        examples: [
-          example('text1', 'grammaticalRange', { severity: 'critical' }),
-          example('text2', 'grammaticalRange', { severity: 'major' }),
-          example('text3', 'grammaticalRange', { severity: 'minor' }),
-          example('text4', 'grammaticalRange', { severity: 'low' }),
-        ],
-      },
-    ];
-
-    const filtered = filterErrorsByBand(errors, 6.1);
-    assert.equal(filtered.length, 1);
-    assert.equal(filtered[0]?.count, 4);
-    assert.equal(filtered[0]?.examples.length, 4);
-  });
-
-  it('keeps all levels at high bands', () => {
-    const errors: GrammarError[] = [
-      {
-        category: 'Grammar',
-        count: 4,
-        examples: [
-          example('text1', 'grammaticalRange', { severity: 'critical' }),
-          example('text2', 'grammaticalRange', { severity: 'major' }),
-          example('text3', 'grammaticalRange', { severity: 'minor' }),
-          example('text4', 'grammaticalRange', { severity: 'low' }),
-        ],
-      },
-    ];
-
-    for (const band of [6.5, 7.0, 8.5, 9.0]) {
-      const filtered = filterErrorsByBand(errors, band);
-      assert.equal(filtered[0]?.count, 4, `Failed at band ${band}`);
-    }
-  });
-
-  it('keeps errors with no severity at band 5.5 (always kept)', () => {
-    const errors: GrammarError[] = [
-      {
-        category: 'Grammar',
-        count: 2,
-        examples: [
-          example('text_no_severity', 'grammaticalRange'),
-          example('text_minor', 'grammaticalRange', { severity: 'minor' }),
-        ],
-      },
-    ];
-
-    const filtered = filterErrorsByBand(errors, 5.5);
-    assert.equal(filtered[0]?.count, 1);
-    assert.equal(filtered[0]?.examples[0]?.text, 'text_no_severity');
-    assert.equal(filtered[0]?.examples[0]?.severity, undefined);
-  });
-
-  it('drops empty categories after filtering', () => {
-    const errors: GrammarError[] = [
-      {
-        category: 'Grammar',
-        count: 2,
-        examples: [
-          example('text1', 'grammaticalRange', { severity: 'minor' }),
-          example('text2', 'grammaticalRange', { severity: 'low' }),
-        ],
-      },
-      {
-        category: 'Lexical',
-        count: 1,
-        examples: [
-          example('text3', 'lexicalResource', { severity: 'critical' }),
-        ],
-      },
-    ];
-
-    const filtered = filterErrorsByBand(errors, 5.5);
-    assert.equal(filtered.length, 1);
-    assert.equal(filtered[0]?.category, 'Lexical');
-  });
-
-  it('returns empty array when all categories empty after filter', () => {
-    const errors: GrammarError[] = [
-      {
-        category: 'Grammar',
-        count: 2,
-        examples: [
-          example('text1', 'grammaticalRange', { severity: 'minor' }),
-          example('text2', 'grammaticalRange', { severity: 'low' }),
-        ],
-      },
-    ];
-
-    const filtered = filterErrorsByBand(errors, 5.5);
-    assert.equal(filtered.length, 0);
-  });
-
-  it('handles mix of legacy (no severity) and new (with severity)', () => {
-    const errors: GrammarError[] = [
-      {
-        category: 'Grammar',
-        count: 3,
-        examples: [
-          example('legacy_no_sev', 'grammaticalRange'),
-          example('minor_err', 'grammaticalRange', { severity: 'minor' }),
-          example('critical_err', 'grammaticalRange', { severity: 'critical' }),
-        ],
-      },
-    ];
-
-    const filtered = filterErrorsByBand(errors, 5.5);
-    assert.equal(filtered[0]?.count, 2);
-    const texts = filtered[0]?.examples.map((e) => e.text);
-    assert.ok(texts?.includes('legacy_no_sev'));
-    assert.ok(texts?.includes('critical_err'));
+    // No band-based filtering: every reported severity survives, including minor/low.
+    assert.ok(severities.includes('minor'), 'minor severity must survive the pipeline');
+    assert.ok(severities.includes('low'), 'low severity must survive the pipeline');
+    assert.equal(severities.length, 4);
   });
 });
 
