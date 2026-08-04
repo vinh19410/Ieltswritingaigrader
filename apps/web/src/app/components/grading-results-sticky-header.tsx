@@ -8,14 +8,8 @@ import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { cn } from "./ui/utils";
 
-/**
- * Sticky header height on md+ (px). Kept in sync with the header's padding/content below.
- * Shared with `essay-annotation-view.tsx` scroll-mt (RT8) so scrolled-to annotations are not
- * hidden underneath the header.
- */
-export const STICKY_HEADER_HEIGHT_PX = 72;
-
-/** Scroll margin (header height + breathing room) reused by essay-annotation-view.tsx (RT8). */
+/** Scroll margin (header height + breathing room) reused by essay-annotation-view.tsx so
+ * scrolled-to annotations are not hidden underneath the sticky header. */
 export const ANNOTATION_SCROLL_MARGIN_CLASS = "scroll-mt-[88px]";
 
 interface GradingResultsStickyHeaderProps {
