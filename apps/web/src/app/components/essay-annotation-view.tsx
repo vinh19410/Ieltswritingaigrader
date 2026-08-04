@@ -16,6 +16,7 @@ import {
   shouldShowSeverityBadge,
 } from "./grading-error-severity";
 import { Badge } from "./ui/badge";
+import { ANNOTATION_SCROLL_MARGIN_CLASS } from "./grading-results-sticky-header";
 
 export type EssayAnnotationItem = {
   id: string;
@@ -208,7 +209,7 @@ export function EssayAnnotationView({
               <span
                 id={seg.id}
                 className={cn(
-                  "scroll-mt-24",
+                  ANNOTATION_SCROLL_MARGIN_CLASS,
                   "rounded px-0.5 cursor-pointer transition",
                   // default highlight color based on criterion
                   seg.criterion

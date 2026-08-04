@@ -12,6 +12,7 @@ import { getMatchedInlineErrorItems } from "./grading-results-inline-error-items
 import { GradingFullEssayRewriteSection } from "./grading-full-essay-rewrite-section";
 import { CriteriaTabsSection, OverallBandSection } from "./grading-results-score-sections";
 import { GradingParagraphFeedbackSection } from "./grading-paragraph-feedback-section";
+import { GradingResultsStickyHeader } from "./grading-results-sticky-header";
 import { ScoreDeltaCard } from "./score-delta-card";
 import type { CriterionTabValue } from "./grading-criterion-tab-values";
 import { getGradingAnnotationSelectionState } from "./grading-annotation-selection";
@@ -33,6 +34,12 @@ interface GradingResultsProps {
   previousResult?: GradingResult | null;
   question?: QuestionSummary | null;
   readOnly?: boolean;
+  /**
+   * Rendering context. "page" (default) shows the sticky summary header (which owns
+   * Share/Revise/New). "embedded" (Full Test panels) suppresses it because Full Test has
+   * its own header. Both variants use the same full-page single-column body.
+   */
+  variant?: "page" | "embedded";
 }
 
 function getScrollBehavior(): ScrollBehavior {
@@ -48,7 +55,9 @@ export function GradingResults({
   previousResult,
   question,
   readOnly = false,
+  variant = "page",
 }: GradingResultsProps) {
+  const isEmbedded = variant === "embedded";
   const reactId = useId();
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [activeAnnotationId, setActiveAnnotationId] = useState<string | null>(null);
@@ -97,7 +106,18 @@ export function GradingResults({
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 md:space-y-5">
-      {showShareActions && result.submissionId ? (
+      {!isEmbedded && (
+        <GradingResultsStickyHeader
+          result={result}
+          question={question}
+          onNewEssay={onNewEssay}
+          onReviseEssay={onReviseEssay}
+          submissionId={gatedSubmissionId}
+          readOnly={readOnly}
+        />
+      )}
+
+      {isEmbedded && showShareActions && result.submissionId ? (
         <ResultShareTopBar submissionId={result.submissionId} />
       ) : null}
 
@@ -107,12 +127,11 @@ export function GradingResults({
         <GradingWordCountWarningBanner warning={result.wordCountWarning} />
       ) : null}
 
-      {/* Full-page embedded layout: a single flex column so every section is full-width and the
-          grid-only `lg:col-span-2` classes some cards still carry stay inert (a col-span-2 item in a
-          1-col grid would otherwise synthesise an implicit second column at ≥lg and break the layout). */}
+      {/* Full-page single-column body (both page and embedded variants). A flex column — not a
+          grid — so the grid-only `lg:col-span-2` classes some cards carry stay inert; a col-span-2
+          item inside a 1-col grid would otherwise synthesise an implicit 2nd column at ≥lg and break
+          the layout (the Full Test bug). The hero leads the report per Stitch v2. */}
       <div className="flex flex-col gap-4 md:gap-5">
-        {/* Hero (full-width, lg:col-span-2) leads the report per Stitch v2; placed before the
-            single-column Question card so the sparse lg grid never leaves an empty cell (RT5/I1). */}
         <OverallBandSection result={result} />
         {question && <QuestionSummarySection question={question} />}
 
@@ -154,12 +173,14 @@ export function GradingResults({
             grammaticalRange: result.grammaticalRange.band,
           }}
         />
-        <ResultActionsSection
-          onNewEssay={onNewEssay}
-          onReviseEssay={onReviseEssay}
-          submissionId={gatedSubmissionId}
-          readOnly={readOnly}
-        />
+        {isEmbedded && (
+          <ResultActionsSection
+            onNewEssay={onNewEssay}
+            onReviseEssay={onReviseEssay}
+            submissionId={gatedSubmissionId}
+            readOnly={readOnly}
+          />
+        )}
       </div>
     </div>
   );
