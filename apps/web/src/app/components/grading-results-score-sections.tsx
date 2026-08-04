@@ -24,13 +24,26 @@ function getBandLabel(band: number, t: (key: string) => string): string {
   return t(`grading.bandLabel.${getBandLabelKey(band)}`);
 }
 
-function CriteriaBar({ label, band, shortCode }: { label: string; band: number; shortCode: string }) {
+function CriteriaBar({
+  label,
+  band,
+  shortCode,
+  criterion,
+}: {
+  label: string;
+  band: number;
+  shortCode: string;
+  criterion: InlineErrorCriterion;
+}) {
   const percentage = getBandBarWidthPercent(band);
+  // v2 hero colors each criterion by its own identity (matching the criterion tabs/annotations
+  // below), not by band score, so the four bars stay visually distinct and consistent app-wide.
+  const barColor = CRITERION_STYLES[criterion].solidBarClass;
 
   return (
     <div className="flex items-center gap-4">
       <div
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white ${getBandColorClass(band)}`}
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white ${barColor}`}
         aria-hidden="true"
       >
         {shortCode}
@@ -42,7 +55,7 @@ function CriteriaBar({ label, band, shortCode }: { label: string; band: number; 
         </div>
         <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted/50">
           <div
-            className={`h-full rounded-full transition-all duration-700 ease-out ${getBandColorClass(band)}`}
+            className={`h-full rounded-full transition-all duration-700 ease-out ${barColor}`}
             style={{ width: `${percentage}%` }}
           />
         </div>
@@ -233,21 +246,25 @@ export function OverallBandSection({ result }: { result: GradingResult }) {
         <CardContent className="flex h-full flex-col justify-center gap-5 pt-6">
           <CriteriaBar
             shortCode="TR"
+            criterion="taskResponse"
             label={t("submission:grading.criteria.taskResponse")}
             band={result.taskResponse.band}
           />
           <CriteriaBar
             shortCode="CC"
+            criterion="coherenceCohesion"
             label={t("submission:grading.criteria.coherenceCohesion")}
             band={result.coherenceCohesion.band}
           />
           <CriteriaBar
             shortCode="LR"
+            criterion="lexicalResource"
             label={t("submission:grading.criteria.lexicalResource")}
             band={result.lexicalResource.band}
           />
           <CriteriaBar
             shortCode="GR"
+            criterion="grammaticalRange"
             label={t("submission:grading.criteria.grammaticalRange")}
             band={result.grammaticalRange.band}
           />

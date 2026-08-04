@@ -172,7 +172,7 @@ function CollocationList({ collocations }: { collocations: ImprovedEssayCollocat
               <span className="font-semibold">{col.phrase}</span>
               <span className="ml-2 text-xs text-muted-foreground">{col.phonetic}</span>
             </div>
-            <p className="shrink-0 text-right text-muted-foreground">{col.meaningVi}</p>
+            <p className="min-w-0 shrink break-words text-right text-muted-foreground">{col.meaningVi}</p>
           </div>
         ))}
       </div>
