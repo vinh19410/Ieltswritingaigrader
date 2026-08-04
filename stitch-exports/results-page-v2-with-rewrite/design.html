@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Kết quả chấm bài IELTS - IELTS AI Grader</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary-fixed": "#001a42",
+                        "surface-bright": "#f9f9fd",
+                        "primary-container": "#1b192e",
+                        "surface-dim": "#d9dade",
+                        "on-surface-variant": "#47464c",
+                        "surface-variant": "#e2e2e6",
+                        "error-container": "#ffdad6",
+                        "outline": "#78767d",
+                        "on-error": "#ffffff",
+                        "tertiary-fixed-dim": "#dfc0b0",
+                        "surface-container-high": "#e8e8ec",
+                        "on-tertiary-container": "#997f70",
+                        "on-error-container": "#93000a",
+                        "surface": "#f9f9fd",
+                        "on-tertiary-fixed": "#28180e",
+                        "primary-fixed-dim": "#c8c3df",
+                        "primary-fixed": "#e4dffc",
+                        "outline-variant": "#c9c5cd",
+                        "on-primary-fixed": "#1b192e",
+                        "tertiary-fixed": "#fcdccb",
+                        "on-surface": "#1a1c1f",
+                        "surface-tint": "#5e5c74",
+                        "secondary-fixed": "#d8e2ff",
+                        "inverse-primary": "#c8c3df",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container": "#ededf1",
+                        "primary": "#000000",
+                        "inverse-surface": "#2f3034",
+                        "error": "#ba1a1a",
+                        "tertiary-container": "#28180e",
+                        "background": "#f9f9fd",
+                        "on-tertiary": "#ffffff",
+                        "on-primary-container": "#84819a",
+                        "on-secondary": "#ffffff",
+                        "on-primary": "#ffffff",
+                        "on-secondary-container": "#fefcff",
+                        "secondary-container": "#2170e4",
+                        "on-tertiary-fixed-variant": "#574236",
+                        "surface-container-low": "#f3f3f7",
+                        "on-background": "#1a1c1f",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "on-primary-fixed-variant": "#46445b",
+                        "inverse-on-surface": "#f0f0f4",
+                        "secondary": "#0058be",
+                        "on-secondary-fixed-variant": "#004395",
+                        "surface-container-highest": "#e2e2e6",
+                        "tertiary": "#000000"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "stack-md": "16px",
+                        "gutter": "24px",
+                        "stack-sm": "8px",
+                        "section-gap": "48px",
+                        "container-max": "1280px",
+                        "card-padding": "24px"
+                    },
+                    "fontFamily": {
+                        "body-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "label-sm": ["Geist"],
+                        "label-md": ["Geist"],
+                        "headline-md": ["Geist"],
+                        "display": ["Geist"],
+                        "headline-lg": ["Geist"]
+                    },
+                    "fontSize": {
+                        "body-lg": ["18px", { "lineHeight": "1.6", "fontWeight": "400" }],
+                        "body-md": ["16px", { "lineHeight": "1.5", "fontWeight": "400" }],
+                        "label-sm": ["12px", { "lineHeight": "1.2", "letterSpacing": "0.05em", "fontWeight": "600" }],
+                        "label-md": ["14px", { "lineHeight": "1.2", "letterSpacing": "0.02em", "fontWeight": "500" }],
+                        "headline-md": ["24px", { "lineHeight": "1.3", "fontWeight": "500" }],
+                        "display": ["48px", { "lineHeight": "1.1", "fontWeight": "600" }],
+                        "headline-lg": ["32px", { "lineHeight": "1.2", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .material-symbols-outlined.fill {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        
+        /* Custom progress bar styles to match design system colors if needed beyond Tailwind */
+        .tr-color { color: #0058be; }
+        .tr-bg { background-color: #0058be; }
+        .tr-bg-light { background-color: #d8e2ff; }
+        
+        .cc-color { color: #7b4c9e; }
+        .cc-bg { background-color: #7b4c9e; }
+        .cc-bg-light { background-color: #eaddff; }
+        
+        .lr-color { color: #8c5000; }
+        .lr-bg { background-color: #8c5000; }
+        .lr-bg-light { background-color: #ffdcbe; }
+        
+        .gr-color { color: #ba1a1a; }
+        .gr-bg { background-color: #ba1a1a; }
+        .gr-bg-light { background-color: #ffdad6; }
+
+        /* Highlight styles for annotated essay */
+        .highlight-tr { background-color: #d8e2ff; border-bottom: 2px solid #0058be; cursor: pointer; }
+        .highlight-cc { background-color: #eaddff; border-bottom: 2px solid #7b4c9e; cursor: pointer; }
+        .highlight-lr { background-color: #ffdcbe; border-bottom: 2px solid #8c5000; cursor: pointer; }
+        .highlight-gr { background-color: #ffdad6; border-bottom: 2px solid #ba1a1a; cursor: pointer; }
+        
+        .circular-chart {
+            display: block;
+            margin: 0 auto;
+            max-width: 80%;
+            max-height: 250px;
+        }
+        .circle-bg {
+            fill: none;
+            stroke: #f4f4f5;
+            stroke-width: 3.8;
+        }
+        .circle {
+            fill: none;
+            stroke-width: 3.8;
+            stroke-linecap: round;
+            animation: progress 1s ease-out forwards;
+        }
+        @keyframes progress {
+            0% {
+                stroke-dasharray: 0 100;
+            }
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased min-h-screen">
+<!-- TopNavBar -->
+<nav class="bg-surface sticky top-0 w-full z-50 border-b border-outline-variant shadow-sm transition-all duration-300">
+<div class="flex justify-between items-center max-w-[1280px] mx-auto px-gutter h-16">
+<div class="flex items-center gap-6">
+<!-- Mini Gauge -->
+<div class="flex items-center justify-center w-10 h-10 rounded-full border-2 border-secondary bg-surface relative">
+<span class="font-label-md font-bold text-secondary">7.5</span>
+</div>
+<div class="flex flex-col">
+<h1 class="font-headline-md text-headline-md text-primary font-bold">The impact of social media on youth</h1>
+<div class="flex gap-2 mt-1">
+<span class="bg-surface-container-highest text-on-surface-variant font-label-sm px-2 py-0.5 rounded">Task 2</span>
+<span class="bg-surface-container-highest text-on-surface-variant font-label-sm px-2 py-0.5 rounded">Discussion</span>
+</div>
+</div>
+</div>
+<div class="hidden md:flex gap-6 items-center">
+<a class="font-label-md text-label-md text-secondary border-b-2 border-secondary pb-1 scale-95 active:opacity-80 transition-all" href="#">Tổng quan</a>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-secondary transition-colors scale-95 active:opacity-80 transition-all" href="#criteria">Chi tiết tiêu chí</a>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-secondary transition-colors scale-95 active:opacity-80 transition-all" href="#rewrite">Bài viết sửa lỗi</a>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-secondary transition-colors scale-95 active:opacity-80 transition-all" href="#vocabulary">Từ vựng</a>
+</div>
+<div class="flex items-center gap-3">
+<button class="font-label-md text-secondary bg-transparent border border-outline-variant hover:bg-surface-variant px-4 py-2 rounded-lg transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">share</span>
+<span>Chia sẻ</span>
+</button>
+<button class="font-label-md text-on-primary bg-primary hover:opacity-90 px-4 py-2 rounded-lg transition-opacity flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
+<span>Xuất PDF</span>
+</button>
+</div>
+</div>
+</nav>
+<main class="max-w-[1280px] mx-auto px-gutter py-section-gap space-y-section-gap">
+<!-- HERO SCORE ZONE -->
+<section class="grid grid-cols-1 md:grid-cols-12 gap-gutter items-center">
+<!-- Left: Overall Score -->
+<div class="md:col-span-4 flex flex-col items-center justify-center p-card-padding bg-surface-container-lowest border border-outline-variant rounded-xl h-full">
+<h2 class="font-headline-md text-on-surface mb-6">Overall Band Score</h2>
+<div class="relative w-48 h-48">
+<svg class="circular-chart w-full h-full transform -rotate-90" viewbox="0 0 36 36">
+<path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+<path class="circle stroke-secondary" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" stroke-dasharray="75, 100"></path>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center">
+<span class="font-display text-display text-primary">7.5</span>
+<span class="font-label-md text-on-surface-variant mt-1">Good User</span>
+</div>
+</div>
+</div>
+<!-- Right: Criteria Breakdowns -->
+<div class="md:col-span-8 p-card-padding bg-surface-container-lowest border border-outline-variant rounded-xl h-full flex flex-col justify-center gap-6">
+<!-- Task Response -->
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-lg flex items-center justify-center tr-bg-light tr-color font-label-md font-bold shrink-0">TR</div>
+<div class="flex-grow">
+<div class="flex justify-between mb-1">
+<span class="font-label-md text-on-surface">Task Response</span>
+<span class="font-label-md font-bold tr-color">7.0</span>
+</div>
+<div class="h-2 w-full bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full tr-bg rounded-full" style="width: 70%;"></div>
+</div>
+</div>
+</div>
+<!-- Coherence & Cohesion -->
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-lg flex items-center justify-center cc-bg-light cc-color font-label-md font-bold shrink-0">CC</div>
+<div class="flex-grow">
+<div class="flex justify-between mb-1">
+<span class="font-label-md text-on-surface">Coherence &amp; Cohesion</span>
+<span class="font-label-md font-bold cc-color">8.0</span>
+</div>
+<div class="h-2 w-full bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full cc-bg rounded-full" style="width: 80%;"></div>
+</div>
+</div>
+</div>
+<!-- Lexical Resource -->
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-lg flex items-center justify-center lr-bg-light lr-color font-label-md font-bold shrink-0">LR</div>
+<div class="flex-grow">
+<div class="flex justify-between mb-1">
+<span class="font-label-md text-on-surface">Lexical Resource</span>
+<span class="font-label-md font-bold lr-color">7.5</span>
+</div>
+<div class="h-2 w-full bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full lr-bg rounded-full" style="width: 75%;"></div>
+</div>
+</div>
+</div>
+<!-- Grammatical Range -->
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-lg flex items-center justify-center gr-bg-light gr-color font-label-md font-bold shrink-0">GR</div>
+<div class="flex-grow">
+<div class="flex justify-between mb-1">
+<span class="font-label-md text-on-surface">Grammatical Range &amp; Accuracy</span>
+<span class="font-label-md font-bold gr-color">7.0</span>
+</div>
+<div class="h-2 w-full bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full gr-bg rounded-full" style="width: 70%;"></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- QUESTION PROMPT & ANNOTATED ESSAY -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter" id="criteria">
+<!-- Sidebar: Details & Navigation -->
+<div class="lg:col-span-4 space-y-stack-md">
+<!-- Prompt Card -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-card-padding">
+<div class="flex items-center justify-between cursor-pointer mb-2" onclick="document.getElementById('prompt-content').classList.toggle('hidden')">
+<h3 class="font-label-md font-bold text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px]">assignment</span> Prompt
+                        </h3>
+<span class="material-symbols-outlined text-on-surface-variant">expand_more</span>
+</div>
+<div class="text-body-md text-on-surface-variant pt-2 border-t border-outline-variant" id="prompt-content">
+                        Some people believe that social media has a negative impact on young people's mental health. Others argue it provides necessary social connections. Discuss both views and give your own opinion.
+                    </div>
+</div>
+<!-- Criteria Detail Tabs -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col h-[600px]">
+<!-- Tab Headers -->
+<div class="flex border-b border-outline-variant bg-surface-container-low">
+<button class="flex-1 py-3 font-label-md text-center tr-color border-b-2 border-secondary font-bold bg-surface-container-lowest">TR</button>
+<button class="flex-1 py-3 font-label-md text-on-surface-variant text-center hover:bg-surface-variant transition-colors">CC</button>
+<button class="flex-1 py-3 font-label-md text-on-surface-variant text-center hover:bg-surface-variant transition-colors">LR</button>
+<button class="flex-1 py-3 font-label-md text-on-surface-variant text-center hover:bg-surface-variant transition-colors">GR</button>
+</div>
+<!-- Tab Content (TR Active) -->
+<div class="p-card-padding overflow-y-auto flex-1 bg-surface-container-lowest">
+<div class="flex items-center gap-3 mb-6">
+<div class="w-12 h-12 rounded-lg tr-bg-light tr-color flex items-center justify-center font-headline-md font-bold">7.0</div>
+<div>
+<h4 class="font-label-md font-bold text-on-surface">Task Response</h4>
+<p class="text-label-sm text-on-surface-variant">Addresses all parts of the task</p>
+</div>
+</div>
+<div class="space-y-4">
+<!-- Strength -->
+<div class="p-4 rounded-lg bg-surface-container-low border border-outline-variant">
+<div class="flex gap-2 items-start">
+<span class="material-symbols-outlined text-[#146c2e] text-[20px]">check_circle</span>
+<div>
+<h5 class="font-label-sm text-on-surface mb-1">Điểm mạnh</h5>
+<p class="text-body-md text-on-surface-variant text-sm">Bạn đã phân tích rõ cả hai khía cạnh của vấn đề (tác động tiêu cực và kết nối xã hội) và đưa ra quan điểm cá nhân rõ ràng ở phần kết luận.</p>
+</div>
+</div>
+</div>
+<!-- Issue -->
+<div class="p-4 rounded-lg bg-surface-container-low border border-outline-variant">
+<div class="flex gap-2 items-start">
+<span class="material-symbols-outlined text-[#b3261e] text-[20px]">error</span>
+<div>
+<div class="flex items-center gap-2 mb-1">
+<h5 class="font-label-sm text-on-surface">Cần cải thiện</h5>
+<span class="bg-[#ffdad6] text-[#ba1a1a] text-[10px] px-1.5 py-0.5 rounded font-bold">L</span>
+</div>
+<p class="text-body-md text-on-surface-variant text-sm mb-2">Đoạn 2 (Body 1) phân tích tác động tiêu cực chưa đủ sâu. Ví dụ đưa ra hơi chung chung.</p>
+<div class="bg-surface p-2 rounded text-sm text-on-surface-variant border border-outline-variant border-l-2 border-l-[#ba1a1a]">
+<strong class="font-label-sm block mb-1">Gợi ý:</strong>
+                                            Thay vì chỉ nói "gây trầm cảm", hãy giải thích quá trình: "việc liên tục so sánh bản thân với những hình ảnh hoàn hảo trên mạng dẫn đến cảm giác tự ti, từ đó gia tăng nguy cơ trầm cảm."
+                                        </div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Main Canvas: Annotated Essay -->
+<div class="lg:col-span-8">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-card-padding h-full min-h-[600px] flex flex-col">
+<div class="flex justify-between items-center mb-6 border-b border-outline-variant pb-4">
+<h3 class="font-headline-md text-on-surface">Bài làm của bạn</h3>
+<div class="flex gap-2 items-center bg-error-container text-on-error-container px-3 py-1.5 rounded-full font-label-sm">
+<span class="material-symbols-outlined text-[16px]">warning</span>
+                            12 lỗi được tìm thấy
+                        </div>
+</div>
+<div class="font-body-lg text-on-surface space-y-4 leading-relaxed">
+<p>
+                            In recent years, the proliferation of social media platforms has transformed how people interact. While some argue that this phenomenon is detrimental to the mental well-being of the younger generation, others contend that it offers <span class="highlight-lr relative group">vital social networks<span class="absolute hidden group-hover:block bottom-full left-1/2 -translate-x-1/2 mb-2 w-max bg-surface-inverse text-on-surface-inverse text-xs p-2 rounded z-10 shadow-md">Vocabulary is slightly informal</span></span>. This essay will discuss both perspectives before concluding that the benefits outweigh the drawbacks if used moderately.
+                        </p>
+<p>
+                            On the one hand, critics of social media point to its negative psychological effects. Youth today spend <span class="highlight-gr">excessive amount of times</span> scrolling through feeds, which often portray idealized versions of reality. <span class="highlight-tr group relative">This can lead to depression and anxiety.<span class="absolute hidden group-hover:block bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 bg-surface-container-lowest border border-outline-variant text-on-surface text-sm p-3 rounded z-10 shadow-lg">Needs more development. Explain *how* it leads to depression.</span></span> Furthermore, cyberbullying has become a prevalent issue, causing severe emotional distress among teenagers who might not have the maturity to handle online harassment.
+                        </p>
+<p>
+<span class="highlight-cc">On the other hand</span>, social media provides platforms for essential social connections, especially in an increasingly digital world. For introverted individuals, connecting online can be less intimidating than face-to-face interactions, allowing them to form communities based on shared interests. Moreover, during unprecedented times like the recent pandemic, these platforms were <span class="highlight-lr">crucial for maintaining relationships</span> when physical meetings were impossible.
+                        </p>
+<p>
+                            In conclusion, although the potential for mental health issues via cyberbullying and unrealistic comparisons is real, social media remains an indispensable tool for connection. I believe that through proper digital literacy education, young people can learn to navigate these platforms safely, thereby maximizing the benefits while mitigating the risks.
+                        </p>
+</div>
+</div>
+</div>
+</section>
+<!-- IMPROVED REWRITE SECTION -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-card-padding" id="rewrite">
+<h2 class="font-headline-lg text-on-surface mb-8 text-center">So sánh &amp; Cải thiện</h2>
+<!-- Before vs After Score -->
+<div class="flex flex-col md:flex-row items-center justify-center gap-8 mb-12">
+<div class="flex flex-col items-center opacity-60">
+<span class="font-label-md text-on-surface-variant mb-2">Bài của bạn</span>
+<div class="w-24 h-24 rounded-full border-4 border-outline-variant flex items-center justify-center bg-surface-container-low">
+<span class="font-display text-on-surface-variant text-3xl">7.5</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[48px] text-surface-tint">arrow_forward</span>
+<div class="flex flex-col items-center">
+<span class="font-label-md text-primary mb-2 font-bold">Bài viết gợi ý</span>
+<div class="w-32 h-32 rounded-full border-4 border-[#146c2e] flex items-center justify-center bg-[#f2fbf4] shadow-[0_0_20px_rgba(20,108,46,0.1)]">
+<span class="font-display text-[#146c2e]">8.5</span>
+</div>
+</div>
+</div>
+<!-- Sub-scores improvement -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12 max-w-3xl mx-auto">
+<div class="bg-surface-container-low rounded-lg p-3 text-center border border-outline-variant">
+<span class="font-label-sm text-on-surface-variant block mb-1">Task Response</span>
+<div class="flex items-center justify-center gap-2">
+<span class="text-on-surface line-through opacity-50">7.0</span>
+<span class="material-symbols-outlined text-[16px] text-[#146c2e]">arrow_upward</span>
+<span class="font-bold text-[#146c2e]">8.0</span>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-lg p-3 text-center border border-outline-variant">
+<span class="font-label-sm text-on-surface-variant block mb-1">Coherence</span>
+<div class="flex items-center justify-center gap-2">
+<span class="text-on-surface line-through opacity-50">8.0</span>
+<span class="material-symbols-outlined text-[16px] text-[#146c2e]">arrow_upward</span>
+<span class="font-bold text-[#146c2e]">9.0</span>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-lg p-3 text-center border border-outline-variant">
+<span class="font-label-sm text-on-surface-variant block mb-1">Lexical</span>
+<div class="flex items-center justify-center gap-2">
+<span class="text-on-surface line-through opacity-50">7.5</span>
+<span class="material-symbols-outlined text-[16px] text-[#146c2e]">arrow_upward</span>
+<span class="font-bold text-[#146c2e]">8.5</span>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-lg p-3 text-center border border-outline-variant">
+<span class="font-label-sm text-on-surface-variant block mb-1">Grammar</span>
+<div class="flex items-center justify-center gap-2">
+<span class="text-on-surface line-through opacity-50">7.0</span>
+<span class="material-symbols-outlined text-[16px] text-[#146c2e]">arrow_upward</span>
+<span class="font-bold text-[#146c2e]">8.0</span>
+</div>
+</div>
+</div>
+<!-- Improved Text Panel -->
+<div class="bg-surface rounded-xl p-8 border border-outline-variant mb-8" id="vocabulary">
+<h3 class="font-headline-md text-on-surface mb-6 border-b border-outline-variant pb-2">Bài viết hoàn thiện (Band 8.5)</h3>
+<div class="font-body-lg text-on-surface space-y-4 leading-relaxed">
+<p>
+                        In recent years, the <span class="bg-secondary-fixed text-on-secondary-fixed px-1 rounded">ubiquity</span> of social media platforms has fundamentally transformed human interaction. While a notable contingent argues that this phenomenon is <span class="bg-secondary-fixed text-on-secondary-fixed px-1 rounded">detrimental to the psychological well-being</span> of adolescents, others contend that it provides <span class="bg-secondary-fixed text-on-secondary-fixed px-1 rounded">indispensable avenues for social cohesion</span>. This essay will examine both perspectives before concluding that, when utilized judiciously, the advantages of digital connectivity outweigh its inherent risks.
+                    </p>
+<p>
+                        Advocates of the former view validly point to the <span class="bg-secondary-fixed text-on-secondary-fixed px-1 rounded">adverse psychological ramifications</span> associated with excessive digital consumption. Youth today frequently spend <span class="bg-[#ffdad6] text-[#ba1a1a] px-1 rounded line-through">excessive amount of times</span> <span class="bg-secondary-fixed text-on-secondary-fixed px-1 rounded">an inordinate amount of time</span> navigating feeds that invariably project curated, idealized versions of reality. This <span class="bg-secondary-fixed text-on-secondary-fixed px-1 rounded">perpetual exposure to unattainable standards</span> can foster profound feelings of inadequacy, subsequently acting as a catalyst for anxiety and depressive disorders. Furthermore, the anonymity afforded by the internet has seen cyberbullying emerge as a <span class="bg-secondary-fixed text-on-secondary-fixed px-1 rounded">pervasive contemporary threat</span>, inflicting significant emotional trauma on vulnerable youth.
+                    </p>
+</div>
+</div>
+<!-- Key Collocations -->
+<div>
+<h4 class="font-label-md font-bold text-on-surface mb-4">Từ vựng &amp; Cụm từ nổi bật (Key Collocations)</h4>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="flex justify-between items-center p-3 bg-surface-container-low rounded border border-outline-variant">
+<span class="font-body-md font-bold text-on-surface">ubiquity</span>
+<span class="font-body-md text-on-surface-variant">sự phổ biến rộng khắp</span>
+</div>
+<div class="flex justify-between items-center p-3 bg-surface-container-low rounded border border-outline-variant">
+<span class="font-body-md font-bold text-on-surface">detrimental to the psychological well-being</span>
+<span class="font-body-md text-on-surface-variant">có hại cho sức khỏe tâm lý</span>
+</div>
+<div class="flex justify-between items-center p-3 bg-surface-container-low rounded border border-outline-variant">
+<span class="font-body-md font-bold text-on-surface">indispensable avenues for social cohesion</span>
+<span class="font-body-md text-on-surface-variant">phương tiện không thể thiếu cho sự gắn kết xã hội</span>
+</div>
+<div class="flex justify-between items-center p-3 bg-surface-container-low rounded border border-outline-variant">
+<span class="font-body-md font-bold text-on-surface">adverse psychological ramifications</span>
+<span class="font-body-md text-on-surface-variant">hậu quả tâm lý tiêu cực</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer Area (Actions) -->
+<footer class="bg-surface-container-lowest border-t border-outline-variant w-full mt-section-gap">
+<div class="max-w-[1280px] mx-auto py-8 px-gutter flex flex-col md:flex-row justify-between items-center gap-4">
+<p class="font-label-sm text-on-surface-variant">© 2024 IELTS AI Grader. Tất cả quyền được bảo lưu.</p>
+<div class="flex gap-4">
+<button class="font-label-md text-primary bg-surface-container-highest hover:bg-outline-variant px-6 py-3 rounded-lg transition-colors">
+                    Viết lại bài
+                </button>
+<button class="font-label-md text-on-primary bg-primary hover:opacity-90 px-6 py-3 rounded-lg transition-opacity shadow-sm">
+                    Bài viết mới
+                </button>
+</div>
+</div>
+</footer>
+</body></html>
