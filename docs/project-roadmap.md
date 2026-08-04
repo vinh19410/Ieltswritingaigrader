@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-07-28
+Last updated: 2026-08-03
 
 ## Brand
 
@@ -8,7 +8,13 @@ Last updated: 2026-07-28
 
 ## Status
 
-Current state: prototype with monorepo groundwork complete; official workspace release **v0.0.33**. Rebranding to WriteBuddy in progress. Frontend prototype cleanup includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test demo (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin users directory, Task 1 severity badges, and global product-feedback FAB.
+Current state: monorepo with three apps (web, API, blog) plus shared contracts; official workspace release **v0.0.35**. Rebranding to WriteBuddy is largely done (brand name, domain `writebuddy.io.vn`, Astro SEO blog live). Product surface includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin ops console + users directory, Task 1 severity badges, global product-feedback FAB, durable submission history + progress tracking, leaderboard, onboarding entry test, user settings, and a live paid subscription flow (Sepay VietQR checkout + quota tiers).
+
+**Shipped in v0.0.34–v0.0.35 (grading calibration):**
+
+- v0.0.35: show all error severities on low-band essays (issue #118 removed the band filter).
+- v0.0.34: raised inline error target to ~10 with an anti-fabrication guard (issue #115).
+- Task 1 grading aligned with teacher feedback; `gpt-5.6-luna` recorded live for Task 1 via `OPENAI_MODEL_TASK1` (issue #110).
 
 **Shipped in v0.0.33 (maintainer-facing):**
 
@@ -28,7 +34,7 @@ Current state: prototype with monorepo groundwork complete; official workspace r
 - Admin users list with overall band + read-only user detail/history.
 - Teacher framing UX, rewrite reliability, grading loading/email polish.
 
-The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Caddy ingress. Pushes to `main` publish immutable SHA images and auto-deploy that SHA when `PRODUCTION_MONGODB_DB_NAME` is set (DB confirm, rollback-tagged binary swap, `/health` + `/version` only). Vocabulary migration and sample-framework prewarm/activate stay outside deploy as operator/runbook steps. `workflow_dispatch` remains for redeploying a published SHA. Remaining launch-prep infra: VPS pull-auth/rate-limit hardening if desired, GitHub production environment protection, old manual container cleanup, leftover Redis container cleanup if present, authenticated rewrite smoke automation, observability. Latest `gpt-4o-mini` timeout-60 calibration remains accepted-by-exception, not a clean automated gate pass. Durable Full Test history still incomplete. Do not scale API replicas without a cross-process payment/leaderboard transport.
+The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Caddy ingress. Pushes to `main` publish immutable SHA images and auto-deploy that SHA when `PRODUCTION_MONGODB_DB_NAME` is set (DB confirm, rollback-tagged binary swap, `/health` + `/version` only). Vocabulary migration and sample-framework prewarm/activate stay outside deploy as operator/runbook steps. `workflow_dispatch` remains for redeploying a published SHA. The web and blog apps deploy to Cloudflare Pages (`pnpm run deploy:web` / `deploy:blog` via Wrangler). Remaining launch-prep infra: VPS pull-auth/rate-limit hardening if desired, GitHub production environment protection, old manual container cleanup, authenticated rewrite smoke automation, observability. Task 1 grading now runs `gpt-5.6-luna` (via `OPENAI_MODEL_TASK1`); the default `OPENAI_MODEL` remains `gpt-4o-mini` and its timeout-60 calibration is still accepted-by-exception rather than a clean automated gate pass. Durable Full Test history still incomplete (Full Test state stays browser-persisted). Do not scale API replicas without a cross-process payment/leaderboard transport (payment SSE + leaderboard cache are process-local after Redis removal).
 
 ## Roadmap
 
@@ -40,13 +46,13 @@ The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Ca
 | 3a. Draft question-bank importer | Done | Import local writing-question exports into MongoDB Atlas as draft-only records |
 | 3b. Email lead capture | Done | Capture user emails via post-grading modal and quota-blocked inline form |
 | 3c. Full Test mode | Done | Add the random-only fullscreen 60-minute two-task mock exam flow |
-| 4. Real grading service | In Progress | Harden API grading and make it production-ready |
-| 5. Data model and history | Pending | Store essays, scores, and progress over time |
-| 6. Auth and account flows | Pending | Production-harden the existing Clerk identity and account-scoped progress/history boundaries |
-| 7. Pricing and billing | Pending | Wire plan selection to a payment flow |
+| 4. Real grading service | In Progress | API grading live (`gpt-5.6-luna` Task 1); eval harness + gates exist; full production-grade acceptance still open |
+| 5. Data model and history | In Progress | Durable submission history + API-backed progress tracking live; full learning-history timeline and durable Full Test history still incomplete |
+| 6. Auth and account flows | Done | Clerk identity, account-scoped submissions/quota/progress, admin users directory, onboarding entry test all live |
+| 7. Pricing and billing | In Progress | Live Sepay VietQR checkout: `POST /payment/orders` + SSE status stream + webhook, subscription tiers with auto-renew + cron lifecycle, quota guard; pricing content and B2B tiers still to finalize |
 | 8. Teacher workflow | Pending | Support educator-facing review and cohort features |
-| 9. Production launch prep | In Progress | Keep verified Docker Hub/VPS API deploy stable, then add observability, QA gates, and cleanup |
-| 10. Brand and marketing | In Progress | WriteBuddy brand, landing page, social presence |
+| 9. Production launch prep | In Progress | Docker Hub/VPS API auto-deploy stable; web + blog on Cloudflare Pages; observability, QA gates, and cleanup remain |
+| 10. Brand and marketing | In Progress | WriteBuddy brand + domain done; Astro SEO blog live (10 posts); landing page live; social presence ongoing |
 | 11. Public launch | Pending | Beta + public launch in Vietnam market |
 
 ## Near-Term Priorities
@@ -85,11 +91,10 @@ The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Ca
 
 - Make grading deterministic enough for automated regression tests.
 - Decide whether Full Test submissions should become durable history or stay browser-persisted demo state.
-- Add persistence for essay history and progress.
-- Replace static drill and pricing content with data-backed content.
+- Replace static drill content with data-backed content (essay history + progress persistence already live).
 - Build the review/publish workflow for imported draft question-bank data.
-- Add web deployment and preview-environment documentation once a target platform exists.
-- Build SEO content pipeline (Vietnamese IELTS writing tips blog).
+- Document web/blog preview-environment workflow on Cloudflare Pages (deploy scripts already exist).
+- Grow the SEO content pipeline (Astro Vietnamese IELTS blog is live with an initial post set).
 - Establish KOL/KOC partnerships with IELTS teachers in Vietnam.
 - Launch referral program after initial traction.
 
