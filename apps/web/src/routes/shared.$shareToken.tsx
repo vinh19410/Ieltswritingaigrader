@@ -71,25 +71,26 @@ function SharedSubmissionBody({
 
   return (
     <div className="mx-auto min-h-full max-w-7xl space-y-4 p-4">
-      <header className="space-y-1">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">Shared submission</p>
-        <h1 className="text-xl font-semibold">WriteBuddy review</h1>
-      </header>
-
       {grading ? (
+        // RT4: no separate route <header> here — GradingResults' own sticky header (readOnly,
+        // so its action cluster is hidden) already renders the title, avoiding a double header.
         <GradingResults
           result={{ ...grading, submissionId: undefined }}
           essayContent={data.essay.content}
           question={{
             task: data.essay.task,
             type: data.essay.type,
-            title: "Shared submission",
+            title: "WriteBuddy review",
             prompt: data.essay.question,
           }}
           readOnly
         />
       ) : (
-        <p className="text-sm text-muted-foreground">Grading not available for this submission.</p>
+        <header className="space-y-1">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">Shared submission</p>
+          <h1 className="text-xl font-semibold">WriteBuddy review</h1>
+          <p className="text-sm text-muted-foreground">Grading not available for this submission.</p>
+        </header>
       )}
 
       <SharedCommentsSection shareToken={shareToken} canComment={data.canComment} />

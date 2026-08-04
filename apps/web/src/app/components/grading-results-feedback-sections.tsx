@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronsUpDown, FilePlus2, PencilLine } from "lucide-react";
+import { ChevronsUpDown, ClipboardList, FilePlus2, PencilLine, TriangleAlert } from "lucide-react";
 import type { GrammarError, InlineErrorCriterion } from "@writebuddy/contracts";
 import type { QuestionSummary } from "../app-flow-store";
 import type { EssayAnnotationModel } from "./essay-annotation-view";
@@ -11,11 +11,12 @@ import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { cn } from "./ui/utils";
 
-function getTaskLabel(task: QuestionSummary["task"]): string {
+/** Exported for reuse in the sticky header (RT10) — avoid duplicating task/type label formatting. */
+export function getTaskLabel(task: QuestionSummary["task"]): string {
   return task === "task1" ? "Task 1" : "Task 2";
 }
 
-function formatEssayTypeLabel(type: string): string {
+export function formatEssayTypeLabel(type: string): string {
   return type ? `${type[0].toUpperCase()}${type.slice(1)}` : type;
 }
 
@@ -26,10 +27,13 @@ export function QuestionSummarySection({ question }: { question: QuestionSummary
 
   return (
     <Card className="h-full">
-      <CardHeader className="pb-3">
+      <CardHeader className="pb-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <CardTitle className="text-lg">{t("grading.questionSummary")}</CardTitle>
+          <div className="min-w-0 space-y-1.5">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <ClipboardList className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              {t("grading.questionSummary")}
+            </CardTitle>
             <h2 className="text-base font-semibold leading-snug">{question.title}</h2>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -38,7 +42,7 @@ export function QuestionSummarySection({ question }: { question: QuestionSummary
           </div>
         </div>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-3 border-t pt-4">
         {question.imageUrl && (
           <img
             src={question.imageUrl}
@@ -88,15 +92,18 @@ export function AnnotatedEssaySection({
 
   return (
     <Card className="h-full">
-      <CardHeader className="pb-3">
+      <CardHeader className="pb-4">
         <div className="flex items-center justify-between gap-3">
           <CardTitle className="text-lg">{t("grading.annotatedEssay")}</CardTitle>
           {model.matchedCount > 0 && (
-            <Badge variant="destructive">{t("grading.instances", { count: model.matchedCount })}</Badge>
+            <Badge variant="destructive" className="gap-1">
+              <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("grading.instances", { count: model.matchedCount })}
+            </Badge>
           )}
         </div>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-3 border-t pt-4">
         {model.matchedCount === 0 && (
           <p className="rounded-md border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
             {t("grading.noMatchedAnnotations")}

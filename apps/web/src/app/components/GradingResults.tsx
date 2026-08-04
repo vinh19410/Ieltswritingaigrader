@@ -11,6 +11,7 @@ import {
 import { getMatchedInlineErrorItems } from "./grading-results-inline-error-items";
 import { GradingFullEssayRewriteSection } from "./grading-full-essay-rewrite-section";
 import { CriteriaTabsSection, OverallBandSection } from "./grading-results-score-sections";
+import { GradingResultsStickyHeader } from "./grading-results-sticky-header";
 import { GradingParagraphFeedbackSection } from "./grading-paragraph-feedback-section";
 import { ScoreDeltaCard } from "./score-delta-card";
 import type { CriterionTabValue } from "./grading-criterion-tab-values";
@@ -24,6 +25,7 @@ import {
   GradingStrengthsSummarySection,
   shouldShowStrengthsSummary,
 } from "./grading-strengths-summary-section";
+import { cn } from "./ui/utils";
 
 interface GradingResultsProps {
   result: GradingResult;
@@ -33,6 +35,12 @@ interface GradingResultsProps {
   previousResult?: GradingResult | null;
   question?: QuestionSummary | null;
   readOnly?: boolean;
+  /**
+   * Rendering context. "page" (default) shows the sticky summary header and owns
+   * Share/Revise/New once (RT3). "embedded" (Full Test two-panel grid) suppresses the
+   * sticky header and collapses the inner grid to one column (RT6).
+   */
+  variant?: "page" | "embedded";
 }
 
 function getScrollBehavior(): ScrollBehavior {
@@ -48,7 +56,9 @@ export function GradingResults({
   previousResult,
   question,
   readOnly = false,
+  variant = "page",
 }: GradingResultsProps) {
+  const isEmbedded = variant === "embedded";
   const reactId = useId();
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [activeAnnotationId, setActiveAnnotationId] = useState<string | null>(null);
@@ -93,9 +103,25 @@ export function GradingResults({
     readOnly,
   });
 
+  // RT3: in page variant the sticky header is the single owner of Share/Revise/New —
+  // ResultShareTopBar + ResultActionsSection stay only for the embedded (Full Test) variant,
+  // which keeps its pre-existing behavior unchanged.
+  const gatedSubmissionId = showShareActions ? result.submissionId : undefined;
+
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-4">
-      {showShareActions && result.submissionId ? (
+    <div className="mx-auto w-full max-w-7xl space-y-4 md:space-y-5">
+      {!isEmbedded && (
+        <GradingResultsStickyHeader
+          result={result}
+          question={question}
+          onNewEssay={onNewEssay}
+          onReviseEssay={onReviseEssay}
+          submissionId={gatedSubmissionId}
+          readOnly={readOnly}
+        />
+      )}
+
+      {isEmbedded && showShareActions && result.submissionId ? (
         <ResultShareTopBar submissionId={result.submissionId} />
       ) : null}
 
@@ -105,9 +131,11 @@ export function GradingResults({
         <GradingWordCountWarningBanner warning={result.wordCountWarning} />
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        {question && <QuestionSummarySection question={question} />}
+      <div className={cn("grid gap-4 md:gap-5", isEmbedded ? "grid-cols-1" : "lg:grid-cols-2")}>
+        {/* Hero (full-width, lg:col-span-2) leads the report per Stitch v2; placed before the
+            single-column Question card so the sparse lg grid never leaves an empty cell (RT5/I1). */}
         <OverallBandSection result={result} />
+        {question && <QuestionSummarySection question={question} />}
 
         {shouldShowStrengthsSummary(result.strengthsSummary) ? (
           <GradingStrengthsSummarySection strengthsSummary={result.strengthsSummary} />
@@ -139,13 +167,22 @@ export function GradingResults({
           upgradedBands={result.upgradedBands}
           upgradedOverallBand={result.upgradedOverallBand}
           wordCount={result.wordCount}
+          originalOverallBand={result.overallBand}
+          originalBands={{
+            taskResponse: result.taskResponse.band,
+            coherenceCohesion: result.coherenceCohesion.band,
+            lexicalResource: result.lexicalResource.band,
+            grammaticalRange: result.grammaticalRange.band,
+          }}
         />
-        <ResultActionsSection
-          onNewEssay={onNewEssay}
-          onReviseEssay={onReviseEssay}
-          submissionId={showShareActions ? result.submissionId : undefined}
-          readOnly={readOnly}
-        />
+        {isEmbedded && (
+          <ResultActionsSection
+            onNewEssay={onNewEssay}
+            onReviseEssay={onReviseEssay}
+            submissionId={gatedSubmissionId}
+            readOnly={readOnly}
+          />
+        )}
       </div>
     </div>
   );

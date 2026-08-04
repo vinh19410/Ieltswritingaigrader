@@ -15,6 +15,7 @@ import {
   parseErrorSeverity,
   shouldShowSeverityBadge,
 } from "./grading-error-severity";
+import { ANNOTATION_SCROLL_MARGIN_CLASS } from "./grading-results-sticky-header";
 import { Badge } from "./ui/badge";
 
 export type EssayAnnotationItem = {
@@ -208,7 +209,8 @@ export function EssayAnnotationView({
               <span
                 id={seg.id}
                 className={cn(
-                  "scroll-mt-24 rounded px-0.5 cursor-pointer transition",
+                  ANNOTATION_SCROLL_MARGIN_CLASS,
+                  "rounded px-0.5 cursor-pointer transition",
                   // default highlight color based on criterion
                   seg.criterion
                     ? CRITERION_STYLES[seg.criterion].highlightClass

@@ -5,7 +5,7 @@ import { generateFullEssayRewrite } from "../api-client";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
 import { HighlightedRewrite } from "./grading-highlighted-rewrite";
-import { GradingUpgradedScoreSummary } from "./grading-upgraded-score-summary";
+import { GradingUpgradedScoreSummary, type OriginalBands } from "./grading-upgraded-score-summary";
 import {
   getRewriteRequestView,
   getRewriteSectionCacheAvailability,
@@ -22,6 +22,9 @@ interface GradingFullEssayRewriteSectionProps {
   upgradedBands?: UpgradedBands;
   upgradedOverallBand?: number;
   wordCount?: number;
+  /** Presentational-only original (pre-rewrite) bands from the already-fetched result (RT2). */
+  originalOverallBand?: number;
+  originalBands?: OriginalBands;
 }
 
 type UpgradedBands = NonNullable<GradingRewriteResponse["upgradedBands"]>;
@@ -33,6 +36,8 @@ export function GradingFullEssayRewriteSection({
   upgradedBands: cachedUpgradedBands,
   upgradedOverallBand: cachedUpgradedOverallBand,
   wordCount: cachedWordCount,
+  originalOverallBand,
+  originalBands,
 }: GradingFullEssayRewriteSectionProps) {
   const cacheAvailability = getRewriteSectionCacheAvailability({
     cachedRewrite,
@@ -101,9 +106,9 @@ export function GradingFullEssayRewriteSection({
     <section className="space-y-3 lg:col-span-2">
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle className="text-lg">Bài viết cải thiện</CardTitle>
+          <CardTitle className="text-center text-xl">So sánh &amp; Cải thiện</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-6">
           {requestView.showLoading && (
             <p className="text-sm text-muted-foreground">Đang tạo bài viết cải thiện...</p>
           )}
@@ -136,6 +141,8 @@ export function GradingFullEssayRewriteSection({
                   upgradedBands={upgradedBands}
                   upgradedOverallBand={upgradedOverallBand}
                   wordCount={wordCount}
+                  originalOverallBand={originalOverallBand}
+                  originalBands={originalBands}
                 />
               )}
               <HighlightedRewrite
@@ -156,14 +163,16 @@ export function GradingFullEssayRewriteSection({
 
 function CollocationList({ collocations }: { collocations: ImprovedEssayCollocation[] }) {
   return (
-    <div className="border-t pt-4">
-      <p className="text-sm font-medium mb-3">Từ vựng theo chủ đề</p>
+    <div className="space-y-3 border-t pt-4">
+      <p className="text-sm font-semibold">Từ vựng &amp; Cụm từ nổi bật</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {collocations.map((col, i) => (
-          <div key={i} className="rounded-md border bg-muted/40 px-3 py-2 text-sm">
-            <span className="font-medium">{col.phrase}</span>
-            <span className="ml-2 text-muted-foreground text-xs">{col.phonetic}</span>
-            <p className="mt-0.5 text-muted-foreground">{col.meaningVi}</p>
+          <div key={i} className="flex items-center justify-between gap-3 rounded-lg border bg-muted/30 px-3 py-2.5 text-sm">
+            <div className="min-w-0">
+              <span className="font-semibold">{col.phrase}</span>
+              <span className="ml-2 text-xs text-muted-foreground">{col.phonetic}</span>
+            </div>
+            <p className="shrink-0 text-right text-muted-foreground">{col.meaningVi}</p>
           </div>
         ))}
       </div>
