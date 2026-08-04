@@ -131,7 +131,11 @@ export function GradingResults({
         <GradingWordCountWarningBanner warning={result.wordCountWarning} />
       ) : null}
 
-      <div className={cn("grid gap-4 md:gap-5", isEmbedded ? "grid-cols-1" : "lg:grid-cols-2")}>
+      {/* Embedded (Full Test panel) stacks as a flex column, NOT a 1-col grid: several section
+          cards carry `lg:col-span-2`, and a col-span-2 item inside a single-column grid forces CSS
+          grid to synthesise an implicit second column at ≥lg, squeezing the span-1 cards (RT6). A
+          plain flex column makes those grid-only col-span classes inert so everything is full-width. */}
+      <div className={cn("gap-4 md:gap-5", isEmbedded ? "flex flex-col" : "grid lg:grid-cols-2")}>
         {/* Hero (full-width, lg:col-span-2) leads the report per Stitch v2; placed before the
             single-column Question card so the sparse lg grid never leaves an empty cell (RT5/I1). */}
         <OverallBandSection result={result} />
