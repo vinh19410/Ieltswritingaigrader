@@ -237,6 +237,16 @@
     "strengthsSummary": {
       "title": "Strengths & upgrade direction",
       "subtitle": "Holistic coaching across ideas, coherence, vocabulary, and grammar."
+    },
+    "logicAnalysis": {
+      "title": "Logic Chain Analysis",
+      "currentLabel": "Current logic",
+      "problemLabel": "Problem",
+      "recommendedLabel": "Recommended logic"
+    },
+    "sentenceCorrections": {
+      "title": "Sentence Corrections",
+      "rewriteLabel": "Rewrite"
     }
   },
   "emailCapture": {

@@ -112,6 +112,8 @@ export async function getSubmissionForUser(
           ...(grading.wordCountWarning && { wordCountWarning: grading.wordCountWarning }),
           ...(grading.strengthsSummary && { strengthsSummary: grading.strengthsSummary }),
           ...(grading.paragraphFeedback && { paragraphFeedback: grading.paragraphFeedback }),
+          ...(grading.logicAnalysis && { logicAnalysis: grading.logicAnalysis }),
+          ...(grading.sentenceCorrections && { sentenceCorrections: grading.sentenceCorrections }),
           ...(grading.vocabularyEnhancements && {
             vocabularyEnhancements: grading.vocabularyEnhancements,
           }),

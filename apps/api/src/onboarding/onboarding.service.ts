@@ -85,7 +85,9 @@ export class OnboardingService {
           { role: 'user', content: user },
         ],
         response_format: { type: 'json_object' },
-        max_completion_tokens: 512,
+        // OPENAI_MODEL is a reasoning model (gpt-5.6-luna): reasoning tokens count
+        // against this budget, so headroom over the pre-reasoning 512 avoids empty output.
+        max_completion_tokens: 6000,
       });
       const latencyMs = Date.now() - startTime;
       aiText = response.choices[0]?.message?.content ?? '';

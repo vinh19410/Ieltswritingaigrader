@@ -147,6 +147,30 @@ const TASK_1_FEEDBACK_GUIDANCE = `Task 1 feedback guidance. SCOPE: this guidance
 // student, without fabricating statistics.
 const TASK_2_EXAMPLE_RULE = `- When advising the student to add or improve an example, DO NOT give generic advice ("add a specific example"). You MUST model a concrete illustration: name a specific country/region, a specific group of people, and a concrete action or outcome (e.g. "university students in Finland...", "smallholder farmers in the Mekong Delta..."). Do not fabricate statistics.`;
 
+// Task 2-only: the two human-examiner feedback blocks the app must now emit.
+// Mirrors the teacher tables in raw-data/teacher-granding-task2/teacher-feedback.md:
+//   logicAnalysis  -> "Logic hiện tại → Vấn đề → Logic nên viết" (reasoning-chain, TR level)
+//   sentenceCorrections -> "Original → Problem(Criterion) → Rewrite" (full-sentence level)
+// The DRY boundary vs errors[] is stated explicitly so the two do not overlap.
+const TASK_2_LOGIC_AND_SENTENCE_RULES = `Task 2 logic-chain analysis (logicAnalysis) — REQUIRED, this is the highest-value Task Response feedback:
+- For each main body argument, extract the student's CURRENT reasoning chain as short English keywords joined with " → " (e.g. "Government regulation → Protect children → Healthy").
+- Name the reasoning gap in "problem" (Vietnamese): typically one of thiếu explanation, thiếu ví dụ, thiếu effect/consequence, hoặc logic jump.
+- Write the CORRECTED, fuller chain in "recommendedLogic" as English keywords joined with " → ", adding the missing bridge/effect (e.g. "Government regulation → Reduce exposure to violent content → Protect mental development → Healthier behaviour").
+- Produce one entry per weak reasoning chain (aim 3–5). This operates ABOVE the sentence level — do not restate grammar/lexis fixes here.
+- A Task 2 essay whose ideas stop at claim + vague example (logic jumps, missing consequences) keeps Task Response at band 6 or below; reflect that in the band and cite these chains as evidence.
+
+Task 2 sentence corrections (sentenceCorrections) — REQUIRED, the full-sentence rewrite table:
+- Select the MOST IMPACTFUL sentences (heaviest effect on band), at most 8, ranked by severity. Do NOT correct every sentence — a band-6 learner must not be overwhelmed.
+- "original": one full sentence copied VERBATIM from the Essay (a complete sentence, not a fragment).
+- "problem": Vietnamese, prefixed with the affected criterion tag(s) using the codes TR (Task Response), CC (Coherence & Cohesion), LR (Lexical Resource), GRA (Grammatical Range & Accuracy) — e.g. "GRA: sai hòa hợp chủ ngữ–động từ. LR: collocation sai." A sentence may carry more than one tag in the text.
+- "criterion": the SINGLE most-affected IELTS criterion — exactly one of "taskResponse", "coherenceCohesion", "lexicalResource", "grammaticalRange".
+- "rewrite": the whole sentence rewritten in natural academic English at a higher band, preserving the student's meaning.
+- DRY BOUNDARY: sentenceCorrections rewrites WHOLE sentences for the heaviest problems; errors[] stays span-level (isolated grammar/lexis spans). Never surface the same fix in both — if a span is already in errors[], do not repeat it as a sentenceCorrection unless the whole sentence needs restructuring for a different reason.`;
+
+// Task 2-only paragraphFeedback quality lift: tie the comment to the reasoning chain,
+// not just surface phrasing, so paragraph feedback reaches examiner depth.
+const TASK_2_PARAGRAPH_FEEDBACK_RULE = `Task 2 paragraphFeedback depth: in "comment", diagnose the paragraph's REASONING (is the cause→effect→result chain complete? is the topic sentence a clear generalisation? is the example proving the claim?), not only wording. The "rewrite" must fix the reasoning gap you named, not merely polish grammar.`;
+
 function formatSubCriteriaKeys(keys: string[]): string {
   return keys.join(', ');
 }
@@ -222,6 +246,26 @@ export function buildGradingPrompt(
   // trailing blank line, so a task 2 prompt keeps the exact spacing it had before
   // the taxonomy block existed.
   const task1ErrorInstruction = isTask1 ? `${buildTask1ErrorInstruction()}\n` : '';
+  // Task 2-only JSON template fragment for the two examiner blocks, spliced into the
+  // output contract after paragraphFeedback. Empty for Task 1 so its shape is unchanged.
+  const task2JsonBlocks = isTask1
+    ? ''
+    : `  "logicAnalysis": [
+    {
+      "currentLogic": "<English keyword chain joined with →>",
+      "problem": "<Vietnamese: named reasoning gap>",
+      "recommendedLogic": "<English keyword chain joined with →, adding the missing bridge>"
+    }
+  ],
+  "sentenceCorrections": [
+    {
+      "original": "<verbatim full sentence from the essay>",
+      "problem": "<Vietnamese, prefixed with criterion tags e.g. 'GRA: ... LR: ...'>",
+      "criterion": "grammaticalRange",
+      "rewrite": "<whole sentence rewritten in higher-band academic English>"
+    }
+  ],
+`;
 
   const system = `You are a strict IELTS Writing examiner. Score the essay using the OFFICIAL IELTS band descriptors provided below. You must match the essay against these descriptors precisely.
 
@@ -281,6 +325,10 @@ ${isTask1 ? TASK_1_FEEDBACK_GUIDANCE : `Task 2 idea-depth guidance (applies to t
 - Prefer evidence of concrete outcomes (who is affected, what changes, why it matters) over generic illustrations
 - When ideaDevelopment or exampleQuality is weak, cite missing consequence links or non-specific examples in weaknesses/suggestions
 ${TASK_2_EXAMPLE_RULE}
+
+${TASK_2_LOGIC_AND_SENTENCE_RULES}
+
+${TASK_2_PARAGRAPH_FEEDBACK_RULE}
 `}
 === FRAMEWORK-AWARE COACHING AFTER OFFICIAL SCORING ===
 ${frameworkCoaching}
@@ -398,7 +446,7 @@ Return ONLY valid JSON in this exact format:
       "rewrite": "<improved English paragraph>"
     }
   ],
-  "strengthsSummary": [
+${task2JsonBlocks}  "strengthsSummary": [
     "<Vietnamese coaching sentence covering thinking/task>",
     "<Vietnamese coaching sentence covering coherence>",
     "<Vietnamese coaching sentence covering vocabulary>",
@@ -418,7 +466,7 @@ Rules:
 - strengthsSummary MUST be an array of 5–7 non-empty Vietnamese strings covering thinking, coherence, vocabulary, and grammar coaching
 - Before returning JSON, self-check all 8 strengths/weaknesses arrays: strengths items must be objects with "text", "canUpgradeFurther", "upgradeHint", and weaknesses items must be strings with straight double-quoted essay evidence; also verify all suggestions arrays have objects with "problem", "fix", "explanation"; also verify strengthsSummary length is 5–7 — rewrite any non-conforming item before output
 - Identify all significant error categories found, with 1-2 examples each and up to 10 genuine inline error examples across the errors array when the essay contains enough genuine issues; each example must include a "criterion" field
-${isTask1 ? '- Task 1 only: every error example MUST include "errorType" (taxonomy code) and "severity" (critical|major|minor|low); critical/major require a real rewrite in correction and non-empty explanation\n' : ''}- Keep quoted essay text under 18 words per error example
+${isTask1 ? '- Task 1 only: every error example MUST include "errorType" (taxonomy code) and "severity" (critical|major|minor|low); critical/major require a real rewrite in correction and non-empty explanation\n- Task 1 must NOT include "logicAnalysis" or "sentenceCorrections"\n' : '- Task 2 only: you MUST include a non-empty "logicAnalysis" array (at least one reasoning-chain entry) and a non-empty "sentenceCorrections" array (at most 8, ranked by impact); the JSON is invalid for Task 2 without both\n'}- Keep quoted essay text under 18 words per error example
 - For each error example, correction must be a complete corrected English sentence with enough surrounding context, not an isolated phrase
 - Every error example text must preserve the essay's original casing, punctuation, and wording
 - REMEMBER: Score from descriptor evidence. Do not inflate unsupported high bands, and do not cap high-band evidence because of isolated slips.`;

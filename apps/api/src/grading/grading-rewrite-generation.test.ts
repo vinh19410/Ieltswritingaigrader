@@ -75,7 +75,7 @@ describe('withTimeout', () => {
 })
 
 describe('generateValidatedGradingRewrite token budget and wall-clock timeout', () => {
-  it('sends the raised 4000-token completion budget to OpenAI', async () => {
+  it('sends the reasoning-headroom completion budget to OpenAI', async () => {
     const openai = makeOpenAiStub([validRewritePayload()])
     const usageLog = makeUsageLogService()
 
@@ -90,7 +90,7 @@ describe('generateValidatedGradingRewrite token budget and wall-clock timeout', 
       userId: 'user-1',
     })
 
-    assert.equal(openai.calls[0]?.max_completion_tokens, 4000)
+    assert.equal(openai.calls[0]?.max_completion_tokens, 12000)
   })
 
   it('logs a stable failureCode per attempt when both attempts fail validation', async () => {

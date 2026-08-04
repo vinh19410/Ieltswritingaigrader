@@ -13,7 +13,10 @@ import { buildFullEssayRewritePrompt } from './grading-rewrite-prompt-builder';
 import type { UpgradedBands } from './grading-rewrite-score-metadata';
 import type { GradingRewriteSource } from './grading-rewrite-source';
 
-const REWRITE_MAX_COMPLETION_TOKENS = 4000;
+// OPENAI_MODEL is a reasoning model (gpt-5.6-luna): hidden reasoning tokens count
+// against this budget on top of the visible output (a full rewritten essay + 10
+// collocations), so this carries generous headroom over the pre-reasoning 4000.
+const REWRITE_MAX_COMPLETION_TOKENS = 12000;
 
 /** Total wall-clock budget across the initial + repair OpenAI calls combined. */
 export const REWRITE_WALL_BUDGET_MS = 90_000;

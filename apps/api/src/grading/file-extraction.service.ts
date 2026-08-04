@@ -11,7 +11,9 @@ import path from 'node:path';
 import mammoth from 'mammoth';
 
 const MAX_EXTRACTED_CONTENT_CHARS = 8000;
-const OPENAI_EXTRACTION_MAX_COMPLETION_TOKENS = 4096;
+// OPENAI_MODEL is a reasoning model (gpt-5.6-luna): reasoning tokens count against
+// this budget on top of the transcribed essay text, so it carries headroom over 4096.
+const OPENAI_EXTRACTION_MAX_COMPLETION_TOKENS = 8000;
 const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.heic']);
 const IMAGE_MEDIA_TYPES: Record<string, string> = {
   '.jpg': 'image/jpeg',

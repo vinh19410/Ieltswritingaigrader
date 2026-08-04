@@ -13,6 +13,23 @@ const criterion = {
   suggestions: ['Mở rộng đoạn thân bài'],
 };
 
+const logicAnalysis = [
+  {
+    currentLogic: 'Regulation → Protect children → Healthy',
+    problem: 'Thiếu explanation.',
+    recommendedLogic: 'Regulation → Reduce exposure → Protect development → Healthier behaviour',
+  },
+];
+
+const sentenceCorrections = [
+  {
+    original: 'From my perspective, I partly agree with this opinion.',
+    problem: 'TR: thesis quá ngắn, chưa nêu lý do.',
+    criterion: 'taskResponse',
+    rewrite: 'From my perspective, I partly agree because regulation can reduce online risks.',
+  },
+];
+
 function buildResponseBody(overrides: Record<string, unknown> = {}) {
   return {
     taskResponse: criterion,
@@ -20,6 +37,10 @@ function buildResponseBody(overrides: Record<string, unknown> = {}) {
     lexicalResource: criterion,
     grammaticalRange: criterion,
     errors: [],
+    // Present by default so the Task 2 default in attemptFor passes the Task 2
+    // enforcement that now requires both examiner blocks.
+    logicAnalysis,
+    sentenceCorrections,
     ...overrides,
   };
 }
@@ -250,6 +271,45 @@ describe('parseValidatedGradingResponse', () => {
     const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
 
     assert.equal(result.errors.length, 1);
+  });
+
+  it('rejects a task 2 grade that omits the logic-chain analysis', () => {
+    const body = buildResponseBody({ logicAnalysis: [] });
+
+    assert.throws(
+      () => parseValidatedGradingResponse(attemptFor(body, 'task2')),
+      (err: unknown) =>
+        err instanceof GradingResponseRejection && /logicAnalysis required/u.test(err.usageError),
+    );
+  });
+
+  it('rejects a task 2 grade that omits the sentence corrections', () => {
+    const body = buildResponseBody();
+    delete (body as Record<string, unknown>).sentenceCorrections;
+
+    assert.throws(
+      () => parseValidatedGradingResponse(attemptFor(body, 'task2')),
+      (err: unknown) =>
+        err instanceof GradingResponseRejection && /sentenceCorrections required/u.test(err.usageError),
+    );
+  });
+
+  it('strips the task 2-only examiner blocks from a task 1 grade', () => {
+    const result = parseValidatedGradingResponse(attemptFor(buildResponseBody(), 'task1'));
+
+    assert.equal((result as Record<string, unknown>).logicAnalysis, undefined);
+    assert.equal((result as Record<string, unknown>).sentenceCorrections, undefined);
+  });
+
+  it('truncates a task 2 sentence-correction table to the top 8 rows', () => {
+    const row = sentenceCorrections[0];
+    const body = buildResponseBody({
+      sentenceCorrections: Array.from({ length: 12 }, () => ({ ...row })),
+    });
+
+    const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+
+    assert.equal(result.sentenceCorrections?.length, 8);
   });
 
   it('keeps the client-facing message free of model diagnostics', () => {
