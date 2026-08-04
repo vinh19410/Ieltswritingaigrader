@@ -23,19 +23,35 @@ function normalizeForComparison(text: string): string {
  * - every example must have severity (taxonomy fill or model-provided)
  * - critical/major must rewrite the span and include non-empty explanation
  *
+ * Task 2 rules:
+ * - must include at least one logicAnalysis entry (the logic-chain table)
+ * - must include at least one sentenceCorrection (the sentence rewrite table)
+ * These two blocks are the human-examiner feedback the app previously lacked; a
+ * Task 2 reply that omits them is treated as unusable so the retry loop spends
+ * another attempt rather than serving thin feedback. The schema keeps both fields
+ * optional so Task 1 is never forced to emit them.
+ *
  * Throws if validation fails; message includes the offending error span and reason.
  */
 export function validateGeneratedGradingResponse(
   response: unknown,
   task: 'task1' | 'task2',
 ): void {
-  // Task 2 has no enforcement
-  if (task !== 'task1') {
+  const typed = response as GeneratedGradingResponse
+
+  if (task === 'task2') {
+    if (!Array.isArray(typed.logicAnalysis) || typed.logicAnalysis.length === 0) {
+      throw new Error(
+        'logicAnalysis required: Task 2 grading must include at least one logic-chain analysis entry.',
+      )
+    }
+    if (!Array.isArray(typed.sentenceCorrections) || typed.sentenceCorrections.length === 0) {
+      throw new Error(
+        'sentenceCorrections required: Task 2 grading must include at least one sentence-level correction.',
+      )
+    }
     return
   }
-
-  // Cast to GeneratedGradingResponse — type is already validated by schema
-  const typed = response as GeneratedGradingResponse
 
   // Iterate all errors and examples
   for (const error of typed.errors) {

@@ -6,6 +6,9 @@ import {
 import { applyTask1ErrorCriterionDerivation } from './grading-error-normalization';
 import { sanitizeStrengthsSummary } from './word-count-warning';
 
+/** Top-N cap for the Task 2 sentence-correction table so learners are not overwhelmed. */
+const SENTENCE_CORRECTIONS_MAX = 8;
+
 /**
  * A model reply that arrived successfully over the wire but is unusable: truncated,
  * not JSON, off-schema, or missing the rewrite/guidance a high-severity Task 1 error
@@ -79,6 +82,18 @@ export function parseValidatedGradingResponse(
     }
     delete record.wordCount;
     delete record.wordCountWarning;
+
+    // logicAnalysis + sentenceCorrections are Task 2-only. Strip them from a Task 1
+    // reply so a chatty model does not burn an attempt on schema-valid but out-of-scope
+    // blocks. For Task 2, cap the sentence table at the top-N so a model that returns
+    // more rows is trimmed here rather than hard-rejected — band-6 learners should not
+    // be overwhelmed, and an over-long reply is not worth a retry.
+    if (task === 'task1') {
+      delete record.logicAnalysis;
+      delete record.sentenceCorrections;
+    } else if (Array.isArray(record.sentenceCorrections)) {
+      record.sentenceCorrections = record.sentenceCorrections.slice(0, SENTENCE_CORRECTIONS_MAX);
+    }
   }
 
   const validated = generatedGradingResponseSchema.safeParse(parsed);

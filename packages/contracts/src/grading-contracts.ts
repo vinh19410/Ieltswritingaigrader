@@ -122,6 +122,38 @@ export const paragraphFeedbackSchema = z.object({
 
 export type ParagraphFeedback = z.infer<typeof paragraphFeedbackSchema>
 
+/**
+ * Task 2 logic-chain analysis: the reasoning gaps a human examiner marks in the
+ * "Logic hiện tại → Vấn đề → Logic nên viết" table. Operates above the sentence
+ * level (Task Response), so it is distinct from span-level `errors[]` and
+ * full-sentence `sentenceCorrections`.
+ */
+export const logicAnalysisItemSchema = z.object({
+  currentLogic: z.string().min(1),
+  problem: z.string().min(1),
+  recommendedLogic: z.string().min(1),
+})
+
+export type LogicAnalysisItem = z.infer<typeof logicAnalysisItemSchema>
+
+/**
+ * Full-sentence rewrite of one of the most impactful sentences, mirroring the
+ * teacher "Original → Problem(Criterion) → Rewrite" table. Distinct from `errors[]`
+ * (span-level grammar/lexical fixes): a `sentenceCorrection` rewrites a whole
+ * sentence and tags the single most-affected criterion. Bounded to a top-N set so
+ * band-6 learners are not overwhelmed; the count cap is enforced by the API
+ * sanitizer, not this schema, so an over-long model reply is trimmed rather than
+ * rejected.
+ */
+export const sentenceCorrectionSchema = z.object({
+  original: z.string().min(1),
+  problem: z.string().min(1),
+  criterion: inlineErrorCriterionSchema,
+  rewrite: z.string().min(1),
+})
+
+export type SentenceCorrection = z.infer<typeof sentenceCorrectionSchema>
+
 export const vocabularyEnhancementSchema = z.object({
   word: z.string().min(1),
   meaningVi: z.string().min(1),
@@ -195,6 +227,8 @@ export const gradingResponseSchema = z.object({
   essay: essaySubmissionSchema,
   errors: z.array(grammarErrorSchema),
   paragraphFeedback: z.array(paragraphFeedbackSchema).optional(),
+  logicAnalysis: z.array(logicAnalysisItemSchema).optional(),
+  sentenceCorrections: z.array(sentenceCorrectionSchema).optional(),
   vocabularyEnhancements: z.array(vocabularyEnhancementSchema).max(10).optional(),
   fullEssayRewrite: z.string().min(1).optional(),
   submissionId: z.string().min(1).optional(),
@@ -214,6 +248,8 @@ export const generatedGradingResponseSchema = z.object({
   grammaticalRange: generatedCriteriaScoreSchema,
   errors: z.array(grammarErrorSchema),
   paragraphFeedback: z.array(paragraphFeedbackSchema).optional(),
+  logicAnalysis: z.array(logicAnalysisItemSchema).optional(),
+  sentenceCorrections: z.array(sentenceCorrectionSchema).optional(),
   vocabularyEnhancements: z.array(vocabularyEnhancementSchema).max(10).optional(),
   strengthsSummary: z.array(z.string().min(1)).min(5).max(7).optional(),
 })

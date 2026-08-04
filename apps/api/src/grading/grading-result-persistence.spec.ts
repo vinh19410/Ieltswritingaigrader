@@ -68,6 +68,21 @@ const aiGradingResponse = {
       rewrite: 'Technology has made life easier by helping people communicate faster and work more efficiently.',
     },
   ],
+  logicAnalysis: [
+    {
+      currentLogic: 'Technology → Faster communication → Better life',
+      problem: 'Thiếu explanation về vì sao giao tiếp nhanh cải thiện chất lượng sống.',
+      recommendedLogic: 'Technology → Faster communication → Stronger relationships → Better life',
+    },
+  ],
+  sentenceCorrections: [
+    {
+      original: 'Technology helps people communicate faster and work more efficiently.',
+      problem: 'TR: ý còn chung, chưa chứng minh. LR: diễn đạt đơn giản.',
+      criterion: 'taskResponse',
+      rewrite: 'Modern technology enables people to communicate almost instantly and to complete tasks far more efficiently.',
+    },
+  ],
 };
 
 describe('grading result persistence', () => {

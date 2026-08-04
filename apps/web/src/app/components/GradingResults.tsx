@@ -12,6 +12,8 @@ import { getMatchedInlineErrorItems } from "./grading-results-inline-error-items
 import { GradingFullEssayRewriteSection } from "./grading-full-essay-rewrite-section";
 import { CriteriaTabsSection, OverallBandSection } from "./grading-results-score-sections";
 import { GradingParagraphFeedbackSection } from "./grading-paragraph-feedback-section";
+import { GradingLogicAnalysisSection } from "./grading-logic-analysis-section";
+import { GradingSentenceCorrectionsSection } from "./grading-sentence-corrections-section";
 import { GradingResultsStickyHeader } from "./grading-results-sticky-header";
 import { ScoreDeltaCard } from "./score-delta-card";
 import type { CriterionTabValue } from "./grading-criterion-tab-values";
@@ -186,6 +188,8 @@ export function GradingResults({
         {renderPair(questionCard, strengthsCard)}
         {renderPair(annotatedEssay, criteriaTabs)}
 
+        <GradingLogicAnalysisSection logicAnalysis={result.logicAnalysis} />
+        <GradingSentenceCorrectionsSection sentenceCorrections={result.sentenceCorrections} />
         <GradingParagraphFeedbackSection feedback={result.paragraphFeedback} />
         <GradingFullEssayRewriteSection
           submissionId={result.submissionId}

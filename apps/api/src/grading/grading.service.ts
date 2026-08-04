@@ -34,7 +34,11 @@ import {
   type QuestionVisualContentResolver,
 } from './question-visual-content-identity';
 
-const GRADING_MAX_COMPLETION_TOKENS = 8000;
+// gpt-5.6-luna is a reasoning model: its internal reasoning tokens count against
+// max_completion_tokens. With the two added Task 2 blocks (logic-chain + sentence
+// table) the visible output is also longer, so a tighter budget risks
+// finish_reason=length, which the validator rejects. Headroom over the previous 8000.
+const GRADING_MAX_COMPLETION_TOKENS = 12000;
 
 @Injectable()
 export class GradingService {
@@ -209,6 +213,8 @@ export class GradingService {
         ...(gradingResult.wordCountWarning && { wordCountWarning: gradingResult.wordCountWarning }),
         ...(gradingResult.strengthsSummary && { strengthsSummary: gradingResult.strengthsSummary }),
         ...(gradingResult.paragraphFeedback && { paragraphFeedback: gradingResult.paragraphFeedback }),
+        ...(gradingResult.logicAnalysis && { logicAnalysis: gradingResult.logicAnalysis }),
+        ...(gradingResult.sentenceCorrections && { sentenceCorrections: gradingResult.sentenceCorrections }),
         ...(gradingResult.vocabularyEnhancements && { vocabularyEnhancements: gradingResult.vocabularyEnhancements }),
         model,
         gradedAt: new Date(),
