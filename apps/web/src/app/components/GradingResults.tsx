@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { GradingResult, QuestionSummary } from "../app-flow-store";
 import type { EssayAnnotationItem } from "./essay-annotation-view";
 import { createEssayAnnotationModel } from "./essay-annotation-view";
@@ -126,6 +126,30 @@ export function GradingResults({
     />
   );
 
+  const questionCard = question ? <QuestionSummarySection question={question} /> : null;
+  const strengthsCard = shouldShowStrengthsSummary(result.strengthsSummary) ? (
+    <GradingStrengthsSummarySection strengthsSummary={result.strengthsSummary} />
+  ) : null;
+
+  // Cards are paired two-up (left/right) on standalone page surfaces to match the Stitch v2
+  // reference; Full Test embedded panels can be half-viewport wide, so they stack. Each pair grid
+  // has exactly two equal children (no col-span), avoiding the implicit-column bug, and stacks below lg.
+  const pairClassName = isEmbedded
+    ? "flex flex-col gap-4 md:gap-5"
+    : "grid gap-4 md:gap-5 lg:grid-cols-2 lg:items-start";
+  const renderPair = (left: ReactNode, right: ReactNode) =>
+    left && right ? (
+      <div className={pairClassName}>
+        {left}
+        {right}
+      </div>
+    ) : (
+      <>
+        {left}
+        {right}
+      </>
+    );
+
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 md:space-y-5">
       {!isEmbedded && (
@@ -155,30 +179,13 @@ export function GradingResults({
           the layout (the Full Test bug). The hero leads the report per Stitch v2. */}
       <div className="flex flex-col gap-4 md:gap-5">
         <OverallBandSection result={result} />
-        {question && <QuestionSummarySection question={question} />}
 
-        {shouldShowStrengthsSummary(result.strengthsSummary) ? (
-          <GradingStrengthsSummarySection strengthsSummary={result.strengthsSummary} />
-        ) : null}
+        {/* Paired two-up on page surfaces: question prompt + strengths summary, then annotated
+            essay (left) + criteria tabs (right). Each falls back to full-width if its partner
+            is absent, and stacks on mobile / in Full Test embedded panels. */}
+        {renderPair(questionCard, strengthsCard)}
+        {renderPair(annotatedEssay, criteriaTabs)}
 
-        {/* Annotated essay + criteria tabs sit side-by-side (annotated left, criteria right) on
-            standalone page surfaces, matching the Stitch v2 reference. Full Test embedded panels can
-            be half-viewport wide, so they stack there. This is a scoped 2-col grid with exactly two
-            equal children (no col-span), so it does not hit the implicit-column bug. */}
-        {annotatedEssay ? (
-          <div
-            className={
-              isEmbedded
-                ? "flex flex-col gap-4 md:gap-5"
-                : "grid gap-4 md:gap-5 lg:grid-cols-2 lg:items-start"
-            }
-          >
-            {annotatedEssay}
-            {criteriaTabs}
-          </div>
-        ) : (
-          criteriaTabs
-        )}
         <GradingParagraphFeedbackSection feedback={result.paragraphFeedback} />
         <GradingFullEssayRewriteSection
           submissionId={result.submissionId}
