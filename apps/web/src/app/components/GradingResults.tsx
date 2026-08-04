@@ -11,7 +11,6 @@ import {
 import { getMatchedInlineErrorItems } from "./grading-results-inline-error-items";
 import { GradingFullEssayRewriteSection } from "./grading-full-essay-rewrite-section";
 import { CriteriaTabsSection, OverallBandSection } from "./grading-results-score-sections";
-import { GradingResultsStickyHeader } from "./grading-results-sticky-header";
 import { GradingParagraphFeedbackSection } from "./grading-paragraph-feedback-section";
 import { ScoreDeltaCard } from "./score-delta-card";
 import type { CriterionTabValue } from "./grading-criterion-tab-values";
@@ -25,7 +24,6 @@ import {
   GradingStrengthsSummarySection,
   shouldShowStrengthsSummary,
 } from "./grading-strengths-summary-section";
-import { cn } from "./ui/utils";
 
 interface GradingResultsProps {
   result: GradingResult;
@@ -35,12 +33,6 @@ interface GradingResultsProps {
   previousResult?: GradingResult | null;
   question?: QuestionSummary | null;
   readOnly?: boolean;
-  /**
-   * Rendering context. "page" (default) shows the sticky summary header and owns
-   * Share/Revise/New once (RT3). "embedded" (Full Test two-panel grid) suppresses the
-   * sticky header and collapses the inner grid to one column (RT6).
-   */
-  variant?: "page" | "embedded";
 }
 
 function getScrollBehavior(): ScrollBehavior {
@@ -56,9 +48,7 @@ export function GradingResults({
   previousResult,
   question,
   readOnly = false,
-  variant = "page",
 }: GradingResultsProps) {
-  const isEmbedded = variant === "embedded";
   const reactId = useId();
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [activeAnnotationId, setActiveAnnotationId] = useState<string | null>(null);
@@ -103,25 +93,11 @@ export function GradingResults({
     readOnly,
   });
 
-  // RT3: in page variant the sticky header is the single owner of Share/Revise/New —
-  // ResultShareTopBar + ResultActionsSection stay only for the embedded (Full Test) variant,
-  // which keeps its pre-existing behavior unchanged.
   const gatedSubmissionId = showShareActions ? result.submissionId : undefined;
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 md:space-y-5">
-      {!isEmbedded && (
-        <GradingResultsStickyHeader
-          result={result}
-          question={question}
-          onNewEssay={onNewEssay}
-          onReviseEssay={onReviseEssay}
-          submissionId={gatedSubmissionId}
-          readOnly={readOnly}
-        />
-      )}
-
-      {isEmbedded && showShareActions && result.submissionId ? (
+      {showShareActions && result.submissionId ? (
         <ResultShareTopBar submissionId={result.submissionId} />
       ) : null}
 
@@ -131,11 +107,10 @@ export function GradingResults({
         <GradingWordCountWarningBanner warning={result.wordCountWarning} />
       ) : null}
 
-      {/* Embedded (Full Test panel) stacks as a flex column, NOT a 1-col grid: several section
-          cards carry `lg:col-span-2`, and a col-span-2 item inside a single-column grid forces CSS
-          grid to synthesise an implicit second column at ≥lg, squeezing the span-1 cards (RT6). A
-          plain flex column makes those grid-only col-span classes inert so everything is full-width. */}
-      <div className={cn("gap-4 md:gap-5", isEmbedded ? "flex flex-col" : "grid lg:grid-cols-2")}>
+      {/* Full-page embedded layout: a single flex column so every section is full-width and the
+          grid-only `lg:col-span-2` classes some cards still carry stay inert (a col-span-2 item in a
+          1-col grid would otherwise synthesise an implicit second column at ≥lg and break the layout). */}
+      <div className="flex flex-col gap-4 md:gap-5">
         {/* Hero (full-width, lg:col-span-2) leads the report per Stitch v2; placed before the
             single-column Question card so the sparse lg grid never leaves an empty cell (RT5/I1). */}
         <OverallBandSection result={result} />
@@ -179,14 +154,12 @@ export function GradingResults({
             grammaticalRange: result.grammaticalRange.band,
           }}
         />
-        {isEmbedded && (
-          <ResultActionsSection
-            onNewEssay={onNewEssay}
-            onReviseEssay={onReviseEssay}
-            submissionId={gatedSubmissionId}
-            readOnly={readOnly}
-          />
-        )}
+        <ResultActionsSection
+          onNewEssay={onNewEssay}
+          onReviseEssay={onReviseEssay}
+          submissionId={gatedSubmissionId}
+          readOnly={readOnly}
+        />
       </div>
     </div>
   );

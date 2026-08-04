@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useAppFlowStore } from "../../app/app-flow-store";
 import { GradingResults } from "../../app/components/GradingResults";
 import { QuotaUsageBanner } from "../../app/components/quota-usage-banner";
+import { ResultsBackButton } from "../../app/components/results-back-button";
 import { getRevisionDestination } from "../../app/revision-flow";
 
 export const Route = createFileRoute("/_app/results")({
@@ -28,7 +29,8 @@ function ResultsRoute() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-5 md:px-6">
+      <ResultsBackButton />
       {quotaInfo && <QuotaUsageBanner quota={quotaInfo} />}
       <GradingResults
         result={gradingResult}

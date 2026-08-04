@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { GradingResult } from "../app/app-flow-store";
 import { AuthTokenProvider } from "../app/auth-token-provider";
 import { GradingResults } from "../app/components/GradingResults";
+import { ResultsBackButton } from "../app/components/results-back-button";
 import { SharedCommentsSection } from "../app/components/shared-comments-section";
 import { sharedSubmissionQueryOptions } from "../app/server-state-query-options";
 import { maskSharedAnalyticsPath } from "../app/shared-analytics-hygiene";
@@ -71,9 +72,9 @@ function SharedSubmissionBody({
 
   return (
     <div className="mx-auto min-h-full max-w-7xl space-y-4 p-4">
+      <ResultsBackButton />
       {grading ? (
-        // RT4: no separate route <header> here — GradingResults' own sticky header (readOnly,
-        // so its action cluster is hidden) already renders the title, avoiding a double header.
+        // Full-page embedded results; the title shows inside the question summary card.
         <GradingResults
           result={{ ...grading, submissionId: undefined }}
           essayContent={data.essay.content}
