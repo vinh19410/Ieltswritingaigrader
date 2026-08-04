@@ -30,7 +30,7 @@ function ResultsRoute() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-5 md:px-6">
-      <ResultsBackButton />
+      <ResultsBackButton fallbackTo="/questions" />
       {quotaInfo && <QuotaUsageBanner quota={quotaInfo} />}
       <GradingResults
         result={gradingResult}

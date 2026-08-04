@@ -72,7 +72,7 @@ function SharedSubmissionBody({
 
   return (
     <div className="mx-auto min-h-full max-w-7xl space-y-4 p-4">
-      <ResultsBackButton />
+      <ResultsBackButton fallbackTo="/" />
       {grading ? (
         // Full-page embedded results; the title shows inside the question summary card.
         <GradingResults

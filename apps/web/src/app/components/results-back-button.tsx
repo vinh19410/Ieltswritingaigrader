@@ -4,10 +4,18 @@ import { Button } from "./ui/button";
 
 /**
  * "Back to previous page" affordance for the full-page embedded results surfaces.
- * Uses router history so it returns to wherever the user came from (practice list,
- * history, share link origin), mirroring the Full Test results top bar.
+ * Prefers router history so it returns to wherever the user came from (practice list,
+ * history, share link origin), mirroring the Full Test results top bar. When there is
+ * no history to pop — e.g. a public share link opened directly in a fresh tab —
+ * `history.back()` is a no-op, so we navigate to `fallbackTo` instead.
  */
-export function ResultsBackButton({ className }: { className?: string }) {
+export function ResultsBackButton({
+  className,
+  fallbackTo = "/",
+}: {
+  className?: string;
+  fallbackTo?: string;
+}) {
   const router = useRouter();
   return (
     <Button
@@ -15,7 +23,10 @@ export function ResultsBackButton({ className }: { className?: string }) {
       variant="ghost"
       size="sm"
       className={className ? `gap-2 ${className}` : "gap-2"}
-      onClick={() => router.history.back()}
+      onClick={() => {
+        if (window.history.length > 1) router.history.back();
+        else void router.navigate({ to: fallbackTo });
+      }}
     >
       <ArrowLeft className="size-4" />
       Quay lại
