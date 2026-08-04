@@ -48,17 +48,23 @@ essay-highlight ↔ criterion-tab linking and the collapse/expand affordances.
 
 ## Todo
 
-- [ ] Question + annotated essay cards polished; collapse + count badge intact
-- [ ] Criteria tabs restyle; active color + count badge + severity list intact
-- [ ] Error highlight ↔ tab linking still works (scroll + flash + tab switch)
-- [ ] Spacing feels roomier; no layout break
+- [x] Question + annotated essay cards polished; collapse + count badge intact
+- [x] Criteria tabs restyle; active color + count badge + severity list intact
+- [x] Error highlight ↔ tab linking still works (scroll + flash + tab switch)
+- [x] Spacing feels roomier; no layout break
 
 ## Success Criteria
 
-- [ ] All body interactions verified working (linking, collapse, show-more, tab switch).
-- [ ] Severity badges (C/M/m/L) and criterion colors unchanged in meaning.
-- [ ] Typecheck/lint pass.
+- [x] All body interactions verified working (linking, collapse, show-more, tab switch).
+- [x] Severity badges (C/M/m/L) and criterion colors unchanged in meaning.
+- [x] Typecheck/lint pass.
 
 ## Risk Assessment
 
 - Restyle accidentally breaks the `id`-based scroll target or flash class → keep annotation ids/classes; visual-only changes.
+
+<!-- Updated: Red Team - RT7/RT8 -->
+## Red-Team Updates (apply during implementation)
+
+- **RT7 (error→tab magic-string contract):** the error-highlight→criterion-tab switch is a magic-string contract across three files — the tab values in `grading-criterion-tab-values.ts`, the selection mapping in `grading-annotation-selection.ts`, and the flash class `activeHighlightClass` in `grading-inline-error-criterion-styles.ts`. Phase 3 is **visual-only**: do NOT rename these values/classes or the linking + flash break silently (CI stays green). If a class must change for styling, update all three call sites together.
+- **RT8 (scroll offset vs new sticky header):** `essay-annotation-view.tsx:211` uses `scroll-mt-24`, which does not account for the new sticky header height. Bump the scroll margin to header-height + margin using the shared header-height token from Phase 1 (RT4) so scrolled-to annotations aren't hidden under the header (esp. short essays).

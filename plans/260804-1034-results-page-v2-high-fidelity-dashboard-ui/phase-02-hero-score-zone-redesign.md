@@ -43,17 +43,22 @@ changing data or the band/color logic.
 
 ## Todo
 
-- [ ] Overall gauge presented as v2 hero (colored ring)
-- [ ] Four criteria rows color-coded with band + progress bar
-- [ ] Disclaimer + band label preserved
-- [ ] Uses helpers, no hardcoded colors
+- [x] Overall gauge presented as v2 hero (colored ring)
+- [x] Four criteria rows color-coded with band + progress bar
+- [x] Disclaimer + band label preserved
+- [x] Uses helpers, no hardcoded colors
 
 ## Success Criteria
 
-- [ ] Hero zone matches the Stitch v2 reference on desktop.
-- [ ] Band colors/labels identical to current logic across band ranges.
-- [ ] Typecheck/lint pass; no visual break on mobile (stacks).
+- [x] Hero zone matches the Stitch v2 reference on desktop.
+- [x] Band colors/labels identical to current logic across band ranges.
+- [x] Typecheck/lint pass; no visual break on mobile (stacks).
 
 ## Risk Assessment
 
 - Splitting into two cards changes the grid → coordinate with Phase 1 shell so column spans stay correct on lg/xl.
+
+<!-- Updated: Red Team - RT5 -->
+## Red-Team Updates (apply during implementation)
+
+- **RT5 (shared auto-flow grid):** `GradingResults.tsx:108-149` is ONE `grid lg:grid-cols-2` masonry — `OverallBandSection` is a sibling of every other card, and several cards are optional (`:109,112,116,143`). Splitting the hero into two cards adds/removes grid children and **reflows the pairing of all following Phase 3 cards, differently per surface** (optional cards present or not). Treat the hero split as a grid-wide change: give the hero explicit column spans, and hand Phase 5 the job of verifying spans on all five surfaces (with/without optional cards). Do not assume zones restyle independently.

@@ -23,7 +23,7 @@ export function GradingStrengthsSummarySection({
   }
 
   return (
-    <Card className="lg:col-span-2">
+    <Card>
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base">
           <Sparkles className="size-4 text-primary" aria-hidden="true" />

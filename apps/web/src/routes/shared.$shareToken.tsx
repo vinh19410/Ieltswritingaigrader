@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { GradingResult } from "../app/app-flow-store";
 import { AuthTokenProvider } from "../app/auth-token-provider";
 import { GradingResults } from "../app/components/GradingResults";
+import { ResultsBackButton } from "../app/components/results-back-button";
 import { SharedCommentsSection } from "../app/components/shared-comments-section";
 import { sharedSubmissionQueryOptions } from "../app/server-state-query-options";
 import { maskSharedAnalyticsPath } from "../app/shared-analytics-hygiene";
@@ -71,25 +72,26 @@ function SharedSubmissionBody({
 
   return (
     <div className="mx-auto min-h-full max-w-7xl space-y-4 p-4">
-      <header className="space-y-1">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">Shared submission</p>
-        <h1 className="text-xl font-semibold">WriteBuddy review</h1>
-      </header>
-
+      <ResultsBackButton />
       {grading ? (
+        // Full-page embedded results; the title shows inside the question summary card.
         <GradingResults
           result={{ ...grading, submissionId: undefined }}
           essayContent={data.essay.content}
           question={{
             task: data.essay.task,
             type: data.essay.type,
-            title: "Shared submission",
+            title: "WriteBuddy review",
             prompt: data.essay.question,
           }}
           readOnly
         />
       ) : (
-        <p className="text-sm text-muted-foreground">Grading not available for this submission.</p>
+        <header className="space-y-1">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">Shared submission</p>
+          <h1 className="text-xl font-semibold">WriteBuddy review</h1>
+          <p className="text-sm text-muted-foreground">Grading not available for this submission.</p>
+        </header>
       )}
 
       <SharedCommentsSection shareToken={shareToken} canComment={data.canComment} />

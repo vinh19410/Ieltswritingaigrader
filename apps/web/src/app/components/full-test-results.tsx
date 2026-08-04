@@ -45,6 +45,7 @@ function ResultPanel({
       onNewEssay={onNewEssay}
       essayContent={essayContent ?? undefined}
       question={question}
+      variant="embedded"
     />
   );
 }

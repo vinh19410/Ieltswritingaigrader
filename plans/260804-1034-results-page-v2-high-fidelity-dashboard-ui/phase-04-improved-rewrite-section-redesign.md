@@ -51,17 +51,23 @@ logic stay as-is; this is presentation only.
 
 ## Todo
 
-- [ ] Before→after redesigned and prominent (old→new overall + per-criterion up-arrows)
-- [ ] Full essay body preserved on a light readable panel
-- [ ] Collocation list preserved/restyled
-- [ ] Loading/error/retry + cache/live/null paths unchanged
+- [x] Before→after redesigned and prominent (old→new overall + per-criterion up-arrows)
+- [x] Full essay body preserved on a light readable panel
+- [x] Collocation list preserved/restyled
+- [x] Loading/error/retry + cache/live/null paths unchanged
 
 ## Success Criteria
 
-- [ ] Rewrite section matches the Stitch v2 reference (before/after prominent, essay body present, collocations below).
-- [ ] Cached replay and live fetch both render correctly; retry still works.
-- [ ] Typecheck/lint pass.
+- [x] Rewrite section matches the Stitch v2 reference (before/after prominent, essay body present, collocations below).
+- [x] Cached replay and live fetch both render correctly; retry still works.
+- [x] Typecheck/lint pass.
 
 ## Risk Assessment
 
-- Touching `GradingUpgradedScoreSummary` props/logic could break replay → restyle markup only, keep prop contract and display-model helpers.
+- Touching `GradingUpgradedScoreSummary` props/logic could break replay → restyle markup only, keep display-model helpers; only additive props allowed (see RT2).
+
+<!-- Updated: Red Team - RT2/RT9 -->
+## Red-Team Updates (apply during implementation)
+
+- **RT2 (before→after needs original bands — CRITICAL):** `GradingUpgradedScoreSummary` currently receives only the NEW bands (`upgradedBands`, `upgradedOverallBand`, `wordCount`; `grading-upgraded-score-summary.tsx:20-28`) and `GradingResults.tsx:139-140` passes only those. A true old→new comparison is impossible without the ORIGINAL bands. Fix: **add** presentational props (e.g. `originalBands`, `originalOverallBand`) sourced from the already-fetched `result` (e.g. `result.overallBand` + criteria bands) and thread them through `GradingFullEssayRewriteSection` → `GradingUpgradedScoreSummary`. This is additive prop wiring of existing data — NOT a data-shape/backend change (allowed per plan Overview). Do NOT fabricate a baseline. Colour the NEW band with `getBandColorClass` (RT2/M2) — do not force green, which is wrong for low bands and violates "no hardcoded hex". Re-verify cached replay (saved/shared) and live-fetch still render after adding props.
+- **RT9 (empty essay-panel chrome):** `HighlightedRewrite` returns null when the essay is not exactly 4 paragraphs (`grading-highlighted-rewrite.tsx:14-15`), but the section only gates on `fullEssayRewrite &&` (`grading-full-essay-rewrite-section.tsx:132`). Do NOT render the new light essay-panel wrapper (header/border/padding) when `HighlightedRewrite` would render null — otherwise an empty chrome box appears. Guard the wrapper on real rendered content.
