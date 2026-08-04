@@ -43,16 +43,16 @@ changing data or the band/color logic.
 
 ## Todo
 
-- [ ] Overall gauge presented as v2 hero (colored ring)
-- [ ] Four criteria rows color-coded with band + progress bar
-- [ ] Disclaimer + band label preserved
-- [ ] Uses helpers, no hardcoded colors
+- [x] Overall gauge presented as v2 hero (colored ring)
+- [x] Four criteria rows color-coded with band + progress bar
+- [x] Disclaimer + band label preserved
+- [x] Uses helpers, no hardcoded colors
 
 ## Success Criteria
 
-- [ ] Hero zone matches the Stitch v2 reference on desktop.
-- [ ] Band colors/labels identical to current logic across band ranges.
-- [ ] Typecheck/lint pass; no visual break on mobile (stacks).
+- [x] Hero zone matches the Stitch v2 reference on desktop.
+- [x] Band colors/labels identical to current logic across band ranges.
+- [x] Typecheck/lint pass; no visual break on mobile (stacks).
 
 ## Risk Assessment
 

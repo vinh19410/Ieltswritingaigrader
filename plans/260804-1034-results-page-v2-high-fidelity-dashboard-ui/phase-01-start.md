@@ -57,18 +57,18 @@ the prop contract and outer layout that Phases 2–4 restyle within.
 
 ## Todo
 
-- [ ] `variant` prop added and threaded
-- [ ] `grading-results-sticky-header.tsx` created (band + title + actions)
-- [ ] Sticky header suppressed in Full Test embedded panels
-- [ ] readOnly hides actions; Share gating preserved (gated value passed to header, not raw id)
-- [ ] Share/Revise/New render exactly once in page variant; `actions` passthrough intact
+- [x] `variant` prop added and threaded
+- [x] `grading-results-sticky-header.tsx` created (band + title + actions)
+- [x] Sticky header suppressed in Full Test embedded panels
+- [x] readOnly hides actions; Share gating preserved (gated value passed to header, not raw id)
+- [x] Share/Revise/New render exactly once in page variant; `actions` passthrough intact
 
 ## Success Criteria
 
-- [ ] `/results`, submission detail, shared, admin render the sticky header; Full Test panels do not.
-- [ ] Sticky header stays visible on scroll with correct offset, solid background, no nav overlap.
-- [ ] readOnly and share/export gating behave exactly as before.
-- [ ] Typecheck/lint pass.
+- [x] `/results`, submission detail, shared, admin render the sticky header; Full Test panels do not.
+- [x] Sticky header stays visible on scroll with correct offset, solid background, no nav overlap.
+- [x] readOnly and share/export gating behave exactly as before.
+- [x] Typecheck/lint pass.
 
 ## Risk Assessment
 

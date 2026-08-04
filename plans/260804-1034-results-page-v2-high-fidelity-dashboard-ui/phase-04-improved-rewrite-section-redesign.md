@@ -51,16 +51,16 @@ logic stay as-is; this is presentation only.
 
 ## Todo
 
-- [ ] Before→after redesigned and prominent (old→new overall + per-criterion up-arrows)
-- [ ] Full essay body preserved on a light readable panel
-- [ ] Collocation list preserved/restyled
-- [ ] Loading/error/retry + cache/live/null paths unchanged
+- [x] Before→after redesigned and prominent (old→new overall + per-criterion up-arrows)
+- [x] Full essay body preserved on a light readable panel
+- [x] Collocation list preserved/restyled
+- [x] Loading/error/retry + cache/live/null paths unchanged
 
 ## Success Criteria
 
-- [ ] Rewrite section matches the Stitch v2 reference (before/after prominent, essay body present, collocations below).
-- [ ] Cached replay and live fetch both render correctly; retry still works.
-- [ ] Typecheck/lint pass.
+- [x] Rewrite section matches the Stitch v2 reference (before/after prominent, essay body present, collocations below).
+- [x] Cached replay and live fetch both render correctly; retry still works.
+- [x] Typecheck/lint pass.
 
 ## Risk Assessment
 

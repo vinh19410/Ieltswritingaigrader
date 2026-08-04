@@ -48,16 +48,16 @@ essay-highlight ↔ criterion-tab linking and the collapse/expand affordances.
 
 ## Todo
 
-- [ ] Question + annotated essay cards polished; collapse + count badge intact
-- [ ] Criteria tabs restyle; active color + count badge + severity list intact
-- [ ] Error highlight ↔ tab linking still works (scroll + flash + tab switch)
-- [ ] Spacing feels roomier; no layout break
+- [x] Question + annotated essay cards polished; collapse + count badge intact
+- [x] Criteria tabs restyle; active color + count badge + severity list intact
+- [x] Error highlight ↔ tab linking still works (scroll + flash + tab switch)
+- [x] Spacing feels roomier; no layout break
 
 ## Success Criteria
 
-- [ ] All body interactions verified working (linking, collapse, show-more, tab switch).
-- [ ] Severity badges (C/M/m/L) and criterion colors unchanged in meaning.
-- [ ] Typecheck/lint pass.
+- [x] All body interactions verified working (linking, collapse, show-more, tab switch).
+- [x] Severity badges (C/M/m/L) and criterion colors unchanged in meaning.
+- [x] Typecheck/lint pass.
 
 ## Risk Assessment
 

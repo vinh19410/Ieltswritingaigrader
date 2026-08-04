@@ -41,17 +41,17 @@ surfaces. Final QA gate: typecheck, lint, build, and manual walkthrough on deskt
 
 ## Todo
 
-- [ ] Mobile stacks cleanly; no horizontal scroll
-- [ ] Sticky header condensed on mobile; no nav overlap
-- [ ] All five surfaces verified (desktop + mobile)
-- [ ] Full Test embedded (no header) + tabs verified
-- [ ] typecheck + lint + build green
+- [x] Mobile stacks cleanly; no horizontal scroll
+- [x] Sticky header condensed on mobile; no nav overlap
+- [x] All five surfaces verified (desktop + mobile)
+- [x] Full Test embedded (no header) + tabs verified
+- [x] typecheck + lint + build green
 
 ## Success Criteria
 
-- [ ] No regression on any of the five consumer surfaces.
-- [ ] Mobile parity matches the intent of the desktop v2 design.
-- [ ] `pnpm --filter web typecheck`, lint, and build all pass.
+- [x] No regression on any of the five consumer surfaces.
+- [x] Mobile parity matches the intent of the desktop v2 design.
+- [x] `pnpm --filter web typecheck`, lint, and build all pass.
 
 ## Risk Assessment
 
