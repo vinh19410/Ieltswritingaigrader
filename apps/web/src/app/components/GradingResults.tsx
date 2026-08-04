@@ -104,6 +104,28 @@ export function GradingResults({
 
   const gatedSubmissionId = showShareActions ? result.submissionId : undefined;
 
+  const annotatedEssay =
+    essayContent && annotationModel ? (
+      <AnnotatedEssaySection
+        content={essayContent}
+        errors={result.errors}
+        model={annotationModel}
+        activeAnnotationId={activeAnnotationId}
+        onAnnotationSelect={handleAnnotationSelect}
+      />
+    ) : null;
+
+  const criteriaTabs = (
+    <CriteriaTabsSection
+      result={result}
+      inlineErrorItems={inlineErrorItems}
+      annotationModel={annotationModel}
+      activeTab={activeCriterionTab}
+      onTabChange={setActiveCriterionTab}
+      onSelectError={scrollToAnnotation}
+    />
+  );
+
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 md:space-y-5">
       {!isEmbedded && (
@@ -139,24 +161,24 @@ export function GradingResults({
           <GradingStrengthsSummarySection strengthsSummary={result.strengthsSummary} />
         ) : null}
 
-        {essayContent && annotationModel && (
-          <AnnotatedEssaySection
-            content={essayContent}
-            errors={result.errors}
-            model={annotationModel}
-            activeAnnotationId={activeAnnotationId}
-            onAnnotationSelect={handleAnnotationSelect}
-          />
+        {/* Annotated essay + criteria tabs sit side-by-side (annotated left, criteria right) on
+            standalone page surfaces, matching the Stitch v2 reference. Full Test embedded panels can
+            be half-viewport wide, so they stack there. This is a scoped 2-col grid with exactly two
+            equal children (no col-span), so it does not hit the implicit-column bug. */}
+        {annotatedEssay ? (
+          <div
+            className={
+              isEmbedded
+                ? "flex flex-col gap-4 md:gap-5"
+                : "grid gap-4 md:gap-5 lg:grid-cols-2 lg:items-start"
+            }
+          >
+            {annotatedEssay}
+            {criteriaTabs}
+          </div>
+        ) : (
+          criteriaTabs
         )}
-
-        <CriteriaTabsSection
-          result={result}
-          inlineErrorItems={inlineErrorItems}
-          annotationModel={annotationModel}
-          activeTab={activeCriterionTab}
-          onTabChange={setActiveCriterionTab}
-          onSelectError={scrollToAnnotation}
-        />
         <GradingParagraphFeedbackSection feedback={result.paragraphFeedback} />
         <GradingFullEssayRewriteSection
           submissionId={result.submissionId}
