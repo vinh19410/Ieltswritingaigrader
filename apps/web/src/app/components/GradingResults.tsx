@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { GradingResult, QuestionSummary } from "../app-flow-store";
 import type { EssayAnnotationItem } from "./essay-annotation-view";
 import { createEssayAnnotationModel } from "./essay-annotation-view";
@@ -12,6 +12,7 @@ import { getMatchedInlineErrorItems } from "./grading-results-inline-error-items
 import { GradingFullEssayRewriteSection } from "./grading-full-essay-rewrite-section";
 import { CriteriaTabsSection, OverallBandSection } from "./grading-results-score-sections";
 import { GradingParagraphFeedbackSection } from "./grading-paragraph-feedback-section";
+import { GradingResultsStickyHeader } from "./grading-results-sticky-header";
 import { ScoreDeltaCard } from "./score-delta-card";
 import type { CriterionTabValue } from "./grading-criterion-tab-values";
 import { getGradingAnnotationSelectionState } from "./grading-annotation-selection";
@@ -33,6 +34,12 @@ interface GradingResultsProps {
   previousResult?: GradingResult | null;
   question?: QuestionSummary | null;
   readOnly?: boolean;
+  /**
+   * Rendering context. "page" (default) shows the sticky summary header (which owns
+   * Share/Revise/New). "embedded" (Full Test panels) suppresses it because Full Test has
+   * its own header. Both variants use the same full-page single-column body.
+   */
+  variant?: "page" | "embedded";
 }
 
 function getScrollBehavior(): ScrollBehavior {
@@ -48,7 +55,9 @@ export function GradingResults({
   previousResult,
   question,
   readOnly = false,
+  variant = "page",
 }: GradingResultsProps) {
+  const isEmbedded = variant === "embedded";
   const reactId = useId();
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [activeAnnotationId, setActiveAnnotationId] = useState<string | null>(null);
@@ -93,9 +102,68 @@ export function GradingResults({
     readOnly,
   });
 
+  const gatedSubmissionId = showShareActions ? result.submissionId : undefined;
+
+  const annotatedEssay =
+    essayContent && annotationModel ? (
+      <AnnotatedEssaySection
+        content={essayContent}
+        errors={result.errors}
+        model={annotationModel}
+        activeAnnotationId={activeAnnotationId}
+        onAnnotationSelect={handleAnnotationSelect}
+      />
+    ) : null;
+
+  const criteriaTabs = (
+    <CriteriaTabsSection
+      result={result}
+      inlineErrorItems={inlineErrorItems}
+      annotationModel={annotationModel}
+      activeTab={activeCriterionTab}
+      onTabChange={setActiveCriterionTab}
+      onSelectError={scrollToAnnotation}
+    />
+  );
+
+  const questionCard = question ? <QuestionSummarySection question={question} /> : null;
+  const strengthsCard = shouldShowStrengthsSummary(result.strengthsSummary) ? (
+    <GradingStrengthsSummarySection strengthsSummary={result.strengthsSummary} />
+  ) : null;
+
+  // Cards are paired two-up (left/right) on standalone page surfaces to match the Stitch v2
+  // reference; Full Test embedded panels can be half-viewport wide, so they stack. Each pair grid
+  // has exactly two equal children (no col-span), avoiding the implicit-column bug, and stacks below lg.
+  const pairClassName = isEmbedded
+    ? "flex flex-col gap-4 md:gap-5"
+    : "grid gap-4 md:gap-5 lg:grid-cols-2 lg:items-start";
+  const renderPair = (left: ReactNode, right: ReactNode) =>
+    left && right ? (
+      <div className={pairClassName}>
+        {left}
+        {right}
+      </div>
+    ) : (
+      <>
+        {left}
+        {right}
+      </>
+    );
+
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-4">
-      {showShareActions && result.submissionId ? (
+    <div className="mx-auto w-full max-w-7xl space-y-4 md:space-y-5">
+      {!isEmbedded && (
+        <GradingResultsStickyHeader
+          result={result}
+          question={question}
+          onNewEssay={onNewEssay}
+          onReviseEssay={onReviseEssay}
+          submissionId={gatedSubmissionId}
+          readOnly={readOnly}
+        />
+      )}
+
+      {isEmbedded && showShareActions && result.submissionId ? (
         <ResultShareTopBar submissionId={result.submissionId} />
       ) : null}
 
@@ -105,32 +173,19 @@ export function GradingResults({
         <GradingWordCountWarningBanner warning={result.wordCountWarning} />
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        {question && <QuestionSummarySection question={question} />}
+      {/* Full-page single-column body (both page and embedded variants). A flex column — not a
+          grid — so the grid-only `lg:col-span-2` classes some cards carry stay inert; a col-span-2
+          item inside a 1-col grid would otherwise synthesise an implicit 2nd column at ≥lg and break
+          the layout (the Full Test bug). The hero leads the report per Stitch v2. */}
+      <div className="flex flex-col gap-4 md:gap-5">
         <OverallBandSection result={result} />
 
-        {shouldShowStrengthsSummary(result.strengthsSummary) ? (
-          <GradingStrengthsSummarySection strengthsSummary={result.strengthsSummary} />
-        ) : null}
+        {/* Paired two-up on page surfaces: question prompt + strengths summary, then annotated
+            essay (left) + criteria tabs (right). Each falls back to full-width if its partner
+            is absent, and stacks on mobile / in Full Test embedded panels. */}
+        {renderPair(questionCard, strengthsCard)}
+        {renderPair(annotatedEssay, criteriaTabs)}
 
-        {essayContent && annotationModel && (
-          <AnnotatedEssaySection
-            content={essayContent}
-            errors={result.errors}
-            model={annotationModel}
-            activeAnnotationId={activeAnnotationId}
-            onAnnotationSelect={handleAnnotationSelect}
-          />
-        )}
-
-        <CriteriaTabsSection
-          result={result}
-          inlineErrorItems={inlineErrorItems}
-          annotationModel={annotationModel}
-          activeTab={activeCriterionTab}
-          onTabChange={setActiveCriterionTab}
-          onSelectError={scrollToAnnotation}
-        />
         <GradingParagraphFeedbackSection feedback={result.paragraphFeedback} />
         <GradingFullEssayRewriteSection
           submissionId={result.submissionId}
@@ -139,13 +194,22 @@ export function GradingResults({
           upgradedBands={result.upgradedBands}
           upgradedOverallBand={result.upgradedOverallBand}
           wordCount={result.wordCount}
+          originalOverallBand={result.overallBand}
+          originalBands={{
+            taskResponse: result.taskResponse.band,
+            coherenceCohesion: result.coherenceCohesion.band,
+            lexicalResource: result.lexicalResource.band,
+            grammaticalRange: result.grammaticalRange.band,
+          }}
         />
-        <ResultActionsSection
-          onNewEssay={onNewEssay}
-          onReviseEssay={onReviseEssay}
-          submissionId={showShareActions ? result.submissionId : undefined}
-          readOnly={readOnly}
-        />
+        {isEmbedded && (
+          <ResultActionsSection
+            onNewEssay={onNewEssay}
+            onReviseEssay={onReviseEssay}
+            submissionId={gatedSubmissionId}
+            readOnly={readOnly}
+          />
+        )}
       </div>
     </div>
   );

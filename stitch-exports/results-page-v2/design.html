@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+
+<html class="light" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>IELTS AI Grader - Results</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=Geist:wght@500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "inverse-surface": "#2f3034",
+                        "surface-container-low": "#f3f3f7",
+                        "on-primary-fixed-variant": "#46445b",
+                        "on-surface-variant": "#47464c",
+                        "inverse-on-surface": "#f0f0f4",
+                        "on-secondary": "#ffffff",
+                        "on-primary-container": "#84819a",
+                        "on-secondary-fixed": "#001a42",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container": "#ededf1",
+                        "inverse-primary": "#c8c3df",
+                        "on-surface": "#1a1c1f",
+                        "primary": "#000000",
+                        "surface-container-high": "#e8e8ec",
+                        "secondary-fixed": "#d8e2ff",
+                        "on-tertiary-fixed": "#28180e",
+                        "surface-variant": "#e2e2e6",
+                        "secondary": "#0058be",
+                        "tertiary-container": "#28180e",
+                        "outline": "#78767d",
+                        "primary-container": "#1b192e",
+                        "surface-container-highest": "#e2e2e6",
+                        "tertiary-fixed": "#fcdccb",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "tertiary-fixed-dim": "#dfc0b0",
+                        "tertiary": "#000000",
+                        "surface": "#f9f9fd",
+                        "on-tertiary": "#ffffff",
+                        "error-container": "#ffdad6",
+                        "outline-variant": "#c9c5cd",
+                        "on-tertiary-fixed-variant": "#574236",
+                        "background": "#f9f9fd",
+                        "on-error": "#ffffff",
+                        "error": "#ba1a1a",
+                        "on-primary-fixed": "#1b192e",
+                        "on-tertiary-container": "#997f70",
+                        "on-background": "#1a1c1f",
+                        "primary-fixed-dim": "#c8c3df",
+                        "on-primary": "#ffffff",
+                        "on-secondary-container": "#fefcff",
+                        "surface-tint": "#5e5c74",
+                        "secondary-container": "#2170e4",
+                        "surface-bright": "#f9f9fd",
+                        "on-error-container": "#93000a",
+                        "surface-dim": "#d9dade",
+                        "on-secondary-fixed-variant": "#004395",
+                        "primary-fixed": "#e4dffc"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "10px",
+                        "lg": "10px",
+                        "xl": "12px",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "stack-sm": "8px",
+                        "gutter": "24px",
+                        "stack-md": "16px",
+                        "section-gap": "48px",
+                        "card-padding": "24px",
+                        "container-max": "1280px"
+                    },
+                    "fontFamily": {
+                        "body-md": ["Inter"],
+                        "headline-lg": ["Geist"],
+                        "label-md": ["Geist"],
+                        "label-sm": ["Geist"],
+                        "display": ["Geist"],
+                        "body-lg": ["Inter"],
+                        "headline-md": ["Geist"]
+                    },
+                    "fontSize": {
+                        "body-md": ["16px", {"lineHeight": "1.5", "fontWeight": "400"}],
+                        "headline-lg": ["32px", {"lineHeight": "1.2", "fontWeight": "500"}],
+                        "label-md": ["14px", {"lineHeight": "1.2", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                        "label-sm": ["12px", {"lineHeight": "1.2", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "display": ["48px", {"lineHeight": "1.1", "fontWeight": "600"}],
+                        "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                        "headline-md": ["24px", {"lineHeight": "1.3", "fontWeight": "500"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .radial-progress {
+            --value: 75;
+            --size: 4rem;
+            --thickness: 6px;
+            display: grid;
+            place-content: center;
+            width: var(--size);
+            height: var(--size);
+            border-radius: 50%;
+            background: radial-gradient(closest-side, white 80%, transparent 0 100%), conic-gradient(#0058be calc(var(--value) * 1%), #ececf0 0);
+        }
+        .radial-progress-large {
+            --value: 75;
+            --size: 160px;
+            --thickness: 12px;
+            display: grid;
+            place-content: center;
+            width: var(--size);
+            height: var(--size);
+            border-radius: 50%;
+            background: radial-gradient(closest-side, white 84%, transparent 0 100%), conic-gradient(#0058be calc(var(--value) * 1%), #ececf0 0);
+        }
+        .highlight-lexical { background-color: rgba(245, 158, 11, 0.1); border-bottom: 2px solid #f59e0b; }
+        .highlight-grammar { background-color: rgba(239, 68, 68, 0.1); border-bottom: 2px solid #ef4444; }
+        .highlight-coherence { background-color: rgba(139, 92, 246, 0.1); border-bottom: 2px solid #8b5cf6; }
+        .highlight-response { background-color: rgba(59, 130, 246, 0.1); border-bottom: 2px solid #3b82f6; }
+        
+        .sticky-header {
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md min-h-screen pb-20">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-50 bg-surface dark:bg-on-surface border-b border-outline-variant dark:border-outline">
+<div class="flex justify-between items-center w-full px-gutter max-w-container-max mx-auto h-16">
+<div class="flex items-center gap-4">
+<div class="radial-progress flex flex-col items-center justify-center" style="--value: 75; --size: 48px;">
+<span class="font-headline-md text-secondary leading-none">7.5</span>
+</div>
+<div class="hidden md:block">
+<h1 class="font-label-md text-on-surface-variant">Bài làm của bạn</h1>
+</div>
+</div>
+<div class="flex-1 text-center px-4 max-w-lg truncate">
+<h2 class="font-headline-md text-on-surface truncate">The impact of social media on youth</h2>
+<p class="font-label-sm text-outline uppercase tracking-wider">Task 2 • Discussion</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="px-4 py-2 border border-outline-variant rounded-lg font-label-md hover:bg-surface-container-low transition-colors text-on-surface">Rewrite</button>
+<button class="px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md hover:opacity-90 transition-opacity">New Essay</button>
+</div>
+</div>
+</header>
+<main class="max-w-container-max mx-auto px-gutter py-section-gap">
+<!-- Hero Zone (Bento Grid) -->
+<div class="grid grid-cols-12 gap-gutter mb-section-gap">
+<!-- Overall Score Card -->
+<div class="col-span-12 lg:col-span-4 bg-white border border-outline-variant p-card-padding flex flex-col items-center justify-center text-center">
+<h3 class="font-label-md text-outline uppercase mb-6">Điểm tổng quát</h3>
+<div class="radial-progress-large mb-4">
+<div class="flex flex-col items-center">
+<span class="font-display text-primary text-[56px] leading-none">7.5</span>
+<span class="font-label-md text-outline mt-1">Band Score</span>
+</div>
+</div>
+<p class="font-body-md text-on-surface-variant mt-4">Kỹ năng viết của bạn đạt mức <b>Good User</b>. Cấu trúc bài viết mạch lạc và từ vựng phong phú.</p>
+</div>
+<!-- Detailed Criteria Card -->
+<div class="col-span-12 lg:col-span-8 bg-white border border-outline-variant p-card-padding">
+<h3 class="font-label-md text-outline uppercase mb-8">Tiêu chí chấm điểm</h3>
+<div class="space-y-6">
+<!-- Criteria Item -->
+<div class="space-y-2">
+<div class="flex justify-between items-center">
+<span class="font-label-md text-on-surface">Task Response</span>
+<span class="font-label-md text-secondary">7.0</span>
+</div>
+<div class="h-2 w-full bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-secondary w-[70%]"></div>
+</div>
+</div>
+<!-- Criteria Item -->
+<div class="space-y-2">
+<div class="flex justify-between items-center">
+<span class="font-label-md text-on-surface">Coherence &amp; Cohesion</span>
+<span class="font-label-md text-[#8b5cf6]">8.0</span>
+</div>
+<div class="h-2 w-full bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-[#8b5cf6] w-[80%]"></div>
+</div>
+</div>
+<!-- Criteria Item -->
+<div class="space-y-2">
+<div class="flex justify-between items-center">
+<span class="font-label-md text-on-surface">Lexical Resource</span>
+<span class="font-label-md text-[#f59e0b]">7.5</span>
+</div>
+<div class="h-2 w-full bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-[#f59e0b] w-[75%]"></div>
+</div>
+</div>
+<!-- Criteria Item -->
+<div class="space-y-2">
+<div class="flex justify-between items-center">
+<span class="font-label-md text-on-surface">Grammatical Range &amp; Accuracy</span>
+<span class="font-label-md text-error">7.0</span>
+</div>
+<div class="h-2 w-full bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-error w-[70%]"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Question Section -->
+<details class="group bg-surface-container-low border border-outline-variant rounded-lg mb-gutter overflow-hidden">
+<summary class="flex items-center justify-between p-4 cursor-pointer hover:bg-surface-container transition-colors">
+<span class="font-label-md text-on-surface">Xem đề bài (Task 2)</span>
+<span class="material-symbols-outlined group-open:rotate-180 transition-transform">expand_more</span>
+</summary>
+<div class="p-6 bg-white border-t border-outline-variant">
+<p class="font-body-md text-on-surface-variant">
+                    Some people believe that social media has a negative impact on young people's social skills and mental health. Others, however, argue that it provides unique opportunities for connection and learning. Discuss both views and give your opinion.
+                </p>
+</div>
+</details>
+<!-- Essay & Feedback Analysis Split -->
+<div class="grid grid-cols-12 gap-gutter items-start">
+<!-- Essay Text Area -->
+<div class="col-span-12 lg:col-span-7 bg-white border border-outline-variant p-card-padding">
+<div class="flex justify-between items-center mb-6">
+<h3 class="font-headline-md text-on-surface">Bài viết gốc</h3>
+<span class="px-3 py-1 bg-error-container text-on-error-container rounded-full font-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">error</span>
+                        12 lỗi được tìm thấy
+                    </span>
+</div>
+<div class="font-body-lg text-on-surface space-y-6 leading-relaxed">
+<p>In the contemporary era, social media platforms have become an <span class="highlight-lexical cursor-help" title="Suggestion: integral">important</span> part of daily life for the youth. While some critics argue that these platforms deteriorate social skills, I believe that the benefits, such as global connectivity, are more <span class="highlight-grammar cursor-help" title="Subject-verb agreement">is</span> significant.</p>
+<p>Firstly, the constant use of smartphones leads to <span class="highlight-lexical cursor-help" title="Overused word: 'very'">very</span> limited face-to-face interactions. When teenagers are obsessed with virtual likes, they often <span class="highlight-coherence cursor-help" title="Transition needed">forgetting</span> how to read body language in real life. This redundancy of digital communication can be <span class="highlight-lexical cursor-help" title="Incorrect phrasal verb">looked down</span> on by older generations who value traditional social norms.</p>
+<p>However, from another perspective, social media <span class="highlight-response cursor-help" title="Expand on this point">help</span> students find educational resources. For instance, YouTube and LinkedIn provide professional networking that was unavailable before. Therefore, it is a <span class="highlight-lexical cursor-help" title="Collocation error">strong impact</span> on their future careers.</p>
+</div>
+</div>
+<!-- Feedback Sidebar -->
+<div class="col-span-12 lg:col-span-5 space-y-gutter sticky top-24">
+<!-- Feedback Tabs -->
+<div class="bg-white border border-outline-variant overflow-hidden">
+<div class="flex border-b border-outline-variant">
+<button class="flex-1 py-3 font-label-sm text-outline border-b-2 border-transparent hover:text-on-surface">Task</button>
+<button class="flex-1 py-3 font-label-sm text-outline border-b-2 border-transparent hover:text-on-surface">Cohesion</button>
+<button class="flex-1 py-3 font-label-sm text-on-surface border-b-2 border-[#f59e0b]">Lexical</button>
+<button class="flex-1 py-3 font-label-sm text-outline border-b-2 border-transparent hover:text-on-surface">Grammar</button>
+</div>
+<div class="p-card-padding">
+<div class="flex items-center gap-2 mb-6">
+<span class="px-3 py-1 bg-[#fef3c7] text-[#92400e] rounded-full font-label-md">Lexical Resource: 7.5</span>
+</div>
+<!-- Error Items -->
+<div class="space-y-4 mb-8">
+<div class="p-4 bg-surface rounded-lg border-l-4 border-amber-500">
+<div class="flex justify-between items-start mb-1">
+<span class="font-label-md text-on-surface">Phrasal verb usage</span>
+<span class="px-2 py-0.5 bg-[#ffedd5] text-[#9a3412] rounded text-[10px] font-bold uppercase">M</span>
+</div>
+<p class="text-sm text-on-surface-variant">Cụm từ "looked down" không phù hợp trong ngữ cảnh trang trọng này.</p>
+</div>
+<div class="p-4 bg-surface rounded-lg border-l-4 border-yellow-400">
+<div class="flex justify-between items-start mb-1">
+<span class="font-label-md text-on-surface">Redundancy</span>
+<span class="px-2 py-0.5 bg-[#fefce8] text-[#854d0e] rounded text-[10px] font-bold uppercase">m</span>
+</div>
+<p class="text-sm text-on-surface-variant">Lạm dụng từ nhấn mạnh "very" làm giảm tính học thuật của bài viết.</p>
+</div>
+</div>
+<!-- Detailed Sections -->
+<div class="space-y-6">
+<div>
+<h4 class="font-label-md text-secondary flex items-center gap-2 mb-2">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+                                    Điểm mạnh
+                                </h4>
+<p class="text-sm text-on-surface-variant">Bạn sử dụng được các từ vựng chủ đề tốt như "deteriorate", "connectivity", "contemporary".</p>
+</div>
+<div>
+<h4 class="font-label-md text-error flex items-center gap-2 mb-2">
+<span class="material-symbols-outlined text-[18px]">error</span>
+                                    Cần cải thiện
+                                </h4>
+<p class="text-sm text-on-surface-variant">Cần tránh các từ vựng quá phổ biến như "very", "important" và thay bằng các từ mang tính học thuật cao hơn.</p>
+</div>
+<div>
+<h4 class="font-label-md text-on-surface flex items-center gap-2 mb-2">
+<span class="material-symbols-outlined text-[18px]">lightbulb</span>
+                                    Gợi ý
+                                </h4>
+<div class="p-3 bg-surface-container-low rounded border border-outline-variant italic text-sm">
+                                    "Replace 'important' with <span class="text-secondary font-bold underline">paramount</span> or <span class="text-secondary font-bold underline">integral</span>."
+                                </div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Improved Rewrite Section -->
+<section class="mt-section-gap">
+<div class="bg-primary-container text-white rounded-xl overflow-hidden">
+<div class="p-card-padding border-b border-white/10 flex justify-between items-center">
+<div>
+<h3 class="font-headline-md">Bản sửa đổi đề xuất</h3>
+<p class="text-on-primary-container text-sm">Được tối ưu hóa bởi AI để đạt Band 8.5+</p>
+</div>
+<div class="flex items-center gap-4">
+<div class="text-right">
+<p class="text-xs uppercase tracking-widest opacity-60">Improvement</p>
+<p class="font-headline-md text-secondary-fixed">+1.0 Band</p>
+</div>
+<div class="h-12 w-[1px] bg-white/20"></div>
+<div class="bg-white/10 px-4 py-2 rounded-lg">
+<span class="font-display text-2xl">8.5</span>
+</div>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2">
+<div class="p-card-padding bg-white/5 border-r border-white/10">
+<h4 class="font-label-sm opacity-60 uppercase mb-4">Trước (7.5)</h4>
+<p class="font-body-md italic opacity-80 leading-relaxed">
+                            "...Therefore, it is a <span class="line-through decoration-error">strong impact</span> on their future careers."
+                        </p>
+</div>
+<div class="p-card-padding bg-white/[0.02]">
+<h4 class="font-label-sm text-secondary-fixed-dim uppercase mb-4">Sau (8.5)</h4>
+<p class="font-body-md leading-relaxed">
+                            "...Consequently, this exerts a <span class="text-secondary-fixed-dim font-bold">profound impact</span> on their prospective career trajectories and helps <span class="text-secondary-fixed-dim font-bold">mitigate risks</span> of social isolation."
+                        </p>
+</div>
+</div>
+<div class="p-card-padding bg-white/5">
+<h4 class="font-label-sm opacity-60 uppercase mb-4">Key Collocations used:</h4>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-secondary-fixed-dim">translate</span>
+<div>
+<p class="font-label-md text-secondary-fixed-dim">profound impact</p>
+<p class="text-xs opacity-60">Ảnh hưởng sâu sắc</p>
+</div>
+</div>
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-secondary-fixed-dim">translate</span>
+<div>
+<p class="font-label-md text-secondary-fixed-dim">mitigate risks</p>
+<p class="text-xs opacity-60">Giảm thiểu rủi ro</p>
+</div>
+</div>
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-secondary-fixed-dim">translate</span>
+<div>
+<p class="font-label-md text-secondary-fixed-dim">deteriorate skills</p>
+<p class="text-xs opacity-60">Làm suy giảm kỹ năng</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer Actions -->
+<footer class="fixed bottom-0 left-0 w-full bg-white border-t border-outline-variant z-40 py-4">
+<div class="max-w-container-max mx-auto px-gutter flex justify-between items-center">
+<div class="flex gap-4">
+<button class="flex items-center gap-2 px-4 py-2 text-on-surface hover:bg-surface-container-low rounded-lg transition-colors">
+<span class="material-symbols-outlined">share</span>
+<span class="font-label-md">Chia sẻ</span>
+</button>
+<button class="flex items-center gap-2 px-4 py-2 text-on-surface hover:bg-surface-container-low rounded-lg transition-colors">
+<span class="material-symbols-outlined">download</span>
+<span class="font-label-md">Tải PDF</span>
+</button>
+</div>
+<div class="flex gap-3">
+<button class="px-6 py-2 border border-outline rounded-lg font-label-md hover:bg-surface-container transition-colors">Viết lại bài</button>
+<button class="px-6 py-2 bg-primary text-on-primary rounded-lg font-label-md hover:opacity-90 transition-opacity">Bài viết mới</button>
+</div>
+</div>
+</footer>
+<!-- Mobile Bottom NavBar (Visible only on mobile) -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center py-2 bg-surface dark:bg-inverse-surface md:hidden z-50 border-t border-outline-variant">
+<div class="flex flex-col items-center justify-center text-secondary font-bold scale-95 transition-transform duration-150">
+<span class="material-symbols-outlined">analytics</span>
+<span class="font-label-sm">Results</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-low">
+<span class="material-symbols-outlined">auto_fix</span>
+<span class="font-label-sm">Improve</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-low">
+<span class="material-symbols-outlined">history</span>
+<span class="font-label-sm">History</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-low">
+<span class="material-symbols-outlined">account_circle</span>
+<span class="font-label-sm">Profile</span>
+</div>
+</nav>
+<script>
+        // Micro-interaction for hover on highlights
+        document.querySelectorAll('.cursor-help').forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                el.classList.add('opacity-80');
+            });
+            el.addEventListener('mouseleave', () => {
+                el.classList.remove('opacity-80');
+            });
+        });
+
+        // Tab switching logic (Simplified for demo)
+        const tabs = document.querySelectorAll('button[class*="flex-1"]');
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => {
+                    t.classList.remove('text-on-surface', 'border-[#f59e0b]');
+                    t.classList.add('text-outline', 'border-transparent');
+                });
+                tab.classList.add('text-on-surface', 'border-[#f59e0b]');
+                tab.classList.remove('text-outline', 'border-transparent');
+            });
+        });
+    </script>
+</body></html>
