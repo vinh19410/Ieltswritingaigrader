@@ -37,9 +37,21 @@ const buildFakeResponse = (overrides?: Partial<GeneratedGradingResponse>): Gener
 })
 
 describe('validateGeneratedGradingResponse', () => {
-  describe('task2 — always passes', () => {
-    it('passes task2 with any error state', () => {
+  describe('task2 — ignores error-level rules but requires logic + sentence feedback', () => {
+    // A valid Task 2 reply must carry the two examiner-feedback blocks. Task 2
+    // skips the Task 1 span-level enforcement, so error state is irrelevant.
+    const task2Feedback: Partial<GeneratedGradingResponse> = {
+      logicAnalysis: [
+        { currentLogic: 'jumps to conclusion', problem: 'no support', recommendedLogic: 'add evidence' },
+      ],
+      sentenceCorrections: [
+        { original: 'Bad sentence.', problem: 'unclear', criterion: 'grammaticalRange', rewrite: 'Clear sentence.' },
+      ],
+    }
+
+    it('passes task2 with any error state when feedback blocks are present', () => {
       const response = buildFakeResponse({
+        ...task2Feedback,
         errors: [
           {
             category: 'TEST',
@@ -60,8 +72,9 @@ describe('validateGeneratedGradingResponse', () => {
       assert.doesNotThrow(() => validateGeneratedGradingResponse(response, 'task2'))
     })
 
-    it('passes task2 with missing severity field', () => {
+    it('passes task2 with missing severity field when feedback blocks are present', () => {
       const response = buildFakeResponse({
+        ...task2Feedback,
         errors: [
           {
             category: 'TEST',
@@ -78,6 +91,48 @@ describe('validateGeneratedGradingResponse', () => {
         ],
       })
       assert.doesNotThrow(() => validateGeneratedGradingResponse(response, 'task2'))
+    })
+
+    it('throws when logicAnalysis is missing', () => {
+      const response = buildFakeResponse({
+        sentenceCorrections: task2Feedback.sentenceCorrections,
+      })
+      assert.throws(
+        () => validateGeneratedGradingResponse(response, 'task2'),
+        /logicAnalysis required/,
+      )
+    })
+
+    it('throws when logicAnalysis is an empty array', () => {
+      const response = buildFakeResponse({
+        ...task2Feedback,
+        logicAnalysis: [],
+      })
+      assert.throws(
+        () => validateGeneratedGradingResponse(response, 'task2'),
+        /logicAnalysis required/,
+      )
+    })
+
+    it('throws when sentenceCorrections is missing', () => {
+      const response = buildFakeResponse({
+        logicAnalysis: task2Feedback.logicAnalysis,
+      })
+      assert.throws(
+        () => validateGeneratedGradingResponse(response, 'task2'),
+        /sentenceCorrections required/,
+      )
+    })
+
+    it('throws when sentenceCorrections is an empty array', () => {
+      const response = buildFakeResponse({
+        ...task2Feedback,
+        sentenceCorrections: [],
+      })
+      assert.throws(
+        () => validateGeneratedGradingResponse(response, 'task2'),
+        /sentenceCorrections required/,
+      )
     })
   })
 
