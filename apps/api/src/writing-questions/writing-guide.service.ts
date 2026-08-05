@@ -85,7 +85,9 @@ export class WritingGuideService {
         model: this.model,
         messages: [{ role: 'user', content: prompt }],
         response_format: { type: 'json_object' },
-        max_completion_tokens: 1024,
+        // OPENAI_MODEL is a reasoning model (gpt-5.6-luna): reasoning tokens count
+        // against this budget, so headroom over the pre-reasoning 1024 avoids empty output.
+        max_completion_tokens: 6000,
       });
     } catch (err) {
       const latencyMs = Date.now() - startTime;

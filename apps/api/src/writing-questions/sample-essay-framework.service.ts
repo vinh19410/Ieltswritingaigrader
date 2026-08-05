@@ -17,7 +17,9 @@ import { buildSampleEssayMessages } from './sample-essay-prompt-builder';
 import type { WritingQuestionSampleDoc } from './sample-essay-types';
 
 const PUBLIC_STATUS = 'published';
-const MAX_COMPLETION_TOKENS = 3000;
+// OPENAI_MODEL is a reasoning model (gpt-5.6-luna): reasoning tokens count against
+// this budget on top of the generated framework, so it carries headroom over 3000.
+const MAX_COMPLETION_TOKENS = 8000;
 
 export interface SampleEssayPrewarmResult {
   status: 'cached' | 'generated' | 'failed';

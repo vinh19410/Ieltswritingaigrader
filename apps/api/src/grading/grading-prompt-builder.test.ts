@@ -138,4 +138,31 @@ describe('buildGradingPrompt', () => {
       assert(system.includes('"errorType": "<optional for Task 2>"'))
     })
   })
+
+  describe('task 2 examiner feedback blocks', () => {
+    it('instructs task 2 to emit the logic-chain and sentence-correction tables', () => {
+      const system = task2System()
+      assert(system.includes('logicAnalysis'))
+      assert(system.includes('sentenceCorrections'))
+      // JSON template must carry both keys so the model has an exact shape to fill.
+      assert(system.includes('"logicAnalysis": ['))
+      assert(system.includes('"sentenceCorrections": ['))
+      // Both are mandatory for task 2.
+      assert(system.includes('you MUST include a non-empty "logicAnalysis" array'))
+    })
+
+    it('states the DRY boundary against span-level errors', () => {
+      const system = task2System()
+      assert(system.includes('DRY BOUNDARY'))
+    })
+
+    it('keeps the two examiner blocks out of the task 1 prompt', () => {
+      const system = task1System()
+      // The JSON template must not carry the task 2 keys for task 1...
+      assert(!system.includes('"logicAnalysis": ['))
+      assert(!system.includes('"sentenceCorrections": ['))
+      // ...but task 1 is explicitly told not to emit them.
+      assert(system.includes('Task 1 must NOT include "logicAnalysis" or "sentenceCorrections"'))
+    })
+  })
 })

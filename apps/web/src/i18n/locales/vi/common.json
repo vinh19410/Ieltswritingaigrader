@@ -237,6 +237,16 @@
     "strengthsSummary": {
       "title": "Điểm mạnh & định hướng nâng cao",
       "subtitle": "Tổng hợp coaching theo tư duy, mạch lạc, từ vựng và ngữ pháp."
+    },
+    "logicAnalysis": {
+      "title": "Phân tích chuỗi lập luận",
+      "currentLabel": "Lập luận hiện tại",
+      "problemLabel": "Vấn đề",
+      "recommendedLabel": "Lập luận nên viết"
+    },
+    "sentenceCorrections": {
+      "title": "Sửa lỗi theo câu",
+      "rewriteLabel": "Viết lại"
     }
   },
   "emailCapture": {
