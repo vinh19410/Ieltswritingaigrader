@@ -35,6 +35,25 @@ Runs the workspace dev graph through Turborepo. The web app runs with Vite, and 
 Turbo is configured to use the interactive TUI, so `pnpm run dev` opens task-specific logs in the terminal.
 Local dev ports are fixed at `http://localhost:9000` for the web UI and `http://localhost:9001` for the API.
 
+## Dev Database (isolated from production)
+
+Local dev reads `MONGODB_URI` from `apps/api/.env` (then root `.env`) and reads/writes that cluster directly. Point it at a **dedicated dev database** — local Docker Mongo or a **separate dev Atlas cluster** — and **never at the production cluster**. A prod URI here means local grading, tests, and seeds mutate real production data.
+
+Production does not read these local `.env` files: Render injects env at runtime (`MONGODB_URI` is `sync:false`), the API `Dockerfile` strips `.env*` at build, and the VPS uses a server-side `env_file`. So repointing the local `.env` isolates dev without touching prod. Never commit any `.env` (all `.env*` are gitignored).
+
+To give the dev database production-shaped data, restore the committed `dump/` snapshot with `mongorestore`. Keep the dev URI in a shell variable so it never lands in shell history, back up first if the dev cluster already holds data, and confirm the host is the dev cluster before a `--drop` restore:
+
+```bash
+read -rs DEV_URI                        # paste the dev cluster URI (not echoed)
+# Backup existing dev data first (skip if the dev DB is empty):
+mongodump --uri "$DEV_URI" --db ielts_writing_ai_grader --out "dump/dev-backup-$(date +%Y%m%d-%H%M%S)"
+# Restore the committed prod-shaped dump into the dev cluster:
+mongorestore --uri "$DEV_URI" --nsInclude "ielts_writing_ai_grader.*" --drop dump/
+unset DEV_URI
+```
+
+> Scope note: this isolation covers MongoDB only. Other services in the dev `.env` (SePay, Resend, R2) may still hold production tokens — treat them as shared until separately isolated.
+
 ## Build
 
 ```bash
