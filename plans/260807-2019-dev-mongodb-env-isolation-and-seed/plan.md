@@ -71,8 +71,9 @@ và `apps/api/Dockerfile` xóa toàn bộ `.env*` khi build. Vì vậy chỉ c�
 - [ ] README/docs ghi rõ cách cấu hình dev DB + cảnh báo không trỏ prod.
 - [ ] Không secret nào bị commit.
 
-## Open questions
+## Open questions (đã giải quyết)
 
-- Cụm dev `krt7zvl` là cluster Atlas dùng chung hay chỉ mình bạn? (ảnh hưởng việc
-  có nên seed dữ liệu người dùng thật lên đó — hiện đã chốt restore full nguyên trạng).
-- Có cần lịch refresh định kỳ dev DB từ prod dump mới không, hay one-off là đủ?
+- Cụm dev `krt7zvl` **riêng, chỉ dành cho dev** (không dùng chung). → Seed full dump
+  prod nguyên trạng (kể cả PII) là chấp nhận được vì dữ liệu không rò rỉ sang môi
+  trường dùng chung.
+- Seed **one-off** — không cần lịch refresh định kỳ dev DB từ prod dump mới.
