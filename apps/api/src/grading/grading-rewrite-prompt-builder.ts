@@ -1,4 +1,4 @@
-import type { EssaySubmission } from '@writebuddy/contracts';
+import type { EssaySubmission, LogicAnalysisItem, SentenceCorrection } from '@writebuddy/contracts';
 import type { UpgradedBands } from './grading-rewrite-score-metadata';
 import {
   buildGenerationRules,
@@ -54,12 +54,46 @@ const TASK_2_BODY_FRAMEWORK = `Task 2 body structure — each body paragraph MUS
 - Idea 2 + support: explanation -> concrete example -> effect/consequence
 Concrete example handling (CONTROLLED expansion): specify a country/region, a group of people, or a concrete outcome. Prefer sharpening the student's EXISTING ideas/examples; only if the original lacks an example for an idea may you add ONE plausible illustration to complete the structure. Frame any added example as a hypothetical illustration (e.g. "for instance, students in a country like Finland might..."), never as a real event that happened and never as factual data. Never change the student's position; never fabricate statistics.`;
 
+/**
+ * Build the Task 2 alignment block that ties the rewrite to feedback already diagnosed at grading
+ * time: the sentence corrections (`sentenceCorrections[].rewrite`) and the recommended reasoning
+ * chains (`logicAnalysis[].recommendedLogic`). Returns '' when neither array carries data, so a
+ * Task 1 rewrite or a legacy grading result missing these fields degrades to the previous prompt
+ * unchanged. The instruction is "realize the substance, flexible on wording" — not verbatim copy —
+ * so it does not fight the 250-300 word / one-band-higher structure limits.
+ */
+function buildRewriteAlignmentBlock(
+  sentenceCorrections?: SentenceCorrection[],
+  logicAnalysis?: LogicAnalysisItem[],
+): string {
+  const corrections = Array.isArray(sentenceCorrections) ? sentenceCorrections : [];
+  const chains = Array.isArray(logicAnalysis) ? logicAnalysis : [];
+  if (corrections.length === 0 && chains.length === 0) return '';
+
+  const lines = [
+    'Alignment with already-diagnosed feedback (Task 2): the rewrite MUST realize the substance of the sentence corrections and follow the recommended reasoning chains listed below. You may rephrase them freely to fit paragraph flow and the 250-300 word / one-band-higher limits — do not copy them verbatim, do not contradict them, and do not re-diagnose or invent new problems.',
+  ];
+  if (chains.length > 0) {
+    lines.push('- Recommended reasoning chains to follow:');
+    chains.forEach((chain, index) => lines.push(`  ${index + 1}. ${chain.recommendedLogic}`));
+  }
+  if (corrections.length > 0) {
+    lines.push('- Sentence corrections to realize (original -> improved intent):');
+    corrections.forEach((correction, index) =>
+      lines.push(`  ${index + 1}. "${correction.original}" -> "${correction.rewrite}"`),
+    );
+  }
+  return `\n${lines.join('\n')}`;
+}
+
 export function buildFullEssayRewritePrompt(
   essay: EssaySubmission,
   originalBands?: UpgradedBands | null,
   context: {
     sourceCompleteness?: 'verified_visual' | 'text_only' | 'unverifiable';
     repairIssues?: string[];
+    sentenceCorrections?: SentenceCorrection[];
+    logicAnalysis?: LogicAnalysisItem[];
   } = {},
 ): { system: string; user: string } {
   const isTask1 = essay.task === 'task1';
@@ -95,7 +129,7 @@ ${isTask1
 - Do NOT add statistics, data points, examples, or claims not present in the original essay or question`
   : `- Do NOT add statistics, data points, or new factual claims — with the SINGLE exception of the one illustrative example permitted by the Task 2 body-structure rules below. Present any such example as a hypothetical illustration (e.g. "for instance, students in a country like Finland might..."), never as a real event that happened. Never fabricate statistics.
 - Example budget: across the whole rewrite, at most ONE sentence may use "for example" / "for instance" / "e.g.". If the original essay already has such an illustration, rewrite that same illustration only — do not invent a second city/country/scenario example.
-${TASK_2_BODY_FRAMEWORK}`}
+${TASK_2_BODY_FRAMEWORK}${buildRewriteAlignmentBlock(context.sentenceCorrections, context.logicAnalysis)}`}
 - Canonical generation framework:
 ${buildGenerationRules(essay.task, essay.type)}
 ${frameworkRepairIssues.length

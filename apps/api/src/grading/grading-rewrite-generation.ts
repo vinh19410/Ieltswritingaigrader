@@ -1,4 +1,4 @@
-import type { EssaySubmission } from '@writebuddy/contracts';
+import type { EssaySubmission, LogicAnalysisItem, SentenceCorrection } from '@writebuddy/contracts';
 import type { ObjectId } from 'mongodb';
 import type OpenAI from 'openai';
 import type { AiFailureCode } from '../ai-usage-log/ai-usage-log.types';
@@ -55,6 +55,11 @@ export async function generateValidatedGradingRewrite(options: {
   originalBands: UpgradedBands | null;
   rewriteSource: GradingRewriteSource;
   userId: string;
+  // Task 2 feedback already diagnosed at grading time; forwarded into the rewrite prompt so the
+  // new essay realizes the same sentence corrections and reasoning chains. Undefined for Task 1
+  // and legacy grading results missing these fields.
+  sentenceCorrections?: SentenceCorrection[];
+  logicAnalysis?: LogicAnalysisItem[];
   now?: () => number;
 }): Promise<GeneratedRewriteResponse> {
   const now = options.now ?? Date.now;
@@ -75,6 +80,8 @@ export async function generateValidatedGradingRewrite(options: {
       const { system, user } = buildFullEssayRewritePrompt(options.essaySubmission, options.originalBands, {
         sourceCompleteness: options.rewriteSource.sourceCompleteness,
         repairIssues: attemptKind === 'repair' ? previousIssues : [],
+        sentenceCorrections: options.sentenceCorrections,
+        logicAnalysis: options.logicAnalysis,
       });
       const userContent: OpenAI.Chat.Completions.ChatCompletionContentPart[] = options.rewriteSource.imageUrl
         ? [

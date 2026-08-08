@@ -155,6 +155,64 @@ describe('grading rewrite response contract', () => {
     assert.match(system, /official IELTS descriptors/i);
     assert.match(system, /do not automatically deduct/i);
   });
+
+  it('aligns the Task 2 rewrite with diagnosed sentence corrections and reasoning chains', () => {
+    const { system } = buildFullEssayRewritePrompt(
+      { content: 'Essay.', question: 'Question?', task: 'task2', type: 'opinion' },
+      null,
+      {
+        sentenceCorrections: [
+          {
+            original: 'Technology is good for study.',
+            problem: 'TR: logic jump, thiếu effect.',
+            criterion: 'taskResponse',
+            rewrite: 'Technology supports study because it broadens access to resources, which raises attainment.',
+          },
+        ],
+        logicAnalysis: [
+          {
+            currentLogic: 'Technology → Good',
+            problem: 'thiếu effect',
+            recommendedLogic: 'Technology → Broaden access to resources → Raise attainment',
+          },
+        ],
+      },
+    );
+    assert.match(system, /Alignment with already-diagnosed feedback/);
+    assert.match(system, /MUST realize the substance/);
+    assert.match(system, /Recommended reasoning chains to follow/);
+    assert.match(system, /Technology → Broaden access to resources → Raise attainment/);
+    assert.match(system, /Sentence corrections to realize/);
+    assert.match(system, /Technology supports study because it broadens access/);
+  });
+
+  it('omits the alignment block when the Task 2 rewrite has no diagnosed feedback', () => {
+    const { system: emptyArrays } = buildFullEssayRewritePrompt(
+      { content: 'Essay.', question: 'Question?', task: 'task2', type: 'opinion' },
+      null,
+      { sentenceCorrections: [], logicAnalysis: [] },
+    );
+    const { system: undefinedFields } = buildFullEssayRewritePrompt(
+      { content: 'Essay.', question: 'Question?', task: 'task2', type: 'opinion' },
+      null,
+    );
+    assert.doesNotMatch(emptyArrays, /Alignment with already-diagnosed feedback/);
+    assert.doesNotMatch(undefinedFields, /Alignment with already-diagnosed feedback/);
+  });
+
+  it('never adds the alignment block to a Task 1 rewrite prompt', () => {
+    const { system } = buildFullEssayRewritePrompt(
+      { content: 'Essay.', question: 'Question?', task: 'task1', type: 'bar chart' },
+      null,
+      {
+        sentenceCorrections: [
+          { original: 'x', problem: 'p', criterion: 'taskResponse', rewrite: 'y' },
+        ],
+        logicAnalysis: [{ currentLogic: 'a', problem: 'b', recommendedLogic: 'c' }],
+      },
+    );
+    assert.doesNotMatch(system, /Alignment with already-diagnosed feedback/);
+  });
 });
 
 describe('GradingRewriteService collocation cache validation', () => {
@@ -247,6 +305,38 @@ describe('GradingRewriteService collocation cache validation', () => {
     assert.equal(result.upgradedOverallBand, 7.5);
     assert.equal(context.gradingUpdates[0]?.update.$set.upgradedOverallBand, 7.5);
     assert.equal(context.gradingUpdates[0]?.update.$set.wordCount, REWRITE_WORD_COUNT);
+  });
+
+  it('feeds persisted sentenceCorrections and logicAnalysis from the grading doc into the rewrite prompt', async () => {
+    const context = createServiceContext({
+      grading: {
+        fullEssayRewrite: VALID_REWRITE,
+        improvedEssayCollocations: createCollocations(),
+        sentenceCorrections: [
+          {
+            original: 'Technology is good for study.',
+            problem: 'TR: logic jump.',
+            criterion: 'taskResponse',
+            rewrite: 'Technology supports study by broadening access to resources, which lifts attainment.',
+          },
+        ],
+        logicAnalysis: [
+          {
+            currentLogic: 'Technology → Good',
+            problem: 'thiếu effect',
+            recommendedLogic: 'Technology → Broaden access → Lift attainment',
+          },
+        ],
+      },
+      openAiContent: createRewriteContent({ wordCount: REWRITE_WORD_COUNT }),
+    });
+
+    await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
+
+    assert.equal(context.openAiCalls.length, 1);
+    const callPayload = JSON.stringify(context.openAiCalls[0]);
+    assert.match(callPayload, /Alignment with already-diagnosed feedback/u);
+    assert.match(callPayload, /Technology → Broaden access → Lift attainment/u);
   });
 
   it('serves legacy cached rewrites when metadata backfill generation fails', async () => {
@@ -751,6 +841,8 @@ function createServiceContext({
     coherenceCohesion?: { band: number };
     lexicalResource?: { band: number };
     grammaticalRange?: { band: number };
+    sentenceCorrections?: unknown;
+    logicAnalysis?: unknown;
   };
   openAiContent?: unknown;
   openAiContents?: unknown[];
