@@ -33,13 +33,13 @@ Xây API admin cho writing questions: service mutation riêng + controller `/adm
 
 ## Requirements
 
-- [ ] Validate mọi query/body bằng zod `safeParse` → `BadRequestException({message,issues})` (đúng pattern admin.controller.ts:43-49).
-- [ ] Service dùng `@Inject(MONGO_DB)` `Db`, collection `'writing_questions'`, `ObjectId.isValid` guard cho `:id`.
-- [ ] Create: build doc `{...body, status:'draft', sourceName:'admin', contentHash, createdAt:now, updatedAt:now}` — KHÔNG set `rawPayload`/`importedAt`; bắt duplicate-key (`error.code === 11000`) → `ConflictException`.
-- [ ] Update: fetch doc, merge, nếu bất kỳ field trong hash-input (`task,type,title,prompt,imageUrl,sourceUrl`) thay đổi → recompute hash; `findOneAndUpdate` với `$set`; bắt E11000 → 409; không tồn tại → `NotFoundException`.
-- [ ] Set-status / bulk-status / delete: chỉ đổi `status` + `updatedAt` (không đụng hash).
-- [ ] List response map doc → `AdminWritingQuestionResponse` (không lộ `rawPayload`/`contentHash`), sort mặc định `updatedAt: -1` hoặc `createdAt: -1`.
-- [ ] Thêm index `{ status: 1, createdAt: -1 }` (createIndex idempotent).
+- [x] Validate mọi query/body bằng zod `safeParse` → `BadRequestException({message,issues})` (đúng pattern admin.controller.ts:43-49).
+- [x] Service dùng `@Inject(MONGO_DB)` `Db`, collection `'writing_questions'`, `ObjectId.isValid` guard cho `:id`.
+- [x] Create: build doc `{...body, status:'draft', sourceName:'admin', contentHash, createdAt:now, updatedAt:now}` — KHÔNG set `rawPayload`/`importedAt`; bắt duplicate-key (`error.code === 11000`) → `ConflictException`.
+- [x] Update: fetch doc, merge, nếu bất kỳ field trong hash-input (`task,type,title,prompt,imageUrl,sourceUrl`) thay đổi → recompute hash; `findOneAndUpdate` với `$set`; bắt E11000 → 409; không tồn tại → `NotFoundException`.
+- [x] Set-status / bulk-status / delete: chỉ đổi `status` + `updatedAt` (không đụng hash).
+- [x] List response map doc → `AdminWritingQuestionResponse` (không lộ `rawPayload`/`contentHash`), sort mặc định `updatedAt: -1` hoặc `createdAt: -1`.
+- [x] Thêm index `{ status: 1, createdAt: -1 }` (createIndex idempotent).
 
 ## Implementation Steps
 
@@ -52,20 +52,20 @@ Xây API admin cho writing questions: service mutation riêng + controller `/adm
 
 ## Todo
 
-- [ ] `admin-writing-questions.service.ts`
-- [ ] `admin-writing-questions.controller.ts`
-- [ ] Register trong `admin.module.ts`
-- [ ] Index `{status:1,createdAt:-1}`
-- [ ] Service unit tests + guard-wiring test
-- [ ] `pnpm --filter @writebuddy/api test` + `typecheck` xanh
+- [x] `admin-writing-questions.service.ts`
+- [x] `admin-writing-questions.controller.ts`
+- [x] Register trong `admin.module.ts`
+- [x] Index `{status:1,createdAt:-1}`
+- [x] Service unit tests + guard-wiring test
+- [x] `pnpm --filter @writebuddy/api test` + `typecheck` xanh
 
 ## Success Criteria
 
-- [ ] Non-admin → 403, chưa auth → 401 trên mọi endpoint (test).
-- [ ] Create trùng nội dung → 409 (không phải 500).
-- [ ] Update đổi prompt câu A trùng câu B → 409; đổi nội dung không trùng → hash mới, 200.
-- [ ] List mặc định không có `archived`; `?status=archived` trả archived.
-- [ ] Public `GET /writing-questions` không đổi hành vi.
+- [x] Non-admin → 403, chưa auth → 401 trên mọi endpoint (test).
+- [x] Create trùng nội dung → 409 (không phải 500).
+- [x] Update đổi prompt câu A trùng câu B → 409; đổi nội dung không trùng → hash mới, 200.
+- [x] List mặc định không có `archived`; `?status=archived` trả archived.
+- [x] Public `GET /writing-questions` không đổi hành vi.
 
 ## Risk Assessment
 

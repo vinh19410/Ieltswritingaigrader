@@ -78,7 +78,9 @@ pnpm --filter @writebuddy/api test:writing-questions-importer
 
 ## Writing Question Importer
 
-The API workspace includes an internal CLI for importing local writing-question JSON exports into MongoDB Atlas as `draft` records only. Public web question reads filter for `published` records, so importer drafts stay hidden until a review/publish flow exists.
+The API workspace includes an internal CLI for importing local writing-question JSON exports into MongoDB Atlas as `draft` records only. Public web question reads filter for `published` records, so importer drafts stay hidden. Re-importing an existing record (matched by `contentHash`) updates its content fields but **preserves the existing `status`** — it never resets an admin-published question back to `draft`.
+
+Admins publish, hide, edit, and soft-delete questions from the `/admin/questions` console (status lifecycle `draft` → `published` → `archived`); the importer only ever creates `draft` records.
 
 Set local env values without committing sensitive values:
 

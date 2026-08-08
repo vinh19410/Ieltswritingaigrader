@@ -1,7 +1,7 @@
 ---
 title: "Admin Writing Question Management"
 description: "Admin CRUD + publish/hide/archive cho writing questions Task 1/Task 2 dưới AdminGuard: controller/service admin riêng, status 3 giá trị (draft/published/archived), bulk publish, soft-delete; kèm P0 fix importer $set đè status."
-status: pending
+status: completed
 priority: P1
 effort: "3-4d"
 tags: [feature, admin, writing-questions, nestjs, mongodb, tanstack, contracts]
@@ -87,7 +87,7 @@ Cơ chế ẩn/hiện/xóa gói gọn trong 1 field `status`:
 
 ## Open Questions
 
-- Có cần cấm sửa `prompt` của câu đã có submission (thay vì cho sửa tự do) để tránh lệch ngữ cảnh bài đã chấm? Mặc định plan: cho sửa tự do, vì `grading_results` đã snapshot đề bài riêng (confidence medium — xem Phase 3 Risk).
-- Có cần index text cho ô search (title/prompt) hay regex `$or` là đủ với quy mô hiện tại? Mặc định: regex trên `title` + filter (Phase 3), nâng cấp sau nếu chậm.
+- ~~Có cần cấm sửa `prompt` của câu đã có submission?~~ **RESOLVED (confidence HIGH): cho sửa tự do.** Grading lưu snapshot đề bài ngay trong payload chấm (`grading.service.ts:79` set `question: essay.question`; grading result persistence lưu field `question` là text đề tại thời điểm chấm). Grading KHÔNG đọc live prompt theo `questionId` khi hiển thị lại kết quả cũ → sửa prompt về sau không làm lệch bài đã chấm. Không cần cấm sửa / versioning.
+- ~~Index text cho search?~~ Giữ regex `title` + filter (Phase 3) như plan; nâng cấp sau nếu chậm. Không phải blocker.
 
 <!-- slug: admin-writing-question-management -->
