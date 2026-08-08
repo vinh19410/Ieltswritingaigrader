@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
-import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, fetchSubmissionShareState, fetchSharedSubmission, fetchSharedComments, fetchAdminUser, fetchAdminUserSubmissions, fetchAdminUserSubmissionDetail, type FetchWritingQuestionsParams } from "./api-client";
-import type { LeaderboardTab, LeaderboardPeriod, LeaderboardTask } from "@writebuddy/contracts";
+import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, fetchSubmissionShareState, fetchSharedSubmission, fetchSharedComments, fetchAdminUser, fetchAdminUserSubmissions, fetchAdminUserSubmissionDetail, fetchAdminQuestions, type FetchWritingQuestionsParams } from "./api-client";
+import type { LeaderboardTab, LeaderboardPeriod, LeaderboardTask, AdminWritingQuestionsListQuery } from "@writebuddy/contracts";
 
 function shouldFetchWritingGuide(questionId: string | null | undefined) {
   return Boolean(questionId && questionId !== "custom" && !questionId.startsWith("fallback-"));
@@ -183,6 +183,15 @@ export function adminUserSubmissionDetailQueryOptions(userId: string, submission
     queryFn: ({ signal }) => fetchAdminUserSubmissionDetail(userId, submissionId, { signal }),
     retry: false,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function adminQuestionsQueryOptions(params: Partial<AdminWritingQuestionsListQuery>) {
+  return queryOptions({
+    queryKey: ["admin", "questions", params] as const,
+    queryFn: ({ signal }) => fetchAdminQuestions(params, { signal }),
+    retry: false,
+    staleTime: 30 * 1000,
   });
 }
 
