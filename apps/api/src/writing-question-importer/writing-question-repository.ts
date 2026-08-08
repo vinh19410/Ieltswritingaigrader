@@ -64,7 +64,7 @@ export function createWritingQuestionRepositoryFromCollection(
       const result = await collection.bulkWrite(
         records.map((record) => {
           const document = buildWritingQuestionDocument(record, now)
-          const { createdAt, contentHash, ...setFields } = document
+          const { createdAt, contentHash, status, ...setFields } = document
 
           return {
             updateOne: {
@@ -74,6 +74,7 @@ export function createWritingQuestionRepositoryFromCollection(
                 $setOnInsert: {
                   contentHash,
                   createdAt,
+                  status,
                 },
               },
               upsert: true,
