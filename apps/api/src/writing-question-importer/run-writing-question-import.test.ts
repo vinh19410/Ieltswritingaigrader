@@ -3,7 +3,11 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, it } from 'node:test'
-import { runWritingQuestionImport } from './run-writing-question-import'
+import {
+  runWritingQuestionImportRecords,
+  runWritingQuestionImport,
+  WritingQuestionImportGuardError,
+} from './run-writing-question-import'
 import type { WritingQuestionImportConfig } from './writing-question-import-schema'
 import type { WritingQuestionRepositoryPort } from './writing-question-repository'
 
@@ -64,6 +68,50 @@ describe('runWritingQuestionImport', () => {
     assert.equal(result.summary.mode, 'apply')
     assert.equal(result.summary.inserted, 2)
     assert.equal(result.summary.updated, 0)
+  })
+})
+
+describe('runWritingQuestionImportRecords maxInvalidRate guard', () => {
+  it('aborts before ensureIndexes/upsert when the invalid rate exceeds the threshold', async () => {
+    const calls: string[] = []
+    const repository = createStubRepository(calls, new Set())
+
+    await assert.rejects(
+      () =>
+        runWritingQuestionImportRecords({
+          apply: true,
+          maxInvalidRate: 0.2,
+          rawRecords: [
+            { prompt: 'Valid prompt one.', task: 'Task 1', title: 'Title 1', type: 'bar chart' },
+            {}, // missing every required field -> invalid
+            {}, // missing every required field -> invalid
+          ],
+          repository,
+          sourceName: 'guard-test',
+        }),
+      (error: unknown) => error instanceof WritingQuestionImportGuardError,
+    )
+
+    assert.deepEqual(calls, [])
+  })
+
+  it('proceeds to upsert when the invalid rate stays within the threshold', async () => {
+    const calls: string[] = []
+    const repository = createStubRepository(calls, new Set())
+
+    const result = await runWritingQuestionImportRecords({
+      apply: true,
+      maxInvalidRate: 0.2,
+      rawRecords: [
+        { prompt: 'Valid prompt one.', task: 'Task 1', title: 'Title 1', type: 'bar chart' },
+        { prompt: 'Valid prompt two.', task: 'Task 2', title: 'Title 2', type: 'discussion' },
+      ],
+      repository,
+      sourceName: 'guard-test',
+    })
+
+    assert.deepEqual(calls, ['ensureIndexes', 'upsertWritingQuestions'])
+    assert.equal(result.summary.invalid, 0)
   })
 })
 

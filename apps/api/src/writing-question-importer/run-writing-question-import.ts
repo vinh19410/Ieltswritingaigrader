@@ -6,12 +6,15 @@ import { createWritingQuestionContentHash } from './create-writing-question-cont
 import { normalizeWritingQuestionRecord, WritingQuestionRecordValidationError } from './normalize-writing-question-record'
 import { parseWritingQuestionImportFile } from './parse-writing-question-import-file'
 import { createWritingQuestionRepository, type WritingQuestionRepositoryPort } from './writing-question-repository'
+import { guardInvalidRate } from './writing-question-import-guard'
 import type {
   HashedWritingQuestionRecord,
   WritingQuestionImportConfig,
   WritingQuestionImportIssue,
   WritingQuestionImportSummary,
 } from './writing-question-import-schema'
+
+export { WritingQuestionImportGuardError } from './writing-question-import-guard'
 
 export interface RunWritingQuestionImportOptions {
   apply: boolean
@@ -21,58 +24,91 @@ export interface RunWritingQuestionImportOptions {
   sourceName: string
 }
 
+export interface RunWritingQuestionImportRecordsOptions {
+  apply: boolean
+  /**
+   * Abort before any dedupe/upsert when invalid/read exceeds this ratio
+   * (schema-drift guard). Skipped when `rawRecords` is empty — callers that
+   * treat "0 records" as its own failure should check that before calling in.
+   */
+  maxInvalidRate?: number
+  rawRecords: Record<string, unknown>[]
+  repository: WritingQuestionRepositoryPort
+  seedIssues?: WritingQuestionImportIssue[]
+  sourceName: string
+}
+
 export interface RunWritingQuestionImportResult {
   issues: WritingQuestionImportIssue[]
+  records: HashedWritingQuestionRecord[]
   summary: WritingQuestionImportSummary
 }
 
+// Core pipeline: accepts raw records already in memory (no file I/O, no Mongo
+// client lifecycle) so callers (scheduler) can feed crawler output directly.
+// `records` on the result exposes deduped hashed records for orphan reports.
+export async function runWritingQuestionImportRecords(
+  options: RunWritingQuestionImportRecordsOptions,
+): Promise<RunWritingQuestionImportResult> {
+  const issues = [...(options.seedIssues ?? [])]
+  const records = collectValidRecords(options.rawRecords, options.sourceName, issues)
+  guardInvalidRate(options.rawRecords.length, issues.length, options.maxInvalidRate)
+  const { duplicateInFile, uniqueRecords } = removeDuplicateRecords(records)
+
+  if (options.apply) {
+    await options.repository.ensureIndexes()
+    const result = await options.repository.upsertWritingQuestions(uniqueRecords)
+
+    return {
+      issues,
+      records: uniqueRecords,
+      summary: createSummary({
+        duplicateInFile,
+        inserted: result.inserted,
+        invalid: issues.length,
+        mode: 'apply',
+        read: options.rawRecords.length,
+        updated: result.updated,
+        valid: records.length,
+      }),
+    }
+  }
+
+  const existingHashes = await options.repository.findExistingContentHashes(
+    uniqueRecords.map((record) => record.contentHash),
+  )
+
+  return {
+    issues,
+    records: uniqueRecords,
+    summary: createSummary({
+      duplicateInFile,
+      invalid: issues.length,
+      mode: 'dry-run',
+      read: options.rawRecords.length,
+      valid: records.length,
+      wouldInsert: uniqueRecords.length - existingHashes.size,
+      wouldUpdate: existingHashes.size,
+    }),
+  }
+}
+
+// File-based wrapper: parses the file, opens/closes a Mongo client, then
+// delegates to the in-memory core above (preserves prior CLI behavior).
 export async function runWritingQuestionImport(
   options: RunWritingQuestionImportOptions,
 ): Promise<RunWritingQuestionImportResult> {
   const parsed = await parseWritingQuestionImportFile(options.inputPath)
-  const issues = [...parsed.issues]
-  const records = collectValidRecords(parsed.records, options.sourceName, issues)
-  const { duplicateInFile, uniqueRecords } = removeDuplicateRecords(records)
   const repositoryContext = await getRepository(options)
 
   try {
-    if (options.apply) {
-      await repositoryContext.repository.ensureIndexes()
-      const result = await repositoryContext.repository.upsertWritingQuestions(
-        uniqueRecords,
-      )
-
-      return {
-        issues,
-        summary: createSummary({
-          duplicateInFile,
-          inserted: result.inserted,
-          invalid: issues.length,
-          mode: 'apply',
-          read: parsed.records.length,
-          updated: result.updated,
-          valid: records.length,
-        }),
-      }
-    }
-
-    const existingHashes =
-      await repositoryContext.repository.findExistingContentHashes(
-        uniqueRecords.map((record) => record.contentHash),
-      )
-
-    return {
-      issues,
-      summary: createSummary({
-        duplicateInFile,
-        invalid: issues.length,
-        mode: 'dry-run',
-        read: parsed.records.length,
-        valid: records.length,
-        wouldInsert: uniqueRecords.length - existingHashes.size,
-        wouldUpdate: existingHashes.size,
-      }),
-    }
+    return await runWritingQuestionImportRecords({
+      apply: options.apply,
+      rawRecords: parsed.records,
+      repository: repositoryContext.repository,
+      seedIssues: parsed.issues,
+      sourceName: options.sourceName,
+    })
   } finally {
     await repositoryContext.close()
   }

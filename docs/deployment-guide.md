@@ -1,6 +1,6 @@
 # Deployment Guide
 
-Last updated: 2026-07-28
+Last updated: 2026-08-08
 
 ## Current Reality
 
@@ -181,6 +181,32 @@ pnpm --filter @writebuddy/api prewarm:sample-essay-framework -- --rollback
 Task 1 sample prewarm and standard Task 1 rewrite accept visuals only from `cms.youpass.vn`, comma-separated `SAMPLE_ESSAY_IMAGE_HOSTS`, or the hostname derived from `R2_PUBLIC_URL`. Keep these values in the operator-managed VPS env. Standard rewrite verification snapshots and rechecks a SHA-256 content digest using an image-only, 5 MiB, five-second fetch with redirect host revalidation; failure or digest drift makes the source unverifiable and the visual is not sent to the rewrite model. A missing or rejected visual blocks that sample from activation rather than letting generation invent source data.
 
 The [API deploy workflow](../.github/workflows/deploy-api.yml) only swaps the binary: pull the release SHA, confirm DB name, restart with rollback tagging, then verify `/health` and `/version`. Operators run inventory/`--apply`/`--activate` (and `--rollback` when needed) from the runbook when a new framework version must go live; incomplete prewarm leaves public sample GETs unavailable for that version until the command succeeds.
+
+## Scheduled Crawl (Writing Questions)
+
+A weekly `@Cron('0 3 * * 1')` job runs **in the API process itself** (`SchedulerModule`) — 03:00 every Monday, server/container timezone (confirm with `date` inside the running container; do not assume UTC). There is **no distributed lock**: the API runs single-instance on one VPS (see "Current Reality" above — "do not scale API replicas without a new cross-process transport"), so a second concurrent run cannot happen, and the unique `contentHash` index is the idempotency backstop regardless. The job calls the same pipeline as the manual command with `source: 'youpass-scheduled'`, always upserts as `status: 'draft'`, and **never auto-publishes or auto-archives** — new/changed content lands in `/admin/questions` for a human to review and publish. On failure the job logs an error and writes a `failed` record to `crawl_runs`; it never crashes the API process.
+
+Executable owners:
+
+- Orchestrator: [`apps/api/src/writing-question-crawler/crawl-writing-questions.service.ts`](../apps/api/src/writing-question-crawler/crawl-writing-questions.service.ts)
+- Scheduler: [`apps/api/src/scheduler/crawl-writing-questions.scheduler.ts`](../apps/api/src/scheduler/crawl-writing-questions.scheduler.ts)
+- Manual command: [`apps/api/src/commands/crawl-writing-questions.command.ts`](../apps/api/src/commands/crawl-writing-questions.command.ts)
+
+**Before the first `--apply` run against a real/production database**, back up the `writing_questions` collection — the crawl mutates that collection and, while idempotent by `contentHash`, an untested run should always be recoverable:
+
+```bash
+mongodump --uri "$MONGODB_URI" --db "$MONGODB_DB_NAME" --collection writing_questions --out ./backup-writing-questions-$(date +%Y%m%d)
+```
+
+Run the pipeline manually (dry-run first, then apply) with the API package script — same invocation pattern as `import:writing-questions` and `crawl:youpass-task1`:
+
+```bash
+pnpm --filter @writebuddy/api crawl:writing-questions -- --source cli-manual
+pnpm --filter @writebuddy/api crawl:writing-questions -- --source cli-manual --apply
+pnpm --filter @writebuddy/api crawl:writing-questions -- --source cli-manual --apply --output ./crawl-summary.json
+```
+
+Dry-run exits 0 and prints the summary without writing to Mongo; `--apply` performs the upsert and exits non-zero if the crawl/import fails (guard trip, network error, DB error) — the failure is also recorded in `crawl_runs` before the process exits. `--output <file>` dumps the run summary as JSON for audit alongside the console output. Running it twice in a row is safe: the second run should show `inserted=0` with only `updated` changing for content that actually drifted.
 
 ## Writing Framework Live Evaluation
 
