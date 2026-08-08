@@ -87,6 +87,7 @@ export function AdminQuestionsTable({
                   <Checkbox checked={allSelected} onCheckedChange={(v) => onToggleSelectAll(Boolean(v))} />
                 </TableHead>
                 <TableHead>Title</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead>Task</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Updated</TableHead>
@@ -104,7 +105,9 @@ export function AdminQuestionsTable({
                   </TableCell>
                   <TableCell>
                     <div className="font-medium">{question.title}</div>
-                    <Badge variant={STATUS_BADGE_VARIANT[question.status]} className="mt-1 capitalize">
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={STATUS_BADGE_VARIANT[question.status]} className="capitalize">
                       {question.status}
                     </Badge>
                   </TableCell>
