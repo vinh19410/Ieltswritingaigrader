@@ -138,7 +138,7 @@ docs/                    # Project docs
 - Tracking progress is API-backed; drills and pricing remain static demo content.
 - Root Playwright E2E scripts exist, but no E2E specs are written yet and there is still no root lint script.
 - The API has a Docker Hub/VPS deploy path, but production secrets, Docker Hub auth, and web hosting are still operator-managed.
-- No live YouPass crawler, Cloudflare bypass, auto-publish flow, or public sample-answer exposure.
+- A weekly in-process `@Cron` job crawls YouPass Task 1/2 and upserts new/changed questions as `draft` for admin review at `/admin/questions`; a manual CLI command (`crawl:writing-questions`) exists for on-demand runs. The pipeline never auto-publishes or auto-archives, and there is still no public sample-answer exposure.
 
 ## Docs
 
