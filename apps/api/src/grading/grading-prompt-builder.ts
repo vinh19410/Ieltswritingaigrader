@@ -153,6 +153,7 @@ const TASK_2_EXAMPLE_RULE = `- When advising the student to add or improve an ex
 //   sentenceCorrections -> "Original → Problem(Criterion) → Rewrite" (full-sentence level)
 // The DRY boundary vs errors[] is stated explicitly so the two do not overlap.
 const TASK_2_LOGIC_AND_SENTENCE_RULES = `Task 2 logic-chain analysis (logicAnalysis) — REQUIRED, this is the highest-value Task Response feedback:
+- Produce this logicAnalysis table FIRST, before the sentenceCorrections table below, so the two tables agree rather than contradict each other.
 - For each main body argument, extract the student's CURRENT reasoning chain as short English keywords joined with " → " (e.g. "Government regulation → Protect children → Healthy").
 - Name the reasoning gap in "problem" (Vietnamese): typically one of thiếu explanation, thiếu ví dụ, thiếu effect/consequence, hoặc logic jump.
 - Write the CORRECTED, fuller chain in "recommendedLogic" as English keywords joined with " → ", adding the missing bridge/effect (e.g. "Government regulation → Reduce exposure to violent content → Protect mental development → Healthier behaviour").
@@ -165,6 +166,8 @@ Task 2 sentence corrections (sentenceCorrections) — REQUIRED, the full-sentenc
 - "problem": Vietnamese, prefixed with the affected criterion tag(s) using the codes TR (Task Response), CC (Coherence & Cohesion), LR (Lexical Resource), GRA (Grammatical Range & Accuracy) — e.g. "GRA: sai hòa hợp chủ ngữ–động từ. LR: collocation sai." A sentence may carry more than one tag in the text.
 - "criterion": the SINGLE most-affected IELTS criterion — exactly one of "taskResponse", "coherenceCohesion", "lexicalResource", "grammaticalRange".
 - "rewrite": the whole sentence rewritten in natural academic English at a higher band, preserving the student's meaning.
+- TR ALIGNMENT: for any sentenceCorrection whose "criterion" is "taskResponse" (a TR-tagged sentence), its "rewrite" MUST realize the missing bridge/effect named in the matching "recommendedLogic" chain above — the sentenceCorrections and logicAnalysis tables must agree, not contradict. Never relabel a grammar/lexis fix as "taskResponse" just to attach a logic chain.
+- Sentences whose most-affected criterion is "grammaticalRange", "lexicalResource", or "coherenceCohesion" (GRA/LR/CC) stay purely linguistic — do NOT force a reasoning chain onto them.
 - DRY BOUNDARY: sentenceCorrections rewrites WHOLE sentences for the heaviest problems; errors[] stays span-level (isolated grammar/lexis spans). Never surface the same fix in both — if a span is already in errors[], do not repeat it as a sentenceCorrection unless the whole sentence needs restructuring for a different reason.`;
 
 // Task 2-only paragraphFeedback quality lift: tie the comment to the reasoning chain,
