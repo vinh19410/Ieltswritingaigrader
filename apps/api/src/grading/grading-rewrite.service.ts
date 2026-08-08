@@ -112,6 +112,11 @@ export class GradingRewriteService {
         originalBands,
         rewriteSource,
         userId,
+        // Feed the rewrite the Task 2 feedback already persisted at grading time so the new essay
+        // realizes the same sentence corrections and reasoning chains. Guarded so Task 1 and legacy
+        // grading docs missing these fields simply pass undefined and keep the prior behaviour.
+        ...(Array.isArray(grading.sentenceCorrections) && { sentenceCorrections: grading.sentenceCorrections }),
+        ...(Array.isArray(grading.logicAnalysis) && { logicAnalysis: grading.logicAnalysis }),
       });
     } catch (err) {
       if (legacyCachedRewrite) {

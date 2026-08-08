@@ -156,6 +156,18 @@ describe('buildGradingPrompt', () => {
       assert(system.includes('DRY BOUNDARY'))
     })
 
+    it('orders logicAnalysis before sentenceCorrections and aligns TR sentences to their chains', () => {
+      const system = task2System()
+      // logicAnalysis must be produced first so the two tables stay consistent.
+      assert(system.includes('Produce this logicAnalysis table FIRST'))
+      // A TR-tagged sentence correction must realize the matching recommendedLogic chain.
+      assert(system.includes('TR ALIGNMENT'))
+      assert(system.includes('recommendedLogic'))
+      // Grammar/lexis/cohesion fixes must stay linguistic — not forced into a logic chain.
+      assert(system.includes('do NOT force a reasoning chain onto them'))
+      assert(system.includes('Never relabel a grammar/lexis fix as "taskResponse"'))
+    })
+
     it('keeps the two examiner blocks out of the task 1 prompt', () => {
       const system = task1System()
       // The JSON template must not carry the task 2 keys for task 1...
