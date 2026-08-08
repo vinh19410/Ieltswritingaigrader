@@ -1,0 +1,206 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import type {
+  AdminWritingQuestionCreate,
+  AdminWritingQuestionResponse,
+  AdminWritingQuestionUpdate,
+} from "@writebuddy/contracts";
+import {
+  EMPTY_QUESTION_FORM_VALUES,
+  QuestionImagePreview,
+  QuestionInputField,
+  QuestionTextareaField,
+  questionFormSchema,
+  type QuestionFormValues,
+} from "./admin-question-form-fields";
+import { Button } from "./ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "./ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "./ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+
+function toFormValues(question: AdminWritingQuestionResponse | null): QuestionFormValues {
+  if (!question) return EMPTY_QUESTION_FORM_VALUES;
+  return {
+    task: question.task,
+    type: question.type,
+    title: question.title,
+    prompt: question.prompt,
+    imageUrl: question.imageUrl ?? "",
+    sourceUrl: question.sourceUrl ?? "",
+    tags: question.tags.join(", "),
+    difficulty: question.difficulty ?? "",
+    sampleAnswer: question.sampleAnswer ?? "",
+  };
+}
+
+function parseTags(raw: string | undefined): string[] {
+  return raw ? raw.split(",").map((tag) => tag.trim()).filter(Boolean) : [];
+}
+
+function toPayload(values: QuestionFormValues): AdminWritingQuestionCreate {
+  return {
+    task: values.task,
+    type: values.type.trim(),
+    title: values.title.trim(),
+    prompt: values.prompt.trim(),
+    imageUrl: values.imageUrl ? values.imageUrl.trim() : undefined,
+    sourceUrl: values.sourceUrl ? values.sourceUrl.trim() : undefined,
+    tags: parseTags(values.tags),
+    difficulty: values.difficulty?.trim() || undefined,
+    sampleAnswer: values.sampleAnswer?.trim() || undefined,
+  };
+}
+
+// On edit, send `null` (not `undefined`) for a cleared optional field so the
+// server `$unset`s it — an omitted key would leave the old value in place.
+function toUpdatePayload(values: QuestionFormValues): AdminWritingQuestionUpdate {
+  return {
+    task: values.task,
+    type: values.type.trim(),
+    title: values.title.trim(),
+    prompt: values.prompt.trim(),
+    imageUrl: values.imageUrl?.trim() ? values.imageUrl.trim() : null,
+    sourceUrl: values.sourceUrl?.trim() ? values.sourceUrl.trim() : null,
+    tags: parseTags(values.tags),
+    difficulty: values.difficulty?.trim() ? values.difficulty.trim() : null,
+    sampleAnswer: values.sampleAnswer?.trim() ? values.sampleAnswer.trim() : null,
+  };
+}
+
+type AdminQuestionFormDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  editingQuestion: AdminWritingQuestionResponse | null;
+  isSubmitting: boolean;
+  submitError: string | null;
+  onCreate: (body: AdminWritingQuestionCreate) => Promise<void>;
+  onUpdate: (id: string, body: AdminWritingQuestionUpdate) => Promise<void>;
+};
+
+export function AdminQuestionFormDialog({
+  open,
+  onOpenChange,
+  editingQuestion,
+  isSubmitting,
+  submitError,
+  onCreate,
+  onUpdate,
+}: AdminQuestionFormDialogProps) {
+  const [imagePreviewFailed, setImagePreviewFailed] = useState(false);
+  const form = useForm<QuestionFormValues>({
+    resolver: zodResolver(questionFormSchema),
+    defaultValues: EMPTY_QUESTION_FORM_VALUES,
+  });
+
+  useEffect(() => {
+    if (open) {
+      form.reset(toFormValues(editingQuestion));
+      setImagePreviewFailed(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, editingQuestion]);
+
+  const imageUrl = form.watch("imageUrl") ?? "";
+  const showPreview = /^https?:\/\/.+/i.test(imageUrl);
+
+  async function handleSubmit(values: QuestionFormValues) {
+    if (editingQuestion) {
+      await onUpdate(editingQuestion.id, toUpdatePayload(values));
+    } else {
+      await onCreate(toPayload(values));
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{editingQuestion ? "Sửa câu hỏi" : "Thêm câu hỏi"}</DialogTitle>
+          <DialogDescription>
+            {editingQuestion
+              ? "Cập nhật nội dung câu hỏi. Câu hỏi giữ trạng thái hiện tại."
+              : "Câu hỏi mới bắt đầu ở trạng thái draft."}
+          </DialogDescription>
+        </DialogHeader>
+
+        <Form {...form}>
+          <form className="space-y-4" onSubmit={form.handleSubmit(handleSubmit)}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField
+                control={form.control}
+                name="task"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Task</FormLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="task1">Task 1</SelectItem>
+                        <SelectItem value="task2">Task 2</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <QuestionInputField control={form.control} name="type" label="Type" placeholder="vd: bar chart, opinion" />
+            </div>
+
+            <QuestionInputField control={form.control} name="title" label="Title" />
+            <QuestionTextareaField control={form.control} name="prompt" label="Prompt" />
+
+            <div>
+              <QuestionInputField
+                control={form.control}
+                name="imageUrl"
+                label="Image URL"
+                placeholder="https://..."
+                onChangeExtra={() => setImagePreviewFailed(false)}
+              />
+              {showPreview && (
+                <QuestionImagePreview url={imageUrl} failed={imagePreviewFailed} onError={() => setImagePreviewFailed(true)} />
+              )}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <QuestionInputField control={form.control} name="sourceUrl" label="Source URL" placeholder="https://..." />
+              <QuestionInputField control={form.control} name="difficulty" label="Difficulty" placeholder="vd: band 6-7" />
+            </div>
+
+            <QuestionInputField
+              control={form.control}
+              name="tags"
+              label="Tags (phân tách bằng dấu phẩy)"
+              placeholder="vd: education, technology"
+            />
+
+            <QuestionTextareaField control={form.control} name="sampleAnswer" label="Sample answer" />
+
+            {submitError && <p className="text-sm text-destructive">{submitError}</p>}
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+                Hủy
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {editingQuestion ? "Lưu thay đổi" : "Tạo câu hỏi"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}

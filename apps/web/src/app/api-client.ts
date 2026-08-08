@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackListResponse, AdminUsersListResponse, AdminUserDetail, UsageStatsResponse } from '@writebuddy/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackListResponse, AdminUsersListResponse, AdminUserDetail, UsageStatsResponse, AdminWritingQuestionsListQuery, AdminWritingQuestionResponse, AdminWritingQuestionsListResponse, AdminWritingQuestionCreate, AdminWritingQuestionUpdate, WritingQuestionStatus } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
 import { buildSignInRedirectHref } from './auth-sign-in-redirect'
 
@@ -706,5 +706,91 @@ export async function fetchAdminUserSubmissionDetail(
     { headers: await getAuthHeaders(), signal: options.signal },
   )
   if (!res.ok) throw new ApiHttpError(res.status, `Admin submission detail failed: ${res.status}`)
+  return res.json()
+}
+
+// Admin writing question directory API
+
+export interface AdminWritingQuestionsBulkStatusResult {
+  matchedCount: number
+}
+
+export async function fetchAdminQuestions(
+  params: Partial<AdminWritingQuestionsListQuery> = {},
+  options: FetchOptions = {},
+): Promise<AdminWritingQuestionsListResponse> {
+  const search = new URLSearchParams()
+  if (params.page != null) search.set('page', String(params.page))
+  if (params.limit != null) search.set('limit', String(params.limit))
+  if (params.task) search.set('task', params.task)
+  if (params.type) search.set('type', params.type)
+  if (params.status) search.set('status', params.status)
+  if (params.search) search.set('search', params.search)
+  const qs = search.toString()
+  const res = await authFetch(`${API_BASE_URL}/admin/questions${qs ? `?${qs}` : ''}`, {
+    headers: await getAuthHeaders(),
+    signal: options.signal,
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Admin questions failed: ${res.status}`)
+  return res.json()
+}
+
+export async function createAdminQuestion(
+  body: AdminWritingQuestionCreate,
+): Promise<AdminWritingQuestionResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions`, {
+    method: 'POST',
+    headers: { ...(await getAuthHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Create question failed: ${res.status}`)
+  return res.json()
+}
+
+export async function updateAdminQuestion(
+  id: string,
+  body: AdminWritingQuestionUpdate,
+): Promise<AdminWritingQuestionResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { ...(await getAuthHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Update question failed: ${res.status}`)
+  return res.json()
+}
+
+export async function setAdminQuestionStatus(
+  id: string,
+  status: WritingQuestionStatus,
+): Promise<AdminWritingQuestionResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    headers: { ...(await getAuthHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Set question status failed: ${res.status}`)
+  return res.json()
+}
+
+export async function bulkSetAdminQuestionStatus(
+  ids: string[],
+  status: WritingQuestionStatus,
+): Promise<AdminWritingQuestionsBulkStatusResult> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/bulk-status`, {
+    method: 'PATCH',
+    headers: { ...(await getAuthHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids, status }),
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Bulk set question status failed: ${res.status}`)
+  return res.json()
+}
+
+export async function archiveAdminQuestion(id: string): Promise<AdminWritingQuestionResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: await getAuthHeaders(),
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Archive question failed: ${res.status}`)
   return res.json()
 }

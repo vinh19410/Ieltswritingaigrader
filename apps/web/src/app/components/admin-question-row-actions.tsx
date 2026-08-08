@@ -1,0 +1,88 @@
+import { useState } from "react";
+import { Eye, EyeOff, Pencil, Trash2 } from "lucide-react";
+import type { AdminWritingQuestionResponse } from "@writebuddy/contracts";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "./ui/alert-dialog";
+import { Button } from "./ui/button";
+
+type AdminQuestionRowActionsProps = {
+  question: AdminWritingQuestionResponse;
+  isTogglingStatus: boolean;
+  isArchiving: boolean;
+  onEdit: () => void;
+  onTogglePublish: () => void;
+  onArchive: () => void;
+};
+
+/** Per-row actions for the admin questions table: publish toggle, edit, archive (soft-delete). */
+export function AdminQuestionRowActions({
+  question,
+  isTogglingStatus,
+  isArchiving,
+  onEdit,
+  onTogglePublish,
+  onArchive,
+}: AdminQuestionRowActionsProps) {
+  const [confirmArchiveOpen, setConfirmArchiveOpen] = useState(false);
+  const isArchived = question.status === "archived";
+  const isPublished = question.status === "published";
+
+  return (
+    <div className="flex items-center justify-end gap-1">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        title={isPublished ? "Ẩn (chuyển draft)" : "Publish"}
+        disabled={isArchived || isTogglingStatus}
+        onClick={onTogglePublish}
+      >
+        {isPublished ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </Button>
+      <Button type="button" variant="ghost" size="icon" title="Sửa" onClick={onEdit}>
+        <Pencil className="size-4" />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        title="Xóa (archive)"
+        disabled={isArchived || isArchiving}
+        onClick={() => setConfirmArchiveOpen(true)}
+      >
+        <Trash2 className="size-4" />
+      </Button>
+
+      <AlertDialog open={confirmArchiveOpen} onOpenChange={setConfirmArchiveOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Xóa câu hỏi "{question.title}"?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Câu hỏi sẽ được chuyển sang trạng thái archived (soft-delete) và biến khỏi danh sách mặc định.
+              Hành động này không xóa dữ liệu vĩnh viễn.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                onArchive();
+                setConfirmArchiveOpen(false);
+              }}
+            >
+              Xóa
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

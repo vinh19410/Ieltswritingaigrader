@@ -3,10 +3,12 @@ import { AuthModule } from '../auth/auth.module';
 import { FeedbackModule } from '../feedback/feedback.module';
 import { AdminController } from './admin.controller';
 import { AdminUsersService } from './admin-users.service';
+import { AdminWritingQuestionsController } from './admin-writing-questions.controller';
+import { AdminWritingQuestionsService } from './admin-writing-questions.service';
 
 @Module({
   imports: [AuthModule, FeedbackModule],
-  controllers: [AdminController],
-  providers: [AdminUsersService],
+  controllers: [AdminController, AdminWritingQuestionsController],
+  providers: [AdminUsersService, AdminWritingQuestionsService],
 })
 export class AdminModule {}

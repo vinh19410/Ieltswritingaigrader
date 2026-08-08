@@ -46,6 +46,111 @@ describe('writing question repository integration', { skip: !runIntegration }, (
       await client.close()
     }
   })
+
+  it('preserves published status and still updates content fields on re-import', async () => {
+    const config = loadIntegrationConfig()
+    const client = createMongoDbClient(config)
+    await client.connect()
+
+    try {
+      const collection = client.db(config.dbName).collection(config.collectionName)
+      await collection.deleteMany({})
+
+      const repository = createWritingQuestionRepository(client, config)
+      await repository.ensureIndexes()
+
+      const normalized = normalizeWritingQuestionRecord(
+        {
+          imageUrl: 'https://example.com/re-imported-chart.png',
+          prompt: 'The chart shows the number of visitors to a local cinema.',
+          task: 'Task 1',
+          title: 'Cinema visitors',
+          type: 'bar chart',
+        },
+        'integration-test',
+      )
+      const record = {
+        ...normalized,
+        contentHash: createWritingQuestionContentHash(normalized),
+      }
+
+      const seededAt = new Date('2024-01-01T00:00:00.000Z')
+      await collection.insertOne({
+        contentHash: record.contentHash,
+        createdAt: seededAt,
+        difficulty: record.difficulty,
+        imageUrl: 'https://example.com/outdated-chart.png',
+        importedAt: seededAt,
+        prompt: 'Outdated prompt text before re-import.',
+        rawPayload: record.rawPayload,
+        sampleAnswer: record.sampleAnswer,
+        sourceName: record.sourceName,
+        sourceUrl: record.sourceUrl,
+        status: 'published',
+        tags: ['outdated-tag'],
+        task: record.task,
+        title: 'Outdated title before re-import',
+        type: record.type,
+        updatedAt: seededAt,
+      })
+
+      const result = await repository.upsertWritingQuestions([record])
+      const updatedDoc = await collection.findOne({ contentHash: record.contentHash })
+
+      assert.equal(result.inserted, 0)
+      assert.equal(result.updated, 1)
+      assert.ok(updatedDoc, 'expected re-imported document to still exist')
+      assert.equal(updatedDoc?.status, 'published')
+      assert.equal(updatedDoc?.title, record.title)
+      assert.equal(updatedDoc?.prompt, record.prompt)
+      assert.deepEqual(updatedDoc?.tags, record.tags)
+      assert.equal(updatedDoc?.imageUrl, record.imageUrl)
+      assert.notEqual(updatedDoc?.updatedAt.getTime(), seededAt.getTime())
+      assert.notEqual(updatedDoc?.importedAt.getTime(), seededAt.getTime())
+      assert.equal(updatedDoc?.createdAt.getTime(), seededAt.getTime())
+    } finally {
+      await client.db(config.dbName).collection(config.collectionName).deleteMany({})
+      await client.close()
+    }
+  })
+
+  it('sets status to draft when inserting a brand-new record', async () => {
+    const config = loadIntegrationConfig()
+    const client = createMongoDbClient(config)
+    await client.connect()
+
+    try {
+      const collection = client.db(config.dbName).collection(config.collectionName)
+      await collection.deleteMany({})
+
+      const repository = createWritingQuestionRepository(client, config)
+      await repository.ensureIndexes()
+
+      const normalized = normalizeWritingQuestionRecord(
+        {
+          prompt: 'Some people think fresh food is better than frozen food. Discuss.',
+          task: 'Task 2',
+          title: 'Fresh vs frozen food',
+          type: 'opinion',
+        },
+        'integration-test',
+      )
+      const record = {
+        ...normalized,
+        contentHash: createWritingQuestionContentHash(normalized),
+      }
+
+      const result = await repository.upsertWritingQuestions([record])
+      const insertedDoc = await collection.findOne({ contentHash: record.contentHash })
+
+      assert.equal(result.inserted, 1)
+      assert.equal(result.updated, 0)
+      assert.equal(insertedDoc?.status, 'draft')
+    } finally {
+      await client.db(config.dbName).collection(config.collectionName).deleteMany({})
+      await client.close()
+    }
+  })
 })
 
 function loadIntegrationConfig(): WritingQuestionImportConfig {

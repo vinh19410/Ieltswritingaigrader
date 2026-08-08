@@ -18,4 +18,12 @@ export async function ensureWritingQuestionIndexes(
       name: 'writing_questions_task_status',
     },
   )
+
+  // Supports the admin question directory's default status filter + sort.
+  await collection.createIndex(
+    { status: 1, createdAt: -1 },
+    {
+      name: 'writing_questions_status_created_at',
+    },
+  )
 }

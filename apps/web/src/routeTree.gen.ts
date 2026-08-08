@@ -21,6 +21,7 @@ import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as SharedShareTokenRouteImport } from './routes/shared.$shareToken'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
+import { Route as AdminQuestionsRouteImport } from './routes/admin/questions'
 import { Route as AdminFeedbackRouteImport } from './routes/admin/feedback'
 import { Route as FullscreenPlansRouteImport } from './routes/_fullscreen/plans'
 import { Route as FullscreenFullTestRouteImport } from './routes/_fullscreen/full-test'
@@ -98,6 +99,11 @@ const SharedShareTokenRoute = SharedShareTokenRouteImport.update({
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminQuestionsRoute = AdminQuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminFeedbackRoute = AdminFeedbackRouteImport.update({
@@ -229,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/full-test': typeof FullscreenFullTestRouteWithChildren
   '/plans': typeof FullscreenPlansRoute
   '/admin/feedback': typeof AdminFeedbackRoute
+  '/admin/questions': typeof AdminQuestionsRoute
   '/admin/users': typeof AdminUsersRouteWithChildren
   '/shared/$shareToken': typeof SharedShareTokenRoute
   '/admin/': typeof AdminIndexRoute
@@ -258,6 +265,7 @@ export interface FileRoutesByTo {
   '/full-test': typeof FullscreenFullTestRouteWithChildren
   '/plans': typeof FullscreenPlansRoute
   '/admin/feedback': typeof AdminFeedbackRoute
+  '/admin/questions': typeof AdminQuestionsRoute
   '/shared/$shareToken': typeof SharedShareTokenRoute
   '/admin': typeof AdminIndexRoute
   '/onboarding': typeof OnboardingIndexRoute
@@ -292,6 +300,7 @@ export interface FileRoutesById {
   '/_fullscreen/full-test': typeof FullscreenFullTestRouteWithChildren
   '/_fullscreen/plans': typeof FullscreenPlansRoute
   '/admin/feedback': typeof AdminFeedbackRoute
+  '/admin/questions': typeof AdminQuestionsRoute
   '/admin/users': typeof AdminUsersRouteWithChildren
   '/shared/$shareToken': typeof SharedShareTokenRoute
   '/admin/': typeof AdminIndexRoute
@@ -326,6 +335,7 @@ export interface FileRouteTypes {
     | '/full-test'
     | '/plans'
     | '/admin/feedback'
+    | '/admin/questions'
     | '/admin/users'
     | '/shared/$shareToken'
     | '/admin/'
@@ -355,6 +365,7 @@ export interface FileRouteTypes {
     | '/full-test'
     | '/plans'
     | '/admin/feedback'
+    | '/admin/questions'
     | '/shared/$shareToken'
     | '/admin'
     | '/onboarding'
@@ -388,6 +399,7 @@ export interface FileRouteTypes {
     | '/_fullscreen/full-test'
     | '/_fullscreen/plans'
     | '/admin/feedback'
+    | '/admin/questions'
     | '/admin/users'
     | '/shared/$shareToken'
     | '/admin/'
@@ -498,6 +510,13 @@ declare module '@tanstack/react-router' {
       path: '/users'
       fullPath: '/admin/users'
       preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/questions': {
+      id: '/admin/questions'
+      path: '/questions'
+      fullPath: '/admin/questions'
+      preLoaderRoute: typeof AdminQuestionsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/feedback': {
@@ -757,12 +776,14 @@ const AdminUsersRouteWithChildren = AdminUsersRoute._addFileChildren(
 
 interface AdminRouteChildren {
   AdminFeedbackRoute: typeof AdminFeedbackRoute
+  AdminQuestionsRoute: typeof AdminQuestionsRoute
   AdminUsersRoute: typeof AdminUsersRouteWithChildren
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminFeedbackRoute: AdminFeedbackRoute,
+  AdminQuestionsRoute: AdminQuestionsRoute,
   AdminUsersRoute: AdminUsersRouteWithChildren,
   AdminIndexRoute: AdminIndexRoute,
 }

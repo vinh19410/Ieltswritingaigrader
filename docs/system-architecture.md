@@ -159,7 +159,7 @@ flowchart TD
 
 - `apps/api/src/main.ts` bootstraps a NestJS server.
 - `GET /health` returns a basic health payload.
-- `GET /writing-questions` returns MongoDB-backed `published` question records only.
+- `GET /writing-questions` returns MongoDB-backed `published` question records only. Question status lifecycle is `draft` → `published` → `archived`: the importer only creates `draft` records (and preserves an existing record's status on re-import), while admins publish/hide/edit/soft-delete through the `/admin/questions` write path. The public response never exposes `status`, timestamps, `contentHash`, or `rawPayload`.
 - `GET /writing-questions/:id/writing-guide` returns generated or stored writing guidance for `published` questions only.
 - `GET /writing-questions/:id/collocations` returns generated or stored collocation groups for `published` questions only; cached groups are accepted only when they already match the `{ phrase, meaning }` item schema.
 - `GET /writing-questions/:id/sample-essay` is a cache-only public read for `published` questions. It returns the atomically active staged framework entry, falls back to the untouched legacy cache only before first activation, and never invokes OpenAI or writes MongoDB on a request miss.
@@ -197,7 +197,8 @@ flowchart TD
   - `GET /admin/users/:userId/submissions` → paginated submission history for target user (shared query helpers with student submissions)
   - `GET /admin/users/:userId/submissions/:submissionId` → read-only essay + grading for target user
   - `GET /admin/usage-stats` → token/cost aggregates by day/model (`apps/api/src/ai-usage-log/ai-usage-stats.controller.ts`)
-- Web surface: separate shell under `/admin`, `/admin/feedback`, `/admin/users`, `/admin/users/$userId`, and `/admin/users/$userId/submissions/$submissionId` (`apps/web/src/routes/admin*`, `admin-shell.tsx` + `admin-sidebar-menu.tsx`). User detail is read-only (no share/comment/email PDF/rewrite). `AdminGate` calls `GET /admin/me` only; 401/403 redirects to product `/questions`. Admin has its own left sidebar driven by `admin-nav.ts` (`isAdminNavItemActive`), not the student `AppSidebarMenu`; no admin link in the student sidebar.
+  - Writing-question management (first admin **write** path; `apps/api/src/admin/admin-writing-questions.controller.ts` + `.service.ts`): `GET /admin/questions` (paginated list, default excludes `archived`, filter task/type/status/title-search), `POST /admin/questions` (create as `draft`), `PATCH /admin/questions/:id` (edit; recompute `contentHash` on content change, duplicate → 409), `PATCH /admin/questions/:id/status` (publish/hide/restore), `PATCH /admin/questions/bulk-status` (bulk publish/hide), `DELETE /admin/questions/:id` (soft-delete → `archived`). The public `WritingQuestionsService` stays read-only + `published`-only. Index `{ status: 1, createdAt: -1 }`.
+- Web surface: separate shell under `/admin`, `/admin/feedback`, `/admin/users`, `/admin/users/$userId`, `/admin/users/$userId/submissions/$submissionId`, and `/admin/questions` (`apps/web/src/routes/admin*`, `admin-shell.tsx` + `admin-sidebar-menu.tsx`). User detail is read-only (no share/comment/email PDF/rewrite); `/admin/questions` is a full CRUD console (table + filters + bulk publish/hide + create/edit Dialog + archive). `AdminGate` calls `GET /admin/me` only; 401/403 redirects to product `/questions`. Admin has its own left sidebar driven by `admin-nav.ts` (`isAdminNavItemActive`), not the student `AppSidebarMenu`; no admin link in the student sidebar.
 - Deploy env documented in [deployment-guide](./deployment-guide.md) and [docker-hub-vps-deploy-runbook](./docker-hub-vps-deploy-runbook.md).
 
 ### Deployment Layer

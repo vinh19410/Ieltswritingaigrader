@@ -1,5 +1,5 @@
 export type AdminNavItem = {
-  to: "/admin" | "/admin/feedback" | "/admin/users";
+  to: "/admin" | "/admin/feedback" | "/admin/users" | "/admin/questions";
   label: string;
   exact: boolean;
 };
