@@ -36,7 +36,10 @@ function stubYoupassFetch(options: {
 
   globalThis.fetch = (async (input: string | URL) => {
     const url = new URL(String(input));
-    const writingTaskType = url.searchParams.get('writing_task_type');
+    // Public endpoint encodes filters as path segments:
+    // .../list/{types}/{quiz_types}/{page}/{is_test}/{writing_task_type}/...
+    const segments = url.pathname.split('/');
+    const writingTaskType = segments[segments.indexOf('list') + 5];
 
     if (options.blockTaskType === writingTaskType) {
       return jsonResponse({}, 403, 'text/html');
