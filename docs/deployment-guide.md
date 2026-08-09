@@ -186,11 +186,14 @@ The [API deploy workflow](../.github/workflows/deploy-api.yml) only swaps the bi
 
 A weekly `@Cron('0 3 * * 1')` job runs **in the API process itself** (`SchedulerModule`) — 03:00 every Monday, server/container timezone (confirm with `date` inside the running container; do not assume UTC). There is **no distributed lock**: the API runs single-instance on one VPS (see "Current Reality" above — "do not scale API replicas without a new cross-process transport"), so a second concurrent run cannot happen, and the unique `contentHash` index is the idempotency backstop regardless. The job calls the same pipeline as the manual command with `source: 'youpass-scheduled'`, always upserts as `status: 'draft'`, and **never auto-publishes or auto-archives** — new/changed content lands in `/admin/questions` for a human to review and publish. On failure the job logs an error and writes a `failed` record to `crawl_runs`; it never crashes the API process.
 
+Besides the CLI, an admin can trigger the same pipeline on-demand from the "Quét thủ công" button at `/admin/questions`. `POST /admin/questions/crawl` is fire-and-forget: it returns `202 {started:true}` immediately (no `await` on the crawl inside the request) or `409 {running:true}` if a run — cron, CLI, or another manual click — is already in progress; the web UI polls `GET /admin/questions/crawl-status` while `running` is `true`. The in-process mutex that backs this (cron/manual/CLI-in-process all share one guard in `CrawlWritingQuestionsService`) depends on the single-instance assumption above: it only protects against overlap *within* one process. If the API is ever scaled to multiple replicas, this in-process lock must be upgraded to a cross-process lock (e.g. a Mongo lock document with TTL) before manual scan is safe to expose on more than one instance.
+
 Executable owners:
 
 - Orchestrator: [`apps/api/src/writing-question-crawler/crawl-writing-questions.service.ts`](../apps/api/src/writing-question-crawler/crawl-writing-questions.service.ts)
 - Scheduler: [`apps/api/src/scheduler/crawl-writing-questions.scheduler.ts`](../apps/api/src/scheduler/crawl-writing-questions.scheduler.ts)
 - Manual command: [`apps/api/src/commands/crawl-writing-questions.command.ts`](../apps/api/src/commands/crawl-writing-questions.command.ts)
+- Admin manual scan endpoint: [`apps/api/src/admin/admin-writing-questions.controller.ts`](../apps/api/src/admin/admin-writing-questions.controller.ts)
 
 **Before the first `--apply` run against a real/production database**, back up the `writing_questions` collection — the crawl mutates that collection and, while idempotent by `contentHash`, an untested run should always be recoverable:
 

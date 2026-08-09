@@ -1,9 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
+import { AlertTriangle } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { AdminWritingQuestionCreate, AdminWritingQuestionResponse, AdminWritingQuestionUpdate } from "@writebuddy/contracts";
 import { describeAdminQuestionMutationError, useAdminQuestionMutations } from "../hooks/use-admin-question-mutations";
+import { useAdminCrawl } from "../hooks/use-admin-crawl";
 import { adminQuestionsQueryOptions } from "../server-state-query-options";
+import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
+import { Badge } from "./ui/badge";
 import { AdminQuestionFormDialog } from "./admin-question-form-dialog";
 import {
   AdminQuestionsBulkBar,
@@ -12,6 +16,11 @@ import {
   type AdminQuestionTaskFilter,
 } from "./admin-questions-toolbar";
 import { AdminQuestionsTable } from "./admin-questions-table";
+
+function formatWhenVi(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("vi-VN");
+}
 
 export function AdminQuestionsList() {
   const [page, setPage] = useState(1);
@@ -37,6 +46,10 @@ export function AdminQuestionsList() {
 
   const { createMutation, updateMutation, statusMutation, archiveMutation, bulkMutation, invalidateList } =
     useAdminQuestionMutations({ onBulkStatusSuccess: () => setSelectedIds(new Set()) });
+
+  const { status: crawlStatus, triggerMutation: crawlMutation } = useAdminCrawl();
+  const isCrawlRunning = Boolean(crawlStatus?.running);
+  const lastRun = crawlStatus?.lastRun ?? null;
 
   const data = listQuery.data;
   const totalPages = data ? Math.max(1, Math.ceil(data.total / limit)) : 0;
@@ -119,7 +132,28 @@ export function AdminQuestionsList() {
           resetToFirstPage();
         }}
         onCreateClick={openCreateDialog}
+        isCrawlRunning={isCrawlRunning || crawlMutation.isPending}
+        onCrawlClick={() => crawlMutation.mutate()}
       />
+
+      {lastRun && (
+        <Alert variant={lastRun.status === "failed" ? "destructive" : "default"}>
+          {lastRun.status === "failed" && <AlertTriangle />}
+          <AlertTitle className="flex items-center gap-2">
+            Lượt quét gần nhất — {lastRun.source}
+            <Badge variant={lastRun.status === "failed" ? "destructive" : "secondary"}>
+              {lastRun.status === "failed" ? "failed" : "success"}
+            </Badge>
+          </AlertTitle>
+          <AlertDescription>
+            <p>
+              Thêm mới: {lastRun.inserted} · Cập nhật: {lastRun.updated} · Nghi trùng (orphan candidates):{" "}
+              {lastRun.orphanCandidatesCount} · Hoàn tất: {formatWhenVi(lastRun.finishedAt)}
+            </p>
+            {lastRun.status === "failed" && lastRun.error && <p>Lỗi: {lastRun.error}</p>}
+          </AlertDescription>
+        </Alert>
+      )}
 
       <AdminQuestionsBulkBar
         selectedCount={selectedIds.size}

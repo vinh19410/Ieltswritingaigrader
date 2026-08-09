@@ -1,9 +1,13 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
+  Logger,
   Param,
   Patch,
   Post,
@@ -16,11 +20,19 @@ import {
   adminWritingQuestionUpdateSchema,
   adminWritingQuestionsBulkStatusSchema,
   adminWritingQuestionsListQuerySchema,
+  type AdminCrawlStatusResponse,
+  type AdminCrawlTriggerResponse,
   type AdminWritingQuestionResponse,
   type AdminWritingQuestionsListResponse,
 } from '@writebuddy/contracts';
 import { AuthGuard } from '../auth/auth.guard';
 import { AdminGuard } from '../auth/admin.guard';
+import { UserId } from '../auth/user-id.decorator';
+import {
+  ConcurrentCrawlError,
+  CrawlWritingQuestionsService,
+} from '../writing-question-crawler/crawl-writing-questions.service';
+import { toCrawlRunDto } from './admin-crawl-run-mapper';
 import {
   AdminWritingQuestionsService,
   type AdminWritingQuestionsBulkStatusResult,
@@ -29,7 +41,12 @@ import {
 @Controller('admin/questions')
 @UseGuards(AuthGuard, AdminGuard)
 export class AdminWritingQuestionsController {
-  constructor(private readonly service: AdminWritingQuestionsService) {}
+  private readonly logger = new Logger(AdminWritingQuestionsController.name);
+
+  constructor(
+    private readonly service: AdminWritingQuestionsService,
+    private readonly crawl: CrawlWritingQuestionsService,
+  ) {}
 
   @Get()
   async list(
@@ -44,6 +61,45 @@ export class AdminWritingQuestionsController {
     }
 
     return this.service.list(parsed.data);
+  }
+
+  // Literal routes ('crawl', 'crawl-status') declared alongside the other
+  // literal route (bulk-status) and ahead of the ':id' routes below, matching
+  // the existing convention on this controller. NestJS matches by HTTP
+  // method + exact path, so there is no `@Get(':id')`/`@Post(':id')` here
+  // that could swallow these segments — declaring them first is convention,
+  // not a functional requirement.
+  @Post('crawl')
+  @HttpCode(HttpStatus.ACCEPTED) // only applies to the return path below —
+  // ConflictException carries its own 409 status when a run is in progress.
+  async triggerCrawl(@UserId() userId: string): Promise<AdminCrawlTriggerResponse> {
+    if (this.crawl.isRunning) {
+      throw new ConflictException({ started: false, running: true });
+    }
+    // NO await between the isRunning check above and the runCrawl call below
+    // (TOCTOU): inserting one would let two concurrent requests both pass the
+    // check before either sets the mutex. `runCrawl` itself re-checks and
+    // throws `ConcurrentCrawlError` as the authoritative guard; this check is
+    // only an advisory fast-path so the common case gets an immediate 409.
+    void this.crawl
+      .runCrawl({ apply: true, source: 'admin-manual', triggeredBy: userId })
+      .catch((err) => {
+        // Distinguish reject-because-already-running (a rare race if an
+        // await were ever inserted above) from a real crawl failure — avoid
+        // misdiagnosing a skip as a failure.
+        if (err instanceof ConcurrentCrawlError) {
+          this.logger.warn('admin manual crawl skipped: crawl already in progress');
+        } else {
+          this.logger.error('admin manual crawl failed', (err as Error).message);
+        }
+      });
+    return { started: true, running: true };
+  }
+
+  @Get('crawl-status')
+  async crawlStatus(): Promise<AdminCrawlStatusResponse> {
+    const last = await this.crawl.getLastRun();
+    return { running: this.crawl.isRunning, lastRun: last ? toCrawlRunDto(last) : null };
   }
 
   @Post()

@@ -36,89 +36,141 @@ const MAX_INVALID_RATE = 0.2;
 export interface RunCrawlOptions {
   apply: boolean;
   source: string;
+  triggeredBy?: string;
+}
+
+// Thrown when a run is already in progress. Distinct type so callers (admin
+// controller, cron scheduler) can tell "skipped, another run is active" apart
+// from a real crawl/import failure.
+export class ConcurrentCrawlError extends Error {
+  constructor() {
+    super('A crawl run is already in progress');
+    this.name = 'ConcurrentCrawlError';
+  }
 }
 
 @Injectable()
 export class CrawlWritingQuestionsService {
   private readonly logger = new Logger(CrawlWritingQuestionsService.name);
+  // In-process mutex: blocks concurrent callers within THIS process (cron +
+  // manual admin trigger + any in-process caller). It does NOT block a
+  // separate `crawl-writing-questions` CLI process running against the same
+  // DB — that cross-process race is accepted risk, backstopped by the unique
+  // `contentHash` index (see plan Unresolved questions).
+  private running = false;
 
   constructor(
     @Inject(MONGO_CLIENT) private readonly client: MongoClient,
     private readonly configService: ConfigService,
   ) {}
 
-  async runCrawl(options: RunCrawlOptions): Promise<CrawlRunSummary> {
-    const startedAt = new Date();
+  get isRunning(): boolean {
+    return this.running;
+  }
+
+  async getLastRun(): Promise<CrawlRunSummary | null> {
     const importConfig = this.buildImportConfig();
+    const doc = await this.client
+      .db(importConfig.dbName)
+      .collection<CrawlRunSummary>(CRAWL_RUNS_COLLECTION)
+      .find()
+      .sort({ finishedAt: -1 })
+      .limit(1)
+      .next();
+    return doc ?? null;
+  }
 
-    let summary: CrawlRunSummary;
-    try {
-      // Crawl the two tasks sequentially (not concurrently): each task already
-      // paginates with a delay, and a single request stream keeps us polite to
-      // the source, matching the weekly-cadence locked decision.
-      const task1Records = await crawlYoupass(youpassTask1Config);
-      const task2Records = await crawlYoupass(youpassTask2Config);
-      const perTask: CrawlRunPerTaskSummary[] = [
-        { task: youpassTask1Config.task, read: task1Records.length },
-        { task: youpassTask2Config.task, read: task2Records.length },
-      ];
-      const records = [...task1Records, ...task2Records];
-
-      this.guardEmptyCrawl(records);
-
-      const repository = createWritingQuestionRepository(this.client, importConfig);
-      const result = await runWritingQuestionImportRecords({
-        apply: options.apply,
-        maxInvalidRate: MAX_INVALID_RATE,
-        // ImporterRecord is a plain object of known string keys; the importer
-        // core accepts arbitrary raw records (it normalizes/validates them).
-        rawRecords: records as unknown as Record<string, unknown>[],
-        repository,
-        sourceName: options.source,
-      });
-
-      const orphanCandidates = await findOrphanCandidates(
-        this.client,
-        importConfig,
-        result.records,
-      );
-      summary = buildSummary(
-        startedAt,
-        result,
-        orphanCandidates,
-        'success',
-        options.source,
-        undefined,
-        perTask,
-      );
-    } catch (error) {
-      // The crawl/import itself failed. Log the real error FIRST, then make a
-      // best-effort attempt to record the failed run — a secondary crawl_runs
-      // write failure (e.g. the same DB outage that caused the crawl to fail)
-      // must not replace or mask the original error.
-      const message = (error as Error).message;
-      this.logger.error(`Crawl run failed: ${message}`);
-      const failedSummary = buildSummary(
-        startedAt,
-        undefined,
-        [],
-        'failed',
-        options.source,
-        message,
-      );
-      await this.tryWriteRun(importConfig.dbName, failedSummary);
-      throw error;
+  async runCrawl(options: RunCrawlOptions): Promise<CrawlRunSummary> {
+    // Reject BEFORE the try/finally: a concurrency reject must never write a
+    // `failed` crawl_runs record and must never touch (or release) the mutex
+    // held by the run that is actually in progress.
+    if (this.running) {
+      throw new ConcurrentCrawlError();
     }
+    // `this.running = true` immediately followed by `try {` — everything that
+    // can throw, including `buildImportConfig()` (which calls
+    // `configService.getOrThrow` and can throw on missing config), MUST live
+    // inside the try. If any of it runs outside the try after `running` is
+    // set, a throw skips `finally` and the mutex stays stuck `true` forever
+    // (every future run gets rejected as "already in progress").
+    this.running = true;
+    try {
+      const startedAt = new Date();
+      const importConfig = this.buildImportConfig();
 
-    // Import succeeded and drafts are persisted. Run tracking is best-effort:
-    // a crawl_runs write failure here must NOT reclassify a successful run as
-    // failed — record it as a warning and still return the success summary.
-    await this.tryWriteRun(importConfig.dbName, summary);
-    this.logger.log(
-      `Crawl run succeeded: read=${summary.read} inserted=${summary.inserted} ` +
-        `updated=${summary.updated} orphanCandidates=${summary.orphanCandidates.length}`,
-    );
-    return summary;
+      let summary: CrawlRunSummary;
+      try {
+        // Crawl the two tasks sequentially (not concurrently): each task already
+        // paginates with a delay, and a single request stream keeps us polite to
+        // the source, matching the weekly-cadence locked decision.
+        const task1Records = await crawlYoupass(youpassTask1Config);
+        const task2Records = await crawlYoupass(youpassTask2Config);
+        const perTask: CrawlRunPerTaskSummary[] = [
+          { task: youpassTask1Config.task, read: task1Records.length },
+          { task: youpassTask2Config.task, read: task2Records.length },
+        ];
+        const records = [...task1Records, ...task2Records];
+
+        this.guardEmptyCrawl(records);
+
+        const repository = createWritingQuestionRepository(this.client, importConfig);
+        const result = await runWritingQuestionImportRecords({
+          apply: options.apply,
+          maxInvalidRate: MAX_INVALID_RATE,
+          // ImporterRecord is a plain object of known string keys; the importer
+          // core accepts arbitrary raw records (it normalizes/validates them).
+          rawRecords: records as unknown as Record<string, unknown>[],
+          repository,
+          sourceName: options.source,
+        });
+
+        const orphanCandidates = await findOrphanCandidates(
+          this.client,
+          importConfig,
+          result.records,
+        );
+        summary = buildSummary({
+          startedAt,
+          result,
+          orphanCandidates,
+          status: 'success',
+          source: options.source,
+          perTask,
+          triggeredBy: options.triggeredBy,
+        });
+      } catch (error) {
+        // The crawl/import itself failed. Log the real error FIRST, then make a
+        // best-effort attempt to record the failed run — a secondary crawl_runs
+        // write failure (e.g. the same DB outage that caused the crawl to fail)
+        // must not replace or mask the original error.
+        const message = (error as Error).message;
+        this.logger.error(`Crawl run failed: ${message}`);
+        const failedSummary = buildSummary({
+          startedAt,
+          orphanCandidates: [],
+          status: 'failed',
+          source: options.source,
+          error: message,
+          triggeredBy: options.triggeredBy,
+        });
+        await this.tryWriteRun(importConfig.dbName, failedSummary);
+        throw error;
+      }
+
+      // Import succeeded and drafts are persisted. Run tracking is best-effort:
+      // a crawl_runs write failure here must NOT reclassify a successful run as
+      // failed — record it as a warning and still return the success summary.
+      await this.tryWriteRun(importConfig.dbName, summary);
+      this.logger.log(
+        `Crawl run succeeded: read=${summary.read} inserted=${summary.inserted} ` +
+          `updated=${summary.updated} orphanCandidates=${summary.orphanCandidates.length}`,
+      );
+      return summary;
+    } finally {
+      // Always release, including when the crawl/import throws (rethrown
+      // above) — otherwise a single failure would strand every later run.
+      this.running = false;
+    }
   }
 
   private guardEmptyCrawl(records: ImporterRecord[]): void {
