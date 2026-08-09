@@ -8,8 +8,12 @@ import { fetchJsonWithRetry } from './fetch-json-with-retry';
 // keep working after the retry/fail-loud logic moved to its own module.
 export { YoupassSourceBlockedError, setYoupassRetryDelaysMsForTesting } from './fetch-json-with-retry';
 
-const BASE_URL = 'https://api.youpass.vn/v1/quizzes';
+// YouPass retired the old query-param endpoint (`/v1/quizzes?...`) — it now
+// returns a Cloudflare 403 block page. The live public listing endpoint takes
+// its filters as path segments instead (see buildPageUrl).
+const BASE_URL = 'https://api.youpass.vn/v1/public/quizzes/list';
 const CMS_ASSET_URL = 'https://cms.youpass.vn/assets';
+// Server fixes the page size at 20; used only to compute the total page count.
 const PAGE_SIZE = 20;
 const DELAY_MS = 500;
 
@@ -117,26 +121,19 @@ export const youpassTask2Config: YoupassCrawlConfig = {
   extractTopic: (tags) => extractByTagMap(tags, TAG_CODE_TO_TOPIC),
 };
 
+// Path-segment layout of the public listing endpoint:
+//   list/{types}/{quiz_types}/{page}/{is_test}/{writing_task_type}/{f1}/{f2}/{f3}
+// types=7 (writing), quiz_types=3, is_test=true match the site's own request;
+// the three trailing filter slots are unused here, passed as literal "null".
 function buildPageUrl(page: number, writingTaskType: '1' | '2'): string {
-  const params = new URLSearchParams({
-    page_size: String(PAGE_SIZE),
-    page: String(page),
-    types: '7',
-    status: 'published',
-    is_test: 'true',
-    quiz_types: '3',
-    writing_task_type: writingTaskType,
-    sort: 'practice_listing_priority.desc,date_created.desc',
-    submitted_status: '2',
-  });
-  return `${BASE_URL}?${params}`;
+  return `${BASE_URL}/7/3/${page}/true/${writingTaskType}/null/null/null`;
 }
 
+// Strip every leading "[...]" metadata prefix — collection name, forecast
+// label, date, Cambridge ref, exam label, etc. — together with any trailing
+// separator, repeatedly, until the real question title remains.
 function cleanTitle(raw: string): string {
-  return raw
-    .replace(/^\[YouPass Collect\]\s*-?\s*/i, '')
-    .replace(/^\[[\d/]+\]\s*-?\s*/, '')
-    .trim();
+  return raw.replace(/^\s*(?:\[[^\]]*\]\s*-?\s*)+/, '').trim();
 }
 
 function mapToImporterRecord(

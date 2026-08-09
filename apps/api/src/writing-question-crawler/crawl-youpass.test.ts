@@ -141,6 +141,22 @@ describe('crawlYoupass', () => {
     assert.equal(record.sourceUrl, 'https://youpass.vn/luyen-thi/ielts/writing/task-2/202');
   });
 
+  it('strips every leading [..] metadata prefix from the title', async () => {
+    stubFetchOnce([
+      {
+        id: 606,
+        title: '[IELTS INSIGHTS JUL 26] - Layout changes of a college café',
+        thumbnail: null,
+        tags: [],
+        questions: [{ id: 1, title: 'Prompt text.', status: 'published' }],
+      },
+    ]);
+
+    const [record] = await crawlYoupass(youpassTask1Config);
+
+    assert.equal(record.title, 'Layout changes of a college café');
+  });
+
   it('falls back to "unknown" when no tag matches the type map', async () => {
     stubFetchOnce([
       {
