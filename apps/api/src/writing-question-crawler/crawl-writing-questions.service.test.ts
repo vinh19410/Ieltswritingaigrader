@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import type { ConfigService } from '@nestjs/config';
 import type { MongoClient } from 'mongodb';
-import { CrawlWritingQuestionsService } from './crawl-writing-questions.service';
+import { ConcurrentCrawlError, CrawlWritingQuestionsService } from './crawl-writing-questions.service';
 
 // The service drives the real crawlYoupass() (Phase 1) and the real
 // writing-question importer core against a fake MongoClient — stubbing
@@ -148,6 +148,35 @@ function fakeConfigService(): ConfigService {
   } as unknown as ConfigService;
 }
 
+// Throws once from `getOrThrow('database.dbName')` (used by buildImportConfig,
+// called AFTER `this.running = true`), then behaves like the normal fake
+// config on every subsequent call — models a transient config failure so we
+// can prove the mutex is released even when the throw happens inside `try`
+// but before the inner crawl/import try-catch (H1 regression test).
+function fakeConfigServiceThrowingOnce(): ConfigService {
+  const values: Record<string, unknown> = {
+    'database.appName': 'test-app',
+    'database.dbName': 'test_db',
+    'database.uri': 'mongodb://localhost:27017/test_db',
+    'database.serverSelectionTimeoutMs': 100,
+  };
+  let dbNameCalls = 0;
+
+  return {
+    get: (key: string) => values[key],
+    getOrThrow: (key: string) => {
+      if (key === 'database.dbName') {
+        dbNameCalls += 1;
+        if (dbNameCalls === 1) {
+          throw new Error('Simulated transient config failure');
+        }
+      }
+      if (!(key in values)) throw new Error(`Missing fake config key ${key}`);
+      return values[key];
+    },
+  } as unknown as ConfigService;
+}
+
 let restoreFetch: (() => void) | undefined;
 
 afterEach(() => {
@@ -255,5 +284,109 @@ describe('CrawlWritingQuestionsService.runCrawl', () => {
     const publishedDoc = docs.find((doc) => doc.contentHash === 'seed-old-hash-unrelated-to-real-algorithm');
     assert.equal(publishedDoc?.status, 'published');
     assert.equal(docs.length, 2);
+  });
+});
+
+describe('CrawlWritingQuestionsService concurrency guard', () => {
+  it('rejects a second concurrent runCrawl with ConcurrentCrawlError and only imports once', async () => {
+    restoreFetch = stubYoupassFetch({
+      task1Items: [validItem(101)],
+      task2Items: [validItem(202)],
+    });
+    const { client, stores } = createFakeMongoClient();
+    const service = new CrawlWritingQuestionsService(client, fakeConfigService());
+
+    // Both calls fire back-to-back with no await in between: the guard check
+    // (`if (this.running) throw`) runs synchronously before the first `await`
+    // inside runCrawl, so the second call is guaranteed to observe
+    // `running === true` set by the first call.
+    const firstRun = service.runCrawl({ apply: true, source: 'admin-manual' });
+    const secondRun = service.runCrawl({ apply: true, source: 'admin-manual' });
+
+    const [firstResult, secondResult] = await Promise.allSettled([firstRun, secondRun]);
+
+    assert.equal(firstResult.status, 'fulfilled');
+    assert.equal(secondResult.status, 'rejected');
+    if (secondResult.status === 'rejected') {
+      assert.ok(secondResult.reason instanceof ConcurrentCrawlError);
+    }
+    // Only the winning run imported: exactly the 2 records from that single
+    // crawl were upserted (no duplicate import attempt from the rejected call).
+    assert.equal(stores.get('writing_questions')?.length, 2);
+  });
+
+  it('does not write a crawl_runs record for the rejected concurrent call', async () => {
+    restoreFetch = stubYoupassFetch({
+      task1Items: [validItem(101)],
+      task2Items: [validItem(202)],
+    });
+    const { client, stores } = createFakeMongoClient();
+    const service = new CrawlWritingQuestionsService(client, fakeConfigService());
+
+    const firstRun = service.runCrawl({ apply: true, source: 'admin-manual' });
+    const secondRun = service.runCrawl({ apply: true, source: 'admin-manual' });
+
+    await Promise.allSettled([firstRun, secondRun]);
+
+    // Exactly one crawl_runs record (from the winning run); the rejected
+    // call must not add a `failed` record for "already in progress".
+    const runs = stores.get('crawl_runs') ?? [];
+    assert.equal(runs.length, 1);
+    assert.equal(runs[0]?.status, 'success');
+  });
+
+  it('carries triggeredBy through the success summary', async () => {
+    restoreFetch = stubYoupassFetch({
+      task1Items: [validItem(101)],
+      task2Items: [validItem(202)],
+    });
+    const { client, stores } = createFakeMongoClient();
+    const service = new CrawlWritingQuestionsService(client, fakeConfigService());
+
+    const summary = await service.runCrawl({
+      apply: true,
+      source: 'admin-manual',
+      triggeredBy: 'user_123',
+    });
+
+    assert.equal(summary.triggeredBy, 'user_123');
+    const runs = stores.get('crawl_runs') ?? [];
+    assert.equal(runs[0]?.triggeredBy, 'user_123');
+  });
+
+  it('carries triggeredBy through the failed summary', async () => {
+    restoreFetch = stubYoupassFetch({ task1Items: [validItem(101)], blockTaskType: '1' });
+    const { client, stores } = createFakeMongoClient();
+    const service = new CrawlWritingQuestionsService(client, fakeConfigService());
+
+    await assert.rejects(() =>
+      service.runCrawl({ apply: true, source: 'admin-manual', triggeredBy: 'user_456' }),
+    );
+
+    const runs = stores.get('crawl_runs') ?? [];
+    assert.equal(runs.length, 1);
+    assert.equal(runs[0]?.status, 'failed');
+    assert.equal(runs[0]?.triggeredBy, 'user_456');
+  });
+
+  it('releases the mutex when buildImportConfig throws, so the next runCrawl still runs', async () => {
+    restoreFetch = stubYoupassFetch({
+      task1Items: [validItem(101)],
+      task2Items: [validItem(202)],
+    });
+    const { client, stores } = createFakeMongoClient();
+    const service = new CrawlWritingQuestionsService(client, fakeConfigServiceThrowingOnce());
+
+    await assert.rejects(
+      () => service.runCrawl({ apply: true, source: 'admin-manual' }),
+      /Simulated transient config failure/,
+    );
+    assert.equal(service.isRunning, false);
+
+    // If the mutex had leaked (H1 regression), this second call would reject
+    // with ConcurrentCrawlError instead of actually running.
+    const summary = await service.runCrawl({ apply: true, source: 'admin-manual' });
+    assert.equal(summary.status, 'success');
+    assert.equal(stores.get('writing_questions')?.length, 2);
   });
 });

@@ -31,15 +31,14 @@ describe('buildSummary', () => {
     ];
     const perTask = [{ task: 'task1', read: 5 }, { task: 'task2', read: 5 }];
 
-    const summary = buildSummary(
+    const summary = buildSummary({
       startedAt,
-      fakeResult(),
+      result: fakeResult(),
       orphanCandidates,
-      'success',
-      'youpass-weekly',
-      undefined,
+      status: 'success',
+      source: 'youpass-weekly',
       perTask,
-    );
+    });
 
     assert.equal(summary.status, 'success');
     assert.equal(summary.source, 'youpass-weekly');
@@ -53,19 +52,34 @@ describe('buildSummary', () => {
     assert.deepEqual(summary.perTask, perTask);
     assert.deepEqual(summary.orphanCandidates, orphanCandidates);
     assert.equal(summary.error, undefined);
+    assert.equal(summary.triggeredBy, undefined);
+  });
+
+  it('carries triggeredBy through on the success path', () => {
+    const startedAt = new Date('2026-01-01T00:00:00.000Z');
+
+    const summary = buildSummary({
+      startedAt,
+      result: fakeResult(),
+      orphanCandidates: [],
+      status: 'success',
+      source: 'admin-manual',
+      triggeredBy: 'user_123',
+    });
+
+    assert.equal(summary.triggeredBy, 'user_123');
   });
 
   it('defaults numeric fields to 0 and keeps the error message on the failed path', () => {
     const startedAt = new Date('2026-01-01T00:00:00.000Z');
 
-    const summary = buildSummary(
+    const summary = buildSummary({
       startedAt,
-      undefined,
-      [],
-      'failed',
-      'youpass-weekly',
-      'YouPass trả HTTP 403 — YouPass có thể đã bật Cloudflare.',
-    );
+      orphanCandidates: [],
+      status: 'failed',
+      source: 'youpass-weekly',
+      error: 'YouPass trả HTTP 403 — YouPass có thể đã bật Cloudflare.',
+    });
 
     assert.equal(summary.status, 'failed');
     assert.equal(summary.read, 0);
@@ -75,5 +89,20 @@ describe('buildSummary', () => {
     assert.equal(summary.updated, 0);
     assert.deepEqual(summary.orphanCandidates, []);
     assert.equal(summary.error, 'YouPass trả HTTP 403 — YouPass có thể đã bật Cloudflare.');
+  });
+
+  it('carries triggeredBy through on the failed path', () => {
+    const startedAt = new Date('2026-01-01T00:00:00.000Z');
+
+    const summary = buildSummary({
+      startedAt,
+      orphanCandidates: [],
+      status: 'failed',
+      source: 'admin-manual',
+      error: 'boom',
+      triggeredBy: 'user_456',
+    });
+
+    assert.equal(summary.triggeredBy, 'user_456');
   });
 });

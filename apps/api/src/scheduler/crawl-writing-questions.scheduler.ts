@@ -1,6 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { CrawlWritingQuestionsService } from '../writing-question-crawler/crawl-writing-questions.service';
+import {
+  ConcurrentCrawlError,
+  CrawlWritingQuestionsService,
+} from '../writing-question-crawler/crawl-writing-questions.service';
 
 @Injectable()
 export class CrawlWritingQuestionsScheduler {
@@ -25,9 +28,17 @@ export class CrawlWritingQuestionsScheduler {
           `orphanCandidates=${summary.orphanCandidates.length}`,
       );
     } catch (err) {
-      // The service already persisted a `crawl_runs` failed record before
-      // rethrowing — swallow here so a bad crawl never crashes the process.
-      this.logger.error('weeklyCrawl failed', (err as Error).message);
+      // `ConcurrentCrawlError` means an admin-manual (or another in-process)
+      // run was already in progress — the service rejected before writing
+      // any `crawl_runs` record, so this is a skip, not a failure. A real
+      // crawl/import failure DOES get a `failed` crawl_runs record persisted
+      // by the service before it rethrows here. Either way, swallow so a bad
+      // crawl never crashes the process.
+      if (err instanceof ConcurrentCrawlError) {
+        this.logger.warn('weeklyCrawl skipped: crawl already in progress');
+      } else {
+        this.logger.error('weeklyCrawl failed', (err as Error).message);
+      }
     }
   }
 }

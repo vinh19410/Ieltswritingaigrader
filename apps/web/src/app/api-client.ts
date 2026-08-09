@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackListResponse, AdminUsersListResponse, AdminUserDetail, UsageStatsResponse, AdminWritingQuestionsListQuery, AdminWritingQuestionResponse, AdminWritingQuestionsListResponse, AdminWritingQuestionCreate, AdminWritingQuestionUpdate, WritingQuestionStatus } from '@writebuddy/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackListResponse, AdminUsersListResponse, AdminUserDetail, UsageStatsResponse, AdminWritingQuestionsListQuery, AdminWritingQuestionResponse, AdminWritingQuestionsListResponse, AdminWritingQuestionCreate, AdminWritingQuestionUpdate, WritingQuestionStatus, AdminCrawlTriggerResponse, AdminCrawlStatusResponse } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
 import { buildSignInRedirectHref } from './auth-sign-in-redirect'
 
@@ -792,5 +792,25 @@ export async function archiveAdminQuestion(id: string): Promise<AdminWritingQues
     headers: await getAuthHeaders(),
   })
   if (!res.ok) throw new ApiHttpError(res.status, `Archive question failed: ${res.status}`)
+  return res.json()
+}
+
+export async function triggerAdminCrawl(): Promise<AdminCrawlTriggerResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/crawl`, {
+    method: 'POST',
+    headers: await getAuthHeaders(),
+  })
+  // 409 means a run is already in progress — expected contention, not an error.
+  if (res.status === 409) return { started: false, running: true }
+  if (!res.ok) throw new ApiHttpError(res.status, `Trigger crawl failed: ${res.status}`)
+  return res.json()
+}
+
+export async function getAdminCrawlStatus(options: FetchOptions = {}): Promise<AdminCrawlStatusResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/crawl-status`, {
+    headers: await getAuthHeaders(),
+    signal: options.signal,
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Crawl status failed: ${res.status}`)
   return res.json()
 }

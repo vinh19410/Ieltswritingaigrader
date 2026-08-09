@@ -28,19 +28,28 @@ export interface CrawlRunSummary {
   perTask?: CrawlRunPerTaskSummary[];
   orphanCandidates: OrphanCandidate[];
   error?: string;
+  triggeredBy?: string;
 }
 
-// `result` is undefined on the failed path (guard/crawl/import threw before
-// producing an importer summary) — the numeric fields default to 0 then.
-export function buildSummary(
-  startedAt: Date,
-  result: RunWritingQuestionImportResult | undefined,
-  orphanCandidates: OrphanCandidate[],
-  status: 'success' | 'failed',
-  source: string,
-  error?: string,
-  perTask?: CrawlRunPerTaskSummary[],
-): CrawlRunSummary {
+export interface BuildSummaryArgs {
+  startedAt: Date;
+  // `result` is undefined on the failed path (guard/crawl/import threw before
+  // producing an importer summary) — the numeric fields default to 0 then.
+  result?: RunWritingQuestionImportResult;
+  orphanCandidates: OrphanCandidate[];
+  status: 'success' | 'failed';
+  source: string;
+  error?: string;
+  perTask?: CrawlRunPerTaskSummary[];
+  triggeredBy?: string;
+}
+
+// Options-object param (not 7 positional args): keeps `triggeredBy` — and any
+// future field — from silently landing in the wrong slot on one call site but
+// not the other (both the success and failed branches must carry it).
+export function buildSummary(args: BuildSummaryArgs): CrawlRunSummary {
+  const { startedAt, result, orphanCandidates, status, source, error, perTask, triggeredBy } =
+    args;
   return {
     startedAt,
     finishedAt: new Date(),
@@ -54,5 +63,6 @@ export function buildSummary(
     perTask,
     orphanCandidates,
     error,
+    triggeredBy,
   };
 }

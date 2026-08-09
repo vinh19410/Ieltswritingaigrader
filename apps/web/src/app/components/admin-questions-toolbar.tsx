@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Loader2, Plus, RefreshCw } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
@@ -15,9 +15,11 @@ type AdminQuestionsToolbarProps = {
   onSearchDraftChange: (value: string) => void;
   onSearchApply: () => void;
   onCreateClick: () => void;
+  isCrawlRunning: boolean;
+  onCrawlClick: () => void;
 };
 
-/** Filter row + "Add question" trigger for the admin questions table. */
+/** Filter row + "Add question"/"Quét thủ công" triggers for the admin questions table. */
 export function AdminQuestionsToolbar({
   taskFilter,
   onTaskFilterChange,
@@ -27,6 +29,8 @@ export function AdminQuestionsToolbar({
   onSearchDraftChange,
   onSearchApply,
   onCreateClick,
+  isCrawlRunning,
+  onCrawlClick,
 }: AdminQuestionsToolbarProps) {
   return (
     <div className="flex flex-wrap items-end gap-3">
@@ -79,6 +83,17 @@ export function AdminQuestionsToolbar({
           </SelectContent>
         </Select>
       </div>
+
+      <Button
+        type="button"
+        variant="outline"
+        disabled={isCrawlRunning}
+        onClick={onCrawlClick}
+        className="gap-2"
+      >
+        {isCrawlRunning ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+        Quét thủ công
+      </Button>
 
       <Button type="button" onClick={onCreateClick} className="gap-2">
         <Plus className="size-4" />
