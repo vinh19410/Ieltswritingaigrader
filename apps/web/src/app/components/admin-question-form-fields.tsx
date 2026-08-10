@@ -1,4 +1,7 @@
+import { useRef, type ChangeEvent } from "react";
 import { type Control, type FieldPath, type FieldValues } from "react-hook-form";
+import { Copy } from "lucide-react";
+import { toast } from "sonner";
 import { z } from "zod";
 import { essayTypeSchema, writingQuestionTaskSchema } from "@writebuddy/contracts";
 import { Button } from "./ui/button";
@@ -46,6 +49,24 @@ export const EMPTY_QUESTION_FORM_VALUES: QuestionFormValues = {
   difficulty: "",
   sampleAnswer: "",
 };
+
+export const ADMIN_QUESTION_IMAGE_ACCEPT = "image/png,image/jpeg,image/webp";
+export const ADMIN_QUESTION_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+const ALLOWED_IMAGE_MIME = new Set(["image/png", "image/jpeg", "image/webp"]);
+
+/**
+ * Client-side image file gate before calling the upload endpoint.
+ * Returns a Vietnamese toast message on reject, or null when the file is ok.
+ */
+export function validateAdminQuestionImageFile(file: File): string | null {
+  if (!ALLOWED_IMAGE_MIME.has(file.type)) {
+    return "Định dạng file không hỗ trợ";
+  }
+  if (file.size > ADMIN_QUESTION_IMAGE_MAX_BYTES) {
+    return "File phải nhỏ hơn 10MB";
+  }
+  return null;
+}
 
 /**
  * Simple `<Input>`-backed field to avoid repeating FormField boilerplate per row.
@@ -130,6 +151,10 @@ export function QuestionImagePreview({
   isRemovingWatermark = false,
   removeWatermarkDisabled = false,
   onRemoveWatermark,
+  onCopyUrl,
+  onUploadFile,
+  isUploading = false,
+  canUpload = true,
 }: {
   url: string;
   /** Whether `url` is a renderable http(s) image URL (form may hold an invalid draft). */
@@ -144,9 +169,31 @@ export function QuestionImagePreview({
   /** Extra disable condition from the caller (e.g. the main form is submitting) on top of "no image"/"already pending". */
   removeWatermarkDisabled?: boolean;
   onRemoveWatermark?: () => void;
+  onCopyUrl?: () => void;
+  onUploadFile?: (file: File) => void;
+  isUploading?: boolean;
+  canUpload?: boolean;
 }) {
-  if (!showImage && !questionId) return null;
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const hasActions = Boolean(onCopyUrl || onUploadFile || (questionId && onRemoveWatermark));
+  if (!showImage && !hasActions) return null;
+
   const displayUrl = showImage && previewVersion ? `${url}?v=${previewVersion}` : url;
+  const actionsDisabled = isUploading || isRemovingWatermark || removeWatermarkDisabled;
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    // Allow re-selecting the same file after a failed attempt.
+    event.target.value = "";
+    if (!file || !onUploadFile) return;
+    const rejection = validateAdminQuestionImageFile(file);
+    if (rejection) {
+      toast.error(rejection);
+      return;
+    }
+    onUploadFile(file);
+  }
+
   return (
     <div className="mt-2 space-y-2">
       {showImage && (
@@ -163,18 +210,52 @@ export function QuestionImagePreview({
           )}
         </div>
       )}
-      {questionId && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-busy={isRemovingWatermark}
-          disabled={isRemovingWatermark || removeWatermarkDisabled || !showImage}
-          onClick={onRemoveWatermark}
-        >
-          {isRemovingWatermark ? "Đang xử lý..." : "Xóa watermark & upload lại R2"}
-        </Button>
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {onCopyUrl && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label="Copy Image URL"
+            disabled={!url || actionsDisabled}
+            onClick={onCopyUrl}
+          >
+            <Copy className="size-4" />
+          </Button>
+        )}
+        {onUploadFile && (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!canUpload || actionsDisabled}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {isUploading ? "Đang tải..." : "Tải ảnh khác lên"}
+            </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={ADMIN_QUESTION_IMAGE_ACCEPT}
+              className="hidden"
+              onChange={handleFileChange}
+            />
+          </>
+        )}
+        {questionId && onRemoveWatermark && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-busy={isRemovingWatermark}
+            disabled={isRemovingWatermark || removeWatermarkDisabled || isUploading || !showImage}
+            onClick={onRemoveWatermark}
+          >
+            {isRemovingWatermark ? "Đang xử lý..." : "Xóa watermark & upload lại R2"}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

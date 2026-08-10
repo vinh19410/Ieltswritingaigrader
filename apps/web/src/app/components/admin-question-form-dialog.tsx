@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import {
   TASK1_ESSAY_TYPES,
   TASK2_ESSAY_TYPES,
@@ -79,7 +80,12 @@ function toPayload(values: QuestionFormValues): AdminWritingQuestionCreate {
 
 // On edit, send `null` (not `undefined`) for a cleared optional field so the
 // server `$unset`s it — an omitted key would leave the old value in place.
-function toUpdatePayload(values: QuestionFormValues): AdminWritingQuestionUpdate {
+// After a manual image upload, also clear sourceImageUrl so remove-watermark
+// cannot re-download the old YouPass anchor over the admin image.
+export function toUpdatePayload(
+  values: QuestionFormValues,
+  options: { didManualUpload?: boolean } = {},
+): AdminWritingQuestionUpdate {
   return {
     task: values.task,
     type: values.type,
@@ -90,6 +96,7 @@ function toUpdatePayload(values: QuestionFormValues): AdminWritingQuestionUpdate
     tags: parseTags(values.tags),
     difficulty: values.difficulty?.trim() ? values.difficulty.trim() : null,
     sampleAnswer: values.sampleAnswer?.trim() ? values.sampleAnswer.trim() : null,
+    ...(options.didManualUpload ? { sourceImageUrl: null } : {}),
   };
 }
 
@@ -103,6 +110,12 @@ type AdminQuestionFormDialogProps = {
   onUpdate: (id: string, body: AdminWritingQuestionUpdate) => Promise<void>;
   isRemovingWatermark: boolean;
   onRemoveWatermark: (id: string) => Promise<AdminWritingQuestionResponse>;
+  isUploadingImage?: boolean;
+  onUploadImage: (params: {
+    file: File;
+    existingImageUrl?: string;
+    questionId?: string;
+  }) => Promise<{ imageUrl: string }>;
 };
 
 export function AdminQuestionFormDialog({
@@ -115,12 +128,16 @@ export function AdminQuestionFormDialog({
   onUpdate,
   isRemovingWatermark,
   onRemoveWatermark,
+  isUploadingImage = false,
+  onUploadImage,
 }: AdminQuestionFormDialogProps) {
   const [imagePreviewFailed, setImagePreviewFailed] = useState(false);
   // Cache-busting token for the preview <img>: undefined until a
-  // re-dewatermark round-trip completes, so the first render always shows
+  // re-dewatermark/upload round-trip completes, so the first render always shows
   // the plain imageUrl (no `?v=`).
   const [previewVersion, setPreviewVersion] = useState<number | undefined>(undefined);
+  // Edit-mode only: after any successful manual upload, Save clears sourceImageUrl.
+  const [didManualUpload, setDidManualUpload] = useState(false);
   const isInitializingRef = useRef(false);
   const form = useForm<QuestionFormValues>({
     resolver: zodResolver(questionFormSchema),
@@ -133,6 +150,7 @@ export function AdminQuestionFormDialog({
       form.reset(toFormValues(editingQuestion));
       setImagePreviewFailed(false);
       setPreviewVersion(undefined);
+      setDidManualUpload(false);
       queueMicrotask(() => {
         isInitializingRef.current = false;
       });
@@ -161,10 +179,11 @@ export function AdminQuestionFormDialog({
 
   const imageUrl = form.watch("imageUrl") ?? "";
   const showPreview = /^https?:\/\/.+/i.test(imageUrl);
+  const busy = isSubmitting || isRemovingWatermark || isUploadingImage;
 
   async function handleSubmit(values: QuestionFormValues) {
     if (editingQuestion) {
-      await onUpdate(editingQuestion.id, toUpdatePayload(values));
+      await onUpdate(editingQuestion.id, toUpdatePayload(values, { didManualUpload }));
     } else {
       await onCreate(toPayload(values));
     }
@@ -184,6 +203,38 @@ export function AdminQuestionFormDialog({
       // the same R2 key, this forces a refetch of the same URL instead of
       // silently keeping a stale cached image.
       setPreviewVersion(Date.now());
+    }
+  }
+
+  async function handleCopyUrl() {
+    if (!imageUrl) return;
+    try {
+      await navigator.clipboard.writeText(imageUrl);
+      toast.success("Đã copy URL");
+    } catch {
+      toast.error("Không copy được URL");
+    }
+  }
+
+  async function handleUploadFile(file: File) {
+    try {
+      const result = await onUploadImage({
+        file,
+        existingImageUrl: imageUrl || undefined,
+        questionId: editingQuestion?.id,
+      });
+      const nextUrl = result.imageUrl;
+      const previous = imageUrl.trim();
+      if (nextUrl === previous) {
+        setPreviewVersion(Date.now());
+      } else {
+        form.setValue("imageUrl", nextUrl, { shouldDirty: true, shouldValidate: true });
+      }
+      setImagePreviewFailed(false);
+      if (editingQuestion) setDidManualUpload(true);
+      toast.success("Đã tải ảnh lên");
+    } catch {
+      // Error toast is already surfaced by the mutation hook.
     }
   }
 
@@ -256,13 +307,7 @@ export function AdminQuestionFormDialog({
             <QuestionTextareaField control={form.control} name="prompt" label="Prompt" />
 
             <div>
-              <QuestionInputField
-                control={form.control}
-                name="imageUrl"
-                label="Image URL"
-                placeholder="https://..."
-                onChangeExtra={() => setImagePreviewFailed(false)}
-              />
+              <p className="mb-1 text-sm font-medium leading-none">Ảnh câu hỏi</p>
               <QuestionImagePreview
                 url={imageUrl}
                 showImage={showPreview}
@@ -271,8 +316,12 @@ export function AdminQuestionFormDialog({
                 previewVersion={previewVersion}
                 questionId={editingQuestion?.id}
                 isRemovingWatermark={isRemovingWatermark}
-                removeWatermarkDisabled={isSubmitting}
+                removeWatermarkDisabled={isSubmitting || isUploadingImage}
                 onRemoveWatermark={handleRemoveWatermark}
+                onCopyUrl={handleCopyUrl}
+                onUploadFile={handleUploadFile}
+                isUploading={isUploadingImage}
+                canUpload={!isSubmitting && !isRemovingWatermark}
               />
             </div>
 
@@ -297,11 +346,11 @@ export function AdminQuestionFormDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
-                disabled={isSubmitting || isRemovingWatermark}
+                disabled={busy}
               >
                 Hủy
               </Button>
-              <Button type="submit" disabled={isSubmitting || isRemovingWatermark}>
+              <Button type="submit" disabled={busy}>
                 {editingQuestion ? "Lưu thay đổi" : "Tạo câu hỏi"}
               </Button>
             </DialogFooter>
