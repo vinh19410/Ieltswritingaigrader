@@ -83,9 +83,10 @@ export const adminWritingQuestionUpdateSchema = z
     title: z.string().trim().min(1).optional(),
     prompt: z.string().trim().min(1).optional(),
     imageUrl: z.string().url().nullish(),
-    // Clear YouPass/source anchor after admin manual image upload so
-    // remove-watermark cannot re-download the old source and overwrite R2.
-    sourceImageUrl: z.string().url().nullish(),
+    // Clear-only: after admin manual image upload, send null so the server
+    // $unsets the YouPass/source anchor. Do not accept arbitrary URLs here —
+    // that would widen SSRF staging for remove-watermark's fetch.
+    sourceImageUrl: z.null().optional(),
     sourceUrl: z.string().url().nullish(),
     tags: z.array(z.string()).optional(),
     difficulty: z.string().nullish(),

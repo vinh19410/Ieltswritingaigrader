@@ -276,4 +276,58 @@ describe('adminWritingQuestionUpdateSchema sourceImageUrl', () => {
       assert.equal(parsed.data.sourceImageUrl, null);
     }
   });
+
+  it('rejects arbitrary sourceImageUrl strings (clear-only contract)', () => {
+    const parsed = adminWritingQuestionUpdateSchema.safeParse({
+      sourceImageUrl: 'https://evil.example/image.png',
+    });
+    assert.equal(parsed.success, false);
+  });
+});
+
+describe('AdminWritingQuestionsService.update sourceImageUrl clear', () => {
+  it('$unsets sourceImageUrl when body sends null', async () => {
+    const id = new ObjectId();
+    const now = new Date('2026-01-01T00:00:00.000Z');
+    const doc: Record<string, unknown> = {
+      _id: id,
+      task: 'task1',
+      type: 'bar chart',
+      title: 'T',
+      prompt: 'P',
+      imageUrl: `${R2_PUBLIC_URL}/writing-questions/a.png`,
+      sourceImageUrl: 'https://cms.youpass.vn/assets/abc',
+      tags: [],
+      status: 'draft',
+      contentHash: 'hash-1',
+      createdAt: now,
+      updatedAt: now,
+    };
+    let lastUpdate: Record<string, unknown> | null = null;
+    const db = {
+      collection: () => ({
+        async findOne() {
+          return { ...doc };
+        },
+        async findOneAndUpdate(
+          _filter: unknown,
+          update: { $set?: Record<string, unknown>; $unset?: Record<string, string> },
+        ) {
+          lastUpdate = update as Record<string, unknown>;
+          if (update.$set) Object.assign(doc, update.$set);
+          if (update.$unset) {
+            for (const key of Object.keys(update.$unset)) delete doc[key];
+          }
+          return { ...doc };
+        },
+      }),
+    };
+    const service = new AdminWritingQuestionsService(db as never, () => fakePipeline());
+    await service.update(String(id), { sourceImageUrl: null });
+    assert.ok(lastUpdate);
+    assert.deepEqual((lastUpdate as { $unset?: Record<string, string> }).$unset, {
+      sourceImageUrl: '',
+    });
+    assert.equal(doc.sourceImageUrl, undefined);
+  });
 });
