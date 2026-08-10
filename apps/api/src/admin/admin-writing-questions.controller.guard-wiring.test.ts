@@ -13,6 +13,7 @@ const HANDLER_NAMES = [
   'update',
   'setStatus',
   'archive',
+  'removeWatermark',
 ] as const;
 
 describe('AdminWritingQuestionsController guard wiring', () => {

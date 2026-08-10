@@ -168,4 +168,15 @@ export class AdminWritingQuestionsController {
   async archive(@Param('id') id: string): Promise<AdminWritingQuestionResponse> {
     return this.service.archive(id);
   }
+
+  // Dedicated action verb (not folded into PATCH ':id') so a manual
+  // re-dewatermark trigger is separately auditable/testable from a generic
+  // field edit. `@HttpCode(HttpStatus.OK)` overrides Nest's default 201 for
+  // `@Post`, since this returns the existing (updated) resource rather than
+  // creating a new one.
+  @Post(':id/remove-watermark')
+  @HttpCode(HttpStatus.OK)
+  async removeWatermark(@Param('id') id: string): Promise<AdminWritingQuestionResponse> {
+    return this.service.removeWatermark(id);
+  }
 }
