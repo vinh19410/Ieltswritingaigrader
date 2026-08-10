@@ -132,9 +132,18 @@ RESEND_FROM_EMAIL=...
 # Absolute https web origin (no trailing slash). Required for grading report
 # auto-email CTA deep links. When unset or non-https, auto-email is skipped.
 WEB_APP_ORIGIN=https://app.writebuddy.vn
+# Required for the YouPass crawl's watermark-removal + R2 upload step (see
+# deployment-guide.md "YouPass Image Watermark Removal + R2 Storage"). A
+# crawl run with a YouPass image fails loud if any of these are missing, but
+# a missing/unset set does not block API boot.
+CLOUDFLARE_ACCOUNT_ID=...
+R2_ACCESS_KEY_ID=...
+R2_SECRET_ACCESS_KEY=...
+R2_BUCKET_NAME=...
+R2_PUBLIC_URL=...
 ```
 
-Before promoting a release that depends on grading auto-email, confirm `/opt/writebuddy/.env` already has a valid https `WEB_APP_ORIGIN`.
+Before promoting a release that depends on grading auto-email, confirm `/opt/writebuddy/.env` already has a valid https `WEB_APP_ORIGIN`. Before promoting a release that ships the YouPass watermark/R2 feature, confirm the R2 vars above are set AND run the `remove-youpass-watermarks-batch.ts` backfill against production before the first scheduled/manual crawl on the new release (mandatory — see deployment-guide.md).
 
 ## One-Time Vocabulary Cache Migration
 

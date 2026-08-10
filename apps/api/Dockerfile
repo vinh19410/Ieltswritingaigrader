@@ -36,7 +36,10 @@ RUN rm -rf /app/pruned/src \
   find /app/pruned/dist -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.ts.map' -o -name '*.tsbuildinfo' \) -delete
 
 FROM alpine:3.22 AS production
-RUN apk add --no-cache nodejs
+# imagemagick on Alpine 3.22 is ImageMagick 7 (binary name `magick`), used by
+# the YouPass crawl's watermark-removal step (image-watermark-pipeline.ts) —
+# verify with `docker run --rm <image> magick -version`.
+RUN apk add --no-cache nodejs imagemagick
 WORKDIR /app
 COPY --from=build /app/pruned ./
 ARG APP_VERSION=0.0.0
