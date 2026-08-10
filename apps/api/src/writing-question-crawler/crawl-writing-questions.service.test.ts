@@ -72,6 +72,46 @@ function invalidItem(id: number): FakeYouPassItem {
   return { id, title: `Item ${id}`, thumbnail: null, tags: [], questions: [{ id: 1, title: '', status: 'published' }] };
 }
 
+// thumbnail set -> mapToImporterRecord builds imageUrl as
+// https://cms.youpass.vn/assets/{thumbnail} -> enrichWithR2Images picks it up.
+function itemWithYoupassImage(id: number, assetId: string): FakeYouPassItem {
+  return {
+    id,
+    title: `Item ${id}`,
+    thumbnail: assetId,
+    tags: [{ id: 1, title: 'Line Graph', code: 'LINE' }],
+    questions: [{ id: 1, title: `Prompt for ${id}`, status: 'published' }],
+  };
+}
+
+function assetIdFor(id: number): string {
+  return `00000000-0000-0000-0000-${String(id).padStart(12, '0')}`;
+}
+
+type FakeImagePipelineResult = { assetId: string; cached: boolean; r2Url: string } | null;
+
+// Minimal ImagePipeline double: enrich-with-r2-images.ts only ever calls
+// processYoupassImage, so the other methods just assert they're unreachable.
+function fakeImagePipelineFactory(
+  processYoupassImage: (sourceUrl: string) => Promise<FakeImagePipelineResult>,
+) {
+  return () => ({
+    downloadImage: async () => {
+      throw new Error('downloadImage should not be called directly by the service');
+    },
+    headR2: async () => {
+      throw new Error('headR2 should not be called directly by the service');
+    },
+    removeWatermark: async () => {
+      throw new Error('removeWatermark should not be called directly by the service');
+    },
+    uploadR2: async () => {
+      throw new Error('uploadR2 should not be called directly by the service');
+    },
+    processYoupassImage,
+  });
+}
+
 interface FakeStoredDoc {
   [key: string]: unknown;
 }
@@ -390,6 +430,124 @@ describe('CrawlWritingQuestionsService concurrency guard', () => {
     // with ConcurrentCrawlError instead of actually running.
     const summary = await service.runCrawl({ apply: true, source: 'admin-manual' });
     assert.equal(summary.status, 'success');
+    assert.equal(stores.get('writing_questions')?.length, 2);
+  });
+});
+
+describe('CrawlWritingQuestionsService image pipeline integration', () => {
+  it('rewrites YouPass imageUrl to the R2 URL, sets sourceImageUrl, and persists imageStats', async () => {
+    const assetId = assetIdFor(1);
+    restoreFetch = stubYoupassFetch({
+      task1Items: [itemWithYoupassImage(101, assetId)],
+      task2Items: [validItem(202)],
+    });
+    const { client, stores } = createFakeMongoClient();
+    const imagePipelineFactory = fakeImagePipelineFactory(async () => ({
+      assetId,
+      cached: false,
+      r2Url: `https://cdn.example.com/writing-questions/${assetId}.png`,
+    }));
+    const service = new CrawlWritingQuestionsService(
+      client,
+      fakeConfigService(),
+      imagePipelineFactory,
+    );
+
+    const summary = await service.runCrawl({ apply: true, source: 'youpass-weekly' });
+
+    assert.equal(summary.status, 'success');
+    assert.deepEqual(summary.imageStats, {
+      attempted: 1,
+      processed: 1,
+      failures: 0,
+      skippedExisting: 0,
+    });
+
+    const docs = stores.get('writing_questions') ?? [];
+    const migratedDoc = docs.find((doc) => doc.sourceImageUrl !== undefined);
+    assert.equal(migratedDoc?.imageUrl, `https://cdn.example.com/writing-questions/${assetId}.png`);
+    assert.equal(migratedDoc?.sourceImageUrl, `https://cms.youpass.vn/assets/${assetId}`);
+
+    const runs = stores.get('crawl_runs') ?? [];
+    assert.deepEqual(runs[0]?.imageStats, {
+      attempted: 1,
+      processed: 1,
+      failures: 0,
+      skippedExisting: 0,
+    });
+  });
+
+  it('keeps the YouPass URL as a per-record fallback when the pipeline fails for that record', async () => {
+    const assetId = assetIdFor(2);
+    restoreFetch = stubYoupassFetch({
+      task1Items: [itemWithYoupassImage(101, assetId)],
+      task2Items: [validItem(202)],
+    });
+    const { client, stores } = createFakeMongoClient();
+    const imagePipelineFactory = fakeImagePipelineFactory(async () => null);
+    const service = new CrawlWritingQuestionsService(
+      client,
+      fakeConfigService(),
+      imagePipelineFactory,
+    );
+
+    const summary = await service.runCrawl({ apply: true, source: 'youpass-weekly' });
+
+    // Below the guard's minimum real-sample size (5) -> no abort, run still
+    // succeeds with the single failed image falling back to its YouPass URL.
+    assert.equal(summary.status, 'success');
+    const docs = stores.get('writing_questions') ?? [];
+    const doc = docs.find((d) => d.sourceUrl === 'https://youpass.vn/luyen-thi/ielts/writing/task-1/101');
+    assert.equal(doc?.imageUrl, `https://cms.youpass.vn/assets/${assetId}`);
+    assert.equal(doc?.sourceImageUrl, undefined);
+  });
+
+  it('aborts before the Mongo upsert when the image failure rate exceeds 30% (systemic guard)', async () => {
+    const items = Array.from({ length: 6 }, (_, i) => itemWithYoupassImage(i + 1, assetIdFor(i + 1)));
+    restoreFetch = stubYoupassFetch({ task1Items: items, task2Items: [validItem(202)] });
+    const { client, stores } = createFakeMongoClient();
+    // All 6 real (non-cached) attempts fail -> 6/6 = 100% > 30%, and 6 >= the
+    // guard's minimum real-sample size of 5.
+    const imagePipelineFactory = fakeImagePipelineFactory(async () => null);
+    const service = new CrawlWritingQuestionsService(
+      client,
+      fakeConfigService(),
+      imagePipelineFactory,
+    );
+
+    await assert.rejects(
+      () => service.runCrawl({ apply: true, source: 'youpass-weekly' }),
+      /30%/,
+    );
+
+    assert.equal(stores.get('writing_questions')?.length, 0);
+    const runs = stores.get('crawl_runs') ?? [];
+    assert.equal(runs.length, 1);
+    assert.equal(runs[0]?.status, 'failed');
+    assert.deepEqual(runs[0]?.imageStats, {
+      attempted: 6,
+      processed: 0,
+      failures: 6,
+      skippedExisting: 0,
+    });
+  });
+
+  it('never invokes the image pipeline factory when no record has a YouPass image (lazy R2 config)', async () => {
+    restoreFetch = stubYoupassFetch({
+      task1Items: [validItem(101)],
+      task2Items: [validItem(202)],
+    });
+    const { client, stores } = createFakeMongoClient();
+    let factoryInvoked = false;
+    const service = new CrawlWritingQuestionsService(client, fakeConfigService(), () => {
+      factoryInvoked = true;
+      throw new Error('should not be constructed when there is no YouPass image to process');
+    });
+
+    const summary = await service.runCrawl({ apply: true, source: 'youpass-weekly' });
+
+    assert.equal(summary.status, 'success');
+    assert.equal(factoryInvoked, false);
     assert.equal(stores.get('writing_questions')?.length, 2);
   });
 });

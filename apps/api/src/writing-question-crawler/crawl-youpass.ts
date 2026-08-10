@@ -86,6 +86,11 @@ export interface ImporterRecord {
   topic?: string;
   task: YoupassTask;
   imageUrl?: string;
+  // Set by enrich-with-r2-images.ts after the crawl, once a YouPass `imageUrl`
+  // is replaced with its R2 URL — holds the original YouPass URL so the
+  // content hash stays stable across the migration. Never set by the crawl
+  // mapping itself.
+  sourceImageUrl?: string;
   sourceUrl: string;
   tags: string[];
 }

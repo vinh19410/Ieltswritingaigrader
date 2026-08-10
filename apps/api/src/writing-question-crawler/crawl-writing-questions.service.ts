@@ -24,14 +24,36 @@ import {
   youpassTask2Config,
   type ImporterRecord,
 } from './crawl-youpass';
-import { buildSummary, type CrawlRunPerTaskSummary, type CrawlRunSummary } from './crawl-run-summary';
+import {
+  buildSummary,
+  type CrawlRunPerTaskSummary,
+  type CrawlRunSummary,
+  type ImageStats,
+} from './crawl-run-summary';
 import { findOrphanCandidates } from './find-orphan-candidates';
+import { enrichWithR2Images } from './enrich-with-r2-images';
+import { guardImageFailureRate } from './guard-image-failure-rate';
+import {
+  createImagePipeline,
+  resolveImagePipelineConfig,
+  type ImagePipeline,
+} from './image-watermark-pipeline';
 
 const CRAWL_RUNS_COLLECTION = 'crawl_runs';
 // Schema-drift guard: if more than 20% of the crawled records fail
 // normalization, the source mapping likely broke — abort before upserting
 // junk drafts (see run-writing-question-import.ts guardInvalidRate).
 const MAX_INVALID_RATE = 0.2;
+
+// DI token for the (lazy) image-pipeline factory — a plain function type
+// can't be resolved by Nest via reflected design:paramtypes, so it needs an
+// explicit injection token. See WritingQuestionCrawlerModule for the
+// provider: it wires a closure that only reads R2_* env / constructs the R2
+// client when actually invoked, so the API can boot without R2 config in
+// dev/CI (R2 config is only required once a run actually has a YouPass image
+// to process).
+export const IMAGE_PIPELINE_FACTORY = Symbol('IMAGE_PIPELINE_FACTORY');
+export type ImagePipelineFactory = () => ImagePipeline;
 
 export interface RunCrawlOptions {
   apply: boolean;
@@ -62,6 +84,14 @@ export class CrawlWritingQuestionsService {
   constructor(
     @Inject(MONGO_CLIENT) private readonly client: MongoClient,
     private readonly configService: ConfigService,
+    // Optional + defaulted (not just `@Optional()`) so direct `new
+    // CrawlWritingQuestionsService(client, configService)` construction —
+    // every existing unit test does this, bypassing Nest DI entirely — still
+    // gets a working (if R2-unconfigured) factory. Real app wiring always
+    // supplies this via the module's IMAGE_PIPELINE_FACTORY provider.
+    @Inject(IMAGE_PIPELINE_FACTORY)
+    private readonly imagePipelineFactory: ImagePipelineFactory = () =>
+      createImagePipeline(resolveImagePipelineConfig((key) => configService.get<string>(key))),
   ) {}
 
   get isRunning(): boolean {
@@ -97,6 +127,11 @@ export class CrawlWritingQuestionsService {
     try {
       const startedAt = new Date();
       const importConfig = this.buildImportConfig();
+      // Populated once enrichWithR2Images runs; stays undefined if the crawl
+      // fails before reaching the image step (or if it never runs at all,
+      // e.g. no YouPass images this run) so both the success and failed
+      // summaries can carry whatever image stats were actually gathered.
+      let imageStats: ImageStats | undefined;
 
       let summary: CrawlRunSummary;
       try {
@@ -112,6 +147,15 @@ export class CrawlWritingQuestionsService {
         const records = [...task1Records, ...task2Records];
 
         this.guardEmptyCrawl(records);
+
+        // Watermark-removal + R2 upload: mutates YouPass-hosted `imageUrl`s
+        // in place (sets `sourceImageUrl` to the original YouPass URL) so
+        // the importer core hashes/persists the R2-migrated record with a
+        // stable contentHash (see create-writing-question-content-hash.ts).
+        // Per-record failures fall back to keeping the YouPass URL; a
+        // systemic failure rate aborts the whole run before the upsert.
+        imageStats = await enrichWithR2Images(records, this.imagePipelineFactory);
+        guardImageFailureRate(imageStats);
 
         const repository = createWritingQuestionRepository(this.client, importConfig);
         const result = await runWritingQuestionImportRecords({
@@ -137,6 +181,7 @@ export class CrawlWritingQuestionsService {
           source: options.source,
           perTask,
           triggeredBy: options.triggeredBy,
+          imageStats,
         });
       } catch (error) {
         // The crawl/import itself failed. Log the real error FIRST, then make a
@@ -152,6 +197,7 @@ export class CrawlWritingQuestionsService {
           source: options.source,
           error: message,
           triggeredBy: options.triggeredBy,
+          imageStats,
         });
         await this.tryWriteRun(importConfig.dbName, failedSummary);
         throw error;

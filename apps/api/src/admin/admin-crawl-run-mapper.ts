@@ -28,6 +28,7 @@ export function toCrawlRunDto(summary: CrawlRunSummary): CrawlRunSummaryDTO {
     startedAt: summary.startedAt.toISOString(),
     finishedAt: summary.finishedAt.toISOString(),
     error: sanitizeError(summary.error),
+    imageStats: summary.imageStats,
   };
 }
 
