@@ -6,6 +6,7 @@ import {
   archiveAdminQuestion,
   bulkSetAdminQuestionStatus,
   createAdminQuestion,
+  removeAdminQuestionWatermark,
   setAdminQuestionStatus,
   updateAdminQuestion,
 } from "../api-client";
@@ -16,6 +17,18 @@ export function describeAdminQuestionMutationError(err: unknown, fallback: strin
     return "Nội dung câu hỏi này đã tồn tại (trùng lặp).";
   }
   return err instanceof Error ? err.message : fallback;
+}
+
+/**
+ * The remove-watermark pipeline can take up to ~4 minutes worst-case
+ * (download + magick + R2 upload). A client-perceived failure (e.g. a proxy
+ * timing out before the server finishes) does not necessarily mean the
+ * server-side update failed — surface that ambiguity in the toast copy
+ * instead of implying the image is definitely unchanged.
+ */
+function describeRemoveWatermarkError(err: unknown): string {
+  const message = err instanceof Error ? err.message : "Lỗi không xác định";
+  return `Xử lý ảnh thất bại (có thể đã xử lý xong, vui lòng thử tải lại): ${message}`;
 }
 
 /**
@@ -59,5 +72,29 @@ export function useAdminQuestionMutations(options: { onBulkStatusSuccess?: () =>
     onError: (err) => toast.error(describeAdminQuestionMutationError(err, "Cập nhật theo lô thất bại")),
   });
 
-  return { createMutation, updateMutation, statusMutation, archiveMutation, bulkMutation, invalidateList };
+  const removeWatermarkMutation = useMutation({
+    mutationFn: (id: string) => removeAdminQuestionWatermark(id),
+    onSuccess: () => {
+      toast.success("Đã xóa watermark & upload lại.");
+      void invalidateList();
+    },
+    // Invalidate on error too: the server may have finished the pipeline and
+    // updated the doc even though the client-perceived request failed (e.g.
+    // a proxy timeout on the multi-minute worst case) — a stale list cache
+    // must not hide a successful server-side update.
+    onError: (err) => {
+      toast.error(describeRemoveWatermarkError(err));
+      void invalidateList();
+    },
+  });
+
+  return {
+    createMutation,
+    updateMutation,
+    statusMutation,
+    archiveMutation,
+    bulkMutation,
+    removeWatermarkMutation,
+    invalidateList,
+  };
 }

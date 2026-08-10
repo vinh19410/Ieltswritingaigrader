@@ -1,7 +1,9 @@
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
+  InternalServerErrorException,
   Logger,
   NotFoundException,
   type OnModuleInit,
@@ -20,10 +22,20 @@ import type { WritingQuestionDocument } from '../writing-question-importer/build
 import { createWritingQuestionContentHash } from '../writing-question-importer/create-writing-question-content-hash';
 import { ensureWritingQuestionIndexes } from '../writing-question-importer/ensure-writing-question-indexes';
 import type { NormalizedWritingQuestionRecord } from '../writing-question-importer/writing-question-import-schema';
+import {
+  IMAGE_PIPELINE_FACTORY,
+  type ImagePipelineFactory,
+} from '../writing-question-crawler/crawl-writing-questions.service';
+import {
+  createImagePipeline,
+  resolveImagePipelineConfig,
+} from '../writing-question-crawler/image-watermark-pipeline';
+import { parseYoupassAssetId } from '../writing-question-crawler/parse-youpass-asset-id';
 
 const COLLECTION_NAME = 'writing_questions';
 const ADMIN_SOURCE_NAME = 'admin';
 const NOT_FOUND_MESSAGE = 'Writing question not found';
+const R2_KEY_PREFIX = 'writing-questions';
 
 /** Fields that feed the dedupe content hash; changing any forces a hash recompute. */
 const HASH_INPUT_FIELDS = [
@@ -42,6 +54,12 @@ interface AdminWritingQuestionDocument {
   title: string;
   prompt: string;
   imageUrl?: string;
+  // Original pre-R2 image URL (YouPass CMS or any other source), preserved so
+  // a later manual re-dewatermark can re-download from the untouched source
+  // instead of re-processing an already-cleaned R2 copy. Populated by the
+  // crawler pipeline (build-writing-question-document.ts) and, for docs that
+  // never had one, self-healed by `removeWatermark()` below.
+  sourceImageUrl?: string;
   sourceUrl?: string;
   tags: string[];
   status: WritingQuestionStatus;
@@ -61,7 +79,18 @@ export interface AdminWritingQuestionsBulkStatusResult {
 export class AdminWritingQuestionsService implements OnModuleInit {
   private readonly logger = new Logger(AdminWritingQuestionsService.name);
 
-  constructor(@Inject(MONGO_DB) private readonly db: Db) {}
+  constructor(
+    @Inject(MONGO_DB) private readonly db: Db,
+    // Optional + defaulted (not just `@Optional()`) so direct `new
+    // AdminWritingQuestionsService(db)` construction — every existing unit
+    // test does this, bypassing Nest DI entirely — still gets a working (if
+    // R2-unconfigured) factory. Real app wiring supplies this via
+    // AdminModule's own IMAGE_PIPELINE_FACTORY provider (duplicated from,
+    // not shared with, WritingQuestionCrawlerModule — see admin.module.ts).
+    @Inject(IMAGE_PIPELINE_FACTORY)
+    private readonly imagePipelineFactory: ImagePipelineFactory = () =>
+      createImagePipeline(resolveImagePipelineConfig((key) => process.env[key])),
+  ) {}
 
   /**
    * Ensure the `contentHash` unique index (and admin list indexes) exist before
@@ -209,6 +238,88 @@ export class AdminWritingQuestionsService implements OnModuleInit {
 
   async archive(id: string): Promise<AdminWritingQuestionResponse> {
     return this.updateStatusOnly(id, 'archived');
+  }
+
+  /**
+   * Manual re-dewatermark: download the question's image (preferring the
+   * untouched `sourceImageUrl` over an already-cleaned `imageUrl`), rerun the
+   * watermark-removal pipeline, force-upload to R2, and persist the result.
+   * Deliberately does NOT recompute `contentHash` and does NOT change the
+   * *value* of `imageUrl`/`sourceImageUrl` when reusing an existing R2 key —
+   * both keep the hash anchor stable (create-writing-question-content-hash.ts
+   * hashes `sourceImageUrl ?? imageUrl`). Atomic: the DB is only written after
+   * download+dewatermark+upload all succeed; any failure leaves the doc
+   * untouched and surfaces as a 500 for the admin to retry.
+   */
+  async removeWatermark(id: string): Promise<AdminWritingQuestionResponse> {
+    const objectId = this.requireObjectId(id);
+    const doc = await this.collection.findOne({ _id: objectId });
+    if (!doc) throw new NotFoundException(NOT_FOUND_MESSAGE);
+
+    const sourceUrl = doc.sourceImageUrl?.trim() || doc.imageUrl?.trim();
+    if (!sourceUrl) {
+      throw new BadRequestException('Câu hỏi không có ảnh để xử lý');
+    }
+    // SSRF-lite: admin-only endpoint, but still reject anything that isn't a
+    // plain http(s) URL before handing it to `fetch`.
+    if (!sourceUrl.startsWith('http://') && !sourceUrl.startsWith('https://')) {
+      throw new BadRequestException('URL ảnh không hợp lệ');
+    }
+
+    // Trailing slash on R2_PUBLIC_URL is a valid env config either way —
+    // normalize before comparing/stripping so the prefix match is exact.
+    const r2PublicUrlPrefix = (process.env.R2_PUBLIC_URL ?? '').replace(/\/+$/, '');
+    const currentImageUrl = doc.imageUrl?.trim() ?? '';
+    const reusesExistingR2Key =
+      r2PublicUrlPrefix.length > 0 && currentImageUrl.startsWith(`${r2PublicUrlPrefix}/`);
+
+    let r2Key: string;
+    if (reusesExistingR2Key) {
+      // Overwrite the exact same object the doc already points at — no URL
+      // change, no orphan object.
+      r2Key = currentImageUrl.slice(r2PublicUrlPrefix.length + 1);
+    } else {
+      const assetId = parseYoupassAssetId(sourceUrl);
+      r2Key = assetId
+        ? `${R2_KEY_PREFIX}/${assetId}.png`
+        : `${R2_KEY_PREFIX}/manual/${id}.png`;
+    }
+
+    // Only backfill `sourceImageUrl` when the doc never had one AND the
+    // current `imageUrl` isn't already an R2 URL — never anchor it to an R2
+    // URL (that would poison the hash-input on a future PATCH).
+    const shouldSelfHealSource = !doc.sourceImageUrl && !reusesExistingR2Key;
+
+    const pipeline = this.imagePipelineFactory();
+    const t0 = Date.now();
+    let newImageUrl: string;
+    try {
+      const original = await pipeline.downloadImage(sourceUrl, 1);
+      const cleaned = await pipeline.removeWatermark(original);
+      newImageUrl = await pipeline.uploadR2(r2Key, cleaned);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(
+        `[admin-remove-watermark] fail id=${id} key=${r2Key}: ${message}`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      throw new InternalServerErrorException(`Xử lý ảnh thất bại: ${message}`);
+    }
+
+    const setFields: Partial<AdminWritingQuestionDocument> = {
+      imageUrl: newImageUrl,
+      updatedAt: new Date(),
+    };
+    if (shouldSelfHealSource) {
+      setFields.sourceImageUrl = currentImageUrl;
+    }
+
+    await this.collection.updateOne({ _id: objectId }, { $set: setFields });
+    this.logger.log(`[admin-remove-watermark] ok id=${id} key=${r2Key} ms=${Date.now() - t0}`);
+
+    const updated = await this.collection.findOne({ _id: objectId });
+    if (!updated) throw new NotFoundException(NOT_FOUND_MESSAGE);
+    return toResponse(updated);
   }
 
   async bulkSetStatus(

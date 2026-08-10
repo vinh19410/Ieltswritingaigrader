@@ -1,6 +1,7 @@
 import { type Control, type FieldPath, type FieldValues } from "react-hook-form";
 import { z } from "zod";
 import { essayTypeSchema, writingQuestionTaskSchema } from "@writebuddy/contracts";
+import { Button } from "./ui/button";
 import {
   FormControl,
   FormField,
@@ -121,25 +122,58 @@ export function QuestionTextareaField<TFieldValues extends FieldValues>({
 
 export function QuestionImagePreview({
   url,
+  showImage,
   failed,
   onError,
+  previewVersion,
+  questionId,
+  isRemovingWatermark = false,
+  removeWatermarkDisabled = false,
+  onRemoveWatermark,
 }: {
   url: string;
+  /** Whether `url` is a renderable http(s) image URL (form may hold an invalid draft). */
+  showImage: boolean;
   failed: boolean;
   onError: () => void;
+  /** Cache-busting token appended as `?v=`; bumped after a successful re-dewatermark so the browser refetches the (possibly same-URL) image instead of serving a stale cached copy. */
+  previewVersion?: number;
+  /** Present only in edit mode (undefined at create mode) — gates the remove-watermark button's visibility. */
+  questionId?: string;
+  isRemovingWatermark?: boolean;
+  /** Extra disable condition from the caller (e.g. the main form is submitting) on top of "no image"/"already pending". */
+  removeWatermarkDisabled?: boolean;
+  onRemoveWatermark?: () => void;
 }) {
-  if (!url) return null;
+  if (!showImage && !questionId) return null;
+  const displayUrl = showImage && previewVersion ? `${url}?v=${previewVersion}` : url;
   return (
-    <div className="mt-2 overflow-hidden rounded-md border">
-      {failed ? (
-        <p className="p-3 text-xs text-muted-foreground">Ảnh không tải được</p>
-      ) : (
-        <img
-          src={url}
-          alt="Xem trước ảnh câu hỏi"
-          className="max-h-48 w-full object-contain"
-          onError={onError}
-        />
+    <div className="mt-2 space-y-2">
+      {showImage && (
+        <div className="overflow-hidden rounded-md border">
+          {failed ? (
+            <p className="p-3 text-xs text-muted-foreground">Ảnh không tải được</p>
+          ) : (
+            <img
+              src={displayUrl}
+              alt="Xem trước ảnh câu hỏi"
+              className="max-h-48 w-full object-contain"
+              onError={onError}
+            />
+          )}
+        </div>
+      )}
+      {questionId && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-busy={isRemovingWatermark}
+          disabled={isRemovingWatermark || removeWatermarkDisabled || !showImage}
+          onClick={onRemoveWatermark}
+        >
+          {isRemovingWatermark ? "Đang xử lý..." : "Xóa watermark & upload lại R2"}
+        </Button>
       )}
     </div>
   );

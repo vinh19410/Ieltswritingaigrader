@@ -44,8 +44,15 @@ export function AdminQuestionsList() {
     }),
   );
 
-  const { createMutation, updateMutation, statusMutation, archiveMutation, bulkMutation, invalidateList } =
-    useAdminQuestionMutations({ onBulkStatusSuccess: () => setSelectedIds(new Set()) });
+  const {
+    createMutation,
+    updateMutation,
+    statusMutation,
+    archiveMutation,
+    bulkMutation,
+    removeWatermarkMutation,
+    invalidateList,
+  } = useAdminQuestionMutations({ onBulkStatusSuccess: () => setSelectedIds(new Set()) });
 
   const { status: crawlStatus, triggerMutation: crawlMutation } = useAdminCrawl();
   const isCrawlRunning = Boolean(crawlStatus?.running);
@@ -205,6 +212,8 @@ export function AdminQuestionsList() {
         submitError={formError}
         onCreate={handleCreate}
         onUpdate={handleUpdate}
+        isRemovingWatermark={removeWatermarkMutation.isPending}
+        onRemoveWatermark={(id) => removeWatermarkMutation.mutateAsync(id)}
       />
     </div>
   );
