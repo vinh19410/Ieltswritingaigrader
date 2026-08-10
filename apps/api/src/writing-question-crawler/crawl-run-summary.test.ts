@@ -105,4 +105,50 @@ describe('buildSummary', () => {
 
     assert.equal(summary.triggeredBy, 'user_456');
   });
+
+  it('carries imageStats through on the success path', () => {
+    const startedAt = new Date('2026-01-01T00:00:00.000Z');
+    const imageStats = { attempted: 10, processed: 3, failures: 1, skippedExisting: 6 };
+
+    const summary = buildSummary({
+      startedAt,
+      result: fakeResult(),
+      orphanCandidates: [],
+      status: 'success',
+      source: 'youpass-weekly',
+      imageStats,
+    });
+
+    assert.deepEqual(summary.imageStats, imageStats);
+  });
+
+  it('carries imageStats through on the failed path (e.g. the failure-rate guard tripped)', () => {
+    const startedAt = new Date('2026-01-01T00:00:00.000Z');
+    const imageStats = { attempted: 10, processed: 0, failures: 6, skippedExisting: 0 };
+
+    const summary = buildSummary({
+      startedAt,
+      orphanCandidates: [],
+      status: 'failed',
+      source: 'youpass-weekly',
+      error: 'Tỷ lệ xử lý ảnh thất bại vượt ngưỡng',
+      imageStats,
+    });
+
+    assert.deepEqual(summary.imageStats, imageStats);
+  });
+
+  it('leaves imageStats undefined when not provided (no YouPass images in the run)', () => {
+    const startedAt = new Date('2026-01-01T00:00:00.000Z');
+
+    const summary = buildSummary({
+      startedAt,
+      result: fakeResult(),
+      orphanCandidates: [],
+      status: 'success',
+      source: 'youpass-weekly',
+    });
+
+    assert.equal(summary.imageStats, undefined);
+  });
 });

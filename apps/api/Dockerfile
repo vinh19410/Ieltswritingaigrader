@@ -36,7 +36,15 @@ RUN rm -rf /app/pruned/src \
   find /app/pruned/dist -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.ts.map' -o -name '*.tsbuildinfo' \) -delete
 
 FROM alpine:3.22 AS production
-RUN apk add --no-cache nodejs
+# imagemagick on Alpine 3.22 is ImageMagick 7 (binary name `magick`), used by
+# the YouPass crawl's watermark-removal step (image-watermark-pipeline.ts).
+# The `imagemagick-jpeg` and `imagemagick-webp` subpackages are required
+# because Alpine ships format delegates separately from the base build, and
+# live YouPass asset traffic is mixed PNG/JPEG/WebP — without them the
+# runtime would silently fail every JPEG/WebP asset. Verify with
+# `docker run --rm <image> magick identify -list format` (look for
+# `JPEG rw-`, `PNG rw-`, `WEBP rw-`).
+RUN apk add --no-cache nodejs imagemagick imagemagick-jpeg imagemagick-webp
 WORKDIR /app
 COPY --from=build /app/pruned ./
 ARG APP_VERSION=0.0.0

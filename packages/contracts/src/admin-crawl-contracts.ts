@@ -15,6 +15,20 @@ export const adminCrawlTriggerResponseSchema = z.object({
 export type AdminCrawlTriggerResponse = z.infer<typeof adminCrawlTriggerResponseSchema>
 
 /**
+ * YouPass watermark-removal + R2 upload metrics for one crawl run.
+ * `attempted` includes R2 HEAD hits (`skippedExisting`) — see
+ * guard-image-failure-rate.ts in the API for why the failure ratio is NOT
+ * computed against this raw `attempted` count.
+ */
+export const crawlRunImageStatsDtoSchema = z.object({
+  attempted: z.number(),
+  processed: z.number(),
+  failures: z.number(),
+  skippedExisting: z.number(),
+})
+export type CrawlRunImageStatsDTO = z.infer<typeof crawlRunImageStatsDtoSchema>
+
+/**
  * Admin-safe projection of a `crawl_runs` document. MUST NOT include
  * `orphanCandidates` (raw array with `sourceUrl`/`publishedHash`/`newHash`),
  * `contentHash`, or `rawPayload` — same no-internal-fields principle as
@@ -33,6 +47,7 @@ export const crawlRunSummaryDtoSchema = z.object({
   startedAt: z.string(),
   finishedAt: z.string(),
   error: z.string().optional(),
+  imageStats: crawlRunImageStatsDtoSchema.optional(),
 })
 export type CrawlRunSummaryDTO = z.infer<typeof crawlRunSummaryDtoSchema>
 

@@ -86,4 +86,15 @@ describe('toCrawlRunDto', () => {
     const dto = toCrawlRunDto(baseSummary());
     assert.equal(dto.error, undefined);
   });
+
+  it('passes imageStats through when present', () => {
+    const imageStats = { attempted: 10, processed: 3, failures: 1, skippedExisting: 6 };
+    const dto = toCrawlRunDto(baseSummary({ imageStats }));
+    assert.deepEqual(dto.imageStats, imageStats);
+  });
+
+  it('leaves imageStats undefined when the run had no YouPass images', () => {
+    const dto = toCrawlRunDto(baseSummary());
+    assert.equal(dto.imageStats, undefined);
+  });
 });

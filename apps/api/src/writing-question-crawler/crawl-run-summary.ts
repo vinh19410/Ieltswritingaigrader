@@ -15,6 +15,19 @@ export interface CrawlRunPerTaskSummary {
   read: number;
 }
 
+// Image-pipeline metrics for the YouPass watermark-removal + R2 upload step
+// (see enrich-with-r2-images.ts). `attempted` counts every YouPass-hosted
+// image the run looked at, INCLUDING HEAD hits (`skippedExisting`) — the
+// failure-rate guard (guard-image-failure-rate.ts) deliberately excludes
+// `skippedExisting` from its denominator so a steady-state, mostly-cached run
+// doesn't dilute a real Cloudflare-block/schema-drift failure spike.
+export interface ImageStats {
+  attempted: number;
+  processed: number;
+  failures: number;
+  skippedExisting: number;
+}
+
 export interface CrawlRunSummary {
   startedAt: Date;
   finishedAt: Date;
@@ -29,6 +42,7 @@ export interface CrawlRunSummary {
   orphanCandidates: OrphanCandidate[];
   error?: string;
   triggeredBy?: string;
+  imageStats?: ImageStats;
 }
 
 export interface BuildSummaryArgs {
@@ -42,14 +56,24 @@ export interface BuildSummaryArgs {
   error?: string;
   perTask?: CrawlRunPerTaskSummary[];
   triggeredBy?: string;
+  imageStats?: ImageStats;
 }
 
 // Options-object param (not 7 positional args): keeps `triggeredBy` — and any
 // future field — from silently landing in the wrong slot on one call site but
 // not the other (both the success and failed branches must carry it).
 export function buildSummary(args: BuildSummaryArgs): CrawlRunSummary {
-  const { startedAt, result, orphanCandidates, status, source, error, perTask, triggeredBy } =
-    args;
+  const {
+    startedAt,
+    result,
+    orphanCandidates,
+    status,
+    source,
+    error,
+    perTask,
+    triggeredBy,
+    imageStats,
+  } = args;
   return {
     startedAt,
     finishedAt: new Date(),
@@ -64,5 +88,6 @@ export function buildSummary(args: BuildSummaryArgs): CrawlRunSummary {
     orphanCandidates,
     error,
     triggeredBy,
+    imageStats,
   };
 }

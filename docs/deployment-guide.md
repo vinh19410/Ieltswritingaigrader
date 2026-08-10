@@ -211,6 +211,28 @@ pnpm --filter @writebuddy/api crawl:writing-questions -- --source cli-manual --a
 
 Dry-run exits 0 and prints the summary without writing to Mongo; `--apply` performs the upsert and exits non-zero if the crawl/import fails (guard trip, network error, DB error) — the failure is also recorded in `crawl_runs` before the process exits. `--output <file>` dumps the run summary as JSON for audit alongside the console output. Running it twice in a row is safe: the second run should show `inserted=0` with only `updated` changing for content that actually drifted.
 
+### YouPass Image Watermark Removal + R2 Storage
+
+Every crawl (scheduled or manual) downloads each record's YouPass `imageUrl` (`cms.youpass.vn/assets/{id}`), strips its watermark with the `magick` binary, and uploads the clean image to Cloudflare R2 under the key `writing-questions/{assetId}.png`; the record's `imageUrl` is rewritten to the R2 public URL and the original YouPass URL is kept in `sourceImageUrl` so `contentHash` (hashed on `sourceImageUrl ?? imageUrl`) stays stable across the migration — no duplicate drafts. A record already on R2 (HEAD hit) is skipped without re-downloading. A per-record failure keeps that record's YouPass URL as a fallback; if `failures / (attempted - skippedExisting) > 30%` with `>= 5` real (non-cached) attempts, the whole run aborts before the Mongo upsert (see [`guard-image-failure-rate.ts`](../apps/api/src/writing-question-crawler/guard-image-failure-rate.ts)). `crawl_runs` documents and the admin crawl-status response carry an optional `imageStats { attempted, processed, failures, skippedExisting }`.
+
+Env vars (see `apps/api/.env.example`) — a run with a YouPass image fails loud with a clear missing-var message if any are unset, but a missing/unset set of these does **not** block API boot in dev/CI (validated lazily, only when a run actually reaches the image step):
+
+```bash
+CLOUDFLARE_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET_NAME=
+R2_PUBLIC_URL=
+```
+
+The R2 API token needs `PutObject`, `HeadObject`, and `GetObject` permissions on the bucket. `R2_PUBLIC_URL` is the bucket's public base URL (no trailing slash) — final object URLs are `${R2_PUBLIC_URL}/writing-questions/{assetId}.png`.
+
+**Mandatory deploy step, first release only:** run the backfill batch script (`apps/api/src/scripts/remove-youpass-watermarks-batch.ts`, asset-id R2 key convention) against production **before** the first scheduled/manual crawl runs on the new release. Without this, the first crawl's R2 HEAD checks miss for every already-crawled record (an older batch run, if any, used a different `{ObjectId}` key) and that one run downloads/reprocesses the full backlog (hundreds of images) under the crawl's in-process mutex — slow, and it risks tripping cms.youpass.vn's Cloudflare protection. Deploy outside the Monday 03:00 cron window so there's time to run the backfill first:
+
+```bash
+pnpm --filter @writebuddy/api exec tsx --env-file .env src/scripts/remove-youpass-watermarks-batch.ts
+```
+
 ## Writing Framework Live Evaluation
 
 The package scripts in [`apps/api/package.json`](../apps/api/package.json) own the eval and gate entry points. [`writing-framework-cases.json`](../apps/api/src/grading-evals/fixtures/writing-framework-cases.json) owns injection coverage and the Task 1/Task 2 semantic matrix across sample, rewrite, and grading surfaces. Task 1 visuals are local licensed PNG fixtures; the loader checks safe relative paths and PNG bytes, then sends data URLs to OpenAI. Dry-run validates fixture/config shape without provider access.
