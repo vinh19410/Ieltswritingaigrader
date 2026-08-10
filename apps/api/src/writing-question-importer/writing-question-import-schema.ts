@@ -26,6 +26,7 @@ export const normalizedWritingQuestionRecordSchema = z.object({
   prompt: z.string().min(1),
   rawPayload: rawWritingQuestionImportRecordSchema,
   sampleAnswer: z.string().optional(),
+  sourceImageUrl: z.string().optional(),
   sourceName: z.string().min(1),
   sourceUrl: z.string().optional(),
   status: writingQuestionStatusSchema,

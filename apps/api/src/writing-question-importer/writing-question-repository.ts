@@ -66,6 +66,16 @@ export function createWritingQuestionRepositoryFromCollection(
           const document = buildWritingQuestionDocument(record, now)
           const { createdAt, contentHash, status, ...setFields } = document
 
+          // Omit (not just leave `undefined`) sourceImageUrl from $set when
+          // the record doesn't have one. The Mongo driver serializes an
+          // `undefined` property value as BSON null by default, which would
+          // wipe a previously migrated record's sourceImageUrl/R2 state back
+          // to YouPass during a transient per-record image-pipeline failure.
+          // Scoped to this one field only — no global ignoreUndefined.
+          if (setFields.sourceImageUrl === undefined) {
+            delete setFields.sourceImageUrl
+          }
+
           return {
             updateOne: {
               filter: { contentHash },
