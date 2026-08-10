@@ -1,0 +1,191 @@
+Processing 73 questions with youpass watermarks...
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=064e38c3-1920-4ddb-8b3c-7dffaf726876: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-5ac2a6f0-84bb-4aa9-94b2-6e1b85311104.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-5ac2a6f0-84bb-4aa9-94b2-6e1b85311104.png
+
+  ✗ 6a16a00148e1713b2ca37819: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=7b5524e4-2e8e-4170-973b-69842a6f0c64: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-916d4b4a-0a5a-4fba-89fb-6ef17a760763.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-916d4b4a-0a5a-4fba-89fb-6ef17a760763.png
+
+  ✗ 6a16a00148e1713b2ca3780d: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=1e87ad7c-92ad-48c8-9e1b-3f0d08bbdda0: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-6b13119a-6952-4b6d-92e5-5f58d586cb95.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-6b13119a-6952-4b6d-92e5-5f58d586cb95.png
+
+  ✗ 6a16a00148e1713b2ca3780a: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=28b55102-8a41-4a82-b898-8175481bb870: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-450921c3-bc24-42cd-9c09-c484932cba73.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-450921c3-bc24-42cd-9c09-c484932cba73.png
+
+  ✗ 6a16a00148e1713b2ca3780b: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=80dc7366-eb15-4f9e-86af-cbf37e906872: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-0ea17325-439c-4b03-adb4-cca52a8de22a.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-0ea17325-439c-4b03-adb4-cca52a8de22a.png
+
+  ✗ 6a16a00148e1713b2ca37818: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=d7ba0e28-2bbc-4142-9ebc-c2478475a0fe: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-7614a955-dcb9-48b7-a8da-d8bf92147a44.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-7614a955-dcb9-48b7-a8da-d8bf92147a44.png
+
+  ✗ 6a16a00148e1713b2ca37801: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=5089e31f-0eef-4b71-9ac9-f7648fa5a0ac: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-3cae632f-0ace-4e54-8133-9a20fe7650f0.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-3cae632f-0ace-4e54-8133-9a20fe7650f0.png
+
+  ✗ 6a16a00148e1713b2ca3780e: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=0286e251-c1a3-4351-bfa6-11ec72e07732: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-3975c027-f365-4217-9faf-2c97dc9d8538.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-3975c027-f365-4217-9faf-2c97dc9d8538.png
+
+  ✗ 6a16a00148e1713b2ca37805: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=b3943a45-55f9-492d-8ed9-4224052381f3: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-3dac06e3-985e-45b1-abd9-9db19b634f9d.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-3dac06e3-985e-45b1-abd9-9db19b634f9d.png
+
+  ✗ 6a16a00148e1713b2ca3781e: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  [10/73] 11.8s elapsed | 0.8 img/s | 9 errors
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=556001e9-c07d-4888-ae20-faaec56e315d: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-85ee40d2-a5c1-45f0-b610-30eb13e09962.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-85ee40d2-a5c1-45f0-b610-30eb13e09962.png
+
+  ✗ 6a16a00148e1713b2ca37831: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=1b95c935-016b-4978-abf8-a98024ea9c74: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-fd15437f-7e22-4d26-bcb2-2e119fe96e95.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-fd15437f-7e22-4d26-bcb2-2e119fe96e95.png
+
+  ✗ 6a16a00148e1713b2ca37820: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=5939aa23-36a1-4b5b-97cf-ba23ac0fb49a: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-6134095a-451d-4f64-a5d3-90a9464ce202.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-6134095a-451d-4f64-a5d3-90a9464ce202.png
+
+  ✗ 6a16a00148e1713b2ca3782b: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=49b15c5e-bf6b-43d1-8dd4-5cc745e44596: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-1ac9bf99-0b27-43f8-84b1-e4e944681a07.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-1ac9bf99-0b27-43f8-84b1-e4e944681a07.png
+
+  ✗ 6a16a00148e1713b2ca37822: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=0eadd567-565a-4212-9c5f-f47adb77e4f7: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-d8fdb5fe-7a09-4772-a056-4e41f1cebe06.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-d8fdb5fe-7a09-4772-a056-4e41f1cebe06.png
+
+  ✗ 6a16a00148e1713b2ca3782e: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=a664a785-e4a1-4522-a7c7-fa80f0662d65: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-b1615fbd-b451-48ae-a5e5-96084a0f5a5b.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-b1615fbd-b451-48ae-a5e5-96084a0f5a5b.png
+
+  ✗ 6a16a00148e1713b2ca37854: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=2be2e0e0-9e72-4074-9077-7c0b000f97a7: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-cf63e83a-1754-405f-842e-8c7716873e78.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-cf63e83a-1754-405f-842e-8c7716873e78.png
+
+  ✗ 6a16a00148e1713b2ca37835: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  [20/73] 28.5s elapsed | 0.7 img/s | 16 errors
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=2529f9a7-8848-4f42-996c-1a2e1e875812: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-37dd4810-9166-49fe-bded-ba6bc36517e1.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-37dd4810-9166-49fe-bded-ba6bc36517e1.png
+
+  ✗ 6a16a00148e1713b2ca37855: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=52e69307-2ff5-463a-b0d0-bc3313017f98: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-fcc27331-c271-455a-93d9-e7a57d8bbf2f.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-fcc27331-c271-455a-93d9-e7a57d8bbf2f.png
+
+  ✗ 6a16a00148e1713b2ca37857: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=4bae20b6-650c-4390-967d-4ecb5b2b7583: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-536c330e-812b-4d24-b21c-e4dc4da541b9.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-536c330e-812b-4d24-b21c-e4dc4da541b9.png
+
+  ✗ 6a16a00148e1713b2ca37863: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=ce23dbee-ae47-437a-a3eb-a2db465ec230: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-18c2e802-be4c-453b-9f1f-df8e1f00e3b4.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-18c2e802-be4c-453b-9f1f-df8e1f00e3b4.png
+
+  ✗ 6a16a00148e1713b2ca37862: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=ba68ace9-a9a0-4336-af94-882310715b8b: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-f9d56690-dfdd-478f-a1f3-63e9c2c7c3b0.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-f9d56690-dfdd-478f-a1f3-63e9c2c7c3b0.png
+
+  ✗ 6a16a00148e1713b2ca37888: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=dd23e0c6-6b31-42f2-965b-ff45a4a8c3c4: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-40a5e164-b695-4663-8443-ad69d6dc0592.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-40a5e164-b695-4663-8443-ad69d6dc0592.png
+
+  ✗ 6a16a00148e1713b2ca3785e: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=236004ac-35da-4844-8533-b618edb2a82d: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-20febd09-8a39-43a5-aae5-ca5fee49cca2.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-20febd09-8a39-43a5-aae5-ca5fee49cca2.png
+
+  ✗ 6a16a00148e1713b2ca3788a: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=b05ac7a1-59a0-4865-bbf0-0132a6ce1de5: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-af9b7b10-e870-4cd3-a7da-fabd89c02bf4.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-af9b7b10-e870-4cd3-a7da-fabd89c02bf4.png
+
+  ✗ 6a16a00148e1713b2ca378a2: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=a1b0d6f7-eb23-489b-993b-ea33820e39b8: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-f728f999-70cc-418b-9347-7fd38a3f165c.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-f728f999-70cc-418b-9347-7fd38a3f165c.png
+
+  ✗ 6a16a00148e1713b2ca378a5: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  [30/73] 39.1s elapsed | 0.8 img/s | 25 errors
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=926537e3-2a05-4fcb-98b8-99be2b7ea158: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-0bd36de0-5010-4c9c-b992-8092e3d20431.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-0bd36de0-5010-4c9c-b992-8092e3d20431.png
+
+  ✗ 6a16a00148e1713b2ca378aa: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=192a8587-9695-456f-aa22-f4113f22aa14: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-f5efa3de-4145-4113-b237-1e4c8f0b0572.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-f5efa3de-4145-4113-b237-1e4c8f0b0572.png
+
+  ✗ 6a16a00148e1713b2ca378ab: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=4147f555-c6f9-4a8c-b2f6-487e7ee6eaac: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-25ecc52a-4596-4e32-99e1-96b2e16f7917.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-25ecc52a-4596-4e32-99e1-96b2e16f7917.png
+
+  ✗ 6a16a00148e1713b2ca378b0: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=f59dbb05-a5d1-4d7a-906d-0c93bdd645ab: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-ce7b658c-f1d8-4981-895b-0cb0098993af.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-ce7b658c-f1d8-4981-895b-0cb0098993af.png
+
+  ✗ 6a16a00148e1713b2ca378ba: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=687b4fe6-2da1-4c3c-901e-67e2216247eb: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-e9ca2dcd-4920-4d57-b5de-2171a55e296a.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-e9ca2dcd-4920-4d57-b5de-2171a55e296a.png
+
+  ✗ 6a16a00148e1713b2ca378c0: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=5c15c373-0ece-41cb-b5a3-8b590e840d0c: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-12e8638e-193b-4cfd-86ba-5843bc116192.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-12e8638e-193b-4cfd-86ba-5843bc116192.png
+
+  ✗ 6a16a00148e1713b2ca378cf: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=e2547122-a727-44e6-b703-180baaea7040: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-1778d554-5628-41b3-a79c-de7ba8934dfe.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-1778d554-5628-41b3-a79c-de7ba8934dfe.png
+
+  ✗ 6a16a00148e1713b2ca378da: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=0a5e7534-a932-430f-8055-6fc567d76b5b: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-1973d367-4aa1-4154-8777-6b9512211185.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-1973d367-4aa1-4154-8777-6b9512211185.png
+
+  ✗ 6a16a00148e1713b2ca378f9: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  [40/73] 51.7s elapsed | 0.8 img/s | 33 errors
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=fc833904-6975-462c-9253-dc1ec3224675: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-89373f9a-e4ed-463c-b723-98636485f578.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-89373f9a-e4ed-463c-b723-98636485f578.png
+
+  ✗ 6a16a00148e1713b2ca378fa: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=e6aae227-25a1-4cce-85d9-ef85f08d8166: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-a826bec8-3d42-435a-9d2a-6231fde73a50.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-a826bec8-3d42-435a-9d2a-6231fde73a50.png
+
+  ✗ 6a16a00148e1713b2ca3793e: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=fad6d733-b5be-4626-9174-eade90fe8fc5: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-c6f70ab1-c41f-4f9e-b5a8-05599b6d1a5d.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-c6f70ab1-c41f-4f9e-b5a8-05599b6d1a5d.png
+
+  ✗ 6a16a00148e1713b2ca378fb: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=6af56ba9-b625-49c8-8578-0fd1746d6aa6: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-1acdbabe-a147-4194-b535-a1d8d17e8ce5.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-1acdbabe-a147-4194-b535-a1d8d17e8ce5.png
+
+  ✗ 6a16a00148e1713b2ca37974: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=22b1ba8f-b015-44e9-b86e-abf4b6733091: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-7f1e0338-79de-44c6-9d51-1dc3f0370fb2.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-7f1e0338-79de-44c6-9d51-1dc3f0370fb2.png
+
+  ✗ 6a78f8494f765b6855d914c3: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=285129e4-7013-43e9-a354-9fbd1d10b589: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-95ab131b-64c8-4442-bdc2-f29e7e800e7b.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-95ab131b-64c8-4442-bdc2-f29e7e800e7b.png
+
+  ✗ 6a78f8494f765b6855d914c5: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=f6070b5a-85ce-4613-9c67-40fe3b2c4fab: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-635f6f9f-0768-4a32-9ee8-024478422230.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-635f6f9f-0768-4a32-9ee8-024478422230.png
+
+  ✗ 6a78f8494f765b6855d914c7: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=5ebae5a2-68cd-414a-b649-a7b44e5b2d3c: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-4ce7f559-c6db-4d94-bf83-8b17471db44f.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-4ce7f559-c6db-4d94-bf83-8b17471db44f.png
+
+  ✗ 6a78f8494f765b6855d914c9: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=8d61a4e8-302b-40ce-9c5c-49bb17ac0f5d: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-9b8fbe92-85c6-4830-b0df-82b772d5c05e.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-9b8fbe92-85c6-4830-b0df-82b772d5c05e.png
+
+  ✗ 6a78f8494f765b6855d914dc: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=78085341-a9d2-4264-a601-2558e91f30cf: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-5875bb25-1fba-4d9b-939e-2811056fd888.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-5875bb25-1fba-4d9b-939e-2811056fd888.png
+
+  ✗ 6a78f8494f765b6855d914e0: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  [50/73] 62.5s elapsed | 0.8 img/s | 43 errors
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=12399f20-db5b-40dc-a249-03f96603207a: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-4663da40-c541-4732-846f-22e83c110fa2.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-4663da40-c541-4732-846f-22e83c110fa2.png
+
+  ✗ 6a78f8494f765b6855d914e9: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=2190cd0d-e18e-476f-875e-ebc164eff51f: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-cf05e9a3-c812-4ef2-98bd-c0ca7b20afb0.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-cf05e9a3-c812-4ef2-98bd-c0ca7b20afb0.png
+
+  ✗ 6a78f8494f765b6855d914ea: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=7d2a084d-4f22-4f2b-958b-f2d7baa831ed: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-ad06d6fb-c06c-436d-84c4-b0611d47a06e.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-ad06d6fb-c06c-436d-84c4-b0611d47a06e.png
+
+  ✗ 6a78f8494f765b6855d914ee: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=42f36ca3-e7d0-4aae-a0cf-e832b573b870: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-fdbf0bb7-50a7-419e-bff1-197b651e68c7.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-fdbf0bb7-50a7-419e-bff1-197b651e68c7.png
+
+  ✗ 6a78f8494f765b6855d914ed: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=2cc82cbf-8847-4afd-9e0f-382dda2276e6: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-8004e135-76d8-49b4-b188-f5f29694a9dc.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-8004e135-76d8-49b4-b188-f5f29694a9dc.png
+
+  ✗ 6a78f8494f765b6855d914ef: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=3808439c-7357-4d92-aeba-ea81938633c7: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-9a94244f-3f23-4c8c-9271-01ccfb429475.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-9a94244f-3f23-4c8c-9271-01ccfb429475.png
+
+  ✗ 6a78f8494f765b6855d914f0: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=f70ecded-af80-4783-b7e2-22deab751170: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-af3c521c-5db4-4f4f-9a6b-1d94371ebea6.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-af3c521c-5db4-4f4f-9a6b-1d94371ebea6.png
+
+  ✗ 6a78f8494f765b6855d914f2: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=d2f543b5-0579-40d8-8db0-a82948eea5c7: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-b9070ce9-fdd3-4e2d-9c01-648439a331cd.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-b9070ce9-fdd3-4e2d-9c01-648439a331cd.png
+
+  ✗ 6a78f8494f765b6855d914f3: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  [60/73] 76.7s elapsed | 0.8 img/s | 51 errors
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=7c29475a-1257-43ef-a404-2247b973be21: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-3b2ca1f7-9fd9-49d1-9621-77761f1a4495.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-3b2ca1f7-9fd9-49d1-9621-77761f1a4495.png
+
+  ✗ 6a78f8494f765b6855d914fa: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=6a4a26cf-d661-4662-8ba3-9f7f37ba1c03: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-47be65f0-7a3d-48f7-acb6-30874db4fffd.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-47be65f0-7a3d-48f7-acb6-30874db4fffd.png
+
+  ✗ 6a78f8494f765b6855d91501: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=f24f3ae5-1bc8-40cb-9640-be8ef2e7edcd: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-414e030b-2dc3-4602-985f-5a8608eb2655.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-414e030b-2dc3-4602-985f-5a8608eb2655.png
+
+  ✗ 6a78f8494f765b6855d9150b: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=84e8c97d-5954-493f-97b4-aabc52145b32: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-867f33c5-a609-482d-a9a4-da4d378a26f4.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-867f33c5-a609-482d-a9a4-da4d378a26f4.png
+
+  ✗ 6a78f8494f765b6855d91513: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=a2482885-7127-47e3-a52a-326705a6cb45: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-dd71856b-27f5-4ec0-84b3-d58223a5c974.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-dd71856b-27f5-4ec0-84b3-d58223a5c974.png
+
+  ✗ 6a78f8494f765b6855d91514: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=bda52ac6-1287-47c0-9ef1-a4e936e033fe: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-a730ec75-3da7-44b9-8934-73441dfdd837.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-a730ec75-3da7-44b9-8934-73441dfdd837.png
+
+  ✗ 6a78f8494f765b6855d91515: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=7d7fd92d-b64d-4801-bf06-ecaeaa0bfa99: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-094ef2c1-a0d3-41a4-a188-f5ca7679a337.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-094ef2c1-a0d3-41a4-a188-f5ca7679a337.png
+
+  ✗ 6a78f8494f765b6855d91532: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=322a28b1-51ef-4b30-9e59-92ae0d21c944: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-9fcfe40f-bd7f-4d02-aa85-706703bb62fb.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-9fcfe40f-bd7f-4d02-aa85-706703bb62fb.png
+
+  ✗ 6a78f8494f765b6855d91536: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  [70/73] 87.3s elapsed | 0.8 img/s | 59 errors
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=6f426af6-036e-40a5-b51e-966f3ebcc113: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-33db9194-2fc4-4556-89d5-e1253acfa44d.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-33db9194-2fc4-4556-89d5-e1253acfa44d.png
+
+  ✗ 6a78f8494f765b6855d91555: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  [73/73] 96.8s elapsed | 0.8 img/s | 60 errors
+
+Done: 13 ok, 60 errors in 96.8s
