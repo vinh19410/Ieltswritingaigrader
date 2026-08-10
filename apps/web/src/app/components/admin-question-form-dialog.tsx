@@ -101,6 +101,8 @@ type AdminQuestionFormDialogProps = {
   submitError: string | null;
   onCreate: (body: AdminWritingQuestionCreate) => Promise<void>;
   onUpdate: (id: string, body: AdminWritingQuestionUpdate) => Promise<void>;
+  isRemovingWatermark: boolean;
+  onRemoveWatermark: (id: string) => Promise<AdminWritingQuestionResponse>;
 };
 
 export function AdminQuestionFormDialog({
@@ -111,8 +113,14 @@ export function AdminQuestionFormDialog({
   submitError,
   onCreate,
   onUpdate,
+  isRemovingWatermark,
+  onRemoveWatermark,
 }: AdminQuestionFormDialogProps) {
   const [imagePreviewFailed, setImagePreviewFailed] = useState(false);
+  // Cache-busting token for the preview <img>: undefined until a
+  // re-dewatermark round-trip completes, so the first render always shows
+  // the plain imageUrl (no `?v=`).
+  const [previewVersion, setPreviewVersion] = useState<number | undefined>(undefined);
   const isInitializingRef = useRef(false);
   const form = useForm<QuestionFormValues>({
     resolver: zodResolver(questionFormSchema),
@@ -124,6 +132,7 @@ export function AdminQuestionFormDialog({
       isInitializingRef.current = true;
       form.reset(toFormValues(editingQuestion));
       setImagePreviewFailed(false);
+      setPreviewVersion(undefined);
       queueMicrotask(() => {
         isInitializingRef.current = false;
       });
@@ -158,6 +167,23 @@ export function AdminQuestionFormDialog({
       await onUpdate(editingQuestion.id, toUpdatePayload(values));
     } else {
       await onCreate(toPayload(values));
+    }
+  }
+
+  async function handleRemoveWatermark() {
+    if (!editingQuestion) return;
+    try {
+      const updated = await onRemoveWatermark(editingQuestion.id);
+      form.setValue("imageUrl", updated.imageUrl ?? "", { shouldDirty: false });
+      setImagePreviewFailed(false);
+      setPreviewVersion(Date.now());
+    } catch {
+      // Error toast is already surfaced by the mutation hook. Still bump the
+      // cache-bust token: if the server actually finished the pipeline
+      // despite a client-perceived failure (e.g. a proxy timeout) and reused
+      // the same R2 key, this forces a refetch of the same URL instead of
+      // silently keeping a stale cached image.
+      setPreviewVersion(Date.now());
     }
   }
 
@@ -237,9 +263,17 @@ export function AdminQuestionFormDialog({
                 placeholder="https://..."
                 onChangeExtra={() => setImagePreviewFailed(false)}
               />
-              {showPreview && (
-                <QuestionImagePreview url={imageUrl} failed={imagePreviewFailed} onError={() => setImagePreviewFailed(true)} />
-              )}
+              <QuestionImagePreview
+                url={imageUrl}
+                showImage={showPreview}
+                failed={imagePreviewFailed}
+                onError={() => setImagePreviewFailed(true)}
+                previewVersion={previewVersion}
+                questionId={editingQuestion?.id}
+                isRemovingWatermark={isRemovingWatermark}
+                removeWatermarkDisabled={isSubmitting}
+                onRemoveWatermark={handleRemoveWatermark}
+              />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -259,10 +293,15 @@ export function AdminQuestionFormDialog({
             {submitError && <p className="text-sm text-destructive">{submitError}</p>}
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+                disabled={isSubmitting || isRemovingWatermark}
+              >
                 Hủy
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button type="submit" disabled={isSubmitting || isRemovingWatermark}>
                 {editingQuestion ? "Lưu thay đổi" : "Tạo câu hỏi"}
               </Button>
             </DialogFooter>

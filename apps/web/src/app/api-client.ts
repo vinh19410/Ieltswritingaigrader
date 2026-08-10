@@ -795,6 +795,41 @@ export async function archiveAdminQuestion(id: string): Promise<AdminWritingQues
   return res.json()
 }
 
+/**
+ * Best-effort read of a Nest exception's JSON body (`{ message }`) so the UI
+ * can surface the server's actual Vietnamese failure reason (e.g. "Xử lý ảnh
+ * thất bại: ...") instead of a bare status code. Falls back silently on a
+ * non-JSON or unexpectedly shaped body.
+ */
+async function readErrorMessage(res: Response, fallback: string): Promise<string> {
+  try {
+    const body: unknown = await res.json()
+    if (body && typeof body === 'object' && typeof (body as { message?: unknown }).message === 'string') {
+      return (body as { message: string }).message
+    }
+  } catch {
+    // Non-JSON or empty body — use the fallback below.
+  }
+  return fallback
+}
+
+/**
+ * Manual re-dewatermark trigger: re-runs download + watermark-removal + R2
+ * upload for this question's image and returns the updated question (bare,
+ * mirrors `updateAdminQuestion`'s response shape — not wrapped).
+ */
+export async function removeAdminQuestionWatermark(id: string): Promise<AdminWritingQuestionResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/remove-watermark`, {
+    method: 'POST',
+    headers: await getAuthHeaders(),
+  })
+  if (!res.ok) {
+    const message = await readErrorMessage(res, `Remove watermark failed: ${res.status}`)
+    throw new ApiHttpError(res.status, message)
+  }
+  return res.json()
+}
+
 export async function triggerAdminCrawl(): Promise<AdminCrawlTriggerResponse> {
   const res = await authFetch(`${API_BASE_URL}/admin/questions/crawl`, {
     method: 'POST',
