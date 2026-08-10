@@ -13,6 +13,7 @@ export interface WritingQuestionDocument {
   prompt: string
   rawPayload: RawWritingQuestionImportRecord
   sampleAnswer?: string
+  sourceImageUrl?: string
   sourceName: string
   sourceUrl?: string
   status: 'draft'
@@ -36,6 +37,7 @@ export function buildWritingQuestionDocument(
     prompt: record.prompt,
     rawPayload: record.rawPayload,
     sampleAnswer: record.sampleAnswer,
+    sourceImageUrl: record.sourceImageUrl,
     sourceName: record.sourceName,
     sourceUrl: record.sourceUrl,
     status: 'draft',

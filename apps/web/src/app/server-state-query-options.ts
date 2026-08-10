@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
-import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, fetchSubmissionShareState, fetchSharedSubmission, fetchSharedComments, fetchAdminUser, fetchAdminUserSubmissions, fetchAdminUserSubmissionDetail, type FetchWritingQuestionsParams } from "./api-client";
-import type { LeaderboardTab, LeaderboardPeriod, LeaderboardTask } from "@writebuddy/contracts";
+import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, fetchSubmissionShareState, fetchSharedSubmission, fetchSharedComments, fetchAdminUser, fetchAdminUserSubmissions, fetchAdminUserSubmissionDetail, fetchAdminQuestions, getAdminCrawlStatus, type FetchWritingQuestionsParams } from "./api-client";
+import type { LeaderboardTab, LeaderboardPeriod, LeaderboardTask, AdminWritingQuestionsListQuery } from "@writebuddy/contracts";
 
 function shouldFetchWritingGuide(questionId: string | null | undefined) {
   return Boolean(questionId && questionId !== "custom" && !questionId.startsWith("fallback-"));
@@ -183,6 +183,25 @@ export function adminUserSubmissionDetailQueryOptions(userId: string, submission
     queryFn: ({ signal }) => fetchAdminUserSubmissionDetail(userId, submissionId, { signal }),
     retry: false,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function adminQuestionsQueryOptions(params: Partial<AdminWritingQuestionsListQuery>) {
+  return queryOptions({
+    queryKey: ["admin", "questions", params] as const,
+    queryFn: ({ signal }) => fetchAdminQuestions(params, { signal }),
+    retry: false,
+    staleTime: 30 * 1000,
+  });
+}
+
+/** Polls ~4s while a crawl (cron or manual) is running; stops polling once idle. */
+export function adminCrawlStatusQueryOptions() {
+  return queryOptions({
+    queryKey: ["admin", "crawl-status"] as const,
+    queryFn: ({ signal }) => getAdminCrawlStatus({ signal }),
+    retry: false,
+    refetchInterval: (query) => (query.state.data?.running ? 4000 : false),
   });
 }
 

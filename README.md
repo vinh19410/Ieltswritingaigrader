@@ -35,6 +35,25 @@ Runs the workspace dev graph through Turborepo. The web app runs with Vite, and 
 Turbo is configured to use the interactive TUI, so `pnpm run dev` opens task-specific logs in the terminal.
 Local dev ports are fixed at `http://localhost:9000` for the web UI and `http://localhost:9001` for the API.
 
+## Dev Database (isolated from production)
+
+Local dev reads `MONGODB_URI` from `apps/api/.env` (then root `.env`) and reads/writes that cluster directly. Point it at a **dedicated dev database** — local Docker Mongo or a **separate dev Atlas cluster** — and **never at the production cluster**. A prod URI here means local grading, tests, and seeds mutate real production data.
+
+Production does not read these local `.env` files: Render injects env at runtime (`MONGODB_URI` is `sync:false`), the API `Dockerfile` strips `.env*` at build, and the VPS uses a server-side `env_file`. So repointing the local `.env` isolates dev without touching prod. Never commit any `.env` (all `.env*` are gitignored).
+
+To give the dev database production-shaped data, restore the committed `dump/` snapshot with `mongorestore`. Keep the dev URI in a shell variable so it never lands in shell history, back up first if the dev cluster already holds data, and confirm the host is the dev cluster before a `--drop` restore:
+
+```bash
+read -rs DEV_URI                        # paste the dev cluster URI (not echoed)
+# Backup existing dev data first (skip if the dev DB is empty):
+mongodump --uri "$DEV_URI" --db ielts_writing_ai_grader --out "dump/dev-backup-$(date +%Y%m%d-%H%M%S)"
+# Restore the committed prod-shaped dump into the dev cluster:
+mongorestore --uri "$DEV_URI" --nsInclude "ielts_writing_ai_grader.*" --drop dump/
+unset DEV_URI
+```
+
+> Scope note: this isolation covers MongoDB only. Other services in the dev `.env` (SePay, Resend, R2) may still hold production tokens — treat them as shared until separately isolated.
+
 ## Build
 
 ```bash
@@ -59,7 +78,9 @@ pnpm --filter @writebuddy/api test:writing-questions-importer
 
 ## Writing Question Importer
 
-The API workspace includes an internal CLI for importing local writing-question JSON exports into MongoDB Atlas as `draft` records only. Public web question reads filter for `published` records, so importer drafts stay hidden until a review/publish flow exists.
+The API workspace includes an internal CLI for importing local writing-question JSON exports into MongoDB Atlas as `draft` records only. Public web question reads filter for `published` records, so importer drafts stay hidden. Re-importing an existing record (matched by `contentHash`) updates its content fields but **preserves the existing `status`** — it never resets an admin-published question back to `draft`.
+
+Admins publish, hide, edit, and soft-delete questions from the `/admin/questions` console (status lifecycle `draft` → `published` → `archived`); the importer only ever creates `draft` records.
 
 Set local env values without committing sensitive values:
 
@@ -117,7 +138,7 @@ docs/                    # Project docs
 - Tracking progress is API-backed; drills and pricing remain static demo content.
 - Root Playwright E2E scripts exist, but no E2E specs are written yet and there is still no root lint script.
 - The API has a Docker Hub/VPS deploy path, but production secrets, Docker Hub auth, and web hosting are still operator-managed.
-- No live YouPass crawler, Cloudflare bypass, auto-publish flow, or public sample-answer exposure.
+- A weekly in-process `@Cron` job crawls YouPass Task 1/2 and upserts new/changed questions as `draft` for admin review at `/admin/questions`; a manual CLI command (`crawl:writing-questions`) exists for on-demand runs. An admin can also trigger an on-demand scan from the `/admin/questions` "Quét thủ công" button — the cron job, CLI, and manual button all share the same crawl service, guarded by an in-process mutex that rejects overlapping runs. The pipeline never auto-publishes or auto-archives, and there is still no public sample-answer exposure.
 
 ## Docs
 

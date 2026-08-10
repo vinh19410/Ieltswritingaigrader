@@ -1,76 +1,35 @@
-import { execSync } from 'node:child_process'
-import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 import { MongoClient, ObjectId } from 'mongodb'
+import {
+  createImagePipeline,
+  resolveImagePipelineConfig,
+  type ImagePipeline,
+} from '../writing-question-crawler/image-watermark-pipeline'
 
 const CONCURRENCY = 10
 const YOUPASS_PATTERN = /youpass/
 
-const s3 = new S3Client({
-  region: 'auto',
-  endpoint: `https://${process.env.CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-  credentials: {
-    accessKeyId: process.env.R2_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
-  },
-})
-
-async function downloadImage(url: string): Promise<Buffer> {
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`)
-  return Buffer.from(await res.arrayBuffer())
-}
-
-function removeWatermark(inputPath: string, outputPath: string): void {
-  execSync(
-    `magick "${inputPath}" -background white -alpha remove -alpha off -white-threshold 82% "${outputPath}"`,
-    { stdio: 'ignore' },
-  )
-}
-
-async function uploadToR2(buffer: Buffer, key: string): Promise<string> {
-  await s3.send(
-    new PutObjectCommand({
-      Bucket: process.env.R2_BUCKET_NAME!,
-      Key: key,
-      Body: buffer,
-      ContentType: 'image/png',
-    }),
-  )
-  return `${process.env.R2_PUBLIC_URL}/${key}`
-}
-
-async function processOne(
+// Shares the exact algorithm and R2 key convention (writing-questions/{assetId}.png)
+// with the live crawler (crawl-writing-questions.service.ts via
+// enrich-with-r2-images.ts) so a doc migrated by either path HEAD-hits the
+// other's R2 object instead of reprocessing it.
+export async function processOne(
   doc: { _id: unknown; imageUrl: string },
   db: ReturnType<MongoClient['db']>,
-): Promise<'ok' | 'skip' | 'error'> {
+  pipeline: ImagePipeline,
+): Promise<'ok' | 'error'> {
   const id = String(doc._id)
-  const tmpIn = join(tmpdir(), `wm_in_${id}.png`)
-  const tmpOut = join(tmpdir(), `wm_out_${id}.png`)
+  const result = await pipeline.processYoupassImage(doc.imageUrl)
 
-  try {
-    const imgBuffer = await downloadImage(doc.imageUrl)
-    writeFileSync(tmpIn, imgBuffer)
-    removeWatermark(tmpIn, tmpOut)
-
-    const cleanBuffer = readFileSync(tmpOut)
-    const r2Key = `writing-questions/${id}.png`
-    const newUrl = await uploadToR2(cleanBuffer, r2Key)
-
-    await db.collection('writing_questions').updateOne(
-      { _id: new ObjectId(id) },
-      { $set: { imageUrl: newUrl, updatedAt: new Date() } },
-    )
-    return 'ok'
-  } catch (err) {
-    console.error(`  ✗ ${id}: ${(err as Error).message}`)
+  if (!result) {
+    console.error(`  ✗ ${id}: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)`)
     return 'error'
-  } finally {
-    if (existsSync(tmpIn)) unlinkSync(tmpIn)
-    if (existsSync(tmpOut)) unlinkSync(tmpOut)
   }
+
+  await db.collection('writing_questions').updateOne(
+    { _id: new ObjectId(id) },
+    { $set: { imageUrl: result.r2Url, sourceImageUrl: doc.imageUrl, updatedAt: new Date() } },
+  )
+  return 'ok'
 }
 
 async function runBatch<T>(
@@ -89,6 +48,9 @@ async function runBatch<T>(
 }
 
 async function main() {
+  const pipeline = createImagePipeline(
+    resolveImagePipelineConfig((key) => process.env[key]),
+  )
   const client = new MongoClient(process.env.MONGODB_URI!)
   await client.connect()
   const db = client.db(process.env.MONGODB_DB_NAME!)
@@ -96,7 +58,7 @@ async function main() {
   const docs = await db
     .collection('writing_questions')
     .find(
-      { imageUrl: { $regex: 'youpass' } },
+      { imageUrl: { $regex: YOUPASS_PATTERN } },
       { projection: { _id: 1, imageUrl: 1 } },
     )
     .toArray()
@@ -108,7 +70,7 @@ async function main() {
   const start = Date.now()
 
   await runBatch(docs, CONCURRENCY, async (doc) => {
-    const result = await processOne(doc as { _id: unknown; imageUrl: string }, db)
+    const result = await processOne(doc as { _id: unknown; imageUrl: string }, db, pipeline)
     done++
     if (result === 'error') errors++
     if (done % 10 === 0 || done === docs.length) {
@@ -123,7 +85,9 @@ async function main() {
   await client.close()
 }
 
-main().catch((e) => {
-  console.error(e)
-  process.exit(1)
-})
+if (require.main === module) {
+  main().catch((e) => {
+    console.error(e)
+    process.exit(1)
+  })
+}

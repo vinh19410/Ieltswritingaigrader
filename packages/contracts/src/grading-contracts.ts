@@ -10,6 +10,43 @@ export const essayTypeSchema = z.enum([
 
 export type EssayType = z.infer<typeof essayTypeSchema>
 
+/** Full Task 1 (visual/chart) types for admin dropdowns. */
+export const TASK1_ESSAY_TYPES = [
+  'bar chart',
+  'line graph',
+  'pie chart',
+  'table',
+  'map',
+  'process',
+  'mixed',
+  'unknown',
+] as const satisfies readonly EssayType[]
+
+/** Full Task 2 (essay) types for admin dropdowns. */
+export const TASK2_ESSAY_TYPES = [
+  'opinion',
+  'agree or disagree',
+  'discussion',
+  'causes, problems and solutions',
+  'advantages and disadvantages',
+  'advantages',
+  'two-part question',
+  'positive or negative development',
+  'problem-solution',
+  'report',
+] as const satisfies readonly EssayType[]
+
+// Compile-time completeness: every EssayType must appear in one of the two lists.
+type _AllEssayTypesRouted = Exclude<
+  EssayType,
+  (typeof TASK1_ESSAY_TYPES)[number] | (typeof TASK2_ESSAY_TYPES)[number]
+> extends never
+  ? true
+  : never
+const _essayTypesRouted: _AllEssayTypesRouted = true
+void _essayTypesRouted
+
+
 export const essaySubmissionSchema = z.object({
   content: z.string().max(5000),
   question: z.string().min(1).max(2000),

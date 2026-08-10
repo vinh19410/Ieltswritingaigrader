@@ -33,6 +33,9 @@ export function normalizeWritingQuestionRecord(
     sampleAnswer: normalizeOptionalString(
       pickString(raw, ['sampleAnswer', 'sample_answer', 'answer']),
     ),
+    sourceImageUrl: normalizeOptionalString(
+      pickString(raw, ['sourceImageUrl', 'source_image_url']),
+    ),
     sourceName: normalizeRequiredString(sourceName, 'sourceName'),
     sourceUrl: normalizeOptionalString(
       pickString(raw, ['sourceUrl', 'source_url', 'url']),

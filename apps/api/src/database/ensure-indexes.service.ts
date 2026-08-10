@@ -110,6 +110,13 @@ export class EnsureIndexesService implements OnModuleInit {
           { createdAt: -1 },
           { background: true },
         ),
+        // Crawl run history — GET /admin/questions/crawl-status sorts by
+        // finishedAt desc + limit(1); without this index that becomes an
+        // in-memory sort over a full collection scan (32MB sort-memory cap).
+        this.db.collection('crawl_runs').createIndex(
+          { finishedAt: -1 },
+          { background: true },
+        ),
       ]);
       this.logger.log('Database indexes ensured');
     } catch (err) {

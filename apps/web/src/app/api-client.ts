@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackListResponse, AdminUsersListResponse, AdminUserDetail, UsageStatsResponse } from '@writebuddy/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackListResponse, AdminUsersListResponse, AdminUserDetail, UsageStatsResponse, AdminWritingQuestionsListQuery, AdminWritingQuestionResponse, AdminWritingQuestionsListResponse, AdminWritingQuestionCreate, AdminWritingQuestionUpdate, AdminQuestionUploadImageResponse, WritingQuestionStatus, AdminCrawlTriggerResponse, AdminCrawlStatusResponse } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
 import { buildSignInRedirectHref } from './auth-sign-in-redirect'
 
@@ -706,5 +706,173 @@ export async function fetchAdminUserSubmissionDetail(
     { headers: await getAuthHeaders(), signal: options.signal },
   )
   if (!res.ok) throw new ApiHttpError(res.status, `Admin submission detail failed: ${res.status}`)
+  return res.json()
+}
+
+// Admin writing question directory API
+
+export interface AdminWritingQuestionsBulkStatusResult {
+  matchedCount: number
+}
+
+export async function fetchAdminQuestions(
+  params: Partial<AdminWritingQuestionsListQuery> = {},
+  options: FetchOptions = {},
+): Promise<AdminWritingQuestionsListResponse> {
+  const search = new URLSearchParams()
+  if (params.page != null) search.set('page', String(params.page))
+  if (params.limit != null) search.set('limit', String(params.limit))
+  if (params.task) search.set('task', params.task)
+  if (params.type) search.set('type', params.type)
+  if (params.status) search.set('status', params.status)
+  if (params.search) search.set('search', params.search)
+  const qs = search.toString()
+  const res = await authFetch(`${API_BASE_URL}/admin/questions${qs ? `?${qs}` : ''}`, {
+    headers: await getAuthHeaders(),
+    signal: options.signal,
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Admin questions failed: ${res.status}`)
+  return res.json()
+}
+
+export async function createAdminQuestion(
+  body: AdminWritingQuestionCreate,
+): Promise<AdminWritingQuestionResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions`, {
+    method: 'POST',
+    headers: { ...(await getAuthHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Create question failed: ${res.status}`)
+  return res.json()
+}
+
+export async function updateAdminQuestion(
+  id: string,
+  body: AdminWritingQuestionUpdate,
+): Promise<AdminWritingQuestionResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { ...(await getAuthHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Update question failed: ${res.status}`)
+  return res.json()
+}
+
+export async function setAdminQuestionStatus(
+  id: string,
+  status: WritingQuestionStatus,
+): Promise<AdminWritingQuestionResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    headers: { ...(await getAuthHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Set question status failed: ${res.status}`)
+  return res.json()
+}
+
+export async function bulkSetAdminQuestionStatus(
+  ids: string[],
+  status: WritingQuestionStatus,
+): Promise<AdminWritingQuestionsBulkStatusResult> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/bulk-status`, {
+    method: 'PATCH',
+    headers: { ...(await getAuthHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids, status }),
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Bulk set question status failed: ${res.status}`)
+  return res.json()
+}
+
+export async function archiveAdminQuestion(id: string): Promise<AdminWritingQuestionResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: await getAuthHeaders(),
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Archive question failed: ${res.status}`)
+  return res.json()
+}
+
+/**
+ * Best-effort read of a Nest exception's JSON body (`{ message }`) so the UI
+ * can surface the server's actual Vietnamese failure reason (e.g. "Xử lý ảnh
+ * thất bại: ...") instead of a bare status code. Falls back silently on a
+ * non-JSON or unexpectedly shaped body.
+ */
+async function readErrorMessage(res: Response, fallback: string): Promise<string> {
+  try {
+    const body: unknown = await res.json()
+    if (body && typeof body === 'object' && typeof (body as { message?: unknown }).message === 'string') {
+      return (body as { message: string }).message
+    }
+  } catch {
+    // Non-JSON or empty body — use the fallback below.
+  }
+  return fallback
+}
+
+/**
+ * Manual re-dewatermark trigger: re-runs download + watermark-removal + R2
+ * upload for this question's image and returns the updated question (bare,
+ * mirrors `updateAdminQuestion`'s response shape — not wrapped).
+ */
+export async function removeAdminQuestionWatermark(id: string): Promise<AdminWritingQuestionResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/remove-watermark`, {
+    method: 'POST',
+    headers: await getAuthHeaders(),
+  })
+  if (!res.ok) {
+    const message = await readErrorMessage(res, `Remove watermark failed: ${res.status}`)
+    throw new ApiHttpError(res.status, message)
+  }
+  return res.json()
+}
+
+/**
+ * Admin multipart image upload to R2. Does not write Mongo — caller sets
+ * form.imageUrl from the returned public URL. Do not set Content-Type so the
+ * browser can attach the multipart boundary.
+ */
+export async function uploadAdminQuestionImage(params: {
+  file: File
+  existingImageUrl?: string
+  questionId?: string
+}): Promise<AdminQuestionUploadImageResponse> {
+  const formData = new FormData()
+  formData.append('file', params.file)
+  if (params.existingImageUrl) formData.append('existingImageUrl', params.existingImageUrl)
+  if (params.questionId) formData.append('questionId', params.questionId)
+
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/upload-image`, {
+    method: 'POST',
+    headers: await getAuthHeaders(),
+    body: formData,
+  })
+  if (!res.ok) {
+    const message = await readErrorMessage(res, `Upload image failed: ${res.status}`)
+    throw new ApiHttpError(res.status, message)
+  }
+  return res.json()
+}
+
+export async function triggerAdminCrawl(): Promise<AdminCrawlTriggerResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/crawl`, {
+    method: 'POST',
+    headers: await getAuthHeaders(),
+  })
+  // 409 means a run is already in progress — expected contention, not an error.
+  if (res.status === 409) return { started: false, running: true }
+  if (!res.ok) throw new ApiHttpError(res.status, `Trigger crawl failed: ${res.status}`)
+  return res.json()
+}
+
+export async function getAdminCrawlStatus(options: FetchOptions = {}): Promise<AdminCrawlStatusResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/crawl-status`, {
+    headers: await getAuthHeaders(),
+    signal: options.signal,
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Crawl status failed: ${res.status}`)
   return res.json()
 }

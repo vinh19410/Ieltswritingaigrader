@@ -1,6 +1,6 @@
 # Deployment Guide
 
-Last updated: 2026-07-28
+Last updated: 2026-08-08
 
 ## Current Reality
 
@@ -181,6 +181,57 @@ pnpm --filter @writebuddy/api prewarm:sample-essay-framework -- --rollback
 Task 1 sample prewarm and standard Task 1 rewrite accept visuals only from `cms.youpass.vn`, comma-separated `SAMPLE_ESSAY_IMAGE_HOSTS`, or the hostname derived from `R2_PUBLIC_URL`. Keep these values in the operator-managed VPS env. Standard rewrite verification snapshots and rechecks a SHA-256 content digest using an image-only, 5 MiB, five-second fetch with redirect host revalidation; failure or digest drift makes the source unverifiable and the visual is not sent to the rewrite model. A missing or rejected visual blocks that sample from activation rather than letting generation invent source data.
 
 The [API deploy workflow](../.github/workflows/deploy-api.yml) only swaps the binary: pull the release SHA, confirm DB name, restart with rollback tagging, then verify `/health` and `/version`. Operators run inventory/`--apply`/`--activate` (and `--rollback` when needed) from the runbook when a new framework version must go live; incomplete prewarm leaves public sample GETs unavailable for that version until the command succeeds.
+
+## Scheduled Crawl (Writing Questions)
+
+A weekly `@Cron('0 3 * * 1')` job runs **in the API process itself** (`SchedulerModule`) — 03:00 every Monday, server/container timezone (confirm with `date` inside the running container; do not assume UTC). There is **no distributed lock**: the API runs single-instance on one VPS (see "Current Reality" above — "do not scale API replicas without a new cross-process transport"), so a second concurrent run cannot happen, and the unique `contentHash` index is the idempotency backstop regardless. The job calls the same pipeline as the manual command with `source: 'youpass-scheduled'`, always upserts as `status: 'draft'`, and **never auto-publishes or auto-archives** — new/changed content lands in `/admin/questions` for a human to review and publish. On failure the job logs an error and writes a `failed` record to `crawl_runs`; it never crashes the API process.
+
+Besides the CLI, an admin can trigger the same pipeline on-demand from the "Quét thủ công" button at `/admin/questions`. `POST /admin/questions/crawl` is fire-and-forget: it returns `202 {started:true}` immediately (no `await` on the crawl inside the request) or `409 {running:true}` if a run — cron, CLI, or another manual click — is already in progress; the web UI polls `GET /admin/questions/crawl-status` while `running` is `true`. The in-process mutex that backs this (cron/manual/CLI-in-process all share one guard in `CrawlWritingQuestionsService`) depends on the single-instance assumption above: it only protects against overlap *within* one process. If the API is ever scaled to multiple replicas, this in-process lock must be upgraded to a cross-process lock (e.g. a Mongo lock document with TTL) before manual scan is safe to expose on more than one instance.
+
+Executable owners:
+
+- Orchestrator: [`apps/api/src/writing-question-crawler/crawl-writing-questions.service.ts`](../apps/api/src/writing-question-crawler/crawl-writing-questions.service.ts)
+- Scheduler: [`apps/api/src/scheduler/crawl-writing-questions.scheduler.ts`](../apps/api/src/scheduler/crawl-writing-questions.scheduler.ts)
+- Manual command: [`apps/api/src/commands/crawl-writing-questions.command.ts`](../apps/api/src/commands/crawl-writing-questions.command.ts)
+- Admin manual scan endpoint: [`apps/api/src/admin/admin-writing-questions.controller.ts`](../apps/api/src/admin/admin-writing-questions.controller.ts)
+
+**Before the first `--apply` run against a real/production database**, back up the `writing_questions` collection — the crawl mutates that collection and, while idempotent by `contentHash`, an untested run should always be recoverable:
+
+```bash
+mongodump --uri "$MONGODB_URI" --db "$MONGODB_DB_NAME" --collection writing_questions --out ./backup-writing-questions-$(date +%Y%m%d)
+```
+
+Run the pipeline manually (dry-run first, then apply) with the API package script — same invocation pattern as `import:writing-questions` and `crawl:youpass-task1`:
+
+```bash
+pnpm --filter @writebuddy/api crawl:writing-questions -- --source cli-manual
+pnpm --filter @writebuddy/api crawl:writing-questions -- --source cli-manual --apply
+pnpm --filter @writebuddy/api crawl:writing-questions -- --source cli-manual --apply --output ./crawl-summary.json
+```
+
+Dry-run exits 0 and prints the summary without writing to Mongo; `--apply` performs the upsert and exits non-zero if the crawl/import fails (guard trip, network error, DB error) — the failure is also recorded in `crawl_runs` before the process exits. `--output <file>` dumps the run summary as JSON for audit alongside the console output. Running it twice in a row is safe: the second run should show `inserted=0` with only `updated` changing for content that actually drifted.
+
+### YouPass Image Watermark Removal + R2 Storage
+
+Every crawl (scheduled or manual) downloads each record's YouPass `imageUrl` (`cms.youpass.vn/assets/{id}`), strips its watermark with the `magick` binary, and uploads the clean image to Cloudflare R2 under the key `writing-questions/{assetId}.png`; the record's `imageUrl` is rewritten to the R2 public URL and the original YouPass URL is kept in `sourceImageUrl` so `contentHash` (hashed on `sourceImageUrl ?? imageUrl`) stays stable across the migration — no duplicate drafts. A record already on R2 (HEAD hit) is skipped without re-downloading. A per-record failure keeps that record's YouPass URL as a fallback; if `failures / (attempted - skippedExisting) > 30%` with `>= 5` real (non-cached) attempts, the whole run aborts before the Mongo upsert (see [`guard-image-failure-rate.ts`](../apps/api/src/writing-question-crawler/guard-image-failure-rate.ts)). `crawl_runs` documents and the admin crawl-status response carry an optional `imageStats { attempted, processed, failures, skippedExisting }`.
+
+Env vars (see `apps/api/.env.example`) — a run with a YouPass image fails loud with a clear missing-var message if any are unset, but a missing/unset set of these does **not** block API boot in dev/CI (validated lazily, only when a run actually reaches the image step):
+
+```bash
+CLOUDFLARE_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET_NAME=
+R2_PUBLIC_URL=
+```
+
+The R2 API token needs `PutObject`, `HeadObject`, and `GetObject` permissions on the bucket. `R2_PUBLIC_URL` is the bucket's public base URL (no trailing slash) — final object URLs are `${R2_PUBLIC_URL}/writing-questions/{assetId}.png`.
+
+**Mandatory deploy step, first release only:** run the backfill batch script (`apps/api/src/scripts/remove-youpass-watermarks-batch.ts`, asset-id R2 key convention) against production **before** the first scheduled/manual crawl runs on the new release. Without this, the first crawl's R2 HEAD checks miss for every already-crawled record (an older batch run, if any, used a different `{ObjectId}` key) and that one run downloads/reprocesses the full backlog (hundreds of images) under the crawl's in-process mutex — slow, and it risks tripping cms.youpass.vn's Cloudflare protection. Deploy outside the Monday 03:00 cron window so there's time to run the backfill first:
+
+```bash
+pnpm --filter @writebuddy/api exec tsx --env-file .env src/scripts/remove-youpass-watermarks-batch.ts
+```
 
 ## Writing Framework Live Evaluation
 

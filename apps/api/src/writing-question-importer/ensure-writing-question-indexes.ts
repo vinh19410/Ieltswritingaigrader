@@ -18,4 +18,23 @@ export async function ensureWritingQuestionIndexes(
       name: 'writing_questions_task_status',
     },
   )
+
+  // Supports the admin question directory's default status filter + sort.
+  await collection.createIndex(
+    { status: 1, createdAt: -1 },
+    {
+      name: 'writing_questions_status_created_at',
+    },
+  )
+
+  // Non-unique: supports the crawl orphan-candidate report, which looks up
+  // published questions by sourceUrl to detect source-content drift. Not
+  // unique because multiple drafts/statuses can legitimately share a
+  // sourceUrl (e.g. superseded re-crawls before an admin archives the old one).
+  await collection.createIndex(
+    { sourceUrl: 1 },
+    {
+      name: 'writing_questions_source_url',
+    },
+  )
 }
