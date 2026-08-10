@@ -1,0 +1,45 @@
+Processing 25 questions with youpass watermarks...
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=1e87ad7c-92ad-48c8-9e1b-3f0d08bbdda0: Request aborted
+  ✗ 6a16a00148e1713b2ca3780a: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=7b5524e4-2e8e-4170-973b-69842a6f0c64: Request aborted
+  ✗ 6a16a00148e1713b2ca3780d: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=80dc7366-eb15-4f9e-86af-cbf37e906872: Request aborted
+  ✗ 6a16a00148e1713b2ca37818: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=b3943a45-55f9-492d-8ed9-4224052381f3: Request aborted
+  ✗ 6a16a00148e1713b2ca3781e: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=1b95c935-016b-4978-abf8-a98024ea9c74: Request aborted
+  ✗ 6a16a00148e1713b2ca37820: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=0286e251-c1a3-4351-bfa6-11ec72e07732: Request aborted
+  ✗ 6a16a00148e1713b2ca37805: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=0eadd567-565a-4212-9c5f-f47adb77e4f7: Request aborted
+  ✗ 6a16a00148e1713b2ca3782e: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=d7ba0e28-2bbc-4142-9ebc-c2478475a0fe: Request aborted
+  ✗ 6a16a00148e1713b2ca37801: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=2be2e0e0-9e72-4074-9077-7c0b000f97a7: Request aborted
+  ✗ 6a16a00148e1713b2ca37835: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  [10/25] 40.7s elapsed | 0.2 img/s | 9 errors
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=dd23e0c6-6b31-42f2-965b-ff45a4a8c3c4: Request aborted
+  ✗ 6a16a00148e1713b2ca3785e: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=4147f555-c6f9-4a8c-b2f6-487e7ee6eaac: Request aborted
+  ✗ 6a16a00148e1713b2ca378b0: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=192a8587-9695-456f-aa22-f4113f22aa14: Request aborted
+  ✗ 6a16a00148e1713b2ca378ab: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=5ebae5a2-68cd-414a-b649-a7b44e5b2d3c: Request aborted
+  ✗ 6a78f8494f765b6855d914c9: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=f6070b5a-85ce-4613-9c67-40fe3b2c4fab: Request aborted
+  ✗ 6a78f8494f765b6855d914c7: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=78085341-a9d2-4264-a601-2558e91f30cf: Request aborted
+  ✗ 6a78f8494f765b6855d914e0: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=2190cd0d-e18e-476f-875e-ebc164eff51f: Request aborted
+  ✗ 6a78f8494f765b6855d914ea: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  [20/25] 80.7s elapsed | 0.2 img/s | 16 errors
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=285129e4-7013-43e9-a354-9fbd1d10b589: Request aborted
+  ✗ 6a78f8494f765b6855d914c5: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=e6aae227-25a1-4cce-85d9-ef85f08d8166: Request aborted
+  ✗ 6a16a00148e1713b2ca3793e: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=3808439c-7357-4d92-aeba-ea81938633c7: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-6b12c01d-2515-49c4-8759-68efd6407f35.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-6b12c01d-2515-49c4-8759-68efd6407f35.png
+
+  ✗ 6a78f8494f765b6855d914f0: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  [25/25] 128.2s elapsed | 0.2 img/s | 19 errors
+
+Done: 6 ok, 19 errors in 128.2s
