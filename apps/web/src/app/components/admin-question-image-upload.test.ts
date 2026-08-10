@@ -98,4 +98,15 @@ describe("QuestionImagePreview markup", () => {
     });
     assert.match(withId, /Xóa watermark &amp; upload lại R2|Xóa watermark/);
   });
+
+  it("disables remove-watermark when removeWatermarkDisabled is true (post-upload gate)", () => {
+    const markup = renderPreview({
+      questionId: "507f1f77bcf86cd799439011",
+      onRemoveWatermark: () => undefined,
+      removeWatermarkDisabled: true,
+    });
+    // The remove-watermark button is the last outline button; disabled attrs appear.
+    assert.match(markup, /Xóa watermark/);
+    assert.match(markup, /disabled/);
+  });
 });

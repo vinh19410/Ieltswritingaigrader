@@ -316,7 +316,12 @@ export function AdminQuestionFormDialog({
                 previewVersion={previewVersion}
                 questionId={editingQuestion?.id}
                 isRemovingWatermark={isRemovingWatermark}
-                removeWatermarkDisabled={isSubmitting || isUploadingImage}
+                // After a manual upload, hide/disable remove-watermark until Save
+                // clears sourceImageUrl — otherwise it can re-download the old
+                // YouPass source and overwrite the just-uploaded R2 object.
+                removeWatermarkDisabled={
+                  isSubmitting || isUploadingImage || didManualUpload
+                }
                 onRemoveWatermark={handleRemoveWatermark}
                 onCopyUrl={handleCopyUrl}
                 onUploadFile={handleUploadFile}
