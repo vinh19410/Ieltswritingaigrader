@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { essayTypeSchema } from './grading-contracts.js'
 import { writingQuestionTaskSchema } from './writing-question-contracts.js'
 
 /**
@@ -57,7 +58,7 @@ export type AdminWritingQuestionsListResponse = z.infer<
 /** Create body — status always starts `draft`; contentHash is server-computed. */
 export const adminWritingQuestionCreateSchema = z.object({
   task: writingQuestionTaskSchema,
-  type: z.string().trim().min(1),
+  type: essayTypeSchema,
   title: z.string().trim().min(1),
   prompt: z.string().trim().min(1),
   imageUrl: z.string().url().optional(),
@@ -78,7 +79,7 @@ export type AdminWritingQuestionCreate = z.infer<
 export const adminWritingQuestionUpdateSchema = z
   .object({
     task: writingQuestionTaskSchema.optional(),
-    type: z.string().trim().min(1).optional(),
+    type: essayTypeSchema.optional(),
     title: z.string().trim().min(1).optional(),
     prompt: z.string().trim().min(1).optional(),
     imageUrl: z.string().url().nullish(),

@@ -1,6 +1,6 @@
 import { type Control, type FieldPath, type FieldValues } from "react-hook-form";
 import { z } from "zod";
-import { writingQuestionTaskSchema } from "@writebuddy/contracts";
+import { essayTypeSchema, writingQuestionTaskSchema } from "@writebuddy/contracts";
 import {
   FormControl,
   FormField,
@@ -22,7 +22,7 @@ const optionalUrl = z
 
 export const questionFormSchema = z.object({
   task: writingQuestionTaskSchema,
-  type: z.string().trim().min(1, "Bắt buộc"),
+  type: essayTypeSchema,
   title: z.string().trim().min(1, "Bắt buộc"),
   prompt: z.string().trim().min(1, "Bắt buộc"),
   imageUrl: optionalUrl,
@@ -36,7 +36,7 @@ export type QuestionFormValues = z.infer<typeof questionFormSchema>;
 
 export const EMPTY_QUESTION_FORM_VALUES: QuestionFormValues = {
   task: "task1",
-  type: "",
+  type: "bar chart",
   title: "",
   prompt: "",
   imageUrl: "",
