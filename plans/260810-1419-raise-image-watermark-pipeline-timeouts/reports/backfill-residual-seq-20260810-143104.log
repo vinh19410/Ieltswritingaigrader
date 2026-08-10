@@ -1,0 +1,46 @@
+Sequential processing 12 residual...
+  ✓ 6a16a00148e1713b2ca37801 26024ms
+  ✓ 6a16a00148e1713b2ca37805 662ms
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=80dc7366-eb15-4f9e-86af-cbf37e906872: Request aborted
+  ✗ 6a16a00148e1713b2ca37818: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  ✗ 6a16a00148e1713b2ca37818 24211ms
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=b3943a45-55f9-492d-8ed9-4224052381f3: Request aborted
+  ✗ 6a16a00148e1713b2ca3781e: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  ✗ 6a16a00148e1713b2ca3781e 24957ms
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=1b95c935-016b-4978-abf8-a98024ea9c74: Request aborted
+  ✗ 6a16a00148e1713b2ca37820: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  ✗ 6a16a00148e1713b2ca37820 25516ms
+  ✓ 6a16a00148e1713b2ca3782e 15698ms
+  ✓ 6a16a00148e1713b2ca3785e 17883ms
+  ✓ 6a16a00148e1713b2ca378ab 22667ms
+  ✓ 6a16a00148e1713b2ca378b0 21055ms
+  ✓ 6a16a00148e1713b2ca3793e 43401ms
+  ✓ 6a78f8494f765b6855d914c5 27185ms
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=3808439c-7357-4d92-aeba-ea81938633c7: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-1f61eb70-dd72-484d-8272-fa7e96b3b9c3.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-1f61eb70-dd72-484d-8272-fa7e96b3b9c3.png
+
+  ✗ 6a78f8494f765b6855d914f0: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  ✗ 6a78f8494f765b6855d914f0 63333ms
+{
+  "ok": 8,
+  "errors": 4,
+  "remaining": 4,
+  "fail": [
+    {
+      "id": "6a16a00148e1713b2ca37818",
+      "url": "https://cms.youpass.vn/assets/80dc7366-eb15-4f9e-86af-cbf37e906872"
+    },
+    {
+      "id": "6a16a00148e1713b2ca3781e",
+      "url": "https://cms.youpass.vn/assets/b3943a45-55f9-492d-8ed9-4224052381f3"
+    },
+    {
+      "id": "6a16a00148e1713b2ca37820",
+      "url": "https://cms.youpass.vn/assets/1b95c935-016b-4978-abf8-a98024ea9c74"
+    },
+    {
+      "id": "6a78f8494f765b6855d914f0",
+      "url": "https://cms.youpass.vn/assets/3808439c-7357-4d92-aeba-ea81938633c7"
+    }
+  ],
+  "elapsed_s": 318.8
+}

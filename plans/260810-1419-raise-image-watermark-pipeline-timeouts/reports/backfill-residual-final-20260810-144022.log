@@ -1,0 +1,16 @@
+{
+  DOWNLOAD_TIMEOUT_MS: 60000,
+  MAGICK_TIMEOUT_MS: 120000,
+  R2_TIMEOUT_MS: 60000
+}
+remaining 4
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=80dc7366-eb15-4f9e-86af-cbf37e906872: 809D13F601000000:error:0A0003FC:SSL routines:ssl3_read_bytes:ssl/tls alert bad record mac:../deps/openssl/openssl/ssl/record/rec_layer_s3.c:918:SSL alert number 20
+
+  ✗ 6a16a00148e1713b2ca37818: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+✗ 6a16a00148e1713b2ca37818 17358ms
+✓ 6a16a00148e1713b2ca3781e 33397ms
+✓ 6a16a00148e1713b2ca37820 17938ms
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=3808439c-7357-4d92-aeba-ea81938633c7: Request aborted
+  ✗ 6a78f8494f765b6855d914f0: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+✗ 6a78f8494f765b6855d914f0 141316ms
+{"ok":2,"err":2,"remaining":2,"fails":["6a16a00148e1713b2ca37818","6a78f8494f765b6855d914f0"]}

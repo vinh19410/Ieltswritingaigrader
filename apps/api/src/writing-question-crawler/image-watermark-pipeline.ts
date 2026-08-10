@@ -25,9 +25,15 @@ import {
 } from '@aws-sdk/client-s3';
 import { parseYoupassAssetId } from './parse-youpass-asset-id';
 
-const DOWNLOAD_TIMEOUT_MS = 15_000;
-const MAGICK_TIMEOUT_MS = 10_000;
-const R2_TIMEOUT_MS = 15_000;
+// Large YouPass Task 1 assets (multi-MB JPEG/PNG, up to ~6k px) routinely need
+// longer than the original 15s/10s budgets: measured magick alone ~8.8s for a
+// 5864×3909 JPEG under light load, and a 12.6MB residual JPEG needed ~73s of
+// magick (producing a ~101MB cleaned PNG). Multi-MB downloads also hit
+// AbortSignal at 15s (`Request aborted`). Download 60s + magick 120s + R2 60s
+// cover the residual backfill evidence from #156/#157.
+export const DOWNLOAD_TIMEOUT_MS = 60_000;
+export const MAGICK_TIMEOUT_MS = 120_000;
+export const R2_TIMEOUT_MS = 60_000;
 // execFile's stdout/stderr buffer cap — irrelevant to the temp-file pattern
 // (magick writes to outPath, not stdout) but set generously in case a future
 // magick invocation prints diagnostics.

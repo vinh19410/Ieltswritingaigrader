@@ -3,6 +3,9 @@ import { writeFile } from 'node:fs/promises';
 import { afterEach, describe, it } from 'node:test';
 import { HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import {
+  DOWNLOAD_TIMEOUT_MS,
+  MAGICK_TIMEOUT_MS,
+  R2_TIMEOUT_MS,
   createImagePipeline,
   resolveImagePipelineConfig,
   type ExecFileAsync,
@@ -79,6 +82,17 @@ let restoreFetch: (() => void) | undefined;
 afterEach(() => {
   restoreFetch?.();
   restoreFetch = undefined;
+});
+
+describe('image pipeline timeout budgets', () => {
+  // Locks the budgets that fixed residual large-asset failures on the shared
+  // crawler/backfill path (see issue #157 / #156 residual report). Magick 120s
+  // covers measured ~73s for a 12.6MB residual JPEG; R2 60s covers ~101MB PNG PUT.
+  it('allows 60s download, 120s magick, and 60s R2', () => {
+    assert.equal(DOWNLOAD_TIMEOUT_MS, 60_000);
+    assert.equal(MAGICK_TIMEOUT_MS, 120_000);
+    assert.equal(R2_TIMEOUT_MS, 60_000);
+  });
 });
 
 describe('resolveImagePipelineConfig', () => {

@@ -1,0 +1,51 @@
+{"host":"cluster0.krt7zvl.mongodb.net","DOWNLOAD_TIMEOUT_MS":60000,"MAGICK_TIMEOUT_MS":60000,"CONCURRENCY":2}
+Processing 19 residual with concurrency=2...
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=0286e251-c1a3-4351-bfa6-11ec72e07732: Request aborted
+  ✗ 6a16a00148e1713b2ca37805: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=d7ba0e28-2bbc-4142-9ebc-c2478475a0fe: Request aborted
+  ✗ 6a16a00148e1713b2ca37801: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=80dc7366-eb15-4f9e-86af-cbf37e906872: Request aborted
+  ✗ 6a16a00148e1713b2ca37818: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  [5/19] ok=2 err=3 66.4s
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=b3943a45-55f9-492d-8ed9-4224052381f3: Request aborted
+  ✗ 6a16a00148e1713b2ca3781e: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=1b95c935-016b-4978-abf8-a98024ea9c74: Request aborted
+  ✗ 6a16a00148e1713b2ca37820: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=0eadd567-565a-4212-9c5f-f47adb77e4f7: Request aborted
+  ✗ 6a16a00148e1713b2ca3782e: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=dd23e0c6-6b31-42f2-965b-ff45a4a8c3c4: Request aborted
+  ✗ 6a16a00148e1713b2ca3785e: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  [10/19] ok=3 err=7 125.6s
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=192a8587-9695-456f-aa22-f4113f22aa14: Request aborted
+  ✗ 6a16a00148e1713b2ca378ab: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=4147f555-c6f9-4a8c-b2f6-487e7ee6eaac: Request aborted
+  ✗ 6a16a00148e1713b2ca378b0: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=285129e4-7013-43e9-a354-9fbd1d10b589: Request aborted
+  ✗ 6a78f8494f765b6855d914c5: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=e6aae227-25a1-4cce-85d9-ef85f08d8166: Request aborted
+  ✗ 6a16a00148e1713b2ca3793e: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  [15/19] ok=4 err=11 213.0s
+[image-watermark-pipeline] Xử lý ảnh thất bại assetId=3808439c-7357-4d92-aeba-ea81938633c7: Command failed: magick /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-in-241c7bfa-b640-4607-8353-584fd4d0001c.png -fuzz 3% -fill #FFFBFB -opaque #F5F1F1 /var/folders/ds/h6830gcn0l1gvlxz4lpp5gwc0000gn/T/youpass-wm-out-241c7bfa-b640-4607-8353-584fd4d0001c.png
+
+  ✗ 6a78f8494f765b6855d914f0: xử lý ảnh thất bại (xem log image-watermark-pipeline phía trên)
+  [19/19] ok=7 err=12 305.4s
+{
+  "ok": 7,
+  "errors": 12,
+  "remaining": 12,
+  "failIds": [
+    "6a16a00148e1713b2ca37805",
+    "6a16a00148e1713b2ca37801",
+    "6a16a00148e1713b2ca37818",
+    "6a16a00148e1713b2ca3781e",
+    "6a16a00148e1713b2ca37820",
+    "6a16a00148e1713b2ca3782e",
+    "6a16a00148e1713b2ca3785e",
+    "6a16a00148e1713b2ca378ab",
+    "6a16a00148e1713b2ca378b0",
+    "6a78f8494f765b6855d914c5",
+    "6a16a00148e1713b2ca3793e",
+    "6a78f8494f765b6855d914f0"
+  ],
+  "elapsed_s": 305.5
+}
