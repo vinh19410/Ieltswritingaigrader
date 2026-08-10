@@ -12,7 +12,7 @@ interface FakeDoc {
 function baseCreateBody(overrides: Record<string, unknown> = {}) {
   return {
     task: 'task1' as const,
-    type: 'bar chart',
+    type: 'bar chart' as const,
     title: 'Cinema visitors',
     prompt: 'The chart shows the number of visitors to a local cinema.',
     ...overrides,

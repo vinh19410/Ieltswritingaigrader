@@ -1,10 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import type {
-  AdminWritingQuestionCreate,
-  AdminWritingQuestionResponse,
-  AdminWritingQuestionUpdate,
+import {
+  TASK1_ESSAY_TYPES,
+  TASK2_ESSAY_TYPES,
+  essayTypeSchema,
+  type AdminWritingQuestionCreate,
+  type AdminWritingQuestionResponse,
+  type AdminWritingQuestionUpdate,
+  type EssayType,
 } from "@writebuddy/contracts";
 import {
   EMPTY_QUESTION_FORM_VALUES,
@@ -28,9 +32,23 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 
 function toFormValues(question: AdminWritingQuestionResponse | null): QuestionFormValues {
   if (!question) return EMPTY_QUESTION_FORM_VALUES;
+  const taskOptions = question.task === "task1" ? TASK1_ESSAY_TYPES : TASK2_ESSAY_TYPES;
+  const parsedType = essayTypeSchema.safeParse(question.type);
+  const typeInTaskList =
+    parsedType.success && (taskOptions as readonly string[]).includes(parsedType.data);
+  const type: EssayType = typeInTaskList
+    ? parsedType.data
+    : question.task === "task1"
+      ? "bar chart"
+      : "opinion";
+  if (!typeInTaskList) {
+    console.warn(
+      `[admin-question-form] type "${question.type}" invalid for ${question.task}; defaulting to "${type}"`,
+    );
+  }
   return {
     task: question.task,
-    type: question.type,
+    type,
     title: question.title,
     prompt: question.prompt,
     imageUrl: question.imageUrl ?? "",
@@ -48,7 +66,7 @@ function parseTags(raw: string | undefined): string[] {
 function toPayload(values: QuestionFormValues): AdminWritingQuestionCreate {
   return {
     task: values.task,
-    type: values.type.trim(),
+    type: values.type,
     title: values.title.trim(),
     prompt: values.prompt.trim(),
     imageUrl: values.imageUrl ? values.imageUrl.trim() : undefined,
@@ -64,7 +82,7 @@ function toPayload(values: QuestionFormValues): AdminWritingQuestionCreate {
 function toUpdatePayload(values: QuestionFormValues): AdminWritingQuestionUpdate {
   return {
     task: values.task,
-    type: values.type.trim(),
+    type: values.type,
     title: values.title.trim(),
     prompt: values.prompt.trim(),
     imageUrl: values.imageUrl?.trim() ? values.imageUrl.trim() : null,
@@ -95,6 +113,7 @@ export function AdminQuestionFormDialog({
   onUpdate,
 }: AdminQuestionFormDialogProps) {
   const [imagePreviewFailed, setImagePreviewFailed] = useState(false);
+  const isInitializingRef = useRef(false);
   const form = useForm<QuestionFormValues>({
     resolver: zodResolver(questionFormSchema),
     defaultValues: EMPTY_QUESTION_FORM_VALUES,
@@ -102,11 +121,34 @@ export function AdminQuestionFormDialog({
 
   useEffect(() => {
     if (open) {
+      isInitializingRef.current = true;
       form.reset(toFormValues(editingQuestion));
       setImagePreviewFailed(false);
+      queueMicrotask(() => {
+        isInitializingRef.current = false;
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editingQuestion]);
+
+  const watchedTask = form.watch("task");
+  useEffect(() => {
+    if (isInitializingRef.current) return;
+    const currentType = form.getValues("type");
+    const validOptions = watchedTask === "task1" ? TASK1_ESSAY_TYPES : TASK2_ESSAY_TYPES;
+    if (!(validOptions as readonly string[]).includes(currentType)) {
+      if (currentType) {
+        console.warn(
+          `[admin-question-form] type "${currentType}" invalid for ${watchedTask}, resetting`,
+        );
+      }
+      form.setValue("type", watchedTask === "task1" ? "bar chart" : "opinion", {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchedTask]);
 
   const imageUrl = form.watch("imageUrl") ?? "";
   const showPreview = /^https?:\/\/.+/i.test(imageUrl);
@@ -155,7 +197,33 @@ export function AdminQuestionFormDialog({
                   </FormItem>
                 )}
               />
-              <QuestionInputField control={form.control} name="type" label="Type" placeholder="vd: bar chart, opinion" />
+              <FormField
+                control={form.control}
+                name="type"
+                render={({ field }) => {
+                  const options = watchedTask === "task1" ? TASK1_ESSAY_TYPES : TASK2_ESSAY_TYPES;
+                  return (
+                    <FormItem>
+                      <FormLabel>Type</FormLabel>
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {options.map((opt) => (
+                            <SelectItem key={opt} value={opt}>
+                              {opt}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
+              />
             </div>
 
             <QuestionInputField control={form.control} name="title" label="Title" />
