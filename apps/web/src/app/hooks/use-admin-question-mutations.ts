@@ -9,6 +9,7 @@ import {
   removeAdminQuestionWatermark,
   setAdminQuestionStatus,
   updateAdminQuestion,
+  uploadAdminQuestionImage,
 } from "../api-client";
 
 /** Surfaces the API's 409 (duplicate content) response as an actionable message. */
@@ -88,6 +89,14 @@ export function useAdminQuestionMutations(options: { onBulkStatusSuccess?: () =>
     },
   });
 
+  // R2-only upload; no list invalidation (DB unchanged until form Save).
+  const uploadImageMutation = useMutation({
+    mutationFn: (params: { file: File; existingImageUrl?: string; questionId?: string }) =>
+      uploadAdminQuestionImage(params),
+    onError: (err) =>
+      toast.error(err instanceof Error ? err.message : "Tải ảnh lên thất bại"),
+  });
+
   return {
     createMutation,
     updateMutation,
@@ -95,6 +104,7 @@ export function useAdminQuestionMutations(options: { onBulkStatusSuccess?: () =>
     archiveMutation,
     bulkMutation,
     removeWatermarkMutation,
+    uploadImageMutation,
     invalidateList,
   };
 }

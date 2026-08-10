@@ -8,6 +8,7 @@ import {
   NotFoundException,
   type OnModuleInit,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { Db, ObjectId } from 'mongodb';
 import type {
   AdminWritingQuestionCreate,
@@ -338,6 +339,78 @@ export class AdminWritingQuestionsService implements OnModuleInit {
     return { matchedCount: result.matchedCount };
   }
 
+  /**
+   * Upload a raw admin-provided image buffer to R2 and return the public URL.
+   * Does not touch Mongo — the client sets form.imageUrl and persists via
+   * create/update. R2 key selection:
+   * 1. Reuse key when existingImageUrl is a sanitized writing-questions/* R2 URL
+   * 2. Else valid questionId → writing-questions/manual/{id}.{ext}
+   * 3. Else create-mode tmp key writing-questions/manual/tmp-{uuid}.{ext}
+   */
+  async uploadImage(params: {
+    file: { buffer: Buffer; mimetype: string; size: number };
+    existingImageUrl?: string;
+    questionId?: string;
+  }): Promise<{ imageUrl: string }> {
+    const ext = mimeToExt(params.file.mimetype);
+    if (!ext) {
+      throw new BadRequestException('Định dạng file không hỗ trợ');
+    }
+
+    const key = this.resolveUploadKey({
+      existingImageUrl: params.existingImageUrl,
+      questionId: params.questionId,
+      ext,
+    });
+
+    const pipeline = this.imagePipelineFactory();
+    const t0 = Date.now();
+    try {
+      const imageUrl = await pipeline.uploadR2(key, params.file.buffer, params.file.mimetype);
+      this.logger.log(
+        `[admin-upload-image] ok key=${key} sizeBytes=${params.file.size} ms=${Date.now() - t0}`,
+      );
+      return { imageUrl };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(
+        `[admin-upload-image] fail key=${key}: ${message}`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      throw new InternalServerErrorException(`Upload ảnh thất bại: ${message}`);
+    }
+  }
+
+  /**
+   * Pick R2 object key for a manual admin upload. Sanitize reuse-key branch:
+   * empty / query / fragment / non-writing-questions prefix → fall through.
+   * Invalid ObjectId questionId is a hard 400 (do not silent-tmp).
+   */
+  private resolveUploadKey(input: {
+    existingImageUrl?: string;
+    questionId?: string;
+    ext: string;
+  }): string {
+    const r2PublicUrlPrefix = (process.env.R2_PUBLIC_URL ?? '').replace(/\/+$/, '');
+    const existing = input.existingImageUrl?.trim() ?? '';
+
+    if (r2PublicUrlPrefix.length > 0 && existing.startsWith(`${r2PublicUrlPrefix}/`)) {
+      const candidateKey = existing.slice(r2PublicUrlPrefix.length + 1);
+      if (isReusableWritingQuestionsKey(candidateKey)) {
+        return candidateKey;
+      }
+    }
+
+    if (input.questionId !== undefined && input.questionId !== '') {
+      if (!ObjectId.isValid(input.questionId)) {
+        throw new BadRequestException('questionId không hợp lệ');
+      }
+      return `${R2_KEY_PREFIX}/manual/${input.questionId}.${input.ext}`;
+    }
+
+    return `${R2_KEY_PREFIX}/manual/tmp-${randomUUID()}.${input.ext}`;
+  }
+
   private async updateStatusOnly(
     id: string,
     status: WritingQuestionStatus,
@@ -421,4 +494,22 @@ function isDuplicateKeyError(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
   const err = error as { code?: number; message?: string };
   return err.code === 11000 || (typeof err.message === 'string' && err.message.includes('E11000'));
+}
+
+const ALLOWED_UPLOAD_MIME_TO_EXT: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+};
+
+function mimeToExt(mimetype: string): string | null {
+  return ALLOWED_UPLOAD_MIME_TO_EXT[mimetype] ?? null;
+}
+
+/** Reuse-key must be non-empty writing-questions/* without query/fragment. */
+function isReusableWritingQuestionsKey(key: string): boolean {
+  if (!key) return false;
+  if (key.includes('?') || key.includes('#')) return false;
+  if (!key.startsWith(`${R2_KEY_PREFIX}/`)) return false;
+  return true;
 }

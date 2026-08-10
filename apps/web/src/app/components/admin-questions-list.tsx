@@ -51,6 +51,7 @@ export function AdminQuestionsList() {
     archiveMutation,
     bulkMutation,
     removeWatermarkMutation,
+    uploadImageMutation,
     invalidateList,
   } = useAdminQuestionMutations({ onBulkStatusSuccess: () => setSelectedIds(new Set()) });
 
@@ -214,6 +215,8 @@ export function AdminQuestionsList() {
         onUpdate={handleUpdate}
         isRemovingWatermark={removeWatermarkMutation.isPending}
         onRemoveWatermark={(id) => removeWatermarkMutation.mutateAsync(id)}
+        isUploadingImage={uploadImageMutation.isPending}
+        onUploadImage={(params) => uploadImageMutation.mutateAsync(params)}
       />
     </div>
   );

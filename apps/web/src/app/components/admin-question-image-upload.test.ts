@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  EMPTY_QUESTION_FORM_VALUES,
+  QuestionImagePreview,
+  validateAdminQuestionImageFile,
+} from "./admin-question-form-fields";
+import { toUpdatePayload } from "./admin-question-form-dialog";
+
+(globalThis as { React?: typeof React }).React = React;
+
+function renderPreview(
+  props: Partial<React.ComponentProps<typeof QuestionImagePreview>> = {},
+): string {
+  return renderToStaticMarkup(
+    React.createElement(QuestionImagePreview, {
+      url: "https://r2.example.com/writing-questions/a.png",
+      showImage: true,
+      failed: false,
+      onError: () => undefined,
+      onCopyUrl: () => undefined,
+      onUploadFile: () => undefined,
+      ...props,
+    }),
+  );
+}
+
+describe("validateAdminQuestionImageFile", () => {
+  it("rejects non-whitelist mime", () => {
+    const file = new File([new Uint8Array([1])], "x.gif", { type: "image/gif" });
+    assert.equal(validateAdminQuestionImageFile(file), "Định dạng file không hỗ trợ");
+  });
+
+  it("rejects oversize files with Vietnamese message", () => {
+    const big = new File([new Uint8Array(10 * 1024 * 1024 + 1)], "big.png", {
+      type: "image/png",
+    });
+    assert.equal(validateAdminQuestionImageFile(big), "File phải nhỏ hơn 10MB");
+  });
+
+  it("accepts png under 10MB", () => {
+    const file = new File([new Uint8Array([1, 2, 3])], "ok.png", { type: "image/png" });
+    assert.equal(validateAdminQuestionImageFile(file), null);
+  });
+});
+
+describe("toUpdatePayload sourceImageUrl clear", () => {
+  const values = {
+    ...EMPTY_QUESTION_FORM_VALUES,
+    title: "T",
+    prompt: "P",
+    imageUrl: "https://r2.example.com/writing-questions/a.png",
+  };
+
+  it("omits sourceImageUrl when no manual upload", () => {
+    const body = toUpdatePayload(values);
+    assert.equal(Object.hasOwn(body, "sourceImageUrl"), false);
+  });
+
+  it("sends sourceImageUrl: null after manual upload (revert-hazard fix)", () => {
+    const body = toUpdatePayload(values, { didManualUpload: true });
+    assert.equal(body.sourceImageUrl, null);
+  });
+});
+
+describe("QuestionImagePreview markup", () => {
+  it("renders copy + upload actions and no text Image URL field", () => {
+    const markup = renderPreview();
+    assert.match(markup, /aria-label="Copy Image URL"/);
+    assert.match(markup, /Tải ảnh khác lên/);
+    // No free-text Image URL input field (label text input would include <label>...Image URL)
+    assert.doesNotMatch(markup, /<label[^>]*>Image URL<\/label>/i);
+    assert.doesNotMatch(markup, /placeholder="https:\/\/\.\.\."/);
+    assert.match(markup, /type="file"/);
+    assert.match(markup, /accept="image\/png,image\/jpeg,image\/webp"/);
+  });
+
+  it("disables copy when url is empty", () => {
+    const markup = renderPreview({ url: "", showImage: false });
+    assert.match(markup, /aria-label="Copy Image URL"/);
+    assert.match(markup, /disabled/);
+  });
+
+  it("appends cache-bust query when previewVersion is set", () => {
+    const markup = renderPreview({ previewVersion: 12345 });
+    assert.match(markup, /v=12345/);
+  });
+
+  it("shows remove-watermark only when questionId is present", () => {
+    const withoutId = renderPreview();
+    assert.doesNotMatch(withoutId, /Xóa watermark/);
+
+    const withId = renderPreview({
+      questionId: "507f1f77bcf86cd799439011",
+      onRemoveWatermark: () => undefined,
+    });
+    assert.match(withId, /Xóa watermark &amp; upload lại R2|Xóa watermark/);
+  });
+});
