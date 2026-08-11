@@ -133,23 +133,39 @@ const TASK_2_REWRITE_RECENTER = `Task 2 rewrite structure recenter (reduce ceili
 - When the alignment block (sentence corrections + recommended reasoning chains) pushes length past 290 words, realize the substance concisely rather than expanding — substance over verbatim copy, always fit within 300 words.`;
 
 /**
+ * Maximum number of sentence corrections and reasoning chains forwarded into the rewrite prompt.
+ * The grading doc stores up to 8 sentence corrections and an unbounded logic analysis, but
+ * forwarding all of them overloads the 250-300 word rewrite target: the model cannot realize 7+
+ * corrections and 4+ reasoning chains while still fitting under the hard 300-word ceiling, which
+ * produced a 35% rewrite success rate in production (dominated by `word_over_max`). Capping at the
+ * top-N (grading already orders by impact) keeps the rewrite aligned with the most impactful
+ * feedback without crowding the structure limits. The full lists are still stored and rendered in
+ * the UI — only the rewrite prompt is trimmed.
+ */
+const REWRITE_ALIGNMENT_SENTENCE_CORRECTIONS_MAX = 3;
+const REWRITE_ALIGNMENT_LOGIC_CHAINS_MAX = 2;
+
+/**
  * Build the Task 2 alignment block that ties the rewrite to feedback already diagnosed at grading
  * time: the sentence corrections (`sentenceCorrections[].rewrite`) and the recommended reasoning
  * chains (`logicAnalysis[].recommendedLogic`). Returns '' when neither array carries data, so a
  * Task 1 rewrite or a legacy grading result missing these fields degrades to the previous prompt
  * unchanged. The instruction is "realize the substance, flexible on wording" — not verbatim copy —
- * so it does not fight the 250-300 word / one-band-higher structure limits.
+ * so it does not fight the 250-300 word / one-band-higher structure limits. Only the most impactful
+ * items are forwarded (see the cap constants above) to keep the prompt within the structure budget.
  */
 function buildRewriteAlignmentBlock(
   sentenceCorrections?: SentenceCorrection[],
   logicAnalysis?: LogicAnalysisItem[],
 ): string {
-  const corrections = Array.isArray(sentenceCorrections) ? sentenceCorrections : [];
-  const chains = Array.isArray(logicAnalysis) ? logicAnalysis : [];
+  const corrections = (Array.isArray(sentenceCorrections) ? sentenceCorrections : [])
+    .slice(0, REWRITE_ALIGNMENT_SENTENCE_CORRECTIONS_MAX);
+  const chains = (Array.isArray(logicAnalysis) ? logicAnalysis : [])
+    .slice(0, REWRITE_ALIGNMENT_LOGIC_CHAINS_MAX);
   if (corrections.length === 0 && chains.length === 0) return '';
 
   const lines = [
-    'Alignment with already-diagnosed feedback (Task 2): the rewrite MUST realize the substance of the sentence corrections and follow the recommended reasoning chains listed below. You may rephrase them freely to fit paragraph flow and the 250-300 word / one-band-higher limits — do not copy them verbatim, do not contradict them, and do not re-diagnose or invent new problems.',
+    `Alignment with already-diagnosed feedback (Task 2): the rewrite MUST realize the substance of the ${corrections.length} most impactful sentence correction(s) and follow the ${chains.length} recommended reasoning chain(s) listed below. These are the highest-impact items selected from the full feedback set; you may rephrase them freely to fit paragraph flow and the 250-300 word / one-band-higher limits — do not copy them verbatim, do not contradict them, and do not re-diagnose or invent new problems.`,
   ];
   if (chains.length > 0) {
     lines.push('- Recommended reasoning chains to follow:');
