@@ -20,11 +20,11 @@ export function describeAdminQuestionMutationError(err: unknown, fallback: strin
 }
 
 /**
- * The remove-watermark pipeline can take up to ~4 minutes worst-case
- * (download + magick + R2 upload). A client-perceived failure (e.g. a proxy
- * timing out before the server finishes) does not necessarily mean the
- * server-side update failed — surface that ambiguity in the toast copy
- * instead of implying the image is definitely unchanged.
+ * The remove-watermark path can take up to ~3–4 minutes worst-case
+ * (download + OpenAI gpt-image-2 edit + R2 upload). A client-perceived failure
+ * (e.g. a proxy timing out before the server finishes) does not necessarily
+ * mean the server-side update failed — surface that ambiguity in the toast
+ * copy instead of implying the image is definitely unchanged.
  */
 function describeRemoveWatermarkError(err: unknown): string {
   const message = err instanceof Error ? err.message : "Lỗi không xác định";
@@ -75,7 +75,9 @@ export function useAdminQuestionMutations(options: { onBulkStatusSuccess?: () =>
   const removeWatermarkMutation = useMutation({
     mutationFn: (id: string) => removeAdminQuestionWatermark(id),
     onSuccess: () => {
-      toast.success("Đã xóa watermark & upload lại.");
+      toast.success(
+        "Đã xóa watermark & upload lại. Vui lòng kiểm tra lại số liệu chart trước khi publish.",
+      );
       void invalidateList();
     },
     // Invalidate on error too: the server may have finished the pipeline and

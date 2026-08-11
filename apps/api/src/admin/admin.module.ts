@@ -28,9 +28,9 @@ import { AdminWritingQuestionsService } from './admin-writing-questions.service'
     // WritingQuestionCrawlerModule above does NOT make it injectable here.
     // Re-declaring the same lazy-factory provider under the same DI token
     // (safe: Nest providers are module-scoped) keeps
-    // AdminWritingQuestionsService.removeWatermark() using the identical
-    // pipeline construction as the crawler, without a shared
-    // ImagePipelineModule refactor. Lazy on purpose, matching
+    // AdminWritingQuestionsService.removeWatermark() download/upload using the
+    // identical pipeline construction as the crawler (dewatermark itself uses
+    // GPT Image 2, not magick). Lazy on purpose, matching
     // writing-question-crawler.module.ts: only reads R2_* env / builds the S3
     // client the first time the admin endpoint actually calls it, so the API
     // stays bootable without R2 env in dev/CI.
