@@ -18,6 +18,7 @@ const logicAnalysis = [
     currentLogic: 'Regulation → Protect children → Healthy',
     problem: 'Thiếu explanation.',
     recommendedLogic: 'Regulation → Reduce exposure → Protect development → Healthier behaviour',
+    flawType: 'Slippery Slope',
   },
 ];
 
@@ -345,6 +346,45 @@ describe('parseValidatedGradingResponse', () => {
     const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
 
     assert.equal(result.sentenceCorrections?.length, 8);
+  });
+
+  it('preserves the flawType label on a task 2 logic analysis entry', () => {
+    const result = parseValidatedGradingResponse(attemptFor(buildResponseBody(), 'task2'));
+
+    assert.equal(result.logicAnalysis?.[0]?.flawType, 'Slippery Slope');
+  });
+
+  it('accepts a task 2 logic analysis entry that omits the optional flawType', () => {
+    const body = buildResponseBody({
+      logicAnalysis: [
+        {
+          currentLogic: 'A → B',
+          problem: 'thiếu effect',
+          recommendedLogic: 'A → B → C',
+        },
+      ],
+    });
+
+    const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+
+    assert.equal(result.logicAnalysis?.[0]?.flawType, undefined);
+  });
+
+  it('drops an off-taxonomy flawType so a model hallucination never reaches the UI badge', () => {
+    const body = buildResponseBody({
+      logicAnalysis: [
+        {
+          currentLogic: 'A → B',
+          problem: 'thiếu effect',
+          recommendedLogic: 'A → B → C',
+          flawType: 'Begging the Question',
+        },
+      ],
+    });
+
+    const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+
+    assert.equal(result.logicAnalysis?.[0]?.flawType, undefined);
   });
 
   it('keeps the client-facing message free of model diagnostics', () => {
