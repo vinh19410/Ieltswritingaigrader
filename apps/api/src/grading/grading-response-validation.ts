@@ -88,11 +88,18 @@ export function parseValidatedGradingResponse(
     // blocks. For Task 2, cap the sentence table at the top-N so a model that returns
     // more rows is trimmed here rather than hard-rejected — band-6 learners should not
     // be overwhelmed, and an over-long reply is not worth a retry.
+    // paragraphFeedback is Task 1-only on the write path: the Task 2 prompt no longer
+    // requests it, but a chatty model may still emit it — strip before persist so new
+    // Task 2 grading_results docs stay clean. The field stays optional in the schema,
+    // so historical Task 2 docs that already carry it are handled by the UI gate.
     if (task === 'task1') {
       delete record.logicAnalysis;
       delete record.sentenceCorrections;
-    } else if (Array.isArray(record.sentenceCorrections)) {
-      record.sentenceCorrections = record.sentenceCorrections.slice(0, SENTENCE_CORRECTIONS_MAX);
+    } else {
+      delete record.paragraphFeedback;
+      if (Array.isArray(record.sentenceCorrections)) {
+        record.sentenceCorrections = record.sentenceCorrections.slice(0, SENTENCE_CORRECTIONS_MAX);
+      }
     }
   }
 

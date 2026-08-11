@@ -241,7 +241,7 @@ describe('GradingService - Schema Validation', () => {
     assert.doesNotMatch(system, /positionClarity/);
   });
 
-  it('should request paragraph-level feedback in the AI output contract', () => {
+  it('should omit paragraph-level feedback from the task 2 AI output contract and ban it', () => {
     const { system } = buildGradingPrompt(
       'task2',
       'opinion',
@@ -249,12 +249,29 @@ describe('GradingService - Schema Validation', () => {
       mockEssay.essay.content,
     );
 
-    assert.match(system, /"paragraphFeedback"/);
+    // Task 2 no longer requests, templates, or rules paragraphFeedback —
+    // logicAnalysis + sentenceCorrections replace per-paragraph analysis.
+    // The only allowed occurrence is the explicit ban line.
+    assert.doesNotMatch(system, /"paragraphFeedback": \[/);
+    assert.doesNotMatch(system, /Use only these paragraph labels/);
+    assert.doesNotMatch(system, /Do not invent paragraph labels such as body3/);
+    assert.doesNotMatch(system, /return at least 2 paragraphFeedback entries/);
+    assert.doesNotMatch(system, /add one paragraphFeedback entry/);
+    assert.doesNotMatch(system, /Also provide paragraph-level feedback/);
+    // Explicit ban mirrors the Task 1 ban of logic/sentence blocks.
+    assert.match(system, /Task 2 must NOT include "paragraphFeedback"/);
+  });
+
+  it('should still request paragraph-level feedback in the task 1 AI output contract', () => {
+    const { system } = buildGradingPrompt(
+      'task1',
+      'bar chart',
+      'The chart shows data.',
+      mockEssay.essay.content,
+    );
+
+    assert.match(system, /"paragraphFeedback": \[/);
     assert.match(system, /Use only these paragraph labels/);
-    assert.match(system, /Do not invent paragraph labels such as body3/);
-    assert.match(system, /"quote": "<exact substring from that paragraph, max 30 words>"/);
-    assert.match(system, /no more than 30 words/);
-    assert.match(system, /never 31\+ words/);
     assert.match(system, /return at least 2 paragraphFeedback entries/);
   });
 
