@@ -83,6 +83,10 @@ export const adminWritingQuestionUpdateSchema = z
     title: z.string().trim().min(1).optional(),
     prompt: z.string().trim().min(1).optional(),
     imageUrl: z.string().url().nullish(),
+    // Clear-only: after admin manual image upload, send null so the server
+    // $unsets the YouPass/source anchor. Do not accept arbitrary URLs here —
+    // that would widen SSRF staging for remove-watermark's fetch.
+    sourceImageUrl: z.null().optional(),
     sourceUrl: z.string().url().nullish(),
     tags: z.array(z.string()).optional(),
     difficulty: z.string().nullish(),
@@ -93,6 +97,14 @@ export const adminWritingQuestionUpdateSchema = z
   })
 export type AdminWritingQuestionUpdate = z.infer<
   typeof adminWritingQuestionUpdateSchema
+>
+
+/** Response from admin multipart image upload (R2 only; no DB write). */
+export const adminQuestionUploadImageResponseSchema = z.object({
+  imageUrl: z.string().url(),
+})
+export type AdminQuestionUploadImageResponse = z.infer<
+  typeof adminQuestionUploadImageResponseSchema
 >
 
 export const adminWritingQuestionSetStatusSchema = z.object({

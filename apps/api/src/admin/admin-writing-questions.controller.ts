@@ -10,10 +10,14 @@ import {
   Logger,
   Param,
   Patch,
+  PayloadTooLargeException,
   Post,
   Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   adminWritingQuestionCreateSchema,
   adminWritingQuestionSetStatusSchema,
@@ -22,6 +26,7 @@ import {
   adminWritingQuestionsListQuerySchema,
   type AdminCrawlStatusResponse,
   type AdminCrawlTriggerResponse,
+  type AdminQuestionUploadImageResponse,
   type AdminWritingQuestionResponse,
   type AdminWritingQuestionsListResponse,
 } from '@writebuddy/contracts';
@@ -37,6 +42,12 @@ import {
   AdminWritingQuestionsService,
   type AdminWritingQuestionsBulkStatusResult,
 } from './admin-writing-questions.service';
+
+const UPLOAD_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+const UPLOAD_IMAGE_LIMITS = {
+  fileSize: UPLOAD_IMAGE_MAX_BYTES,
+  files: 1,
+};
 
 @Controller('admin/questions')
 @UseGuards(AuthGuard, AdminGuard)
@@ -113,6 +124,25 @@ export class AdminWritingQuestionsController {
     }
 
     return this.service.create(parsed.data);
+  }
+
+  // Literal segment before any `:id` POST routes. Multipart only — no DB write.
+  @Post('upload-image')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(FileInterceptor('file', { limits: UPLOAD_IMAGE_LIMITS }))
+  async uploadImage(
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Body() body: { existingImageUrl?: string; questionId?: string },
+  ): Promise<AdminQuestionUploadImageResponse> {
+    if (!file) throw new BadRequestException('Thiếu file');
+    if (file.size > UPLOAD_IMAGE_MAX_BYTES) {
+      throw new PayloadTooLargeException('File phải nhỏ hơn 10MB');
+    }
+    return this.service.uploadImage({
+      file: { buffer: file.buffer, mimetype: file.mimetype, size: file.size },
+      existingImageUrl: body.existingImageUrl,
+      questionId: body.questionId,
+    });
   }
 
   // Registered before ':id' so a literal 'bulk-status' segment is not

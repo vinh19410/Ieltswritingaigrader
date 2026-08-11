@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackListResponse, AdminUsersListResponse, AdminUserDetail, UsageStatsResponse, AdminWritingQuestionsListQuery, AdminWritingQuestionResponse, AdminWritingQuestionsListResponse, AdminWritingQuestionCreate, AdminWritingQuestionUpdate, WritingQuestionStatus, AdminCrawlTriggerResponse, AdminCrawlStatusResponse } from '@writebuddy/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackListResponse, AdminUsersListResponse, AdminUserDetail, UsageStatsResponse, AdminWritingQuestionsListQuery, AdminWritingQuestionResponse, AdminWritingQuestionsListResponse, AdminWritingQuestionCreate, AdminWritingQuestionUpdate, AdminQuestionUploadImageResponse, WritingQuestionStatus, AdminCrawlTriggerResponse, AdminCrawlStatusResponse } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
 import { buildSignInRedirectHref } from './auth-sign-in-redirect'
 
@@ -825,6 +825,33 @@ export async function removeAdminQuestionWatermark(id: string): Promise<AdminWri
   })
   if (!res.ok) {
     const message = await readErrorMessage(res, `Remove watermark failed: ${res.status}`)
+    throw new ApiHttpError(res.status, message)
+  }
+  return res.json()
+}
+
+/**
+ * Admin multipart image upload to R2. Does not write Mongo — caller sets
+ * form.imageUrl from the returned public URL. Do not set Content-Type so the
+ * browser can attach the multipart boundary.
+ */
+export async function uploadAdminQuestionImage(params: {
+  file: File
+  existingImageUrl?: string
+  questionId?: string
+}): Promise<AdminQuestionUploadImageResponse> {
+  const formData = new FormData()
+  formData.append('file', params.file)
+  if (params.existingImageUrl) formData.append('existingImageUrl', params.existingImageUrl)
+  if (params.questionId) formData.append('questionId', params.questionId)
+
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/upload-image`, {
+    method: 'POST',
+    headers: await getAuthHeaders(),
+    body: formData,
+  })
+  if (!res.ok) {
+    const message = await readErrorMessage(res, `Upload image failed: ${res.status}`)
     throw new ApiHttpError(res.status, message)
   }
   return res.json()
