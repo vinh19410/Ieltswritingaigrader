@@ -1,7 +1,7 @@
 ---
 title: "Raise image-watermark pipeline timeouts"
 description: "Raise DOWNLOAD_TIMEOUT_MS and MAGICK_TIMEOUT_MS so large YouPass Task 1 assets stop failing the shared crawler/backfill pipeline; re-run residual 25 on dev."
-status: pending
+status: completed
 priority: P1
 effort: "1h"
 tags: [bug, crawler, image-pipeline, timeouts]
@@ -54,15 +54,19 @@ Large YouPass CMS assets can complete download + magick watermark removal withou
 
 | # | Phase | Status |
 |---|-------|--------|
-| 1 | [Raise timeouts + unit tests](./phase-01-raise-timeouts-and-tests.md) | Pending |
-| 2 | [Dev residual re-run](./phase-02-dev-residual-rerun.md) | Pending |
+| 1 | [Raise timeouts + unit tests](./phase-01-raise-timeouts-and-tests.md) | Completed |
+| 2 | [Dev residual re-run](./phase-02-dev-residual-rerun.md) | Completed |
 
 ## Success Criteria
 
-- [ ] `DOWNLOAD_TIMEOUT_MS = 60_000` and `MAGICK_TIMEOUT_MS = 60_000` in `image-watermark-pipeline.ts`
-- [ ] Unit tests for pipeline pass (`pnpm --filter @writebuddy/api test` scoped to pipeline)
-- [ ] Residual 25 re-run on **dev** → remaining ≈ 0 or documented unrecoverable with evidence
-- [ ] No production Mongo writes during ops re-run
+- [x] `DOWNLOAD_TIMEOUT_MS = 60_000` and `MAGICK_TIMEOUT_MS = 60_000` in `image-watermark-pipeline.ts`
+- [x] Unit tests for pipeline pass (`pnpm --filter @writebuddy/api test` scoped to pipeline)
+- [x] Residual 25 re-run on **dev** → remaining ≈ 0 or documented unrecoverable with evidence
+- [x] No production Mongo writes during ops re-run
+
+## Ship
+
+Shipped pre-PR-#175 (develop). Bundled vào v0.0.36 qua PR #175 (merge `9841aa2a`). Code verify: `image-watermark-pipeline.ts:34-35` (`DOWNLOAD_TIMEOUT_MS = 60_000`, `MAGICK_TIMEOUT_MS = 120_000` — exceeds plan target).
 
 ## Implementation route
 

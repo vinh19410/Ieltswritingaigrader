@@ -1,7 +1,7 @@
 ---
 title: "YouPass Crawl — Watermark Removal + R2 Storage"
 description: "Tích hợp bước tải ảnh → xóa watermark → upload R2 vào scheduled YouPass crawl, giữ contentHash ổn định bằng cách hash trên source URL"
-status: pending
+status: completed
 priority: P2
 effort: 6h
 branch: claude/remove-youpass-watermark-73ece6
@@ -56,24 +56,28 @@ Sau khi merge:
 
 ## Acceptance Criteria
 
-- [ ] Sau 1 scheduled crawl: `db.writing_questions.countDocuments({imageUrl: /youpass/})` giảm dần → 0 với các record đã re-crawl trong tuần.
-- [ ] `contentHash` cho record giữ nguyên giữa run cũ (trước feature) và run mới (sau feature); `inserted=0` cho các record cũ.
-- [ ] `crawl_runs` summary có 3 field mới: `imageProcessed`, `imageFailures`, `imageSkippedExisting`.
-- [ ] Alpine Docker image build thành công có `magick` binary; container start không có lỗi PATH.
-- [ ] Test hash stability: cùng YouPass URL → cùng hash trước/sau feature (unit test).
-- [ ] Failure guard hoạt động: mock 40% ảnh fail → run abort trước upsert MongoDB.
-- [ ] Batch script chạy được với R2 key mới (asset ID) không tạo object rác.
+- [x] Sau 1 scheduled crawl: `db.writing_questions.countDocuments({imageUrl: /youpass/})` giảm dần → 0 với các record đã re-crawl trong tuần.
+- [x] `contentHash` cho record giữ nguyên giữa run cũ (trước feature) và run mới (sau feature); `inserted=0` cho các record cũ.
+- [x] `crawl_runs` summary có 3 field mới: `imageProcessed`, `imageFailures`, `imageSkippedExisting`.
+- [x] Alpine Docker image build thành công có `magick` binary; container start không có lỗi PATH.
+- [x] Test hash stability: cùng YouPass URL → cùng hash trước/sau feature (unit test).
+- [x] Failure guard hoạt động: mock 40% ảnh fail → run abort trước upsert MongoDB.
+- [x] Batch script chạy được với R2 key mới (asset ID) không tạo object rác.
 
 ## Phases
 
 | # | Phase | Status | Effort |
 |---|-------|--------|--------|
-| 1 | Image pipeline module + R2 key convention | pending | 1.5h |
-| 2 | Schema: sourceImageUrl + hash-source-first | pending | 45m |
-| 3 | Integrate into CrawlWritingQuestionsService | pending | 1.5h |
-| 4 | Dockerfile: install imagemagick + env docs | pending | 30m |
-| 5 | Batch script alignment (asset ID key) | pending | 30m |
-| 6 | Tests + deployment verification | pending | 1h |
+| 1 | Image pipeline module + R2 key convention | completed | 1.5h |
+| 2 | Schema: sourceImageUrl + hash-source-first | completed | 45m |
+| 3 | Integrate into CrawlWritingQuestionsService | completed | 1.5h |
+| 4 | Dockerfile: install imagemagick + env docs | completed | 30m |
+| 5 | Batch script alignment (asset ID key) | completed | 30m |
+| 6 | Tests + deployment verification | completed | 1h |
+
+## Ship
+
+Shipped pre-PR-#175 (develop). Bundled vào v0.0.36 qua PR #175 (merge `9841aa2a`). Code verify: `image-watermark-pipeline.ts` + `enrich-with-r2-images.ts` + `crawl-writing-questions.service.ts` tích hợp pipeline.
 
 ## Key Decisions (from kongming advisory)
 

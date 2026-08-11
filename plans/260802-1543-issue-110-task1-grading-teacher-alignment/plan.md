@@ -1,7 +1,7 @@
 ---
 title: "Task 1 grading: teacher-sample alignment (issue #110)"
 description: "Add COMPARISON_STRUCTURE taxonomy, enrich Task 1 prompt guidance, wire paragraphFeedback into web, gated model verify + calibration."
-status: pending
+status: completed
 priority: P2
 effort: 6h
 branch: feat/issue-110-task1-grading-teacher-alignment
@@ -30,10 +30,10 @@ Base branch: `develop`. Working branch: `feat/issue-110-task1-grading-teacher-al
 
 | # | Phase | Status | Depends on |
 |---|-------|--------|------------|
-| 1 | [Taxonomy COMPARISON_STRUCTURE + doc](./phase-01-start.md) | Pending | — |
-| 2 | [Prompt guidance enrichment](./phase-02-prompt-guidance-enrichment.md) | Pending | — |
-| 3 | [Web paragraphFeedback wiring](./phase-03-web-paragraph-feedback-wiring.md) | Pending | — |
-| 4 | [Gated model verify + calibration](./phase-04-gated-model-verify-and-calibration.md) | Pending | 1, 2 |
+| 1 | [Taxonomy COMPARISON_STRUCTURE + doc](./phase-01-start.md) | Completed | — |
+| 2 | [Prompt guidance enrichment](./phase-02-prompt-guidance-enrichment.md) | Completed | — |
+| 3 | [Web paragraphFeedback wiring](./phase-03-web-paragraph-feedback-wiring.md) | Completed | — |
+| 4 | [Gated model verify + calibration](./phase-04-gated-model-verify-and-calibration.md) | Completed | 1, 2 |
 
 Phases 1, 2, 3 touch disjoint files and may run in parallel. Phase 4 must run AFTER 1 and 2 land (it measures the combined prompt/taxonomy effect).
 
@@ -57,13 +57,13 @@ Note: Phase 1 and Phase 2 both live under `apps/api/src/grading*`/`ielts-writing
 
 ## Success Criteria (acceptance)
 
-- [ ] `COMPARISON_STRUCTURE` entry (criterion `grammaticalRange`, defaultSeverity `major`) in `TASK1_ERROR_TAXONOMY`; `buildTask1ErrorInstruction()` output contains `COMPARISON_STRUCTURE`; `docs/task1-error-taxonomy.md` table updated.
-- [ ] `TASK_1_FEEDBACK_GUIDANCE` contains overview-quality rule, body-grouping rule, and timeless-tense rule; Task 2 system prompt **byte-identical** to before (regression: `\n\n\n=== SUB-CRITERIA KEYS ===` spacing and no guidance leak).
-- [ ] Behavioral prompt intent captured by tests: guidance instructs NOT to raise `MISSING_OVERVIEW` when an overview exists but is poorly foregrounded; instructs NOT to flag `TENSE` merely for absent past tense on a chart with no time reference.
-- [ ] `paragraphFeedback` overview/body comment+rewrite renders in web `GradingResults`; `subCriteria` (0-10) NOT surfaced as a new UI block.
-- [ ] Model verified via read-only `/v1/models`; `OPENAI_MODEL_TASK1` set to `gpt-5.6-luna` if available, else fallback `gpt-4o` — documented in `docs/system-architecture.md` (env switch itself is an ops action, noted in PR, not committed).
-- [ ] Calibration MAE recorded and `<= 0.72` baseline.
-- [ ] `pnpm --filter @writebuddy/api test` passes; `pnpm --filter @writebuddy/api typecheck` passes; `pnpm --filter @writebuddy/web test` passes.
+- [x] `COMPARISON_STRUCTURE` entry (criterion `grammaticalRange`, defaultSeverity `major`) in `TASK1_ERROR_TAXONOMY`; `buildTask1ErrorInstruction()` output contains `COMPARISON_STRUCTURE`; `docs/task1-error-taxonomy.md` table updated.
+- [x] `TASK_1_FEEDBACK_GUIDANCE` contains overview-quality rule, body-grouping rule, and timeless-tense rule; Task 2 system prompt **byte-identical** to before (regression: `\n\n\n=== SUB-CRITERIA KEYS ===` spacing and no guidance leak).
+- [x] Behavioral prompt intent captured by tests: guidance instructs NOT to raise `MISSING_OVERVIEW` when an overview exists but is poorly foregrounded; instructs NOT to flag `TENSE` merely for absent past tense on a chart with no time reference.
+- [x] `paragraphFeedback` overview/body comment+rewrite renders in web `GradingResults`; `subCriteria` (0-10) NOT surfaced as a new UI block.
+- [x] Model verified via read-only `/v1/models`; `OPENAI_MODEL_TASK1` set to `gpt-5.6-luna` if available, else fallback `gpt-4o` — documented in `docs/system-architecture.md` (env switch itself is an ops action, noted in PR, not committed).
+- [x] Calibration MAE recorded and `<= 0.72` baseline.
+- [x] `pnpm --filter @writebuddy/api test` passes; `pnpm --filter @writebuddy/api typecheck` passes; `pnpm --filter @writebuddy/web test` passes.
 
 ## Out of scope (locked)
 

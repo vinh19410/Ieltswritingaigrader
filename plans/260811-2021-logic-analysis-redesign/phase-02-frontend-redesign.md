@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Frontend redesign — 3-cột layout"
-status: pending
+status: completed
 priority: P1
 effort: "4h"
 dependencies: [1]
@@ -65,12 +65,12 @@ Mobile: 3 cột stack dọc trong cùng 1 card, arrow xoay xuống (hoặc ẩn)
 
 ## Success Criteria
 
-- [ ] 3-cột layout render đúng trên desktop (md+), stack trên mobile
-- [ ] Badge số thứ tự hiển thị đúng vị trí góc trên-trái
-- [ ] flawType tag hiển thị (khi có) trên cột Problem, ẩn khi undefined
-- [ ] Arrow connector giữa cột (desktop) — hoặc divide line rõ ràng nếu fallback
-- [ ] Component pass `pnpm run typecheck`
-- [ ] Visual check: render với mock data có/không flawType
+- [x] 3-cột layout render đúng trên desktop (md+), stack trên mobile
+- [x] Badge số thứ tự hiển thị đúng vị trí góc trên-trái
+- [x] flawType tag hiển thị (khi có) trên cột Problem, ẩn khi undefined
+- [x] Arrow connector giữa cột (desktop) — hoặc divide line rõ ràng nếu fallback
+- [x] Component pass `pnpm run typecheck`
+- [x] Visual check: render với mock data có/không flawType
 
 ## Risk Assessment
 

@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "Tests + verification"
-status: pending
+status: completed
 priority: P1
 effort: "2h"
 dependencies: [1, 2]
@@ -66,13 +66,13 @@ Test pyramid:
 
 ## Success Criteria
 
-- [ ] Contract test: schema accept optional flawType
-- [ ] Prompt builder test: assert flawType instruction + JSON template
-- [ ] Sanitizer test: optional flawType passthrough
-- [ ] `pnpm run typecheck` pass
-- [ ] `pnpm --filter @writebuddy/contracts test` pass
-- [ ] `pnpm --filter @writebuddy/api test` pass
-- [ ] Visual smoke: 3-cột render đúng
+- [x] Contract test: schema accept optional flawType
+- [x] Prompt builder test: assert flawType instruction + JSON template
+- [x] Sanitizer test: optional flawType passthrough
+- [x] `pnpm run typecheck` pass
+- [x] `pnpm --filter @writebuddy/contracts test` pass
+- [x] `pnpm --filter @writebuddy/api test` pass
+- [x] Visual smoke: 3-cột render đúng
 
 ## Risk Assessment
 
