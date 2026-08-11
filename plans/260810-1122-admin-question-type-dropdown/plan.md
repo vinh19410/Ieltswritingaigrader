@@ -1,7 +1,7 @@
 ---
 title: "admin question type dropdown"
 description: "Đổi field Type trong popup Sửa/Thêm câu hỏi (admin) từ text input thành dropdown, filter theo Task; siết schema backend về essayTypeSchema."
-status: pending
+status: completed
 priority: P2
 effort: "2-3h"
 tags: [admin, ui, contracts, ielts]
@@ -44,20 +44,24 @@ Component chính: `apps/web/src/app/components/admin-question-form-dialog.tsx:15
 
 | # | Phase | Status | Dependencies |
 |---|-------|--------|--------------|
-| 1 | [Contracts: expose task-scoped type constants + siết admin schema](./phase-01-contracts.md) | Pending | — |
-| 2 | [UI: đổi Type field thành Select filter theo Task](./phase-02-ui-dropdown.md) | Pending | Phase 1 |
+| 1 | [Contracts: expose task-scoped type constants + siết admin schema](./phase-01-contracts.md) | Completed | — |
+| 2 | [UI: đổi Type field thành Select filter theo Task](./phase-02-ui-dropdown.md) | Completed | Phase 1 |
 
 ## Success Criteria
 
-- [ ] Popup Sửa/Thêm câu hỏi hiển thị Type là dropdown thay vì text input.
-- [ ] Khi chọn Task 1, dropdown chỉ hiện chart types (`bar chart`, `line graph`, `pie chart`, `table`, `map`, `process`, `mixed`, `unknown`).
-- [ ] Khi chọn Task 2, dropdown chỉ hiện essay types (`opinion`, `discussion`, `agree or disagree`, `advantages and disadvantages`, `advantages`, `causes, problems and solutions`, `two-part question`, `positive or negative development`, `problem-solution`, `report`).
-- [ ] Khi user đổi Task, nếu `type` hiện tại không thuộc list mới → reset về default của task đó (`bar chart` cho task1, `opinion` cho task2 — khớp `DEFAULT_ESSAY_TYPE` ở `custom-question-setup.tsx:28`, dùng lại số cho consistency, không import).
-- [ ] Edit một record cũ có `type` hợp lệ → dropdown hiển thị đúng giá trị đó.
-- [ ] Admin create/update API reject payload có `type` ngoài `essayTypeSchema` (400 Bad Request).
-- [ ] `pnpm run typecheck`, `pnpm run check`, `pnpm test` pass.
-- [ ] Verify DB **dev VÀ prod (readonly)**: mọi record `writing-questions.type` ∈ `essayTypeSchema` (script check-only trước khi merge). Prod là nguồn drift thực tế nhất vì crawler đã chạy trên prod.
-- [ ] UI user-facing (`EssaySubmission`, `custom-question-setup`) KHÔNG đổi option list — verify bằng manual smoke test.
+- [x] Popup Sửa/Thêm câu hỏi hiển thị Type là dropdown thay vì text input.
+- [x] Khi chọn Task 1, dropdown chỉ hiện chart types (`bar chart`, `line graph`, `pie chart`, `table`, `map`, `process`, `mixed`, `unknown`).
+- [x] Khi chọn Task 2, dropdown chỉ hiện essay types (`opinion`, `discussion`, `agree or disagree`, `advantages and disadvantages`, `advantages`, `causes, problems and solutions`, `two-part question`, `positive or negative development`, `problem-solution`, `report`).
+- [x] Khi user đổi Task, nếu `type` hiện tại không thuộc list mới → reset về default của task đó (`bar chart` cho task1, `opinion` cho task2 — khớp `DEFAULT_ESSAY_TYPE` ở `custom-question-setup.tsx:28`, dùng lại số cho consistency, không import).
+- [x] Edit một record cũ có `type` hợp lệ → dropdown hiển thị đúng giá trị đó.
+- [x] Admin create/update API reject payload có `type` ngoài `essayTypeSchema` (400 Bad Request).
+- [x] `pnpm run typecheck`, `pnpm run check`, `pnpm test` pass.
+- [x] Verify DB **dev VÀ prod (readonly)**: mọi record `writing-questions.type` ∈ `essayTypeSchema` (script check-only trước khi merge). Prod là nguồn drift thực tế nhất vì crawler đã chạy trên prod.
+- [x] UI user-facing (`EssaySubmission`, `custom-question-setup`) KHÔNG đổi option list — verify bằng manual smoke test.
+
+## Ship
+
+Shipped pre-PR-#175 (develop). Bundled vào v0.0.36 qua PR #175 (merge `9841aa2a`). Code verify: `admin-question-form-dialog.tsx:6-8,262-272` (Select + `TASK1_ESSAY_TYPES`/`TASK2_ESSAY_TYPES`), `admin-writing-questions-contracts.ts:61,82` (`type: essayTypeSchema`).
 
 ## Risks
 

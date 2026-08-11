@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "Contract + API prompt — thêm flawType"
-status: pending
+status: completed
 priority: P1
 effort: "3h"
 dependencies: []
@@ -51,11 +51,11 @@ Thêm field `flawType` (optional) vào `logicAnalysisItemSchema` và cập nhậ
 
 ## Success Criteria
 
-- [ ] `logicAnalysisItemSchema` có `flawType: z.string().optional()`
-- [ ] Prompt builder sinh instruction + JSON template cho flawType
-- [ ] Existing test `grading-prompt-builder.test.ts` cập nhật assert flawType xuất hiện trong system prompt
-- [ ] `pnpm --filter @writebuddy/contracts test` pass
-- [ ] `pnpm --filter @writebuddy/api test` pass
+- [x] `logicAnalysisItemSchema` có `flawType: z.string().optional()`
+- [x] Prompt builder sinh instruction + JSON template cho flawType
+- [x] Existing test `grading-prompt-builder.test.ts` cập nhật assert flawType xuất hiện trong system prompt
+- [x] `pnpm --filter @writebuddy/contracts test` pass
+- [x] `pnpm --filter @writebuddy/api test` pass
 
 ## Risk Assessment
 

@@ -1,7 +1,7 @@
 ---
 title: "Admin manual remove-watermark button in question edit popup"
 description: "Nút 'Xóa watermark & upload lại R2' trong popup Sửa câu hỏi (admin) — trigger dewatermark + reupload cho ảnh chưa được làm sạch tốt"
-status: pending
+status: completed
 priority: P2
 effort: 3.5h
 tags: [admin, watermark, r2, imagemagick, ux]
@@ -61,15 +61,19 @@ Full advisory: kongming inline (không tạo report file).
 
 ## Acceptance Criteria
 
-- [ ] Popup edit question có nút "Xóa watermark & upload lại R2" ngay dưới ảnh preview; button ẩn ở create mode (không có id).
-- [ ] Click nút với ảnh YouPass còn watermark → sau ~5-10s, ảnh preview cập nhật thành bản đã xóa watermark; toast "Đã xóa watermark & upload lại".
-- [ ] Click nút với ảnh không phải YouPass (giả lập, hoặc URL bất kỳ tồn tại) → cũng chạy được, R2 key `writing-questions/manual/{questionId}.png`.
-- [ ] Endpoint `POST /admin/questions/:id/remove-watermark` yêu cầu `AuthGuard + AdminGuard` (401/403 nếu không auth).
-- [ ] Endpoint không đổi `contentHash` (imageUrl giữ nguyên nếu YouPass — R2 URL identical vì cùng assetId key; hoặc pattern manual/ ổn định theo questionId).
-- [ ] Magick/download/R2 fail → doc không đổi, trả 500 + message.
-- [ ] Không có leak temp file (magick dùng `try/finally rm` như pipeline hiện tại).
-- [ ] Unit test cho controller/service happy path + 2 failure paths (download fail, upload fail).
-- [ ] Frontend test cho button visibility (edit-only) + loading state + toast.
+- [x] Popup edit question có nút "Xóa watermark & upload lại R2" ngay dưới ảnh preview; button ẩn ở create mode (không có id).
+- [x] Click nút với ảnh YouPass còn watermark → sau ~5-10s, ảnh preview cập nhật thành bản đã xóa watermark; toast "Đã xóa watermark & upload lại".
+- [x] Click nút với ảnh không phải YouPass (giả lập, hoặc URL bất kỳ tồn tại) → cũng chạy được, R2 key `writing-questions/manual/{questionId}.png`.
+- [x] Endpoint `POST /admin/questions/:id/remove-watermark` yêu cầu `AuthGuard + AdminGuard` (401/403 nếu không auth).
+- [x] Endpoint không đổi `contentHash` (imageUrl giữ nguyên nếu YouPass — R2 URL identical vì cùng assetId key; hoặc pattern manual/ ổn định theo questionId).
+- [x] Magick/download/R2 fail → doc không đổi, trả 500 + message.
+- [x] Không có leak temp file (magick dùng `try/finally rm` như pipeline hiện tại).
+- [x] Unit test cho controller/service happy path + 2 failure paths (download fail, upload fail).
+- [x] Frontend test cho button visibility (edit-only) + loading state + toast.
+
+## Ship
+
+Shipped qua commit `f3a08350` "feat(admin): manual remove-watermark & re-upload R2 button in question edit dialog (#160)" trên develop. **Superseded bởi** plan `260811-1211-admin-remove-watermark-via-gpt-image-2` (completed) — implementation GPT Image 2 thay ImageMagick cho chất lượng tốt hơn. Cả 2 plan bundleged vào v0.0.36 qua PR #175 (merge `9841aa2a`). Code verify: `admin-questions-list.tsx:53,216-217` (`removeWatermarkMutation`).
 
 ## Phases
 

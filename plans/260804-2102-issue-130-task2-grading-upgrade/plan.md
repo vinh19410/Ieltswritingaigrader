@@ -3,7 +3,7 @@ issue: 130
 branch: feat/issue-130-task2-grading-upgrade-luna
 ship: develop
 route: feature
-status: in-progress
+status: completed
 ---
 
 # Nâng cấp chấm điểm Task 2 (logic-chain + sửa-theo-câu) + swap model grading sang gpt-5.6-luna
@@ -27,14 +27,14 @@ Feedback Task 2 sâu như giáo viên người: thêm 2 khối first-class `logi
 Eval harness; tối ưu chi phí/độ trễ; logic-chain/sentence table cho Task 1; render 2 khối mới trong email/PDF (giữ web-only trừ khi trivial).
 
 ## Acceptance criteria
-- [ ] Grading gọi `gpt-5.6-luna` qua env; `grep` source = 0 hardcode tên model; đổi env về `gpt-4o-mini` vẫn chạy (fallback).
-- [ ] Contracts: `logicAnalysis` (Task 2, currentLogic/problem/recommendedLogic) + `sentenceCorrections` (bounded cap N=8, original/problem/criterion∈{TR,CC,LR,GRA}/rewrite) là optional; Task 1 không emit.
-- [ ] Prompt Task 2 emit 2 khối + nâng `paragraphFeedback`; ranh giới DRY vs `errors[]` nêu rõ.
-- [ ] `max_completion_tokens` nâng ~10–12k.
-- [ ] Giữ `json_object` + zod retry; 2 khối required-for-task2 (enforcement), strip cho task1; không regress Task 1.
-- [ ] UI: 2 section mới (logic-chain gần khối TR/criteria; sentence table gần annotated essay), responsive + light/dark, i18n `t("grading.*")`.
-- [ ] Bài mẫu `raw-data/teacher-granding-task2/student-essay.md` chạy pipeline mới → JSON hợp lệ, có `logicAnalysis` ≥3 dòng + `sentenceCorrections` 5–8 dòng, band ~6.0±0.5 (smoke mắt).
-- [ ] `pnpm --filter @writebuddy/api test:grading`, `--filter @writebuddy/web test`, `pnpm check` xanh.
+- [x] Grading gọi `gpt-5.6-luna` qua env; `grep` source = 0 hardcode tên model; đổi env về `gpt-4o-mini` vẫn chạy (fallback).
+- [x] Contracts: `logicAnalysis` (Task 2, currentLogic/problem/recommendedLogic) + `sentenceCorrections` (bounded cap N=8, original/problem/criterion∈{TR,CC,LR,GRA}/rewrite) là optional; Task 1 không emit.
+- [x] Prompt Task 2 emit 2 khối + nâng `paragraphFeedback`; ranh giới DRY vs `errors[]` nêu rõ.
+- [x] `max_completion_tokens` nâng ~10–12k.
+- [x] Giữ `json_object` + zod retry; 2 khối required-for-task2 (enforcement), strip cho task1; không regress Task 1.
+- [x] UI: 2 section mới (logic-chain gần khối TR/criteria; sentence table gần annotated essay), responsive + light/dark, i18n `t("grading.*")`.
+- [x] Bài mẫu `raw-data/teacher-granding-task2/student-essay.md` chạy pipeline mới → JSON hợp lệ, có `logicAnalysis` ≥3 dòng + `sentenceCorrections` 5–8 dòng, band ~6.0±0.5 (smoke mắt).
+- [x] `pnpm --filter @writebuddy/api test:grading`, `--filter @writebuddy/web test`, `pnpm check` xanh.
 
 ## Verified codebase facts (evidence)
 - Model resolve env-driven: `apps/api/src/grading/grading-openai-runtime.ts:26` (`resolveModelForTask`), default fallback `gpt-4o-mini` L12.

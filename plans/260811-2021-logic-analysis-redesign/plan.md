@@ -1,7 +1,7 @@
 ---
 title: "Logic Analysis Redesign"
 description: "Redesign phần 'Phân tích chuỗi lập luận' theo Stitch export — 3-cột ngang + badge + arrow connectors + thêm field flawType mới. Scope: component + i18n + contract schema + API prompt."
-status: pending
+status: completed
 priority: P1
 effort: "1.5d"
 tags: [frontend, redesign, task2, logic-analysis]
@@ -44,20 +44,24 @@ Stitch design hiển thị `currentLogic`/`recommendedLogic` là **full sentence
 
 | Phase | Name | Status |
 |-------|------|--------|
-| [1](./phase-01-contract-api-flaw-type.md) | Contract + API prompt — thêm flawType | Pending |
-| [2](./phase-02-frontend-redesign.md) | Frontend redesign — 3-cột layout | Pending |
-| [3](./phase-03-tests-verification.md) | Tests + verification | Pending |
+| [1](./phase-01-contract-api-flaw-type.md) | Contract + API prompt — thêm flawType | Completed |
+| [2](./phase-02-frontend-redesign.md) | Frontend redesign — 3-cột layout | Completed |
+| [3](./phase-03-tests-verification.md) | Tests + verification | Completed |
 
 ## Success Criteria
 
-- [ ] `logicAnalysisItemSchema` có field `flawType: z.string().optional()`
-- [ ] API prompt builder hướng dẫn LLM sinh `flawType` (Task 2 only)
-- [ ] UI render 3-cột ngang trên desktop, stack dọc trên mobile
-- [ ] Badge số thứ tự góc trên-trái mỗi card
-- [ ] Arrow connector giữa các cột (desktop only)
-- [ ] Existing grading results (không có flawType) vẫn render không lỗi
-- [ ] `pnpm run typecheck` + `pnpm test` pass
-- [ ] `pnpm --filter @writebuddy/api test` pass (prompt builder + sanitizer tests)
+- [x] `logicAnalysisItemSchema` có field `flawType: z.string().optional()`
+- [x] API prompt builder hướng dẫn LLM sinh `flawType` (Task 2 only)
+- [x] UI render 3-cột ngang trên desktop, stack dọc trên mobile
+- [x] Badge số thứ tự góc trên-trái mỗi card
+- [x] Arrow connector giữa các cột (desktop only)
+- [x] Existing grading results (không có flawType) vẫn render không lỗi
+- [x] `pnpm run typecheck` + `pnpm test` pass
+- [x] `pnpm --filter @writebuddy/api test` pass (prompt builder + sanitizer tests)
+
+## Ship
+
+Shipped via PR #175 (v0.0.36, develop → main, merge `9841aa2a`, 2026-08-11). Commit `719b665f` "feat(grading): logic analysis redesign with flawType enum (issue #170)". All 869 tests pass (655 api + 128 web + 86 contracts).
 
 ## Dependencies
 

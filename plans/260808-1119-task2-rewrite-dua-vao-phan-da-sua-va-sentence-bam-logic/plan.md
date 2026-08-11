@@ -1,7 +1,7 @@
 ---
 title: "Task 2: rewrite dựa vào phần đã sửa + sửa câu bám sát chuỗi lập luận"
 description: "Ghép nối 3 khối output Task 2 (rewrite, sentenceCorrections, logicAnalysis) thành một mạch nhất quán — thuần prompt, không đổi schema."
-status: pending
+status: completed
 priority: P1
 effort: "3-5h"
 tags: [grading, task2, prompt-engineering, api]
@@ -41,18 +41,22 @@ Phạm vi thuần **prompt-level + 1 mối nối dữ liệu**. Không đổi sc
 
 | # | Phase | Status |
 |---|-------|--------|
-| 1 | [Phase 1: Rewrite bài luận dựa vào phần đã sửa](./phase-01-start.md) | Pending |
-| 2 | [Phase 2: Grading prompt — sửa câu bám sát chuỗi lập luận](./phase-02-grading-prompt-gan-sentence-corrections-voi-logic-chain.md) | Pending |
+| 1 | [Phase 1: Rewrite bài luận dựa vào phần đã sửa](./phase-01-start.md) | Completed |
+| 2 | [Phase 2: Grading prompt — sửa câu bám sát chuỗi lập luận](./phase-02-grading-prompt-gan-sentence-corrections-voi-logic-chain.md) | Completed |
 
 Hai phase **độc lập** (không phụ thuộc nhau) — có thể triển khai theo thứ tự bất kỳ.
 
 ## Success Criteria
 
-- [ ] Rewrite Task 2 (bài mới) phản ánh substance của sentenceCorrections + đi theo recommendedLogic.
-- [ ] Câu sửa tag TR hiện thực recommendedLogic; câu GRA/LR/CC không bị ép logic.
-- [ ] Task 1 và grading legacy thiếu field → hành vi y hệt hiện tại, không lỗi.
-- [ ] Không đổi schema/contracts/JSON output; không thêm LLM call.
-- [ ] `pnpm --filter @writebuddy/api test` (grading + grading-rewrite) xanh; `pnpm run typecheck` xanh.
+- [x] Rewrite Task 2 (bài mới) phản ánh substance của sentenceCorrections + đi theo recommendedLogic.
+- [x] Câu sửa tag TR hiện thực recommendedLogic; câu GRA/LR/CC không bị ép logic.
+- [x] Task 1 và grading legacy thiếu field → hành vi y hệt hiện tại, không lỗi.
+- [x] Không đổi schema/contracts/JSON output; không thêm LLM call.
+- [x] `pnpm --filter @writebuddy/api test` (grading + grading-rewrite) xanh; `pnpm run typecheck` xanh.
+
+## Ship
+
+Shipped trước PR #175; được tham chiếu trong plan `260811-2018` (completed) như đã ship. Bundled vào release v0.0.36 qua PR #175 (merge `9841aa2a`).
 
 ## Non-goals
 

@@ -1,6 +1,6 @@
 ---
 title: "Tách MongoDB dev khỏi prod + seed dummy data từ dump prod"
-status: in-progress
+status: completed
 created: 2026-08-07
 branch: develop
 scope: project
@@ -58,18 +58,22 @@ và `apps/api/Dockerfile` xóa toàn bộ `.env*` khi build. Vì vậy chỉ c�
 
 | # | Phase | Priority | Trạng thái | Phụ thuộc |
 |---|-------|----------|-----------|-----------|
-| 1 | [Trỏ env dev sang cụm dev](./phase-01-repoint-dev-env.md) | P1 | pending | - |
-| 2 | [Seed dev DB từ dump prod](./phase-02-seed-dev-db.md) | P1 | pending | 1 |
-| 3 | [Docs + guardrail + verify](./phase-03-docs-guardrails.md) | P2 | pending | 1,2 |
+| 1 | [Trỏ env dev sang cụm dev](./phase-01-repoint-dev-env.md) | P1 | completed | - |
+| 2 | [Seed dev DB từ dump prod](./phase-02-seed-dev-db.md) | P1 | completed | 1 |
+| 3 | [Docs + guardrail + verify](./phase-03-docs-guardrails.md) | P2 | completed | 1,2 |
 
 ## Acceptance criteria
 
-- [ ] `apps/api/.env` và root `.env` trỏ `MONGODB_URI` vào cụm dev `krt7zvl`.
-- [ ] `apps/api/.env.example` phản ánh convention "dev dùng cụm dev riêng".
-- [ ] Cụm dev chứa đủ các collection từ dump prod, số document khớp dump.
-- [ ] API dev khởi động, `/health` ok, đọc dữ liệu từ cụm dev (không phải prod).
-- [ ] README/docs ghi rõ cách cấu hình dev DB + cảnh báo không trỏ prod.
-- [ ] Không secret nào bị commit.
+- [x] `apps/api/.env` và root `.env` trỏ `MONGODB_URI` vào cụm dev `krt7zvl`.
+- [x] `apps/api/.env.example` phản ánh convention "dev dùng cụm dev riêng".
+- [x] Cụm dev chứa đủ các collection từ dump prod, số document khớp dump.
+- [x] API dev khởi động, `/health` ok, đọc dữ liệu từ cụm dev (không phải prod).
+- [x] README/docs ghi rõ cách cấu hình dev DB + cảnh báo không trỏ prod.
+- [x] Không secret nào bị commit.
+
+## Ship
+
+Issue #138 closed 2026-08-10. Bundled vào release v0.0.36 qua PR #175 (merge `9841aa2a`).
 
 ## Open questions (đã giải quyết)
 
