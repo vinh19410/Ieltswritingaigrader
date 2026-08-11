@@ -5,7 +5,7 @@ description: >-
   (full essay rewrite) dù path UI chung với Task 1. Diagnose failureCode trước,
   rồi fix generation reliability (repair mapper + prompt tension + data-driven
   gate soften). Không re-plan alignment #141; không port severity Task 1.
-status: pending
+status: completed
 priority: P1
 effort: "1.5-3d"
 tags: [grading, task2, rewrite, reliability, api, web]
