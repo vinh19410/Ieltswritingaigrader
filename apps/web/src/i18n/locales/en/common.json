@@ -241,8 +241,11 @@
     "logicAnalysis": {
       "title": "Logic Chain Analysis",
       "currentLabel": "Current logic",
+      "currentLogicHint": "(Current Logic)",
       "problemLabel": "Problem",
-      "recommendedLabel": "Recommended logic"
+      "problemHint": "(Logical Flaw)",
+      "recommendedLabel": "Recommended logic",
+      "recommendedHint": "(Recommended Path)"
     },
     "sentenceCorrections": {
       "title": "Sentence Corrections",

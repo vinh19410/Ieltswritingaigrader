@@ -156,6 +156,7 @@ const TASK_2_LOGIC_AND_SENTENCE_RULES = `Task 2 logic-chain analysis (logicAnaly
 - Produce this logicAnalysis table FIRST, before the sentenceCorrections table below, so the two tables agree rather than contradict each other.
 - For each main body argument, extract the student's CURRENT reasoning chain as short English keywords joined with " → " (e.g. "Government regulation → Protect children → Healthy").
 - Name the reasoning gap in "problem" (Vietnamese): typically one of thiếu explanation, thiếu ví dụ, thiếu effect/consequence, hoặc logic jump.
+- Add an English "flawType" label classifying the gap — exactly one of: "Hasty Generalization", "Slippery Slope", "False Cause", "Anecdotal Evidence", "Missing Consequence", "Unsupported Claim", "Overgeneralization", "Either/Or Fallacy". Pick the closest match; this tag drives the UI flaw badge so it must be one of those eight strings verbatim.
 - Write the CORRECTED, fuller chain in "recommendedLogic" as English keywords joined with " → ", adding the missing bridge/effect (e.g. "Government regulation → Reduce exposure to violent content → Protect mental development → Healthier behaviour").
 - Produce one entry per weak reasoning chain (aim 3–5). This operates ABOVE the sentence level — do not restate grammar/lexis fixes here.
 - A Task 2 essay whose ideas stop at claim + vague example (logic jumps, missing consequences) keeps Task Response at band 6 or below; reflect that in the band and cite these chains as evidence.
@@ -255,7 +256,8 @@ export function buildGradingPrompt(
     {
       "currentLogic": "<English keyword chain joined with →>",
       "problem": "<Vietnamese: named reasoning gap>",
-      "recommendedLogic": "<English keyword chain joined with →, adding the missing bridge>"
+      "recommendedLogic": "<English keyword chain joined with →, adding the missing bridge>",
+      "flawType": "<one of: Hasty Generalization, Slippery Slope, False Cause, Anecdotal Evidence, Missing Consequence, Unsupported Claim, Overgeneralization, Either/Or Fallacy>"
     }
   ],
   "sentenceCorrections": [

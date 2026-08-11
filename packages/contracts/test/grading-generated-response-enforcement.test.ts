@@ -42,7 +42,7 @@ describe('validateGeneratedGradingResponse', () => {
     // skips the Task 1 span-level enforcement, so error state is irrelevant.
     const task2Feedback: Partial<GeneratedGradingResponse> = {
       logicAnalysis: [
-        { currentLogic: 'jumps to conclusion', problem: 'no support', recommendedLogic: 'add evidence' },
+        { currentLogic: 'jumps to conclusion', problem: 'no support', recommendedLogic: 'add evidence', flawType: 'Slippery Slope' },
       ],
       sentenceCorrections: [
         { original: 'Bad sentence.', problem: 'unclear', criterion: 'grammaticalRange', rewrite: 'Clear sentence.' },
@@ -112,6 +112,30 @@ describe('validateGeneratedGradingResponse', () => {
         () => validateGeneratedGradingResponse(response, 'task2'),
         /logicAnalysis required/,
       )
+    })
+
+    it('passes task2 logicAnalysis entries that omit the optional flawType', () => {
+      // Legacy stored results and LLM omissions must still validate — flawType
+      // is optional for backward compatibility.
+      const response = buildFakeResponse({
+        ...task2Feedback,
+        logicAnalysis: [
+          { currentLogic: 'A → B', problem: 'thiếu effect', recommendedLogic: 'A → B → C' },
+        ],
+      })
+      assert.doesNotThrow(() => validateGeneratedGradingResponse(response, 'task2'))
+    })
+
+    it('silently drops an off-taxonomy flawType instead of rejecting the grade', () => {
+      // A model hallucination outside the fixed eight-label set must not render
+      // as an arbitrary UI badge; the schema floormap maps it to undefined.
+      const response = buildFakeResponse({
+        ...task2Feedback,
+        logicAnalysis: [
+          { currentLogic: 'A → B', problem: 'gap', recommendedLogic: 'A → B → C', flawType: 'Made Up Flaw' },
+        ],
+      })
+      assert.doesNotThrow(() => validateGeneratedGradingResponse(response, 'task2'))
     })
 
     it('throws when sentenceCorrections is missing', () => {

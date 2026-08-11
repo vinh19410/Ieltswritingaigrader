@@ -241,8 +241,11 @@
     "logicAnalysis": {
       "title": "Phân tích chuỗi lập luận",
       "currentLabel": "Lập luận hiện tại",
+      "currentLogicHint": "(Current Logic)",
       "problemLabel": "Vấn đề",
-      "recommendedLabel": "Lập luận nên viết"
+      "problemHint": "(Logical Flaw)",
+      "recommendedLabel": "Lập luận nên viết",
+      "recommendedHint": "(Recommended Path)"
     },
     "sentenceCorrections": {
       "title": "Sửa lỗi theo câu",

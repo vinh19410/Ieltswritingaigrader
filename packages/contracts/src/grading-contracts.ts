@@ -160,6 +160,25 @@ export const paragraphFeedbackSchema = z.object({
 export type ParagraphFeedback = z.infer<typeof paragraphFeedbackSchema>
 
 /**
+ * The fixed eight-label taxonomy for logic-chain flaw classification. The LLM
+ * is instructed to pick exactly one of these strings verbatim; the floormap on
+ * `flawType` drops anything outside this set so a model hallucination or casing
+ * variant never renders as an arbitrary UI badge.
+ */
+export const LOGIC_FLAW_TYPES = [
+  'Hasty Generalization',
+  'Slippery Slope',
+  'False Cause',
+  'Anecdotal Evidence',
+  'Missing Consequence',
+  'Unsupported Claim',
+  'Overgeneralization',
+  'Either/Or Fallacy',
+] as const
+
+const KNOWN_LOGIC_FLAW_TYPES = new Set<string>(LOGIC_FLAW_TYPES)
+
+/**
  * Task 2 logic-chain analysis: the reasoning gaps a human examiner marks in the
  * "Logic hiện tại → Vấn đề → Logic nên viết" table. Operates above the sentence
  * level (Task Response), so it is distinct from span-level `errors[]` and
@@ -169,6 +188,16 @@ export const logicAnalysisItemSchema = z.object({
   currentLogic: z.string().min(1),
   problem: z.string().min(1),
   recommendedLogic: z.string().min(1),
+  // Taxonomic label classifying the reasoning gap, picked from the fixed
+  // eight-label set in LOGIC_FLAW_TYPES. Optional so existing stored results
+  // without this field still parse. The preprocess step maps anything outside
+  // the known set to undefined so a model hallucination or off-taxonomy label
+  // never reaches the UI badge.
+  flawType: z.preprocess(
+    (value) =>
+      typeof value === 'string' && KNOWN_LOGIC_FLAW_TYPES.has(value) ? value : undefined,
+    z.string().optional(),
+  ),
 })
 
 export type LogicAnalysisItem = z.infer<typeof logicAnalysisItemSchema>

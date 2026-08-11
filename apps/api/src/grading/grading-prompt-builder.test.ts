@@ -151,6 +151,16 @@ describe('buildGradingPrompt', () => {
       assert(system.includes('you MUST include a non-empty "logicAnalysis" array'))
     })
 
+    it('instructs task 2 to classify each reasoning gap with a flawType label', () => {
+      const system = task2System()
+      // Instruction names the field and the fixed eight-label taxonomy.
+      assert(system.includes('flawType'))
+      assert(system.includes('Hasty Generalization'))
+      assert(system.includes('Either/Or Fallacy'))
+      // JSON template carries the field so the model has an exact shape to fill.
+      assert(system.includes('"flawType":'))
+    })
+
     it('states the DRY boundary against span-level errors', () => {
       const system = task2System()
       assert(system.includes('DRY BOUNDARY'))
