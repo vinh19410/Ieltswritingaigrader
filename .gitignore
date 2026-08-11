@@ -109,4 +109,4 @@ Ieltswritingaigraderfigma/
 dump/
 .agents/
 .codex/
-.cursor/
+.cursor/*.agentkit-migrated
