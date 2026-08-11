@@ -151,6 +151,16 @@ describe('buildGradingPrompt', () => {
       assert(system.includes('you MUST include a non-empty "logicAnalysis" array'))
     })
 
+    it('instructs task 2 to classify each reasoning gap with a flawType label', () => {
+      const system = task2System()
+      // Instruction names the field and the fixed eight-label taxonomy.
+      assert(system.includes('flawType'))
+      assert(system.includes('Hasty Generalization'))
+      assert(system.includes('Either/Or Fallacy'))
+      // JSON template carries the field so the model has an exact shape to fill.
+      assert(system.includes('"flawType":'))
+    })
+
     it('states the DRY boundary against span-level errors', () => {
       const system = task2System()
       assert(system.includes('DRY BOUNDARY'))
@@ -175,6 +185,39 @@ describe('buildGradingPrompt', () => {
       assert(!system.includes('"sentenceCorrections": ['))
       // ...but task 1 is explicitly told not to emit them.
       assert(system.includes('Task 1 must NOT include "logicAnalysis" or "sentenceCorrections"'))
+    })
+  })
+
+  describe('paragraph feedback task gating', () => {
+    it('asks task 1 for paragraphFeedback guidance, labels, JSON template, and rules', () => {
+      const system = task1System()
+      // Guidance block present
+      assert(system.includes('Also provide paragraph-level feedback'))
+      assert(system.includes('return at least 2 paragraphFeedback entries'))
+      assert(system.includes('introduction, overview, body1, body2'))
+      // JSON template fragment present
+      assert(system.includes('"paragraphFeedback": ['))
+      // Rules bullet requiring entries present
+      assert(system.includes('add one paragraphFeedback entry'))
+    })
+
+    it('omits the paragraphFeedback guidance, JSON template, and entry rule from task 2', () => {
+      const system = task2System()
+      assert(!system.includes('Also provide paragraph-level feedback'))
+      assert(!system.includes('return at least 2 paragraphFeedback entries'))
+      assert(!system.includes('"paragraphFeedback": ['))
+      assert(!system.includes('add one paragraphFeedback entry'))
+    })
+
+    it('explicitly bans paragraphFeedback in the task 2 rules', () => {
+      const system = task2System()
+      assert(system.includes('Task 2 must NOT include "paragraphFeedback"'))
+    })
+
+    it('still requires logicAnalysis and sentenceCorrections for task 2 after removing PF', () => {
+      const system = task2System()
+      assert(system.includes('you MUST include a non-empty "logicAnalysis" array'))
+      assert(system.includes('"sentenceCorrections"'))
     })
   })
 })

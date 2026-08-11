@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-08-03
+Last updated: 2026-08-11
 
 ## Brand
 
@@ -8,7 +8,15 @@ Last updated: 2026-08-03
 
 ## Status
 
-Current state: monorepo with three apps (web, API, blog) plus shared contracts; official workspace release **v0.0.35**. Rebranding to WriteBuddy is largely done (brand name, domain `writebuddy.io.vn`, Astro SEO blog live). Product surface includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin ops console + users directory, Task 1 severity badges, global product-feedback FAB, durable submission history + progress tracking, leaderboard, onboarding entry test, user settings, and a live paid subscription flow (Sepay VietQR checkout + quota tiers).
+Current state: monorepo with three apps (web, API, blog) plus shared contracts; official workspace release **v0.0.36**. Rebranding to WriteBuddy is largely done (brand name, domain `writebuddy.io.vn`, Astro SEO blog live). Product surface includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin ops console + users directory + question CRUD + watermark removal + question image upload, Task 1 severity badges, global product-feedback FAB, durable submission history + progress tracking, leaderboard, onboarding entry test, user settings, and a live paid subscription flow (Sepay VietQR checkout + quota tiers).
+
+**Shipped in v0.0.36 (logic redesign + admin tooling):**
+
+- Logic Analysis redesign: Task 2 grading emits structured `logicAnalysis` with an eight-label `flawType` taxonomy; web renders a 3-column logic table (issue #170 / PR #174).
+- Admin watermark removal via GPT Image 2 (`POST /admin/questions/:id/remove-watermark`; issue #163 / PR #164).
+- Admin question image upload to R2, replacing the Image URL text field (`POST /admin/questions/upload-image`; issue #161 / PR #165/#166).
+- Dev-to-prod writing-questions migration script, dry-run default with `--apply` gate (issue #167 / PR #168).
+- Task 2 rewrite reliability: repair mapper recentered on structure-issue codes; `paragraphFeedback` dropped from Task 2 (#169/#172/#173).
 
 **Shipped in v0.0.34–v0.0.35 (grading calibration):**
 

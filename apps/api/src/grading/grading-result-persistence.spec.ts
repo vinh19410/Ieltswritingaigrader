@@ -136,7 +136,9 @@ describe('grading result persistence', () => {
     const result = await service.gradeEssay(essayRequest, 'user-1');
 
     assert.deepEqual(result.taskResponse.subCriteria, aiGradingResponse.taskResponse.subCriteria);
-    assert.deepEqual(result.paragraphFeedback, aiGradingResponse.paragraphFeedback);
+    // Task 2 paragraphFeedback is stripped on the write path — the model may still
+    // emit it (chatty), but it must not survive into the returned or persisted grade.
+    assert.equal(result.paragraphFeedback, undefined);
     assert.equal(result.overallBand, 7);
     const persisted = db.gradingResults[0] as {
       overallBand: number;
@@ -145,13 +147,13 @@ describe('grading result persistence', () => {
     };
 
     assert.deepEqual(persisted.taskResponse.subCriteria, aiGradingResponse.taskResponse.subCriteria);
-    assert.deepEqual(persisted.paragraphFeedback, aiGradingResponse.paragraphFeedback);
+    assert.equal(persisted.paragraphFeedback, undefined);
     assert.equal(persisted.overallBand, 7);
 
     const detail = await new SubmissionsService(db as never).findOne('user-1', essayId.toHexString());
 
     assert.deepEqual(detail.gradingResult?.taskResponse.subCriteria, aiGradingResponse.taskResponse.subCriteria);
-    assert.deepEqual(detail.gradingResult?.paragraphFeedback, aiGradingResponse.paragraphFeedback);
+    assert.equal(detail.gradingResult?.paragraphFeedback, undefined);
   });
 
   it('snapshots the published Task 1 visual identity with the essay submission', async () => {

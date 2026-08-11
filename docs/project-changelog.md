@@ -1,5 +1,16 @@
 # Project Changelog
 
+## 2026-08-11
+
+- Released **v0.0.36** to production: Logic Analysis redesign (issue #170 / PR #174), admin watermark removal via GPT Image 2 (issue #163 / PR #164), admin question image upload (issue #161 / PR #165/#166), and dev-to-prod writing-questions migration script (issue #167 / PR #168); Task 2 rewrite reliability follow-ups (#169/#172/#173).
+- **Logic Analysis redesign:** Task 2 grading now emits a structured `logicAnalysis` array with an eight-label `flawType` taxonomy (`LOGIC_FLAW_TYPES` in `packages/contracts/src/grading-contracts.ts`), and the web renders a 3-column "Logic hiện tại → Vấn đề → Logic nên viết" table (`apps/web/src/app/components/grading-logic-analysis-section.tsx`). `flawType` is `z.preprocess`-coerced so hallucinated/off-taxonomy labels never reach the UI badge; the field is optional so stored results without it still parse. Contract changes are additive only.
+- **Admin watermark removal:** admins can strip YouPass watermarks via OpenAI `gpt-image-2` `images.edit` (`apps/api/src/admin/remove-watermark-via-gpt-image-2.ts`, endpoint `POST /admin/questions/:id/remove-watermark`). Reads `OPENAI_API_KEY` from `process.env` directly (lazy-init; app boots without the key, the endpoint 500s if it is missing).
+- **Admin question image upload:** the Image URL text field became a Copy button + direct R2 upload (`POST /admin/questions/upload-image`). Includes a `sourceImageUrl` revert hazard fix and R2 key sanitization. The admin question form is the first admin write path that puts binary assets in R2.
+- **Dev-to-prod migration script:** one-shot `apps/api/src/scripts/migrate-writing-questions-dev-to-prod.ts` with `contentHash` upsert, dual-URI guard, host-diff check, dry-run default, and `--apply` gate. Operator-only; never called by app runtime. Run via `pnpm --filter @writebuddy/api migrate:writing-questions-dev-to-prod`.
+- **Task 2 rewrite reliability:** rewrite repair mapper recentered on exact structure-issue codes; `paragraphFeedback` is no longer requested, templated, or persisted for Task 2 (historical Task 2 docs that still carry it are hidden by the UI).
+- No DB schema changes — all contract changes add optional fields only.
+- Validation: 869/869 tests pass (655 API, 128 web, 86 contracts); typecheck 5/5 green. Code review 0 critical.
+
 ## 2026-07-28
 
 - Released **v0.0.33** to production: slim API deploy to binary swap only (`/health` + `/version`); migration dry-run, sample-framework prewarm/activate, and feature smokes moved to operator/runbook (issue #103). Runbook now requires pausing auto-deploy during vocabulary migration maintenance.

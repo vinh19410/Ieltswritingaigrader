@@ -6,6 +6,7 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  Optional,
   type OnModuleInit,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -32,6 +33,11 @@ import {
   resolveImagePipelineConfig,
 } from '../writing-question-crawler/image-watermark-pipeline';
 import { parseYoupassAssetId } from '../writing-question-crawler/parse-youpass-asset-id';
+import {
+  GPT_IMAGE_2_MODEL,
+  createDefaultRemoveWatermarkViaGptImage2,
+  type RemoveWatermarkFn,
+} from './remove-watermark-via-gpt-image-2';
 
 const COLLECTION_NAME = 'writing_questions';
 const ADMIN_SOURCE_NAME = 'admin';
@@ -79,6 +85,7 @@ export interface AdminWritingQuestionsBulkStatusResult {
 @Injectable()
 export class AdminWritingQuestionsService implements OnModuleInit {
   private readonly logger = new Logger(AdminWritingQuestionsService.name);
+  private readonly removeWatermarkFn: RemoveWatermarkFn;
 
   constructor(
     @Inject(MONGO_DB) private readonly db: Db,
@@ -91,7 +98,15 @@ export class AdminWritingQuestionsService implements OnModuleInit {
     @Inject(IMAGE_PIPELINE_FACTORY)
     private readonly imagePipelineFactory: ImagePipelineFactory = () =>
       createImagePipeline(resolveImagePipelineConfig((key) => process.env[key])),
-  ) {}
+    /**
+     * Admin-only dewatermark engine (GPT Image 2). `@Optional` so Nest does
+     * not require a provider; unit tests pass a mock positionally. Production
+     * uses the lazy default (reads OPENAI_API_KEY on first call, not at boot).
+     */
+    @Optional() removeWatermarkFn?: RemoveWatermarkFn,
+  ) {
+    this.removeWatermarkFn = removeWatermarkFn ?? createDefaultRemoveWatermarkViaGptImage2();
+  }
 
   /**
    * Ensure the `contentHash` unique index (and admin list indexes) exist before
@@ -243,8 +258,10 @@ export class AdminWritingQuestionsService implements OnModuleInit {
 
   /**
    * Manual re-dewatermark: download the question's image (preferring the
-   * untouched `sourceImageUrl` over an already-cleaned `imageUrl`), rerun the
-   * watermark-removal pipeline, force-upload to R2, and persist the result.
+   * untouched `sourceImageUrl` over an already-cleaned `imageUrl`), run
+   * GPT Image 2 (`gpt-image-2` images.edit) to remove residual watermarks,
+   * force-upload to R2, and persist the result. Crawler/batch still use
+   * ImageMagick; this admin path does not fall back to magick.
    * Deliberately does NOT recompute `contentHash` and does NOT change the
    * *value* of `imageUrl`/`sourceImageUrl` when reusing an existing R2 key —
    * both keep the hash anchor stable (create-writing-question-content-hash.ts
@@ -291,17 +308,18 @@ export class AdminWritingQuestionsService implements OnModuleInit {
     // URL (that would poison the hash-input on a future PATCH).
     const shouldSelfHealSource = !doc.sourceImageUrl && !reusesExistingR2Key;
 
+    // Pipeline is still used for download + R2 upload only; dewatermark is GPT.
     const pipeline = this.imagePipelineFactory();
     const t0 = Date.now();
     let newImageUrl: string;
     try {
       const original = await pipeline.downloadImage(sourceUrl, 1);
-      const cleaned = await pipeline.removeWatermark(original);
+      const cleaned = await this.removeWatermarkFn(original);
       newImageUrl = await pipeline.uploadR2(r2Key, cleaned);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.error(
-        `[admin-remove-watermark] fail id=${id} key=${r2Key}: ${message}`,
+        `[admin-remove-watermark] fail id=${id} key=${r2Key} model=${GPT_IMAGE_2_MODEL}: ${message}`,
         error instanceof Error ? error.stack : undefined,
       );
       throw new InternalServerErrorException(`Xử lý ảnh thất bại: ${message}`);
@@ -316,7 +334,9 @@ export class AdminWritingQuestionsService implements OnModuleInit {
     }
 
     await this.collection.updateOne({ _id: objectId }, { $set: setFields });
-    this.logger.log(`[admin-remove-watermark] ok id=${id} key=${r2Key} ms=${Date.now() - t0}`);
+    this.logger.log(
+      `[admin-remove-watermark] ok id=${id} key=${r2Key} model=${GPT_IMAGE_2_MODEL} ms=${Date.now() - t0}`,
+    );
 
     const updated = await this.collection.findOne({ _id: objectId });
     if (!updated) throw new NotFoundException(NOT_FOUND_MESSAGE);

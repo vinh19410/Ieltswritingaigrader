@@ -1,45 +1,91 @@
 import { useTranslation } from "react-i18next";
 import { ArrowRight } from "lucide-react";
 import type { GradingResult } from "../app-flow-store";
-import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { Badge } from "./ui/badge";
+import { Card, CardContent, CardTitle } from "./ui/card";
 
 type LogicAnalysisItem = NonNullable<GradingResult["logicAnalysis"]>[number];
 
 /**
- * Task 2 logic-chain table (examiner "Logic hiện tại → Vấn đề → Logic nên viết").
- * Placed next to Task Response because these are reasoning gaps, not sentence errors.
- * Renders nothing when the field is absent (Task 1 / older stored results).
+ * Single logic-chain row rendered as a 3-column grid (Current | Problem |
+ * Recommended) with a numbered badge at the top-left corner. Column separation
+ * uses divide borders (responsive-safe, no fragile absolute positioning). The
+ * ArrowRight icon sits inline next to the Recommended label to signal the
+ * "current → problem → recommended" flow direction.
  */
-function LogicAnalysisCard({ item }: { item: LogicAnalysisItem }) {
+function LogicAnalysisCard({
+  item,
+  index,
+}: {
+  item: LogicAnalysisItem;
+  index: number;
+}) {
   const { t } = useTranslation("common");
 
   return (
-    <Card>
-      <CardContent className="space-y-3 pt-6">
-        <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {t("grading.logicAnalysis.currentLabel")}
-          </p>
-          <p className="text-sm font-medium leading-relaxed text-foreground">{item.currentLogic}</p>
-        </div>
-        <div className="rounded-md border-l-4 border-destructive/50 bg-destructive/5 px-3 py-2">
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-destructive">
-            {t("grading.logicAnalysis.problemLabel")}
-          </p>
-          <p className="text-sm leading-relaxed text-foreground">{item.problem}</p>
-        </div>
-        <div className="rounded-md border-l-4 border-primary/50 bg-primary/5 px-3 py-2">
-          <p className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-primary">
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            {t("grading.logicAnalysis.recommendedLabel")}
-          </p>
-          <p className="text-sm font-medium leading-relaxed text-foreground">{item.recommendedLogic}</p>
+    <Card className="relative overflow-visible">
+      {/* Numbered badge anchored at the top-left corner of the card. */}
+      <div className="absolute -top-3 -left-3 flex h-8 w-8 items-center justify-center rounded-full border-4 border-background bg-primary text-sm font-semibold text-primary-foreground">
+        {index + 1}
+      </div>
+      <CardContent className="p-0">
+        <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
+          {/* Current reasoning chain. */}
+          <div className="space-y-1 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t("grading.logicAnalysis.currentLabel")}
+            </p>
+            <p className="text-xs text-muted-foreground/80">
+              {t("grading.logicAnalysis.currentLogicHint")}
+            </p>
+            <p className="text-sm font-medium leading-relaxed text-foreground">
+              {item.currentLogic}
+            </p>
+          </div>
+
+          {/* Problem column — destructive tint, optional flaw type tag. */}
+          <div className="space-y-1 border-destructive/10 bg-destructive/5 p-4 md:border-l md:border-t-0">
+            <p className="text-xs font-semibold uppercase tracking-wide text-destructive">
+              {t("grading.logicAnalysis.problemLabel")}
+            </p>
+            <p className="text-xs text-destructive/70">
+              {t("grading.logicAnalysis.problemHint")}
+            </p>
+            {item.flawType ? (
+              <Badge variant="destructive" className="mb-1">
+                {item.flawType}
+              </Badge>
+            ) : null}
+            <p className="text-sm leading-relaxed text-foreground">
+              {item.problem}
+            </p>
+          </div>
+
+          {/* Recommended reasoning chain — primary tint. */}
+          <div className="space-y-1 border-primary/10 bg-primary/5 p-4 md:border-l md:border-t-0">
+            <p className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-primary">
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("grading.logicAnalysis.recommendedLabel")}
+            </p>
+            <p className="text-xs text-primary/70">
+              {t("grading.logicAnalysis.recommendedHint")}
+            </p>
+            <p className="text-sm font-medium leading-relaxed text-foreground">
+              {item.recommendedLogic}
+            </p>
+          </div>
         </div>
       </CardContent>
     </Card>
   );
 }
 
+/**
+ * Task 2 logic-chain table (examiner "Logic hiện tại → Vấn đề → Logic nên viết").
+ * Placed next to Task Response because these are reasoning gaps, not sentence
+ * errors. Renders nothing when the field is absent (Task 1 / older stored
+ * results).
+ */
 export function GradingLogicAnalysisSection({
   logicAnalysis,
 }: {
@@ -50,11 +96,11 @@ export function GradingLogicAnalysisSection({
   if (!logicAnalysis || logicAnalysis.length === 0) return null;
 
   return (
-    <section className="space-y-3 lg:col-span-2">
+    <section className="space-y-3 pt-2">
       <CardTitle className="text-lg">{t("grading.logicAnalysis.title")}</CardTitle>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="space-y-3">
         {logicAnalysis.map((item, index) => (
-          <LogicAnalysisCard key={`logic-${index}`} item={item} />
+          <LogicAnalysisCard key={`logic-${index}`} item={item} index={index} />
         ))}
       </div>
     </section>

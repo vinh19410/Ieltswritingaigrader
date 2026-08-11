@@ -18,6 +18,7 @@ const logicAnalysis = [
     currentLogic: 'Regulation → Protect children → Healthy',
     problem: 'Thiếu explanation.',
     recommendedLogic: 'Regulation → Reduce exposure → Protect development → Healthier behaviour',
+    flawType: 'Slippery Slope',
   },
 ];
 
@@ -301,6 +302,41 @@ describe('parseValidatedGradingResponse', () => {
     assert.equal((result as Record<string, unknown>).sentenceCorrections, undefined);
   });
 
+  it('strips paragraphFeedback from a task 2 grade even when a chatty model emits it', () => {
+    const paragraphFeedback = [
+      {
+        paragraph: 'introduction',
+        quote: 'some opening phrase',
+        comment: 'Mở bài ổn.',
+        rewrite: 'An improved opening.',
+      },
+    ];
+    const body = buildResponseBody({ paragraphFeedback });
+
+    const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+
+    assert.equal((result as Record<string, unknown>).paragraphFeedback, undefined);
+  });
+
+  it('keeps paragraphFeedback on a task 1 grade when the model returns it', () => {
+    const paragraphFeedback = [
+      {
+        paragraph: 'overview',
+        quote: 'overall, the chart shows',
+        comment: 'Overview rõ.',
+        rewrite: 'Overall, the chart illustrates',
+      },
+    ];
+    const body = buildResponseBody({ paragraphFeedback });
+
+    const result = parseValidatedGradingResponse(attemptFor(body, 'task1'));
+
+    assert.deepEqual(
+      (result as Record<string, unknown>).paragraphFeedback,
+      paragraphFeedback,
+    );
+  });
+
   it('truncates a task 2 sentence-correction table to the top 8 rows', () => {
     const row = sentenceCorrections[0];
     const body = buildResponseBody({
@@ -310,6 +346,45 @@ describe('parseValidatedGradingResponse', () => {
     const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
 
     assert.equal(result.sentenceCorrections?.length, 8);
+  });
+
+  it('preserves the flawType label on a task 2 logic analysis entry', () => {
+    const result = parseValidatedGradingResponse(attemptFor(buildResponseBody(), 'task2'));
+
+    assert.equal(result.logicAnalysis?.[0]?.flawType, 'Slippery Slope');
+  });
+
+  it('accepts a task 2 logic analysis entry that omits the optional flawType', () => {
+    const body = buildResponseBody({
+      logicAnalysis: [
+        {
+          currentLogic: 'A → B',
+          problem: 'thiếu effect',
+          recommendedLogic: 'A → B → C',
+        },
+      ],
+    });
+
+    const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+
+    assert.equal(result.logicAnalysis?.[0]?.flawType, undefined);
+  });
+
+  it('drops an off-taxonomy flawType so a model hallucination never reaches the UI badge', () => {
+    const body = buildResponseBody({
+      logicAnalysis: [
+        {
+          currentLogic: 'A → B',
+          problem: 'thiếu effect',
+          recommendedLogic: 'A → B → C',
+          flawType: 'Begging the Question',
+        },
+      ],
+    });
+
+    const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+
+    assert.equal(result.logicAnalysis?.[0]?.flawType, undefined);
   });
 
   it('keeps the client-facing message free of model diagnostics', () => {

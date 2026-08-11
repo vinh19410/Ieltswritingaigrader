@@ -65,9 +65,18 @@ function createFakeDb(seed: FakeDoc | null) {
   return { db, updates };
 }
 
-function makeService(seed: FakeDoc | null, pipeline: ImagePipeline) {
+function makeService(
+  seed: FakeDoc | null,
+  pipeline: ImagePipeline,
+  removeWatermarkFn: (buf: Buffer) => Promise<Buffer> = async (buf) => buf,
+) {
   const { db, updates } = createFakeDb(seed);
-  const service = new AdminWritingQuestionsService(db as never, () => pipeline);
+  // Third arg injects GPT remover mock so tests never hit OpenAI or magick.
+  const service = new AdminWritingQuestionsService(
+    db as never,
+    () => pipeline,
+    removeWatermarkFn,
+  );
   return { service, updates };
 }
 
@@ -106,15 +115,18 @@ describe('AdminWritingQuestionsService.removeWatermark', () => {
       sourceImageUrl: YOUPASS_URL,
     });
     let uploadedKey: string | undefined;
+    let gptCalledWith: Buffer | undefined;
     const pipeline = fakePipeline({
       downloadImage: async () => Buffer.from('original'),
-      removeWatermark: async (buf) => buf,
       uploadR2: async (key) => {
         uploadedKey = key;
         return `${R2_PUBLIC_URL}/writing-questions/abc.png`;
       },
     });
-    const { service, updates } = makeService(doc, pipeline);
+    const { service, updates } = makeService(doc, pipeline, async (buf) => {
+      gptCalledWith = buf;
+      return Buffer.from('cleaned');
+    });
 
     const result = await service.removeWatermark(String(doc._id));
 
@@ -125,6 +137,7 @@ describe('AdminWritingQuestionsService.removeWatermark', () => {
     // contentHash is anchored to sourceImageUrl ?? imageUrl (create-writing-question-content-hash.ts);
     // neither value changes here, so the endpoint must not recompute it.
     assert.equal('contentHash' in updates[0].update.$set, false);
+    assert.deepEqual(gptCalledWith, Buffer.from('original'));
   });
 
   it('routes non-R2 YouPass imageUrl to the assetId key and self-heals sourceImageUrl', async () => {
@@ -132,7 +145,6 @@ describe('AdminWritingQuestionsService.removeWatermark', () => {
     let uploadedKey: string | undefined;
     const pipeline = fakePipeline({
       downloadImage: async () => Buffer.from('original'),
-      removeWatermark: async (buf) => buf,
       uploadR2: async (key) => {
         uploadedKey = key;
         return `${R2_PUBLIC_URL}/writing-questions/${YOUPASS_ASSET_ID}.png`;
@@ -155,7 +167,6 @@ describe('AdminWritingQuestionsService.removeWatermark', () => {
     let uploadedKey: string | undefined;
     const pipeline = fakePipeline({
       downloadImage: async () => Buffer.from('original'),
-      removeWatermark: async (buf) => buf,
       uploadR2: async (key) => {
         uploadedKey = key;
         return `${R2_PUBLIC_URL}/writing-questions/manual/${String(doc._id)}.png`;
@@ -177,7 +188,6 @@ describe('AdminWritingQuestionsService.removeWatermark', () => {
     let uploadedKey: string | undefined;
     const pipeline = fakePipeline({
       downloadImage: async () => Buffer.from('original'),
-      removeWatermark: async (buf) => buf,
       uploadR2: async (key) => {
         uploadedKey = key;
         return `${R2_PUBLIC_URL}/writing-questions/abc.png`;
@@ -244,31 +254,46 @@ describe('AdminWritingQuestionsService.removeWatermark', () => {
     assert.equal(updates.length, 0);
   });
 
-  it('throws InternalServerErrorException and never calls updateOne when watermark removal fails', async () => {
+  it('throws InternalServerErrorException and never calls updateOne when GPT watermark removal fails', async () => {
     const doc = baseDoc({ imageUrl: 'https://example.com/foo.png' });
     const pipeline = fakePipeline({
       downloadImage: async () => Buffer.from('original'),
-      removeWatermark: async () => {
-        throw new Error('magick exited with code 1');
-      },
     });
-    const { service, updates } = makeService(doc, pipeline);
+    const { service, updates } = makeService(doc, pipeline, async () => {
+      throw new Error('OpenAI images.edit timeout');
+    });
 
     await assert.rejects(
       () => service.removeWatermark(String(doc._id)),
       (err: unknown) =>
         err instanceof InternalServerErrorException &&
         err.message.includes('Xử lý ảnh thất bại') &&
-        err.message.includes('magick exited with code 1'),
+        err.message.includes('OpenAI images.edit timeout'),
     );
     assert.equal(updates.length, 0);
+  });
+
+  it('does not call pipeline.removeWatermark (magick) on the admin path', async () => {
+    const doc = baseDoc({ imageUrl: 'https://example.com/foo.png' });
+    let magickCalled = false;
+    const pipeline = fakePipeline({
+      downloadImage: async () => Buffer.from('original'),
+      removeWatermark: async (buf) => {
+        magickCalled = true;
+        return buf;
+      },
+      uploadR2: async () => `${R2_PUBLIC_URL}/writing-questions/manual/${String(doc._id)}.png`,
+    });
+    const { service } = makeService(doc, pipeline, async (buf) => Buffer.from(`gpt-${buf.toString()}`));
+
+    await service.removeWatermark(String(doc._id));
+    assert.equal(magickCalled, false);
   });
 
   it('throws InternalServerErrorException and never calls updateOne when the R2 upload fails', async () => {
     const doc = baseDoc({ imageUrl: 'https://example.com/foo.png' });
     const pipeline = fakePipeline({
       downloadImage: async () => Buffer.from('original'),
-      removeWatermark: async (buf) => buf,
       uploadR2: async () => {
         throw new Error('R2 bucket unreachable');
       },
