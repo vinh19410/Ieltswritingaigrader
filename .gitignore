@@ -109,4 +109,6 @@ Ieltswritingaigraderfigma/
 dump/
 .agents/
 .codex/
-.cursor/*.agentkit-migrated
+.cursor/
+# ak plan migrate tombstones (local plan-store import markers)
+*.agentkit-migrated
