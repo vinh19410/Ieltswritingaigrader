@@ -161,4 +161,71 @@ describe('buildFullEssayRewritePrompt repair handling', () => {
       assert.ok(!system.includes('260-290'), 'Task 1 must not carry the Task 2 word recenter')
     })
   })
+
+  describe('Task 2 alignment payload cap (prevent word_over_max overload)', () => {
+    // Forwarding the full grading-doc feedback (up to 8 sentence corrections + unbounded logic
+    // analysis) into the rewrite prompt overloaded the 300-word target and dropped the rewrite
+    // success rate to ~35% in production. The prompt builder caps the forwarded items so the
+    // model can realize the highest-impact feedback without brushing the structure ceiling.
+
+    const buildCorrections = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        original: `original-marker-${i}`,
+        problem: `problem-${i}`,
+        criterion: 'grammaticalRange' as const,
+        rewrite: `rewrite-marker-${i}`,
+      }))
+
+    const buildChains = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        currentLogic: `current-logic-${i}`,
+        problem: `problem-${i}`,
+        recommendedLogic: `recommended-chain-${i}`,
+      }))
+
+    it('caps sentenceCorrections to the top 3 when more are provided', () => {
+      const { system } = buildFullEssayRewritePrompt(TASK2_ESSAY, null, {
+        sentenceCorrections: buildCorrections(5),
+      })
+
+      assert.ok(system.includes('rewrite-marker-0'), 'first correction must be forwarded')
+      assert.ok(system.includes('rewrite-marker-2'), 'third correction must be forwarded')
+      assert.ok(!system.includes('rewrite-marker-3'), 'fourth correction must be trimmed')
+      assert.ok(!system.includes('rewrite-marker-4'), 'fifth correction must be trimmed')
+    })
+
+    it('caps logicAnalysis chains to the top 2 when more are provided', () => {
+      const { system } = buildFullEssayRewritePrompt(TASK2_ESSAY, null, {
+        logicAnalysis: buildChains(4),
+      })
+
+      assert.ok(system.includes('recommended-chain-0'), 'first chain must be forwarded')
+      assert.ok(system.includes('recommended-chain-1'), 'second chain must be forwarded')
+      assert.ok(!system.includes('recommended-chain-2'), 'third chain must be trimmed')
+      assert.ok(!system.includes('recommended-chain-3'), 'fourth chain must be trimmed')
+    })
+
+    it('preserves order — the first N items win, later items are dropped', () => {
+      const { system } = buildFullEssayRewritePrompt(TASK2_ESSAY, null, {
+        sentenceCorrections: buildCorrections(6),
+        logicAnalysis: buildChains(6),
+      })
+
+      // First items present, last items absent — confirms slice(0, N) ordering
+      assert.ok(system.includes('rewrite-marker-0') && !system.includes('rewrite-marker-5'))
+      assert.ok(system.includes('recommended-chain-0') && !system.includes('recommended-chain-5'))
+    })
+
+    it('returns no alignment block when both arrays are empty (regression guard)', () => {
+      const { system } = buildFullEssayRewritePrompt(TASK2_ESSAY, null, {
+        sentenceCorrections: [],
+        logicAnalysis: [],
+      })
+
+      assert.ok(
+        !system.includes('Alignment with already-diagnosed feedback'),
+        'empty alignment arrays must not produce an alignment block',
+      )
+    })
+  })
 })
