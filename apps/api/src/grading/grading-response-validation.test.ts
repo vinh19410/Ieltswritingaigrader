@@ -301,6 +301,41 @@ describe('parseValidatedGradingResponse', () => {
     assert.equal((result as Record<string, unknown>).sentenceCorrections, undefined);
   });
 
+  it('strips paragraphFeedback from a task 2 grade even when a chatty model emits it', () => {
+    const paragraphFeedback = [
+      {
+        paragraph: 'introduction',
+        quote: 'some opening phrase',
+        comment: 'Mở bài ổn.',
+        rewrite: 'An improved opening.',
+      },
+    ];
+    const body = buildResponseBody({ paragraphFeedback });
+
+    const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+
+    assert.equal((result as Record<string, unknown>).paragraphFeedback, undefined);
+  });
+
+  it('keeps paragraphFeedback on a task 1 grade when the model returns it', () => {
+    const paragraphFeedback = [
+      {
+        paragraph: 'overview',
+        quote: 'overall, the chart shows',
+        comment: 'Overview rõ.',
+        rewrite: 'Overall, the chart illustrates',
+      },
+    ];
+    const body = buildResponseBody({ paragraphFeedback });
+
+    const result = parseValidatedGradingResponse(attemptFor(body, 'task1'));
+
+    assert.deepEqual(
+      (result as Record<string, unknown>).paragraphFeedback,
+      paragraphFeedback,
+    );
+  });
+
   it('truncates a task 2 sentence-correction table to the top 8 rows', () => {
     const row = sentenceCorrections[0];
     const body = buildResponseBody({

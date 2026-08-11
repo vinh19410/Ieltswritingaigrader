@@ -48,8 +48,13 @@ describe("GradingResults composition", () => {
     "utf8",
   );
 
-  it("imports and renders the paragraph-feedback section with paragraphFeedback only", () => {
+  it("imports the paragraph-feedback section and gates it behind task !== task2", () => {
     assert.match(source, /import \{ GradingParagraphFeedbackSection \} from "\.\/grading-paragraph-feedback-section"/u);
+    // The section must be hidden for Task 2 across every surface that renders
+    // results (live, submission detail, shared view, Full Test panels). Gating on
+    // question?.task fail-open covers unknown/missing question context, while
+    // historical Task 2 docs that still carry paragraphFeedback are hidden too.
+    assert.match(source, /question\?\.task !== "task2"/u);
     assert.match(source, /<GradingParagraphFeedbackSection feedback=\{result\.paragraphFeedback\}/u);
   });
 

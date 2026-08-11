@@ -177,4 +177,37 @@ describe('buildGradingPrompt', () => {
       assert(system.includes('Task 1 must NOT include "logicAnalysis" or "sentenceCorrections"'))
     })
   })
+
+  describe('paragraph feedback task gating', () => {
+    it('asks task 1 for paragraphFeedback guidance, labels, JSON template, and rules', () => {
+      const system = task1System()
+      // Guidance block present
+      assert(system.includes('Also provide paragraph-level feedback'))
+      assert(system.includes('return at least 2 paragraphFeedback entries'))
+      assert(system.includes('introduction, overview, body1, body2'))
+      // JSON template fragment present
+      assert(system.includes('"paragraphFeedback": ['))
+      // Rules bullet requiring entries present
+      assert(system.includes('add one paragraphFeedback entry'))
+    })
+
+    it('omits the paragraphFeedback guidance, JSON template, and entry rule from task 2', () => {
+      const system = task2System()
+      assert(!system.includes('Also provide paragraph-level feedback'))
+      assert(!system.includes('return at least 2 paragraphFeedback entries'))
+      assert(!system.includes('"paragraphFeedback": ['))
+      assert(!system.includes('add one paragraphFeedback entry'))
+    })
+
+    it('explicitly bans paragraphFeedback in the task 2 rules', () => {
+      const system = task2System()
+      assert(system.includes('Task 2 must NOT include "paragraphFeedback"'))
+    })
+
+    it('still requires logicAnalysis and sentenceCorrections for task 2 after removing PF', () => {
+      const system = task2System()
+      assert(system.includes('you MUST include a non-empty "logicAnalysis" array'))
+      assert(system.includes('"sentenceCorrections"'))
+    })
+  })
 })

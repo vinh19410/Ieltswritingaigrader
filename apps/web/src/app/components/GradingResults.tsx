@@ -190,7 +190,17 @@ export function GradingResults({
 
         <GradingLogicAnalysisSection logicAnalysis={result.logicAnalysis} />
         <GradingSentenceCorrectionsSection sentenceCorrections={result.sentenceCorrections} />
-        <GradingParagraphFeedbackSection feedback={result.paragraphFeedback} />
+        {/*
+          Paragraph-level feedback is Task 1 only. Task 2 gets logicAnalysis +
+          sentenceCorrections as its examiner-depth blocks, so the per-paragraph
+          section is hidden for Task 2 across every surface that renders results
+          (live, submission detail, shared view, Full Test panels). Gating on
+          question?.task fail-open covers unknown/missing question context, while
+          historical Task 2 docs that still carry paragraphFeedback are hidden too.
+        */}
+        {question?.task !== "task2" && (
+          <GradingParagraphFeedbackSection feedback={result.paragraphFeedback} />
+        )}
         <GradingFullEssayRewriteSection
           submissionId={result.submissionId}
           fullEssayRewrite={result.fullEssayRewrite}

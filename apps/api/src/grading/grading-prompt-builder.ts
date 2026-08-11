@@ -170,10 +170,6 @@ Task 2 sentence corrections (sentenceCorrections) — REQUIRED, the full-sentenc
 - Sentences whose most-affected criterion is "grammaticalRange", "lexicalResource", or "coherenceCohesion" (GRA/LR/CC) stay purely linguistic — do NOT force a reasoning chain onto them.
 - DRY BOUNDARY: sentenceCorrections rewrites WHOLE sentences for the heaviest problems; errors[] stays span-level (isolated grammar/lexis spans). Never surface the same fix in both — if a span is already in errors[], do not repeat it as a sentenceCorrection unless the whole sentence needs restructuring for a different reason.`;
 
-// Task 2-only paragraphFeedback quality lift: tie the comment to the reasoning chain,
-// not just surface phrasing, so paragraph feedback reaches examiner depth.
-const TASK_2_PARAGRAPH_FEEDBACK_RULE = `Task 2 paragraphFeedback depth: in "comment", diagnose the paragraph's REASONING (is the cause→effect→result chain complete? is the topic sentence a clear generalisation? is the example proving the claim?), not only wording. The "rewrite" must fix the reasoning gap you named, not merely polish grammar.`;
-
 function formatSubCriteriaKeys(keys: string[]): string {
   return keys.join(', ');
 }
@@ -241,9 +237,11 @@ export function buildGradingPrompt(
   const coherenceCohesionSubCriteriaKeys = formatSubCriteriaKeys(COHERENCE_COHESION_SUB_CRITERIA_KEYS);
   const lexicalResourceSubCriteriaKeys = formatSubCriteriaKeys(LEXICAL_RESOURCE_SUB_CRITERIA_KEYS);
   const grammaticalRangeSubCriteriaKeys = formatSubCriteriaKeys(GRAMMATICAL_RANGE_SUB_CRITERIA_KEYS);
+  // Paragraph labels are only needed when the prompt asks for paragraphFeedback,
+  // which is now Task 1 only. Task 2 omits PF entirely, so no labels are computed.
   const paragraphLabels = isTask1
     ? 'introduction, overview, body1, body2; use conclusion only if the essay clearly contains one'
-    : 'introduction, body1, body2, conclusion; do not use overview';
+    : '';
   const frameworkCoaching = buildFeedbackCoachingGuidance(isTask1 ? 'task1' : 'task2', type);
   // Interpolated immediately before the sub-criteria header and carrying its own
   // trailing blank line, so a task 2 prompt keeps the exact spacing it had before
@@ -269,6 +267,38 @@ export function buildGradingPrompt(
     }
   ],
 `;
+
+  // Paragraph-level feedback is Task 1 only. Task 2 gets logicAnalysis +
+  // sentenceCorrections instead, so its prompt must neither instruct PF nor
+  // template it — gating both guidance text and JSON fragment behind isTask1
+  // keeps the model from burning tokens on an out-of-scope block.
+  const paragraphFeedbackGuidance = isTask1
+    ? `
+Also provide paragraph-level feedback:
+- Detect paragraph boundaries from blank lines and structural cues: introduction, overview if Task 1, body1, body2, conclusion
+- For each clearly detected essay paragraph that maps to an allowed label below, produce one paragraphFeedback entry
+- If the essay has two or more clearly separated paragraphs, return at least 2 paragraphFeedback entries
+- Use only these paragraph labels: ${paragraphLabels}
+- Do not invent paragraph labels such as body3; omit extra or ambiguous paragraphs rather than returning labels outside this list
+- quote: exact contiguous substring copied verbatim from that paragraph, no more than 30 words; if the first sentence is longer than 30 words, quote only its first complete phrase under 30 words
+- comment: Vietnamese feedback on what the paragraph does well and what it lacks
+- rewrite: improved English version of that paragraph at the target band level
+- Omit a paragraph label if you cannot confidently identify that paragraph's boundaries in the essay
+`
+    : '';
+  // JSON template fragment for paragraphFeedback, spliced into the output
+  // contract. Empty for Task 2 so its JSON shape omits the field entirely.
+  const paragraphFeedbackJson = isTask1
+    ? `  "paragraphFeedback": [
+    {
+      "paragraph": "introduction",
+      "quote": "<exact substring from that paragraph, max 30 words>",
+      "comment": "<Vietnamese paragraph feedback>",
+      "rewrite": "<improved English paragraph>"
+    }
+  ],
+`
+    : '';
 
   const system = `You are a strict IELTS Writing examiner. Score the essay using the OFFICIAL IELTS band descriptors provided below. You must match the essay against these descriptors precisely.
 
@@ -330,8 +360,6 @@ ${isTask1 ? TASK_1_FEEDBACK_GUIDANCE : `Task 2 idea-depth guidance (applies to t
 ${TASK_2_EXAMPLE_RULE}
 
 ${TASK_2_LOGIC_AND_SENTENCE_RULES}
-
-${TASK_2_PARAGRAPH_FEEDBACK_RULE}
 `}
 === FRAMEWORK-AWARE COACHING AFTER OFFICIAL SCORING ===
 ${frameworkCoaching}
@@ -353,18 +381,7 @@ Also identify grammar/vocabulary errors:
 - Aim to surface up to 10 distinct, genuine error examples across all errors[].examples to give the learner substantial feedback. If the essay genuinely contains fewer than 10 real issues, return every genuine issue and STOP — never invent, pad, or downgrade trivial stylistic choices into errors to reach a count. Quality and accuracy outrank quantity
 - text MUST be copied verbatim from the Essay section as one contiguous substring
 - Do not use ellipses, paraphrases, rewritten wording, or text copied only from the Question
-
-Also provide paragraph-level feedback:
-- Detect paragraph boundaries from blank lines and structural cues: introduction, overview if Task 1, body1, body2, conclusion
-- For each clearly detected essay paragraph that maps to an allowed label below, produce one paragraphFeedback entry
-- If the essay has two or more clearly separated paragraphs, return at least 2 paragraphFeedback entries
-- Use only these paragraph labels: ${paragraphLabels}
-- Do not invent paragraph labels such as body3; omit extra or ambiguous paragraphs rather than returning labels outside this list
-- quote: exact contiguous substring copied verbatim from that paragraph, no more than 30 words; if the first sentence is longer than 30 words, quote only its first complete phrase under 30 words
-- comment: Vietnamese feedback on what the paragraph does well and what it lacks
-- rewrite: improved English version of that paragraph at the target band level
-- Omit a paragraph label if you cannot confidently identify that paragraph's boundaries in the essay
-
+${paragraphFeedbackGuidance}
 Return ONLY valid JSON in this exact format:
 {
   "taskResponse": {
@@ -441,15 +458,7 @@ Return ONLY valid JSON in this exact format:
       ]
     }
   ],
-  "paragraphFeedback": [
-    {
-      "paragraph": "introduction",
-      "quote": "<exact substring from that paragraph, max 30 words>",
-      "comment": "<Vietnamese paragraph feedback>",
-      "rewrite": "<improved English paragraph>"
-    }
-  ],
-${task2JsonBlocks}  "strengthsSummary": [
+${paragraphFeedbackJson}${task2JsonBlocks}  "strengthsSummary": [
     "<Vietnamese coaching sentence covering thinking/task>",
     "<Vietnamese coaching sentence covering coherence>",
     "<Vietnamese coaching sentence covering vocabulary>",
@@ -465,11 +474,10 @@ Rules:
 - All feedback text in Vietnamese, keep IELTS terminology in English
 - Be specific — cite actual phrases/sentences from the essay as evidence
 - Every strengths/weaknesses item MUST include one short exact phrase copied verbatim from the Essay section and enclosed in straight double quotes ("..."); do not use single quotes or unquoted paraphrases
-- For each allowed paragraph label you can clearly identify, add one paragraphFeedback entry with an exact quoted substring from that paragraph (30 words max, never 31+ words), a Vietnamese comment, and an improved English rewrite of that paragraph
-- strengthsSummary MUST be an array of 5–7 non-empty Vietnamese strings covering thinking, coherence, vocabulary, and grammar coaching
+${isTask1 ? '- For each allowed paragraph label you can clearly identify, add one paragraphFeedback entry with an exact quoted substring from that paragraph (30 words max, never 31+ words), a Vietnamese comment, and an improved English rewrite of that paragraph\n' : ''}- strengthsSummary MUST be an array of 5–7 non-empty Vietnamese strings covering thinking, coherence, vocabulary, and grammar coaching
 - Before returning JSON, self-check all 8 strengths/weaknesses arrays: strengths items must be objects with "text", "canUpgradeFurther", "upgradeHint", and weaknesses items must be strings with straight double-quoted essay evidence; also verify all suggestions arrays have objects with "problem", "fix", "explanation"; also verify strengthsSummary length is 5–7 — rewrite any non-conforming item before output
 - Identify all significant error categories found, with 1-2 examples each and up to 10 genuine inline error examples across the errors array when the essay contains enough genuine issues; each example must include a "criterion" field
-${isTask1 ? '- Task 1 only: every error example MUST include "errorType" (taxonomy code) and "severity" (critical|major|minor|low); critical/major require a real rewrite in correction and non-empty explanation\n- Task 1 must NOT include "logicAnalysis" or "sentenceCorrections"\n' : '- Task 2 only: you MUST include a non-empty "logicAnalysis" array (at least one reasoning-chain entry) and a non-empty "sentenceCorrections" array (at most 8, ranked by impact); the JSON is invalid for Task 2 without both\n'}- Keep quoted essay text under 18 words per error example
+${isTask1 ? '- Task 1 only: every error example MUST include "errorType" (taxonomy code) and "severity" (critical|major|minor|low); critical/major require a real rewrite in correction and non-empty explanation\n- Task 1 must NOT include "logicAnalysis" or "sentenceCorrections"\n' : '- Task 2 only: you MUST include a non-empty "logicAnalysis" array (at least one reasoning-chain entry) and a non-empty "sentenceCorrections" array (at most 8, ranked by impact); the JSON is invalid for Task 2 without both\n- Task 2 must NOT include "paragraphFeedback"; the sentenceCorrections and logicAnalysis tables replace per-paragraph analysis\n'}- Keep quoted essay text under 18 words per error example
 - For each error example, correction must be a complete corrected English sentence with enough surrounding context, not an isolated phrase
 - Every error example text must preserve the essay's original casing, punctuation, and wording
 - REMEMBER: Score from descriptor evidence. Do not inflate unsupported high bands, and do not cap high-band evidence because of isolated slips.`;
