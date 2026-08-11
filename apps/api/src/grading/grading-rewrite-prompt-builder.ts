@@ -7,12 +7,52 @@ import {
 } from '../ielts-writing-framework/ielts-writing-framework';
 
 /**
+ * Canonical structure-validator issue codes. Kept in sync with
+ * `WritingStructureIssueCode` in the structure validator so the repair prompt
+ * can map each code to a concrete instruction instead of the generic default.
+ */
+const STRUCTURE_ISSUE_CODES = [
+  'word_under_min',
+  'word_over_max',
+  'reported_word_count_mismatch',
+  'introduction_sentence_count',
+  'overall_sentence_count',
+  'body_sentence_count',
+  'role_mismatch',
+  'empty_paragraph',
+] as const;
+
+/**
+ * Extract bare structure-validator codes from repair issue strings.
+ *
+ * `parseGeneratedRewriteResponse` returns reason strings such as
+ *   "Rewrite response framework invalid: word_over_max,body_sentence_count"
+ * while the structure validator itself may pass bare codes directly
+ * (e.g. "word_over_max"). Both forms must yield the same set of bare codes so
+ * `describeWritingStructureRepairs` can switch on the exact code and emit a
+ * specific repair instruction instead of falling through to the generic default.
+ */
+export function extractStructureIssueCodes(issueStrings: string[] = []): string[] {
+  const codes = new Set<string>();
+  for (const issue of issueStrings) {
+    for (const code of STRUCTURE_ISSUE_CODES) {
+      if (issue.includes(code)) codes.add(code);
+    }
+  }
+  return [...codes];
+}
+
+/**
  * Split repair issues (raw validator reason strings — at most one per repair attempt) into the
  * phonetic-invalid, collocation-verbatim-mismatch, and everything-else ("framework" structure)
  * buckets. Phonetic is classified before collocation because a schema-invalid phonetic issue's
  * zod path (`topicCollocations.N.phonetic`) also contains "Collocation" as a substring. Keeping
  * all three mutually exclusive lets the repair prompt gate the expand-to-260-words text to
  * genuine structure failures only — neither a phonetic-only nor collocation-only repair needs it.
+ *
+ * Framework issues are reduced to bare structure codes via `extractStructureIssueCodes` so
+ * `describeWritingStructureRepairs` receives the codes it switches on rather than a full
+ * reason string that would fall through to the generic default.
  */
 function classifyRepairIssues(
   issues: string[] = [],
@@ -20,7 +60,8 @@ function classifyRepairIssues(
   const phonetic = issues.filter((issue) => /phonetic/iu.test(issue));
   const rest = issues.filter((issue) => !/phonetic/iu.test(issue));
   const collocation = rest.filter((issue) => /collocation/iu.test(issue));
-  const framework = rest.filter((issue) => !/collocation/iu.test(issue));
+  const frameworkStrings = rest.filter((issue) => !/collocation/iu.test(issue));
+  const framework = extractStructureIssueCodes(frameworkStrings);
   return { phonetic, collocation, framework };
 }
 
@@ -29,14 +70,38 @@ function shouldRequireExpansionForFrameworkIssues(issues: string[]): boolean {
   return issues.some((issue) => /word_under_min|body_sentence_count|overall_sentence_count|empty_paragraph/iu.test(issue));
 }
 
+/**
+ * Extract the missing-phrase list from a collocation reason string emitted by
+ * `parseGeneratedRewriteResponse`, e.g.
+ *   "Rewrite response collocations did not match improved essay: count=3, missing=[alpha; beta; gamma]"
+ * Returns null when no bracketed list is present so the caller falls back to the
+ * generic verbatim-copy instructions.
+ */
+function extractMissingCollocationPhrases(issues: string[]): string[] | null {
+  for (const issue of issues) {
+    const match = issue.match(/missing=\[([^\]]*)\]/u);
+    if (match && match[1].trim()) {
+      const phrases = match[1].split(';').map((p) => p.trim()).filter(Boolean);
+      if (phrases.length > 0) return phrases;
+    }
+  }
+  return null;
+}
+
 /** Map collocation-verbatim-mismatch validation issues into explicit repair instructions. */
 function describeCollocationRepairs(issues: string[]): string[] {
   if (issues.length === 0) return [];
-  return [
+  const base = [
     'Each of the 10 topicCollocations phrases MUST be copied character-for-character (verbatim, including hyphens and spacing) from the paragraph content you return in this same response.',
     'Before finalizing, re-check every topicCollocations phrase against the paragraphs array and replace any phrase that is not an exact substring with a different phrase that does appear verbatim.',
     'Do not paraphrase, pluralize, reorder, or change the spelling of words inside a chosen collocation phrase relative to how it appears in the paragraph text.',
   ];
+  const missingPhrases = extractMissingCollocationPhrases(issues);
+  if (missingPhrases && missingPhrases.length > 0) {
+    const quoted = missingPhrases.map((p) => `"${p}"`).join(', ');
+    base.splice(1, 0, `The following phrases were NOT found verbatim in the essay text and MUST be replaced with collocations copied exactly from the paragraph content: ${quoted}.`);
+  }
+  return base;
 }
 
 /** Map phonetic-invalid validation issues (missing, empty, or English respelling) into repair instructions. */
@@ -53,6 +118,19 @@ const TASK_2_BODY_FRAMEWORK = `Task 2 body structure — each body paragraph MUS
 - Idea 1 + support: explanation -> concrete example -> effect/consequence
 - Idea 2 + support: explanation -> concrete example -> effect/consequence
 Concrete example handling (CONTROLLED expansion): specify a country/region, a group of people, or a concrete outcome. Prefer sharpening the student's EXISTING ideas/examples; only if the original lacks an example for an idea may you add ONE plausible illustration to complete the structure. Frame any added example as a hypothetical illustration (e.g. "for instance, students in a country like Finland might..."), never as a real event that happened and never as factual data. Never change the student's position; never fabricate statistics.`;
+
+/**
+ * Task 2 rewrite structure recenter. The canonical generation rules advertise
+ * the IELTS 250-300 band, but mid-size models frequently brush one edge and fail
+ * the hard word gate on repair. Aiming the rewrite at the safer 260-290 mid-band
+ * and preferring 5-6 body sentences (under the 4-7 hard bound) leaves ceiling
+ * headroom so the body framework + alignment block do not collide with the
+ * hard structure limits on the single repair attempt.
+ */
+const TASK_2_REWRITE_RECENTER = `Task 2 rewrite structure recenter (reduce ceiling tension on the single repair attempt):
+- Target 260-290 words total — stay clear of the 250 floor and the 300 ceiling so a minor miscount still passes the hard word gate.
+- Prefer 5-6 sentences per body paragraph (the hard bound is 4-7); two fully developed ideas usually fit in 5-6 sentences without crowding the 300-word ceiling.
+- When the alignment block (sentence corrections + recommended reasoning chains) pushes length past 290 words, realize the substance concisely rather than expanding — substance over verbatim copy, always fit within 300 words.`;
 
 /**
  * Build the Task 2 alignment block that ties the rewrite to feedback already diagnosed at grading
@@ -129,7 +207,8 @@ ${isTask1
 - Do NOT add statistics, data points, examples, or claims not present in the original essay or question`
   : `- Do NOT add statistics, data points, or new factual claims — with the SINGLE exception of the one illustrative example permitted by the Task 2 body-structure rules below. Present any such example as a hypothetical illustration (e.g. "for instance, students in a country like Finland might..."), never as a real event that happened. Never fabricate statistics.
 - Example budget: across the whole rewrite, at most ONE sentence may use "for example" / "for instance" / "e.g.". If the original essay already has such an illustration, rewrite that same illustration only — do not invent a second city/country/scenario example.
-${TASK_2_BODY_FRAMEWORK}${buildRewriteAlignmentBlock(context.sentenceCorrections, context.logicAnalysis)}`}
+${TASK_2_BODY_FRAMEWORK}${buildRewriteAlignmentBlock(context.sentenceCorrections, context.logicAnalysis)}
+${TASK_2_REWRITE_RECENTER}`}
 - Canonical generation framework:
 ${buildGenerationRules(essay.task, essay.type)}
 ${frameworkRepairIssues.length
