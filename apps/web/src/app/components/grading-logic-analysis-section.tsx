@@ -83,26 +83,39 @@ function LogicAnalysisCard({
 /**
  * Task 2 logic-chain table (examiner "Logic hiện tại → Vấn đề → Logic nên viết").
  * Placed next to Task Response because these are reasoning gaps, not sentence
- * errors. Renders nothing when the field is absent (Task 1 / older stored
- * results).
+ * errors. For Task 2 submissions that have no logicAnalysis data (historical
+ * grades from before the feature landed), render a placeholder card explaining
+ * the absence — fail-closed on unknown / non-task2 surfaces so Task 1 and
+ * missing-context callers keep the previous silent behavior.
  */
 export function GradingLogicAnalysisSection({
   logicAnalysis,
+  task,
 }: {
   logicAnalysis?: GradingResult["logicAnalysis"];
+  task?: "task1" | "task2";
 }) {
   const { t } = useTranslation("common");
+  const hasData = Array.isArray(logicAnalysis) && logicAnalysis.length > 0;
 
-  if (!logicAnalysis || logicAnalysis.length === 0) return null;
+  if (!hasData && task !== "task2") return null;
 
   return (
     <section className="space-y-3 pt-2">
       <CardTitle className="text-lg">{t("grading.logicAnalysis.title")}</CardTitle>
-      <div className="space-y-3">
-        {logicAnalysis.map((item, index) => (
-          <LogicAnalysisCard key={`logic-${index}`} item={item} index={index} />
-        ))}
-      </div>
+      {hasData ? (
+        <div className="space-y-3">
+          {logicAnalysis!.map((item, index) => (
+            <LogicAnalysisCard key={`logic-${index}`} item={item} index={index} />
+          ))}
+        </div>
+      ) : (
+        <Card>
+          <CardContent className="p-4 text-sm leading-relaxed text-muted-foreground">
+            {t("grading.logicAnalysis.historicalPlaceholder.body")}
+          </CardContent>
+        </Card>
+      )}
     </section>
   );
 }
