@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-08-11
+Last updated: 2026-08-12
 
 ## Brand
 
@@ -8,7 +8,15 @@ Last updated: 2026-08-11
 
 ## Status
 
-Current state: monorepo with three apps (web, API, blog) plus shared contracts; official workspace release **v0.0.36**. Rebranding to WriteBuddy is largely done (brand name, domain `writebuddy.io.vn`, Astro SEO blog live). Product surface includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin ops console + users directory + question CRUD + watermark removal + question image upload, Task 1 severity badges, global product-feedback FAB, durable submission history + progress tracking, leaderboard, onboarding entry test, user settings, and a live paid subscription flow (Sepay VietQR checkout + quota tiers).
+Current state: monorepo with three apps (web, API, blog) plus shared contracts; official workspace release **v0.0.38**. Rebranding to WriteBuddy is largely done (brand name, domain `writebuddy.io.vn`, Astro SEO blog live). Product surface includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin ops console + users directory + question CRUD + watermark removal + question image upload, Task 1 severity badges, global product-feedback FAB, durable submission history + progress tracking, leaderboard, onboarding entry test, user settings, and a live paid subscription flow (Sepay VietQR checkout + quota tiers).
+
+**Shipped in v0.0.38 (grading hotfix):**
+
+- Restore Logic Analysis visibility for historical Task 2 submissions: section now emits a localized empty-state placeholder when `logicAnalysis` is missing/empty on records graded before the v0.0.36 redesign, so historical timeline cards render coherently instead of an empty section (issue #178 / PR #179).
+
+**Shipped in v0.0.37 (grading reliability):**
+
+- Cap Task 2 rewrite alignment payload at 3 sentence corrections (severity-ranked) + 2 reasoning chains to prevent `word_over_max` on the 300-word rewrite ceiling; full lists remain stored + UI-rendered, only the prompt-builder alignment slice is capped (PR #176).
 
 **Shipped in v0.0.36 (logic redesign + admin tooling):**
 

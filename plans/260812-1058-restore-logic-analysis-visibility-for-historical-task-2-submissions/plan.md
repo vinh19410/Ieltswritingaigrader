@@ -1,7 +1,7 @@
 ---
 title: "Restore logic-analysis visibility for historical Task 2 submissions"
 description: "Historical Task 2 submissions (graded before the logicAnalysis feature landed) render nothing where 'Phân tích chuỗi lập luận' should appear. Show a read-only placeholder card in both user and admin submission-detail views instead of an empty section."
-status: pending
+status: completed
 priority: P1
 effort: "3h"
 tags: [bugfix, frontend, ui, task2, submissions, admin]
