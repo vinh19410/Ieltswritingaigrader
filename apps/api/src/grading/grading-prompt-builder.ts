@@ -178,7 +178,7 @@ function formatSubCriteriaKeys(keys: string[]): string {
 function formatSubCriteriaExample(keys: string): string {
   return keys
     .split(', ')
-    .map((key) => `"${key}": <integer 0-10>`)
+    .map((key) => `"${key}": <integer 0-9>`)
     .join(', ');
 }
 
@@ -327,7 +327,7 @@ ${SCORING_CALIBRATION_RULES}
 ${ERROR_QUALITY_RULES}
 
 ${task1ErrorInstruction}=== SUB-CRITERIA KEYS ===
-Score each sub-criterion on an integer 0-10 scale.
+Score each sub-criterion on an integer 0-9 scale.
 - taskResponse (${taskCriteriaName}): ${taskResponseSubCriteriaKeys}
 - coherenceCohesion: ${coherenceCohesionSubCriteriaKeys}
 - lexicalResource: ${lexicalResourceSubCriteriaKeys}
@@ -347,7 +347,7 @@ For each criterion provide:
   - "problem": one exact verbatim phrase from the essay showing the weakness (copied exactly as it appears)
   - "fix": a rewritten version of that phrase at a higher band level (in English)
   - "explanation": Vietnamese explanation of WHY this fix improves the band score
-- subCriteria: object with keys listed below and integer scores 0-10 assessing specific sub-dimensions of this criterion
+- subCriteria: object with keys listed below and integer scores 0-9 assessing specific sub-dimensions of this criterion
 
 Also provide a top-level holistic strengths summary:
 - strengthsSummary: array of 5 to 7 short Vietnamese coaching sentences (not per-criterion)

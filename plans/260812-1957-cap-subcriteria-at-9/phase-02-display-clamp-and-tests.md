@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Display safety net + Tests"
-status: pending
+status: completed
 priority: P2
 effort: "45m"
 dependencies: [1]

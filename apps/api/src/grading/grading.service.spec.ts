@@ -467,8 +467,15 @@ describe('subCriteriaSchema', () => {
     assert.equal(result.success, true, `Schema validation failed: ${result.error?.message}`);
   });
 
-  it('rejects scores above 10', () => {
+  it('clamps historical scores > 9 down to the IELTS band ceiling (9)', () => {
     const result = subCriteriaSchema.safeParse({ foo: 11 });
+
+    assert.equal(result.success, true);
+    assert.equal(result.data?.foo, 9);
+  });
+
+  it('rejects negative scores', () => {
+    const result = subCriteriaSchema.safeParse({ foo: -1 });
 
     assert.equal(result.success, false);
   });

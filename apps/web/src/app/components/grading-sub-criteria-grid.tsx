@@ -16,6 +16,17 @@ function getScoreBadgeClassName(score: number): string {
   return "border-red-200 bg-red-50 text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300";
 }
 
+// IELTS band scale caps at 9; guard against historical records or model drift
+// that could otherwise render values > 9.
+const MAX_IELTS_BAND = 9;
+
+function clampToBand(score: number): number {
+  if (!Number.isFinite(score)) return 0;
+  if (score > MAX_IELTS_BAND) return MAX_IELTS_BAND;
+  if (score < 0) return 0;
+  return score;
+}
+
 const CRITERION_KEY_MAP: Record<string, keyof typeof CRITERION_STYLES> = {
   relevanceToPrompt: "taskResponse",
   keyDataSelection: "taskResponse",
@@ -57,21 +68,24 @@ export function GradingSubCriteriaGrid({ subCriteria }: { subCriteria?: SubCrite
 
   return (
     <div className="grid gap-2 rounded-md border bg-muted/20 p-3 sm:grid-cols-2">
-      {entries.map(([key, score]) => (
-        <div key={key} className={cn("flex items-center justify-between gap-3 rounded-md bg-background px-3 py-2 border-l-4", getCriterionBorderClass(key))}>
-          <span className="min-w-0 text-sm font-medium text-muted-foreground">
-            {formatSubCriteriaLabel(key)}
-          </span>
-          <span
-            className={cn(
-              "shrink-0 rounded-md border px-2 py-0.5 text-sm font-bold tabular-nums",
-              getScoreBadgeClassName(score)
-            )}
-          >
-            {score.toFixed(1)}
-          </span>
-        </div>
-      ))}
+      {entries.map(([key, score]) => {
+        const displayScore = clampToBand(score);
+        return (
+          <div key={key} className={cn("flex items-center justify-between gap-3 rounded-md bg-background px-3 py-2 border-l-4", getCriterionBorderClass(key))}>
+            <span className="min-w-0 text-sm font-medium text-muted-foreground">
+              {formatSubCriteriaLabel(key)}
+            </span>
+            <span
+              className={cn(
+                "shrink-0 rounded-md border px-2 py-0.5 text-sm font-bold tabular-nums",
+                getScoreBadgeClassName(displayScore)
+              )}
+            >
+              {displayScore.toFixed(1)}
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }

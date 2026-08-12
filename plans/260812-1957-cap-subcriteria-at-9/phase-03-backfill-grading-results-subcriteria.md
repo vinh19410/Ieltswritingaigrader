@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "Backfill grading_results subCriteria > 9 → 9"
-status: pending
+status: in-progress
 priority: P2
 effort: "1.5h"
 dependencies: [1]
@@ -12,6 +12,8 @@ dependencies: [1]
 ## Overview
 
 User feedback đến từ bài đã persist trên production. Không chỉ fix nguồn (Phase 1) và safety net (Phase 2), phải backfill dữ liệu lịch sử để loại bỏ vĩnh viễn giá trị > 9 khỏi `grading_results`, phục vụ analytics/eval và tránh mọi vector khác vẫn hiển thị ra user (ví dụ shared submission, export PDF, dashboard admin).
+
+**Implementation status (2026-08-12)**: script + test đã viết & pass. Đã chuyển từ `$set` sang `$min` (race-safe, atomic, tự idempotent per code review). Còn lại: ops step (backup + `--apply` trên prod).
 
 Script theo pattern hiện có trong `apps/api/src/scripts/` (mẫu: `migrate-vocabulary-cache-phonetic.ts`): tách builder (pure, testable) + runner (I/O), có `--dry-run` mặc định, `--apply` + `--confirm-db` để mutate, log rõ diff.
 

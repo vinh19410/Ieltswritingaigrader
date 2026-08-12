@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "Prompt + Schema clamp"
-status: pending
+status: completed
 priority: P2
 effort: "30m"
 dependencies: []

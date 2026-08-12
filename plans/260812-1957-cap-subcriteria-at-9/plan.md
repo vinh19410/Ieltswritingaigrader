@@ -1,6 +1,6 @@
 ---
 title: "Cap subCriteria scores tại 9.0 theo IELTS band scale"
-status: pending
+status: in-progress
 priority: P2
 mode: fast
 created: 2026-08-12
@@ -47,21 +47,21 @@ Ngữ cảnh nội bộ: `subCriteria` là chỉ số phụ do app tự phát mi
 
 ## Acceptance Criteria
 
-- [ ] Prompt builder mô tả subCriteria là `integer 0-9`.
-- [ ] Zod schema `subCriteriaSchema` reject giá trị > 9 khi grade mới; vẫn parse được record cũ (nếu còn sót) nhờ preprocess clamp.
-- [ ] `GradingSubCriteriaGrid` clamp hiển thị ≤ 9.0 kể cả khi input > 9.
-- [ ] Test unit: schema clamp 10 → 9, display clamp 10 → "9.0".
-- [ ] Chạy lại một essay Task 2 mẫu ở dev — mọi subCriteria ≤ 9.
-- [ ] Backfill script chạy trên production `grading_results` collection: mọi `*.subCriteria.*` > 9 → 9.
-- [ ] Submission lịch sử (URL user báo) sau backfill hiển thị Word Count = 9.0 từ DB thật (không phải display clamp).
+- [x] Prompt builder mô tả subCriteria là `integer 0-9`.
+- [x] Zod schema `subCriteriaSchema` clamp giá trị > 9 về 9 khi parse (backward-compat cho record cũ), reject negative/non-numeric.
+- [x] `GradingSubCriteriaGrid` clamp hiển thị ≤ 9.0 kể cả khi input > 9.
+- [x] Test unit: schema clamp 10 → 9, display clamp 10 → "9.0", backfill builder plan.
+- [ ] Chạy lại một essay Task 2 mẫu ở dev — mọi subCriteria ≤ 9. (deploy required)
+- [ ] Backfill script chạy trên production `grading_results` collection: mọi `*.subCriteria.*` > 9 → 9. (ops step)
+- [ ] Submission lịch sử (URL user báo) sau backfill hiển thị Word Count = 9.0 từ DB thật (không phải display clamp). (ops step)
 
 ## Phases
 
-| # | Phase | Effort | Risk |
-|---|-------|--------|------|
-| 1 | [Prompt + Schema clamp](./phase-01-prompt-and-schema-clamp.md) | 30m | Low |
-| 2 | [Display safety net + Tests](./phase-02-display-clamp-and-tests.md) | 45m | Low |
-| 3 | [Backfill grading_results subCriteria](./phase-03-backfill-grading-results-subcriteria.md) | 1.5h | Medium (đụng prod DB) |
+| # | Phase | Effort | Risk | Status |
+|---|-------|--------|------|--------|
+| 1 | [Prompt + Schema clamp](./phase-01-prompt-and-schema-clamp.md) | 30m | Low | ✅ completed |
+| 2 | [Display safety net + Tests](./phase-02-display-clamp-and-tests.md) | 45m | Low | ✅ completed |
+| 3 | [Backfill grading_results subCriteria](./phase-03-backfill-grading-results-subcriteria.md) | 1.5h | Medium (đụng prod DB) | ✅ code+test done; ⏳ ops run pending |
 
 ## Risk Assessment
 
