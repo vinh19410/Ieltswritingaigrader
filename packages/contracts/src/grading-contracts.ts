@@ -78,7 +78,16 @@ export const fullTestGradingRequestSchema = z.object({
 
 export type FullTestGradingRequest = z.infer<typeof fullTestGradingRequestSchema>
 
-export const subCriteriaSchema = z.record(z.string(), z.number().min(0).max(10))
+// subCriteria scores follow the IELTS band scale (max 9). Historical records may
+// contain values > 9 from the old 0-10 prompt; preprocess clamps them so existing
+// submissions still parse while new grading is bounded to 0-9.
+export const subCriteriaSchema = z.record(
+  z.string(),
+  z.preprocess(
+    (v) => (typeof v === 'number' && v > 9 ? 9 : v),
+    z.number().min(0).max(9),
+  ),
+)
 
 export type SubCriteria = z.infer<typeof subCriteriaSchema>
 
