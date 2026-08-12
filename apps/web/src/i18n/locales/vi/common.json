@@ -245,7 +245,10 @@
       "problemLabel": "Vấn đề",
       "problemHint": "(Logical Flaw)",
       "recommendedLabel": "Lập luận nên viết",
-      "recommendedHint": "(Recommended Path)"
+      "recommendedHint": "(Recommended Path)",
+      "historicalPlaceholder": {
+        "body": "Bài này được chấm trước khi có tính năng Phân tích chuỗi lập luận. Các bài chấm sau này sẽ hiển thị phân tích chi tiết."
+      }
     },
     "sentenceCorrections": {
       "title": "Sửa lỗi theo câu",

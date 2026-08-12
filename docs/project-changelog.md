@@ -1,5 +1,9 @@
 # Project Changelog
 
+## 2026-08-12
+
+- Released **v0.0.38** to production: restore Logic Analysis visibility for historical Task 2 submissions (PR #179). Post-v0.0.36 grading records store `logicAnalysis` under the new schema (`currentLogic`/`issue`/`shouldWrite` + optional `flawType`), but historical Task 2 documents graded before the redesign have `logicAnalysis: undefined`/`[]` — the section previously rendered nothing, leaving the timeline card looking broken. The section now emits a localized empty-state placeholder ("Phân tích logic không có sẵn cho bài chấm cũ này." / EN counterpart) instead of nothing when the array is missing/empty, so historical Task 2 cards render coherently while post-redesign records keep the full 3-column table. Contract additive-only (no schema change); no DB backfill. Validation: 873/873 tests pass (659 API + 128 web + 86 contracts), typecheck 5/5 green, pre-landing review 0 critical.
+
 ## 2026-08-11
 
 - Released **v0.0.37** to production: Task 2 rewrite alignment payload cap to prevent `word_over_max` overload (PR #176). Forwarding all 8 sentence corrections + the full `logicAnalysis` array into the single repair attempt overloaded the 300-word ceiling — production rewrite success was 34.6% on affected accounts, dominated by `word_over_max`. The rewrite prompt builder now caps at 3 sentence corrections (graded/ranked by severity) and 2 reasoning chains (forwarded in paragraph order); the full lists remain stored and rendered in the UI. Also corrected misleading impact-ranking claim in the alignment-block comment and header text. Validation: 873/873 tests pass, typecheck green, 0 critical review issues.
