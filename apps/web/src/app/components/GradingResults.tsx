@@ -188,7 +188,10 @@ export function GradingResults({
         {renderPair(questionCard, strengthsCard)}
         {renderPair(annotatedEssay, criteriaTabs)}
 
-        <GradingLogicAnalysisSection logicAnalysis={result.logicAnalysis} />
+        <GradingLogicAnalysisSection
+          logicAnalysis={result.logicAnalysis}
+          task={question?.task}
+        />
         <GradingSentenceCorrectionsSection sentenceCorrections={result.sentenceCorrections} />
         {/*
           Paragraph-level feedback is Task 1 only. Task 2 gets logicAnalysis +
