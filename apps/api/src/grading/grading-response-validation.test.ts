@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import type { StrengthItem } from '@writebuddy/contracts';
 import {
   GradingResponseRejection,
   parseValidatedGradingResponse,
 } from './grading-response-validation';
+
+/** `strengths[]` is `StrengthItem | string` in the schema; tests only build object items. */
+function asStrengthItem(value: StrengthItem | string | undefined): StrengthItem | undefined {
+  return typeof value === 'string' ? undefined : value;
+}
 
 const criterion = {
   band: 7,
@@ -46,12 +52,23 @@ function buildResponseBody(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function attemptFor(body: unknown, task = 'task2') {
+const cleanLearnerInput = {
+  essay: 'From my perspective, I partly agree with this opinion about technology.',
+  question: 'To what extent do you agree or disagree?',
+};
+
+function attemptFor(
+  body: unknown,
+  task = 'task2',
+  overrides: { isFinalAttempt?: boolean; learnerInput?: { essay: string; question: string } } = {},
+) {
   return {
     aiText: typeof body === 'string' ? body : JSON.stringify(body),
     finishReason: 'stop',
     completionTokens: 200,
     task,
+    isFinalAttempt: overrides.isFinalAttempt ?? false,
+    learnerInput: overrides.learnerInput ?? cleanLearnerInput,
   };
 }
 
@@ -59,8 +76,9 @@ describe('parseValidatedGradingResponse', () => {
   it('returns the validated grade for a well-formed response', () => {
     const result = parseValidatedGradingResponse(attemptFor(buildResponseBody()));
 
-    assert.equal(result.taskResponse.band, 7);
-    assert.deepEqual(result.errors, []);
+    assert.equal(result.data.taskResponse.band, 7);
+    assert.deepEqual(result.data.errors, []);
+    assert.deepEqual(result.foreignFieldPaths, []);
   });
 
   it('rejects an empty reply', () => {
@@ -107,8 +125,8 @@ describe('parseValidatedGradingResponse', () => {
       attemptFor(buildResponseBody({ strengthsSummary: { unexpected: 'shape' } })),
     );
 
-    assert.equal(result.strengthsSummary, undefined);
-    assert.equal(result.taskResponse.band, 7);
+    assert.equal(result.data.strengthsSummary, undefined);
+    assert.equal(result.data.taskResponse.band, 7);
   });
 
   it('discards model-supplied word counts so only server values survive', () => {
@@ -116,8 +134,8 @@ describe('parseValidatedGradingResponse', () => {
       attemptFor(buildResponseBody({ wordCount: 999, wordCountWarning: 'made up' })),
     );
 
-    assert.equal((result as Record<string, unknown>).wordCount, undefined);
-    assert.equal((result as Record<string, unknown>).wordCountWarning, undefined);
+    assert.equal((result.data as Record<string, unknown>).wordCount, undefined);
+    assert.equal((result.data as Record<string, unknown>).wordCountWarning, undefined);
   });
 
   it('rejects a task 1 grade whose critical error repeats the essay text as its correction', () => {
@@ -246,8 +264,8 @@ describe('parseValidatedGradingResponse', () => {
     });
 
     const result = parseValidatedGradingResponse(attemptFor(body, 'task1'));
-    assert.equal(result.errors[0]?.examples[0]?.severity, 'minor');
-    assert.equal(result.errors[0]?.examples[0]?.criterion, 'lexicalResource');
+    assert.equal(result.data.errors[0]?.examples[0]?.severity, 'minor');
+    assert.equal(result.data.errors[0]?.examples[0]?.criterion, 'lexicalResource');
   });
 
   it('accepts the same unrewritten error shape for task 2', () => {
@@ -271,7 +289,7 @@ describe('parseValidatedGradingResponse', () => {
 
     const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
 
-    assert.equal(result.errors.length, 1);
+    assert.equal(result.data.errors.length, 1);
   });
 
   it('rejects a task 2 grade that omits the logic-chain analysis', () => {
@@ -298,8 +316,8 @@ describe('parseValidatedGradingResponse', () => {
   it('strips the task 2-only examiner blocks from a task 1 grade', () => {
     const result = parseValidatedGradingResponse(attemptFor(buildResponseBody(), 'task1'));
 
-    assert.equal((result as Record<string, unknown>).logicAnalysis, undefined);
-    assert.equal((result as Record<string, unknown>).sentenceCorrections, undefined);
+    assert.equal((result.data as Record<string, unknown>).logicAnalysis, undefined);
+    assert.equal((result.data as Record<string, unknown>).sentenceCorrections, undefined);
   });
 
   it('strips paragraphFeedback from a task 2 grade even when a chatty model emits it', () => {
@@ -315,7 +333,7 @@ describe('parseValidatedGradingResponse', () => {
 
     const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
 
-    assert.equal((result as Record<string, unknown>).paragraphFeedback, undefined);
+    assert.equal((result.data as Record<string, unknown>).paragraphFeedback, undefined);
   });
 
   it('keeps paragraphFeedback on a task 1 grade when the model returns it', () => {
@@ -332,7 +350,7 @@ describe('parseValidatedGradingResponse', () => {
     const result = parseValidatedGradingResponse(attemptFor(body, 'task1'));
 
     assert.deepEqual(
-      (result as Record<string, unknown>).paragraphFeedback,
+      (result.data as Record<string, unknown>).paragraphFeedback,
       paragraphFeedback,
     );
   });
@@ -345,13 +363,13 @@ describe('parseValidatedGradingResponse', () => {
 
     const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
 
-    assert.equal(result.sentenceCorrections?.length, 8);
+    assert.equal(result.data.sentenceCorrections?.length, 8);
   });
 
   it('preserves the flawType label on a task 2 logic analysis entry', () => {
     const result = parseValidatedGradingResponse(attemptFor(buildResponseBody(), 'task2'));
 
-    assert.equal(result.logicAnalysis?.[0]?.flawType, 'Slippery Slope');
+    assert.equal(result.data.logicAnalysis?.[0]?.flawType, 'Slippery Slope');
   });
 
   it('accepts a task 2 logic analysis entry that omits the optional flawType', () => {
@@ -367,7 +385,7 @@ describe('parseValidatedGradingResponse', () => {
 
     const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
 
-    assert.equal(result.logicAnalysis?.[0]?.flawType, undefined);
+    assert.equal(result.data.logicAnalysis?.[0]?.flawType, undefined);
   });
 
   it('drops an off-taxonomy flawType so a model hallucination never reaches the UI badge', () => {
@@ -384,7 +402,7 @@ describe('parseValidatedGradingResponse', () => {
 
     const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
 
-    assert.equal(result.logicAnalysis?.[0]?.flawType, undefined);
+    assert.equal(result.data.logicAnalysis?.[0]?.flawType, undefined);
   });
 
   it('keeps the client-facing message free of model diagnostics', () => {
@@ -396,5 +414,125 @@ describe('parseValidatedGradingResponse', () => {
       assert(err.logDetail.includes('completionTokens=200'));
       assert(!err.usageError.includes('completionTokens'));
     }
+  });
+
+  describe('non-Latin script leak policy', () => {
+    it('rejects a non-final attempt whose upgradeHint leaks a Hebrew glyph', () => {
+      const body = buildResponseBody({
+        taskResponse: {
+          ...criterion,
+          strengths: [
+            { text: 'Có lập trường rõ', canUpgradeFurther: true, upgradeHint: '...của một bên בלבד.' },
+          ],
+        },
+      });
+
+      assert.throws(
+        () => parseValidatedGradingResponse(attemptFor(body, 'task2', { isFinalAttempt: false })),
+        (err: unknown) =>
+          err instanceof GradingResponseRejection &&
+          /^AI grading response contained non-Latin script text\./u.test(err.usageError),
+      );
+    });
+
+    it('strips the same leak on the final attempt and returns the sanitized grade', () => {
+      const body = buildResponseBody({
+        taskResponse: {
+          ...criterion,
+          strengths: [
+            { text: 'Có lập trường rõ', canUpgradeFurther: true, upgradeHint: '...của một bên בלבד.' },
+          ],
+        },
+      });
+
+      const result = parseValidatedGradingResponse(
+        attemptFor(body, 'task2', { isFinalAttempt: true }),
+      );
+
+      assert.deepEqual(result.foreignFieldPaths, ['taskResponse.strengths[0].upgradeHint']);
+      assert.equal(asStrengthItem(result.data.taskResponse.strengths[0])?.upgradeHint, '...của một bên.');
+    });
+
+    it('does not reject a clean non-final attempt', () => {
+      const result = parseValidatedGradingResponse(
+        attemptFor(buildResponseBody(), 'task2', { isFinalAttempt: false }),
+      );
+
+      assert.deepEqual(result.foreignFieldPaths, []);
+    });
+
+    it('passes through a glyph that also appears in the learner essay (essay-origin guard)', () => {
+      const body = buildResponseBody({
+        coherenceCohesion: {
+          ...criterion,
+          weaknesses: ['Học sinh trích dẫn "בלבד" nhưng chưa giải thích.'],
+        },
+      });
+
+      const result = parseValidatedGradingResponse(
+        attemptFor(body, 'task2', {
+          isFinalAttempt: false,
+          learnerInput: {
+            essay: 'The student quoted "בלבד" without explaining it.',
+            question: cleanLearnerInput.question,
+          },
+        }),
+      );
+
+      assert.deepEqual(result.foreignFieldPaths, []);
+    });
+
+    it('does not reject a non-final attempt whose only difference is whitespace cleanup', () => {
+      const body = buildResponseBody({
+        taskResponse: {
+          ...criterion,
+          description: '  Đủ ý .',
+          weaknesses: ['Cần thêm ví dụ  hơn'],
+        },
+      });
+
+      const result = parseValidatedGradingResponse(
+        attemptFor(body, 'task2', { isFinalAttempt: false }),
+      );
+
+      assert.deepEqual(result.foreignFieldPaths, []);
+    });
+
+    it('rejects a non-final attempt whose upgradeHint leaks a Cf format-control glyph (RLO)', () => {
+      const body = buildResponseBody({
+        taskResponse: {
+          ...criterion,
+          strengths: [
+            { text: 'Có lập trường rõ', canUpgradeFurther: true, upgradeHint: '...của một bên ‮flip.' },
+          ],
+        },
+      });
+
+      assert.throws(
+        () => parseValidatedGradingResponse(attemptFor(body, 'task2', { isFinalAttempt: false })),
+        (err: unknown) =>
+          err instanceof GradingResponseRejection &&
+          /^AI grading response contained non-Latin script text\./u.test(err.usageError),
+      );
+    });
+
+    it('rejects a final attempt whose strip would empty a required .min(1) field', () => {
+      const body = buildResponseBody({
+        logicAnalysis: [
+          {
+            currentLogic: 'Regulation → Protect children → Healthy',
+            problem: 'בלבד',
+            recommendedLogic: 'Regulation → Reduce exposure → Protect development → Healthier behaviour',
+          },
+        ],
+      });
+
+      assert.throws(
+        () => parseValidatedGradingResponse(attemptFor(body, 'task2', { isFinalAttempt: true })),
+        (err: unknown) =>
+          err instanceof GradingResponseRejection &&
+          /left required fields empty/u.test(err.usageError),
+      );
+    });
   });
 });

@@ -220,4 +220,17 @@ describe('buildGradingPrompt', () => {
       assert(system.includes('"sentenceCorrections"'))
     })
   })
+
+  describe('output script constraint', () => {
+    const SCRIPT_RULE =
+      '- All feedback text must use only Latin script (Vietnamese with diacritics or English), digits, and standard punctuation. Do NOT include Hebrew, Arabic, Cyrillic, Greek, Devanagari, Thai, Hangul, Japanese kana, or CJK ideographs anywhere in the output.'
+
+    it('includes the script-constraint rule for task 1', () => {
+      assert(task1System().includes(SCRIPT_RULE))
+    })
+
+    it('includes the script-constraint rule for task 2', () => {
+      assert(task2System().includes(SCRIPT_RULE))
+    })
+  })
 })
