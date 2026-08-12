@@ -133,12 +133,20 @@ export class GradingService {
         aiUsage.totalTokens = response.usage?.total_tokens ?? 0;
         aiUsage.finishReason = choice?.finish_reason ?? null;
 
-        validatedResponse = parseValidatedGradingResponse({
+        const parseResult = parseValidatedGradingResponse({
           aiText: choice?.message?.content ?? '',
           finishReason: aiUsage.finishReason,
           completionTokens: aiUsage.completionTokens,
           task: essay.task,
+          isFinalAttempt: attempt === GRADING_OPENAI_MAX_ATTEMPTS,
+          learnerInput: { essay: essay.content, question: essay.question },
         });
+        validatedResponse = parseResult.data;
+        if (parseResult.foreignFieldPaths.length > 0) {
+          this.logger.warn(
+            `grading.script.sanitized task=${essay.task} paths=${parseResult.foreignFieldPaths.join('|')}`,
+          );
+        }
         break;
       } catch (err) {
         const isRetryable =

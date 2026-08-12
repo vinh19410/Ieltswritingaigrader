@@ -4,6 +4,7 @@ import {
   type GeneratedGradingResponse,
 } from '@writebuddy/contracts';
 import { applyTask1ErrorCriterionDerivation } from './grading-error-normalization';
+import { sanitizeGeneratedGradingResponse } from './grading-output-script-sanitizer';
 import { sanitizeStrengthsSummary } from './word-count-warning';
 
 /** Top-N cap for the Task 2 sentence-correction table so learners are not overwhelmed. */
@@ -33,6 +34,14 @@ export type GradingResponseAttempt = {
   finishReason: string | null;
   completionTokens: number;
   task: string;
+  isFinalAttempt: boolean;
+  learnerInput: { essay: string; question: string };
+};
+
+/** Result of one successfully parsed attempt, plus which fields the sanitizer touched. */
+export type ParsedGradingResponse = {
+  data: GeneratedGradingResponse;
+  foreignFieldPaths: string[];
 };
 
 /**
@@ -44,8 +53,8 @@ export type GradingResponseAttempt = {
  */
 export function parseValidatedGradingResponse(
   attempt: GradingResponseAttempt,
-): GeneratedGradingResponse {
-  const { aiText, finishReason, completionTokens, task } = attempt;
+): ParsedGradingResponse {
+  const { aiText, finishReason, completionTokens, task, isFinalAttempt, learnerInput } = attempt;
   const context = `finishReason=${finishReason ?? 'unknown'}, completionTokens=${completionTokens}, responseChars=${aiText.length}`;
 
   if (!aiText) {
@@ -138,5 +147,30 @@ export function parseValidatedGradingResponse(
     );
   }
 
-  return responseForEnforcement;
+  const scriptResult = sanitizeGeneratedGradingResponse(responseForEnforcement, learnerInput);
+  if (scriptResult.foreignFieldPaths.length > 0) {
+    if (!isFinalAttempt) {
+      throw new GradingResponseRejection(
+        'AI grading response contained non-Latin script text.',
+        `Non-Latin script in fields: ${scriptResult.foreignFieldPaths.join(', ')}; ${context}`,
+      );
+    }
+
+    // Final attempt: guard strip-to-empty on required `.min(1)` fields — if the
+    // sanitized copy no longer satisfies the schema, reject anyway rather than
+    // silently persist a blank field (runtime read paths do not re-validate).
+    const reValidated = generatedGradingResponseSchema.safeParse(scriptResult.sanitized);
+    if (!reValidated.success) {
+      const issues = reValidated.error.issues
+        .slice(0, 3)
+        .map((issue) => issue.path.join('.') || '<root>')
+        .join(', ');
+      throw new GradingResponseRejection(
+        'AI grading response left required fields empty after script sanitization.',
+        `Post-strip schema failure: ${issues}; ${context}`,
+      );
+    }
+  }
+
+  return { data: scriptResult.sanitized, foreignFieldPaths: scriptResult.foreignFieldPaths };
 }

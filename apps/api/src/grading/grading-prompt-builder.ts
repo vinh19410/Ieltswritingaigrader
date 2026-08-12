@@ -482,6 +482,7 @@ ${isTask1 ? '- For each allowed paragraph label you can clearly identify, add on
 ${isTask1 ? '- Task 1 only: every error example MUST include "errorType" (taxonomy code) and "severity" (critical|major|minor|low); critical/major require a real rewrite in correction and non-empty explanation\n- Task 1 must NOT include "logicAnalysis" or "sentenceCorrections"\n' : '- Task 2 only: you MUST include a non-empty "logicAnalysis" array (at least one reasoning-chain entry) and a non-empty "sentenceCorrections" array (at most 8, ranked by impact); the JSON is invalid for Task 2 without both\n- Task 2 must NOT include "paragraphFeedback"; the sentenceCorrections and logicAnalysis tables replace per-paragraph analysis\n'}- Keep quoted essay text under 18 words per error example
 - For each error example, correction must be a complete corrected English sentence with enough surrounding context, not an isolated phrase
 - Every error example text must preserve the essay's original casing, punctuation, and wording
+- All feedback text must use only Latin script (Vietnamese with diacritics or English), digits, and standard punctuation. Do NOT include Hebrew, Arabic, Cyrillic, Greek, Devanagari, Thai, Hangul, Japanese kana, or CJK ideographs anywhere in the output.
 - REMEMBER: Score from descriptor evidence. Do not inflate unsupported high bands, and do not cap high-band evidence because of isolated slips.`;
 
   const user = `Task: IELTS Writing ${isTask1 ? 'Task 1' : 'Task 2'}
