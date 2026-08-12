@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { ObjectId } from 'mongodb';
 import {
   alignEssayQuoteToText,
   alignGrammarErrorsToEssay,
@@ -12,6 +13,8 @@ import {
   type GradingRequest,
 } from '@writebuddy/contracts';
 import { buildGradingPrompt } from './grading-prompt-builder';
+import { GradingService } from './grading.service';
+import { GRADING_OPENAI_MAX_ATTEMPTS } from './grading-openai-runtime';
 import { sanitizeStrengthsSummary } from './word-count-warning';
 
 const mockEssay: GradingRequest = {
@@ -607,3 +610,247 @@ describe('grading error quote alignment', () => {
     assert.equal(aligned[0]?.examples[0]?.text, 'The tables below show response to a questionnaire');
   });
 });
+
+describe('GradingService - non-Latin script leak retry policy', () => {
+  const scriptEssayRequest: GradingRequest = {
+    essay: {
+      content: 'Technology helps people communicate faster and work more efficiently.',
+      question: 'Some people think technology has made life better. To what extent do you agree?',
+      task: 'task2',
+      type: 'opinion',
+    },
+  };
+
+  const cleanCriterion = {
+    band: 7,
+    description: 'Bài viết trả lời đúng trọng tâm.',
+    strengths: [{ text: 'Có lập trường rõ với "communicate faster"', canUpgradeFurther: false, upgradeHint: '' }],
+    weaknesses: ['Cần thêm ví dụ cụ thể'],
+    suggestions: [{ problem: 'communicate faster', fix: 'communicate more efficiently', explanation: 'Diễn đạt tự nhiên hơn.' }],
+  };
+
+  const cleanTask2Response = {
+    taskResponse: cleanCriterion,
+    coherenceCohesion: cleanCriterion,
+    lexicalResource: cleanCriterion,
+    grammaticalRange: cleanCriterion,
+    errors: [],
+    logicAnalysis: [
+      {
+        currentLogic: 'Technology → Faster communication → Better life',
+        problem: 'Thiếu explanation về vì sao giao tiếp nhanh cải thiện chất lượng sống.',
+        recommendedLogic: 'Technology → Faster communication → Stronger relationships → Better life',
+      },
+    ],
+    sentenceCorrections: [
+      {
+        original: 'Technology helps people communicate faster and work more efficiently.',
+        problem: 'TR: ý còn chung, chưa chứng minh.',
+        criterion: 'taskResponse',
+        rewrite: 'Modern technology enables people to communicate almost instantly.',
+      },
+    ],
+  };
+
+  // Leak sits in a plain `weaknesses[]` string (no `.min(1)` on the array item), so
+  // stripping it down to an empty string still satisfies the schema — a "survivable" leak.
+  const survivableLeakTask2Response = {
+    ...cleanTask2Response,
+    coherenceCohesion: {
+      ...cleanCriterion,
+      weaknesses: ['Cần thêm ví dụ cụ thể בלבד ở đây'],
+    },
+  };
+
+  // Leak is the ENTIRE `logicAnalysis[0].problem` string, which is `.min(1)` in the
+  // schema — stripping it away leaves an empty string, so re-validation must fail.
+  const stripToEmptyLeakTask2Response = {
+    ...cleanTask2Response,
+    logicAnalysis: [
+      {
+        ...cleanTask2Response.logicAnalysis[0],
+        problem: 'בלבד',
+      },
+    ],
+  };
+
+  it('spends attempt 2 on a script-leak reply, then grades cleanly once attempt 2 is clean', async () => {
+    const db = createMemoryDb(new ObjectId());
+    const usageLogger = createUsageLogger();
+    const service = new GradingService(
+      db as never,
+      createConfigService() as never,
+      usageLogger as never,
+      createEventEmitter() as never,
+    );
+    const loggerSpy = createLoggerSpy();
+    (service as unknown as { logger: unknown }).logger = loggerSpy;
+    const openai = createSequencedOpenAiClient([survivableLeakTask2Response, cleanTask2Response]);
+    (service as unknown as { openai: unknown }).openai = openai;
+
+    const result = await service.gradeEssay(scriptEssayRequest, 'user-1');
+
+    assert.equal(openai.calls, 2);
+    assert.equal(result.overallBand, 7);
+    assert.equal(db.gradingResults.length, 1);
+    // Attempt 1's retry warning is unrelated — the sanitizer warn only fires when a
+    // returned (non-rejected) attempt still carried a leak, which attempt 2 does not.
+    assert.equal(loggerSpy.warnCalls.filter((msg) => msg.includes('grading.script.sanitized')).length, 0);
+  });
+
+  it('strips a survivable leak on the final attempt, warns once, and still returns 200', async () => {
+    const db = createMemoryDb(new ObjectId());
+    const usageLogger = createUsageLogger();
+    const service = new GradingService(
+      db as never,
+      createConfigService() as never,
+      usageLogger as never,
+      createEventEmitter() as never,
+    );
+    const loggerSpy = createLoggerSpy();
+    (service as unknown as { logger: unknown }).logger = loggerSpy;
+    const openai = createSequencedOpenAiClient([survivableLeakTask2Response, survivableLeakTask2Response]);
+    (service as unknown as { openai: unknown }).openai = openai;
+
+    const result = await service.gradeEssay(scriptEssayRequest, 'user-1');
+
+    assert.equal(openai.calls, GRADING_OPENAI_MAX_ATTEMPTS);
+    assert.equal(db.gradingResults.length, 1);
+    assert.equal(result.coherenceCohesion.weaknesses[0], 'Cần thêm ví dụ cụ thể ở đây');
+    const sanitizedWarnCalls = loggerSpy.warnCalls.filter((msg) => msg.includes('grading.script.sanitized'));
+    assert.equal(sanitizedWarnCalls.length, 1);
+  });
+
+  it('rejects the essay when every attempt strips a required field down to empty', async () => {
+    const db = createMemoryDb(new ObjectId());
+    const usageLogger = createUsageLogger();
+    const service = new GradingService(
+      db as never,
+      createConfigService() as never,
+      usageLogger as never,
+      createEventEmitter() as never,
+    );
+    const loggerSpy = createLoggerSpy();
+    (service as unknown as { logger: unknown }).logger = loggerSpy;
+    const openai = createSequencedOpenAiClient([
+      stripToEmptyLeakTask2Response,
+      stripToEmptyLeakTask2Response,
+    ]);
+    (service as unknown as { openai: unknown }).openai = openai;
+
+    await assert.rejects(
+      () => service.gradeEssay(scriptEssayRequest, 'user-1'),
+      /Essay grading failed/u,
+    );
+
+    assert.equal(openai.calls, GRADING_OPENAI_MAX_ATTEMPTS);
+    assert.equal(db.gradingResults.length, 0);
+    assert.equal(usageLogger.calls.at(-1)?.success, false);
+  });
+});
+
+function createMemoryDb(essayId: ObjectId) {
+  const state = {
+    essays: [] as Array<Record<string, unknown>>,
+    gradingResults: [] as Array<Record<string, unknown>>,
+    collection(name: string) {
+      if (name === 'essays') {
+        return {
+          insertOne: async (doc: Record<string, unknown>) => {
+            state.essays.push({ ...doc, _id: essayId });
+            return { insertedId: essayId };
+          },
+          updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }),
+        };
+      }
+      if (name === 'grading_results') {
+        return {
+          insertOne: async (doc: Record<string, unknown>) => {
+            state.gradingResults.push(doc);
+            return { insertedId: new ObjectId() };
+          },
+        };
+      }
+      if (name === 'writing_questions') {
+        return { findOne: async () => null };
+      }
+      throw new Error(`Unexpected collection: ${name}`);
+    },
+  };
+
+  return state;
+}
+
+function createConfigService() {
+  return {
+    get(key: string, defaultValue?: string) {
+      if (key === 'OPENAI_API_KEY') return 'test-key';
+      return defaultValue;
+    },
+  };
+}
+
+function createUsageLogger() {
+  const calls: Array<{ success: boolean }> = [];
+
+  return {
+    calls,
+    logUsage(entry: { success: boolean }) {
+      calls.push(entry);
+    },
+  };
+}
+
+function createEventEmitter() {
+  return {
+    emit() {
+      return true;
+    },
+  };
+}
+
+/** Spies on the NestJS `Logger` calls the service makes so a test can assert on them. */
+function createLoggerSpy() {
+  const warnCalls: string[] = [];
+  const errorCalls: unknown[] = [];
+
+  return {
+    warnCalls,
+    errorCalls,
+    warn(message: string) {
+      warnCalls.push(message);
+    },
+    error(...args: unknown[]) {
+      errorCalls.push(args);
+    },
+    log() {},
+  };
+}
+
+/** Serves one reply per call so a test can script what the model returns on each attempt. */
+function createSequencedOpenAiClient(responseBodies: unknown[]) {
+  let calls = 0;
+
+  return {
+    get calls() {
+      return calls;
+    },
+    chat: {
+      completions: {
+        create: async () => {
+          const body = responseBodies[Math.min(calls, responseBodies.length - 1)];
+          calls += 1;
+          return {
+            choices: [
+              {
+                finish_reason: 'stop',
+                message: { content: JSON.stringify(body) },
+              },
+            ],
+            usage: { prompt_tokens: 100, completion_tokens: 200, total_tokens: 300 },
+          };
+        },
+      },
+    },
+  };
+}
