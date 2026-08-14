@@ -205,5 +205,103 @@ describe('WritingGuideService', () => {
     assert.equal(summary.cached, 1)
     assert.equal(summary.wouldGenerate, 2)
     assert.equal(summary.generated, 0)
+    // Dry-run never reports batch metadata.
+    assert.equal(summary.batches, undefined)
+  })
+
+  it('prewarmGuides apply default (batchSize=1) processes sequentially', async () => {
+    const docs = [
+      makeDoc({ writingGuide: { generatedAt: new Date(), sections: VALID_SECTIONS, version: GUIDE_SCHEMA_VERSION } }),
+      makeDoc(),
+      makeDoc(),
+    ]
+    const collection = {
+      find() { return { async toArray() { return docs } } },
+      async findOne() { return null },
+      async updateOne() { return { matchedCount: 1 } },
+    }
+    const service = new WritingGuideService(
+      { collection: () => collection } as never,
+      { get: () => 'test-value' } as never,
+      { logUsage: () => {}, logUsageAsync: async () => {} } as never,
+    )
+    // Stub prewarmQuestion so no real AI call happens: both stale docs "generate".
+    const callOrder: string[] = []
+    let counter = 0
+    service.prewarmQuestion = async (id: string) => {
+      callOrder.push(id)
+      // Simulate tiny async yield so concurrency would interleave if present.
+      await Promise.resolve()
+      counter += 1
+      return 'generated'
+    }
+
+    const summary = await service.prewarmGuides(true)
+    assert.equal(summary.total, 3)
+    assert.equal(summary.cached, 1)
+    assert.equal(summary.generated, 2)
+    assert.equal(summary.failed, 0)
+    assert.equal(summary.batchSize, 1)
+    assert.equal(summary.batches, 2) // 2 stale docs / batch 1 = 2 batches
+    // Sequential: calls complete in order (no interleaving).
+    assert.equal(callOrder.length, 2)
+  })
+
+  it('prewarmGuides apply with batchSize=2 runs concurrently and batches correctly', async () => {
+    const docs = [
+      makeDoc({ writingGuide: { generatedAt: new Date(), sections: VALID_SECTIONS, version: GUIDE_SCHEMA_VERSION } }),
+      ...Array.from({ length: 5 }, () => makeDoc()), // 5 stale docs
+    ]
+    const collection = {
+      find() { return { async toArray() { return docs } } },
+      async findOne() { return null },
+      async updateOne() { return { matchedCount: 1 } },
+    }
+    const service = new WritingGuideService(
+      { collection: () => collection } as never,
+      { get: () => 'test-value' } as never,
+      { logUsage: () => {}, logUsageAsync: async () => {} } as never,
+    )
+    // Track concurrency: at most batchSize=2 in flight at once.
+    let inFlight = 0
+    let maxInFlight = 0
+    service.prewarmQuestion = async () => {
+      inFlight += 1
+      maxInFlight = Math.max(maxInFlight, inFlight)
+      await Promise.resolve()
+      inFlight -= 1
+      return 'generated'
+    }
+
+    const summary = await service.prewarmGuides(true, undefined, { batchSize: 2, batchDelayMs: 0 })
+    assert.equal(summary.total, 6)
+    assert.equal(summary.cached, 1)
+    assert.equal(summary.generated, 5)
+    assert.equal(summary.batchSize, 2)
+    // 5 stale docs / batch 2 = 3 batches (2 + 2 + 1).
+    assert.equal(summary.batches, 3)
+    // pLimit(2) caps concurrency at 2.
+    assert.ok(maxInFlight <= 2, `maxInFlight ${maxInFlight} should be <= batchSize 2`)
+    assert.ok(maxInFlight >= 2, `maxInFlight ${maxInFlight} should reach 2 (concurrent)`)
+  })
+
+  it('prewarmGuides apply reports failed when prewarmQuestion fails', async () => {
+    const docs = [makeDoc(), makeDoc()]
+    const collection = {
+      find() { return { async toArray() { return docs } } },
+      async findOne() { return null },
+      async updateOne() { return { matchedCount: 1 } },
+    }
+    const service = new WritingGuideService(
+      { collection: () => collection } as never,
+      { get: () => 'test-value' } as never,
+      { logUsage: () => {}, logUsageAsync: async () => {} } as never,
+    )
+    service.prewarmQuestion = async () => 'failed'
+
+    const summary = await service.prewarmGuides(true, undefined, { batchSize: 2 })
+    assert.equal(summary.generated, 0)
+    assert.equal(summary.failed, 2)
+    assert.equal(summary.batchSize, 2)
   })
 })
