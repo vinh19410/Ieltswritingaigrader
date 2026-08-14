@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "Regression verification + acceptance"
-status: pending
+status: completed
 priority: P1
 effort: "1h"
 dependencies: [2]
@@ -30,11 +30,18 @@ Chạy full regression (typecheck + contracts + api + web tests) và đối chi�
 5. Kiểm tra git diff prompt builder: block Task 1 không đổi (hoặc chỉ đổi whitespace vô hại), chỉ `TASK_2_LOGIC_AND_SENTENCE_RULES` + `task2JsonBlocks` đổi.
 
 ## Success Criteria
-- [ ] `pnpm run typecheck` xanh
-- [ ] `pnpm test` xanh toàn workspace, số test không giảm so với pre-change run (không skip/weaken)
-- [ ] Task 1 prompt byte-identical (diff check)
-- [ ] Historical Task 2 render không strip + không lỗi
-- [ ] Token budget: risk math ghi nhận ở worst-case 5 entries (~1000–1250 tok ≈ 8–10% của 12000); sau beta deploy theo dõi finishReason qua aiUsageLog — nếu xuất hiện length-failures: iterate prompt theo contingency "ưu tiên 3 entries đầy đủ" trước khi cân nhắc nâng cap
+- [x] `pnpm run typecheck` xanh
+- [x] `pnpm test` xanh toàn workspace, số test không giảm so với pre-change run (không skip/weaken)
+- [x] Task 1 prompt byte-identical (diff check)
+- [x] Historical Task 2 render không strip + không lỗi
+- [x] Token budget: risk math ghi nhận ở worst-case 5 entries (~1000–1250 tok ≈ 8–10% của 12000); sau beta deploy theo dõi finishReason qua aiUsageLog — nếu xuất hiện length-failures: iterate prompt theo contingency "ưu tiên 3 entries đầy đủ" trước khi cân nhắc nâng cap
+
+Evidence (2026-08-14):
+- Workspace typecheck 5/5; full sweep sau rebase onto develop `ef345581`: contracts 105 + api 754 + web 144 = 1003 pass, 0 fail
+- +21 tests mới, 0 removed — baseline no-decrease gate PASS
+- Task 1 system prompt byte-identical — md5 (bar chart + process) + prompt tests
+- Tester subagent DONE; code review 9.5/10, 0 critical/important → auto-approve; kongming checkpoints GO (post-plan-gates, post-implementation)
+- Nits chấp nhận (documented, non-blocking): 18-word cap prompt-only (quyết định plan); final-attempt sanitize strip có thể persist empty string cho optional VI fields (UI truthiness gates che); không live OpenAI grading run trong pipeline (beta smoke post-deploy theo plan)
 
 ## Risk Assessment
 Nếu full sweep đỏ ở vùng không liên quan (vd do active plan Task 1 vocabulary merge song song) → xác định nguyên nhân theo file, không sửa qua loa; nếu conflict rebase với `260814-1338`, resolve giữ cả hai vùng (khác file nên conflict thực tế gần như không có).

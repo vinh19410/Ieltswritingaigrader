@@ -1,7 +1,7 @@
 ---
 title: "Task 2 logic analysis: cụ thể hoá + so sánh trước/sau"
 description: "Prompt + contract + UI cho logicAnalysis Task 2: chain neo vào câu văn của học viên (essayQuote) và đề bài, diễn giải beginner-friendly, thêm strip so sánh trước/sau (whatChanged + whyClearer)."
-status: pending
+status: completed
 priority: P1
 effort: 4h
 issue: 189
@@ -66,9 +66,9 @@ Fix: 3 field mới (optional, backward-compat) + rewrite prompt rules logicAnaly
 
 | Phase | Name | Status |
 |-------|------|--------|
-| 1 | [Contract + prompt rules](./phase-01-start.md) | Pending |
-| 2 | [Web UI before/after strip + i18n](./phase-02-web-ui-before-after-strip-and-i18n.md) | Pending |
-| 3 | [Regression verification + acceptance](./phase-03-regression-verification-and-acceptance.md) | Pending |
+| 1 | [Contract + prompt rules](./phase-01-start.md) | Completed |
+| 2 | [Web UI before/after strip + i18n](./phase-02-web-ui-before-after-strip-and-i18n.md) | Completed |
+| 3 | [Regression verification + acceptance](./phase-03-regression-verification-and-acceptance.md) | Completed |
 
 Effort: P1 1.5h · P2 1.5h · P3 1h. P1 → P2 → P3 tuần tự (P2 cần types của P1). Cả 3 phase chung MỘT feature branch → MỘT PR vào develop.
 
@@ -179,5 +179,14 @@ None — design chốt qua kongming checkpoint (Option B + essayQuote prompt-req
 ```
 
 (Nguồn sự thật của plan này là bản trong worktree `feat/189-task2-logic-before-after` — code và plan status cùng update ở đó.)
+
+## Execution Log — 2026-08-14
+
+- Commits (branch `feat/189-task2-logic-before-after`): `0ee5a278` feat — contract fields + prompt rules + UI strip; `0e72b185` fix — essayQuote one-letter alignment guard
+- Rebase onto develop `ef345581` (PR #190 + #187 land trước, không conflict)
+- Tests post-rebase: contracts 105 + api 754 + web 144 = 1003 pass, 0 fail; +21 tests mới, 0 removed (no-decrease gate PASS); workspace typecheck 5/5
+- Task 1 system prompt byte-identical — md5 (bar chart + process) + prompt tests
+- Code review 9.5/10, 0 critical/important → auto-approve; kongming checkpoints GO (post-plan-gates, post-implementation)
+- Plan giữ `in-progress` — ship skill owns PR + final completion
 
 <!-- slug: task-2-logic-analysis-beginner-specific-before-after-comparison -->

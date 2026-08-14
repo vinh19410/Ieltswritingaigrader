@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "Contract + prompt rules"
-status: pending
+status: completed
 priority: P1
 effort: "1.5h"
 dependencies: []
@@ -70,6 +70,12 @@ Field mới là optional strings trong zod schema dùng đúng pattern `flawType
 - [x] Task 2 prompt chứa đầy đủ rules mới + template 7 field; Task 1 prompt unchanged (không chứa 3 token mới + JSON key, giữ nguyên dòng cấm hiện có)
 - [x] Parse tests: legacy pass, full pass, empty-string → undefined, non-substring essayQuote → dropped; sentenceCorrections/TR/DRY sentences nguyên văn
 - [x] `pnpm --filter @writebuddy/contracts test` + `pnpm --filter @writebuddy/api test -- grading-prompt-builder grading-response-validation` xanh
+
+Evidence (2026-08-14):
+- Contracts 105/105 pass — `optionalFilledString` preprocess thêm `essayQuote`/`whatChanged`/`whyClearer` vào `logicAnalysisItemSchema`
+- Task 2 prompt rewrite verified by `grading-prompt-builder.test.ts` (+9 tests)
+- `essayQuote` alignment trong `grading-response-validation.ts` (+8 tests, incl. one-letter guard — commit `0e72b185`)
+- Enforcement test chấp nhận 7-field entry (legacy 4-field vẫn pass)
 
 ## Risk Assessment
 Model bỏ trống field VI mới → prompt REQUIRED + few-shot đầy đủ; schema preprocess empty → undefined nên field thiếu chỉ làm strip ẩn, KHÔNG mất grade (không thêm schema hard-fail). Không có metric fill-rate tự động (đã audit: grep fillRate trong apps/ + packages/ = 0 hits; grading-evals không đo logicAnalysis) — theo dõi bằng smoke check beta + aiUsageLog, iterate prompt wording nếu thiếu field hàng loạt. Chain vẫn generic → WRONG/RIGHT example + "derive từ essayQuote" rule; accept residual rate, re-tune ở cook nếu cần.

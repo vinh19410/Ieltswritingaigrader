@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Web UI before/after strip + i18n"
-status: pending
+status: completed
 priority: P1
 effort: "1.5h"
 dependencies: [1]
@@ -58,6 +58,10 @@ Component `LogicAnalysisCard` trong `grading-logic-analysis-section.tsx` — gri
 - [x] Card mới render đủ: quote + 3 cột + strip so sánh
 - [x] Item cũ render không strip, không quote, không layout vỡ
 - [x] `pnpm --filter @writebuddy/web test` xanh (logic-analysis test + các test khác không regress)
+
+Evidence (2026-08-14):
+- Web 144/144 pass (+4 tests) — blockquote + comparison strip render; labels vi/en đã thêm
+- Legacy entry (4 field cũ) render không strip — backward-compat case xanh
 
 ## Risk Assessment
 Strip làm card dài hơn → field ≤35 từ mỗi cái nên chấp nhận được; mobile stack dọc theo pattern `grid-cols-1 md:grid-cols-3` sẵn có. Type mismatch nếu Phase 1 chưa merge → Phase 2 phụ thuộc Phase 1 (dependencies: [1]).
