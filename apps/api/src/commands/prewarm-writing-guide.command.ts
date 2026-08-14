@@ -4,6 +4,8 @@ import { WritingGuideService } from '../writing-questions/writing-guide.service'
 interface PrewarmWritingGuideOptions {
   apply?: boolean;
   task?: 'task1' | 'task2';
+  batchSize?: number;
+  batchDelayMs?: number;
 }
 
 /**
@@ -15,6 +17,11 @@ interface PrewarmWritingGuideOptions {
  * scopes the sweep (Task 1 generic guides are cheap and rarely need
  * prewarming; Task 2 is the rich scaffold worth caching).
  *
+ * Batch processing (`--apply` only): `--batch-size N` runs up to N questions
+ * concurrently per batch (via p-limit; the in-flight dedupe still coalesces
+ * same-key overlap), and `--batch-delay-ms M` sleeps M ms between batches to
+ * respect OpenAI rate limits. Progress prints to stderr after each batch.
+ *
  * No `--activate`/`--rollback` (unlike sample-essay): the guide uses a light
  * versioned cache — a version mismatch simply regenerates on the next read,
  * and the static fallback keeps the panel usable during a miss.
@@ -25,7 +32,7 @@ interface PrewarmWritingGuideOptions {
  */
 @Command({
   name: 'prewarm-writing-guide',
-  description: 'Inventory or prewarm the writing-guide cache (versioned)',
+  description: 'Inventory or prewarm the writing-guide cache (versioned, batched)',
 })
 export class PrewarmWritingGuideCommand extends CommandRunner {
   constructor(private readonly guideService: WritingGuideService) {
@@ -33,7 +40,10 @@ export class PrewarmWritingGuideCommand extends CommandRunner {
   }
 
   async run(_passedParams: string[], options: PrewarmWritingGuideOptions): Promise<void> {
-    const summary = await this.guideService.prewarmGuides(options.apply ?? false, options.task);
+    const summary = await this.guideService.prewarmGuides(options.apply ?? false, options.task, {
+      batchSize: options.batchSize,
+      batchDelayMs: options.batchDelayMs,
+    });
     console.log(
       JSON.stringify({
         mode: options.apply ? 'apply' : 'dry-run',
@@ -57,5 +67,29 @@ export class PrewarmWritingGuideCommand extends CommandRunner {
       throw new Error(`--task must be 'task1' or 'task2', got: ${value}`);
     }
     return value;
+  }
+
+  @Option({
+    flags: '-b, --batch-size <n>',
+    description: 'Concurrent questions per batch in apply mode (default: 1 = sequential)',
+  })
+  parseBatchSize(value: string): number {
+    const n = Number.parseInt(value, 10);
+    if (!Number.isFinite(n) || n < 1) {
+      throw new Error(`--batch-size must be a positive integer, got: ${value}`);
+    }
+    return n;
+  }
+
+  @Option({
+    flags: '-d, --batch-delay-ms <ms>',
+    description: 'Delay between batches in apply mode, milliseconds (default: 0)',
+  })
+  parseBatchDelayMs(value: string): number {
+    const n = Number.parseInt(value, 10);
+    if (!Number.isFinite(n) || n < 0) {
+      throw new Error(`--batch-delay-ms must be a non-negative integer, got: ${value}`);
+    }
+    return n;
   }
 }

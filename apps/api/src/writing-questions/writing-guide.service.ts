@@ -1,6 +1,7 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { Collection, Db, ObjectId } from 'mongodb';
 import OpenAI from 'openai';
+import pLimit from 'p-limit';
 import { ConfigService } from '@nestjs/config';
 import { MONGO_DB } from '../database/database.constants';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
@@ -12,6 +13,11 @@ import {
 } from '@writebuddy/contracts';
 import { buildWritingGuideMessages } from './writing-guide-prompt-builder';
 import { parseGeneratedWritingGuide } from './writing-guide-model-output';
+
+/** Inline sleep helper (matches fetch-json-with-retry.ts convention — no shared util yet). */
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 const PUBLIC_WRITING_QUESTION_STATUS = 'published';
 
@@ -41,6 +47,12 @@ export interface WritingGuidePrewarmSummary {
   generated: number;
   failed: number;
   wouldGenerate: number;
+  /** Number of batches actually processed (apply mode only; 0 in dry-run). */
+  batches?: number;
+  /** Effective batch size (apply mode only). */
+  batchSize?: number;
+  /** Effective inter-batch delay in ms (apply mode only). */
+  batchDelayMs?: number;
 }
 
 @Injectable()
@@ -131,14 +143,24 @@ export class WritingGuideService {
 
   /**
    * Sweep published questions and inventory or prewarm their guide cache.
+   *
    * Dry-run inventories how many would be generated; `--apply` generates and
    * persists each stale/missing entry. `taskFilter` scopes the sweep to one
    * task ('task1' | 'task2') so callers can avoid prewarming cheap Task 1
    * generic guides (default: both tasks).
+   *
+   * Batch processing: when `apply` is set, stale questions are processed in
+   * batches of `batchSize` (default 1 = sequential, backward-compatible).
+   * Within a batch, up to `batchSize` questions run concurrently via a p-limit
+   * limiter (the in-flight dedupe still coalesces any same-key overlap), and
+   * the sweep sleeps `batchDelayMs` between batches to respect OpenAI rate
+   * limits. Progress is written to stderr after each batch so stdout stays
+   * clean for the final JSON summary.
    */
   async prewarmGuides(
     apply: boolean,
     taskFilter?: 'task1' | 'task2',
+    options?: { batchSize?: number; batchDelayMs?: number },
   ): Promise<WritingGuidePrewarmSummary> {
     const collection = this.db.collection<WritingQuestionDoc>('writing_questions');
     const filter: Record<string, unknown> = { status: PUBLIC_WRITING_QUESTION_STATUS };
@@ -152,18 +174,57 @@ export class WritingGuideService {
       wouldGenerate: 0,
     };
 
+    // Dry-run: count cached vs wouldGenerate sequentially (no AI calls).
+    if (!apply) {
+      for (const question of questions) {
+        if (question.writingGuide && question.writingGuide.version === GUIDE_SCHEMA_VERSION) {
+          summary.cached += 1;
+        } else {
+          summary.wouldGenerate += 1;
+        }
+      }
+      return summary;
+    }
+
+    // Apply mode: separate already-cached from the work list, then batch the rest.
+    const work: WritingQuestionDoc[] = [];
     for (const question of questions) {
       if (question.writingGuide && question.writingGuide.version === GUIDE_SCHEMA_VERSION) {
         summary.cached += 1;
-        continue;
+      } else {
+        work.push(question);
       }
-      if (!apply) {
-        summary.wouldGenerate += 1;
-        continue;
-      }
-      const result = await this.prewarmQuestion(question._id.toString());
-      summary[result] += 1;
     }
+
+    const batchSize = Math.max(1, options?.batchSize ?? 1);
+    const batchDelayMs = Math.max(0, options?.batchDelayMs ?? 0);
+    const batchCount = Math.ceil(work.length / batchSize);
+    const limit = pLimit(batchSize);
+    const startedAt = Date.now();
+
+    for (let b = 0; b < batchCount; b += 1) {
+      const slice = work.slice(b * batchSize, (b + 1) * batchSize);
+      const results = await Promise.all(
+        slice.map((question) => limit(() => this.prewarmQuestion(question._id.toString()))),
+      );
+      for (const result of results) summary[result] += 1;
+
+      // Progress to stderr (stdout reserved for the final JSON summary).
+      const done = summary.generated + summary.failed;
+      const elapsedMin = (Date.now() - startedAt) / 60000;
+      const rate = done > 0 ? done / elapsedMin : 0;
+      const remaining = work.length - done;
+      const etaMin = rate > 0 ? remaining / rate : 0;
+      console.error(
+        `--- Batch ${b + 1}/${batchCount} | generated=${summary.generated} failed=${summary.failed} ETA ~${etaMin.toFixed(1)}m`,
+      );
+
+      if (batchDelayMs > 0 && b < batchCount - 1) await sleep(batchDelayMs);
+    }
+
+    summary.batches = batchCount;
+    summary.batchSize = batchSize;
+    summary.batchDelayMs = batchDelayMs;
     return summary;
   }
 
