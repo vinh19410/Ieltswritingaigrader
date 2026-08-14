@@ -1,43 +1,209 @@
-import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { ObjectId } from 'mongodb';
-import { WritingGuideService } from './writing-guide.service';
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { ObjectId } from 'mongodb'
+import { GUIDE_SCHEMA_VERSION, type GuideSection } from '@writebuddy/contracts'
+import { WritingGuideService } from './writing-guide.service'
+
+const VALID_SECTIONS: GuideSection[] = [
+  { kind: 'intro', paraphraseHint: 'p', thesisHint: 't' },
+  {
+    kind: 'body',
+    title: 'Body 1',
+    topicSentence: 'ts',
+    ideas: [{ idea: 'i', explain: 'e', example: 'ex', effect: 'ef' }],
+    collocations: [],
+  },
+  {
+    kind: 'body',
+    title: 'Body 2',
+    topicSentence: 'ts',
+    ideas: [{ idea: 'i', explain: 'e', example: 'ex', effect: 'ef' }],
+    collocations: [],
+  },
+  { kind: 'conclusion', summary: 's', restate: 'r' },
+  { kind: 'paraphrasing', chains: [['a', 'b']] },
+]
+
+function makeDoc(overrides: Partial<{
+  _id: ObjectId
+  status: string
+  task: string
+  writingGuide?: { sections: GuideSection[]; generatedAt: Date; version?: string }
+}> = {}) {
+  return {
+    _id: overrides._id ?? new ObjectId(),
+    prompt: 'Discuss both views.',
+    status: overrides.status ?? 'published',
+    task: overrides.task ?? 'task2',
+    title: 'Published prompt',
+    type: 'discussion',
+    ...(overrides.writingGuide !== undefined ? { writingGuide: overrides.writingGuide } : {}),
+  }
+}
+
+function makeService(docResolver: (filter: unknown) => Promise<any>) {
+  const collection = {
+    findFilter: undefined as unknown,
+    updateOneFilter: undefined as unknown,
+    updatePayload: undefined as unknown,
+    async findOne(filter: unknown) {
+      this.findFilter = filter
+      return docResolver(filter)
+    },
+    async updateOne(filter: unknown, payload: unknown) {
+      this.updateOneFilter = filter
+      this.updatePayload = payload
+      return { matchedCount: 1 }
+    },
+    find() {
+      return { async toArray() { return [] as any[] } }
+    },
+  }
+  const service = new WritingGuideService(
+    { collection: () => collection } as never,
+    { get: () => 'test-value' } as never,
+    { logUsage: () => {}, logUsageAsync: async () => {} } as never,
+  )
+  return { service, collection }
+}
 
 describe('WritingGuideService', () => {
   it('only loads guides for published questions', async () => {
-    const questionId = new ObjectId();
-    const generatedAt = new Date('2026-05-28T00:00:00.000Z');
-    const collection = {
-      findFilter: undefined as unknown,
-      findOne(filter: unknown) {
-        this.findFilter = filter;
-        return Promise.resolve({
-          _id: questionId,
-          prompt: 'Discuss both views.',
-          status: 'published',
-          task: 'task2',
-          title: 'Published prompt',
-          type: 'discussion',
-          writingGuide: {
-            generatedAt,
-            sections: [{ title: 'Plan', content: 'Analyze both sides.' }],
-          },
-        });
-      },
-    };
-    const service = new WritingGuideService(
-      { collection: () => collection } as never,
-      { get: () => 'test-value' } as never,
-      { logUsage: () => {} } as never,
-    );
+    const questionId = new ObjectId()
+    const generatedAt = new Date('2026-05-28T00:00:00.000Z')
+    const { service, collection } = makeService(async () =>
+      makeDoc({
+        _id: questionId,
+        writingGuide: {
+          generatedAt,
+          sections: [{ kind: 'generic', title: 'Plan', content: 'Analyze both sides.' }],
+          version: GUIDE_SCHEMA_VERSION,
+        },
+      }),
+    )
 
-    const result = await service.getOrGenerateGuide(questionId.toString());
+    const result = await service.getOrGenerateGuide(questionId.toString())
 
     assert.deepEqual(collection.findFilter, {
       _id: questionId,
       status: 'published',
-    });
-    assert.equal(result?.questionId, questionId.toString());
-    assert.equal(result?.generatedAt, generatedAt.toISOString());
-  });
-});
+    })
+    assert.equal(result?.questionId, questionId.toString())
+    assert.equal(result?.generatedAt, generatedAt.toISOString())
+    assert.equal(result?.version, GUIDE_SCHEMA_VERSION)
+  })
+
+  it('returns cached guide when version matches', async () => {
+    const questionId = new ObjectId()
+    const { service, collection } = makeService(async () =>
+      makeDoc({
+        _id: questionId,
+        writingGuide: {
+          generatedAt: new Date(),
+          sections: VALID_SECTIONS,
+          version: GUIDE_SCHEMA_VERSION,
+        },
+      }),
+    )
+
+    const result = await service.getOrGenerateGuide(questionId.toString())
+
+    // No updateOne call when serving from cache.
+    assert.equal(collection.updateOneFilter, undefined)
+    assert.equal(result?.version, GUIDE_SCHEMA_VERSION)
+    assert.equal(result?.sections.length, 5)
+  })
+
+  it('does NOT return cache when version is missing (forces regen)', async () => {
+    const questionId = new ObjectId()
+    const { service, collection } = makeService(async () =>
+      makeDoc({
+        _id: questionId,
+        writingGuide: {
+          // Legacy doc with no version field — must trigger regen.
+          generatedAt: new Date('2026-01-01'),
+          sections: [{ kind: 'generic', title: 'old', content: 'old' }],
+        },
+      }),
+    )
+
+    // generateGuideSections will throw (no OpenAI key / client in this test),
+    // proving we did NOT short-circuit on the stale cache.
+    await assert.rejects(() => service.getOrGenerateGuide(questionId.toString()))
+    // No cache write happened because generation failed.
+    assert.equal(collection.updateOneFilter, undefined)
+  })
+
+  it('does NOT return cache when version is stale', async () => {
+    const questionId = new ObjectId()
+    const { service } = makeService(async () =>
+      makeDoc({
+        _id: questionId,
+        writingGuide: {
+          generatedAt: new Date('2026-01-01'),
+          sections: VALID_SECTIONS,
+          version: '2025-01-01-v0',
+        },
+      }),
+    )
+
+    await assert.rejects(() => service.getOrGenerateGuide(questionId.toString()))
+  })
+
+  it('prewarmQuestion returns cached when version matches', async () => {
+    const questionId = new ObjectId()
+    const { service, collection } = makeService(async () =>
+      makeDoc({
+        _id: questionId,
+        writingGuide: {
+          generatedAt: new Date(),
+          sections: VALID_SECTIONS,
+          version: GUIDE_SCHEMA_VERSION,
+        },
+      }),
+    )
+
+    const result = await service.prewarmQuestion(questionId.toString())
+    assert.equal(result, 'cached')
+    assert.equal(collection.updateOneFilter, undefined)
+  })
+
+  it('prewarmQuestion returns failed for invalid id', async () => {
+    const { service } = makeService(async () => null)
+    const result = await service.prewarmQuestion('not-an-objectid')
+    assert.equal(result, 'failed')
+  })
+
+  it('prewarmQuestion returns failed when question not found', async () => {
+    const { service } = makeService(async () => null)
+    const result = await service.prewarmQuestion(new ObjectId().toString())
+    assert.equal(result, 'failed')
+  })
+
+  it('prewarmGuides dry-run inventories cached vs wouldGenerate', async () => {
+    const cached = makeDoc({ writingGuide: { generatedAt: new Date(), sections: VALID_SECTIONS, version: GUIDE_SCHEMA_VERSION } })
+    const stale = makeDoc({ writingGuide: { generatedAt: new Date(), sections: VALID_SECTIONS, version: 'old' } })
+    const missing = makeDoc()
+    const collection = {
+      // mongodb's find() returns a cursor synchronously; toArray() is async.
+      find() {
+        return {
+          async toArray() { return [cached, stale, missing] },
+        }
+      },
+      async findOne() { return null },
+      async updateOne() { return { matchedCount: 0 } },
+    }
+    const service = new WritingGuideService(
+      { collection: () => collection } as never,
+      { get: () => 'test-value' } as never,
+      { logUsage: () => {}, logUsageAsync: async () => {} } as never,
+    )
+
+    const summary = await service.prewarmGuides(false)
+    assert.equal(summary.total, 3)
+    assert.equal(summary.cached, 1)
+    assert.equal(summary.wouldGenerate, 2)
+    assert.equal(summary.generated, 0)
+  })
+})

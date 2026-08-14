@@ -50,19 +50,113 @@ export function getTaskLabel(task: WritingQuestionTask): string {
   return task === 'task1' ? 'Task 1' : 'Task 2'
 }
 
-export interface WritingGuideItem {
-  label: string
-  text: string
-}
+/**
+ * Bumped whenever the guide JSON shape or prompt changes; cached docs whose
+ * `writingGuide.version` differs from this constant are regenerated lazily
+ * (and by the prewarm command). Bumping is the single source of truth for
+ * "cache is stale, regenerate" — there is no big-bang invalidate.
+ */
+export const GUIDE_SCHEMA_VERSION = '2026-08-14-v1'
 
-export interface WritingGuideSection {
-  title: string
-  content: string
-  items?: WritingGuideItem[]
-}
+/**
+ * Collocation embedded inside a body section. IPA intentionally omitted this
+ * round (decided in the brainstorm); the separate collocation panel still owns
+ * the rich collocation surface. Kept as {phrase, meaning} so it round-trips
+ * with the existing CollocationItem shape the frontend already renders.
+ */
+export const guideCollocationSchema = z.object({
+  phrase: z.string(),
+  meaning: z.string(),
+})
+export type GuideCollocation = z.infer<typeof guideCollocationSchema>
 
-export interface WritingGuideResponse {
-  questionId: string
-  sections: WritingGuideSection[]
-  generatedAt: string
-}
+/**
+ * Intro scaffold: a paraphrase hint for sentence 1 (reword the prompt) and a
+ * thesis hint for sentence 2 (answer the question). Drives the two fixed
+ * sentences of a Task 2 introduction.
+ */
+export const introSectionSchema = z.object({
+  kind: z.literal('intro'),
+  paraphraseHint: z.string(),
+  thesisHint: z.string(),
+})
+
+/**
+ * One developed idea inside a body paragraph, following the
+ * Idea → Explain → Example → Effect chain an IELTS teacher walks a student
+ * through. Each field is a short Vietnamese string with hard length limits
+ * enforced in the prompt builder.
+ */
+export const bodyIdeaSchema = z.object({
+  idea: z.string(),
+  explain: z.string(),
+  example: z.string(),
+  effect: z.string(),
+})
+export type BodyIdea = z.infer<typeof bodyIdeaSchema>
+
+/**
+ * Body paragraph scaffold: a topic sentence, 1-2 developed ideas joined by an
+ * optional Or/And connector, and 0-6 embedded collocations rendered as chips.
+ */
+export const bodySectionSchema = z.object({
+  kind: z.literal('body'),
+  title: z.string(),
+  topicSentence: z.string(),
+  ideas: z.array(bodyIdeaSchema).min(1).max(2),
+  connector: z.enum(['and', 'or']).optional(),
+  collocations: z.array(guideCollocationSchema).max(6).default([]),
+})
+
+/**
+ * Conclusion scaffold: summarize the main arguments and restate the position.
+ */
+export const conclusionSectionSchema = z.object({
+  kind: z.literal('conclusion'),
+  summary: z.string(),
+  restate: z.string(),
+})
+
+/**
+ * Paraphrasing scaffold: 1+ chains of sentence transformations
+ * (e.g. ["People talk loudly", "It's distracting", "I can't finish my book"]).
+ * Each chain must have at least 2 steps.
+ */
+export const paraphrasingSectionSchema = z.object({
+  kind: z.literal('paraphrasing'),
+  chains: z.array(z.array(z.string()).min(2)).min(1),
+})
+
+/**
+ * Generic section — the legacy flat shape (title + content + optional items).
+ * Kept as the fallback path: Task 1 guides, static fallback, and any unknown
+ * `kind` the frontend receives during a rollout skew window render as generic.
+ */
+export const genericSectionSchema = z.object({
+  kind: z.literal('generic'),
+  title: z.string(),
+  content: z.string(),
+  items: z.array(z.object({ label: z.string(), text: z.string() })).optional(),
+})
+
+/**
+ * Discriminated union over `kind`. The frontend switches on `kind` and falls
+ * back to the generic renderer for any unknown/missing kind, so adding a new
+ * kind later is non-breaking for already-shipped frontends.
+ */
+export const guideSectionSchema = z.discriminatedUnion('kind', [
+  introSectionSchema,
+  bodySectionSchema,
+  conclusionSectionSchema,
+  paraphrasingSectionSchema,
+  genericSectionSchema,
+])
+export type GuideSection = z.infer<typeof guideSectionSchema>
+
+export const writingGuideResponseSchema = z.object({
+  questionId: z.string(),
+  sections: z.array(guideSectionSchema).min(1),
+  generatedAt: z.string(),
+  version: z.string().optional(),
+})
+export type WritingGuideResponse = z.infer<typeof writingGuideResponseSchema>
