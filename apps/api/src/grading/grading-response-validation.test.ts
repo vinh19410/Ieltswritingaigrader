@@ -482,6 +482,18 @@ describe('parseValidatedGradingResponse', () => {
       assert.equal(result.data.taskResponse.band, 7);
     });
 
+    it('drops a degenerate one-letter essayQuote that anchors nothing', () => {
+      const entry = {
+        ...anchoredEntry,
+        essayQuote: 'a',
+      };
+      const body = buildResponseBody({ logicAnalysis: [entry] });
+
+      const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+
+      assert.equal(result.data.logicAnalysis?.[0]?.essayQuote, undefined);
+    });
+
     it('accepts a legacy four-field entry with all new fields undefined', () => {
       const body = buildResponseBody({
         logicAnalysis: [

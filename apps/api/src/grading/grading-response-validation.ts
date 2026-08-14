@@ -23,7 +23,8 @@ function isVerbatimEssayQuote(quote: string, essay: string): boolean {
       .trim()
       .toLowerCase();
   const normalizedQuote = normalize(quote);
-  if (!normalizedQuote) {
+  if (normalizedQuote.length < 3) {
+    // A one/two-character "quote" anchors nothing — treat it as paraphrased.
     return false;
   }
   return normalize(essay).includes(normalizedQuote);
