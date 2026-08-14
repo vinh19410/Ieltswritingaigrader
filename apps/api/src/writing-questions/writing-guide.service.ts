@@ -1,12 +1,25 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { Db, ObjectId } from 'mongodb';
+import { Collection, Db, ObjectId } from 'mongodb';
 import OpenAI from 'openai';
 import { ConfigService } from '@nestjs/config';
 import { MONGO_DB } from '../database/database.constants';
-import type { WritingGuideResponse, WritingGuideSection, WritingGuideItem } from '@writebuddy/contracts';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
+import { runValidatedWritingGeneration } from '../ielts-writing-framework/validated-writing-generation';
+import {
+  GUIDE_SCHEMA_VERSION,
+  type GuideSection,
+  type WritingGuideResponse,
+} from '@writebuddy/contracts';
+import { buildWritingGuideMessages } from './writing-guide-prompt-builder';
+import { parseGeneratedWritingGuide } from './writing-guide-model-output';
 
 const PUBLIC_WRITING_QUESTION_STATUS = 'published';
+
+// OPENAI_MODEL is a reasoning model (gpt-5.6-luna): reasoning tokens count
+// against this budget on top of the generated scaffold, so the rich Task 2
+// guide needs headroom well above the legacy 6000. Truncation is caught via
+// finish_reason and routed through the repair loop rather than parsed blind.
+const MAX_COMPLETION_TOKENS = 12000;
 
 interface WritingQuestionDoc {
   _id: ObjectId;
@@ -16,15 +29,28 @@ interface WritingQuestionDoc {
   prompt: string;
   status?: string;
   writingGuide?: {
-    sections: WritingGuideSection[];
+    sections: GuideSection[];
     generatedAt: Date;
+    version?: string;
   };
+}
+
+export interface WritingGuidePrewarmSummary {
+  total: number;
+  cached: number;
+  generated: number;
+  failed: number;
+  wouldGenerate: number;
 }
 
 @Injectable()
 export class WritingGuideService {
   private readonly openai: OpenAI;
   private readonly model: string;
+  // Dedupe in-flight generation+persist per question so concurrent requests
+  // (or a prewarm sweep + a user request) share ONE AI call AND ONE cache
+  // write instead of fanning out into duplicate token spend + duplicate writes.
+  private readonly inFlight = new Map<string, Promise<{ sections: GuideSection[]; generatedAt: Date }>>();
 
   constructor(
     @Inject(MONGO_DB) private readonly db: Db,
@@ -56,136 +82,184 @@ export class WritingGuideService {
     });
     if (!doc) return null;
 
-    if (doc.writingGuide) {
+    // Versioned cache: only return cached sections when their schema version
+    // matches the current code. A missing or stale version triggers a lazy
+    // regenerate (no big-bang invalidate; prewarm backfills in the background).
+    if (doc.writingGuide && doc.writingGuide.version === GUIDE_SCHEMA_VERSION) {
       return {
         questionId,
         sections: doc.writingGuide.sections,
         generatedAt: doc.writingGuide.generatedAt.toISOString(),
+        version: GUIDE_SCHEMA_VERSION,
       };
     }
 
-    const sections = await this.generateWithAI(doc);
+    const generated = await this.generateAndPersistGuide(doc, collection);
 
-    const now = new Date();
-    await collection.updateOne(
-      { _id: objectId, status: PUBLIC_WRITING_QUESTION_STATUS },
-      { $set: { writingGuide: { sections, generatedAt: now } } },
-    );
-
-    return { questionId, sections, generatedAt: now.toISOString() };
+    return {
+      questionId,
+      sections: generated.sections,
+      generatedAt: generated.generatedAt.toISOString(),
+      version: GUIDE_SCHEMA_VERSION,
+    };
   }
 
-  private async generateWithAI(question: WritingQuestionDoc): Promise<WritingGuideSection[]> {
-    const prompt = this.buildPrompt(question);
-    const startTime = Date.now();
-
-    let response: OpenAI.Chat.Completions.ChatCompletion;
-    try {
-      response = await this.openai.chat.completions.create({
-        model: this.model,
-        messages: [{ role: 'user', content: prompt }],
-        response_format: { type: 'json_object' },
-        // OPENAI_MODEL is a reasoning model (gpt-5.6-luna): reasoning tokens count
-        // against this budget, so headroom over the pre-reasoning 1024 avoids empty output.
-        max_completion_tokens: 6000,
-      });
-    } catch (err) {
-      const latencyMs = Date.now() - startTime;
-      this.aiUsageLogService.logUsage({
-        userId: 'system',
-        type: 'writing_guide',
-        referenceId: question._id,
-        model: this.model,
-        promptTokens: 0,
-        completionTokens: 0,
-        totalTokens: 0,
-        latencyMs,
-        success: false,
-        error: err instanceof Error ? err.message : String(err),
-      });
-      throw err;
-    }
-
-    const latencyMs = Date.now() - startTime;
-    this.aiUsageLogService.logUsage({
-      userId: 'system',
-      type: 'writing_guide',
-      referenceId: question._id,
-      model: this.model,
-      promptTokens: response.usage?.prompt_tokens ?? 0,
-      completionTokens: response.usage?.completion_tokens ?? 0,
-      totalTokens: response.usage?.total_tokens ?? 0,
-      latencyMs,
-      success: true,
+  /**
+   * Prewarm a single question's guide cache. Idempotent by version: a doc
+   * already at `GUIDE_SCHEMA_VERSION` returns `cached` without an AI call.
+   * Used by the prewarm command and safe to call concurrently (in-flight
+   * dedupe covers both the AI call and the cache write).
+   */
+  async prewarmQuestion(questionId: string): Promise<'cached' | 'generated' | 'failed'> {
+    if (!ObjectId.isValid(questionId)) return 'failed';
+    const collection = this.db.collection<WritingQuestionDoc>('writing_questions');
+    const doc = await collection.findOne({
+      _id: new ObjectId(questionId),
+      status: PUBLIC_WRITING_QUESTION_STATUS,
     });
+    if (!doc) return 'failed';
+    if (doc.writingGuide && doc.writingGuide.version === GUIDE_SCHEMA_VERSION) return 'cached';
 
-    const text = response.choices[0]?.message?.content;
-    if (!text) {
-      throw new Error('Empty response from OpenAI');
-    }
-
-    let parsed: unknown;
     try {
-      parsed = JSON.parse(text);
+      await this.generateAndPersistGuide(doc, collection);
+      return 'generated';
     } catch {
-      throw new Error(`Failed to parse AI response as JSON: ${text.slice(0, 200)}`);
+      // Never cache a failed generation: the next request retries fresh.
+      return 'failed';
     }
-
-    const sections = Array.isArray(parsed) ? parsed : (parsed as { sections?: unknown }).sections;
-    if (!Array.isArray(sections) || sections.length === 0) {
-      throw new Error('Invalid AI response format: expected non-empty array');
-    }
-
-    return (sections as Array<{ title: string; content?: string; items?: WritingGuideItem[] }>).map((s) => {
-      const section: WritingGuideSection = { title: String(s.title), content: String(s.content ?? '') };
-      if (Array.isArray(s.items) && s.items.length > 0) {
-        section.items = s.items.map((item) => ({ label: String(item.label), text: String(item.text) }));
-      }
-      return section;
-    });
   }
 
-  private buildPrompt(question: WritingQuestionDoc): string {
-    if (question.task === 'task1') {
-      return `Bạn là giáo viên IELTS Writing. Viết hướng dẫn NGẮN GỌN cho đề Task 1 sau.
-Trả về JSON: {"sections": [{title, content, items: [{label, text}]}]}
+  /**
+   * Sweep published questions and inventory or prewarm their guide cache.
+   * Dry-run inventories how many would be generated; `--apply` generates and
+   * persists each stale/missing entry. `taskFilter` scopes the sweep to one
+   * task ('task1' | 'task2') so callers can avoid prewarming cheap Task 1
+   * generic guides (default: both tasks).
+   */
+  async prewarmGuides(
+    apply: boolean,
+    taskFilter?: 'task1' | 'task2',
+  ): Promise<WritingGuidePrewarmSummary> {
+    const collection = this.db.collection<WritingQuestionDoc>('writing_questions');
+    const filter: Record<string, unknown> = { status: PUBLIC_WRITING_QUESTION_STATUS };
+    if (taskFilter) filter.task = taskFilter;
+    const questions = await collection.find(filter).toArray();
+    const summary: WritingGuidePrewarmSummary = {
+      total: questions.length,
+      cached: 0,
+      generated: 0,
+      failed: 0,
+      wouldGenerate: 0,
+    };
 
-Quy tắc:
-- content: tối đa 15 từ
-- label: tối đa 5 từ
-- text: tối đa 20 từ
-- Mỗi phần 2-3 items
-
-4 phần:
-1. Giải thích đề
-2. Định hướng viết Introduction
-3. Định hướng viết Overview
-4. Phân chia BODY
-
-Đề bài: ${question.prompt}
-Loại biểu đồ: ${question.type}
-
-Viết tiếng Việt, giữ thuật ngữ IELTS tiếng Anh.`;
+    for (const question of questions) {
+      if (question.writingGuide && question.writingGuide.version === GUIDE_SCHEMA_VERSION) {
+        summary.cached += 1;
+        continue;
+      }
+      if (!apply) {
+        summary.wouldGenerate += 1;
+        continue;
+      }
+      const result = await this.prewarmQuestion(question._id.toString());
+      summary[result] += 1;
     }
+    return summary;
+  }
 
-    return `Bạn là giáo viên IELTS Writing. Viết hướng dẫn NGẮN GỌN cho đề Task 2 sau.
-Trả về JSON: {"sections": [{title, content, items: [{label, text}]}]}
+  /**
+   * Generate (via the validated AI loop) AND persist the guide in one
+   * in-flight-deduped unit, so concurrent callers (two user requests, or a
+   * prewarm sweep + a user request) share ONE AI call AND ONE cache write
+   * instead of fanning out into duplicate writes. Returns the generated
+   * sections + timestamp so callers can build their response shape.
+   */
+  private async generateAndPersistGuide(
+    question: WritingQuestionDoc,
+    collection: Collection<WritingQuestionDoc>,
+  ): Promise<{ sections: GuideSection[]; generatedAt: Date }> {
+    const key = question._id.toString();
+    const existing = this.inFlight.get(key);
+    if (existing) return existing;
 
-Quy tắc:
-- content: tối đa 15 từ
-- label: tối đa 5 từ
-- text: tối đa 20 từ
-- Mỗi phần 2-3 items
+    const promise = this.generateAndPersistGuideUncached(question, collection).finally(() =>
+      this.inFlight.delete(key),
+    );
+    this.inFlight.set(key, promise);
+    return promise;
+  }
 
-4 phần:
-1. Phân tích đề
-2. Định hướng viết Introduction
-3. Định hướng viết Body
-4. Định hướng viết Conclusion
+  private async generateAndPersistGuideUncached(
+    question: WritingQuestionDoc,
+    collection: Collection<WritingQuestionDoc>,
+  ): Promise<{ sections: GuideSection[]; generatedAt: Date }> {
+    const responses = new Map<'initial' | 'repair', OpenAI.Chat.Completions.ChatCompletion>();
+    // Carry the finish_reason from callModel into validate, since validate
+    // only sees the raw text. When the model hit the token cap (length) the
+    // JSON is almost always unclosed, so we surface `truncated` as a first
+    // issue — the repair prompt knows to shorten output for that code.
+    let lastFinishReason: string | undefined;
 
-Đề bài: ${question.prompt}
-Dạng đề: ${question.type}
+    const { value: sections } = await runValidatedWritingGeneration({
+      callModel: async ({ attemptKind, previousIssues }) => {
+        const response = await this.openai.chat.completions.create({
+          model: this.model,
+          messages: buildWritingGuideMessages(
+            question,
+            attemptKind === 'repair' ? previousIssues : [],
+          ),
+          response_format: { type: 'json_object' },
+          max_completion_tokens: MAX_COMPLETION_TOKENS,
+        });
+        responses.set(attemptKind, response);
+        // Capture finish_reason for validate, then return the text as-received.
+        // Returning (not throwing) on truncation lets the validator fail and
+        // run one repair attempt; throwing would be treated as a provider
+        // error and abort immediately without a repair.
+        lastFinishReason = response.choices[0]?.finish_reason;
+        return response.choices[0]?.message?.content ?? '';
+      },
+      validate: (text) => {
+        const result = parseGeneratedWritingGuide(question.task, text);
+        if (result.ok) return { ok: true as const, value: result.sections };
+        // Prepend `truncated` when the model stopped on length so the repair
+        // prompt asks to shorten rather than just "fix JSON". Dedup keeps a
+        // parse error + truncation from duplicating the code.
+        const issues =
+          lastFinishReason === 'length' && !result.issues.includes('truncated')
+            ? ['truncated', ...result.issues]
+            : result.issues;
+        return { ok: false as const, issues };
+      },
+      onAttempt: async (event) => {
+        const response = responses.get(event.attemptKind);
+        await this.aiUsageLogService.logUsageAsync({
+          userId: 'system',
+          type: 'writing_guide',
+          referenceId: question._id,
+          model: this.model,
+          promptTokens: response?.usage?.prompt_tokens ?? 0,
+          completionTokens: response?.usage?.completion_tokens ?? 0,
+          totalTokens: response?.usage?.total_tokens ?? 0,
+          latencyMs: event.latencyMs,
+          success: event.validationOutcome === 'valid',
+          error:
+            event.validationOutcome === 'valid'
+              ? undefined
+              : event.issues.join(',').slice(0, 300),
+        });
+      },
+    });
 
-Viết tiếng Việt, giữ thuật ngữ IELTS tiếng Anh.`;
+    const generatedAt = new Date();
+    await collection.updateOne(
+      { _id: question._id, status: PUBLIC_WRITING_QUESTION_STATUS },
+      {
+        $set: {
+          writingGuide: { sections, generatedAt, version: GUIDE_SCHEMA_VERSION },
+        },
+      },
+    );
+    return { sections, generatedAt };
   }
 }

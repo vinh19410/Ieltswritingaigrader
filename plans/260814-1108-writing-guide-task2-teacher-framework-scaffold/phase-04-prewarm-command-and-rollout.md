@@ -1,7 +1,7 @@
 ---
 phase: 4
 title: "Prewarm Command And Rollout"
-status: pending
+status: completed
 priority: P1
 effort: "0.5d"
 dependencies: [2]

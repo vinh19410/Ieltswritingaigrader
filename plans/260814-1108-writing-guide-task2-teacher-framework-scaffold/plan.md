@@ -1,7 +1,7 @@
 ---
 title: "Writing Guide Task2 Teacher Framework Scaffold"
 description: "Nâng panel Hướng dẫn viết bài (writing-guide) Task 2 thành scaffold giáo viên: Intro paraphrase+thesis, Body Idea/Explain/Example/Effect + collocation nhúng, Conclusion, Paraphrasing chains; versioned cache + prewarm."
-status: pending
+status: completed
 priority: P1
 effort: "2-3d"
 branch: "develop"
