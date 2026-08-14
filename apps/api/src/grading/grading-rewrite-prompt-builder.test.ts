@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import type { EssaySubmission } from '@writebuddy/contracts'
 import { buildFullEssayRewritePrompt } from './grading-rewrite-prompt-builder'
@@ -15,6 +17,27 @@ const TASK1_ESSAY: EssaySubmission = {
   question: 'Summarise the information by selecting and reporting the main features.',
   task: 'task1',
   type: 'bar chart',
+}
+
+const TASK1_MAP_ESSAY: EssaySubmission = {
+  content: 'The maps show the layout of the town center.',
+  question: 'Describe the changes to the town center.',
+  task: 'task1',
+  type: 'map',
+}
+
+const TASK1_PROCESS_ESSAY: EssaySubmission = {
+  content: 'The diagram shows how electricity is produced.',
+  question: 'Describe the stages of the process.',
+  task: 'task1',
+  type: 'process',
+}
+
+const TASK1_TABLE_ESSAY: EssaySubmission = {
+  content: 'The table shows spending across five categories.',
+  question: 'Summarise the information in the table.',
+  task: 'task1',
+  type: 'table',
 }
 
 describe('buildFullEssayRewritePrompt repair handling', () => {
@@ -228,4 +251,196 @@ describe('buildFullEssayRewritePrompt repair handling', () => {
       )
     })
   })
+})
+
+describe('Task 1 academic report vocabulary guidance', () => {
+  it('requires selective academic comparison/report collocations in the system prompt (chart)', () => {
+    const { system } = buildFullEssayRewritePrompt(TASK1_ESSAY, null, {})
+
+    assert.ok(system.includes('ACADEMIC REPORT LANGUAGE'), 'must demand academic report register')
+    assert.ok(system.includes('Be SELECTIVE'), 'must demand selective high-value items')
+    assert.ok(system.includes('high-value'), 'must demand high-value items')
+    assert.ok(system.includes('COMPARISON/REPORT'), 'must favor comparison/report language')
+    assert.ok(system.includes('illustrate register only'), 'example phrases must carry the no-lift guard')
+    assert.ok(system.includes('rose steadily'), 'chart hint must include a trend example')
+    assert.ok(
+      system.includes('accounted for the largest proportion'),
+      'chart hint must include a proportion example',
+    )
+  })
+
+  it('keeps the hard collocation rules (exactly 10, verbatim) in the Task 1 system prompt', () => {
+    const { system } = buildFullEssayRewritePrompt(TASK1_ESSAY, null, {})
+
+    assert.ok(system.includes('exactly 10'), 'exactly-10 rule must survive')
+    assert.ok(system.includes('verbatim'), 'verbatim-in-paragraphs rule must survive')
+    assert.ok(
+      !system.includes('highly useful for this IELTS topic'),
+      'the replaced generic topic-word bullet must be gone from Task 1',
+    )
+  })
+
+  it('gives map essays spatial-change hints and no trend examples', () => {
+    const { system } = buildFullEssayRewritePrompt(TASK1_MAP_ESSAY, null, {})
+
+    assert.ok(system.includes('was converted into'), 'map hint must include spatial-change language')
+    assert.ok(!system.includes('rose steadily'), 'map hint must not include the trend example')
+  })
+
+  it('gives process essays stage hints and no trend examples', () => {
+    const { system } = buildFullEssayRewritePrompt(TASK1_PROCESS_ESSAY, null, {})
+
+    assert.ok(system.includes('undergoes'), 'process hint must include stage language')
+    assert.ok(!system.includes('rose steadily'), 'process hint must not include the trend example')
+  })
+
+  it('routes table essays to the chart fallback with the no-time-axis escape', () => {
+    const { system } = buildFullEssayRewritePrompt(TASK1_TABLE_ESSAY, null, {})
+
+    assert.ok(
+      system.includes('no time axis'),
+      'static-data fallback must tell the model to drop trend language without a time axis',
+    )
+    assert.ok(
+      system.includes('accounted for the largest proportion'),
+      'table fallback must include comparison/proportion language',
+    )
+  })
+
+  it('instructs the rewrite body itself to keep the same report lexicon (lexicon consistency)', () => {
+    const { system } = buildFullEssayRewritePrompt(TASK1_ESSAY, null, {})
+
+    assert.ok(
+      system.includes('select the 10 collocations from wording the paragraphs actually use'),
+      'lexicon-consistency line must tie collocation selection to actual paragraph wording',
+    )
+  })
+
+  it('uses the academic-report framing and rule line in the Task 1 user prompt', () => {
+    const { user } = buildFullEssayRewritePrompt(TASK1_ESSAY, null, {})
+
+    assert.ok(
+      user.includes('identify 10 academic report collocations from the improved essay'),
+      'Task 1 framing line must replace the topic-related wording',
+    )
+    assert.ok(
+      user.includes('Choose selective academic phrases'),
+      'Task 1 topicCollocations rule must carry selective academic guidance',
+    )
+    assert.ok(
+      user.includes('copied verbatim from the combined paragraph content'),
+      'verbatim rule must survive in the Task 1 user prompt',
+    )
+    assert.ok(user.includes('/fəˈnet.ɪk/'), 'IPA example must survive')
+    assert.ok(user.includes('under 12 words'), 'meaningVi limit must survive')
+  })
+
+  it('keeps the academic-report constraint on the single collocation repair attempt (Task 1)', () => {
+    const { system, user } = buildFullEssayRewritePrompt(TASK1_ESSAY, null, {
+      repairIssues: [
+        'Rewrite response collocations did not match improved essay: count=2, missing=[alpha collocation; beta collocation]',
+      ],
+    })
+
+    assert.ok(
+      system.includes('academic report register'),
+      'system repair guidance must preserve the academic report register for Task 1',
+    )
+    assert.ok(
+      user.includes('highest-value academic comparison/report phrases'),
+      'user repair guidance must prefer academic comparison/report phrases for Task 1',
+    )
+  })
+
+  it('keeps Task 2 prompts free of every new Task 1 guidance marker', () => {
+    const { system, user } = buildFullEssayRewritePrompt(TASK2_ESSAY, null, {})
+
+    const markers = [
+      'ACADEMIC REPORT LANGUAGE',
+      'Be SELECTIVE',
+      'illustrate register only',
+      'select the 10 collocations from wording the paragraphs actually use',
+      'academic report collocations',
+      'Choose selective academic phrases',
+      'no time axis',
+      'academic report register',
+    ]
+    for (const marker of markers) {
+      assert.ok(!system.includes(marker), `Task 2 system must not contain "${marker}"`)
+      assert.ok(!user.includes(marker), `Task 2 user must not contain "${marker}"`)
+    }
+
+    assert.ok(
+      user.includes('Choose topic-specific phrases: collocations, verb-noun pairs, or expressions particularly useful for this IELTS topic area'),
+      'Task 2 collocation rule line must stay exactly as before',
+    )
+    assert.ok(
+      user.includes('then identify 10 topic-related vocabulary collocations from the improved essay.'),
+      'Task 2 framing line must stay exactly as before',
+    )
+    assert.ok(
+      system.includes('Select exactly 10 topic-related vocabulary collocations that are highly useful for this IELTS topic'),
+      'Task 2 system collocation bullet must stay exactly as before',
+    )
+  })
+})
+
+describe('Task 2 prompt byte-identity gate', () => {
+  // The fixture was captured from the pre-change builder (see
+  // plans/260814-1338-task-1-improved-essay-academic-report-vocabulary/reports/).
+  // Full-string equality below is the machine gate for the "Task 2 output
+  // byte-identical" contract: marker assertions alone cannot catch whitespace
+  // or newline drift introduced while splitting template literals.
+  const snapshot = JSON.parse(
+    readFileSync(join(__dirname, 'grading-rewrite-prompt-builder.task2-prompt-snapshot.json'), 'utf8'),
+  ) as Record<string, { system: string; user: string }>
+
+  const buildVariant = (name: string): { system: string; user: string } => {
+    if (name === 'base') return buildFullEssayRewritePrompt(TASK2_ESSAY, null, {})
+    if (name === 'collocation-repair') {
+      return buildFullEssayRewritePrompt(TASK2_ESSAY, null, {
+        repairIssues: [
+          'Rewrite response collocations did not match improved essay: count=2, missing=[alpha collocation; beta collocation]',
+        ],
+      })
+    }
+    if (name === 'framework-repair') {
+      return buildFullEssayRewritePrompt(TASK2_ESSAY, null, {
+        repairIssues: ['Rewrite response framework invalid: word_over_max,body_sentence_count'],
+      })
+    }
+    if (name === 'alignment') {
+      return buildFullEssayRewritePrompt(
+        TASK2_ESSAY,
+        { taskResponse: 6.5, coherenceCohesion: 6.0, lexicalResource: 5.5, grammaticalRange: 6.0 },
+        {
+          sentenceCorrections: [
+            {
+              original: 'original-marker-0',
+              problem: 'problem-0',
+              criterion: 'grammaticalRange',
+              rewrite: 'rewrite-marker-0',
+            },
+          ],
+          logicAnalysis: [
+            {
+              currentLogic: 'current-logic-0',
+              problem: 'problem-0',
+              recommendedLogic: 'recommended-chain-0',
+            },
+          ],
+        },
+      )
+    }
+    throw new Error(`unknown snapshot variant: ${name}`)
+  }
+
+  for (const [name, expected] of Object.entries(snapshot)) {
+    it(`keeps the Task 2 ${name} prompt byte-identical to the pre-change capture`, () => {
+      const actual = buildVariant(name)
+
+      assert.strictEqual(actual.system, expected.system, 'Task 2 system prompt drifted from pre-change bytes')
+      assert.strictEqual(actual.user, expected.user, 'Task 2 user prompt drifted from pre-change bytes')
+    })
+  }
 })
