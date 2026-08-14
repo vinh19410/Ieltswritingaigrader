@@ -138,6 +138,25 @@ describe('validateGeneratedGradingResponse', () => {
       assert.doesNotThrow(() => validateGeneratedGradingResponse(response, 'task2'))
     })
 
+    it('passes task2 logicAnalysis entries that carry the new anchoring fields', () => {
+      // New-field entries must clear enforcement alongside the legacy shape.
+      const response = buildFakeResponse({
+        ...task2Feedback,
+        logicAnalysis: [
+          {
+            currentLogic: 'A → B',
+            problem: 'gap',
+            recommendedLogic: 'A → B → C',
+            flawType: 'Missing Consequence',
+            essayQuote: 'A is true',
+            whatChanged: 'Thêm link C.',
+            whyClearer: 'Chain mới đủ cause – effect.',
+          },
+        ],
+      })
+      assert.doesNotThrow(() => validateGeneratedGradingResponse(response, 'task2'))
+    })
+
     it('throws when sentenceCorrections is missing', () => {
       const response = buildFakeResponse({
         logicAnalysis: task2Feedback.logicAnalysis,

@@ -246,6 +246,10 @@
       "problemHint": "(Logical Flaw)",
       "recommendedLabel": "Lập luận nên viết",
       "recommendedHint": "(Recommended Path)",
+      "essayQuoteLabel": "Câu trong bài",
+      "comparisonLabel": "So sánh trước – sau",
+      "whatChangedLabel": "Đã thay đổi gì",
+      "whyClearerLabel": "Vì sao rõ hơn",
       "historicalPlaceholder": {
         "body": "Bài này được chấm trước khi có tính năng Phân tích chuỗi lập luận. Các bài chấm sau này sẽ hiển thị phân tích chi tiết."
       }

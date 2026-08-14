@@ -38,6 +38,16 @@ function LogicAnalysisCard({
             <p className="text-xs text-muted-foreground/80">
               {t("grading.logicAnalysis.currentLogicHint")}
             </p>
+            {item.essayQuote ? (
+              <blockquote className="space-y-0.5 border-l-2 border-border pl-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t("grading.logicAnalysis.essayQuoteLabel")}
+                </p>
+                <p className="text-sm italic leading-relaxed text-muted-foreground">
+                  “{item.essayQuote}”
+                </p>
+              </blockquote>
+            ) : null}
             <p className="text-sm font-medium leading-relaxed text-foreground">
               {item.currentLogic}
             </p>
@@ -75,6 +85,33 @@ function LogicAnalysisCard({
             </p>
           </div>
         </div>
+        {/* Before/after comparison strip — full width below the 3 columns.
+            Historical entries without the new fields render no strip at all. */}
+        {item.whatChanged || item.whyClearer ? (
+          <div className="space-y-2 border-t border-border p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t("grading.logicAnalysis.comparisonLabel")}
+            </p>
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+              {item.whatChanged ? (
+                <p className="text-sm leading-relaxed text-foreground">
+                  <span className="font-medium">
+                    {t("grading.logicAnalysis.whatChangedLabel")}:{" "}
+                  </span>
+                  {item.whatChanged}
+                </p>
+              ) : null}
+              {item.whyClearer ? (
+                <p className="text-sm leading-relaxed text-foreground">
+                  <span className="font-medium">
+                    {t("grading.logicAnalysis.whyClearerLabel")}:{" "}
+                  </span>
+                  {item.whyClearer}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );

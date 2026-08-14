@@ -405,6 +405,114 @@ describe('parseValidatedGradingResponse', () => {
     assert.equal(result.data.logicAnalysis?.[0]?.flawType, undefined);
   });
 
+  describe('task 2 logic analysis anchoring fields', () => {
+    const anchoredEntry = {
+      currentLogic: 'I partly agree → technology useful → done',
+      problem: 'Đề bài hỏi mức độ đồng ý, nhưng lập luận dừng ở nhận xét chung.',
+      recommendedLogic: 'I partly agree → technology helps learning → balanced limits → clear position',
+      flawType: 'Missing Consequence',
+      essayQuote: 'I partly agree with this opinion',
+      whatChanged: 'Thêm link "balanced limits" và thay nhận xét chung bằng lợi ích cụ thể.',
+      whyClearer: 'Chain mới trả lời trực tiếp câu hỏi mức độ đồng ý của đề bài.',
+    };
+
+    it('keeps all three new fields when essayQuote is verbatim from the essay', () => {
+      const body = buildResponseBody({ logicAnalysis: [anchoredEntry] });
+
+      const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+
+      assert.equal(result.data.logicAnalysis?.[0]?.essayQuote, anchoredEntry.essayQuote);
+      assert.equal(result.data.logicAnalysis?.[0]?.whatChanged, anchoredEntry.whatChanged);
+      assert.equal(result.data.logicAnalysis?.[0]?.whyClearer, anchoredEntry.whyClearer);
+    });
+
+    it('keeps essayQuote when casing and whitespace differ from the essay', () => {
+      const entry = {
+        ...anchoredEntry,
+        essayQuote: 'i   PARTLY agree with this opinion',
+      };
+      const body = buildResponseBody({ logicAnalysis: [entry] });
+
+      const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+
+      // Exact string may be whitespace-normalized by the script sanitizer; the
+      // contract under test is that the quote survives, not that it is dropped.
+      assert.ok(result.data.logicAnalysis?.[0]?.essayQuote);
+    });
+
+    it('keeps an ellipsis-truncated essayQuote whose remainder still matches the essay', () => {
+      const entry = {
+        ...anchoredEntry,
+        essayQuote: 'From my perspective, I partly agree…',
+      };
+      const body = buildResponseBody({ logicAnalysis: [entry] });
+
+      const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+
+      assert.equal(result.data.logicAnalysis?.[0]?.essayQuote, entry.essayQuote);
+    });
+
+    it('drops a paraphrased essayQuote so a fake "from your essay" quote never reaches the learner', () => {
+      const entry = {
+        ...anchoredEntry,
+        essayQuote: 'individuals are unable to adjust their personal habits',
+      };
+      const body = buildResponseBody({ logicAnalysis: [entry] });
+
+      const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+
+      assert.equal(result.data.logicAnalysis?.[0]?.essayQuote, undefined);
+      assert.equal(result.data.logicAnalysis?.[0]?.whatChanged, entry.whatChanged);
+    });
+
+    it('normalizes empty-string new fields to undefined instead of rejecting the grade', () => {
+      const entry = {
+        ...anchoredEntry,
+        essayQuote: '',
+        whatChanged: '   ',
+        whyClearer: '',
+      };
+      const body = buildResponseBody({ logicAnalysis: [entry] });
+
+      const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+
+      assert.equal(result.data.logicAnalysis?.[0]?.essayQuote, undefined);
+      assert.equal(result.data.logicAnalysis?.[0]?.whatChanged, undefined);
+      assert.equal(result.data.logicAnalysis?.[0]?.whyClearer, undefined);
+      assert.equal(result.data.taskResponse.band, 7);
+    });
+
+    it('drops a degenerate one-letter essayQuote that anchors nothing', () => {
+      const entry = {
+        ...anchoredEntry,
+        essayQuote: 'a',
+      };
+      const body = buildResponseBody({ logicAnalysis: [entry] });
+
+      const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+
+      assert.equal(result.data.logicAnalysis?.[0]?.essayQuote, undefined);
+    });
+
+    it('accepts a legacy four-field entry with all new fields undefined', () => {
+      const body = buildResponseBody({
+        logicAnalysis: [
+          {
+            currentLogic: 'A → B',
+            problem: 'thiếu effect',
+            recommendedLogic: 'A → B → C',
+          },
+        ],
+      });
+
+      const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+
+      assert.equal(result.data.logicAnalysis?.[0]?.essayQuote, undefined);
+      assert.equal(result.data.logicAnalysis?.[0]?.whatChanged, undefined);
+      assert.equal(result.data.logicAnalysis?.[0]?.whyClearer, undefined);
+    });
+  });
+
   it('keeps the client-facing message free of model diagnostics', () => {
     try {
       parseValidatedGradingResponse(attemptFor('not json at all'));

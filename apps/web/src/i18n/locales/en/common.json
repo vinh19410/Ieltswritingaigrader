@@ -246,6 +246,10 @@
       "problemHint": "(Logical Flaw)",
       "recommendedLabel": "Recommended logic",
       "recommendedHint": "(Recommended Path)",
+      "essayQuoteLabel": "From your essay",
+      "comparisonLabel": "Before – after comparison",
+      "whatChangedLabel": "What changed",
+      "whyClearerLabel": "Why it's clearer",
       "historicalPlaceholder": {
         "body": "This essay was graded before the reasoning-chain analysis feature was available. Newer essays include a detailed chain analysis."
       }

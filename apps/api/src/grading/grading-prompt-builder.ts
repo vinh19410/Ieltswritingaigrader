@@ -154,11 +154,18 @@ const TASK_2_EXAMPLE_RULE = `- When advising the student to add or improve an ex
 // The DRY boundary vs errors[] is stated explicitly so the two do not overlap.
 const TASK_2_LOGIC_AND_SENTENCE_RULES = `Task 2 logic-chain analysis (logicAnalysis) — REQUIRED, this is the highest-value Task Response feedback:
 - Produce this logicAnalysis table FIRST, before the sentenceCorrections table below, so the two tables agree rather than contradict each other.
-- For each main body argument, extract the student's CURRENT reasoning chain as short English keywords joined with " → " (e.g. "Government regulation → Protect children → Healthy").
-- Name the reasoning gap in "problem" (Vietnamese): typically one of thiếu explanation, thiếu ví dụ, thiếu effect/consequence, hoặc logic jump.
+- "essayQuote": REQUIRED. Copy the exact words of the sentence that carries this reasoning, verbatim from the Essay, at most 18 words; if the sentence is longer, quote the most relevant contiguous part and end with "…". Never paraphrase, never invent words. Do not quote a span already quoted in errors[] or used as a sentenceCorrections "original".
+- "currentLogic": derive it from the essayQuote — restate in short English keywords joined with " → " what that sentence actually argues, reusing the exact nouns the student used, in simple words. 2–4 links.
+  - WRONG: "Human reliance on food and products → Cannot change actions → Continued environmental impact" (generic nouns that appear nowhere in the essay)
+  - RIGHT: reuse the student's own nouns from the essayQuote
+- "problem": Vietnamese, written for a beginner. It MUST connect to the essay question using the pattern "Đề bài hỏi [X], nhưng lập luận dừng ở [Y]", then name in plain words what is missing (explanation, ví dụ, effect/consequence, hoặc logic jump). No examiner jargon — the flawType badge already carries it.
+- "recommendedLogic": the CORRECTED, fuller chain as English keywords joined with " → ", 2–4 links, reusing the topic nouns of the question and adding the missing bridge/effect (e.g. "Government regulation → Reduce exposure to violent content → Protect mental development → Healthier behaviour").
+- "whatChanged": Vietnamese, at most 35 words — name exactly which link was added/removed/reordered between currentLogic and recommendedLogic.
+- "whyClearer": Vietnamese, at most 35 words — explain how the new chain answers the question or makes the idea clearer.
 - Add an English "flawType" label classifying the gap — exactly one of: "Hasty Generalization", "Slippery Slope", "False Cause", "Anecdotal Evidence", "Missing Consequence", "Unsupported Claim", "Overgeneralization", "Either/Or Fallacy". Pick the closest match; this tag drives the UI flaw badge so it must be one of those eight strings verbatim.
-- Write the CORRECTED, fuller chain in "recommendedLogic" as English keywords joined with " → ", adding the missing bridge/effect (e.g. "Government regulation → Reduce exposure to violent content → Protect mental development → Healthier behaviour").
+- Example of ONE complete entry (illustration only — never reuse the example's quotes or phrases for a real essay): {"essayQuote": "governments should control what children watch", "currentLogic": "Government control → Children protected", "problem": "Đề bài hỏi việc kiểm soát nội dung có giảm bạo lực không, nhưng lập luận dừng ở kết luận chưa giải thích cơ chế.", "recommendedLogic": "Government control → Less violent content → Less imitation → Less violence", "whatChanged": "Thêm link 'Less imitation' — cơ chế còn thiếu giữa kiểm soát và kết quả.", "whyClearer": "Chain mới giải thích vì sao kiểm soát dẫn tới giảm bạo lực, trả lời trực tiếp đề bài.", "flawType": "Missing Consequence"}
 - Produce one entry per weak reasoning chain (aim 3–5). This operates ABOVE the sentence level — do not restate grammar/lexis fixes here.
+- If the full JSON risks running long, prefer 3 fully-filled logicAnalysis entries over 5 truncated ones — a truncated reply is rejected.
 - A Task 2 essay whose ideas stop at claim + vague example (logic jumps, missing consequences) keeps Task Response at band 6 or below; reflect that in the band and cite these chains as evidence.
 
 Task 2 sentence corrections (sentenceCorrections) — REQUIRED, the full-sentence rewrite table:
@@ -255,8 +262,11 @@ export function buildGradingPrompt(
     : `  "logicAnalysis": [
     {
       "currentLogic": "<English keyword chain joined with →>",
-      "problem": "<Vietnamese: named reasoning gap>",
+      "problem": "<Vietnamese beginner: Đề bài hỏi [X], nhưng lập luận dừng ở [Y] + what is missing>",
       "recommendedLogic": "<English keyword chain joined with →, adding the missing bridge>",
+      "essayQuote": "<verbatim at most 18 words from the essay>",
+      "whatChanged": "<Vietnamese at most 35 words: which link was added/removed/reordered>",
+      "whyClearer": "<Vietnamese at most 35 words: how the new chain answers the question>",
       "flawType": "<one of: Hasty Generalization, Slippery Slope, False Cause, Anecdotal Evidence, Missing Consequence, Unsupported Claim, Overgeneralization, Either/Or Fallacy>"
     }
   ],
