@@ -25,6 +25,10 @@ await testI18n.init({
             problemHint: "(Logical Flaw)",
             recommendedLabel: "Lập luận nên viết",
             recommendedHint: "(Recommended Path)",
+            essayQuoteLabel: "QUOTE_LABEL_MARKER: Câu trong bài",
+            comparisonLabel: "COMPARISON_LABEL_MARKER: So sánh trước – sau",
+            whatChangedLabel: "WHAT_CHANGED_MARKER: Đã thay đổi gì",
+            whyClearerLabel: "WHY_CLEARER_MARKER: Vì sao rõ hơn",
             historicalPlaceholder: {
               body: "PLACEHOLDER_MARKER: Bài này được chấm trước khi có tính năng.",
             },
@@ -41,6 +45,18 @@ const sampleLogic = [
     problem: "PROBLEM_MARKER: circular",
     recommendedLogic: "RECOMMENDED_MARKER: proper chain",
     flawType: "circular_reasoning",
+  },
+];
+
+const anchoredLogic = [
+  {
+    currentLogic: "CURRENT_MARKER: existing chain",
+    problem: "PROBLEM_MARKER: circular",
+    recommendedLogic: "RECOMMENDED_MARKER: proper chain",
+    flawType: "Missing Consequence",
+    essayQuote: "ESSAY_QUOTE_MARKER: the sentence from the essay",
+    whatChanged: "WHAT_CHANGED_TEXT_MARKER: added bridge link",
+    whyClearer: "WHY_CLEARER_TEXT_MARKER: answers the prompt",
   },
 ];
 
@@ -90,6 +106,66 @@ describe("GradingLogicAnalysisSection — fail-closed placeholder", () => {
   it("renders nothing when task1 has empty logicAnalysis array (fail-closed)", () => {
     const html = render({ logicAnalysis: [], task: "task1" });
     assert.equal(html, "");
+  });
+});
+
+describe("GradingLogicAnalysisSection — before/after comparison strip", () => {
+  it("renders the essay quote and the comparison strip for a full-field entry", () => {
+    const html = render({ logicAnalysis: anchoredLogic, task: "task2" });
+    assert.match(html, /ESSAY_QUOTE_MARKER/u);
+    assert.match(html, /QUOTE_LABEL_MARKER/u);
+    assert.match(html, /COMPARISON_LABEL_MARKER/u);
+    assert.match(html, /WHAT_CHANGED_TEXT_MARKER/u);
+    assert.match(html, /WHY_CLEARER_TEXT_MARKER/u);
+    assert.doesNotMatch(html, /PLACEHOLDER_MARKER/u);
+  });
+
+  it("hides the quote and strip for a legacy four-field entry", () => {
+    const html = render({ logicAnalysis: sampleLogic, task: "task2" });
+    assert.match(html, /CURRENT_MARKER/u);
+    assert.match(html, /PROBLEM_MARKER/u);
+    assert.match(html, /RECOMMENDED_MARKER/u);
+    assert.match(html, /circular_reasoning/u);
+    assert.doesNotMatch(html, /QUOTE_LABEL_MARKER/u);
+    assert.doesNotMatch(html, /COMPARISON_LABEL_MARKER/u);
+    assert.doesNotMatch(html, /WHAT_CHANGED_MARKER/u);
+    assert.doesNotMatch(html, /WHY_CLEARER_MARKER/u);
+  });
+
+  it("renders a single-row strip when only whatChanged is present", () => {
+    const html = render({
+      logicAnalysis: [
+        {
+          currentLogic: "CURRENT_MARKER: existing chain",
+          problem: "PROBLEM_MARKER: circular",
+          recommendedLogic: "RECOMMENDED_MARKER: proper chain",
+          essayQuote: "ESSAY_QUOTE_MARKER: the sentence from the essay",
+          whatChanged: "WHAT_CHANGED_TEXT_MARKER: added bridge link",
+        },
+      ],
+      task: "task2",
+    });
+    assert.match(html, /COMPARISON_LABEL_MARKER/u);
+    assert.match(html, /WHAT_CHANGED_TEXT_MARKER/u);
+    assert.doesNotMatch(html, /WHY_CLEARER_MARKER/u);
+  });
+
+  it("renders the strip without a quote when only the comparison fields exist", () => {
+    const html = render({
+      logicAnalysis: [
+        {
+          currentLogic: "CURRENT_MARKER: existing chain",
+          problem: "PROBLEM_MARKER: circular",
+          recommendedLogic: "RECOMMENDED_MARKER: proper chain",
+          whatChanged: "WHAT_CHANGED_TEXT_MARKER: added bridge link",
+          whyClearer: "WHY_CLEARER_TEXT_MARKER: answers the prompt",
+        },
+      ],
+      task: "task2",
+    });
+    assert.match(html, /COMPARISON_LABEL_MARKER/u);
+    assert.doesNotMatch(html, /QUOTE_LABEL_MARKER/u);
+    assert.doesNotMatch(html, /ESSAY_QUOTE_MARKER/u);
   });
 });
 

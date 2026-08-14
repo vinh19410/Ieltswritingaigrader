@@ -187,6 +187,15 @@ export const LOGIC_FLAW_TYPES = [
 
 const KNOWN_LOGIC_FLAW_TYPES = new Set<string>(LOGIC_FLAW_TYPES)
 
+// Optional non-empty string for the logic-analysis coaching fields: an empty or
+// whitespace-only value maps to undefined so a model that blanks one of them
+// degrades gracefully (the UI hides the affected block) instead of failing the
+// whole grade's schema parse and burning a retry attempt.
+const optionalFilledString = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() ? value : undefined),
+  z.string().min(1).optional(),
+)
+
 /**
  * Task 2 logic-chain analysis: the reasoning gaps a human examiner marks in the
  * "Logic hiện tại → Vấn đề → Logic nên viết" table. Operates above the sentence
@@ -207,6 +216,17 @@ export const logicAnalysisItemSchema = z.object({
       typeof value === 'string' && KNOWN_LOGIC_FLAW_TYPES.has(value) ? value : undefined,
     z.string().optional(),
   ),
+  // Verbatim anchor (at most 18 words) copied from the learner's essay. The
+  // grading prompt requires it on new grades; the API drops a quote that is not
+  // actually a substring of the essay. Optional so stored results without it
+  // still parse. Rendered as the "Câu trong bài" blockquote above the chain.
+  essayQuote: optionalFilledString,
+  // Vietnamese (at most 35 words): which link was added/removed/reordered
+  // between currentLogic and recommendedLogic. Optional for backward compat.
+  whatChanged: optionalFilledString,
+  // Vietnamese (at most 35 words): how the recommended chain answers the
+  // question / makes the idea clearer. Optional for backward compat.
+  whyClearer: optionalFilledString,
 })
 
 export type LogicAnalysisItem = z.infer<typeof logicAnalysisItemSchema>
