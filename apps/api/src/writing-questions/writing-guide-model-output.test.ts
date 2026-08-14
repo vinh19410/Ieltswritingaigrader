@@ -30,6 +30,18 @@ describe('parseGeneratedWritingGuide', () => {
     if (result.ok) assert.equal(result.sections.length, 5)
   })
 
+  it('strips embedded collocations from parsed body sections', () => {
+    // VALID_TASK2's first body carries one embedded collocation; the parser
+    // must drop it so newly generated docs never persist embedded chips.
+    const result = parseGeneratedWritingGuide('task2', VALID_TASK2)
+    assert.equal(result.ok, true)
+    if (result.ok) {
+      const body = result.sections.find((s) => s.kind === 'body')
+      if (!body || body.kind !== 'body') assert.fail('expected a body section')
+      assert.deepEqual(body.collocations, [])
+    }
+  })
+
   it('parses a valid Task 1 generic guide', () => {
     const result = parseGeneratedWritingGuide('task1', JSON.stringify({
       sections: [{ kind: 'generic', title: 'Phân tích', content: 'c' }],

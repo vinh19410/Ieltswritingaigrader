@@ -55,7 +55,7 @@ export function parseGeneratedWritingGuide(
       // clean by using a fixed code the repair text knows how to handle.
       return { ok: false, issues: ['structure'] }
     }
-    sectionResults.push(result.data)
+    sectionResults.push(stripBodyCollocations(result.data))
   }
 
   if (task === 'task2' && !hasTask2Framework(sectionResults)) {
@@ -63,6 +63,18 @@ export function parseGeneratedWritingGuide(
   }
 
   return { ok: true, sections: sectionResults }
+}
+
+/**
+ * The embedded collocations field is a legacy compat surface: the guide prompt
+ * no longer asks for collocations (the right-side collocation panel owns that
+ * via a dedicated endpoint), and any collocations a model still emits by habit
+ * are stripped here so newly generated docs never persist them. Cached docs
+ * from older schema versions are never re-stripped on read; the version check
+ * in the service regenerates them lazily instead of serving stale chips.
+ */
+function stripBodyCollocations(section: GuideSection): GuideSection {
+  return section.kind === 'body' ? { ...section, collocations: [] } : section
 }
 
 /**

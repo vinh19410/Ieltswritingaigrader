@@ -56,13 +56,14 @@ export function getTaskLabel(task: WritingQuestionTask): string {
  * (and by the prewarm command). Bumping is the single source of truth for
  * "cache is stale, regenerate" — there is no big-bang invalidate.
  */
-export const GUIDE_SCHEMA_VERSION = '2026-08-14-v1'
+export const GUIDE_SCHEMA_VERSION = '2026-08-14-v2'
 
 /**
- * Collocation embedded inside a body section. IPA intentionally omitted this
- * round (decided in the brainstorm); the separate collocation panel still owns
- * the rich collocation surface. Kept as {phrase, meaning} so it round-trips
- * with the existing CollocationItem shape the frontend already renders.
+ * Legacy compat field inside a body section: the guide prompt no longer asks
+ * for embedded collocations and the API parser strips any a model still emits
+ * by habit, but cached docs from older schema versions can still carry them,
+ * so the schema keeps tolerating the shape. The right-side collocation panel
+ * owns the live collocation surface via its dedicated endpoint.
  */
 export const guideCollocationSchema = z.object({
   phrase: z.string(),
@@ -97,7 +98,8 @@ export type BodyIdea = z.infer<typeof bodyIdeaSchema>
 
 /**
  * Body paragraph scaffold: a topic sentence, 1-2 developed ideas joined by an
- * optional Or/And connector, and 0-6 embedded collocations rendered as chips.
+ * optional Or/And connector, and a legacy collocations field kept for cached
+ * doc compatibility (newly generated guides always parse to an empty list).
  */
 export const bodySectionSchema = z.object({
   kind: z.literal('body'),
@@ -119,8 +121,8 @@ export const conclusionSectionSchema = z.object({
 
 /**
  * Paraphrasing scaffold: 1+ chains of sentence transformations
- * (e.g. ["People talk loudly", "It's distracting", "I can't finish my book"]).
- * Each chain must have at least 2 steps.
+ * (e.g. ["Noise levels rise sharply", "Concentration becomes difficult",
+ * "Readers lose focus"]). Each chain must have at least 2 steps.
  */
 export const paraphrasingSectionSchema = z.object({
   kind: z.literal('paraphrasing'),

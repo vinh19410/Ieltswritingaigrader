@@ -57,4 +57,30 @@ describe('buildWritingGuideMessages', () => {
     assert.ok(truncatedMatches.length >= 1)
     assert.ok(system.includes('valid JSON'))
   })
+
+  it('Task 2 system never mentions collocations (no repair)', () => {
+    const messages = buildWritingGuideMessages(QUESTION, [])
+    const system = String(messages[0].content)
+    assert.ok(!/collocation/i.test(system), 'system must not mention collocations anywhere')
+  })
+
+  it('Task 2 repair system never mentions collocations', () => {
+    const messages = buildWritingGuideMessages(QUESTION, ['truncated', 'structure'])
+    const system = String(messages[0].content)
+    assert.ok(!/collocation/i.test(system), 'repair text must not mention collocations')
+  })
+
+  it('Task 2 system carries an academic-register rule', () => {
+    const messages = buildWritingGuideMessages(QUESTION, [])
+    const system = String(messages[0].content)
+    assert.ok(/academic/i.test(system), 'must name the academic register explicitly')
+    assert.ok(system.includes('widely acknowledged'), 'must quote a formal academic opener example')
+  })
+
+  it('Task 2 example paraphrasing chain uses an academic register', () => {
+    const messages = buildWritingGuideMessages(QUESTION, [])
+    const system = String(messages[0].content)
+    assert.ok(system.includes('Noise levels rise sharply'), 'example chain must use the academic phrasing')
+    assert.ok(!system.includes('People talk loudly'), 'old casual example must be gone')
+  })
 })

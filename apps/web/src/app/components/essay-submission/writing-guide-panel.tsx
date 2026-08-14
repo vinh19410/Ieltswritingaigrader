@@ -1,16 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
 import type { WritingQuestion } from "../writing-questions";
 import type {
   BodyIdea,
-  GuideCollocation,
   GuideSection,
   WritingGuideResponse,
 } from "@writebuddy/contracts";
 import { writingGuideQueryOptions } from "../../server-state-query-options";
 import { ScrollArea } from "../ui/scroll-area";
-import { Badge } from "../ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -202,7 +199,7 @@ function BodySectionView({
 }) {
   return (
     <GuideSection title={section.title} color={color}>
-      <p className="mb-2 font-medium text-foreground">{section.topicSentence}</p>
+      <p className="mb-2 font-semibold text-foreground">{section.topicSentence}</p>
       <ul className="space-y-2">
         {section.ideas.map((idea, j) => (
           <li key={j}>
@@ -215,11 +212,6 @@ function BodySectionView({
           </li>
         ))}
       </ul>
-      {section.collocations.length > 0 && (
-        <div className="mt-3">
-          <CollocationChips items={section.collocations} />
-        </div>
-      )}
     </GuideSection>
   );
 }
@@ -238,7 +230,10 @@ function IdeaChain({ idea }: { idea: BodyIdea }) {
           <span className="w-16 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             {label}
           </span>
-          <span className="text-muted-foreground">{text}</span>
+          {/* The Idea row is the primary content; the rest stay muted support rows. */}
+          <span className={label === "Idea" ? "font-medium text-foreground" : "text-muted-foreground"}>
+            {text}
+          </span>
         </div>
       ))}
     </div>
@@ -332,37 +327,6 @@ function LabeledHint({ label, text }: { label: string; text: string }) {
       <span className="text-muted-foreground">{text}</span>
     </div>
   );
-}
-
-function CollocationChips({ items }: { items: GuideCollocation[] }) {
-  const copy = useCopyToClipboard();
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {items.map((item, j) => (
-        <Badge
-          key={j}
-          asChild
-          variant="secondary"
-          className="w-auto max-w-full min-w-0 shrink cursor-pointer flex-col items-start justify-start gap-0.5 overflow-visible whitespace-normal break-words py-1 text-left text-xs leading-tight [overflow-wrap:anywhere] hover:bg-primary hover:text-primary-foreground transition-colors"
-        >
-          <button type="button" onClick={() => copy(item.phrase)}>
-            <span>{item.phrase}</span>
-            <span className="text-[10px] font-normal opacity-70">{item.meaning}</span>
-          </button>
-        </Badge>
-      ))}
-    </div>
-  );
-}
-
-/** Copy text to clipboard with a Vietnamese toast. Mirrors the collocation panel's copy behavior. */
-function useCopyToClipboard() {
-  return (text: string) => {
-    navigator.clipboard
-      .writeText(text)
-      .then(() => toast("Đã copy!"))
-      .catch(() => toast.error("Không thể copy"));
-  };
 }
 
 function Task1Guide({ questionType }: { questionType: string }) {
