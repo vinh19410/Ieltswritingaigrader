@@ -78,7 +78,7 @@ Last updated: 2026-07-28
 | FR15 | Grading results show deterministic word-count warnings and optional holistic strengths | Implemented |
 | FR16 | After each grade, the API auto-emails a report with a deep link to the saved submission (no PDF) | Implemented; requires `WEB_APP_ORIGIN` https; gated by `emailGradingPdf` (default true) |
 | FR17 | Allowlisted operators can open Admin Ops Console for usage/cost stats, feedback inbox, and users directory | Implemented; fail-closed `ADMIN_USER_IDS` + `AdminGuard`; separate `/admin` shell |
-| FR18 | Public sample-essay reads are cache-only; operators prewarm/activate framework-versioned samples outside the deploy job | Implemented; see deployment sample-framework rollout |
+| FR18 | Public sample-essay reads serve the framework-versioned cache and lazily generate on first access; operator prewarm is optional and outside the deploy job | Implemented; no activation pointer (removed v0.0.41); see deployment sample-framework rollout |
 | FR19 | Fresh improved-essay rewrites enforce framework structure and exactly 10 essay-matched collocations | Implemented; partial collocation lists rejected before cache persist |
 
 ## Non-Functional Requirements
