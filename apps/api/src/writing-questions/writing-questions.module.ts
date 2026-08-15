@@ -11,6 +11,6 @@ import { AiUsageLogModule } from '../ai-usage-log/ai-usage-log.module';
   imports: [AiUsageLogModule],
   controllers: [WritingQuestionsController],
   providers: [WritingQuestionsService, WritingGuideService, CollocationService, SampleEssayService, SampleEssayFrameworkService],
-  exports: [SampleEssayService, SampleEssayFrameworkService, WritingQuestionsService],
+  exports: [SampleEssayService, SampleEssayFrameworkService, WritingQuestionsService, WritingGuideService],
 })
 export class WritingQuestionsModule {}

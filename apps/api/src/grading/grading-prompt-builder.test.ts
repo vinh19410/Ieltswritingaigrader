@@ -188,6 +188,80 @@ describe('buildGradingPrompt', () => {
     })
   })
 
+  describe('task 2 logic analysis anchoring rules', () => {
+    it('requires a verbatim essayQuote anchor of at most 18 words', () => {
+      const system = task2System()
+      assert(system.includes('essayQuote'))
+      assert(system.includes('verbatim'))
+      assert(system.includes('18 words'))
+      // JSON template carries the key so the model has an exact shape to fill.
+      assert(system.includes('"essayQuote":'))
+    })
+
+    it('bans generic noun chains with a WRONG/RIGHT example', () => {
+      const system = task2System()
+      assert(system.includes('WRONG:'))
+      assert(system.includes('RIGHT:'))
+      assert(system.includes('Human reliance on food and products → Cannot change actions → Continued environmental impact'))
+    })
+
+    it('ties the problem field to the essay question in beginner Vietnamese', () => {
+      const system = task2System()
+      assert(system.includes('Đề bài hỏi'))
+    })
+
+    it('requires the before/after comparison fields in rules and JSON template', () => {
+      const system = task2System()
+      assert(system.includes('whatChanged'))
+      assert(system.includes('whyClearer'))
+      assert(system.includes('"whatChanged":'))
+      assert(system.includes('"whyClearer":'))
+    })
+
+    it('keeps essayQuote spans from duplicating error-example and sentence-correction quotes', () => {
+      const system = task2System()
+      assert(system.includes('already quoted in errors[]'))
+    })
+
+    it('forbids reusing the few-shot example text for real essays', () => {
+      const system = task2System()
+      assert(system.includes('never reuse the example'))
+    })
+
+    it('prefers fewer fully-filled entries when the JSON risks running long', () => {
+      const system = task2System()
+      assert(system.includes('prefer 3 fully-filled logicAnalysis entries over 5 truncated ones'))
+    })
+
+    it('keeps the anchoring tokens and JSON keys out of the task 1 prompt', () => {
+      const system = task1System()
+      for (const literal of ['essayQuote', 'whatChanged', 'whyClearer', '"logicAnalysis": [']) {
+        assert(!system.includes(literal), `task 1 leaked logic anchoring literal: ${literal}`)
+      }
+      // The prohibition line intentionally names "logicAnalysis" — it must survive.
+      assert(system.includes('Task 1 must NOT include "logicAnalysis" or "sentenceCorrections"'))
+    })
+
+    it('keeps the sentenceCorrections rules verbatim inside the shared task 2 constant', () => {
+      const system = task2System()
+      assert(
+        system.includes(
+          'Select the MOST IMPACTFUL sentences (heaviest effect on band), at most 8, ranked by severity. Do NOT correct every sentence — a band-6 learner must not be overwhelmed.',
+        ),
+      )
+      assert(
+        system.includes(
+          'TR ALIGNMENT: for any sentenceCorrection whose "criterion" is "taskResponse" (a TR-tagged sentence), its "rewrite" MUST realize the missing bridge/effect named in the matching "recommendedLogic" chain above — the sentenceCorrections and logicAnalysis tables must agree, not contradict. Never relabel a grammar/lexis fix as "taskResponse" just to attach a logic chain.',
+        ),
+      )
+      assert(
+        system.includes(
+          'DRY BOUNDARY: sentenceCorrections rewrites WHOLE sentences for the heaviest problems; errors[] stays span-level (isolated grammar/lexis spans). Never surface the same fix in both — if a span is already in errors[], do not repeat it as a sentenceCorrection unless the whole sentence needs restructuring for a different reason.',
+        ),
+      )
+    })
+  })
+
   describe('paragraph feedback task gating', () => {
     it('asks task 1 for paragraphFeedback guidance, labels, JSON template, and rules', () => {
       const system = task1System()

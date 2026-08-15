@@ -9,10 +9,24 @@ export interface SampleSourceIdentityInput {
   title?: string;
   sourceUrl?: string;
   updatedAt?: Date;
+  /** Cached teacher guide the sample essay is anchored to (model-generated data, hashed for invalidation). */
+  writingGuide?: unknown;
+  /** Cached collocation set the sample essay must draw vocabulary from. */
+  collocationSuggestions?: unknown;
 }
 
 function normalizeText(value: string | undefined): string {
   return value?.trim().replaceAll(/\s+/g, ' ') ?? '';
+}
+
+/**
+ * Digest a cached teaching surface the essay depends on. Absence must produce a
+ * different digest than presence so an essay can never be treated as current
+ * against a missing guide/collocation cache.
+ */
+function digestCachedSurface(value: unknown): string {
+  if (value === undefined || value === null) return 'absent';
+  return createHash('sha256').update(JSON.stringify(value)).digest('hex');
 }
 
 export function createSampleSourceHash(input: SampleSourceIdentityInput): string {
@@ -22,6 +36,8 @@ export function createSampleSourceHash(input: SampleSourceIdentityInput): string
       type: normalizeWritingQuestionType(input.type),
       prompt: normalizeText(input.prompt),
       imageUrl: normalizeText(input.imageUrl),
+      writingGuideDigest: digestCachedSurface(input.writingGuide),
+      collocationDigest: digestCachedSurface(input.collocationSuggestions),
     }))
     .digest('hex');
 }

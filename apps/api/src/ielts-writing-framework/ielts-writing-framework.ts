@@ -1,6 +1,6 @@
 export type IeltsWritingTask = 'task1' | 'task2';
 
-export const IELTS_WRITING_FRAMEWORK_VERSION = '2026-07-23-v1';
+export const IELTS_WRITING_FRAMEWORK_VERSION = '2026-08-14-v2';
 
 const TASK_2_GENERATION_RULES = [
   'Write 250-300 words (hard minimum 250, hard maximum 300) in exactly four paragraphs: introduction, body1, body2, conclusion.',
@@ -81,6 +81,8 @@ export function describeWritingStructureRepairs(issueCodes: string[]): string[] 
         return 'Use the exact required paragraph roles/ids in order with no extras or omissions.';
       case 'empty_paragraph':
         return 'Every paragraph/section must contain non-empty prose.';
+      case 'collocation_usage':
+        return 'Weave in more collocation phrases verbatim (natural inflection allowed) from the provided collocation list; never number or force-list them.';
       default:
         return `Fix structural issue: ${code}`;
     }

@@ -11,6 +11,50 @@ import { sanitizeStrengthsSummary } from './word-count-warning';
 const SENTENCE_CORRECTIONS_MAX = 8;
 
 /**
+ * Case/whitespace-normalized containment: a quote counts as verbatim when its
+ * normalized text appears in the normalized essay. Ellipsis truncation markers
+ * are stripped before the check so a "…"-suffixed quote still matches its span.
+ */
+function isVerbatimEssayQuote(quote: string, essay: string): boolean {
+  const normalize = (text: string): string =>
+    text
+      .replace(/…|\.{3}/gu, ' ')
+      .replace(/\s+/gu, ' ')
+      .trim()
+      .toLowerCase();
+  const normalizedQuote = normalize(quote);
+  if (normalizedQuote.length < 3) {
+    // A one/two-character "quote" anchors nothing — treat it as paraphrased.
+    return false;
+  }
+  return normalize(essay).includes(normalizedQuote);
+}
+
+/**
+ * Drop a paraphrased essayQuote from each logicAnalysis entry. The UI renders
+ * essayQuote as the learner's own words ("Câu trong bài"), so a model-invented
+ * quote would poison trust in the whole report; dropping it degrades to the
+ * chain-only card the way `alignGrammarErrorsToEssay` drops unmatched spans.
+ */
+function alignLogicAnalysisQuotesToEssay(
+  logicAnalysis: unknown,
+  essay: string,
+): void {
+  if (!Array.isArray(logicAnalysis)) {
+    return;
+  }
+  for (const entry of logicAnalysis) {
+    if (!entry || typeof entry !== 'object') {
+      continue;
+    }
+    const record = entry as Record<string, unknown>;
+    if (typeof record.essayQuote === 'string' && !isVerbatimEssayQuote(record.essayQuote, essay)) {
+      delete record.essayQuote;
+    }
+  }
+}
+
+/**
  * A model reply that arrived successfully over the wire but is unusable: truncated,
  * not JSON, off-schema, or missing the rewrite/guidance a high-severity Task 1 error
  * must carry. The transport succeeded, so the SDK will not retry it; the caller
@@ -109,6 +153,7 @@ export function parseValidatedGradingResponse(
       if (Array.isArray(record.sentenceCorrections)) {
         record.sentenceCorrections = record.sentenceCorrections.slice(0, SENTENCE_CORRECTIONS_MAX);
       }
+      alignLogicAnalysisQuotesToEssay(record.logicAnalysis, learnerInput.essay);
     }
   }
 

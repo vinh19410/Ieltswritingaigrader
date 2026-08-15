@@ -1,0 +1,98 @@
+import { guideSectionSchema, type GuideSection } from '@writebuddy/contracts'
+import { checkGuideTextForForeignScript } from './writing-guide-script-check'
+
+type ParseResult =
+  | { ok: true; sections: GuideSection[] }
+  | { ok: false; issues: string[] }
+
+/**
+ * Parse + validate the model's raw JSON output for a writing guide.
+ *
+ * Validation layers (each returns an issue code that feeds the repair prompt):
+ *  1. `invalid_json` — body is not parseable JSON.
+ *  2. `missing_sections` — no `sections` array or empty.
+ *  3. `non_vi_script` — a string leaf carries a foreign-script glyph (Hebrew,
+ *     Arabic, bidi, CJK, ...). Critical for guides because prewarm bakes the
+ *     output into a versioned cache that survives until the next bump.
+ *  4. zod per-kind structural errors — surface as the underlying issue codes.
+ *  5. Task 2 role/parity — exactly intro + body×2 + conclusion + paraphrasing.
+ *
+ * Returns `{ ok: false, issues }` rather than throwing so the caller
+ * (`runValidatedWritingGeneration`) can run one repair attempt.
+ */
+export function parseGeneratedWritingGuide(
+  task: string,
+  text: string,
+): ParseResult {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    return { ok: false, issues: ['invalid_json'] }
+  }
+
+  const rawSections = (parsed as { sections?: unknown }).sections
+  if (!Array.isArray(rawSections) || rawSections.length === 0) {
+    return { ok: false, issues: ['missing_sections'] }
+  }
+
+  // Script-leak check runs before structural zod validation: a structurally
+  // valid response that leaked a glyph still fails here, and the repair prompt
+  // (non_vi_script) tells the model exactly what to fix.
+  const scriptCheck = checkGuideTextForForeignScript(parsed, '')
+  if (scriptCheck.hasLeak) {
+    return { ok: false, issues: ['non_vi_script'] }
+  }
+
+  const sectionResults: GuideSection[] = []
+  for (let i = 0; i < rawSections.length; i += 1) {
+    const result = guideSectionSchema.safeParse(rawSections[i])
+    if (!result.success) {
+      // Collapse zod error messages into a single stable `structure` issue
+      // code. We deliberately do NOT forward the raw zod message (which can
+      // contain model-controlled field values) into the repair prompt — it
+      // flows back into a system instruction, so we keep the trust boundary
+      // clean by using a fixed code the repair text knows how to handle.
+      return { ok: false, issues: ['structure'] }
+    }
+    sectionResults.push(stripBodyCollocations(result.data))
+  }
+
+  if (task === 'task2' && !hasTask2Framework(sectionResults)) {
+    return { ok: false, issues: ['missing_sections'] }
+  }
+
+  return { ok: true, sections: sectionResults }
+}
+
+/**
+ * The embedded collocations field is a legacy compat surface: the guide prompt
+ * no longer asks for collocations (the right-side collocation panel owns that
+ * via a dedicated endpoint), and any collocations a model still emits by habit
+ * are stripped here so newly generated docs never persist them. Cached docs
+ * from older schema versions are never re-stripped on read; the version check
+ * in the service regenerates them lazily instead of serving stale chips.
+ */
+function stripBodyCollocations(section: GuideSection): GuideSection {
+  return section.kind === 'body' ? { ...section, collocations: [] } : section
+}
+
+/**
+ * Task 2 must contain: exactly one intro, two bodies, one conclusion, and at
+ * least one paraphrasing. Extra sections (beyond these five) also fail so the
+ * model cannot smuggle in generic leftovers.
+ */
+function hasTask2Framework(sections: GuideSection[]): boolean {
+  let intro = 0
+  let body = 0
+  let conclusion = 0
+  let paraphrasing = 0
+  for (const s of sections) {
+    if (s.kind === 'intro') intro += 1
+    else if (s.kind === 'body') body += 1
+    else if (s.kind === 'conclusion') conclusion += 1
+    else if (s.kind === 'paraphrasing') paraphrasing += 1
+    else return false // any other kind breaks parity
+  }
+  return intro === 1 && body === 2 && conclusion === 1 && paraphrasing >= 1
+}

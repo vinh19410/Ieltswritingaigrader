@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-08-12
+Last updated: 2026-08-15
 
 ## Brand
 
@@ -8,7 +8,15 @@ Last updated: 2026-08-12
 
 ## Status
 
-Current state: monorepo with three apps (web, API, blog) plus shared contracts; official workspace release **v0.0.38**. Rebranding to WriteBuddy is largely done (brand name, domain `writebuddy.io.vn`, Astro SEO blog live). Product surface includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin ops console + users directory + question CRUD + watermark removal + question image upload, Task 1 severity badges, global product-feedback FAB, durable submission history + progress tracking, leaderboard, onboarding entry test, user settings, and a live paid subscription flow (Sepay VietQR checkout + quota tiers).
+Current state: monorepo with three apps (web, API, blog) plus shared contracts; official workspace release **v0.0.41**. Rebranding to WriteBuddy is largely done (brand name, domain `writebuddy.io.vn`, Astro SEO blog live). Product surface includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin ops console + users directory + question CRUD + watermark removal + question image upload, Task 1 severity badges, global product-feedback FAB, durable submission history + progress tracking, leaderboard, onboarding entry test, user settings, and a live paid subscription flow (Sepay VietQR checkout + quota tiers).
+
+**Shipped in v0.0.41 (logic anchoring + guide/sample-essay quality):**
+
+- Task 2 logic analysis anchored to the learner's essay: `logicAnalysis` entries gained optional `essayQuote`/`whatChanged`/`whyClearer`; the web renders a "Câu trong bài" blockquote + change lines (issue #189 / PR #192).
+- Task 1 improved-essay academic report vocabulary guidance (prompt-only; issue #188 / PR #190).
+- Writing guide redesign: no embedded collocations, academic register rules, bold main ideas; `GUIDE_SCHEMA_VERSION` bumped to `2026-08-14-v2` for lazy cache regeneration (issue #191 / PR #193).
+- Task 2 teacher scaffold with versioned `writingGuide` cache + operator prewarm CLI `prewarm:writing-guide` with p-limit batch concurrency (issue #185 / PRs #186 and #187).
+- Lazy sample-essay generation on first public GET (anchored to cached guide + collocations, deduped, legacy fallback); `sample_essay_framework_config` activation removed — prewarm is an optional warm-cache tool.
 
 **Shipped in v0.0.38 (grading hotfix):**
 
@@ -50,7 +58,7 @@ Current state: monorepo with three apps (web, API, blog) plus shared contracts; 
 - Admin users list with overall band + read-only user detail/history.
 - Teacher framing UX, rewrite reliability, grading loading/email polish.
 
-The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Caddy ingress. Pushes to `main` publish immutable SHA images and auto-deploy that SHA when `PRODUCTION_MONGODB_DB_NAME` is set (DB confirm, rollback-tagged binary swap, `/health` + `/version` only). Vocabulary migration and sample-framework prewarm/activate stay outside deploy as operator/runbook steps. `workflow_dispatch` remains for redeploying a published SHA. The web and blog apps deploy to Cloudflare Pages (`pnpm run deploy:web` / `deploy:blog` via Wrangler). Remaining launch-prep infra: VPS pull-auth/rate-limit hardening if desired, GitHub production environment protection, old manual container cleanup, authenticated rewrite smoke automation, observability. Task 1 grading now runs `gpt-5.6-luna` (via `OPENAI_MODEL_TASK1`); the default `OPENAI_MODEL` remains `gpt-4o-mini` and its timeout-60 calibration is still accepted-by-exception rather than a clean automated gate pass. Durable Full Test history still incomplete (Full Test state stays browser-persisted). Do not scale API replicas without a cross-process payment/leaderboard transport (payment SSE + leaderboard cache are process-local after Redis removal).
+The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Caddy ingress. Pushes to `main` publish immutable SHA images and auto-deploy that SHA when `PRODUCTION_MONGODB_DB_NAME` is set (DB confirm, rollback-tagged binary swap, `/health` + `/version` only). Vocabulary migration and sample-framework prewarm stay outside deploy as operator/runbook steps. `workflow_dispatch` remains for redeploying a published SHA. The web and blog apps deploy to Cloudflare Pages (`pnpm run deploy:web` / `deploy:blog` via Wrangler). Remaining launch-prep infra: VPS pull-auth/rate-limit hardening if desired, GitHub production environment protection, old manual container cleanup, authenticated rewrite smoke automation, observability. Task 1 grading now runs `gpt-5.6-luna` (via `OPENAI_MODEL_TASK1`); the default `OPENAI_MODEL` remains `gpt-4o-mini` and its timeout-60 calibration is still accepted-by-exception rather than a clean automated gate pass. Durable Full Test history still incomplete (Full Test state stays browser-persisted). Do not scale API replicas without a cross-process payment/leaderboard transport (payment SSE + leaderboard cache are process-local after Redis removal).
 
 ## Roadmap
 
@@ -75,7 +83,7 @@ The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Ca
 
 - Integrate email leads with marketing automation or CRM backend for nurture sequences.
 - Decide whether the Full Test flow stays demo-only or becomes the next persisted learning workflow.
-- Sample public GETs are cache-only (v0.0.28); run operator prewarm/activate from the runbook when a new framework version ships (not inside the deploy job).
+- Sample public GETs lazily generate on first access (v0.0.41); operator prewarm (`prewarm:sample-essay-framework`) is an optional warm-cache tool when a new framework version ships (not inside the deploy job).
 - Add focused tests for the Full Test split-session layout, task switcher, and responsive resizable panes.
 - Add focused tests for collocation cache validation, random-only Full Test fallback branches, direct custom checker textarea/upload routing, file extraction failure handling, and web fallback rendering.
 - Add route-level/DOM integration coverage for product device guard and result annotation tab selection once a browser/component test harness exists.
@@ -128,7 +136,7 @@ The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Ca
 - API-backed grading may be mistaken for production-ready behavior.
 - A large prototype cleanup could drift into unnecessary scope.
 - Full Test may be mistaken for durable user history even though its browser state is still session-bound.
-- Sample public path is cache-only, but incomplete prewarm/activate still leaves cold misses for users until operators run the framework command.
+- Sample public path lazily generates on first access, so the first reader of a question pays generation latency (and a paid AI run) unless the operator prewarms; a failed generation falls back to the legacy essay or 503.
 - The API grading path could be mistaken for hardened production grading if docs and route messages drift.
 - Grading model decisions could be made from synthetic smoke data instead of private teacher-scored eval metrics.
 - Prompt calibration was accepted by exception despite failed score/quote gates; release work must keep those caveats visible.

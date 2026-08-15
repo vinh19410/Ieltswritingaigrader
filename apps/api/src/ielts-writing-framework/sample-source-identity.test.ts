@@ -28,4 +28,28 @@ describe('createSampleSourceHash', () => {
       imageUrl: 'https://cdn.example.com/chart.png?version=1',
     }));
   });
+
+  it('invalidates when the anchored guide or collocation cache changes', () => {
+    const baseInput = {
+      task: 'task2' as const,
+      type: 'discussion',
+      prompt: 'Discuss both views.',
+      writingGuide: { sections: [{ kind: 'intro', paraphraseHint: 'a', thesisHint: 'b' }], generatedAt: new Date('2026-08-14T00:00:00Z'), version: '2' },
+      collocationSuggestions: { groups: [{ category: 'Ý chính', items: [{ phrase: 'allocate funding', meaning: 'phân bổ ngân sách' }] }], generatedAt: new Date('2026-08-14T00:00:00Z') },
+    };
+    const base = createSampleSourceHash(baseInput);
+
+    assert.equal(base, createSampleSourceHash(structuredClone(baseInput)));
+
+    const regeneratedGuide = structuredClone(baseInput);
+    regeneratedGuide.writingGuide.sections[0].thesisHint = 'changed';
+    assert.notEqual(base, createSampleSourceHash(regeneratedGuide));
+
+    const regeneratedCollocations = structuredClone(baseInput);
+    regeneratedCollocations.collocationSuggestions.groups[0].items.push({ phrase: 'public expenditure', meaning: 'chi tiêu công' });
+    assert.notEqual(base, createSampleSourceHash(regeneratedCollocations));
+
+    const missingSurfaces = { task: baseInput.task, type: baseInput.type, prompt: baseInput.prompt };
+    assert.notEqual(base, createSampleSourceHash(missingSurfaces));
+  });
 });

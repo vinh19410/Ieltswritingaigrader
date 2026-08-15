@@ -4,7 +4,7 @@ Last updated: 2026-08-08
 
 ## Current Reality
 
-Workspace release **v0.0.33**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while production deploys override it with the immutable SHA from the successful `main` publish (or from a manual redeploy input); the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Payment order-status SSE signaling and leaderboard caching are process-local inside the API (do not scale API replicas without a new cross-process transport). Set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs are cache-only; paid generation belongs to the operator prewarm command, not request traffic. File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
+Workspace release **v0.0.33**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while production deploys override it with the immutable SHA from the successful `main` publish (or from a manual redeploy input); the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Payment order-status SSE signaling and leaderboard caching are process-local inside the API (do not scale API replicas without a new cross-process transport). Set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs serve the versioned cache and lazily generate one anchored entry per question on first access (see the rollout section below). File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
 
 ## Verified Commands
 
@@ -21,7 +21,7 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 - Web build output in `apps/web/dist/`.
 - API build output in `apps/api/dist/`.
 - Contracts build output in `packages/contracts/dist/`.
-- `.github/workflows/deploy-api.yml` installs with the frozen lockfile, runs `pnpm run test:ci`, builds `apps/api/Dockerfile` for `linux/amd64`, and publishes `latest` plus immutable SHA tags on pushes to `main`. After a successful publish, the same workflow auto-deploys that SHA to the VPS using `PRODUCTION_MONGODB_DB_NAME` for DB confirmation, pulls the exact image, deploys with rollback protection, then checks `/health` and `/version` only. Vocabulary migration and sample-framework prewarm/activate stay operator/runbook steps outside the deploy job. `workflow_dispatch` remains available to redeploy an already-published SHA with an explicit `confirm_database`.
+- `.github/workflows/deploy-api.yml` installs with the frozen lockfile, runs `pnpm run test:ci`, builds `apps/api/Dockerfile` for `linux/amd64`, and publishes `latest` plus immutable SHA tags on pushes to `main`. After a successful publish, the same workflow auto-deploys that SHA to the VPS using `PRODUCTION_MONGODB_DB_NAME` for DB confirmation, pulls the exact image, deploys with rollback protection, then checks `/health` and `/version` only. Vocabulary migration and sample-framework prewarm stay operator/runbook steps outside the deploy job. `workflow_dispatch` remains available to redeploy an already-published SHA with an explicit `confirm_database`.
 - `deploy/vps-docker-compose.yml` is the VPS compose template for API and MongoDB, with Mongo healthchecks before API startup and API port `9001` bound to `127.0.0.1` only.
 - Root `.dockerignore` keeps local dependencies, build output, docs, plans, and env files out of the Docker build context.
 - No hosting adapter.
@@ -160,27 +160,24 @@ The vocabulary API expects `phonetic` and canonical `/.../` values. The deploy w
 
 ## Sample Essay Framework Rollout
 
-The public `GET /writing-questions/:id/sample-essay` path intentionally reads only the active cache. This keeps user traffic from starting paid provider work or mutating MongoDB. Executable owners:
+The public `GET /writing-questions/:id/sample-essay` path serves the cache compiled into the running code (`IELTS_WRITING_FRAMEWORK_VERSION`) and lazily generates on first access: a missing or stale entry triggers one deduplicated AI run that anchors the essay on the question's cached writing guide and collocation suggestions, then persists the entry under that version key. Subsequent reads are cache-only until the version changes or the guide/collocation caches change (both are part of the entry's source hash). If lazy generation fails, the endpoint falls back to a pre-framework legacy essay when one exists, otherwise it returns 503. Executable owners:
 
-- Public read: [`apps/api/src/writing-questions/sample-essay.service.ts`](../apps/api/src/writing-questions/sample-essay.service.ts)
-- Prewarm/generation: [`apps/api/src/writing-questions/sample-essay-framework.service.ts`](../apps/api/src/writing-questions/sample-essay-framework.service.ts)
-- Atomic active/previous pointer: [`apps/api/src/writing-questions/sample-essay-framework-config.ts`](../apps/api/src/writing-questions/sample-essay-framework-config.ts)
-- Operator command: [`apps/api/src/commands/prewarm-sample-essay-framework.command.ts`](../apps/api/src/commands/prewarm-sample-essay-framework.command.ts)
+- Public lazy read: [`apps/api/src/writing-questions/sample-essay.service.ts`](../apps/api/src/writing-questions/sample-essay.service.ts)
+- Anchored generation: [`apps/api/src/writing-questions/sample-essay-framework.service.ts`](../apps/api/src/writing-questions/sample-essay-framework.service.ts)
+- Prompt anchoring rules: [`apps/api/src/writing-questions/sample-essay-prompt-builder.ts`](../apps/api/src/writing-questions/sample-essay-prompt-builder.ts)
 
-Use the API package script; omitting `--apply` inventories cached versus missing staged entries without generation:
+Releasing a new framework version is a code deploy: bump `IELTS_WRITING_FRAMEWORK_VERSION`, ship, and first traffic per question regenerates under the new key (old entries stay untouched, so a deploy rollback instantly serves the previous cache again). The prewarm command remains an optional warm-cache tool so an operator can pay the first-access latency ahead of users; omitting `--apply` inventories cached versus missing entries without generation:
 
 ```bash
 pnpm --filter @writebuddy/api prewarm:sample-essay-framework -- --version <version>
 pnpm --filter @writebuddy/api prewarm:sample-essay-framework -- --version <version> --apply
-pnpm --filter @writebuddy/api prewarm:sample-essay-framework -- --version <version> --apply --activate
-pnpm --filter @writebuddy/api prewarm:sample-essay-framework -- --rollback
 ```
 
-`--version` is optional and defaults to the framework version compiled into the image. Apply writes versioned entries into staging; activation changes the singleton config pointer only after inventory is complete. Rollback switches that pointer to the previous version, or clears the first activation so the untouched legacy cache becomes readable again.
+During `--apply`, a question that exhausts generation does not abort the batch: it is counted as `failed` with its id and reason in the `failures` list of the summary, and re-running the command retries only non-cached questions.
 
-Task 1 sample prewarm and standard Task 1 rewrite accept visuals only from `cms.youpass.vn`, comma-separated `SAMPLE_ESSAY_IMAGE_HOSTS`, or the hostname derived from `R2_PUBLIC_URL`. Keep these values in the operator-managed VPS env. Standard rewrite verification snapshots and rechecks a SHA-256 content digest using an image-only, 5 MiB, five-second fetch with redirect host revalidation; failure or digest drift makes the source unverifiable and the visual is not sent to the rewrite model. A missing or rejected visual blocks that sample from activation rather than letting generation invent source data.
+Task 1 sample generation and standard Task 1 rewrite accept visuals only from `cms.youpass.vn`, comma-separated `SAMPLE_ESSAY_IMAGE_HOSTS`, or the hostname derived from `R2_PUBLIC_URL`. Keep these values in the operator-managed VPS env. Standard rewrite verification snapshots and rechecks a SHA-256 content digest using an image-only, 5 MiB, five-second fetch with redirect host revalidation; failure or digest drift makes the source unverifiable and the visual is not sent to the rewrite model. A missing or rejected visual makes that question's lazy generation fail (legacy fallback applies when present) rather than letting generation invent source data.
 
-The [API deploy workflow](../.github/workflows/deploy-api.yml) only swaps the binary: pull the release SHA, confirm DB name, restart with rollback tagging, then verify `/health` and `/version`. Operators run inventory/`--apply`/`--activate` (and `--rollback` when needed) from the runbook when a new framework version must go live; incomplete prewarm leaves public sample GETs unavailable for that version until the command succeeds.
+The [API deploy workflow](../.github/workflows/deploy-api.yml) only swaps the binary: pull the release SHA, confirm DB name, restart with rollback tagging, then verify `/health` and `/version`. No activation or rollback pointer exists anymore; sample-essay rollout is purely code-version keyed.
 
 ## Scheduled Crawl (Writing Questions)
 

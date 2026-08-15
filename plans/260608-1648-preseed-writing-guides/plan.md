@@ -5,7 +5,7 @@ status: pending
 priority: P1
 branch: "main"
 tags: [ai, writing-guide, seed, performance]
-blockedBy: []
+blockedBy: [260814-1108-writing-guide-task2-teacher-framework-scaffold]
 blocks: []
 created: "2026-06-08T09:52:18.316Z"
 createdBy: "ck:plan"

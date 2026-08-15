@@ -1,7 +1,7 @@
 {
   "name": "@writebuddy/api",
   "private": true,
-  "version": "0.0.39",
+  "version": "0.0.41",
   "scripts": {
     "build": "nest build",
     "dev": "nest start --watch",
@@ -11,6 +11,7 @@
     "crawl:youpass-task2": "nest start --entryFile cli -- crawl-youpass-task2",
     "import:writing-questions": "nest start --entryFile cli -- import",
     "prewarm:sample-essay-framework": "nest start --entryFile cli -- prewarm-sample-essay-framework",
+    "prewarm:writing-guide": "nest start --entryFile cli -- prewarm-writing-guide",
     "crawl:writing-questions": "nest start --entryFile cli -- crawl-writing-questions",
     "test:writing-questions-importer": "node --test dist/writing-question-importer/*.test.js",
     "typecheck": "tsc --noEmit",
