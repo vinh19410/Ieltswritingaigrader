@@ -63,3 +63,22 @@ export function parseGeneratedSampleEssay(
     return { ok: false, issues: [error instanceof Error ? error.message : 'invalid_sections'] };
   }
 }
+
+/**
+ * Count how many distinct suggested collocations appear in the essay text.
+ * Case-insensitive with collapsed whitespace so "a sharp rise" matches "a Sharp  rise";
+ * inflected variants ("rise sharply") intentionally do not match — the prompt
+ * allows inflection, this is only a lenient floor for the repair loop.
+ */
+export function countVerbatimCollocationUsage(
+  sections: SampleEssaySection[],
+  phrases: string[],
+): number {
+  const essayText = sections
+    .map(({ content }) => content.toLowerCase().replaceAll(/\s+/g, ' '))
+    .join(' ');
+  return phrases.filter((phrase) => {
+    const needle = phrase.toLowerCase().trim().replaceAll(/\s+/g, ' ');
+    return needle.length > 0 && essayText.includes(needle);
+  }).length;
+}

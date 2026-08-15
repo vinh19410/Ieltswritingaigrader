@@ -20,11 +20,15 @@ export interface WritingQuestionSampleDoc {
     generatedAt: Date;
   };
   sampleEssayFrameworks?: Record<string, SampleEssayFrameworkEntry>;
-}
-
-export interface SampleEssayFrameworkConfigDoc {
-  _id: 'active';
-  activeVersion?: string;
-  previousVersion?: string;
-  updatedAt?: Date;
+  /** Teacher guide cache the sample essay anchors its ideas to. */
+  writingGuide?: {
+    sections: unknown[];
+    generatedAt: Date;
+    version?: string;
+  };
+  /** Collocation cache the sample essay must draw vocabulary from. */
+  collocationSuggestions?: {
+    groups: unknown;
+    generatedAt: Date;
+  };
 }

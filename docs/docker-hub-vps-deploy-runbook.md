@@ -32,7 +32,7 @@ flowchart TD
   J["Manual workflow_dispatch redeploy"] --> E
 ```
 
-Vocabulary migration and sample-framework prewarm/activate are **not** part of this deploy job; run them from the sections below when a release needs them.
+Vocabulary migration and the optional sample-framework prewarm are **not** part of this deploy job; run them from the sections below when a release needs them.
 
 ## Current Image Contract
 
@@ -268,7 +268,7 @@ Push workflow steps:
 7. Roll back automatically on health/version failure; otherwise prune the rollback tag and unused images.
 8. Send a non-blocking deployment notification when `DISCORD_WEBHOOK_URL` is configured.
 
-Auto-deploy on `main` push runs the same VPS steps as redeploy, but uses `github.sha` and `PRODUCTION_MONGODB_DB_NAME`. Migration dry-run, sample-framework prewarm/activate, and vocabulary/sample feature smokes stay outside this job.
+Auto-deploy on `main` push runs the same VPS steps as redeploy, but uses `github.sha` and `PRODUCTION_MONGODB_DB_NAME`. Migration dry-run, the optional sample-framework prewarm, and vocabulary/sample feature smokes stay outside this job.
 
 ## Manual VPS Smoke Check
 

@@ -2,40 +2,49 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Db, ObjectId } from 'mongodb';
 import OpenAI from 'openai';
+import type { CollocationGroup, GuideSection } from '@writebuddy/contracts';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 import { MONGO_DB } from '../database/database.constants';
 import { validateConfiguredMultimodalSource } from '../ielts-writing-framework/multimodal-source-policy';
 import { createSampleSourceHash } from '../ielts-writing-framework/sample-source-identity';
-import { runValidatedWritingGeneration } from '../ielts-writing-framework/validated-writing-generation';
+import { runValidatedWritingGeneration, ValidatedWritingGenerationError } from '../ielts-writing-framework/validated-writing-generation';
 import { createGradingOpenAiClient } from '../grading/grading-openai-runtime';
-import { parseGeneratedSampleEssay } from './sample-essay-model-output';
-import {
-  activateSampleEssayFramework,
-  rollbackSampleEssayFramework,
-} from './sample-essay-framework-config';
-import { buildSampleEssayMessages } from './sample-essay-prompt-builder';
-import type { WritingQuestionSampleDoc } from './sample-essay-types';
+import { countVerbatimCollocationUsage, parseGeneratedSampleEssay } from './sample-essay-model-output';
+import { buildSampleEssayMessages, type SampleEssayAnchors } from './sample-essay-prompt-builder';
+import type { SampleEssayFrameworkEntry, WritingQuestionSampleDoc } from './sample-essay-types';
+import { CollocationService } from './collocation.service';
+import { WritingGuideService } from './writing-guide.service';
 
 const PUBLIC_STATUS = 'published';
 // OPENAI_MODEL is a reasoning model (gpt-5.6-luna): reasoning tokens count against
 // this budget on top of the generated framework, so it carries headroom over 3000.
 const MAX_COMPLETION_TOKENS = 8000;
+// The prompt demands >=6 (Task 2) / >=4 (Task 1) collocations; validation only
+// floors at 3 verbatim so an essay that inflects most phrases still passes.
+const MIN_VERBATIM_COLLOCATIONS = 3;
 
 export interface SampleEssayPrewarmResult {
   status: 'cached' | 'generated' | 'failed';
   reason?: string;
 }
 
+interface GeneratedEntry {
+  entry: SampleEssayFrameworkEntry;
+  fromCache: boolean;
+}
+
 @Injectable()
 export class SampleEssayFrameworkService {
   private openai: OpenAI;
   private readonly model: string;
-  private readonly inFlight = new Map<string, Promise<SampleEssayPrewarmResult>>();
+  private readonly inFlight = new Map<string, Promise<GeneratedEntry>>();
 
   constructor(
     @Inject(MONGO_DB) private readonly db: Db,
     private readonly configService: ConfigService,
     private readonly aiUsageLogService: AiUsageLogService,
+    private readonly writingGuideService: WritingGuideService,
+    private readonly collocationService: CollocationService,
   ) {
     const apiKey = this.configService.get<string>('OPENAI_API_KEY');
     if (!apiKey) throw new Error('OPENAI_API_KEY environment variable is required');
@@ -46,13 +55,25 @@ export class SampleEssayFrameworkService {
     });
   }
 
+  /** Generate (or reuse) the sample essay entry for one question; concurrent callers share one AI run. */
+  async generateOnDemand(questionId: string, version: string): Promise<SampleEssayFrameworkEntry> {
+    assertFrameworkVersion(version);
+    const { entry } = await this.enqueueGeneration(questionId, version);
+    return entry;
+  }
+
   async prewarmQuestion(questionId: string, version: string): Promise<SampleEssayPrewarmResult> {
     assertFrameworkVersion(version);
+    const { fromCache } = await this.enqueueGeneration(questionId, version);
+    return { status: fromCache ? 'cached' : 'generated' };
+  }
+
+  private enqueueGeneration(questionId: string, version: string): Promise<GeneratedEntry> {
     const key = `${questionId}:${version}`;
     const existing = this.inFlight.get(key);
     if (existing) return existing;
 
-    const promise = this.prewarmQuestionInternal(questionId, version).finally(() => this.inFlight.delete(key));
+    const promise = this.generateEntry(questionId, version).finally(() => this.inFlight.delete(key));
     this.inFlight.set(key, promise);
     return promise;
   }
@@ -62,7 +83,14 @@ export class SampleEssayFrameworkService {
     const questions = await this.db.collection<WritingQuestionSampleDoc>('writing_questions')
       .find({ status: PUBLIC_STATUS })
       .toArray();
-    const summary = { total: questions.length, cached: 0, generated: 0, failed: 0, wouldGenerate: 0 };
+    const summary = {
+      total: questions.length,
+      cached: 0,
+      generated: 0,
+      failed: 0,
+      wouldGenerate: 0,
+      failures: [] as Array<{ id: string; reason: string }>,
+    };
 
     for (const question of questions) {
       if (!apply) {
@@ -70,40 +98,56 @@ export class SampleEssayFrameworkService {
         else summary.wouldGenerate += 1;
         continue;
       }
-      const result = await this.prewarmQuestion(question._id.toString(), version);
+      const questionId = question._id.toString();
+      let result: SampleEssayPrewarmResult;
+      try {
+        result = await this.prewarmQuestion(questionId, version);
+      } catch (error) {
+        // One question that keeps failing validation must not abort the fleet
+        // prewarm; record it and keep going so the rest of the batch caches.
+        const detail = error instanceof ValidatedWritingGenerationError && error.issues.length
+          ? `: ${error.issues.join(',')}`
+          : '';
+        result = { status: 'failed', reason: `${error instanceof Error ? error.message : 'unknown error'}${detail}` };
+      }
       summary[result.status] += 1;
+      if (result.status === 'failed' && result.reason) summary.failures.push({ id: questionId, reason: result.reason });
     }
     return summary;
   }
 
-  async activateFramework(version: string): Promise<boolean> {
-    assertFrameworkVersion(version);
-    const inventory = await this.prewarmFramework(version, false);
-    if (inventory.wouldGenerate > 0) throw new Error(`Cannot activate incomplete framework: missing=${inventory.wouldGenerate}`);
-
-    return activateSampleEssayFramework(this.db, version);
-  }
-
-  async rollbackFramework(): Promise<string | null> {
-    return rollbackSampleEssayFramework(this.db);
-  }
-
-  private async prewarmQuestionInternal(questionId: string, version: string): Promise<SampleEssayPrewarmResult> {
-    if (!ObjectId.isValid(questionId)) return { status: 'failed', reason: 'invalid question id' };
+  private async generateEntry(questionId: string, version: string): Promise<GeneratedEntry> {
+    if (!ObjectId.isValid(questionId)) throw new Error('Invalid question id');
     const collection = this.db.collection<WritingQuestionSampleDoc>('writing_questions');
-    const question = await collection.findOne({ _id: new ObjectId(questionId), status: PUBLIC_STATUS });
-    if (!question) return { status: 'failed', reason: 'question not found' };
-    if (this.hasCurrentEntry(question, version)) return { status: 'cached' };
+    let question = await collection.findOne({ _id: new ObjectId(questionId), status: PUBLIC_STATUS });
+    if (!question) throw new Error('Question not found');
+    const cached = this.currentEntry(question, version);
+    if (cached) return { entry: cached, fromCache: true };
+
+    // The essay is anchored to the cached guide + collocation set, so make sure
+    // both exist before generating (each service no-ops on a fresh cache).
+    await Promise.all([
+      this.writingGuideService.getOrGenerateGuide(questionId),
+      this.collocationService.getOrGenerateSuggestions(questionId),
+    ]);
+    // Re-read so the anchors below and the persisted caches in the source hash
+    // are byte-identical to what later reads will hash.
+    question = await collection.findOne({ _id: new ObjectId(questionId), status: PUBLIC_STATUS });
+    if (!question) throw new Error('Question not found');
+    const cachedAfterDeps = this.currentEntry(question, version);
+    if (cachedAfterDeps) return { entry: cachedAfterDeps, fromCache: true };
 
     const imageUrl = question.task === 'task1' ? this.validateTask1Image(question.imageUrl) : undefined;
-    if (question.task === 'task1' && !imageUrl) return { status: 'failed', reason: 'missing or invalid Task 1 visual' };
+    if (question.task === 'task1' && !imageUrl) throw new Error('Missing or invalid Task 1 visual');
 
+    const anchors = this.buildAnchors(question);
+    const phrases = anchors.collocations?.groups.flatMap(({ items }) => items.map(({ phrase }) => phrase)) ?? [];
     const responses = new Map<string, OpenAI.Chat.Completions.ChatCompletion>();
     const generated = await runValidatedWritingGeneration({
       callModel: async ({ attemptKind, previousIssues }) => {
         const response = await this.openai.chat.completions.create({
           model: this.model,
-          messages: buildSampleEssayMessages(question, imageUrl, attemptKind === 'repair' ? previousIssues : []),
+          messages: buildSampleEssayMessages(question, imageUrl, attemptKind === 'repair' ? previousIssues : [], anchors),
           response_format: { type: 'json_object' },
           max_completion_tokens: MAX_COMPLETION_TOKENS,
         });
@@ -112,9 +156,12 @@ export class SampleEssayFrameworkService {
       },
       validate: (text) => {
         const result = parseGeneratedSampleEssay(question.task, text);
-        return result.ok
-          ? { ok: true as const, value: result.sections }
-          : { ok: false as const, issues: result.issues };
+        if (!result.ok) return { ok: false as const, issues: result.issues };
+        if (phrases.length > 0
+          && countVerbatimCollocationUsage(result.sections, phrases) < MIN_VERBATIM_COLLOCATIONS) {
+          return { ok: false as const, issues: ['collocation_usage'] };
+        }
+        return { ok: true as const, value: result.sections };
       },
       onAttempt: async (event) => {
         const response = responses.get(event.attemptKind);
@@ -138,6 +185,7 @@ export class SampleEssayFrameworkService {
 
     const sourceHash = createSampleSourceHash(question);
     const imageFilter = question.imageUrl === undefined ? { $exists: false } : question.imageUrl;
+    const generatedAt = new Date();
     const result = await collection.updateOne(
       {
         _id: question._id,
@@ -152,23 +200,39 @@ export class SampleEssayFrameworkService {
           [`sampleEssayFrameworks.${version}`]: {
             sourceHash,
             sections: generated.value,
-            generatedAt: new Date(),
+            generatedAt,
           },
         },
       },
     );
-    return result.matchedCount === 1
-      ? { status: 'generated' }
-      : { status: 'failed', reason: 'question source changed during generation' };
+    if (result.matchedCount !== 1) {
+      throw new Error('Question source changed during generation');
+    }
+    return { entry: { sourceHash, sections: generated.value, generatedAt }, fromCache: false };
   }
 
-  private hasCurrentEntry(question: WritingQuestionSampleDoc, version: string): boolean {
+  private currentEntry(question: WritingQuestionSampleDoc, version: string): SampleEssayFrameworkEntry | undefined {
     const entry = question.sampleEssayFrameworks?.[version];
-    if (!entry || entry.sourceHash !== createSampleSourceHash(question)) return false;
+    if (!entry || entry.sourceHash !== createSampleSourceHash(question)) return undefined;
     return parseGeneratedSampleEssay(
       question.task,
       JSON.stringify({ sections: entry.sections }),
-    ).ok;
+    ).ok ? entry : undefined;
+  }
+
+  private hasCurrentEntry(question: WritingQuestionSampleDoc, version: string): boolean {
+    return this.currentEntry(question, version) !== undefined;
+  }
+
+  private buildAnchors(question: WritingQuestionSampleDoc): SampleEssayAnchors {
+    return {
+      guide: question.writingGuide
+        ? { sections: question.writingGuide.sections as GuideSection[] }
+        : undefined,
+      collocations: question.collocationSuggestions
+        ? { groups: question.collocationSuggestions.groups as CollocationGroup[] }
+        : undefined,
+    };
   }
 
   private validateTask1Image(imageUrl: string | undefined): string | undefined {

@@ -1,11 +1,82 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { ObjectId } from 'mongodb';
+import type { CollocationGroup, GuideSection } from '@writebuddy/contracts';
 import { createSampleSourceHash } from '../ielts-writing-framework/sample-source-identity';
 import { SampleEssayFrameworkService } from './sample-essay-framework.service';
 
 function sentence(label: string, words: number): string {
   return [label, ...Array.from({ length: words - 1 }, () => 'detail')].join(' ') + '.';
+}
+
+const COLLOCATIONS: CollocationGroup[] = [
+  {
+    category: 'Chính sách',
+    items: [
+      { phrase: 'allocate public funding', meaning: 'phân bổ ngân sách' },
+      { phrase: 'impose strict regulations', meaning: 'áp quy định chặt' },
+      { phrase: 'deliver long-term value', meaning: 'mang giá trị lâu dài' },
+      { phrase: 'boost community health', meaning: 'nâng sức khỏe cộng đồng' },
+    ],
+  },
+];
+
+/** Fresh guide per test so mutation in one test cannot leak into another. */
+function buildTask2Guide(): GuideSection[] {
+  return [
+    { kind: 'intro', paraphraseHint: 'Giới thiệu tranh luận', thesisHint: 'Ưu tiên cơ sở cộng đồng' },
+    {
+      kind: 'body',
+      title: 'Body 1',
+      topicSentence: 'Elite facilities drive national prestige',
+      ideas: [{ idea: 'international success', explain: 'raises profile', example: 'olympic medals', effect: 'inspires youth' }],
+      collocations: [],
+    },
+    {
+      kind: 'body',
+      title: 'Body 2',
+      topicSentence: 'Community facilities matter more',
+      ideas: [{ idea: 'public health', explain: 'daily access', example: 'local pitches', effect: 'lower costs' }],
+      collocations: [],
+    },
+    { kind: 'conclusion', summary: 'Tóm tắt', restate: 'Khẳng định lại' },
+    { kind: 'paraphrasing', chains: [['funding rises', 'programmes expand']] },
+  ];
+}
+
+function buildTask2Sections(): ReturnType<typeof JSON.parse> {
+  return [
+    { id: 'introduction', content: `${sentence('Introduction', 20)} ${sentence('Position', 20)}` },
+    { id: 'body1', content: Array.from({ length: 5 }, (_, index) => sentence(`Body-one-${index}`, 18)).join(' ') },
+    { id: 'body2', content: Array.from({ length: 5 }, (_, index) => sentence(`Body-two-${index}`, 18)).join(' ') },
+    { id: 'conclusion', content: `${sentence('Conclusion', 15)} ${sentence('Summary', 15)}` },
+  ];
+}
+
+/** Structurally valid Task 2 essay that weaves in 4 listed collocations. */
+function buildAnchoredTask2Sections(): ReturnType<typeof JSON.parse> {
+  return [
+    { id: 'introduction', content: `${sentence('Introduction', 23)} ${sentence('Position', 23)}` },
+    {
+      id: 'body1',
+      content: [
+        sentence('First-body-claim', 18),
+        sentence('First-body-explain', 18),
+        'Local councils that allocate public funding to grassroots clubs can deliver long-term value for ordinary families.',
+        sentence('First-body-effect', 18),
+      ].join(' '),
+    },
+    {
+      id: 'body2',
+      content: [
+        sentence('Second-body-claim', 18),
+        sentence('Second-body-explain', 18),
+        'Cities that impose strict regulations on stadium spending can boost community health.',
+        sentence('Second-body-effect', 18),
+      ].join(' '),
+    },
+    { id: 'conclusion', content: `${sentence('Conclusion', 15)} ${sentence('Summary', 15)}` },
+  ];
 }
 
 function buildTask1Response(): string {
@@ -19,13 +90,28 @@ function buildTask1Response(): string {
   });
 }
 
-function buildTask2Sections() {
+/** No-op teaching-surface deps: anchored content comes from the question doc. */
+function depStubs(): [never, never] {
   return [
-    { id: 'introduction', content: `${sentence('Introduction', 20)} ${sentence('Position', 20)}` },
-    { id: 'body1', content: Array.from({ length: 5 }, (_, index) => sentence(`Body-one-${index}`, 18)).join(' ') },
-    { id: 'body2', content: Array.from({ length: 5 }, (_, index) => sentence(`Body-two-${index}`, 18)).join(' ') },
-    { id: 'conclusion', content: `${sentence('Conclusion', 15)} ${sentence('Summary', 15)}` },
+    { getOrGenerateGuide: async () => null } as never,
+    { getOrGenerateSuggestions: async () => null } as never,
   ];
+}
+
+function stubModel(service: SampleEssayFrameworkService, respond: (value: Record<string, unknown>) => Promise<string>) {
+  (service as unknown as { openai: { chat: { completions: { create(value: Record<string, unknown>): Promise<unknown> } } } }).openai = {
+    chat: {
+      completions: {
+        create: async (value) => {
+          const content = await respond(value);
+          return {
+            choices: [{ message: { content } }],
+            usage: { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 },
+          };
+        },
+      },
+    },
+  };
 }
 
 describe('SampleEssayFrameworkService', () => {
@@ -59,20 +145,12 @@ describe('SampleEssayFrameworkService', () => {
       db as never,
       { get: (key: string, fallback?: string) => key === 'OPENAI_MODEL' ? 'test-model' : fallback ?? 'test-value' } as never,
       { logUsageAsync: async () => { logged = true; } } as never,
+      ...depStubs(),
     );
-    (service as unknown as { openai: { chat: { completions: { create(value: Record<string, unknown>): Promise<unknown> } } } }).openai = {
-      chat: {
-        completions: {
-          create: async (value) => {
-            request = value;
-            return {
-              choices: [{ message: { content: buildTask1Response() } }],
-              usage: { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 },
-            };
-          },
-        },
-      },
-    };
+    stubModel(service, async (value) => {
+      request = value;
+      return buildTask1Response();
+    });
 
     const result = await service.prewarmQuestion(questionId.toString(), 'v1');
 
@@ -80,7 +158,7 @@ describe('SampleEssayFrameworkService', () => {
     assert.equal(logged, true);
     assert.equal(updates.length, 1);
     assert.match(JSON.stringify(request?.messages), /image_url/);
-    assert.match(JSON.stringify(updates[0]?.update), /sampleEssayFrameworks\.v1/);
+    assert.match(JSON.stringify(updates[0]?.update), /sampleEssayFrameworks\.v1/u);
   });
 
   it('skips a staged entry when framework and semantic source identity match', async () => {
@@ -92,6 +170,8 @@ describe('SampleEssayFrameworkService', () => {
       title: 'Prompt',
       prompt: 'Discuss both views.',
       status: 'published',
+      writingGuide: { sections: buildTask2Guide(), generatedAt: new Date(), version: '2' },
+      collocationSuggestions: { groups: COLLOCATIONS, generatedAt: new Date() },
       sampleEssayFrameworks: {
         v1: {
           sourceHash: 'placeholder',
@@ -100,16 +180,18 @@ describe('SampleEssayFrameworkService', () => {
         },
       },
     };
+    question.sampleEssayFrameworks.v1.sourceHash = createSampleSourceHash(question);
     const service = new SampleEssayFrameworkService(
       { collection: () => ({ findOne: () => Promise.resolve(question) }) } as never,
       { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
       { logUsageAsync: async () => {} } as never,
+      ...depStubs(),
     );
-    question.sampleEssayFrameworks.v1.sourceHash = createSampleSourceHash(question);
     let calls = 0;
-    (service as unknown as { openai: { chat: { completions: { create(): Promise<unknown> } } } }).openai = {
-      chat: { completions: { create: async () => { calls += 1; return {}; } } },
-    };
+    stubModel(service, async () => {
+      calls += 1;
+      return '{}';
+    });
 
     const result = await service.prewarmQuestion(questionId.toString(), 'v1');
 
@@ -117,200 +199,200 @@ describe('SampleEssayFrameworkService', () => {
     assert.equal(calls, 0);
   });
 
-  it('activates a complete staged version and rolls back through compare-and-swap config updates', async () => {
+  it('regenerates when the anchored guide changes but the question stays identical', async () => {
+    const questionId = new ObjectId();
     const question = {
+      _id: questionId,
+      task: 'task2' as const,
+      type: 'discussion',
+      title: 'Prompt',
+      prompt: 'Discuss both views.',
+      status: 'published',
+      writingGuide: { sections: buildTask2Guide(), generatedAt: new Date(), version: '2' },
+      collocationSuggestions: { groups: COLLOCATIONS, generatedAt: new Date() },
+      sampleEssayFrameworks: {
+        v1: { sourceHash: 'placeholder', generatedAt: new Date(), sections: buildTask2Sections() },
+      },
+    };
+    question.sampleEssayFrameworks.v1.sourceHash = createSampleSourceHash(question);
+    // Guide regenerates between the cached write and this read.
+    (question.writingGuide.sections[1] as { topicSentence: string }).topicSentence = 'Community facilities matter more';
+    const service = new SampleEssayFrameworkService(
+      { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
+      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      { logUsageAsync: async () => {} } as never,
+      ...depStubs(),
+    );
+    let calls = 0;
+    stubModel(service, async () => {
+      calls += 1;
+      return JSON.stringify({ sections: buildAnchoredTask2Sections() });
+    });
+
+    const result = await service.prewarmQuestion(questionId.toString(), 'v1');
+
+    assert.equal(result.status, 'generated');
+    assert.equal(calls, 1);
+  });
+
+  it('anchors the prompt on the cached guide skeleton and collocation list', async () => {
+    const questionId = new ObjectId();
+    const question = {
+      _id: questionId,
+      task: 'task2' as const,
+      type: 'discussion',
+      title: 'Prompt',
+      prompt: 'Discuss both views about sports funding.',
+      status: 'published',
+      writingGuide: { sections: buildTask2Guide(), generatedAt: new Date(), version: '2' },
+      collocationSuggestions: { groups: COLLOCATIONS, generatedAt: new Date() },
+    };
+    let request: Record<string, unknown> | undefined;
+    const service = new SampleEssayFrameworkService(
+      { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
+      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      { logUsageAsync: async () => {} } as never,
+      ...depStubs(),
+    );
+    stubModel(service, async (value) => {
+      request = value;
+      return JSON.stringify({ sections: buildAnchoredTask2Sections() });
+    });
+
+    const result = await service.prewarmQuestion(questionId.toString(), 'v1');
+
+    assert.equal(result.status, 'generated');
+    const messages = JSON.stringify(request?.messages);
+    assert.match(messages, /ANCHORING: the teacher guide/u);
+    assert.match(messages, /Elite facilities drive national prestige/u);
+    assert.match(messages, /teacher-guide-data/u);
+    assert.match(messages, /allocate public funding/u);
+  });
+
+  it('repairs once when the essay ignores the collocation list, then accepts the fixed essay', async () => {
+    const questionId = new ObjectId();
+    const question = {
+      _id: questionId,
+      task: 'task2' as const,
+      type: 'discussion',
+      title: 'Prompt',
+      prompt: 'Discuss both views about sports funding.',
+      status: 'published',
+      writingGuide: { sections: buildTask2Guide(), generatedAt: new Date(), version: '2' },
+      collocationSuggestions: { groups: COLLOCATIONS, generatedAt: new Date() },
+    };
+    const issues: string[] = [];
+    let attempt = 0;
+    const service = new SampleEssayFrameworkService(
+      { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
+      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      {
+        logUsageAsync: async (entry: { success: boolean; error?: string }) => {
+          if (!entry.success) issues.push(entry.error ?? '');
+        },
+      } as never,
+      ...depStubs(),
+    );
+    stubModel(service, async (value) => {
+      attempt += 1;
+      if (attempt === 1) return JSON.stringify({ sections: buildTask2Sections() });
+      assert.match(JSON.stringify(value.messages), /Weave in more collocation phrases verbatim/u);
+      return JSON.stringify({ sections: buildAnchoredTask2Sections() });
+    });
+
+    const result = await service.prewarmQuestion(questionId.toString(), 'v1');
+
+    assert.equal(result.status, 'generated');
+    assert.equal(attempt, 2);
+    assert.match(issues.join('|'), /collocation_usage/u);
+  });
+
+  it('fails after one repair when the essay still misses collocations', async () => {
+    const questionId = new ObjectId();
+    const question = {
+      _id: questionId,
+      task: 'task2' as const,
+      type: 'discussion',
+      title: 'Prompt',
+      prompt: 'Discuss both views about sports funding.',
+      status: 'published',
+      writingGuide: { sections: buildTask2Guide(), generatedAt: new Date(), version: '2' },
+      collocationSuggestions: { groups: COLLOCATIONS, generatedAt: new Date() },
+    };
+    const service = new SampleEssayFrameworkService(
+      { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
+      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      { logUsageAsync: async () => {} } as never,
+      ...depStubs(),
+    );
+    stubModel(service, async () => JSON.stringify({ sections: buildTask2Sections() }));
+
+    await assert.rejects(
+      () => service.prewarmQuestion(questionId.toString(), 'v1'),
+      /remained structurally invalid after one repair/u,
+    );
+  });
+
+  it('continues prewarm across a question that exhausts generation and reports it as failed', async () => {
+    const stuckQuestion = {
+      _id: new ObjectId(),
+      task: 'task2' as const,
+      type: 'discussion',
+      title: 'Stuck',
+      prompt: 'Discuss both views and give your own opinion about government sports funding priorities for elite athletes.',
+      status: 'published',
+    };
+    const healthyQuestion = {
       _id: new ObjectId(),
       task: 'task2' as const,
       type: 'opinion',
-      title: 'Prompt',
-      prompt: 'To what extent do you agree?',
+      title: 'Healthy',
+      prompt: 'To what extent do you agree that public transport should be free?',
       status: 'published',
-      sampleEssayFrameworks: {
-        v2: {
-          sourceHash: '',
-          generatedAt: new Date(),
-          sections: buildTask2Sections(),
-        },
-      },
     };
-    question.sampleEssayFrameworks.v2.sourceHash = createSampleSourceHash(question);
-    let config = { _id: 'active' as const, activeVersion: 'v1', previousVersion: 'legacy' };
-    const updates: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> }> = [];
+    const questions = [stuckQuestion, healthyQuestion];
+    const overLimitSections = [
+      { id: 'introduction', content: `${sentence('Introduction', 25)} ${sentence('Position', 25)}` },
+      { id: 'body1', content: Array.from({ length: 7 }, (_, index) => sentence(`Body-one-${index}`, 30)).join(' ') },
+      { id: 'body2', content: Array.from({ length: 7 }, (_, index) => sentence(`Body-two-${index}`, 30)).join(' ') },
+      { id: 'conclusion', content: `${sentence('Conclusion', 20)} ${sentence('Summary', 20)}` },
+    ];
+    const updates: Array<Record<string, unknown>> = [];
     const service = new SampleEssayFrameworkService(
       {
         collection(name: string) {
-          if (name === 'writing_questions') {
-            return { find: () => ({ toArray: () => Promise.resolve([question]) }) };
-          }
+          assert.equal(name, 'writing_questions');
           return {
-            findOne: () => Promise.resolve({ ...config }),
-            updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>) => {
+            find: () => ({ toArray: () => Promise.resolve(questions) }),
+            findOne: (filter: { _id: ObjectId }) =>
+              Promise.resolve(questions.find((question) => question._id.toString() === filter._id.toString())),
+            updateOne: (filter: unknown, update: unknown) => {
               updates.push({ filter, update });
-              const set = update.$set as Record<string, unknown> | undefined;
-              const unset = update.$unset as Record<string, unknown> | undefined;
-              config = { ...config, ...set } as typeof config;
-              if (unset?.activeVersion) delete (config as { activeVersion?: string }).activeVersion;
-              if (unset?.previousVersion) delete (config as { previousVersion?: string }).previousVersion;
-              return Promise.resolve({ matchedCount: 1, upsertedCount: 0 });
+              return Promise.resolve({ matchedCount: 1 });
             },
           };
         },
       } as never,
       { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
       { logUsageAsync: async () => {} } as never,
+      ...depStubs(),
     );
+    stubModel(service, async (value) => {
+      if (JSON.stringify(value.messages).includes('elite athletes')) {
+        return JSON.stringify({ sections: overLimitSections });
+      }
+      return JSON.stringify({ sections: buildTask2Sections() });
+    });
 
-    const activated = await service.activateFramework('v2');
-    assert.equal(activated, true);
-    assert.equal(config.activeVersion, 'v2');
-    assert.equal(config.previousVersion, 'v1');
-    assert.deepEqual(updates[0]?.filter, { _id: 'active', activeVersion: 'v1' });
+    const summary = await service.prewarmFramework('v1', true);
 
-    const rolledBack = await service.rollbackFramework();
-    assert.equal(rolledBack, 'v1');
-    assert.equal(config.activeVersion, 'v1');
-    assert.equal(config.previousVersion, 'v2');
-    assert.deepEqual(updates[1]?.filter, { _id: 'active', activeVersion: 'v2' });
-  });
-
-  it('round-trips legacy state without reviving a stale previous version', async () => {
-    const question = {
-      _id: new ObjectId(),
-      task: 'task2' as const,
-      type: 'opinion',
-      title: 'Prompt',
-      prompt: 'To what extent do you agree?',
-      status: 'published',
-      sampleEssayFrameworks: {
-        v2: { sourceHash: '', generatedAt: new Date(), sections: buildTask2Sections() },
-      },
-    };
-    question.sampleEssayFrameworks.v2.sourceHash = createSampleSourceHash(question);
-    let config: { _id: 'active'; activeVersion?: string; previousVersion?: string; updatedAt?: Date } = {
-      _id: 'active',
-      previousVersion: 'stale-v1',
-    };
-    const service = new SampleEssayFrameworkService(
-      {
-        collection(name: string) {
-          if (name === 'writing_questions') {
-            return { find: () => ({ toArray: () => Promise.resolve([question]) }) };
-          }
-          return {
-            findOne: () => Promise.resolve({ ...config }),
-            updateOne: (_filter: unknown, update: { $set?: Record<string, unknown>; $unset?: Record<string, unknown> }) => {
-              config = { ...config, ...update.$set };
-              if (update.$unset?.activeVersion) delete config.activeVersion;
-              if (update.$unset?.previousVersion) delete config.previousVersion;
-              return Promise.resolve({ matchedCount: 1, upsertedCount: 0 });
-            },
-          };
-        },
-      } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
-      { logUsageAsync: async () => {} } as never,
-    );
-
-    assert.equal(await service.activateFramework('v2'), true);
-    assert.equal(config.activeVersion, 'v2');
-    assert.equal(config.previousVersion, undefined);
-    assert.equal(await service.rollbackFramework(), null);
-    assert.equal(config.activeVersion, undefined);
-    assert.equal(config.previousVersion, undefined);
-  });
-
-  it('fails activation when another process changes the active config first', async () => {
-    const question = {
-      _id: new ObjectId(),
-      task: 'task2' as const,
-      type: 'opinion',
-      title: 'Prompt',
-      prompt: 'To what extent do you agree?',
-      status: 'published',
-      sampleEssayFrameworks: {
-        v2: { sourceHash: '', generatedAt: new Date(), sections: buildTask2Sections() },
-      },
-    };
-    question.sampleEssayFrameworks.v2.sourceHash = createSampleSourceHash(question);
-    const service = new SampleEssayFrameworkService(
-      {
-        collection(name: string) {
-          if (name === 'writing_questions') {
-            return { find: () => ({ toArray: () => Promise.resolve([question]) }) };
-          }
-          return {
-            findOne: () => Promise.resolve({ _id: 'active', activeVersion: 'v1' }),
-            updateOne: () => Promise.resolve({ matchedCount: 0, upsertedCount: 0 }),
-          };
-        },
-      } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
-      { logUsageAsync: async () => {} } as never,
-    );
-
-    await assert.rejects(() => service.activateFramework('v2'), /activation conflict/u);
-  });
-
-  it('treats a matching-hash staged entry as incomplete when its structure is malformed', async () => {
-    const question = {
-      _id: new ObjectId(),
-      task: 'task2' as const,
-      type: 'opinion',
-      title: 'Prompt',
-      prompt: 'To what extent do you agree?',
-      status: 'published',
-      sampleEssayFrameworks: {
-        v2: { sourceHash: '', generatedAt: new Date(), sections: [] },
-      },
-    };
-    question.sampleEssayFrameworks.v2.sourceHash = createSampleSourceHash(question);
-    const service = new SampleEssayFrameworkService(
-      {
-        collection(name: string) {
-          if (name === 'writing_questions') {
-            return { find: () => ({ toArray: () => Promise.resolve([question]) }) };
-          }
-          throw new Error(`Unexpected collection ${name}`);
-        },
-      } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
-      { logUsageAsync: async () => {} } as never,
-    );
-
-    await assert.rejects(() => service.activateFramework('v2'), /missing=1/u);
-  });
-
-  it('reports an idempotent activation so deploy rollback does not move an unchanged pointer', async () => {
-    const question = {
-      _id: new ObjectId(),
-      task: 'task2' as const,
-      type: 'opinion',
-      title: 'Prompt',
-      prompt: 'To what extent do you agree?',
-      status: 'published',
-      sampleEssayFrameworks: {
-        v2: { sourceHash: '', generatedAt: new Date(), sections: buildTask2Sections() },
-      },
-    };
-    question.sampleEssayFrameworks.v2.sourceHash = createSampleSourceHash(question);
-    let updates = 0;
-    const service = new SampleEssayFrameworkService(
-      {
-        collection(name: string) {
-          if (name === 'writing_questions') {
-            return { find: () => ({ toArray: () => Promise.resolve([question]) }) };
-          }
-          return {
-            findOne: () => Promise.resolve({ _id: 'active', activeVersion: 'v2', previousVersion: 'v1' }),
-            updateOne: () => { updates += 1; return Promise.resolve({ matchedCount: 1 }); },
-          };
-        },
-      } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
-      { logUsageAsync: async () => {} } as never,
-    );
-
-    assert.equal(await service.activateFramework('v2'), false);
-    assert.equal(updates, 0);
+    assert.equal(summary.total, 2);
+    assert.equal(summary.generated, 1);
+    assert.equal(summary.failed, 1);
+    assert.equal(summary.failures.length, 1);
+    assert.equal(summary.failures[0]?.id, stuckQuestion._id.toString());
+    assert.match(summary.failures[0]?.reason ?? '', /word_over_max/u);
+    assert.equal(updates.length, 1);
+    assert.match(JSON.stringify(updates[0]?.update), /sampleEssayFrameworks\.v1/u);
   });
 });

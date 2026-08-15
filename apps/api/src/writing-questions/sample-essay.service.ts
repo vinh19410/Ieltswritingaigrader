@@ -2,42 +2,55 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { SampleEssayResponse } from '@writebuddy/contracts';
 import { Db, ObjectId } from 'mongodb';
 import { MONGO_DB } from '../database/database.constants';
+import { IELTS_WRITING_FRAMEWORK_VERSION } from '../ielts-writing-framework/ielts-writing-framework';
 import { createSampleSourceHash } from '../ielts-writing-framework/sample-source-identity';
-import { SAMPLE_ESSAY_FRAMEWORK_CONFIG_COLLECTION } from './sample-essay-framework-config';
 import { normalizeSampleEssaySections } from './sample-essay-model-output';
-import type { SampleEssayFrameworkConfigDoc, WritingQuestionSampleDoc } from './sample-essay-types';
+import type { SampleEssayFrameworkEntry, WritingQuestionSampleDoc } from './sample-essay-types';
+import { SampleEssayFrameworkService } from './sample-essay-framework.service';
 
 const PUBLIC_STATUS = 'published';
 
 @Injectable()
 export class SampleEssayService {
-  constructor(@Inject(MONGO_DB) private readonly db: Db) {}
+  constructor(
+    @Inject(MONGO_DB) private readonly db: Db,
+    private readonly frameworkService: SampleEssayFrameworkService,
+  ) {}
 
+  /**
+   * Serve the cached sample essay for the framework version compiled into this
+   * process; a missing or stale entry triggers one lazy generation (deduped
+   * across concurrent callers) that persists the entry for later reads.
+   */
   async getOrGenerateSampleEssay(questionId: string): Promise<SampleEssayResponse | null> {
     if (!ObjectId.isValid(questionId)) return null;
 
-    const objectId = new ObjectId(questionId);
-    const [config, question] = await Promise.all([
-      this.db.collection<SampleEssayFrameworkConfigDoc>(SAMPLE_ESSAY_FRAMEWORK_CONFIG_COLLECTION).findOne({ _id: 'active' }),
-      this.db.collection<WritingQuestionSampleDoc>('writing_questions').findOne({
-        _id: objectId,
-        status: PUBLIC_STATUS,
-      }),
-    ]);
+    const question = await this.db.collection<WritingQuestionSampleDoc>('writing_questions').findOne({
+      _id: new ObjectId(questionId),
+      status: PUBLIC_STATUS,
+    });
     if (!question) return null;
 
-    if (!config?.activeVersion) {
-      if (!question.sampleEssay) throw new Error('Sample essay is not available');
-      return this.toResponse(questionId, question.task, question.sampleEssay);
-    }
+    const version = IELTS_WRITING_FRAMEWORK_VERSION;
+    const entry = this.currentEntry(question, version);
+    if (entry) return this.toResponse(questionId, question.task, entry);
 
-    const entry = question.sampleEssayFrameworks?.[config.activeVersion];
-    const sourceHash = createSampleSourceHash(question);
-    if (!entry || entry.sourceHash !== sourceHash) {
-      throw new Error('Sample essay is not available for the active framework');
+    let generated: SampleEssayFrameworkEntry;
+    try {
+      generated = await this.frameworkService.generateOnDemand(questionId, version);
+    } catch (error) {
+      // Keep serving the pre-framework essay instead of a hard 503 when lazy
+      // generation fails (paid provider errors, stubborn validation).
+      if (question.sampleEssay) return this.toResponse(questionId, question.task, question.sampleEssay);
+      throw error;
     }
+    return this.toResponse(questionId, question.task, generated);
+  }
 
-    return this.toResponse(questionId, question.task, entry);
+  private currentEntry(question: WritingQuestionSampleDoc, version: string): SampleEssayFrameworkEntry | undefined {
+    const entry = question.sampleEssayFrameworks?.[version];
+    if (!entry || entry.sourceHash !== createSampleSourceHash(question)) return undefined;
+    return entry;
   }
 
   private toResponse(
