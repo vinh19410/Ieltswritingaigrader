@@ -237,16 +237,21 @@ export class SampleEssayFrameworkService {
   }
 
   private buildAnchors(question: WritingQuestionSampleDoc): SampleEssayAnchors {
+    // A structurally-bad cached collocation set (regeneration failed, so the
+    // old shape is still on the doc) must be dropped, not cast — anchoring
+    // must never crash the essay it is supposed to decorate. An empty result
+    // also yields no anchor so the prompt never advertises a vocabulary list
+    // it does not carry.
+    const collocationGroups = question.collocationSuggestions
+      ? toSafeCollocationGroups(question.collocationSuggestions.groups)
+      : [];
     return {
       guide: question.writingGuide
         ? { sections: question.writingGuide.sections as GuideSection[] }
         : undefined,
-      collocations: question.collocationSuggestions
-        ? { groups: question.collocationSuggestions.groups as CollocationGroup[] }
-        : undefined,
+      collocations: collocationGroups.length > 0 ? { groups: collocationGroups } : undefined,
     };
   }
-
   private validateTask1Image(imageUrl: string | undefined): string | undefined {
     if (!imageUrl) return undefined;
     const policy = validateConfiguredMultimodalSource(imageUrl, {
@@ -260,4 +265,23 @@ export class SampleEssayFrameworkService {
 
 function assertFrameworkVersion(version: string): void {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(version)) throw new Error('Invalid framework version');
+}
+
+/**
+ * Validate a cached collocation set far enough for anchor use: every group
+ * needs a string category and items whose phrases are strings. Returns the
+ * groups as-is when the shape holds; an unparseable set becomes an empty list
+ * so the essay generates without a collocation anchor instead of crashing.
+ */
+function toSafeCollocationGroups(groups: unknown): CollocationGroup[] {
+  if (!Array.isArray(groups) || groups.length === 0) return [];
+  const safe: CollocationGroup[] = [];
+  for (const group of groups) {
+    if (typeof group !== 'object' || group === null) return [];
+    const { category, items } = group as { category?: unknown; items?: unknown };
+    if (typeof category !== 'string' || !Array.isArray(items)) return [];
+    if (items.some((item) => typeof (item as { phrase?: unknown })?.phrase !== 'string')) return [];
+    safe.push({ category, items: items as CollocationGroup['items'] });
+  }
+  return safe;
 }

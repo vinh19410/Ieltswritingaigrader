@@ -148,8 +148,8 @@ export class WritingGuideService {
    *
    * Dry-run inventories how many would be generated; `--apply` generates and
    * persists each stale/missing entry. `taskFilter` scopes the sweep to one
-   * task ('task1' | 'task2') so callers can avoid prewarming cheap Task 1
-   * generic guides (default: both tasks).
+   * task ('task1' | 'task2') when a caller wants a targeted sweep
+   * (default: both tasks).
    *
    * Batch processing: when `apply` is set, stale questions are processed in
    * batches of `batchSize` (default 1 = sequential, backward-compatible).
