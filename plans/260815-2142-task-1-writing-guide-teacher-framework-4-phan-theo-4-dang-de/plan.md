@@ -1,7 +1,7 @@
 ---
 title: "Task 1 writing guide teacher framework — 4 phan theo 4 dang de"
 description: "Nang cap Task 1 writing guide thanh scaffold 4 phan (Introduction/Overview/Body1/Body2) phan biet 4 dang de, collocation type-aware + cache versioned, va highlight collocation trong bai mau"
-status: in-progress
+status: completed
 priority: P1
 effort: 12h
 branch: develop
