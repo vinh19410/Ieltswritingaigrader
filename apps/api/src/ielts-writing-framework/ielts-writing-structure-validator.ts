@@ -94,8 +94,15 @@ export function validateWritingStructure(input: {
 
   for (const paragraph of input.paragraphs) {
     const sentenceCount = countEnglishSentences(paragraph.content);
-    if (paragraph.role === 'introduction' && sentenceCount !== 2) {
-      issues.push({ code: 'introduction_sentence_count', role: paragraph.role, actual: sentenceCount, expected: '2' });
+    // A Task 1 introduction is a single-sentence paraphrase; a Task 2
+    // introduction carries paraphrase + thesis across two sentences.
+    if (paragraph.role === 'introduction' && sentenceCount !== (input.task === 'task1' ? 1 : 2)) {
+      issues.push({
+        code: 'introduction_sentence_count',
+        role: paragraph.role,
+        actual: sentenceCount,
+        expected: input.task === 'task1' ? '1' : '2',
+      });
     }
     if (paragraph.role === 'overview' && sentenceCount !== 2) {
       issues.push({ code: 'overall_sentence_count', role: paragraph.role, actual: sentenceCount, expected: '2' });

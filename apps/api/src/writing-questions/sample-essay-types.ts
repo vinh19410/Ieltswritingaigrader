@@ -30,5 +30,7 @@ export interface WritingQuestionSampleDoc {
   collocationSuggestions?: {
     groups: unknown;
     generatedAt: Date;
+    /** Prompt version gate; a mismatch triggers lazy collocation regeneration. */
+    version?: string;
   };
 }

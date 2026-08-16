@@ -126,10 +126,22 @@ export class SampleEssayFrameworkService {
 
     // The essay is anchored to the cached guide + collocation set, so make sure
     // both exist before generating (each service no-ops on a fresh cache).
-    await Promise.all([
+    // A collocation failure must NOT kill the essay: the collocation service
+    // throws on a single failed attempt, so catch it here and let the essay
+    // generate without a collocation anchor (the verbatim floor only applies
+    // when phrases exist). A guide failure still throws — the essay cannot
+    // anchor without the guide.
+    const [guideResult, collocationResult] = await Promise.allSettled([
       this.writingGuideService.getOrGenerateGuide(questionId),
       this.collocationService.getOrGenerateSuggestions(questionId),
     ]);
+    if (guideResult.status === 'rejected') throw guideResult.reason;
+    if (collocationResult.status === 'rejected') {
+      console.warn(
+        `Collocation generation failed for question ${questionId}; generating essay without collocation anchor`,
+        collocationResult.reason,
+      );
+    }
     // Re-read so the anchors below and the persisted caches in the source hash
     // are byte-identical to what later reads will hash.
     question = await collection.findOne({ _id: new ObjectId(questionId), status: PUBLIC_STATUS });

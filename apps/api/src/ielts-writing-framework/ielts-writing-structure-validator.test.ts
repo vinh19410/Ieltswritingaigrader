@@ -28,7 +28,7 @@ const task2Paragraphs: WritingParagraph[] = [
 const task1Paragraphs: WritingParagraph[] = [
   {
     role: 'introduction',
-    content: 'The chart compares household spending across four categories in two different years. The figures are presented as percentages of total monthly expenditure.',
+    content: 'The chart compares household spending across four selected categories in two different years, with every figure expressed as a percentage of total monthly household expenditure.',
   },
   {
     role: 'overview',
@@ -60,6 +60,39 @@ describe('IELTS writing structural validator', () => {
     assert.ok(result.issues.some((issue) => issue.code === 'role_mismatch'));
     assert.ok(result.issues.some((issue) => issue.code === 'word_under_min'));
     assert.ok(result.issues.some((issue) => issue.code === 'reported_word_count_mismatch'));
+  });
+
+  it('enforces the one-sentence Task 1 introduction doctrine', () => {
+    const oneSentence = validateWritingStructure({ task: 'task1', paragraphs: task1Paragraphs });
+    assert.deepEqual(oneSentence.issues, []);
+
+    const twoSentenceIntro: WritingParagraph[] = task1Paragraphs.map((paragraph) =>
+      paragraph.role === 'introduction'
+        ? {
+            ...paragraph,
+            content: `${paragraph.content} The figures are percentages of monthly expenditure.`,
+          }
+        : paragraph,
+    );
+    const twoSentence = validateWritingStructure({ task: 'task1', paragraphs: twoSentenceIntro });
+    const introIssue = twoSentence.issues.find((issue) => issue.code === 'introduction_sentence_count');
+    assert.ok(introIssue, 'a 2-sentence Task 1 introduction must fail');
+    assert.equal(introIssue?.expected, '1');
+  });
+
+  it('keeps the two-sentence Task 2 introduction requirement', () => {
+    const twoSentence = validateWritingStructure({ task: 'task2', paragraphs: task2Paragraphs });
+    assert.ok(!twoSentence.issues.some((issue) => issue.code === 'introduction_sentence_count'));
+
+    const oneSentenceIntro: WritingParagraph[] = task2Paragraphs.map((paragraph) =>
+      paragraph.role === 'introduction'
+        ? { ...paragraph, content: 'This essay argues that targeted subsidies beat universal free travel.' }
+        : paragraph,
+    );
+    const oneSentence = validateWritingStructure({ task: 'task2', paragraphs: oneSentenceIntro });
+    const introIssue = oneSentence.issues.find((issue) => issue.code === 'introduction_sentence_count');
+    assert.ok(introIssue, 'a 1-sentence Task 2 introduction must fail');
+    assert.equal(introIssue?.expected, '2');
   });
 
   it('counts abbreviations, decimals, initials, quotes, and CRLF conservatively', () => {
