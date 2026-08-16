@@ -103,6 +103,52 @@ describe('guideSectionSchema', () => {
       guideSectionSchema.parse({ kind: 'paraphrasing', chains: [['only-one']] }),
     )
   })
+
+  it('parses a t1-introduction section and rejects an empty paraphraseHint', () => {
+    const result = guideSectionSchema.parse({
+      kind: 't1-introduction',
+      paraphraseHint: 'Đổi cấu trúc "the chart shows" thành "the chart compares".',
+    })
+    assert.equal(result.kind, 't1-introduction')
+    assert.throws(() =>
+      guideSectionSchema.parse({ kind: 't1-introduction', paraphraseHint: '' }),
+    )
+  })
+
+  it('parses a t1-overview section for all 4 visual types and rejects unknown/empty', () => {
+    for (const visualType of ['no-change', 'changes-over-time', 'map', 'process']) {
+      const result = guideSectionSchema.parse({
+        kind: 't1-overview',
+        visualType,
+        overviewHint: 'Chọn 2 đặc điểm nổi bật nhất.',
+      })
+      assert.equal(result.kind, 't1-overview')
+      if (result.kind === 't1-overview') assert.equal(result.visualType, visualType)
+    }
+    assert.throws(() =>
+      guideSectionSchema.parse({ kind: 't1-overview', visualType: 'static', overviewHint: 'h' }),
+    )
+    assert.throws(() =>
+      guideSectionSchema.parse({ kind: 't1-overview', visualType: 'map', overviewHint: '' }),
+    )
+  })
+
+  it('parses a t1-body section and rejects a missing dataGrouping', () => {
+    const result = guideSectionSchema.parse({
+      kind: 't1-body',
+      title: 'Body 1',
+      dataGrouping: 'Nhóm 2 danh mục lớn nhất.',
+      comparisonFocus: 'So sánh khoảng cách giữa 2 nhóm.',
+    })
+    assert.equal(result.kind, 't1-body')
+    assert.throws(() =>
+      guideSectionSchema.parse({
+        kind: 't1-body',
+        title: 'Body 1',
+        comparisonFocus: 'So sánh',
+      }),
+    )
+  })
 })
 
 describe('writingGuideResponseSchema', () => {
@@ -134,6 +180,25 @@ describe('writingGuideResponseSchema', () => {
       sections: [{ kind: 'generic', title: 't', content: 'c' }],
     })
     assert.equal(result.version, undefined)
+  })
+
+  it('parses a full Task 1 teacher scaffold in the required order', () => {
+    const result = writingGuideResponseSchema.parse({
+      questionId: 'abc',
+      generatedAt: '2026-08-15T00:00:00.000Z',
+      version: GUIDE_SCHEMA_VERSION,
+      sections: [
+        { kind: 't1-introduction', paraphraseHint: 'Paraphrase đề bằng 1 câu.' },
+        { kind: 't1-overview', visualType: 'changes-over-time', overviewHint: '2 xu hướng chính.' },
+        { kind: 't1-body', title: 'Body 1', dataGrouping: 'Nhóm tăng', comparisonFocus: 'So sánh mức tăng.' },
+        { kind: 't1-body', title: 'Body 2', dataGrouping: 'Nhóm giảm', comparisonFocus: 'So sánh mức giảm.' },
+      ],
+    })
+    assert.equal(result.sections.length, 4)
+    assert.deepEqual(
+      result.sections.map((s) => s.kind),
+      ['t1-introduction', 't1-overview', 't1-body', 't1-body'],
+    )
   })
 })
 

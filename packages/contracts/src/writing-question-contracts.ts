@@ -56,7 +56,7 @@ export function getTaskLabel(task: WritingQuestionTask): string {
  * (and by the prewarm command). Bumping is the single source of truth for
  * "cache is stale, regenerate" — there is no big-bang invalidate.
  */
-export const GUIDE_SCHEMA_VERSION = '2026-08-14-v2'
+export const GUIDE_SCHEMA_VERSION = '2026-08-15-v1'
 
 /**
  * Legacy compat field inside a body section: the guide prompt no longer asks
@@ -130,6 +130,47 @@ export const paraphrasingSectionSchema = z.object({
 })
 
 /**
+ * The visual family a Task 1 prompt belongs to. It drives which overview and
+ * body strategy the guide teaches: static comparison, change over time,
+ * spatial map changes, or a process cycle.
+ */
+export const task1VisualTypeSchema = z.enum(['no-change', 'changes-over-time', 'map', 'process'])
+export type Task1VisualType = z.infer<typeof task1VisualTypeSchema>
+
+/**
+ * Task 1 introduction scaffold: how to paraphrase the prompt into exactly one
+ * sentence (IELTS Task 1 introductions are a single-sentence paraphrase; the
+ * one-sentence limit itself is enforced in the prompt builder).
+ */
+export const t1IntroductionSectionSchema = z.object({
+  kind: z.literal('t1-introduction'),
+  paraphraseHint: z.string().min(1),
+})
+
+/**
+ * Task 1 overview scaffold: the visual's family decides the overview
+ * strategy, `overviewHint` names the 1-2 features worth summarizing.
+ */
+export const t1OverviewSectionSchema = z.object({
+  kind: z.literal('t1-overview'),
+  visualType: task1VisualTypeSchema,
+  overviewHint: z.string().min(1),
+})
+
+/**
+ * Task 1 body scaffold: how to group the visual's data into this paragraph
+ * and what to compare inside it. `title` is a plain string because parity of
+ * the required 'Body 1'/'Body 2' ordering is enforced at the API validator
+ * (after normalize), mirroring how Task 2 body titles are handled.
+ */
+export const t1BodySectionSchema = z.object({
+  kind: z.literal('t1-body'),
+  title: z.string(),
+  dataGrouping: z.string().min(1),
+  comparisonFocus: z.string().min(1),
+})
+
+/**
  * Generic section — the legacy flat shape (title + content + optional items).
  * Kept as the fallback path: Task 1 guides, static fallback, and any unknown
  * `kind` the frontend receives during a rollout skew window render as generic.
@@ -144,13 +185,18 @@ export const genericSectionSchema = z.object({
 /**
  * Discriminated union over `kind`. The frontend switches on `kind` and falls
  * back to the generic renderer for any unknown/missing kind, so adding a new
- * kind later is non-breaking for already-shipped frontends.
+ * kind later is non-breaking for already-shipped frontends. Task 1 has its
+ * own scaffold kinds; `generic` stays the fallback for the static fallback
+ * guide and any unknown kind during a rollout skew window.
  */
 export const guideSectionSchema = z.discriminatedUnion('kind', [
   introSectionSchema,
   bodySectionSchema,
   conclusionSectionSchema,
   paraphrasingSectionSchema,
+  t1IntroductionSectionSchema,
+  t1OverviewSectionSchema,
+  t1BodySectionSchema,
   genericSectionSchema,
 ])
 export type GuideSection = z.infer<typeof guideSectionSchema>
