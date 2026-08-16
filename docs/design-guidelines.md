@@ -38,6 +38,7 @@ The current UI uses a clean, neutral, product-demo look: white and near-black su
 - Use grids for score summaries, plan cards, and chart panels.
 - On product app surfaces, phones should show an unsupported notice and portrait tablets should show a rotate notice; public landing/auth/legal pages must remain reachable.
 - Use the `lg` two-column split for grading results and rewrite/action rows so iPad Air landscape gets the desktop product layout.
+- On submit, official questions use a three-column layout (writing guide / editor / collocations) from `lg` so iPad Mini/Air/Pro landscape fullscreen matches desktop.
 - Keep spacing generous enough for mobile but not oversized on desktop.
 
 ## Component Patterns
