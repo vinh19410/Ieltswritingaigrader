@@ -146,6 +146,118 @@ describe('SampleEssayService', () => {
     );
   });
 
+  it('regenerates a 3-part Task 2 cache with a matching hash instead of a pre-regen format throw', async () => {
+    const questionId = new ObjectId();
+    const generatedAt = new Date('2026-08-14T02:00:00.000Z');
+    const question = {
+      _id: questionId,
+      prompt: 'Discuss both views.',
+      status: 'published',
+      task: 'task2' as const,
+      title: 'Published prompt',
+      type: 'discussion',
+      sampleEssayFrameworks: {
+        [IELTS_WRITING_FRAMEWORK_VERSION]: {
+          sourceHash: 'placeholder',
+          generatedAt,
+          sections: [
+            { id: 'introduction', content: 'Intro paragraph.' },
+            { id: 'body1', content: 'First body paragraph.' },
+            { id: 'body2', content: 'Second body paragraph.' },
+          ],
+        },
+      },
+    };
+    question.sampleEssayFrameworks[IELTS_WRITING_FRAMEWORK_VERSION].sourceHash = createSampleSourceHash(question);
+    const mock = frameworkMock({
+      entry: { sourceHash: 'fresh', generatedAt, sections: validSections() },
+    });
+    const service = new SampleEssayService(
+      { collection: () => ({ findOne: () => Promise.resolve(question) }) } as never,
+      mock.service as never,
+    );
+
+    const result = await service.getOrGenerateSampleEssay(questionId.toString());
+
+    // The structurally invalid cache is a miss; generation runs and the
+    // regenerated 4-part entry is served.
+    assert.equal(mock.calls.length, 1);
+    assert.equal(result?.sections.length, 4);
+    assert.equal(result?.sections[3]?.id, 'conclusion');
+  });
+
+  it('still cache-hits a 4-part essay below the generate-time word floor', async () => {
+    const questionId = new ObjectId();
+    const generatedAt = new Date('2026-08-14T03:00:00.000Z');
+    // Structurally complete but tiny: would fail the word/sentence floors at
+    // generate time, so the read path must NOT re-validate it into a miss.
+    const tinySections = [
+      { id: 'introduction', content: 'Short intro.' },
+      { id: 'body1', content: 'Short body one.' },
+      { id: 'body2', content: 'Short body two.' },
+      { id: 'conclusion', content: 'Short end.' },
+    ];
+    const question = {
+      _id: questionId,
+      prompt: 'Discuss both views.',
+      status: 'published',
+      task: 'task2' as const,
+      title: 'Published prompt',
+      type: 'discussion',
+      sampleEssayFrameworks: {
+        [IELTS_WRITING_FRAMEWORK_VERSION]: {
+          sourceHash: 'placeholder',
+          generatedAt,
+          sections: tinySections,
+        },
+      },
+    };
+    question.sampleEssayFrameworks[IELTS_WRITING_FRAMEWORK_VERSION].sourceHash = createSampleSourceHash(question);
+    const mock = frameworkMock({});
+    const service = new SampleEssayService(
+      { collection: () => ({ findOne: () => Promise.resolve(question) }) } as never,
+      mock.service as never,
+    );
+
+    const result = await service.getOrGenerateSampleEssay(questionId.toString());
+
+    assert.equal(mock.calls.length, 0);
+    assert.equal(result?.generatedAt, generatedAt.toISOString());
+    assert.equal(result?.sections.length, 4);
+  });
+
+  it('rethrows the generation error when the legacy essay is itself 3-part', async () => {
+    const questionId = new ObjectId();
+    const question = {
+      _id: questionId,
+      prompt: 'Discuss both views.',
+      status: 'published',
+      task: 'task2' as const,
+      title: 'Published prompt',
+      type: 'discussion',
+      sampleEssay: {
+        generatedAt: new Date('2026-06-28T00:00:00.000Z'),
+        sections: [
+          { id: 'introduction', content: 'Intro paragraph.' },
+          { id: 'body1', content: 'First body paragraph.' },
+          { id: 'body2', content: 'Second body paragraph.' },
+        ],
+      },
+    };
+    const mock = frameworkMock({ error: new Error('provider down') });
+    const service = new SampleEssayService(
+      { collection: () => ({ findOne: () => Promise.resolve(question) }) } as never,
+      mock.service as never,
+    );
+
+    // The 3-part legacy essay must not mask the provider failure behind a
+    // format error — the generation error is the honest reason.
+    await assert.rejects(
+      () => service.getOrGenerateSampleEssay(questionId.toString()),
+      /provider down/u,
+    );
+  });
+
   it('returns null for unpublished questions', async () => {
     const service = new SampleEssayService(
       { collection: () => ({ findOne: () => Promise.resolve(null) }) } as never,

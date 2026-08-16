@@ -45,8 +45,17 @@ export class SampleEssayService {
         if (cleanFallback) return this.toResponse(questionId, question.task, cleanFallback);
         throw error;
       }
-      // Task 2 can still serve the pre-framework essay when lazy generation fails.
-      if (question.sampleEssay) return this.toResponse(questionId, question.task, question.sampleEssay);
+      // Task 2 can still serve the pre-framework essay when lazy generation
+      // fails (paid provider errors, stubborn validation) — but only when the
+      // legacy essay itself still normalizes; a 3-part legacy essay must not
+      // swallow the generation error behind a format error.
+      if (question.sampleEssay) {
+        try {
+          return this.toResponse(questionId, question.task, question.sampleEssay);
+        } catch {
+          throw error;
+        }
+      }
       throw error;
     }
     return this.toResponse(questionId, question.task, generated);
@@ -69,7 +78,17 @@ export class SampleEssayService {
   private currentEntry(question: WritingQuestionSampleDoc, version: string): SampleEssayFrameworkEntry | undefined {
     const entry = question.sampleEssayFrameworks?.[version];
     if (!entry || entry.sourceHash !== createSampleSourceHash(question)) return undefined;
-    return entry;
+    // Hash parity alone does not prove the cached sections match the current
+    // framework shape (a 3-part Task 2 cache can carry a matching hash), so a
+    // structurally invalid entry is a miss → lazy regeneration. Normalize-only
+    // by design: word/sentence floors stay generate-time checks so a short
+    // but structurally valid essay still cache-hits.
+    try {
+      this.normalizeSections(question.task, entry.sections);
+      return entry;
+    } catch {
+      return undefined;
+    }
   }
 
   private toResponse(

@@ -53,8 +53,11 @@ export function getTaskLabel(task: WritingQuestionTask): string {
 /**
  * Bumped whenever the guide JSON shape or prompt changes; cached docs whose
  * `writingGuide.version` differs from this constant are regenerated lazily
- * (and by the prewarm command). Bumping is the single source of truth for
- * "cache is stale, regenerate" — there is no big-bang invalidate.
+ * (and by the prewarm command). A bump forces lazy regeneration of every
+ * differently-stamped cache — there is no big-bang invalidate — while caches
+ * already carrying the current stamp are additionally re-parsed on read,
+ * because a stamp alone does not prove the sections passed the current
+ * framework.
  */
 export const GUIDE_SCHEMA_VERSION = '2026-08-16-v1'
 

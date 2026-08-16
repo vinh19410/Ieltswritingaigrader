@@ -79,7 +79,7 @@ describe('WritingGuideService', () => {
         _id: questionId,
         writingGuide: {
           generatedAt,
-          sections: [{ kind: 'generic', title: 'Plan', content: 'Analyze both sides.' }],
+          sections: VALID_SECTIONS,
           version: GUIDE_SCHEMA_VERSION,
         },
       }),
@@ -94,6 +94,115 @@ describe('WritingGuideService', () => {
     assert.equal(result?.questionId, questionId.toString())
     assert.equal(result?.generatedAt, generatedAt.toISOString())
     assert.equal(result?.version, GUIDE_SCHEMA_VERSION)
+  })
+
+  it('regenerates a version-current cache whose sections fail the framework parse', async () => {
+    const questionId = new ObjectId()
+    const { service, collection } = makeService(async () =>
+      makeDoc({
+        _id: questionId,
+        writingGuide: {
+          generatedAt: new Date(),
+          // Generic 1-section shape stamped with the current version: must
+          // NOT be served and must fall through to generation.
+          sections: [{ kind: 'generic', title: 'Plan', content: 'Analyze both sides.' }],
+          version: GUIDE_SCHEMA_VERSION,
+        },
+      }),
+    )
+
+    // Generation throws in this test (no reachable OpenAI backend), proving
+    // the dirty cache was neither served nor written back.
+    await assert.rejects(() => service.getOrGenerateGuide(questionId.toString()))
+    assert.equal(collection.updateOneFilter, undefined)
+  })
+
+  it('regenerates a version-current Task 2 cache missing the conclusion', async () => {
+    const threePart = VALID_SECTIONS.filter((section) => section.kind !== 'conclusion')
+    const questionId = new ObjectId()
+    const { service, collection } = makeService(async () =>
+      makeDoc({
+        _id: questionId,
+        writingGuide: {
+          generatedAt: new Date(),
+          sections: threePart,
+          version: GUIDE_SCHEMA_VERSION,
+        },
+      }),
+    )
+
+    await assert.rejects(() => service.getOrGenerateGuide(questionId.toString()))
+    assert.equal(collection.updateOneFilter, undefined)
+  })
+
+  it('treats a non-enum task casing as a cache miss that fails before any AI call', async () => {
+    const threePart = VALID_SECTIONS.filter((section) => section.kind !== 'conclusion')
+    const questionId = new ObjectId()
+    const { service, collection } = makeService(async () =>
+      makeDoc({
+        _id: questionId,
+        task: 'Task 2',
+        writingGuide: {
+          generatedAt: new Date(),
+          sections: threePart,
+          version: GUIDE_SCHEMA_VERSION,
+        },
+      }),
+    )
+
+    // The gate rejects the cache AND generation fails deterministically —
+    // a non-enum task can never produce a gate-valid cache, so a paid
+    // regeneration would loop forever on every read.
+    await assert.rejects(
+      () => service.getOrGenerateGuide(questionId.toString()),
+      /unsupported task/u,
+    )
+    assert.equal(collection.updateOneFilter, undefined)
+  })
+
+  it('prewarmQuestion reports failed (not generated) for a non-enum task', async () => {
+    const questionId = new ObjectId()
+    const { service } = makeService(async () =>
+      makeDoc({
+        _id: questionId,
+        task: 'Task 2',
+        writingGuide: {
+          generatedAt: new Date(),
+          sections: VALID_SECTIONS,
+          version: GUIDE_SCHEMA_VERSION,
+        },
+      }),
+    )
+
+    assert.equal(await service.prewarmQuestion(questionId.toString()), 'failed')
+  })
+
+  it('serves the cached Mongo bytes, keeping embedded collocation chips on a hit', async () => {
+    const questionId = new ObjectId()
+    const withChips = VALID_SECTIONS.map((section) =>
+      section.kind === 'body'
+        ? { ...section, collocations: [{ phrase: 'on balance', meaning: 'nhìn tổng thể' }] }
+        : section,
+    )
+    const { service, collection } = makeService(async () =>
+      makeDoc({
+        _id: questionId,
+        writingGuide: {
+          generatedAt: new Date(),
+          sections: withChips,
+          version: GUIDE_SCHEMA_VERSION,
+        },
+      }),
+    )
+
+    const result = await service.getOrGenerateGuide(questionId.toString())
+
+    // The parse inside the freshness gate strips collocations from its own
+    // result; the served response must still carry the cached chips.
+    const body = result?.sections.find((section) => section.kind === 'body')
+    assert.ok(body && body.kind === 'body')
+    assert.equal(body.collocations?.length, 1)
+    assert.equal(collection.updateOneFilter, undefined)
   })
 
   it('returns cached guide when version matches', async () => {
@@ -171,6 +280,41 @@ describe('WritingGuideService', () => {
     assert.equal(collection.updateOneFilter, undefined)
   })
 
+  it('prewarmQuestion reports failed (not cached) for a version-current dirty cache', async () => {
+    const questionId = new ObjectId()
+    const { service } = makeService(async () =>
+      makeDoc({
+        _id: questionId,
+        writingGuide: {
+          generatedAt: new Date(),
+          sections: [{ kind: 'generic', title: 'Plan', content: 'Analyze both sides.' }],
+          version: GUIDE_SCHEMA_VERSION,
+        },
+      }),
+    )
+
+    // The dirty cache is a miss; generation fails (no reachable OpenAI
+    // backend in this test) → 'failed', never 'cached'.
+    assert.equal(await service.prewarmQuestion(questionId.toString()), 'failed')
+  })
+
+  it('prewarmQuestion reports failed for a version-current Task 2 cache missing the conclusion', async () => {
+    const threePart = VALID_SECTIONS.filter((section) => section.kind !== 'conclusion')
+    const questionId = new ObjectId()
+    const { service } = makeService(async () =>
+      makeDoc({
+        _id: questionId,
+        writingGuide: {
+          generatedAt: new Date(),
+          sections: threePart,
+          version: GUIDE_SCHEMA_VERSION,
+        },
+      }),
+    )
+
+    assert.equal(await service.prewarmQuestion(questionId.toString()), 'failed')
+  })
+
   it('prewarmQuestion returns failed for invalid id', async () => {
     const { service } = makeService(async () => null)
     const result = await service.prewarmQuestion('not-an-objectid')
@@ -210,6 +354,29 @@ describe('WritingGuideService', () => {
     assert.equal(summary.generated, 0)
     // Dry-run never reports batch metadata.
     assert.equal(summary.batches, undefined)
+  })
+
+  it('prewarmGuides dry-run counts a version-current guide missing the conclusion as wouldGenerate', async () => {
+    const threePart = VALID_SECTIONS.filter((section) => section.kind !== 'conclusion')
+    const dirty = makeDoc({
+      writingGuide: { generatedAt: new Date(), sections: threePart, version: GUIDE_SCHEMA_VERSION },
+    })
+    const collection = {
+      find() {
+        return { async toArray() { return [dirty] } }
+      },
+      async findOne() { return null },
+      async updateOne() { return { matchedCount: 0 } },
+    }
+    const service = new WritingGuideService(
+      { collection: () => collection } as never,
+      { get: () => 'test-value' } as never,
+      { logUsage: () => {}, logUsageAsync: async () => {} } as never,
+    )
+
+    const summary = await service.prewarmGuides(false)
+    assert.equal(summary.cached, 0)
+    assert.equal(summary.wouldGenerate, 1)
   })
 
   it('prewarmGuides apply default (batchSize=1) processes sequentially', async () => {

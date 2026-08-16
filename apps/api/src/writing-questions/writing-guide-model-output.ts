@@ -69,6 +69,24 @@ export function parseGeneratedWritingGuide(
 }
 
 /**
+ * Read-path freshness gate for cached guides: a version stamp alone does not
+ * prove the cached sections went through the current parser (pre-framework
+ * caches can carry the current stamp without the 4-part Task 2 framework), so
+ * serving paths re-parse the cached sections and treat any failure as a cache
+ * miss → regenerate. Callers keep serving the original Mongo bytes on a hit:
+ * the parser strips embedded collocations from its result, and that stripped
+ * shape must never replace the cached document.
+ */
+export function isCachedWritingGuideCurrent(task: string, sections: unknown): boolean {
+  if (task !== 'task1' && task !== 'task2') return false
+  try {
+    return parseGeneratedWritingGuide(task, JSON.stringify({ sections })).ok
+  } catch {
+    return false
+  }
+}
+
+/**
  * The embedded collocations field is a legacy compat surface: the guide prompt
  * no longer asks for collocations (the right-side collocation panel owns that
  * via a dedicated endpoint), and any collocations a model still emits by habit
