@@ -4,7 +4,7 @@ import type { GrammarError, GrammarErrorExample } from '@writebuddy/contracts';
 import { alignGrammarErrorsToEssay, gradingResponseSchema, sharedGradingResultSchema } from '@writebuddy/contracts';
 import {
   dedupeAlignedGrammarErrors,
-  applyTask1ErrorCriterionDerivation,
+  applyErrorCriterionDerivation,
 } from './grading-error-normalization';
 
 function example(
@@ -251,7 +251,7 @@ describe('grading error pipeline keeps every severity at every band', () => {
   });
 });
 
-describe('applyTask1ErrorCriterionDerivation', () => {
+describe('applyErrorCriterionDerivation', () => {
   it('overrides criterion when errorType is known', () => {
     const errors: GrammarError[] = [
       {
@@ -263,7 +263,7 @@ describe('applyTask1ErrorCriterionDerivation', () => {
       },
     ];
 
-    const derived = applyTask1ErrorCriterionDerivation(errors);
+    const derived = applyErrorCriterionDerivation(errors, 'task1');
     assert.equal(derived[0]?.examples[0]?.criterion, 'grammaticalRange');
   });
 
@@ -278,7 +278,7 @@ describe('applyTask1ErrorCriterionDerivation', () => {
       },
     ];
 
-    const derived = applyTask1ErrorCriterionDerivation(errors);
+    const derived = applyErrorCriterionDerivation(errors, 'task1');
     assert.equal(derived[0]?.examples[0]?.criterion, 'grammaticalRange');
   });
 
@@ -293,7 +293,7 @@ describe('applyTask1ErrorCriterionDerivation', () => {
       },
     ];
 
-    const derived = applyTask1ErrorCriterionDerivation(errors);
+    const derived = applyErrorCriterionDerivation(errors, 'task1');
     assert.equal(derived[0]?.examples[0]?.criterion, 'taskResponse');
   });
 
@@ -314,7 +314,7 @@ describe('applyTask1ErrorCriterionDerivation', () => {
       },
     ];
 
-    const derived = applyTask1ErrorCriterionDerivation(errors);
+    const derived = applyErrorCriterionDerivation(errors, 'task1');
     assert.equal(derived[0]!.examples[0]!.severity, 'critical');
     assert.equal(derived[0]!.examples[0]!.criterion, 'grammaticalRange');
   });
@@ -337,7 +337,7 @@ describe('applyTask1ErrorCriterionDerivation', () => {
       },
     ];
 
-    const derived = applyTask1ErrorCriterionDerivation(errors);
+    const derived = applyErrorCriterionDerivation(errors, 'task1');
     assert.equal(derived[0]!.examples[0]!.severity, 'major');
   });
 
@@ -354,12 +354,97 @@ describe('applyTask1ErrorCriterionDerivation', () => {
       },
     ];
 
-    const derived = applyTask1ErrorCriterionDerivation(errors);
+    const derived = applyErrorCriterionDerivation(errors, 'task1');
     for (const err of derived) {
       for (const ex of err.examples) {
         assert.ok(ex.criterion !== undefined, `Undefined criterion in ${JSON.stringify(ex)}`);
       }
     }
+  });
+});
+
+describe('applyErrorCriterionDerivation task 2', () => {
+  it('derives taskResponse and fills severity for a known TR code', () => {
+    const errors: GrammarError[] = [
+      {
+        category: 'Task Response',
+        count: 1,
+        examples: [
+          example('people all love technology', 'lexicalResource', {
+            errorType: 'OVERGENERALIZATION',
+          }),
+        ],
+      },
+    ];
+
+    const derived = applyErrorCriterionDerivation(errors, 'task2');
+    assert.equal(derived[0]?.examples[0]?.criterion, 'taskResponse');
+    assert.equal(derived[0]?.examples[0]?.severity, 'minor');
+  });
+
+  it('keeps model-provided severity over the TR taxonomy default', () => {
+    const errors: GrammarError[] = [
+      {
+        category: 'Task Response',
+        count: 1,
+        examples: [
+          example('governments should ban everything', 'taskResponse', {
+            errorType: 'UNSUPPORTED_CLAIM',
+            severity: 'critical',
+          }),
+        ],
+      },
+    ];
+
+    const derived = applyErrorCriterionDerivation(errors, 'task2');
+    assert.equal(derived[0]?.examples[0]?.severity, 'critical');
+    assert.equal(derived[0]?.examples[0]?.criterion, 'taskResponse');
+  });
+
+  it('leaves a Task 1 taxonomy code untouched on a Task 2 essay', () => {
+    const errors: GrammarError[] = [
+      {
+        category: 'Task Response',
+        count: 1,
+        examples: [
+          example('the chart shows nothing', 'taskResponse', {
+            errorType: 'MISSING_OVERVIEW',
+          }),
+        ],
+      },
+    ];
+
+    const derived = applyErrorCriterionDerivation(errors, 'task2');
+    assert.equal(derived[0]?.examples[0]?.criterion, 'taskResponse');
+    assert.equal(derived[0]?.examples[0]?.severity, undefined);
+  });
+
+  it('leaves non-taskResponse free-text errors untouched', () => {
+    const errors: GrammarError[] = [
+      {
+        category: 'Grammar',
+        count: 1,
+        examples: [example('technology help us', 'grammaticalRange', { errorType: 'SVA' })],
+      },
+    ];
+
+    const derived = applyErrorCriterionDerivation(errors, 'task2');
+    assert.equal(derived[0]?.examples[0]?.criterion, 'grammaticalRange');
+    assert.equal(derived[0]?.examples[0]?.severity, undefined);
+  });
+
+  it('fills severity for the OTHER_TR escape hatch', () => {
+    const errors: GrammarError[] = [
+      {
+        category: 'Task Response',
+        count: 1,
+        examples: [example('off-topic digression', 'taskResponse', { errorType: 'OTHER_TR' })],
+      },
+    ];
+
+    const derived = applyErrorCriterionDerivation(errors, 'task2');
+    assert.equal(derived[0]?.examples[0]?.criterion, 'taskResponse');
+    assert.equal(derived[0]?.examples[0]?.severity, 'low');
   });
 });
 

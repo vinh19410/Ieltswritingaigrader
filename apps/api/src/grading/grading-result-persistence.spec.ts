@@ -571,7 +571,39 @@ describe('severity-aware error shaping', () => {
     assert.equal(result.errors[0]?.examples[0]?.criterion, 'lexicalResource');
   });
 
-  it('keeps the model criterion for task 2 where the taxonomy does not apply', async () => {
+  it('keeps the model criterion for task 2 free-text errors the TR taxonomy does not cover', async () => {
+    const db = createMemoryDb(new ObjectId());
+    const service = new GradingService(
+      db as never,
+      createConfigService() as never,
+      createUsageLogger() as never,
+      createEventEmitter() as never,
+    );
+    (service as unknown as { openai: unknown }).openai = createOpenAiClient({
+      ...aiGradingResponse,
+      errors: [
+        {
+          category: 'Spelling',
+          count: 1,
+          examples: [
+            {
+              text: 'communicate faster',
+              correction: 'communicate more quickly',
+              explanation: 'Diễn đạt rõ hơn.',
+              criterion: 'lexicalResource',
+              errorType: 'SPELLING',
+            },
+          ],
+        },
+      ],
+    });
+
+    const result = await service.gradeEssay(essayRequest, 'user-1');
+
+    assert.equal(result.errors[0]?.examples[0]?.criterion, 'lexicalResource');
+  });
+
+  it('degrades a task 2 taskResponse error carrying a non-TR error type on the final attempt', async () => {
     const db = createMemoryDb(new ObjectId());
     const service = new GradingService(
       db as never,
@@ -600,7 +632,9 @@ describe('severity-aware error shaping', () => {
 
     const result = await service.gradeEssay(essayRequest, 'user-1');
 
-    assert.equal(result.errors[0]?.examples[0]?.criterion, 'taskResponse');
+    // The non-conforming taskResponse example is stripped on the final attempt
+    // instead of failing the submission; the grade still ships.
+    assert.equal(result.errors.length, 0);
   });
 });
 

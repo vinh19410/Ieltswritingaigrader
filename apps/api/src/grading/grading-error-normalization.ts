@@ -4,6 +4,10 @@ import {
   deriveErrorCriterion,
   getDefaultSeverity,
 } from '../ielts-writing-framework/task1-error-taxonomy';
+import {
+  deriveTask2TrErrorCriterion,
+  getTask2TrDefaultSeverity,
+} from '../ielts-writing-framework/task2-tr-error-taxonomy';
 
 function normalizeAlignedSpan(value: string): string {
   return value
@@ -86,28 +90,38 @@ export function dedupeAlignedGrammarErrors(errors: GrammarError[]): GrammarError
 }
 
 /**
- * Apply Task 1 taxonomy defaults to model-reported errors.
+ * Apply per-task taxonomy defaults to model-reported errors.
  *
- * When errorType maps to a taxonomy entry:
+ * When errorType maps to a taxonomy entry of the essay's task:
  * - overwrite criterion with the derived value (model criterion is not trusted)
  * - fill severity from defaultSeverity only when the model omitted severity
  *
- * When errorType is absent or unknown, keep model criterion/severity as-is.
- * Never produce undefined criterion.
+ * When errorType is absent or unknown for that task, keep model
+ * criterion/severity as-is. Never produce undefined criterion.
+ *
+ * Task 1 derives from the full 23-code taxonomy. Task 2 only structures the
+ * taskResponse criterion (TR codes); a Task 1 code or any unknown errorType on
+ * a Task 2 essay derives nothing, so non-taskResponse errors keep the model's
+ * free-text category and optional severity untouched.
  */
-export function applyTask1ErrorCriterionDerivation(errors: GrammarError[]): GrammarError[] {
+export function applyErrorCriterionDerivation(
+  errors: GrammarError[],
+  task: 'task1' | 'task2',
+): GrammarError[] {
+  const deriveCriterion = task === 'task1' ? deriveErrorCriterion : deriveTask2TrErrorCriterion;
+  const defaultSeverity = task === 'task1' ? getDefaultSeverity : getTask2TrDefaultSeverity;
   return errors.map((errorCategory) => {
     const examples = errorCategory.examples.map((example) => {
-      const derived = deriveErrorCriterion(example.errorType);
-      const defaultSeverity = getDefaultSeverity(example.errorType);
+      const derived = deriveCriterion(example.errorType);
+      const taxonomySeverity = defaultSeverity(example.errorType);
       let next = example;
 
       if (derived !== null) {
         next = { ...next, criterion: derived };
       }
       // Model-provided severity wins; taxonomy default is a fill, not an override.
-      if (next.severity === undefined && defaultSeverity !== null) {
-        next = { ...next, severity: defaultSeverity };
+      if (next.severity === undefined && taxonomySeverity !== null) {
+        next = { ...next, severity: taxonomySeverity };
       }
 
       return next;

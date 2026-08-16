@@ -28,6 +28,7 @@ export function compareWritingFrameworkGradingRegression(options: {
       continue;
     }
     compareLowerIsBetter('overall MAE', baselineMetric.overallMae, candidateMetric.overallMae, failures, baselineMetric.model);
+    compareLowerIsBetter('task response MAE', baselineMetric.taskResponseMae, candidateMetric.taskResponseMae, failures, baselineMetric.model);
     compareLowerIsBetter('max overall swing', baselineMetric.maxOverallSwing, candidateMetric.maxOverallSwing, failures, baselineMetric.model);
     compareHigherIsBetter('exact overall rate', baselineMetric.exactOverallRate, candidateMetric.exactOverallRate, failures, baselineMetric.model);
     compareHigherIsBetter(

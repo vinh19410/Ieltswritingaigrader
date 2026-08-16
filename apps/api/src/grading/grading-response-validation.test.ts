@@ -268,7 +268,7 @@ describe('parseValidatedGradingResponse', () => {
     assert.equal(result.data.errors[0]?.examples[0]?.criterion, 'lexicalResource');
   });
 
-  it('accepts the same unrewritten error shape for task 2', () => {
+  it('accepts the same unrewritten non-taskResponse error shape for task 2', () => {
     const body = buildResponseBody({
       errors: [
         {
@@ -290,6 +290,170 @@ describe('parseValidatedGradingResponse', () => {
     const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
 
     assert.equal(result.data.errors.length, 1);
+  });
+
+  describe('task 2 taskResponse error enforcement', () => {
+    const trError = (overrides: Record<string, unknown> = {}) => ({
+      category: 'Task Response',
+      count: 1,
+      examples: [
+        {
+          text: 'people all love technology',
+          correction: 'many people rely on technology daily',
+          explanation: 'Khái quát hóa quá mức.',
+          criterion: 'taskResponse',
+          errorType: 'OVERGENERALIZATION',
+          ...overrides,
+        },
+      ],
+    });
+
+    it('accepts a task 2 grade whose taskResponse error carries a valid TR code', () => {
+      const result = parseValidatedGradingResponse(attemptFor(buildResponseBody({ errors: [trError()] }), 'task2'));
+      assert.equal(result.data.errors[0]?.examples[0]?.errorType, 'OVERGENERALIZATION');
+      // Taxonomy fill: severity derived even though the model omitted it.
+      assert.equal(result.data.errors[0]?.examples[0]?.severity, 'minor');
+    });
+
+    it('rejects a non-final attempt whose taskResponse error omits errorType', () => {
+      const body = buildResponseBody({
+        errors: [
+          {
+            category: 'Task Response',
+            count: 1,
+            examples: [
+              {
+                text: 'people all love technology',
+                correction: 'many people rely on technology daily',
+                explanation: 'Khái quát hóa quá mức.',
+                criterion: 'taskResponse',
+              },
+            ],
+          },
+        ],
+      });
+
+      assert.throws(
+        () => parseValidatedGradingResponse(attemptFor(body, 'task2')),
+        (err: unknown) =>
+          err instanceof GradingResponseRejection && /errorType required/u.test(err.usageError),
+      );
+    });
+
+    it('rejects a non-final attempt whose taskResponse error carries a non-TR errorType', () => {
+      const body = buildResponseBody({ errors: [trError({ errorType: 'SVA' })] });
+
+      assert.throws(
+        () => parseValidatedGradingResponse(attemptFor(body, 'task2')),
+        (err: unknown) =>
+          err instanceof GradingResponseRejection && /unknown errorType/u.test(err.usageError),
+      );
+    });
+
+    it('rejects a non-final attempt whose taskResponse error keeps an unknown severity-less code', () => {
+      const body = buildResponseBody({ errors: [trError({ errorType: 'NOT_A_TR_CODE' })] });
+
+      assert.throws(
+        () => parseValidatedGradingResponse(attemptFor(body, 'task2')),
+        (err: unknown) =>
+          err instanceof GradingResponseRejection && /unknown errorType/u.test(err.usageError),
+      );
+    });
+
+    it('rejects a non-final critical taskResponse error whose correction copies the span', () => {
+      const body = buildResponseBody({
+        errors: [trError({ errorType: 'PARTIAL_ADDRESS', severity: 'critical', correction: 'people all love technology' })],
+      });
+
+      assert.throws(
+        () => parseValidatedGradingResponse(attemptFor(body, 'task2')),
+        (err: unknown) =>
+          err instanceof GradingResponseRejection && /Rewrite required/u.test(err.usageError),
+      );
+    });
+
+    it('accepts the OTHER_TR escape hatch', () => {
+      const body = buildResponseBody({ errors: [trError({ errorType: 'OTHER_TR', severity: 'low' })] });
+      const result = parseValidatedGradingResponse(attemptFor(body, 'task2'));
+      assert.equal(result.data.errors[0]?.examples[0]?.errorType, 'OTHER_TR');
+    });
+
+    it('degrades on the final attempt by stripping the non-conforming taskResponse example', () => {
+      const body = buildResponseBody({
+        errors: [
+          trError({ errorType: undefined, severity: undefined, correction: 'people all love technology', explanation: '' }),
+          // One conforming grammar error category must survive the strip.
+          {
+            category: 'Grammar',
+            count: 1,
+            examples: [
+              {
+                text: 'technology help us',
+                correction: 'technology helps us',
+                explanation: 'Chủ ngữ số ít.',
+                criterion: 'grammaticalRange',
+              },
+            ],
+          },
+        ],
+      });
+
+      const result = parseValidatedGradingResponse(
+        attemptFor(body, 'task2', { isFinalAttempt: true }),
+      );
+
+      assert.equal(result.data.errors.length, 1);
+      assert.equal(result.data.errors[0]?.examples[0]?.criterion, 'grammaticalRange');
+      assert.ok(result.taskResponseDegrade, 'degrade metadata must be reported');
+      assert.equal(result.taskResponseDegrade?.droppedCount, 1);
+      assert.match(result.taskResponseDegrade?.usageError ?? '', /taskResponse error dropped/u);
+    });
+
+    it('keeps a conforming taskResponse example while degrading its broken sibling', () => {
+      const body = buildResponseBody({
+        errors: [
+          {
+            category: 'Task Response',
+            count: 2,
+            examples: [
+              {
+                text: 'people all love technology',
+                correction: 'people all love technology',
+                explanation: '',
+                criterion: 'taskResponse',
+                errorType: 'OVERGENERALIZATION',
+                severity: 'major',
+              },
+              {
+                text: 'governments ban everything',
+                correction: 'governments may restrict some content',
+                explanation: 'Thiếu dẫn chứng.',
+                criterion: 'taskResponse',
+                errorType: 'UNSUPPORTED_CLAIM',
+                severity: 'major',
+              },
+            ],
+          },
+        ],
+      });
+
+      const result = parseValidatedGradingResponse(
+        attemptFor(body, 'task2', { isFinalAttempt: true }),
+      );
+
+      assert.equal(result.data.errors[0]?.examples.length, 1);
+      assert.equal(result.data.errors[0]?.examples[0]?.errorType, 'UNSUPPORTED_CLAIM');
+      assert.equal(result.taskResponseDegrade?.droppedCount, 1);
+    });
+
+    it('does not degrade on non-final attempts — the retry loop gets the rejection', () => {
+      const body = buildResponseBody({ errors: [trError({ errorType: undefined, severity: undefined })] });
+
+      assert.throws(
+        () => parseValidatedGradingResponse(attemptFor(body, 'task2', { isFinalAttempt: false })),
+        (err: unknown) => err instanceof GradingResponseRejection,
+      );
+    });
   });
 
   it('rejects a task 2 grade that omits the logic-chain analysis', () => {
