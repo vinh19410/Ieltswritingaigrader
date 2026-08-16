@@ -42,6 +42,8 @@ export interface LearningContentPrewarmSummary {
   essayVersion: string;
   startedAt: string;
   finishedAt: string;
+  /** Set when the sweep stopped early on a sustained provider outage. */
+  abortedReason?: string;
   totals: Record<LearningContentKind, LearningContentPrewarmTotals>;
   records: LearningContentPrewarmRecord[];
 }
@@ -103,6 +105,7 @@ export function buildMarkdownReport(summary: LearningContentPrewarmSummary): str
     `- Essay framework version: \`${summary.essayVersion}\``,
     `- Started: ${summary.startedAt}`,
     `- Finished: ${summary.finishedAt}`,
+    ...(summary.abortedReason ? [`- **Aborted early:** ${summary.abortedReason}`] : []),
     '',
     '## Totals per content kind',
     '',

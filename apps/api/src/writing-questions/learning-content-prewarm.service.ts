@@ -22,6 +22,24 @@ import {
 
 const PUBLIC_STATUS = 'published';
 
+/**
+ * A sustained run of consecutive provider errors means the model endpoint is
+ * down (auth, quota, missing channel); grinding the remaining questions for
+ * hours cannot succeed, so the sweep stops and reports why.
+ */
+const ABORT_AFTER_CONSECUTIVE_ERRORS = 10;
+
+/** Clip a failure reason so one progress line stays readable on a terminal. */
+function clip(text: string, max = 160): string {
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}
+
+/** Sweep-wide provider-failure streak shared across the per-kind phases. */
+interface PrewarmAbortState {
+  consecutiveErrors: number;
+  reason?: string;
+}
+
 /** Inline sleep helper (matches fetch-json-with-retry.ts convention — no shared util yet). */
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -61,10 +79,19 @@ type PhaseOutcome = Pick<LearningContentPrewarmRecord, 'status' | 'detail'>;
 /**
  * Domain/validation failures are `failed` (deterministic — same input keeps
  * failing); provider/infra failures are `error` (worth retrying later).
+ * The validated generation loop wraps every provider failure in a
+ * `ValidatedWritingGenerationError`, so the wrap must be unwrapped (via its
+ * `providerError`) before the raw `OpenAI.APIError` check can ever match.
  */
 function classifyPrewarmError(error: unknown): PhaseOutcome {
   if (error instanceof ValidatedWritingGenerationError) {
-    return { status: 'failed', detail: `validation failed: ${error.issues.join(', ')}` };
+    if (error.providerError !== undefined) {
+      const cause = error.providerError instanceof Error ? error.providerError.message : String(error.providerError);
+      return { status: 'error', detail: `provider request failed: ${cause}` };
+    }
+    // Empty issues should not happen, but never record a reasonless failure.
+    const issues = error.issues.length > 0 ? error.issues.join(', ') : error.message;
+    return { status: 'failed', detail: `validation failed: ${issues}` };
   }
   if (error instanceof OpenAI.APIError) {
     return { status: 'error', detail: `openai provider error: ${error.message}` };
@@ -83,7 +110,9 @@ function classifyPrewarmError(error: unknown): PhaseOutcome {
  * AI calls). Apply runs each kind in p-limit batches with an inter-batch
  * delay, records a per-question × per-content result (`success` splits into
  * cached/generated; `failed`/`error` carry the reason), and never lets one
- * question abort the sweep.
+ * question abort the sweep — except a sustained provider outage (10
+ * consecutive `error` results), which stops the sweep instead of burning
+ * hours against a dead endpoint.
  */
 @Injectable()
 export class LearningContentPrewarmService {
@@ -116,7 +145,8 @@ export class LearningContentPrewarmService {
       return this.buildSummary(options, essayVersion, startedAt, totals, records);
     }
 
-    await this.runPhase('writing-guide', questions, totals, records, options, async (doc) => {
+    const abortState: PrewarmAbortState = { consecutiveErrors: 0 };
+    await this.runPhase('writing-guide', questions, totals, records, options, abortState, async (doc) => {
       // The enumerated doc already tells us the cached version; matching means
       // no AI call and not even the service's own re-read.
       if (doc.writingGuide?.version === GUIDE_SCHEMA_VERSION) {
@@ -126,16 +156,20 @@ export class LearningContentPrewarmService {
       if (!guide) return { status: 'failed', detail: 'Question not found' };
       return { status: 'success', detail: 'generated' };
     });
-    await this.runPhase('collocations', questions, totals, records, options, async (doc) => {
-      const outcome = await this.collocationService.prewarmQuestion(doc._id.toString());
-      return { status: 'success', detail: outcome };
-    });
-    await this.runPhase('sample-essay', questions, totals, records, options, async (doc) => {
-      const outcome = await this.frameworkService.prewarmQuestion(doc._id.toString(), essayVersion);
-      return { status: 'success', detail: outcome.status };
-    });
+    if (!abortState.reason) {
+      await this.runPhase('collocations', questions, totals, records, options, abortState, async (doc) => {
+        const outcome = await this.collocationService.prewarmQuestion(doc._id.toString());
+        return { status: 'success', detail: outcome };
+      });
+    }
+    if (!abortState.reason) {
+      await this.runPhase('sample-essay', questions, totals, records, options, abortState, async (doc) => {
+        const outcome = await this.frameworkService.prewarmQuestion(doc._id.toString(), essayVersion);
+        return { status: 'success', detail: outcome.status };
+      });
+    }
 
-    return this.buildSummary(options, essayVersion, startedAt, totals, records);
+    return this.buildSummary(options, essayVersion, startedAt, totals, records, abortState.reason);
   }
 
   private async loadQuestions(task?: 'task1' | 'task2'): Promise<PrewarmQuestionDoc[]> {
@@ -180,6 +214,7 @@ export class LearningContentPrewarmService {
     totals: Record<LearningContentKind, LearningContentPrewarmTotals>,
     records: LearningContentPrewarmRecord[],
     options: Pick<LearningContentPrewarmOptions, 'batchSize' | 'batchDelayMs'>,
+    abortState: PrewarmAbortState,
     runOne: (doc: PrewarmQuestionDoc) => Promise<PhaseOutcome>,
   ): Promise<void> {
     const batchSize = Math.max(1, options.batchSize ?? 1);
@@ -226,16 +261,33 @@ export class LearningContentPrewarmService {
         } else {
           phaseTotals[record.status] += 1;
         }
+        // Provider-error streak is sweep-wide: any success or deterministic
+        // failure proves the endpoint still works, so the streak resets.
+        abortState.consecutiveErrors = record.status === 'error' ? abortState.consecutiveErrors + 1 : 0;
       }
 
-      // Progress to stderr (stdout reserved for the final JSON summary).
+      // Progress to stderr (stdout reserved for the final JSON summary), with
+      // the batch's failure reasons attached — counters alone hid outages.
       const done = phaseTotals.cached + phaseTotals.generated + phaseTotals.failed + phaseTotals.error;
       const elapsedMin = (Date.now() - startedAt) / 60000;
       const rate = done > 0 ? done / elapsedMin : 0;
       const etaMin = rate > 0 ? (questions.length - done) / rate : 0;
+      const lastFailed = [...batchRecords].reverse().find((record) => record.status === 'failed' && record.detail);
+      const lastError = [...batchRecords].reverse().find((record) => record.status === 'error' && record.detail);
+      const reasons: string[] = [];
+      if (lastFailed) reasons.push(`failed="${clip(lastFailed.detail)}"`);
+      if (lastError) reasons.push(`error="${clip(lastError.detail)}"`);
       console.error(
-        `--- [${kind}] batch ${b + 1}/${batchCount} | success=${phaseTotals.success} failed=${phaseTotals.failed} error=${phaseTotals.error} ETA ~${etaMin.toFixed(1)}m`,
+        `--- [${kind}] batch ${b + 1}/${batchCount} | success=${phaseTotals.success} failed=${phaseTotals.failed} error=${phaseTotals.error} ETA ~${etaMin.toFixed(1)}m` +
+          (reasons.length > 0 ? ` | ${reasons.join(' ')}` : ''),
       );
+
+      if (abortState.consecutiveErrors >= ABORT_AFTER_CONSECUTIVE_ERRORS) {
+        abortState.reason =
+          `aborted after ${abortState.consecutiveErrors} consecutive provider errors; ` +
+          `last: ${lastError ? clip(lastError.detail, 300) : 'unknown'}`;
+        break;
+      }
 
       if (batchDelayMs > 0 && b < batchCount - 1) await sleep(batchDelayMs);
     }
@@ -247,6 +299,7 @@ export class LearningContentPrewarmService {
     startedAt: Date,
     totals: Record<LearningContentKind, LearningContentPrewarmTotals>,
     records: LearningContentPrewarmRecord[],
+    abortedReason?: string,
   ): LearningContentPrewarmSummary {
     return {
       mode: options.apply ? 'apply' : 'dry-run',
@@ -254,6 +307,7 @@ export class LearningContentPrewarmService {
       essayVersion,
       startedAt: startedAt.toISOString(),
       finishedAt: new Date().toISOString(),
+      ...(abortedReason ? { abortedReason } : {}),
       totals,
       records,
     };

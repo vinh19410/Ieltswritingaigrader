@@ -5,7 +5,7 @@ import pLimit from 'p-limit';
 import { ConfigService } from '@nestjs/config';
 import { MONGO_DB } from '../database/database.constants';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
-import { runValidatedWritingGeneration } from '../ielts-writing-framework/validated-writing-generation';
+import { runValidatedWritingGeneration, describeAttemptFailure } from '../ielts-writing-framework/validated-writing-generation';
 import { validateConfiguredMultimodalSource } from '../ielts-writing-framework/multimodal-source-policy';
 import {
   GUIDE_SCHEMA_VERSION,
@@ -310,10 +310,12 @@ export class WritingGuideService {
           totalTokens: response?.usage?.total_tokens ?? 0,
           latencyMs: event.latencyMs,
           success: event.validationOutcome === 'valid',
+          // Includes the provider error message on provider_error; issues
+          // alone are empty there, which used to log failures with no reason.
           error:
             event.validationOutcome === 'valid'
               ? undefined
-              : event.issues.join(',').slice(0, 300),
+              : describeAttemptFailure(event).slice(0, 300),
         });
       },
     });

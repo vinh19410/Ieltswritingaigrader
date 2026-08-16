@@ -61,6 +61,13 @@ describe('learning-content prewarm report', () => {
     assert.match(markdown, /No failed or errored questions\./);
   });
 
+  it('renders an early-abort line when the sweep stopped on provider errors', () => {
+    const markdown = buildMarkdownReport(
+      makeSummary({ abortedReason: 'aborted after 10 consecutive provider errors; last: provider request failed: 503' }),
+    );
+    assert.match(markdown, /\*\*Aborted early:\*\* aborted after 10 consecutive provider errors/);
+  });
+
   it('writes timestamped JSON + markdown report files', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'prewarm-report-'));
     try {

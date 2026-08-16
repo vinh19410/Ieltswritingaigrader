@@ -116,7 +116,7 @@ pnpm --filter @writebuddy/api prewarm:learning-content --apply     # generate + 
 # which then treats the flags as plain text and silently ignores them.
 ```
 
-Apply writes a per-question × per-content tracking report (`success` [cached|generated] / `failed` / `error` with reasons) to `plans/reports/prewarm-learning-content-<timestamp>.json` and `.md`, and exits non-zero when anything failed or errored. Single-kind sweeps also exist: `prewarm:writing-guide`, `prewarm:sample-essay-framework`.
+Apply writes a per-question × per-content tracking report (`success` [cached|generated] / `failed` / `error` with reasons) to `plans/reports/prewarm-learning-content-<timestamp>.json` and `.md`, and exits non-zero when anything failed or errored. Each batch's progress line carries the latest `failed=`/`error=` reason (e.g. a provider outage message), and a sustained provider outage — 10 consecutive `error` results — aborts the sweep early with the reason instead of grinding every question against a dead endpoint. Single-kind sweeps also exist: `prewarm:writing-guide`, `prewarm:sample-essay-framework`.
 
 These commands are local-only: they refuse to run with `NODE_ENV=production`, so point `apps/api/.env` at the dev database and run only one prewarm at a time (concurrent sweeps race and waste tokens).
 

@@ -87,4 +87,20 @@ describe('PrewarmLearningContentCommand', () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
+
+  it('prints the abort reason when the sweep stopped early on provider errors', async () => {
+    const summary = makeSummary();
+    summary.abortedReason = 'aborted after 10 consecutive provider errors; last: provider request failed: 503';
+    // An aborted sweep implies errored questions; reflect that so the exit
+    // code contract (non-zero on failures) is exercised too.
+    summary.totals['writing-guide'].error = 10;
+    const dir = await mkdtemp(`${tmpdir()}/prewarm-cmd-`);
+    try {
+      const out = await runCommand(summary, dir);
+      assert.ok(out.logs.find((line) => line.includes('"aborted"')), 'abort reason must be surfaced in the summary JSON');
+      assert.equal(out.exitCode, 1);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
 });

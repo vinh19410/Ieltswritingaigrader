@@ -64,6 +64,7 @@ export class PrewarmLearningContentCommand extends CommandRunner {
         mode: summary.mode,
         ...(summary.task ? { task: summary.task } : {}),
         essayVersion: summary.essayVersion,
+        ...(summary.abortedReason ? { aborted: summary.abortedReason } : {}),
         totals: summary.totals,
       }),
     );

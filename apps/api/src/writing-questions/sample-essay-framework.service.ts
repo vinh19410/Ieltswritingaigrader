@@ -7,7 +7,7 @@ import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 import { MONGO_DB } from '../database/database.constants';
 import { validateConfiguredMultimodalSource } from '../ielts-writing-framework/multimodal-source-policy';
 import { createSampleSourceHash } from '../ielts-writing-framework/sample-source-identity';
-import { runValidatedWritingGeneration, ValidatedWritingGenerationError } from '../ielts-writing-framework/validated-writing-generation';
+import { runValidatedWritingGeneration, describeAttemptFailure, ValidatedWritingGenerationError } from '../ielts-writing-framework/validated-writing-generation';
 import { createGradingOpenAiClient } from '../grading/grading-openai-runtime';
 import { countVerbatimCollocationUsage, parseGeneratedSampleEssay } from './sample-essay-model-output';
 import { buildSampleEssayMessages, type SampleEssayAnchors } from './sample-essay-prompt-builder';
@@ -115,9 +115,17 @@ export class SampleEssayFrameworkService {
       } catch (error) {
         // One question that keeps failing validation must not abort the fleet
         // prewarm; record it and keep going so the rest of the batch caches.
-        const detail = error instanceof ValidatedWritingGenerationError && error.issues.length
-          ? `: ${error.issues.join(',')}`
-          : '';
+        // Provider failures carry the real cause; validation failures carry
+        // their issue codes.
+        let detail = '';
+        if (error instanceof ValidatedWritingGenerationError) {
+          if (error.providerError !== undefined) {
+            const cause = error.providerError instanceof Error ? error.providerError.message : String(error.providerError);
+            detail = `: ${cause}`;
+          } else if (error.issues.length > 0) {
+            detail = `: ${error.issues.join(',')}`;
+          }
+        }
         result = { status: 'failed', reason: `${error instanceof Error ? error.message : 'unknown error'}${detail}` };
       }
       summary[result.status] += 1;
@@ -197,7 +205,12 @@ export class SampleEssayFrameworkService {
           totalTokens: response?.usage?.total_tokens ?? 0,
           latencyMs: event.latencyMs,
           success: event.validationOutcome === 'valid',
-          error: event.validationOutcome === 'valid' ? undefined : event.issues.join(',').slice(0, 300),
+          // Includes the provider error message on provider_error; issues
+          // alone are empty there, which used to log failures with no reason.
+          error:
+            event.validationOutcome === 'valid'
+              ? undefined
+              : describeAttemptFailure(event).slice(0, 300),
           frameworkVersion: version,
           attemptKind: event.attemptKind,
           validationOutcome: event.validationOutcome,

@@ -202,12 +202,33 @@ describe('LearningContentPrewarmService', () => {
   it('classifies validation errors as failed and provider errors as error', async () => {
     const docA = makeDoc();
     const docB = makeDoc({ title: 'B' });
+    const docC = makeDoc({ title: 'C' });
     const service = makeService({
-      docs: [docA, docB],
+      docs: [docA, docB, docC],
       collocation: {
         async prewarmQuestion(id) {
           if (id === docA._id.toString()) {
             throw new ValidatedWritingGenerationError('essay rejected', true, 2, ['truncated', 'bad_json']);
+          }
+          if (id === docB._id.toString()) {
+            // Shape the validated loop produces when the provider request
+            // itself fails: wrapped error, empty issues, cause carried on the
+            // providerError field. Must classify as retryable `error` with the
+            // real reason — not a reasonless `failed` entry.
+            const providerErr = new OpenAI.APIError(
+              503,
+              { message: 'No available channel for model gpt-5.6-luna' },
+              'No available channel for model gpt-5.6-luna',
+              undefined,
+            );
+            throw new ValidatedWritingGenerationError(
+              'Writing provider request failed',
+              true,
+              1,
+              [],
+              { cause: providerErr },
+              providerErr,
+            );
           }
           throw new OpenAI.APIError(500, { message: 'provider down' }, 'provider down', undefined);
         },
@@ -215,14 +236,15 @@ describe('LearningContentPrewarmService', () => {
     });
 
     const summary = await service.prewarmAll({ apply: true });
-    // Both questions share one collocation phase; classify by outcome.
+    // All questions share one collocation phase; classify by outcome.
     const collocationRecords = summary.records.filter((record) => record.content === 'collocations');
     const failed = collocationRecords.find((record) => record.status === 'failed');
-    const errored = collocationRecords.find((record) => record.status === 'error');
+    const errored = collocationRecords.filter((record) => record.status === 'error');
     assert.ok(failed);
     assert.equal(failed.detail, 'validation failed: truncated, bad_json');
-    assert.ok(errored);
-    assert.match(errored.detail, /provider down/);
+    assert.equal(errored.length, 2);
+    assert.match(errored[0].detail, /provider request failed: 503 No available channel for model gpt-5.6-luna/);
+    assert.match(errored[1].detail, /openai provider error: 500 provider down/);
   });
 
   it('apply with batchSize=2 processes a batch concurrently', async () => {
@@ -247,6 +269,109 @@ describe('LearningContentPrewarmService', () => {
     assert.equal(maxInFlight, 2);
   });
 
+  it('aborts the sweep after sustained consecutive provider errors, with the reason', async () => {
+    const docs = Array.from({ length: 10 }, (_, i) => makeDoc({ title: `q${i}` }));
+    const providerErr = new OpenAI.APIError(
+      503,
+      { message: 'No available channel for model gpt-5.6-luna' },
+      'No available channel for model gpt-5.6-luna',
+      undefined,
+    );
+    const service = makeService({
+      docs,
+      guide: {
+        async getOrGenerateGuide() {
+          throw new ValidatedWritingGenerationError(
+            'Writing provider request failed',
+            true,
+            1,
+            [],
+            { cause: providerErr },
+            providerErr,
+          );
+        },
+      },
+      collocation: {
+        async prewarmQuestion() {
+          throw new Error('collocations phase must not run after a provider-down abort');
+        },
+      },
+    });
+
+    const summary = await service.prewarmAll({ apply: true });
+    assert.ok(summary.abortedReason);
+    assert.match(summary.abortedReason, /aborted after 10 consecutive provider errors/);
+    assert.match(summary.abortedReason, /No available channel for model gpt-5.6-luna/);
+    // Only the guide phase ran; nothing after the abort point.
+    assert.equal(summary.records.length, 10);
+    assert.ok(summary.records.every((record) => record.content === 'writing-guide' && record.status === 'error'));
+    assert.equal(summary.totals['writing-guide'].error, 10);
+    assert.equal(summary.totals['collocations'].error, 0);
+    assert.equal(summary.totals['sample-essay'].error, 0);
+  });
+
+  it('does not abort when successes keep resetting the provider-error streak', async () => {
+    const docs = Array.from({ length: 12 }, (_, i) => makeDoc({ title: `q${i}` }));
+    let guideCall = 0;
+    const service = makeService({
+      docs,
+      guide: {
+        async getOrGenerateGuide() {
+          guideCall += 1;
+          // Alternate error/success: never 10 errors in a row, so the sweep
+          // must run to completion across all three phases.
+          if (guideCall % 2 === 1) {
+            throw new OpenAI.APIError(503, { message: 'transient outage' }, 'transient outage', undefined);
+          }
+          return { sections: [] };
+        },
+      },
+    });
+
+    const summary = await service.prewarmAll({ apply: true });
+    assert.equal(summary.abortedReason, undefined);
+    assert.equal(summary.records.length, docs.length * 3);
+    assert.equal(summary.totals['writing-guide'].error, 6);
+    assert.equal(summary.totals['writing-guide'].generated, 6);
+  });
+
+  it('prints the failure reason on each progress line', async () => {
+    const providerErr = new OpenAI.APIError(
+      503,
+      { message: 'No available channel for model gpt-5.6-luna' },
+      'No available channel for model gpt-5.6-luna',
+      undefined,
+    );
+    const service = makeService({
+      docs: [makeDoc()],
+      guide: {
+        async getOrGenerateGuide() {
+          throw new ValidatedWritingGenerationError(
+            'Writing provider request failed',
+            true,
+            1,
+            [],
+            { cause: providerErr },
+            providerErr,
+          );
+        },
+      },
+    });
+
+    const lines: string[] = [];
+    const originalError = console.error;
+    console.error = (line: string) => {
+      lines.push(line);
+    };
+    try {
+      await service.prewarmAll({ apply: true });
+    } finally {
+      console.error = originalError;
+    }
+    const guideLine = lines.find((line) => line.includes('[writing-guide]'));
+    assert.ok(guideLine, 'guide phase must log a progress line');
+    assert.match(guideLine, /error="provider request failed: 503 No available channel for model gpt-5.6-luna/);
+  });
 
   it('fails fast on an invalid --essay-version before any question loads', async () => {
     const service = makeService({ docs: [] });
