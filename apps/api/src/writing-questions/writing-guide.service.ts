@@ -13,7 +13,7 @@ import {
   type WritingGuideResponse,
 } from '@writebuddy/contracts';
 import { buildWritingGuideMessages } from './writing-guide-prompt-builder';
-import { parseGeneratedWritingGuide } from './writing-guide-model-output';
+import { isCachedWritingGuideCurrent, parseGeneratedWritingGuide } from './writing-guide-model-output';
 
 /** Inline sleep helper (matches fetch-json-with-retry.ts convention — no shared util yet). */
 function sleep(ms: number): Promise<void> {
@@ -96,14 +96,17 @@ export class WritingGuideService {
     });
     if (!doc) return null;
 
-    // Versioned cache: only return cached sections when their schema version
-    // matches the current code. A missing or stale version triggers a lazy
-    // regenerate (no big-bang invalidate; prewarm backfills in the background).
-    if (doc.writingGuide && doc.writingGuide.version === GUIDE_SCHEMA_VERSION) {
+    // Versioned cache: serve cached sections only when the schema version
+    // matches AND the cached sections still parse against the current
+    // framework (a current-stamp cache can predate the 4-part Task 2 lock).
+    // A missing/stale version or a parse failure triggers a lazy regenerate
+    // (no big-bang invalidate; prewarm backfills in the background).
+    const cached = this.isFreshGuide(doc) ? doc.writingGuide : undefined;
+    if (cached) {
       return {
         questionId,
-        sections: doc.writingGuide.sections,
-        generatedAt: doc.writingGuide.generatedAt.toISOString(),
+        sections: cached.sections,
+        generatedAt: cached.generatedAt.toISOString(),
         version: GUIDE_SCHEMA_VERSION,
       };
     }
@@ -119,10 +122,10 @@ export class WritingGuideService {
   }
 
   /**
-   * Prewarm a single question's guide cache. Idempotent by version: a doc
-   * already at `GUIDE_SCHEMA_VERSION` returns `cached` without an AI call.
-   * Used by the prewarm command and safe to call concurrently (in-flight
-   * dedupe covers both the AI call and the cache write).
+   * Prewarm a single question's guide cache. Idempotent for version-current,
+   * structurally valid caches: such a doc returns `cached` without an AI
+   * call. Used by the prewarm command and safe to call concurrently
+   * (in-flight dedupe covers both the AI call and the cache write).
    */
   async prewarmQuestion(questionId: string): Promise<'cached' | 'generated' | 'failed'> {
     if (!ObjectId.isValid(questionId)) return 'failed';
@@ -132,7 +135,7 @@ export class WritingGuideService {
       status: PUBLIC_WRITING_QUESTION_STATUS,
     });
     if (!doc) return 'failed';
-    if (doc.writingGuide && doc.writingGuide.version === GUIDE_SCHEMA_VERSION) return 'cached';
+    if (this.isFreshGuide(doc)) return 'cached';
 
     try {
       await this.generateAndPersistGuide(doc, collection);
@@ -179,7 +182,7 @@ export class WritingGuideService {
     // Dry-run: count cached vs wouldGenerate sequentially (no AI calls).
     if (!apply) {
       for (const question of questions) {
-        if (question.writingGuide && question.writingGuide.version === GUIDE_SCHEMA_VERSION) {
+        if (this.isFreshGuide(question)) {
           summary.cached += 1;
         } else {
           summary.wouldGenerate += 1;
@@ -191,7 +194,7 @@ export class WritingGuideService {
     // Apply mode: separate already-cached from the work list, then batch the rest.
     const work: WritingQuestionDoc[] = [];
     for (const question of questions) {
-      if (question.writingGuide && question.writingGuide.version === GUIDE_SCHEMA_VERSION) {
+      if (this.isFreshGuide(question)) {
         summary.cached += 1;
       } else {
         work.push(question);
@@ -231,6 +234,20 @@ export class WritingGuideService {
   }
 
   /**
+   * Cache-hit predicate shared by every serving/prewarm gate: the version
+   * stamp must match AND the cached sections must still parse against the
+   * current framework. Serving on a hit returns the original Mongo bytes —
+   * the parse runs on a stringified copy and never mutates the cache.
+   */
+  private isFreshGuide(doc: WritingQuestionDoc): boolean {
+    return Boolean(
+      doc.writingGuide
+      && doc.writingGuide.version === GUIDE_SCHEMA_VERSION
+      && isCachedWritingGuideCurrent(doc.task, doc.writingGuide.sections),
+    );
+  }
+
+  /**
    * Generate (via the validated AI loop) AND persist the guide in one
    * in-flight-deduped unit, so concurrent callers (two user requests, or a
    * prewarm sweep + a user request) share ONE AI call AND ONE cache write
@@ -256,6 +273,13 @@ export class WritingGuideService {
     question: WritingQuestionDoc,
     collection: Collection<WritingQuestionDoc>,
   ): Promise<{ sections: GuideSection[]; generatedAt: Date }> {
+    // A task outside the enum cannot produce a framework-valid guide: the
+    // freshness gate would keep rejecting whatever gets persisted, so every
+    // read would re-pay a generation that never converges. Fail
+    // deterministically before any AI call instead.
+    if (question.task !== 'task1' && question.task !== 'task2') {
+      throw new Error(`Cannot generate writing guide for unsupported task "${question.task}"`);
+    }
     const responses = new Map<'initial' | 'repair', OpenAI.Chat.Completions.ChatCompletion>();
     // Carry the finish_reason from callModel into validate, since validate
     // only sees the raw text. When the model hit the token cap (length) the

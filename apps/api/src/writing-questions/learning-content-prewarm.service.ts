@@ -9,6 +9,7 @@ import { ValidatedWritingGenerationError } from '../ielts-writing-framework/vali
 import { CollocationService, COLLOCATION_PROMPT_VERSION } from './collocation.service';
 import { SampleEssayFrameworkService, assertFrameworkVersion } from './sample-essay-framework.service';
 import type { WritingQuestionSampleDoc } from './sample-essay-types';
+import { isCachedWritingGuideCurrent } from './writing-guide-model-output';
 import { WritingGuideService } from './writing-guide.service';
 import {
   LEARNING_CONTENT_KINDS,
@@ -153,9 +154,13 @@ export class LearningContentPrewarmService {
 
     const abortState: PrewarmAbortState = { consecutiveErrors: 0 };
     await this.runPhase('writing-guide', questions, totals, records, options, abortState, async (doc) => {
-      // The enumerated doc already tells us the cached version; matching means
-      // no AI call and not even the service's own re-read.
-      if (doc.writingGuide?.version === GUIDE_SCHEMA_VERSION) {
+      // The enumerated doc already tells us the cached version; a current
+      // stamp AND sections that still parse against the current framework
+      // mean no AI call and not even the service's own re-read.
+      if (
+        doc.writingGuide?.version === GUIDE_SCHEMA_VERSION
+        && isCachedWritingGuideCurrent(doc.task, doc.writingGuide.sections)
+      ) {
         return { status: 'success', detail: 'cached' };
       }
       const guide = await this.writingGuideService.getOrGenerateGuide(doc._id.toString());
@@ -188,8 +193,8 @@ export class LearningContentPrewarmService {
 
   /**
    * Dry-run inventory per content kind. Guide accuracy is exact (the serving
-   * path gates on version alone); the essay check reuses the exact
-   * hash + parse gate; the collocation check is version-only — a
+   * path gates on version + structural parse); the essay check reuses the
+   * exact hash + parse gate; the collocation check is version-only — a
    * version-current cache with unparseable groups is a rare corrupted-write
    * edge that only the apply path can surface.
    */
@@ -199,8 +204,14 @@ export class LearningContentPrewarmService {
     totals: Record<LearningContentKind, LearningContentPrewarmTotals>,
   ): void {
     for (const doc of questions) {
-      if (doc.writingGuide?.version === GUIDE_SCHEMA_VERSION) totals['writing-guide'].cached += 1;
-      else totals['writing-guide'].wouldGenerate += 1;
+      if (
+        doc.writingGuide?.version === GUIDE_SCHEMA_VERSION
+        && isCachedWritingGuideCurrent(doc.task, doc.writingGuide.sections)
+      ) {
+        totals['writing-guide'].cached += 1;
+      } else {
+        totals['writing-guide'].wouldGenerate += 1;
+      }
 
       if (doc.collocationSuggestions?.version === COLLOCATION_PROMPT_VERSION) {
         totals.collocations.cached += 1;
