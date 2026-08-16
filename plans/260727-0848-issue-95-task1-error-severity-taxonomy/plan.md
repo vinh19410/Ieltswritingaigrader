@@ -10,6 +10,14 @@ created: 2026-07-27
 
 # Issue #95: Task 1 Error Severity Taxonomy — TDD Implementation Plan
 
+> **Rebase required (2026-08-15):** the stricter TR/TA grading plan
+> (`260815-2012-cham-gat-hon-tr-ta-bat-nhieu-loi-hon-task1-task2`, issue #197)
+> landed changes to the shared taxonomy/enforcement surfaces
+> (`task1-error-taxonomy.ts` now 23 codes, contracts gained
+> `TASK2_TR_ERROR_TYPES` + task2 enforcement, prompt builder renders a shared
+> per-task taxonomy block). Re-scope this plan's phases against the new state
+> before cooking it.
+
 ## Overview
 
 Implement error severity taxonomy (4 levels: critical, major, minor, low) + fixed error types for Task 1 writing grading. Add server-side band-adaptive coverage filtering, strict JSON schema validation with rewrite enforcement, and UI sort/badge rendering. Backward-compatible with existing results; legacy errors degrade gracefully.

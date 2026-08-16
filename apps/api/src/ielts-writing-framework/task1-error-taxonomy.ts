@@ -129,25 +129,88 @@ export const TASK1_ERROR_TAXONOMY: readonly Task1ErrorTaxonomyEntry[] = [
   },
   // Task Response errors
   {
+    // No overview at all fails even the Band 6 "attempted" bar, so the flaw
+    // caps the criterion below 6.
     code: 'MISSING_OVERVIEW',
     criterion: 'taskResponse',
     defaultSeverity: 'critical',
-    descriptorAnchor: 'Band 6: "presents an overview with information appropriately selected"',
+    descriptorAnchor: 'Band 6: "A relevant overview is attempted"',
     viLabel: 'Thiếu tổng quan',
   },
   {
     code: 'NO_KEY_FEATURE',
     criterion: 'taskResponse',
     defaultSeverity: 'critical',
-    descriptorAnchor: 'Band 6: "presents and adequately highlights key features/bullet points"',
+    descriptorAnchor:
+      'Band 6: "Key features which are selected are covered and adequately highlighted"',
     viLabel: 'Thiếu tính năng chính',
   },
   {
+    // Inaccurate material in key areas is the Band 5 negative feature;
+    // detail-level inaccuracy is covered by IRRELEVANT_DETAIL at Band 6.
     code: 'DATA_INACCURACY',
     criterion: 'taskResponse',
     defaultSeverity: 'major',
-    descriptorAnchor: 'Band 6: "details may be irrelevant, inappropriate or inaccurate"',
+    descriptorAnchor:
+      'Band 5: "The inclusion of irrelevant, inappropriate or inaccurate material in key areas detracts from the task achievement"',
     viLabel: 'Dữ liệu không chính xác',
+  },
+  {
+    // Cap <= 5 (Band 5 negative feature), areas of detail (how detail is
+    // recounted, not a whole-response structural omission), exact anchor.
+    code: 'MECHANICAL_RECOUNT',
+    criterion: 'taskResponse',
+    defaultSeverity: 'major',
+    descriptorAnchor: 'Band 5: "The recounting of detail is mainly mechanical"',
+    viLabel: 'Tường thuật máy móc chi tiết',
+  },
+  {
+    // Cap <= 5 (Band 5 negative feature), areas of detail, exact anchor.
+    code: 'NO_DATA_SUPPORT',
+    criterion: 'taskResponse',
+    defaultSeverity: 'major',
+    descriptorAnchor: 'Band 5: "There may be no data to support the description"',
+    viLabel: 'Không có dữ liệu bổ trợ',
+  },
+  {
+    // Cap <= 6: an overview exists so the response clears the Band 6
+    // "attempted" bar, but it falls short of the Band 7 "clear overview"
+    // standard — key areas, exact anchor.
+    code: 'WEAK_OVERVIEW',
+    criterion: 'taskResponse',
+    defaultSeverity: 'major',
+    descriptorAnchor:
+      'Band 7: "It presents a clear overview, the data are appropriately categorised, and main trends or differences are identified"',
+    viLabel: 'Tổng quan yếu',
+  },
+  {
+    // Cap <= 6 (overview attempted = Band 6 positive), areas of detail
+    // (attempted but missing some key features), exact anchor.
+    code: 'INCOMPLETE_OVERVIEW',
+    criterion: 'taskResponse',
+    defaultSeverity: 'minor',
+    descriptorAnchor:
+      'Band 6: "A relevant overview is attempted. Information is appropriately selected and supported using figures/data"',
+    viLabel: 'Tổng quan chưa đầy đủ',
+  },
+  {
+    // Cap <= 6 (Band 6 negative feature confined to areas of detail), exact
+    // anchor. Key-areas irrelevance is covered by DATA_INACCURACY instead.
+    code: 'IRRELEVANT_DETAIL',
+    criterion: 'taskResponse',
+    defaultSeverity: 'minor',
+    descriptorAnchor:
+      'Band 6: "Some irrelevant, inappropriate or inaccurate information may occur in areas of detail"',
+    viLabel: 'Chi tiết không liên quan',
+  },
+  {
+    // Cap <= 5 (Band 5 negative feature), areas of detail ("in places"),
+    // exact anchor.
+    code: 'FORMAT_INAPPROPRIATE',
+    criterion: 'taskResponse',
+    defaultSeverity: 'major',
+    descriptorAnchor: 'Band 5: "The format may be inappropriate in places"',
+    viLabel: 'Định dạng không phù hợp',
   },
   // Escape hatch
   {

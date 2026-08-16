@@ -14,6 +14,10 @@ describe('TASK1_ERROR_TAXONOMY', () => {
     assert.ok(TASK1_ERROR_TAXONOMY.length > 0);
   });
 
+  it('contains exactly 23 entries', () => {
+    assert.equal(TASK1_ERROR_TAXONOMY.length, 23);
+  });
+
   it('every entry has all required fields with no empty strings', () => {
     for (const entry of TASK1_ERROR_TAXONOMY) {
       assert.ok(entry.code, `Entry missing code: ${JSON.stringify(entry)}`);
@@ -95,6 +99,62 @@ describe('TASK1_ERROR_TAXONOMY', () => {
     assert.ok(entry.descriptorAnchor.includes('Band'));
   });
 
+  const TASK_ACHIEVEMENT_ADDITIONS: Array<{
+    code: string;
+    defaultSeverity: 'critical' | 'major' | 'minor' | 'low';
+    anchorFragment: string;
+  }> = [
+    {
+      code: 'MECHANICAL_RECOUNT',
+      defaultSeverity: 'major',
+      anchorFragment: 'The recounting of detail is mainly mechanical',
+    },
+    {
+      code: 'NO_DATA_SUPPORT',
+      defaultSeverity: 'major',
+      anchorFragment: 'There may be no data to support the description',
+    },
+    {
+      code: 'WEAK_OVERVIEW',
+      defaultSeverity: 'major',
+      anchorFragment: 'clear overview',
+    },
+    {
+      code: 'INCOMPLETE_OVERVIEW',
+      defaultSeverity: 'minor',
+      anchorFragment: 'A relevant overview is attempted',
+    },
+    {
+      code: 'IRRELEVANT_DETAIL',
+      defaultSeverity: 'minor',
+      anchorFragment: 'areas of detail',
+    },
+    {
+      code: 'FORMAT_INAPPROPRIATE',
+      defaultSeverity: 'major',
+      anchorFragment: 'The format may be inappropriate in places',
+    },
+  ];
+
+  it('includes all six Task Achievement additions mapped to taskResponse', () => {
+    for (const addition of TASK_ACHIEVEMENT_ADDITIONS) {
+      const entry = TASK1_ERROR_TAXONOMY.find((e) => e.code === addition.code);
+      assert.ok(entry, `${addition.code} entry not found in taxonomy`);
+      assert.equal(entry.criterion, 'taskResponse', `${addition.code} must map to taskResponse`);
+      assert.equal(entry.defaultSeverity, addition.defaultSeverity, `${addition.code} severity`);
+      assert.ok(entry.viLabel, `${addition.code} missing viLabel`);
+      assert.ok(
+        entry.descriptorAnchor.includes(addition.anchorFragment),
+        `${addition.code} anchor must contain verbatim "${addition.anchorFragment}"`,
+      );
+    }
+  });
+
+  it('keeps OTHER as the last taxonomy entry (escape hatch after all concrete codes)', () => {
+    const lastEntry = TASK1_ERROR_TAXONOMY[TASK1_ERROR_TAXONOMY.length - 1];
+    assert.equal(lastEntry.code, 'OTHER');
+  });
+
   it('descriptorAnchor references band descriptors', () => {
     for (const entry of TASK1_ERROR_TAXONOMY) {
       assert.ok(
@@ -110,6 +170,23 @@ describe('deriveErrorCriterion', () => {
     // SVA (subject-verb agreement) should map to grammaticalRange
     const result = deriveErrorCriterion('SVA');
     assert.equal(result, 'grammaticalRange');
+  });
+
+  it('returns taskResponse for mechanical recount code', () => {
+    assert.equal(deriveErrorCriterion('MECHANICAL_RECOUNT'), 'taskResponse');
+  });
+
+  it('returns taskResponse for every Task Achievement addition code', () => {
+    const additionCodes = [
+      'NO_DATA_SUPPORT',
+      'WEAK_OVERVIEW',
+      'INCOMPLETE_OVERVIEW',
+      'IRRELEVANT_DETAIL',
+      'FORMAT_INAPPROPRIATE',
+    ];
+    for (const code of additionCodes) {
+      assert.equal(deriveErrorCriterion(code), 'taskResponse', `${code} must derive taskResponse`);
+    }
   });
 
   it('returns null for undefined errorType', () => {
@@ -165,6 +242,22 @@ describe('getDefaultSeverity', () => {
   it('returns major for COMPARISON_STRUCTURE', () => {
     const result = getDefaultSeverity('COMPARISON_STRUCTURE');
     assert.equal(result, 'major');
+  });
+
+  it('returns major for no data support code', () => {
+    assert.equal(getDefaultSeverity('NO_DATA_SUPPORT'), 'major');
+  });
+
+  it('returns major for mechanical recount code', () => {
+    assert.equal(getDefaultSeverity('MECHANICAL_RECOUNT'), 'major');
+  });
+
+  it('returns minor for incomplete overview code', () => {
+    assert.equal(getDefaultSeverity('INCOMPLETE_OVERVIEW'), 'minor');
+  });
+
+  it('returns major for inappropriate format code', () => {
+    assert.equal(getDefaultSeverity('FORMAT_INAPPROPRIATE'), 'major');
   });
 });
 

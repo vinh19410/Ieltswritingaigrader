@@ -14,6 +14,12 @@ route: feature
 
 # Issue 42 — IELTS Grading Spec ↔ Grader Gap Fixes
 
+> **Stale-status check (2026-08-15):** gaps G1/G2/G4 show signs of already
+> being implemented in code. Verify each gap against current `apps/api` before
+> cooking; mark resolved gaps stale instead of re-implementing. Recorded by the
+> stricter TR/TA grading plan (`260815-2012-...`, issue #197) during its
+> cross-plan sweep.
+
 ## Overview
 
 Grader hiện ~80% khớp spec. Plan này lấp 4 gap đã chốt trong issue #42:

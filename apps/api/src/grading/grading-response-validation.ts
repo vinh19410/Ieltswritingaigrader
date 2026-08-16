@@ -1,9 +1,10 @@
 import {
   generatedGradingResponseSchema,
+  TASK2_TR_ERROR_TYPES,
   validateGeneratedGradingResponse,
   type GeneratedGradingResponse,
 } from '@writebuddy/contracts';
-import { applyTask1ErrorCriterionDerivation } from './grading-error-normalization';
+import { applyErrorCriterionDerivation } from './grading-error-normalization';
 import { sanitizeGeneratedGradingResponse } from './grading-output-script-sanitizer';
 import { sanitizeStrengthsSummary } from './word-count-warning';
 
@@ -86,7 +87,86 @@ export type GradingResponseAttempt = {
 export type ParsedGradingResponse = {
   data: GeneratedGradingResponse;
   foreignFieldPaths: string[];
+  /**
+   * Present when the final attempt degraded instead of rejecting: Task 2
+   * taskResponse error examples that failed structured enforcement were
+   * stripped so the learner still receives a grade. `usageError` is the short
+   * reason the caller records on the AI usage log.
+   */
+  taskResponseDegrade?: { usageError: string; droppedCount: number };
 };
+
+const TASK2_TR_ERROR_TYPE_SET = new Set(TASK2_TR_ERROR_TYPES);
+
+function normalizeForRewriteComparison(text: string): string {
+  return text
+    .normalize('NFKC')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
+/**
+ * Final-attempt Task 2 salvage: drop taskResponse examples that would fail the
+ * structured TR enforcement (missing/unknown errorType, missing severity, or a
+ * critical/major example without a genuine rewrite), keeping the conforming
+ * ones. Categories emptied by the strip are removed entirely. Mirrors the
+ * script-sanitizer degrade precedent: a retry cannot help a model that keeps
+ * emitting the same shape, so the grade ships without the broken examples
+ * instead of failing the submission. Exported for the eval shadow-enforcement
+ * check, which must mirror this exact production path.
+ */
+export function stripNonConformingTask2TaskResponseErrors(
+  response: GeneratedGradingResponse,
+): { response: GeneratedGradingResponse; droppedCount: number; reasons: string[] } {
+  const reasons = new Set<string>();
+  let droppedCount = 0;
+
+  const errors = response.errors
+    .map((errorCategory) => {
+      const examples = errorCategory.examples.filter((example) => {
+        if (example.criterion !== 'taskResponse') return true;
+        const errorType =
+          typeof example.errorType === 'string' ? example.errorType.trim() : '';
+        if (!errorType) {
+          reasons.add('missing errorType');
+          droppedCount += 1;
+          return false;
+        }
+        if (!TASK2_TR_ERROR_TYPE_SET.has(errorType)) {
+          reasons.add('unknown errorType');
+          droppedCount += 1;
+          return false;
+        }
+        if (example.severity === undefined) {
+          reasons.add('missing severity');
+          droppedCount += 1;
+          return false;
+        }
+        if (example.severity === 'critical' || example.severity === 'major') {
+          const rewritten =
+            normalizeForRewriteComparison(example.text) !==
+            normalizeForRewriteComparison(example.correction);
+          if (!rewritten || example.explanation.trim() === '') {
+            reasons.add('critical/major without rewrite or guidance');
+            droppedCount += 1;
+            return false;
+          }
+        }
+        return true;
+      });
+
+      if (examples.length === 0) return null;
+      return { ...errorCategory, count: examples.length, examples };
+    })
+    .filter((category): category is NonNullable<typeof category> => category !== null);
+
+  return {
+    response: { ...response, errors },
+    droppedCount,
+    reasons: [...reasons].sort(),
+  };
+}
 
 /**
  * Turn one raw model reply into a validated grading response, or reject it.
@@ -169,26 +249,39 @@ export function parseValidatedGradingResponse(
     );
   }
 
-  // Task 1: fill criterion + missing severity from taxonomy before enforcement so a
-  // model that sends errorType=SVA without severity still hits critical rewrite rules.
-  const responseForEnforcement: GeneratedGradingResponse =
-    task === 'task1'
-      ? {
-          ...validated.data,
-          errors: applyTask1ErrorCriterionDerivation(validated.data.errors),
-        }
-      : validated.data;
+  // Per-task taxonomy fill before enforcement so a model that sends a known
+  // errorType without severity still hits the critical/major rewrite rules.
+  // Task 1 fills from the 23-code taxonomy; Task 2 fills only TR codes and
+  // leaves the free-text criteria untouched.
+  const isTask1 = task === 'task1';
+  let responseForEnforcement: GeneratedGradingResponse = {
+    ...validated.data,
+    errors: applyErrorCriterionDerivation(validated.data.errors, isTask1 ? 'task1' : 'task2'),
+  };
+
+  // Final-attempt degrade for Task 2: a retry cannot fix a model that keeps
+  // emitting the same non-conforming shape, so strip the offending
+  // taskResponse examples and ship the grade instead of failing the
+  // submission after every attempt was spent.
+  let taskResponseDegrade: ParsedGradingResponse['taskResponseDegrade'];
+  if (!isTask1 && isFinalAttempt) {
+    const stripped = stripNonConformingTask2TaskResponseErrors(responseForEnforcement);
+    if (stripped.droppedCount > 0) {
+      responseForEnforcement = stripped.response;
+      taskResponseDegrade = {
+        usageError: `task2 taskResponse error dropped on final attempt: ${stripped.reasons.join(', ')}`,
+        droppedCount: stripped.droppedCount,
+      };
+    }
+  }
 
   try {
-    validateGeneratedGradingResponse(
-      responseForEnforcement,
-      task === 'task1' ? 'task1' : 'task2',
-    );
+    validateGeneratedGradingResponse(responseForEnforcement, isTask1 ? 'task1' : 'task2');
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     throw new GradingResponseRejection(
       `AI grading response rejected: ${reason}`,
-      `AI grading response failed Task 1 error enforcement: ${reason}; ${context}`,
+      `AI grading response failed ${isTask1 ? 'Task 1' : 'Task 2'} error enforcement: ${reason}; ${context}`,
     );
   }
 
@@ -217,5 +310,9 @@ export function parseValidatedGradingResponse(
     }
   }
 
-  return { data: scriptResult.sanitized, foreignFieldPaths: scriptResult.foreignFieldPaths };
+  return {
+    data: scriptResult.sanitized,
+    foreignFieldPaths: scriptResult.foreignFieldPaths,
+    ...(taskResponseDegrade ? { taskResponseDegrade } : {}),
+  };
 }

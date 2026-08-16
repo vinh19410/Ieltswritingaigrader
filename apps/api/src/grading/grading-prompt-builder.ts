@@ -1,21 +1,28 @@
 import { buildFeedbackCoachingGuidance, serializeUntrustedWritingData } from '../ielts-writing-framework/ielts-writing-framework';
 import { TASK1_ERROR_TAXONOMY } from '../ielts-writing-framework/task1-error-taxonomy';
+import { TASK2_TR_ERROR_CODES } from '../ielts-writing-framework/task2-tr-error-taxonomy';
 
+// Task 1 Task Achievement + Task 2 Task Response descriptor blocks quote the
+// official May 2023 IELTS Writing band descriptors (ielts.org PDF) verbatim,
+// Academic and General Training variants included. Do not paraphrase them: the
+// taxonomy descriptorAnchor quotes and the cap table below must keep quoting
+// the same canonical wording. The other three criteria blocks follow the same
+// official source but stay in their long-standing compact paraphrase.
 const TASK_RESPONSE_DESCRIPTORS = `
-Band 9: Fully addresses all parts of the task; presents a fully developed position in answer to the question with relevant, fully extended and well supported ideas.
-Band 8: Sufficiently addresses all parts of the task; presents a well-developed response to the question with relevant, extended and supported ideas.
-Band 7: Addresses all parts of the task; presents a clear position throughout the response; presents, extends and supports main ideas, but there may be a tendency to over-generalise and/or supporting ideas may lack focus.
-Band 6: Addresses all parts of the task although some parts may be more fully covered than others; presents a relevant position although the conclusions may become unclear or repetitive; presents relevant main ideas but some may be inadequately developed/unclear.
-Band 5: Addresses the task only partially; the format may be inappropriate in places; expresses a position but the development is not always clear and there may be no conclusions drawn; presents some main ideas but these are limited and not sufficiently developed; there may be irrelevant detail.
-Band 4: Responds to the task only in a minimal way or the answer is tangential; the format may be inappropriate; presents a position but this is unclear; presents some main ideas but these are difficult to identify and may be repetitive, irrelevant or not well supported.`;
+Band 9: The prompt is appropriately addressed and explored in depth. A clear and fully developed position is presented which directly answers the question/s. Ideas are relevant, fully extended and well supported. Any lapses in content or support are extremely rare.
+Band 8: The prompt is appropriately and sufficiently addressed. A clear and well-developed position is presented in response to the question/s. Ideas are relevant, well extended and supported. There may be occasional omissions or lapses in content.
+Band 7: The main parts of the prompt are appropriately addressed. A clear and developed position is presented. Main ideas are extended and supported but there may be a tendency to over-generalise or there may be a lack of focus and precision in supporting ideas/material.
+Band 6: The main parts of the prompt are addressed (though some may be more fully covered than others). An appropriate format is used. A position is presented that is directly relevant to the prompt, although the conclusions drawn may be unclear, unjustified or repetitive. Main ideas are relevant, but some may be insufficiently developed or may lack clarity, while some supporting arguments and evidence may be less relevant or inadequate.
+Band 5: The main parts of the prompt are incompletely addressed. The format may be inappropriate in places. The writer expresses a position, but the development is not always clear. Some main ideas are put forward, but they are limited and are not sufficiently developed and/or there may be irrelevant detail. There may be some repetition.
+Band 4: The prompt is tackled in a minimal way, or the answer is tangential, possibly due to some misunderstanding of the prompt. The format may be inappropriate. A position is discernible, but the reader has to read carefully to find it. Main ideas are difficult to identify and such ideas that are identifiable may lack relevance, clarity and/or support. Large parts of the response may be repetitive.`;
 
 const TASK_ACHIEVEMENT_DESCRIPTORS = `
-Band 9: Fully satisfies all the requirements of the task; clearly presents a fully developed response.
-Band 8: Covers all requirements of the task sufficiently; presents, highlights and illustrates key features/bullet points clearly and appropriately.
-Band 7: Covers the requirements of the task; presents a clear overview of main trends, differences or stages; clearly presents and highlights key features/bullet points but could be more fully extended.
-Band 6: Addresses the requirements of the task; presents an overview with information appropriately selected; presents and adequately highlights key features/bullet points but details may be irrelevant, inappropriate or inaccurate.
-Band 5: Generally addresses the task; the format may be inappropriate in places; recounts detail mechanically with no clear overview; there may be no data to support the description; may focus on a detail rather than the key features.
-Band 4: Attempts to address the task but does not cover all key features/bullet points; the format may be inappropriate; may confuse key features/bullet points with detail; parts may be unclear, irrelevant, repetitive or inaccurate.`;
+Band 9: All the requirements of the task are fully and appropriately satisfied. There may be extremely rare lapses in content.
+Band 8: The response covers all the requirements of the task appropriately, relevantly and sufficiently. (Academic) Key features are skilfully selected, and clearly presented, highlighted and illustrated. (General Training) All bullet points are clearly presented, and appropriately illustrated or extended. There may be occasional omissions or lapses in content.
+Band 7: The response covers the requirements of the task. The content is relevant and accurate – there may be a few omissions or lapses. The format is appropriate. (Academic) Key features which are selected are covered and clearly highlighted but could be more fully or more appropriately illustrated or extended. (Academic) It presents a clear overview, the data are appropriately categorised, and main trends or differences are identified. (General Training) All bullet points are covered and clearly highlighted but could be more fully or more appropriately illustrated or extended. It presents a clear purpose. The tone is consistent and appropriate to the task. Any lapses are minimal.
+Band 6: The response focuses on the requirements of the task and an appropriate format is used. (Academic) Key features which are selected are covered and adequately highlighted. A relevant overview is attempted. Information is appropriately selected and supported using figures/data. (General Training) All bullet points are covered and adequately highlighted. The purpose is generally clear. There may be minor inconsistencies in tone. Some irrelevant, inappropriate or inaccurate information may occur in areas of detail or when illustrating or extending the main points. Some details may be missing (or excessive) and further extension or illustration may be needed.
+Band 5: The response generally addresses the requirements of the task. The format may be inappropriate in places. (Academic) Key features which are selected are not adequately covered. The recounting of detail is mainly mechanical. There may be no data to support the description. (General Training) All bullet points are presented but one or more may not be adequately covered. The purpose may be unclear at times. The tone may be variable and sometimes inappropriate. There may be a tendency to focus on details (without referring to the bigger picture). The inclusion of irrelevant, inappropriate or inaccurate material in key areas detracts from the task achievement. There is limited detail when extending and illustrating the main points.
+Band 4: The response is an attempt to address the task. (Academic) Few key features have been selected. (General Training) Not all bullet points are presented. (General Training) The purpose of the letter is not clearly explained and may be confused. The tone may be inappropriate. The format may be inappropriate. Key features/bullet points which are presented may be irrelevant, repetitive, inaccurate or inappropriate.`;
 
 const COHERENCE_COHESION_DESCRIPTORS = `
 Band 9: Uses cohesion in such a way that it attracts no attention; skilfully manages paragraphing.
@@ -56,7 +63,36 @@ STRICT SCORING CALIBRATION — YOU MUST FOLLOW THESE RULES:
    - Keep Grammatical Range & Accuracy at band 6 or below when errors are frequent, systematic, or reduce control.
    - Keep Coherence & Cohesion at band 6 or below when progression breaks, paragraphing is weak, or cohesion is mechanical.
    - Keep Lexical Resource at band 6 or below when range is limited, repetition dominates, or lexical errors impede precision.
-   - Keep Task Response/Achievement at band 6 or below when key requirements are missing, response is underdeveloped, or support/key features are weak.
+
+   EVIDENCE-KEYED CAP TABLE (Task Achievement / Task Response):
+   Before assigning a Task Achievement (Task 1) or Task Response (Task 2) band, apply this cap
+   table. A cap applies ONLY when BOTH hold: (1) you can quote the verbatim essay evidence that
+   matches the descriptor flaw, and (2) you have classified the scope of the flaw as "key areas"
+   or "areas of detail" BEFORE deciding the band.
+   - Task 1: no overview present -> TA <= 5
+   - Task 1: overview attempted but weak or incomplete -> TA <= 6
+   - Task 1: overview clear (main trends, differences or stages) -> TA may reach 7+
+   - Task 1: recounting of detail is mainly mechanical -> TA <= 5
+   - Task 1: no data to support the description -> TA <= 5
+   - Task 1: inaccurate or inappropriate material in key areas -> TA <= 5;
+             inaccurate only in areas of detail -> TA <= 6
+   - Task 2: main parts of the prompt incompletely addressed -> TR <= 5
+   - Task 2: position not evident, or contradictory across the response -> TR <= 5
+   - Task 2: conclusions unclear, unjustified or repetitive ALONE (position still evident) -> TR <= 6
+   - Task 2: main ideas unsupported or underdeveloped -> TR <= 6
+   - Task 2: over-generalisation only -> TR <= 7 (never cap below 7 for this flaw alone)
+   - NO MATCH: no descriptor-matched flaw with verbatim evidence -> the cap is 9.
+     Do NOT invent a flaw to apply a cap.
+
+   BAND 6/7 BOUNDARY: band 7 requires all parts of the task addressed, a clear position
+   developed throughout, and main ideas presented, extended and supported — EXCEPT the flaws
+   band 7 itself tolerates (a tendency to over-generalise, supporting ideas that may lack
+   focus, key features that could be more fully extended). Missing any non-tolerated positive
+   feature places the criterion at band 6 or below, regardless of language quality.
+
+   ERROR COUNT LINKING: error COUNT alone never lowers a band — only descriptor-matching error
+   SEVERITY does. A criterion band may not exceed the level implied by its own verified,
+   descriptor-matched errors.
 
 4. LOW/MID GUARDRAILS:
    - Keep band 6 or below for underdeveloped ideas, repetitive vocabulary, mechanical cohesion, or error-dense grammar.
@@ -139,6 +175,14 @@ const TASK_1_FEEDBACK_GUIDANCE = `Task 1 feedback guidance. SCOPE: this guidance
 - Body grouping: group categories that share the same trend into one body paragraph, and split any counter-trend exception into its own group. When the essay lists categories in isolation or mixes trends, cite it in weaknesses and show the correct grouping.
 - Chart tense: if the visual has no time reference (no years, dates, or periods), present simple is acceptable; do NOT flag a TENSE error merely because past tense is absent. Only flag TENSE for a genuine tense error relative to the chart's actual time frame.
 - When any of the above is missing, cite it in weaknesses and give a concrete IELTS suggestion; when present, credit it in strengths.
+
+TASK ACHIEVEMENT SWEEP (Task 1) — answer each check explicitly against the response text;
+report each failed check as an error with a verbatim excerpt:
+(a) Is an overview present and supported by data?
+(b) Are the key features of the visual selected and highlighted, not listed sequentially?
+(c) Is every figure/claim verifiable against the given data?
+(d) Are trends compared rather than recounted mechanically?
+(e) Is the format continuous prose (no notes or bullet points)?
 `;
 
 // Task 2 concrete-example rule appended to the Task 2 idea-depth guidance block.
@@ -189,29 +233,36 @@ function formatSubCriteriaExample(keys: string): string {
     .join(', ');
 }
 
-/**
- * Generate Task 1 error instruction block from the taxonomy.
- * Each error type is listed with its criterion, default severity, and descriptor anchor.
- * This is the single source of truth for error types in Task 1 prompts.
- */
-function buildTask1ErrorInstruction(): string {
-  const errorsByCategory = new Map<string, typeof TASK1_ERROR_TAXONOMY[number][]>();
+interface ErrorTaxonomyRenderInput {
+  /** Delimiter title, e.g. 'TASK 1 ERROR TAXONOMY'. */
+  delimiterTitle: string;
+  /** Instruction paragraphs rendered between the delimiters and the code list. */
+  intro: string;
+  entries: readonly {
+    code: string;
+    criterion: string;
+    defaultSeverity: string;
+    descriptorAnchor: string;
+    viLabel: string;
+  }[];
+}
 
-  for (const entry of TASK1_ERROR_TAXONOMY) {
+/**
+ * Render a taxonomy block shared by both tasks: delimiters, instructions, then
+ * every entry grouped under its criterion heading. Task 1 renders its full
+ * 23-code taxonomy; Task 2 renders only the Task Response codes.
+ */
+function renderErrorTaxonomyBlock(input: ErrorTaxonomyRenderInput): string {
+  const errorsByCategory = new Map<string, ErrorTaxonomyRenderInput['entries'][number][]>();
+
+  for (const entry of input.entries) {
     if (!errorsByCategory.has(entry.criterion)) {
       errorsByCategory.set(entry.criterion, []);
     }
     errorsByCategory.get(entry.criterion)!.push(entry);
   }
 
-  let output = `=== TASK 1 ERROR TAXONOMY ===
-When identifying errors in Task 1 essays, classify each error into one of these types.
-For EVERY error example you MUST set:
-- "errorType": exactly one code from the list below (use OTHER only when no code fits)
-- "severity": that type's default severity unless the impact is clearly worse (never invent a new severity string)
-- "criterion": the criterion listed for that errorType (server may re-derive it)
-- For severity critical or major: correction MUST rewrite the span (not copy text), and explanation MUST be non-empty Vietnamese guidance
-`;
+  let output = `=== ${input.delimiterTitle} ===\n${input.intro}`;
 
   const criteriaOrder = ['grammaticalRange', 'lexicalResource', 'coherenceCohesion', 'taskResponse'];
   for (const criterion of criteriaOrder) {
@@ -224,8 +275,47 @@ For EVERY error example you MUST set:
     }
   }
 
-  output += `=== END TASK 1 ERROR TAXONOMY ===\n`;
+  output += `=== END ${input.delimiterTitle} ===\n`;
   return output;
+}
+
+/**
+ * Task 1 error instruction block from the taxonomy.
+ * Each error type is listed with its criterion, default severity, and descriptor anchor.
+ * This is the single source of truth for error types in Task 1 prompts.
+ */
+function buildTask1ErrorInstruction(): string {
+  return renderErrorTaxonomyBlock({
+    delimiterTitle: 'TASK 1 ERROR TAXONOMY',
+    intro: `When identifying errors in Task 1 essays, classify each error into one of these types.
+For EVERY error example you MUST set:
+- "errorType": exactly one code from the list below (use OTHER only when no code fits)
+- "severity": that type's default severity unless the impact is clearly worse (never invent a new severity string)
+- "criterion": the criterion listed for that errorType (server may re-derive it)
+- For severity critical or major: correction MUST rewrite the span (not copy text), and explanation MUST be non-empty Vietnamese guidance
+`,
+    entries: TASK1_ERROR_TAXONOMY,
+  });
+}
+
+/**
+ * Task 2 Task Response error instruction block. Structured errorType is
+ * required ONLY for taskResponse errors; the other criteria stay free-text so
+ * the model is not forced to invent codes for CC/LR/GRA flaws.
+ */
+function buildTask2TrErrorInstruction(): string {
+  return renderErrorTaxonomyBlock({
+    delimiterTitle: 'TASK 2 TASK RESPONSE ERROR TAXONOMY',
+    intro: `When identifying Task Response errors in Task 2 essays, classify each of them into one of these types.
+For EVERY error example whose criterion is "taskResponse" you MUST set:
+- "errorType": exactly one code from the list below (use OTHER_TR only when no code fits)
+- "severity": that type's default severity unless the impact is clearly worse (never invent a new severity string)
+- "criterion": "taskResponse" (server may re-derive it)
+- For severity critical or major: correction MUST rewrite the span (not copy text), and explanation MUST be non-empty Vietnamese guidance
+Errors filed under coherenceCohesion, lexicalResource, or grammaticalRange keep a free-text category and optional severity — do NOT force them into these codes and do NOT relabel a Task Response flaw as another criterion to skip the errorType.
+`,
+    entries: TASK2_TR_ERROR_CODES,
+  });
 }
 
 export function buildGradingPrompt(
@@ -252,9 +342,11 @@ export function buildGradingPrompt(
     : '';
   const frameworkCoaching = buildFeedbackCoachingGuidance(isTask1 ? 'task1' : 'task2', type);
   // Interpolated immediately before the sub-criteria header and carrying its own
-  // trailing blank line, so a task 2 prompt keeps the exact spacing it had before
-  // the taxonomy block existed.
-  const task1ErrorInstruction = isTask1 ? `${buildTask1ErrorInstruction()}\n` : '';
+  // trailing blank line, so both task prompts keep the same spacing around the
+  // per-task taxonomy block.
+  const errorTaxonomyInstruction = `${
+    isTask1 ? buildTask1ErrorInstruction() : buildTask2TrErrorInstruction()
+  }\n`;
   // Task 2-only JSON template fragment for the two examiner blocks, spliced into the
   // output contract after paragraphFeedback. Empty for Task 1 so its shape is unchanged.
   const task2JsonBlocks = isTask1
@@ -336,7 +428,7 @@ ${SCORING_CALIBRATION_RULES}
 
 ${ERROR_QUALITY_RULES}
 
-${task1ErrorInstruction}=== SUB-CRITERIA KEYS ===
+${errorTaxonomyInstruction}=== SUB-CRITERIA KEYS ===
 Score each sub-criterion on an integer 0-9 scale.
 - taskResponse (${taskCriteriaName}): ${taskResponseSubCriteriaKeys}
 - coherenceCohesion: ${coherenceCohesionSubCriteriaKeys}
@@ -372,6 +464,14 @@ ${isTask1 ? TASK_1_FEEDBACK_GUIDANCE : `Task 2 idea-depth guidance (applies to t
 ${TASK_2_EXAMPLE_RULE}
 
 ${TASK_2_LOGIC_AND_SENTENCE_RULES}
+
+TASK RESPONSE SWEEP (Task 2) — answer each check explicitly against the response text;
+report each failed check as an error with a verbatim excerpt:
+(a) Are all parts of the question addressed?
+(b) Is the question type handled correctly (opinion / discussion / problem-solution / advantage-disadvantage / double question)?
+(c) Is the position clear in every paragraph and consistent with the conclusion?
+(d) Is each main idea extended AND supported with relevant evidence or examples?
+(e) Are all examples and details relevant to the question?
 `}
 === FRAMEWORK-AWARE COACHING AFTER OFFICIAL SCORING ===
 ${frameworkCoaching}
@@ -389,8 +489,10 @@ Also identify grammar/vocabulary errors:
   - Vocabulary/word choice errors → "lexicalResource"
   - Grammar/sentence structure errors → "grammaticalRange"
   - Linking words, paragraph flow, referencing → "coherenceCohesion"
-  - Task relevance, missing key points, unsupported claims → "taskResponse"
-- Aim to surface up to 10 distinct, genuine error examples across all errors[].examples to give the learner substantial feedback. If the essay genuinely contains fewer than 10 real issues, return every genuine issue and STOP — never invent, pad, or downgrade trivial stylistic choices into errors to reach a count. Quality and accuracy outrank quantity
+  - Task relevance, missing key points, unsupported claims → "taskResponse"${isTask1 ? '' : ' (must also carry a Task 2 TR taxonomy errorType)'}
+- ERROR-SURFACING NORM AND GATE:
+  - Norm: a typical band 5-6.5 response contains 8-20 distinct, verifiable issues across the four criteria; a band 4-5 response often contains 3-7; a band 7+ response contains fewer but precise issues. Treat error-finding as exhaustive: report every issue you can verify with a verbatim excerpt from the response.
+  - Gate: never fabricate an issue to reach any count. Never omit a genuine, verifiable issue to stay below any count. If you cannot quote the verbatim evidence, the issue does not exist.
 - text MUST be copied verbatim from the Essay section as one contiguous substring
 - Do not use ellipses, paraphrases, rewritten wording, or text copied only from the Question
 ${paragraphFeedbackGuidance}
@@ -461,9 +563,9 @@ Return ONLY valid JSON in this exact format:
           "text": "<exact contiguous quote copied from the essay>",
           "correction": "<complete corrected English sentence with enough surrounding context>",
           "explanation": "<Vietnamese sentence>",
-          "criterion": "grammaticalRange",
-          "errorType": "${isTask1 ? 'SVA' : '<optional for Task 2>'}",
-          "severity": "${isTask1 ? 'critical' : '<optional: critical|major|minor|low>'}",
+          "criterion": "${isTask1 ? 'grammaticalRange' : '<one of: taskResponse, coherenceCohesion, lexicalResource, grammaticalRange — the criterion this error affects>'}",
+          "errorType": "${isTask1 ? 'SVA' : '<required TR taxonomy code when criterion is taskResponse; omit otherwise>'}",
+          "severity": "${isTask1 ? 'critical' : '<required with a taskResponse errorType: critical|major|minor|low; optional otherwise>'}",
           "instructorGuidance": "<English: why it's wrong + IELTS principle violated>",
           "ieltsSuggestion": "<English: 2-3 academic alternatives with brief register note>"
         }
@@ -488,8 +590,8 @@ Rules:
 - Every strengths/weaknesses item MUST include one short exact phrase copied verbatim from the Essay section and enclosed in straight double quotes ("..."); do not use single quotes or unquoted paraphrases
 ${isTask1 ? '- For each allowed paragraph label you can clearly identify, add one paragraphFeedback entry with an exact quoted substring from that paragraph (30 words max, never 31+ words), a Vietnamese comment, and an improved English rewrite of that paragraph\n' : ''}- strengthsSummary MUST be an array of 5–7 non-empty Vietnamese strings covering thinking, coherence, vocabulary, and grammar coaching
 - Before returning JSON, self-check all 8 strengths/weaknesses arrays: strengths items must be objects with "text", "canUpgradeFurther", "upgradeHint", and weaknesses items must be strings with straight double-quoted essay evidence; also verify all suggestions arrays have objects with "problem", "fix", "explanation"; also verify strengthsSummary length is 5–7 — rewrite any non-conforming item before output
-- Identify all significant error categories found, with 1-2 examples each and up to 10 genuine inline error examples across the errors array when the essay contains enough genuine issues; each example must include a "criterion" field
-${isTask1 ? '- Task 1 only: every error example MUST include "errorType" (taxonomy code) and "severity" (critical|major|minor|low); critical/major require a real rewrite in correction and non-empty explanation\n- Task 1 must NOT include "logicAnalysis" or "sentenceCorrections"\n' : '- Task 2 only: you MUST include a non-empty "logicAnalysis" array (at least one reasoning-chain entry) and a non-empty "sentenceCorrections" array (at most 8, ranked by impact); the JSON is invalid for Task 2 without both\n- Task 2 must NOT include "paragraphFeedback"; the sentenceCorrections and logicAnalysis tables replace per-paragraph analysis\n'}- Keep quoted essay text under 18 words per error example
+- Identify all significant error categories found, with 1-2 examples each and as many genuine inline error examples as the ERROR-SURFACING NORM AND GATE above calls for; each example must include a "criterion" field
+${isTask1 ? '- Task 1 only: every error example MUST include "errorType" (taxonomy code) and "severity" (critical|major|minor|low); critical/major require a real rewrite in correction and non-empty explanation\n- Task 1 must NOT include "logicAnalysis" or "sentenceCorrections"\n' : '- Task 2 only: you MUST include a non-empty "logicAnalysis" array (at least one reasoning-chain entry) and a non-empty "sentenceCorrections" array (at most 8, ranked by impact); the JSON is invalid for Task 2 without both\n- Task 2 only: every error example whose "criterion" is "taskResponse" MUST include "errorType" (a code from the TASK 2 TASK RESPONSE ERROR TAXONOMY block) and "severity"; errors for other criteria omit "errorType"\n- Task 2 must NOT include "paragraphFeedback"; the sentenceCorrections and logicAnalysis tables replace per-paragraph analysis\n'}- Keep quoted essay text under 18 words per error example
 - For each error example, correction must be a complete corrected English sentence with enough surrounding context, not an isolated phrase
 - Every error example text must preserve the essay's original casing, punctuation, and wording
 - All feedback text must use only Latin script (Vietnamese with diacritics or English), digits, and standard punctuation. Do NOT include Hebrew, Arabic, Cyrillic, Greek, Devanagari, Thai, Hangul, Japanese kana, or CJK ideographs anywhere in the output.

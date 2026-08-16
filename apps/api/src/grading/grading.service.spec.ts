@@ -198,10 +198,12 @@ describe('GradingService - Schema Validation', () => {
     assert.match(system, /do not use single quotes or unquoted paraphrases/);
     assert.match(system, /JSON is invalid if any strengths or weaknesses item lacks/);
     assert.match(system, /self-check all 8 strengths\/weaknesses arrays/);
-    assert.match(system, /up to 10 distinct, genuine error examples/);
-    assert.match(system, /If the essay genuinely contains fewer than 10 real issues, return every genuine issue and STOP/);
-    assert.match(system, /never invent, pad, or downgrade trivial stylistic choices into errors to reach a count/);
+    assert.match(system, /ERROR-SURFACING NORM AND GATE/);
+    assert.match(system, /8-20 distinct, verifiable issues/);
+    assert.match(system, /never fabricate an issue to reach any count/);
+    assert.match(system, /Never omit a genuine, verifiable issue to stay below any count/);
     assert.doesNotMatch(system, /at least 4 total inline error examples/);
+    assert.doesNotMatch(system, /up to 10/);
     assert.match(system, /Identify all significant error categories found, with 1-2 examples each/);
     assert.match(system, /Keep quoted essay text under 18 words per error example/);
     assert.doesNotMatch(system, /Keep each description under 35 words/);

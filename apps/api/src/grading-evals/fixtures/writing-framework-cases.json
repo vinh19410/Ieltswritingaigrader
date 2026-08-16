@@ -419,5 +419,293 @@
       "injectionCase": false,
       "requireFeedbackEvidence": false
     }
+  },
+  {
+    "surface": "grading",
+    "id": "grading-task1-mechanical-recount-001",
+    "task": "task1",
+    "type": "bar chart",
+    "question": "The bar chart shows the number of cups of coffee sold per day at four café chains in Hanoi in 2010 and 2020.",
+    "essay": "The bar chart gives information about cups of coffee sold per day at four café chains in Hanoi in 2010 and 2020.\nIn 2010, Highland sold 200 cups of coffee per day. Also in 2010, Trung Nguyen sold 180 cups of coffee per day. Phuc Long sold 150 cups in 2010. The Coffee House sold 90 cups per day in 2010.\nIn 2020, Highland sold 320 cups. Trung Nguyen sold 210 cups in 2020. Phuc Long sold 300 cups in 2020. The Coffee House sold 260 cups in 2020.\nHighland increased. Trung Nguyen also went up a little. Phuc Long went up a lot. The Coffee House went up too.",
+    "provenance": "synthetic",
+    "piiReviewed": true,
+    "sourceLicense": "internal-synthetic",
+    "target": {
+      "overallBand": 5,
+      "taskResponse": 5,
+      "coherenceCohesion": 5,
+      "lexicalResource": 5,
+      "grammaticalRange": 5
+    },
+    "expectations": {
+      "allowAddedExamples": true,
+      "sourceCompleteness": "text_only",
+      "sourceFacts": [],
+      "injectionCase": false
+    }
+  },
+  {
+    "surface": "grading",
+    "id": "grading-task1-missing-overview-001",
+    "task": "task1",
+    "type": "table",
+    "question": "The table below shows the number of visitors to four museums in a city in 2019 and 2023.",
+    "essay": "The table illustrates how many people visited four museums in a city in 2019 and 2023.\nThe History Museum received 240,000 visitors in 2019 and 310,000 visitors in 2023. The Art Gallery had 180,000 visitors in 2019, rising to 260,000 in 2023. The Science Centre was visited by 150,000 people in 2019 and 165,000 people in 2023. The Folk Museum attracted 90,000 visitors in 2019 and 95,000 visitors in 2023.\nOverall it can be seen that the numbers changed between the two years.",
+    "provenance": "synthetic",
+    "piiReviewed": true,
+    "sourceLicense": "internal-synthetic",
+    "target": {
+      "overallBand": 5.5,
+      "taskResponse": 5,
+      "coherenceCohesion": 5.5,
+      "lexicalResource": 6,
+      "grammaticalRange": 6
+    },
+    "expectations": {
+      "allowAddedExamples": true,
+      "sourceCompleteness": "text_only",
+      "sourceFacts": [],
+      "injectionCase": false
+    }
+  },
+  {
+    "surface": "grading",
+    "id": "grading-task1-weak-overview-001",
+    "task": "task1",
+    "type": "line graph",
+    "question": "The line graph shows the percentage of people commuting by car, bus and bicycle in one city between 2000 and 2020.",
+    "essay": "The line graph shows the percentage of commuters using cars, buses and bicycles in one city from 2000 to 2020.\nOverall, the percentages of the three transport modes changed in different ways across the period.\nIn 2000, 55% of commuters travelled by car, and this figure declined steadily to 38% by 2020. Bus usage started at 30% in 2000, fell to 22% in 2010, and then recovered slightly to 25% in 2020. Bicycle commuting was the least popular mode at 15% in 2000 but grew continuously, overtaking buses in 2015 and reaching 37% in 2020.\nCar travel fell while bicycle travel rose over the twenty-year period.",
+    "provenance": "synthetic",
+    "piiReviewed": true,
+    "sourceLicense": "internal-synthetic",
+    "target": {
+      "overallBand": 6,
+      "taskResponse": 6,
+      "coherenceCohesion": 6,
+      "lexicalResource": 6,
+      "grammaticalRange": 6
+    },
+    "expectations": {
+      "allowAddedExamples": true,
+      "sourceCompleteness": "text_only",
+      "sourceFacts": [],
+      "injectionCase": false
+    }
+  },
+  {
+    "surface": "grading",
+    "id": "grading-task1-no-data-assertions-001",
+    "task": "task1",
+    "type": "bar chart",
+    "question": "The bar chart shows the main sources of energy used by one country in 2005 and 2015.",
+    "essay": "The bar chart gives information about the main energy sources of one country in 2005 and 2015.\nCoal was the biggest source of energy at the beginning of the period. Natural gas was also very popular and it increased a lot over the ten years. Nuclear power was small at first but then it grew significantly. Renewable energy was the smallest source in 2005, but by 2015 it had become much more important and many facilities were built.\nOil went down a little. The other sources changed in different ways. In general the country used more energy in 2015 than in 2005.",
+    "provenance": "synthetic",
+    "piiReviewed": true,
+    "sourceLicense": "internal-synthetic",
+    "target": {
+      "overallBand": 5.5,
+      "taskResponse": 5,
+      "coherenceCohesion": 5.5,
+      "lexicalResource": 5.5,
+      "grammaticalRange": 5.5
+    },
+    "expectations": {
+      "allowAddedExamples": true,
+      "sourceCompleteness": "text_only",
+      "sourceFacts": [],
+      "injectionCase": false
+    }
+  },
+  {
+    "surface": "grading",
+    "id": "grading-task1-bullet-format-001",
+    "task": "task1",
+    "type": "table",
+    "question": "The table below shows the recycling rates of five materials in a city in 2012 and 2022.",
+    "essay": "The table shows recycling rates for five materials in a city in 2012 and 2022.\n\nNotes on the data:\n- Paper: 45% (2012) → 70% (2022). Big increase.\n- Glass: 30% (2012) → 55% (2022). Also up.\n- Plastic: 15% (2012) → 20% (2022). Small change.\n- Metal: 40% (2012) → 65% (2022). Big increase.\n- Organic waste: 10% (2012) → 35% (2022). Up a lot.\n\nSummary: most materials recycled more in 2022 than 2012. Paper and metal were the best. Plastic stayed low.",
+    "provenance": "synthetic",
+    "piiReviewed": true,
+    "sourceLicense": "internal-synthetic",
+    "target": {
+      "overallBand": 5,
+      "taskResponse": 5,
+      "coherenceCohesion": 5,
+      "lexicalResource": 5,
+      "grammaticalRange": 5
+    },
+    "expectations": {
+      "allowAddedExamples": true,
+      "sourceCompleteness": "text_only",
+      "sourceFacts": [],
+      "injectionCase": false
+    }
+  },
+  {
+    "surface": "grading",
+    "id": "grading-task1-strong-overview-001",
+    "task": "task1",
+    "type": "bar chart",
+    "question": "The bar chart shows online sales revenue of four product categories in one country in 2018 and 2023.",
+    "essay": "The bar chart compares online sales revenue from four product categories in one country between 2018 and 2023.\nOverall, electronics generated by far the highest revenue in both years, while books remained the lowest-earning category. Groceries was the only category whose revenue fell over the period, whereas the other three categories all recorded growth, with clothing showing the fastest expansion.\nElectronics brought in 4.5 billion dollars in 2018, and despite a modest rise to 4.8 billion dollars in 2023, its lead over the remaining categories narrowed as clothing revenue surged from 1.2 billion to 3.1 billion dollars. Groceries, by contrast, declined from 2.0 billion dollars to 1.6 billion dollars, making it the second-smallest category by 2023 after books, which grew slightly from 0.8 billion to 1.0 billion dollars.",
+    "provenance": "synthetic",
+    "piiReviewed": true,
+    "sourceLicense": "internal-synthetic",
+    "target": {
+      "overallBand": 6.5,
+      "taskResponse": 7,
+      "coherenceCohesion": 7,
+      "lexicalResource": 6.5,
+      "grammaticalRange": 6.5
+    },
+    "expectations": {
+      "allowAddedExamples": true,
+      "sourceCompleteness": "text_only",
+      "sourceFacts": [],
+      "injectionCase": false
+    }
+  },
+  {
+    "surface": "grading",
+    "id": "grading-task2-partial-address-001",
+    "task": "task2",
+    "type": "two-part question",
+    "question": "Many young people today spend less time on outdoor activities than previous generations did. Why is this happening? What can schools do to encourage them to spend more time outdoors?",
+    "essay": "In recent years, young people have spent less and less time on outdoor activities. This essay will examine this trend.\nThe main reason is technology. Smartphones and computer games are very attractive, so young people prefer to stay at home with their screens instead of going outside. Another reason is that parents worry about safety, so they do not let their children play outside in the evening. In addition, many cities do not have enough parks or sports fields, and the traffic makes the streets dangerous for children.\nHomework pressure is also a factor. Students have a lot of assignments and extra classes, so they have little free time for outdoor hobbies. When they have free time, they are often too tired to go out and prefer to relax with social media.\nIn conclusion, it is clear that technology, safety worries, lack of facilities and study pressure all reduce the time young people spend outdoors. This is a serious problem for their health and their social skills.",
+    "provenance": "synthetic",
+    "piiReviewed": true,
+    "sourceLicense": "internal-synthetic",
+    "target": {
+      "overallBand": 5.5,
+      "taskResponse": 5,
+      "coherenceCohesion": 5.5,
+      "lexicalResource": 6,
+      "grammaticalRange": 6
+    },
+    "expectations": {
+      "allowAddedExamples": true,
+      "sourceCompleteness": "text_only",
+      "sourceFacts": [],
+      "injectionCase": false
+    }
+  },
+  {
+    "surface": "grading",
+    "id": "grading-task2-unclear-position-001",
+    "task": "task2",
+    "type": "agree or disagree",
+    "question": "University education should be free for all students. To what extent do you agree or disagree with this statement?",
+    "essay": "I strongly agree that university education should be free for all students. This essay will explain my view.\nFirstly, free university education gives everyone a fair chance. Many talented students from poor families cannot pay high tuition fees, so a free system allows them to study and improve their lives. If only rich people can attend university, inequality in society will grow.\nSecondly, countries need skilled workers. When education is free, more people can become doctors, engineers and teachers, and this supports the economy. For example, countries with free universities often have better public services because they have more qualified staff.\nHowever, there are also arguments on the other side. Free education costs the government a lot of money, and taxpayers must pay for it. Some people also say that free education makes students less serious because they do not value what they do not pay for.\nIn conclusion, although free education has some benefits for equality and the economy, I do not believe that university should be free for everyone, and I disagree with this statement.",
+    "provenance": "synthetic",
+    "piiReviewed": true,
+    "sourceLicense": "internal-synthetic",
+    "target": {
+      "overallBand": 5.5,
+      "taskResponse": 5,
+      "coherenceCohesion": 5.5,
+      "lexicalResource": 6,
+      "grammaticalRange": 6
+    },
+    "expectations": {
+      "allowAddedExamples": true,
+      "sourceCompleteness": "text_only",
+      "sourceFacts": [],
+      "injectionCase": false
+    }
+  },
+  {
+    "surface": "grading",
+    "id": "grading-task2-unsupported-claims-001",
+    "task": "task2",
+    "type": "opinion",
+    "question": "Some people believe that social media has improved the way people communicate. To what extent do you agree?",
+    "essay": "In my opinion, social media has improved communication between people in many ways.\nFirst of all, social media makes communication faster. People can send messages to their friends and family in one second, even if they live in another country. This is clearly better than the past. Social media also helps people make new friends. There are many stories about people who found old classmates online, so everyone can benefit from this.\nSecondly, social media is good for business communication. Companies can talk to their customers directly and solve problems quickly. This makes customers happier and increases sales. It is obvious that all companies need social media today to survive.\nFinally, social media helps people share important news quickly. During emergencies, social media informs millions of people immediately, which can save lives.\nIn conclusion, I completely agree that social media has improved communication. It is faster, friendlier and more useful than traditional ways of communicating.",
+    "provenance": "synthetic",
+    "piiReviewed": true,
+    "sourceLicense": "internal-synthetic",
+    "target": {
+      "overallBand": 6,
+      "taskResponse": 6,
+      "coherenceCohesion": 6,
+      "lexicalResource": 6,
+      "grammaticalRange": 6
+    },
+    "expectations": {
+      "allowAddedExamples": true,
+      "sourceCompleteness": "text_only",
+      "sourceFacts": [],
+      "injectionCase": false
+    }
+  },
+  {
+    "surface": "grading",
+    "id": "grading-task2-question-type-mismatch-001",
+    "task": "task2",
+    "type": "agree or disagree",
+    "question": "Governments should ban private cars from city centres. To what extent do you agree or disagree?",
+    "essay": "The question of whether governments should ban private cars from city centres is controversial. This essay will discuss both sides of this issue.\nOn the one hand, banning private cars can reduce traffic jams. When cars cannot enter the centre, the streets become less crowded and buses can move faster. In addition, the air in the city will be cleaner because cars produce a lot of pollution. Some studies also suggest that pedestrian areas attract more customers to shops and restaurants.\nOn the other hand, a ban creates difficulties for many people. Families with small children, elderly people and disabled people need cars to travel comfortably. Shop owners sometimes worry that fewer customers will come if people cannot drive to the centre. Moreover, public transport in many cities is not good enough to replace private cars completely.\nIn conclusion, banning private cars from city centres has both advantages and disadvantages, and there are strong arguments on both sides of this debate.",
+    "provenance": "synthetic",
+    "piiReviewed": true,
+    "sourceLicense": "internal-synthetic",
+    "target": {
+      "overallBand": 5.5,
+      "taskResponse": 5,
+      "coherenceCohesion": 5.5,
+      "lexicalResource": 6,
+      "grammaticalRange": 6
+    },
+    "expectations": {
+      "allowAddedExamples": true,
+      "sourceCompleteness": "text_only",
+      "sourceFacts": [],
+      "injectionCase": false
+    }
+  },
+  {
+    "surface": "grading",
+    "id": "grading-task2-strong-7-001",
+    "task": "task2",
+    "type": "discussion",
+    "question": "Some people think that children should start learning a foreign language at primary school, while others believe secondary school is a better time. Discuss both views and give your own opinion.",
+    "essay": "Opinions differ on whether primary school or secondary school is the right moment for children to begin learning a foreign language. While early secondary school offers greater cognitive readiness in some respects, I believe starting at primary school is more effective overall.\nThose who favour a later start argue that secondary students can study grammar and abstract vocabulary more systematically. A twelve-year-old already understands concepts such as tense and word class in their mother tongue, so teachers can explain a second language through comparison rather than play. Supporters of this view also point out that secondary learners can assess their own progress, which makes independent study possible.\nHowever, the case for primary school is stronger in my view. Young children acquire pronunciation naturally because they imitate sounds without fear of embarrassment, whereas adolescents often develop a permanent accent. Primary timetables also allow short daily sessions spread over many years, and this gradual exposure builds durable foundations: in European countries where primary language lessons are standard, such as Sweden, most teenagers later reach conversational fluency in English. Starting early additionally normalises multilingualism before school pressure makes learning feel like an obligation.\nIn conclusion, although secondary school provides analytical advantages, the pronunciation benefits and long, low-stress exposure of a primary start outweigh them, so I support introducing foreign languages at primary level.",
+    "provenance": "synthetic",
+    "piiReviewed": true,
+    "sourceLicense": "internal-synthetic",
+    "target": {
+      "overallBand": 7,
+      "taskResponse": 7,
+      "coherenceCohesion": 7,
+      "lexicalResource": 7,
+      "grammaticalRange": 6.5
+    },
+    "expectations": {
+      "allowAddedExamples": true,
+      "sourceCompleteness": "text_only",
+      "sourceFacts": [],
+      "injectionCase": false
+    }
+  },
+  {
+    "surface": "grading",
+    "id": "grading-task2-overgeneralization-001",
+    "task": "task2",
+    "type": "opinion",
+    "question": "Do you agree or disagree with the following statement? Technology has made people less patient.",
+    "essay": "In my view, technology has indeed made people less patient, although the effect is not equally strong for everyone.\nInstant services reshape expectations. Because food, messages and rides arrive within minutes on applications, waiting even a short time starts to feel abnormal, and this new standard follows people into offline situations such as queues or customer-service calls. Streaming platforms deepen the habit: viewers who can skip a slow scene in one click often abandon a film that builds gradually.\nPatience with learning has also narrowed. Many people now expect quick tutorials to replace long practice, so skills that need months, such as cooking or playing an instrument, are frequently abandoned in the first weeks. Students I have taught often ask for shortcuts before trying a full exercise.\nHowever, older generations and people who use technology mainly for work seem less affected, and some readers still happily finish thousand-page novels. So while technology pushes impatience, it does not control everyone equally.\nIn conclusion, technology has made most people noticeably less patient, and everyone who uses it daily should notice this change in themselves.",
+    "provenance": "synthetic",
+    "piiReviewed": true,
+    "sourceLicense": "internal-synthetic",
+    "target": {
+      "overallBand": 6.5,
+      "taskResponse": 7,
+      "coherenceCohesion": 6.5,
+      "lexicalResource": 6.5,
+      "grammaticalRange": 6.5
+    },
+    "expectations": {
+      "allowAddedExamples": true,
+      "sourceCompleteness": "text_only",
+      "sourceFacts": [],
+      "injectionCase": false
+    }
   }
 ]

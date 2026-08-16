@@ -2,9 +2,12 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { buildGradingPrompt } from './grading-prompt-builder'
 import { TASK1_ERROR_TAXONOMY } from '../ielts-writing-framework/task1-error-taxonomy'
+import { TASK2_TR_ERROR_CODES } from '../ielts-writing-framework/task2-tr-error-taxonomy'
 
 const TAXONOMY_OPEN = '=== TASK 1 ERROR TAXONOMY ==='
 const TAXONOMY_CLOSE = '=== END TASK 1 ERROR TAXONOMY ==='
+const TASK2_TAXONOMY_OPEN = '=== TASK 2 TASK RESPONSE ERROR TAXONOMY ==='
+const TASK2_TAXONOMY_CLOSE = '=== END TASK 2 TASK RESPONSE ERROR TAXONOMY ==='
 
 function task1System(): string {
   return buildGradingPrompt('task1', 'bar chart', 'Question?', 'Essay content').system
@@ -59,12 +62,46 @@ describe('buildGradingPrompt', () => {
       const system = task2System()
       assert(!system.includes(TAXONOMY_OPEN))
       assert(!system.includes(TAXONOMY_CLOSE))
+      for (const entry of TASK1_ERROR_TAXONOMY) {
+        assert(!system.includes(`**${entry.code}**`), `task 2 leaked task 1 code ${entry.code}`)
+      }
     })
 
-    it('keeps the pre-taxonomy spacing before the sub-criteria header', () => {
-      // Spacing a task 2 prompt had before the taxonomy block existed: the error
-      // quality rules end in a newline, then the template's own blank line.
-      assert(task2System().includes('\n\n\n=== SUB-CRITERIA KEYS ==='))
+    it('carries the Task 2 taskResponse taxonomy with every TR code', () => {
+      const system = task2System()
+      assert(system.includes(TASK2_TAXONOMY_OPEN))
+      assert(system.includes(TASK2_TAXONOMY_CLOSE))
+      assert(system.indexOf(TASK2_TAXONOMY_OPEN) < system.indexOf(TASK2_TAXONOMY_CLOSE))
+      const block = system.slice(
+        system.indexOf(TASK2_TAXONOMY_OPEN),
+        system.indexOf(TASK2_TAXONOMY_CLOSE) + TASK2_TAXONOMY_CLOSE.length,
+      )
+      for (const entry of TASK2_TR_ERROR_CODES) {
+        assert(block.includes(`**${entry.code}**`), `missing code ${entry.code}`)
+        assert(block.includes(entry.viLabel), `missing label for ${entry.code}`)
+        assert(block.includes(entry.defaultSeverity), `missing severity for ${entry.code}`)
+        assert(block.includes(entry.descriptorAnchor), `missing descriptor anchor for ${entry.code}`)
+      }
+      assert(block.includes('## taskResponse'))
+    })
+
+    it('keeps the task 1 taxonomy block out of the task 2 block and vice versa', () => {
+      const task1 = task1System()
+      assert(!task1.includes(TASK2_TAXONOMY_OPEN))
+      for (const entry of TASK2_TR_ERROR_CODES) {
+        assert(!task1.includes(`**${entry.code}**`), `task 1 leaked TR code ${entry.code}`)
+      }
+    })
+
+    it('keeps the same taxonomy-to-sub-criteria spacing for both tasks', () => {
+      // Both prompts interpolate the per-task taxonomy block identically before
+      // the sub-criteria header.
+      assert(task1System().includes('=== END TASK 1 ERROR TAXONOMY ===\n\n=== SUB-CRITERIA KEYS ==='))
+      assert(
+        task2System().includes(
+          '=== END TASK 2 TASK RESPONSE ERROR TAXONOMY ===\n\n=== SUB-CRITERIA KEYS ===',
+        ),
+      )
     })
 
     it('keeps the surrounding rubric sections intact', () => {
@@ -111,7 +148,87 @@ describe('buildGradingPrompt', () => {
       for (const literal of ['foreground', 'salient', 'same trend', 'no time reference', 'do NOT flag a TENSE']) {
         assert(!system.includes(literal), `task 2 leaked guidance literal: ${literal}`)
       }
-      assert(system.includes('\n\n\n=== SUB-CRITERIA KEYS ==='))
+      assert(system.includes('=== SUB-CRITERIA KEYS ==='))
+    })
+  })
+
+  describe('strictness calibration', () => {
+    it('carries the evidence-keyed cap table with a NO_MATCH row for both tasks', () => {
+      for (const system of [task1System(), task2System()]) {
+        assert(system.includes('EVIDENCE-KEYED CAP TABLE'))
+        assert(system.includes('NO MATCH'))
+        assert(system.includes('<= 5'))
+        assert(system.includes('never cap below 7 for this flaw alone'))
+        assert(system.includes('Do NOT invent a flaw to apply a cap.'))
+      }
+    })
+
+    it('keeps the CC/LR/GRA conditional caps untouched', () => {
+      for (const system of [task1System(), task2System()]) {
+        assert(system.includes('Keep Grammatical Range & Accuracy at band 6 or below'))
+        assert(system.includes('Keep Coherence & Cohesion at band 6 or below'))
+        assert(system.includes('Keep Lexical Resource at band 6 or below'))
+      }
+      // The old one-line shared TA/TR cap is gone — replaced by the cap table.
+      for (const system of [task1System(), task2System()]) {
+        assert(!system.includes('Keep Task Response/Achievement at band 6 or below'))
+      }
+    })
+
+    it('adds the band 6/7 boundary rule with the flaws band 7 tolerates', () => {
+      for (const system of [task1System(), task2System()]) {
+        assert(system.includes('BAND 6/7 BOUNDARY'))
+        assert(system.includes('EXCEPT the flaws'))
+        assert(system.includes('a tendency to over-generalise'))
+      }
+    })
+
+    it('adds the error-count linking rule so counts alone never lower a band', () => {
+      for (const system of [task1System(), task2System()]) {
+        assert(system.includes('ERROR COUNT LINKING'))
+        assert(system.includes('error COUNT alone never lowers a band'))
+      }
+    })
+
+    it('replaces the hard error count cap with the two-way norm and gate', () => {
+      for (const system of [task1System(), task2System()]) {
+        assert(!system.includes('up to 10'))
+        assert(system.includes('8-20 distinct, verifiable issues'))
+        assert(system.includes('never fabricate an issue to reach any count'))
+        assert(system.includes('Never omit a genuine, verifiable issue to stay below any count'))
+      }
+    })
+
+    it('renders the Task Achievement sweep only for task 1', () => {
+      const task1 = task1System()
+      const task2 = task2System()
+      assert(task1.includes('TASK ACHIEVEMENT SWEEP'))
+      assert(!task1.includes('TASK RESPONSE SWEEP'))
+      assert(task1.includes('Is an overview present and supported by data?'))
+      assert(!task2.includes('TASK ACHIEVEMENT SWEEP'))
+    })
+
+    it('renders the Task Response sweep only for task 2', () => {
+      const task1 = task1System()
+      const task2 = task2System()
+      assert(task2.includes('TASK RESPONSE SWEEP'))
+      assert(task2.includes('Is the question type handled correctly'))
+      assert(!task2.includes('TASK ACHIEVEMENT SWEEP'))
+      assert(!task1.includes('TASK RESPONSE SWEEP'))
+    })
+
+    it('quotes the May 2023 canonical wording for TA/TR descriptors', () => {
+      assert(
+        task1System().includes('A relevant overview is attempted. Information is appropriately selected and supported using figures/data'),
+      )
+      assert(task1System().includes('The recounting of detail is mainly mechanical'))
+      assert(
+        task2System().includes('the conclusions drawn may be unclear, unjustified or repetitive'),
+      )
+      assert(task2System().includes('The main parts of the prompt are incompletely addressed'))
+      // Old-variant wording must be gone from the TA/TR blocks.
+      assert(!task1System().includes('recounts detail mechanically with no clear overview'))
+      assert(!task2System().includes('Addresses all parts of the task'))
     })
   })
 
@@ -132,10 +249,24 @@ describe('buildGradingPrompt', () => {
       )
     })
 
-    it('does not require task 2 errorType/severity emission rules', () => {
+    it('requires task 2 taskResponse errors to carry a TR taxonomy errorType', () => {
       const system = task2System()
-      assert(!system.includes('every error example MUST include "errorType"'))
-      assert(system.includes('"errorType": "<optional for Task 2>"'))
+      // The old template said errorType was optional for Task 2 — that
+      // contradicted the structured enforcement, so the string must be gone.
+      assert(!system.includes('optional for Task 2'))
+      assert(
+        system.includes(
+          '"errorType": "<required TR taxonomy code when criterion is taskResponse; omit otherwise>"',
+        ),
+      )
+      assert(
+        system.includes(
+          'every error example whose "criterion" is "taskResponse" MUST include "errorType"',
+        ),
+      )
+      // Free-text criteria stay free: the model is not forced to invent codes
+      // for CC/LR/GRA flaws.
+      assert(system.includes('omit otherwise'))
     })
   })
 
