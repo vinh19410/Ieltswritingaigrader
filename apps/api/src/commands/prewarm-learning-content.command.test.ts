@@ -50,6 +50,21 @@ async function runCommand(summary: LearningContentPrewarmSummary, reportDir: str
 }
 
 describe('PrewarmLearningContentCommand', () => {
+  it('rejects positional args loudly instead of silently dry-running', async () => {
+    // pnpm >= 10 forwards `--` to the script; commander then turns
+    // `prewarm-learning-content -- --apply` into positional `--apply` —
+    // the exact case where flags must not be swallowed silently.
+    const command = new PrewarmLearningContentCommand({
+      prewarmAll: async () => {
+        throw new Error('prewarmAll must not run when flags were dropped');
+      },
+    } as never);
+    await assert.rejects(
+      () => command.run(['--apply'], { apply: undefined }),
+      /Unexpected positional argument\(s\): --apply/,
+    );
+  });
+
   // Both cases share process.exitCode, so they run sequentially inside one
   // test instead of racing as parallel `it` blocks.
   it('prints totals before the report write; exit code reflects write failure', async () => {

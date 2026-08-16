@@ -37,7 +37,17 @@ export class PrewarmLearningContentCommand extends CommandRunner {
     super();
   }
 
-  async run(_passedParams: string[], options: PrewarmLearningContentOptions): Promise<void> {
+  async run(passedParams: string[], options: PrewarmLearningContentOptions): Promise<void> {
+    // Newer pnpm forwards a `--` separator to the script, and commander then
+    // treats everything after it as positional text — flags silently stop
+    // being flags and the sweep would quietly dry-run. Refuse loudly instead.
+    if (passedParams.length > 0) {
+      throw new Error(
+        `Unexpected positional argument(s): ${passedParams.join(' ')}. ` +
+          'A `--` separator before the flags makes the CLI ignore them. ' +
+          'Attach flags directly, e.g.: pnpm --filter @writebuddy/api prewarm:learning-content --apply',
+      );
+    }
     const summary = await this.prewarmService.prewarmAll({
       apply: options.apply,
       task: options.task,
