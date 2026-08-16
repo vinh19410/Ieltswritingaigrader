@@ -2,12 +2,19 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Textarea } from "../ui/textarea";
 import { Label } from "../ui/label";
+import { createCollocationHighlightSegments } from "../grading-collocation-highlight-segments";
 
 interface StructuredEssayFormProps {
   taskType: "task1" | "task2";
   sections: EssaySection[];
   onChange: (sections: EssaySection[]) => void;
   readOnly?: boolean;
+  /**
+   * Collocation suggestions to highlight inside a read-only sample essay.
+   * Only rendered when `readOnly` is set; the editable mode always uses the
+   * plain textarea.
+   */
+  highlightCollocations?: Array<{ phrase: string; meaning: string }>;
 }
 
 export interface EssaySection {
@@ -34,7 +41,13 @@ export function getDefaultSections(taskType: "task1" | "task2"): EssaySection[] 
   ];
 }
 
-export function StructuredEssayForm({ taskType, sections, onChange, readOnly = false }: StructuredEssayFormProps) {
+export function StructuredEssayForm({
+  taskType,
+  sections,
+  onChange,
+  readOnly = false,
+  highlightCollocations,
+}: StructuredEssayFormProps) {
   const { t } = useTranslation("submission");
   const [focusedSection, setFocusedSection] = useState<string | null>(null);
 
@@ -45,6 +58,8 @@ export function StructuredEssayForm({ taskType, sections, onChange, readOnly = f
   const totalWords = sections.reduce((sum, s) => {
     return sum + s.content.split(/\s+/).filter((w) => w.length > 0).length;
   }, 0);
+
+  const useHighlight = readOnly && highlightCollocations !== undefined && highlightCollocations.length > 0;
 
   return (
     <div className="space-y-4">
@@ -65,17 +80,21 @@ export function StructuredEssayForm({ taskType, sections, onChange, readOnly = f
               })}
             </span>
           </div>
-          <Textarea
-            id={section.id}
-            placeholder={t(`structured.${taskType}.${section.id}.placeholder`, { defaultValue: section.placeholder })}
-            value={section.content}
-            onChange={(e) => handleSectionChange(section.id, e.target.value)}
-            onFocus={() => setFocusedSection(section.id)}
-            onBlur={() => setFocusedSection(null)}
-            readOnly={readOnly}
-            data-readonly={readOnly ? "true" : undefined}
-            className="min-h-[100px] max-h-[300px] resize-y overflow-y-auto text-sm data-[readonly=true]:cursor-default data-[readonly=true]:bg-muted/30 data-[readonly=true]:opacity-90"
-          />
+          {useHighlight ? (
+            <HighlightedSampleSection content={section.content} collocations={highlightCollocations} />
+          ) : (
+            <Textarea
+              id={section.id}
+              placeholder={t(`structured.${taskType}.${section.id}.placeholder`, { defaultValue: section.placeholder })}
+              value={section.content}
+              onChange={(e) => handleSectionChange(section.id, e.target.value)}
+              onFocus={() => setFocusedSection(section.id)}
+              onBlur={() => setFocusedSection(null)}
+              readOnly={readOnly}
+              data-readonly={readOnly ? "true" : undefined}
+              className="min-h-[100px] max-h-[300px] resize-y overflow-y-auto text-sm data-[readonly=true]:cursor-default data-[readonly=true]:bg-muted/30 data-[readonly=true]:opacity-90"
+            />
+          )}
         </div>
       ))}
 
@@ -87,6 +106,42 @@ export function StructuredEssayForm({ taskType, sections, onChange, readOnly = f
           {totalWords}
         </span>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Read-only sample essay section with suggested collocations highlighted.
+ * Falls back naturally: no matching phrase renders as plain text spans.
+ */
+function HighlightedSampleSection({
+  content,
+  collocations,
+}: {
+  content: string;
+  collocations: Array<{ phrase: string; meaning: string }>;
+}) {
+  const meaningByPhrase = new Map(collocations.map(({ phrase, meaning }) => [phrase, meaning]));
+  const segments = createCollocationHighlightSegments(content, collocations);
+
+  return (
+    <div
+      data-readonly="true"
+      className="min-h-[100px] max-h-[300px] resize-y overflow-y-auto whitespace-pre-line rounded-md border bg-muted/30 p-3 text-sm leading-relaxed opacity-90"
+    >
+      {segments.map((segment, index) =>
+        segment.kind === "highlight" ? (
+          <mark
+            key={index}
+            title={`${segment.phrase} — ${meaningByPhrase.get(segment.phrase) ?? ""}`}
+            className="rounded-sm bg-yellow-100 px-0.5 font-medium text-inherit dark:bg-yellow-900/40"
+          >
+            {segment.text}
+          </mark>
+        ) : (
+          <span key={index}>{segment.text}</span>
+        )
+      )}
     </div>
   );
 }

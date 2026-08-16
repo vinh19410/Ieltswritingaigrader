@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { WritingQuestion } from "../writing-questions";
 import type {
   BodyIdea,
-  GuideSection,
+  GuideSection as GuideSectionData,
   WritingGuideResponse,
 } from "@writebuddy/contracts";
 import { writingGuideQueryOptions } from "../../server-state-query-options";
@@ -13,6 +13,12 @@ import {
   DialogContent,
   DialogTitle,
 } from "../ui/dialog";
+import { GuideSection, LabeledHint } from "./writing-guide-section-primitives";
+import {
+  Task1IntroductionSectionView,
+  Task1OverviewSectionView,
+  Task1BodySectionView,
+} from "./writing-guide-task1-section-views";
 
 interface WritingGuidePanelProps {
   question: WritingQuestion | null;
@@ -147,7 +153,7 @@ const SECTION_COLORS = [
  * a new FE may receive a cache-old section that lacks `kind`. Falling back
  * (instead of `default: never`) keeps the panel from crashing in that window.
  */
-function AIGuide({ sections }: { sections: GuideSection[] }) {
+function AIGuide({ sections }: { sections: GuideSectionData[] }) {
   return (
     <div className="space-y-4 text-sm">
       {sections.map((section, i) => {
@@ -168,6 +174,15 @@ function AIGuide({ sections }: { sections: GuideSection[] }) {
         if (section.kind === "paraphrasing") {
           return <ParaphrasingSectionView key={i} section={section} color={color} />;
         }
+        if (section.kind === "t1-introduction") {
+          return <Task1IntroductionSectionView key={i} section={section} color={color} />;
+        }
+        if (section.kind === "t1-overview") {
+          return <Task1OverviewSectionView key={i} section={section} color={color} />;
+        }
+        if (section.kind === "t1-body") {
+          return <Task1BodySectionView key={i} section={section} color={color} />;
+        }
         // generic OR unknown/missing kind → defensive generic render.
         return <GenericSectionView key={i} section={section} color={color} />;
       })}
@@ -179,7 +194,7 @@ function IntroSectionView({
   section,
   color,
 }: {
-  section: Extract<GuideSection, { kind: "intro" }>;
+  section: Extract<GuideSectionData, { kind: "intro" }>;
   color: string;
 }) {
   return (
@@ -194,7 +209,7 @@ function BodySectionView({
   section,
   color,
 }: {
-  section: Extract<GuideSection, { kind: "body" }>;
+  section: Extract<GuideSectionData, { kind: "body" }>;
   color: string;
 }) {
   return (
@@ -244,7 +259,7 @@ function ConclusionSectionView({
   section,
   color,
 }: {
-  section: Extract<GuideSection, { kind: "conclusion" }>;
+  section: Extract<GuideSectionData, { kind: "conclusion" }>;
   color: string;
 }) {
   return (
@@ -259,7 +274,7 @@ function ParaphrasingSectionView({
   section,
   color,
 }: {
-  section: Extract<GuideSection, { kind: "paraphrasing" }>;
+  section: Extract<GuideSectionData, { kind: "paraphrasing" }>;
   color: string;
 }) {
   return (
@@ -289,7 +304,7 @@ function GenericSectionView({
   section,
   color,
 }: {
-  section: GuideSection | Partial<GuideSection> & Record<string, unknown>;
+  section: GuideSectionData | Partial<GuideSectionData> & Record<string, unknown>;
   color: string;
 }) {
   const s = section as {
@@ -315,17 +330,6 @@ function GenericSectionView({
       )}
       {!s.items && !s.content && null}
     </GuideSection>
-  );
-}
-
-function LabeledHint({ label, text }: { label: string; text: string }) {
-  return (
-    <div className="flex gap-1.5">
-      <span className="w-32 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-        {label}
-      </span>
-      <span className="text-muted-foreground">{text}</span>
-    </div>
   );
 }
 
@@ -439,25 +443,6 @@ function Task2Guide({ questionType }: { questionType: string }) {
       <GuideSection title="4. Conclusion" color="text-purple-600">
         <p>{guide.conclusion}</p>
       </GuideSection>
-    </div>
-  );
-}
-
-function GuideSection({
-  title,
-  color,
-  children,
-}: {
-  title: string;
-  color: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-1">
-      <h4 className={`font-medium ${color}`}>{title}</h4>
-      <div className="text-muted-foreground pl-2 border-l-2 border-muted">
-        {children}
-      </div>
     </div>
   );
 }
