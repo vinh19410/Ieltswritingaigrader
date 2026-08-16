@@ -95,6 +95,90 @@ describe('IELTS writing structural validator', () => {
     assert.equal(introIssue?.expected, '2');
   });
 
+  it('accepts a 3-sentence qualitative Task 1 overview and rejects 1 or 4 sentences', () => {
+    const threeSentence: WritingParagraph[] = task1Paragraphs.map((paragraph) =>
+      paragraph.role === 'overview'
+        ? {
+            ...paragraph,
+            content: 'Overall, housing remained the largest expense in both years. Entertainment stayed the smallest category. The ranking of the two middle groups did not change.',
+          }
+        : paragraph,
+    );
+    assert.deepEqual(validateWritingStructure({ task: 'task1', paragraphs: threeSentence }).issues, []);
+
+    const oneSentence: WritingParagraph[] = task1Paragraphs.map((paragraph) =>
+      paragraph.role === 'overview'
+        ? { ...paragraph, content: 'Overall, housing remained the largest expense in both years.' }
+        : paragraph,
+    );
+    const oneIssue = validateWritingStructure({ task: 'task1', paragraphs: oneSentence }).issues
+      .find((issue) => issue.code === 'overall_sentence_count');
+    assert.ok(oneIssue);
+    assert.equal(oneIssue?.expected, '2-3');
+
+    const fourSentence: WritingParagraph[] = task1Paragraphs.map((paragraph) =>
+      paragraph.role === 'overview'
+        ? {
+            ...paragraph,
+            content: 'Housing stayed largest. Entertainment stayed smallest. Food fell. Transport rose.',
+          }
+        : paragraph,
+    );
+    assert.ok(
+      validateWritingStructure({ task: 'task1', paragraphs: fourSentence }).issues
+        .some((issue) => issue.code === 'overall_sentence_count'),
+    );
+  });
+
+  it('flags specific figures in the overview and allows years, age bands, and word-number stages', () => {
+    const withPercent: WritingParagraph[] = task1Paragraphs.map((paragraph) =>
+      paragraph.role === 'overview'
+        ? { ...paragraph, content: 'Overall, housing took around 54% of spending. Entertainment stayed smallest.' }
+        : paragraph,
+    );
+    assert.ok(
+      validateWritingStructure({ task: 'task1', paragraphs: withPercent }).issues
+        .some((issue) => issue.code === 'overview_specific_figures'),
+    );
+
+    const withDigitStages: WritingParagraph[] = task1Paragraphs.map((paragraph) =>
+      paragraph.role === 'overview'
+        ? { ...paragraph, content: 'The process has 5 stages from start to finish. It is linear.' }
+        : paragraph,
+    );
+    assert.ok(
+      validateWritingStructure({ task: 'task1', paragraphs: withDigitStages }).issues
+        .some((issue) => issue.code === 'overview_specific_figures'),
+    );
+
+    const allowed: WritingParagraph[] = task1Paragraphs.map((paragraph) =>
+      paragraph.role === 'overview'
+        ? {
+            ...paragraph,
+            content: 'The largest share stayed dominant from 1990 to 2010. The 15-24 group led, and the process had six stages.',
+          }
+        : paragraph,
+    );
+    assert.equal(
+      validateWritingStructure({ task: 'task1', paragraphs: allowed }).issues
+        .some((issue) => issue.code === 'overview_specific_figures'),
+      false,
+    );
+  });
+
+  it('does not embed matched figure snippets on overview issues', () => {
+    const withPercent: WritingParagraph[] = task1Paragraphs.map((paragraph) =>
+      paragraph.role === 'overview'
+        ? { ...paragraph, content: 'Overall, housing took around 54% of spending. Entertainment stayed smallest.' }
+        : paragraph,
+    );
+    const issue = validateWritingStructure({ task: 'task1', paragraphs: withPercent }).issues
+      .find((issue) => issue.code === 'overview_specific_figures');
+    assert.ok(issue);
+    assert.equal(issue?.expected, undefined);
+    assert.equal(issue?.actual, undefined);
+  });
+
   it('counts abbreviations, decimals, initials, quotes, and CRLF conservatively', () => {
     assert.equal(countEnglishSentences('Dr. A. Smith reported 3.5%. E.g. costs fell. “Results improved!”\r\nThey stayed stable.'), 4);
   });

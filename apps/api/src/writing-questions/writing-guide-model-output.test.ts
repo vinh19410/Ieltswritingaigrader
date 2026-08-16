@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { parseGeneratedWritingGuide } from './writing-guide-model-output.js'
+import { isCachedWritingGuideCurrent, parseGeneratedWritingGuide } from './writing-guide-model-output.js'
 
 const VALID_TASK2 = JSON.stringify({
   sections: [
@@ -203,6 +203,20 @@ describe('parseGeneratedWritingGuide', () => {
     if (!result.ok) assert.deepEqual(result.issues, ['missing_sections'])
   })
 
+  it('rejects Task 2 missing the conclusion (pre-framework 3-part cache shape)', () => {
+    const noConclusion = JSON.stringify({
+      sections: [
+        { kind: 'intro', paraphraseHint: 'p', thesisHint: 't' },
+        { kind: 'body', title: 'Body 1', topicSentence: 'ts', ideas: [{ idea: 'i', explain: 'e', example: 'ex', effect: 'ef' }] },
+        { kind: 'body', title: 'Body 2', topicSentence: 'ts', ideas: [{ idea: 'i', explain: 'e', example: 'ex', effect: 'ef' }] },
+        { kind: 'paraphrasing', chains: [['a', 'b']] },
+      ],
+    })
+    const result = parseGeneratedWritingGuide('task2', noConclusion)
+    assert.equal(result.ok, false)
+    if (!result.ok) assert.deepEqual(result.issues, ['missing_sections'])
+  })
+
   it('rejects body with more than 2 ideas', () => {
     const threeIdeas = JSON.parse(VALID_TASK2)
     threeIdeas.sections[1].ideas.push(
@@ -225,5 +239,26 @@ describe('parseGeneratedWritingGuide', () => {
     })
     const result = parseGeneratedWritingGuide('task2', withDiacritics)
     assert.equal(result.ok, true)
+  })
+})
+
+describe('isCachedWritingGuideCurrent', () => {
+  it('accepts a Task 2 cache carrying the full framework', () => {
+    assert.equal(isCachedWritingGuideCurrent('task2', JSON.parse(VALID_TASK2).sections), true)
+  })
+
+  it('rejects a Task 2 cache missing the conclusion', () => {
+    const threePart = JSON.parse(VALID_TASK2).sections.filter(
+      (section: { kind: string }) => section.kind !== 'conclusion',
+    )
+    assert.equal(isCachedWritingGuideCurrent('task2', threePart), false)
+  })
+
+  it('rejects a task outside the enum (casing or junk), never throws', () => {
+    assert.equal(isCachedWritingGuideCurrent('Task 2', JSON.parse(VALID_TASK2).sections), false)
+  })
+
+  it('rejects sections JSON.stringify cannot serialize, never throws', () => {
+    assert.equal(isCachedWritingGuideCurrent('task2', { sections: 1n }), false)
   })
 })

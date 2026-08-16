@@ -8,6 +8,16 @@ import { COLLOCATION_PROMPT_VERSION } from './collocation.service';
 import { ValidatedWritingGenerationError } from '../ielts-writing-framework/validated-writing-generation';
 import { IELTS_WRITING_FRAMEWORK_VERSION } from '../ielts-writing-framework/ielts-writing-framework';
 
+// Version-current guide cache that still parses against the current Task 2
+// framework — the shape the sweep must classify as `cached`.
+const VALID_GUIDE_SECTIONS = [
+  { kind: 'intro', paraphraseHint: 'p', thesisHint: 't' },
+  { kind: 'body', title: 'Body 1', topicSentence: 'ts', ideas: [{ idea: 'i', explain: 'e', example: 'ex', effect: 'ef' }] },
+  { kind: 'body', title: 'Body 2', topicSentence: 'ts', ideas: [{ idea: 'i', explain: 'e', example: 'ex', effect: 'ef' }] },
+  { kind: 'conclusion', summary: 's', restate: 'r' },
+  { kind: 'paraphrasing', chains: [['a', 'b']] },
+];
+
 interface DocOverrides {
   task?: string;
   type?: string;
@@ -98,7 +108,7 @@ function makeService(deps: {
 describe('LearningContentPrewarmService', () => {
   it('dry-run inventories cached vs wouldGenerate per content kind without AI calls', async () => {
     const warmDoc = makeDoc({
-      writingGuide: { sections: [], generatedAt: new Date(), version: GUIDE_SCHEMA_VERSION },
+      writingGuide: { sections: VALID_GUIDE_SECTIONS, generatedAt: new Date(), version: GUIDE_SCHEMA_VERSION },
       collocationSuggestions: { groups: [], generatedAt: new Date(), version: COLLOCATION_PROMPT_VERSION },
       sampleEssayFrameworks: { [IELTS_WRITING_FRAMEWORK_VERSION]: { sections: [] } },
     });
@@ -181,7 +191,7 @@ describe('LearningContentPrewarmService', () => {
 
   it('apply skips the guide AI call when the enumerated doc version is current', async () => {
     const doc = makeDoc({
-      writingGuide: { sections: [], generatedAt: new Date(), version: GUIDE_SCHEMA_VERSION },
+      writingGuide: { sections: VALID_GUIDE_SECTIONS, generatedAt: new Date(), version: GUIDE_SCHEMA_VERSION },
     });
     const service = makeService({
       docs: [doc],
@@ -198,6 +208,48 @@ describe('LearningContentPrewarmService', () => {
     assert.equal(guideRecord?.detail, 'cached');
     assert.equal(summary.totals['writing-guide'].cached, 1);
     assert.equal(summary.totals['writing-guide'].generated, 0);
+  });
+
+  it('dry-run counts a version-current guide with unparseable sections as wouldGenerate', async () => {
+    const dirty = makeDoc({
+      writingGuide: { sections: [], generatedAt: new Date(), version: GUIDE_SCHEMA_VERSION },
+    });
+    const service = makeService({
+      docs: [dirty],
+      guide: {
+        async getOrGenerateGuide() {
+          throw new Error('dry-run must not call the guide service');
+        },
+      },
+    });
+
+    const summary = await service.prewarmAll();
+    assert.equal(summary.totals['writing-guide'].cached, 0);
+    assert.equal(summary.totals['writing-guide'].wouldGenerate, 1);
+  });
+
+  it('apply regenerates a version-current guide whose sections fail the framework parse', async () => {
+    const doc = makeDoc({
+      writingGuide: { sections: [], generatedAt: new Date(), version: GUIDE_SCHEMA_VERSION },
+    });
+    const guideCalls: string[] = [];
+    const service = makeService({
+      docs: [doc],
+      guide: {
+        async getOrGenerateGuide(id: string) {
+          guideCalls.push(id);
+          return { questionId: id };
+        },
+      },
+    });
+
+    const summary = await service.prewarmAll({ apply: true });
+    assert.equal(guideCalls.length, 1);
+    const guideRecord = summary.records.find((record) => record.content === 'writing-guide');
+    assert.equal(guideRecord?.status, 'success');
+    assert.equal(guideRecord?.detail, 'generated');
+    assert.equal(summary.totals['writing-guide'].cached, 0);
+    assert.equal(summary.totals['writing-guide'].generated, 1);
   });
 
   it('marks a missing guide response as failed with a reason', async () => {

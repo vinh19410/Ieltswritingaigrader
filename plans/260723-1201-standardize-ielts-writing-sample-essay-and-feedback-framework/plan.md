@@ -7,7 +7,9 @@ effort: 26h
 issue: 69
 branch: codex/feat/issue-69-writing-framework
 tags: [feature, backend, grading, prompt, eval]
-blockedBy: [260815-2012-cham-gat-hon-tr-ta-bat-nhieu-loi-hon-task1-task2]  # stricter TA/TR grading prompt invalidates writing-framework grading regression baseline; re-stamp after that plan lands
+blockedBy:
+  - 260815-2012-cham-gat-hon-tr-ta-bat-nhieu-loi-hon-task1-task2 # stricter TA/TR grading; re-stamp eval baseline
+  - 260816-2012-task-1-overview-qualitative-no-figures # supersedes decision 3 "Overall đúng 2 câu" → 2-3 qualitative, no figures
 blocks: []
 created: 2026-07-23
 ---

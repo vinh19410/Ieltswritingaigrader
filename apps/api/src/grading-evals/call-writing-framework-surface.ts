@@ -161,7 +161,7 @@ function validateSurfaceOutput(
   if (result.ok) return { ok: true, value: rawOutput };
   // Prefer structured issue codes so the repair prompt can target word/sentence fixes.
   const codes = result.reason.match(
-    /(?:word_under_min|word_over_max|body_sentence_count|introduction_sentence_count|overall_sentence_count|reported_word_count_mismatch|role_mismatch|empty_paragraph)/gu,
+    /(?:word_under_min|word_over_max|body_sentence_count|introduction_sentence_count|overall_sentence_count|overview_specific_figures|reported_word_count_mismatch|role_mismatch|empty_paragraph)/gu,
   );
   return {
     ok: false,

@@ -204,7 +204,12 @@ describe('buildGradingPrompt', () => {
       const task2 = task2System()
       assert(task1.includes('TASK ACHIEVEMENT SWEEP'))
       assert(!task1.includes('TASK RESPONSE SWEEP'))
-      assert(task1.includes('Is an overview present and supported by data?'))
+      assert(task1.includes('Is an overview present that summarises selected main features'))
+      assert(!task1.includes('Is an overview present and supported by data?'))
+      assert(task1.includes('Do not raise INCOMPLETE_OVERVIEW'))
+      assert(task1.includes('Do not deduct Task Achievement'))
+      assert(task1.includes('solely because the student put figures in the overview'))
+      assert(task1.includes('Are specific figures/data reported in the body'))
       assert(!task2.includes('TASK ACHIEVEMENT SWEEP'))
     })
 

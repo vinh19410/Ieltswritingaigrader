@@ -45,78 +45,83 @@ export function WritingGuidePanel({ question }: WritingGuidePanelProps) {
   const isTask1 = question.task === "task1";
 
   return (
-    <ScrollArea className="h-full">
-      <div className="space-y-5 p-4">
-        {/* Question prompt */}
-        <div className="max-h-[15rem] overflow-y-auto rounded-md border bg-muted/30 p-3">
-          <p className="text-sm italic leading-relaxed">{question.prompt}</p>
-        </div>
+    // Named container on a full-pane wrapper (not the padded inner box) so the
+    // container query measures the whole guide pane: stacked below 272px,
+    // label-beside-hint row at 272px and up.
+    <div className="@container/guide h-full">
+      <ScrollArea className="h-full">
+        <div className="space-y-5 p-4">
+          {/* Question prompt */}
+          <div className="max-h-[15rem] overflow-y-auto rounded-md border bg-muted/30 p-3">
+            <p className="text-sm italic leading-relaxed">{question.prompt}</p>
+          </div>
 
-        {/* Question image if available — click to zoom */}
-        {question.imageUrl && (
-          <>
-            <button
-              type="button"
-              onClick={() => setImageZoomed(true)}
-              className="group relative w-full cursor-zoom-in overflow-hidden rounded-md border"
-            >
-              <img
-                src={question.imageUrl}
-                alt={question.title}
-                className="w-full object-contain transition group-hover:opacity-90"
-              />
-              <span className="absolute inset-0 flex items-center justify-center bg-black/0 text-white opacity-0 transition group-hover:bg-black/20 group-hover:opacity-100">
-                <span className="rounded-full bg-black/60 px-3 py-1 text-xs font-medium">
-                  Phóng to
-                </span>
-              </span>
-            </button>
-
-            <Dialog open={imageZoomed} onOpenChange={setImageZoomed}>
-              <DialogContent className="max-w-4xl p-2">
-                <DialogTitle className="sr-only">{question.title}</DialogTitle>
+          {/* Question image if available — click to zoom */}
+          {question.imageUrl && (
+            <>
+              <button
+                type="button"
+                onClick={() => setImageZoomed(true)}
+                className="group relative w-full cursor-zoom-in overflow-hidden rounded-md border"
+              >
                 <img
                   src={question.imageUrl}
                   alt={question.title}
-                  className="w-full rounded object-contain"
+                  className="w-full object-contain transition group-hover:opacity-90"
                 />
-              </DialogContent>
-            </Dialog>
-          </>
-        )}
+                <span className="absolute inset-0 flex items-center justify-center bg-black/0 text-white opacity-0 transition group-hover:bg-black/20 group-hover:opacity-100">
+                  <span className="rounded-full bg-black/60 px-3 py-1 text-xs font-medium">
+                    Phóng to
+                  </span>
+                </span>
+              </button>
 
-        {/* Writing guide — hidden for custom questions */}
-        {!isCustom && (
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">
-                Hướng dẫn viết bài
-              </h3>
-              {guide && !error && (
-                <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-medium text-green-700 dark:bg-green-900/30 dark:text-green-300">
-                  Theo đề bài
-                </span>
-              )}
-              {error && (
-                <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                  Hướng dẫn chung
-                </span>
+              <Dialog open={imageZoomed} onOpenChange={setImageZoomed}>
+                <DialogContent className="max-w-4xl p-2">
+                  <DialogTitle className="sr-only">{question.title}</DialogTitle>
+                  <img
+                    src={question.imageUrl}
+                    alt={question.title}
+                    className="w-full rounded object-contain"
+                  />
+                </DialogContent>
+              </Dialog>
+            </>
+          )}
+
+          {/* Writing guide — hidden for custom questions */}
+          {!isCustom && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">
+                  Hướng dẫn viết bài
+                </h3>
+                {guide && !error && (
+                  <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-medium text-green-700 dark:bg-green-900/30 dark:text-green-300">
+                    Theo đề bài
+                  </span>
+                )}
+                {error && (
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                    Hướng dẫn chung
+                  </span>
+                )}
+              </div>
+
+              {loading ? (
+                <GuideSkeleton />
+              ) : guide && !error ? (
+                <AIGuide sections={guide.sections} />
+              ) : isTask1 ? (
+                <Task1Guide questionType={question.type} />
+              ) : (
+                <Task2Guide questionType={question.type} />
               )}
             </div>
-
-            {loading ? (
-              <GuideSkeleton />
-            ) : guide && !error ? (
-              <AIGuide sections={guide.sections} />
-            ) : isTask1 ? (
-              <Task1Guide questionType={question.type} />
-            ) : (
-              <Task2Guide questionType={question.type} />
-            )}
-          </div>
-        )}
-      </div>
-    </ScrollArea>
+          )}
+        </div>
+      </ScrollArea>
+    </div>
   );
 }
 
@@ -241,12 +246,14 @@ function IdeaChain({ idea }: { idea: BodyIdea }) {
   return (
     <div className="space-y-0.5">
       {rows.map(([label, text]) => (
-        <div key={label} className="flex gap-1.5">
-          <span className="w-16 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        // Same named-container contract as LabeledHint: stacked below 272px
+        // pane width, label-beside-text row at 272px and up.
+        <div key={label} className="flex flex-col gap-1.5 @min-[272px]/guide:flex-row">
+          <span className="w-auto @min-[272px]/guide:w-16 @min-[272px]/guide:shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             {label}
           </span>
           {/* The Idea row is the primary content; the rest stay muted support rows. */}
-          <span className={label === "Idea" ? "font-medium text-foreground" : "text-muted-foreground"}>
+          <span className={`min-w-0 break-words ${label === "Idea" ? "font-medium text-foreground" : "text-muted-foreground"}`}>
             {text}
           </span>
         </div>
@@ -341,7 +348,7 @@ function Task1Guide({ questionType }: { questionType: string }) {
       </GuideSection>
 
       <GuideSection title="2. Tổng quan (Overview)" color="text-blue-600">
-        <p>Nêu 2-3 xu hướng/đặc điểm nổi bật nhất của dữ liệu.</p>
+        <p>Nêu 2–3 câu tóm tắt đặc điểm chính (cao nhất/thấp nhất, xu hướng, giống/khác). Không viết số liệu. Số để phần Body.</p>
         <p className="mt-1 text-muted-foreground">
           Đây là phần quan trọng nhất — thiếu Overview sẽ bị trừ điểm nặng.
         </p>

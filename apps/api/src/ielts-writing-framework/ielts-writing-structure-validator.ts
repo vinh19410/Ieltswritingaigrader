@@ -1,4 +1,5 @@
 import type { IeltsWritingTask } from './ielts-writing-framework';
+import { overviewContainsSpecificFigures } from './ielts-writing-overview-figure-lint';
 
 export type WritingParagraphRole = 'introduction' | 'overview' | 'body1' | 'body2' | 'conclusion';
 
@@ -15,6 +16,7 @@ export type WritingStructureIssueCode =
   | 'reported_word_count_mismatch'
   | 'introduction_sentence_count'
   | 'overall_sentence_count'
+  | 'overview_specific_figures'
   | 'body_sentence_count';
 
 export interface WritingStructureIssue {
@@ -104,8 +106,11 @@ export function validateWritingStructure(input: {
         expected: input.task === 'task1' ? '1' : '2',
       });
     }
-    if (paragraph.role === 'overview' && sentenceCount !== 2) {
-      issues.push({ code: 'overall_sentence_count', role: paragraph.role, actual: sentenceCount, expected: '2' });
+    if (paragraph.role === 'overview' && (sentenceCount < 2 || sentenceCount > 3)) {
+      issues.push({ code: 'overall_sentence_count', role: paragraph.role, actual: sentenceCount, expected: '2-3' });
+    }
+    if (paragraph.role === 'overview' && overviewContainsSpecificFigures(paragraph.content)) {
+      issues.push({ code: 'overview_specific_figures', role: paragraph.role });
     }
     // 4-7 keeps two-idea body development feasible for mid-size models while still
     // rejecting single-claim body paragraphs.

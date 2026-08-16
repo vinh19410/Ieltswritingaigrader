@@ -4,6 +4,10 @@ Last updated: 2026-08-16
 
 ## Snapshot
 
+2026-08-16 official release **v0.0.46**: Task 1 overview goes qualitative (issue #209 / PR #211) — generated Task 1 overviews are 2–3 sentences naming main features with no specific figures (new fail-closed lint `apps/api/src/ielts-writing-framework/ielts-writing-overview-figure-lint.ts` + structure-validator rule `overview_specific_figures`; sample/guide/rewrite/grading prompts synced, Task 2 unchanged, grading does not deduct TA just because a learner's overview keeps figures). Public Task 1 sample GET serves a fallback only when its own overview is figure-clean, else 503 (Task 2 keeps the legacy fallback); `GUIDE_SCHEMA_VERSION` and `IELTS_WRITING_FRAMEWORK_VERSION` = `2026-08-16-v1`; web overview teaching placeholder (en/vi) matches. Workspace version `0.0.46`.
+
+2026-08-16 official release **v0.0.45**: writing-guide panel labels wrap on iPad narrow 3-column panes (issue #207 / PR #208) — guide-pane label/hint pairs stack below a 272px pane width via the named container query `@container/guide` (wrapper in `writing-guide-panel.tsx`, `LabeledHint` in `writing-guide-section-primitives.tsx`) and row out above it; desktop rows and the layout contract unchanged. Workspace version `0.0.45`.
+
 2026-08-16 official release **v0.0.44**: iPad collocation right frame (issue #204 / beta PR #205) — official-question submit uses the three-column guide | editor | collocations layout from `lg` 1024 instead of `xl` 1280 via `getEssaySubmissionLayout` (`apps/web/src/app/components/essay-submission/essay-submission-layout.ts`); custom questions still hide collocations; DeviceGuard and the Full Test exam pane are unchanged; `isXl` / `min-width: 1280px` are gone from `EssaySubmission.tsx`. Learning-content prewarm run reports now live under `plans/reports/`. Workspace version `0.0.44`.
 
 2026-08-16 official release **v0.0.43**: Task 1 guide teacher framework (issue #200) — 4 scaffold sections per visual family (`t1-introduction` / `t1-overview` / `t1-body` ×2 + `visualType` enum, `GUIDE_SCHEMA_VERSION` `2026-08-15-v2`), collocation version-keyed cache with serve-stale (`COLLOCATION_PROMPT_VERSION`), sample-essay anchor sync (Task 1 introduction exactly 1 sentence), web Task 1 scaffold renderers + read-only sample collocation highlight, and the local-only `prewarm:learning-content` CLI (guide → collocations → sample essay; reports to `plans/reports/`; refuses `NODE_ENV=production`; aborts after 10 consecutive provider errors). Workspace version `0.0.43`.
@@ -119,7 +123,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/api/src/main.ts` | NestJS bootstrap with CORS and the API server entry point |
 | `apps/api/src/grading/` | Normal grading controller and service, grading persistence tests |
 | `apps/api/src/grading-evals/` | Surface-discriminated grading/rewrite/sample eval CLI, private-safe fixtures, metric/gate/report helpers, and tests |
-| `apps/api/src/ielts-writing-framework/` | Canonical Task 1/2 rules, structural validator, bounded repair orchestration, semantic source hashing, and multimodal source policy |
+| `apps/api/src/ielts-writing-framework/` | Canonical Task 1/2 rules, structural validator, Task 1 overview figure lint, bounded repair orchestration, semantic source hashing, and multimodal source policy |
 | `apps/api/src/writing-question-importer/` | Internal CLI modules for local writing-question JSON imports into MongoDB draft records |
 | `packages/contracts/src/` | Shared Zod schemas and inferred request/response types |
 | `.env.example` | Placeholder MongoDB env names; no real sensitive values |

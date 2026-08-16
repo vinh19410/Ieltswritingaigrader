@@ -1,6 +1,6 @@
 # Design Guidelines
 
-Last updated: 2026-07-08
+Last updated: 2026-08-16
 
 ## Design Direction
 
@@ -39,6 +39,7 @@ The current UI uses a clean, neutral, product-demo look: white and near-black su
 - On product app surfaces, phones should show an unsupported notice and portrait tablets should show a rotate notice; public landing/auth/legal pages must remain reachable.
 - Use the `lg` two-column split for grading results and rewrite/action rows so iPad Air landscape gets the desktop product layout.
 - On submit, official questions use a three-column layout (writing guide / editor / collocations) from `lg` so iPad Mini/Air/Pro landscape fullscreen matches desktop.
+- Inside the guide pane, label + hint pairs stack when the pane is narrower than 272px (named container query `@container/guide`) and row out on wider panes, so narrow iPad 3-column panes never clip hint text.
 - Keep spacing generous enough for mobile but not oversized on desktop.
 
 ## Component Patterns
