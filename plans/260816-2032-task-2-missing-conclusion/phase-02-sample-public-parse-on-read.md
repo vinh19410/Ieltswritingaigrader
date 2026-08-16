@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Sample public parse-on-read"
-status: done
+status: todo
 priority: P1
 effort: 1h
 dependencies: [1]

@@ -1,7 +1,7 @@
 ---
 title: "Task 2 missing conclusion"
 description: "Parse-on-read so Task 2 guide/sample never serve cache without Conclusion; no version bump."
-status: completed
+status: pending
 priority: P1
 effort: 3h
 issue: 210

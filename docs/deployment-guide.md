@@ -1,6 +1,6 @@
 # Deployment Guide
 
-Last updated: 2026-08-08
+Last updated: 2026-08-16
 
 ## Current Reality
 
@@ -160,7 +160,7 @@ The vocabulary API expects `phonetic` and canonical `/.../` values. The deploy w
 
 ## Sample Essay Framework Rollout
 
-The public `GET /writing-questions/:id/sample-essay` path serves the cache compiled into the running code (`IELTS_WRITING_FRAMEWORK_VERSION`) and lazily generates on first access: a missing or stale entry triggers one deduplicated AI run that anchors the essay on the question's cached writing guide and collocation suggestions, then persists the entry under that version key. Subsequent reads are cache-only until the version changes or the guide/collocation caches change (both are part of the entry's source hash). If lazy generation fails, the endpoint falls back to a pre-framework legacy essay when one exists, otherwise it returns 503. Executable owners:
+The public `GET /writing-questions/:id/sample-essay` path serves the cache compiled into the running code (`IELTS_WRITING_FRAMEWORK_VERSION`) and lazily generates on first access: a missing or stale entry triggers one deduplicated AI run that anchors the essay on the question's cached writing guide and collocation suggestions, then persists the entry under that version key. Subsequent reads are cache-only until the version changes or the guide/collocation caches change (both are part of the entry's source hash). Caches are additionally re-validated on read (v0.0.47): a guide entry is a hit only when its version stamp matches and its sections re-parse through the current framework (`isCachedWritingGuideCurrent` in `apps/api/src/writing-questions/writing-guide-model-output.ts`), and a sample entry is a hit only when its source hash matches and `normalizeSampleEssaySections` still normalizes it — a cached 3-part Task 2 essay regenerates on demand instead of failing before regen. If lazy generation fails, Task 2 falls back to a pre-framework legacy essay only when that legacy entry still maps through the current response converter, otherwise 503; Task 1 fails closed — a fallback (an older framework entry or the legacy essay) is served only when its own overview is free of specific figures (Task 1 overviews are 2–3 qualitative sentences; `apps/api/src/ielts-writing-framework/ielts-writing-overview-figure-lint.ts`), otherwise 503. Executable owners:
 
 - Public lazy read: [`apps/api/src/writing-questions/sample-essay.service.ts`](../apps/api/src/writing-questions/sample-essay.service.ts)
 - Anchored generation: [`apps/api/src/writing-questions/sample-essay-framework.service.ts`](../apps/api/src/writing-questions/sample-essay-framework.service.ts)
@@ -175,7 +175,7 @@ pnpm --filter @writebuddy/api prewarm:sample-essay-framework -- --version <versi
 
 During `--apply`, a question that exhausts generation does not abort the batch: it is counted as `failed` with its id and reason in the `failures` list of the summary, and re-running the command retries only non-cached questions.
 
-Task 1 sample generation and standard Task 1 rewrite accept visuals only from `cms.youpass.vn`, comma-separated `SAMPLE_ESSAY_IMAGE_HOSTS`, or the hostname derived from `R2_PUBLIC_URL`. Keep these values in the operator-managed VPS env. Standard rewrite verification snapshots and rechecks a SHA-256 content digest using an image-only, 5 MiB, five-second fetch with redirect host revalidation; failure or digest drift makes the source unverifiable and the visual is not sent to the rewrite model. A missing or rejected visual makes that question's lazy generation fail (legacy fallback applies when present) rather than letting generation invent source data.
+Task 1 sample generation and standard Task 1 rewrite accept visuals only from `cms.youpass.vn`, comma-separated `SAMPLE_ESSAY_IMAGE_HOSTS`, or the hostname derived from `R2_PUBLIC_URL`. Keep these values in the operator-managed VPS env. Standard rewrite verification snapshots and rechecks a SHA-256 content digest using an image-only, 5 MiB, five-second fetch with redirect host revalidation; failure or digest drift makes the source unverifiable and the visual is not sent to the rewrite model. A missing or rejected visual makes that question's lazy generation fail (clean fallback applies for Task 1 when present, legacy fallback for Task 2) rather than letting generation invent source data.
 
 The [API deploy workflow](../.github/workflows/deploy-api.yml) only swaps the binary: pull the release SHA, confirm DB name, restart with rollback tagging, then verify `/health` and `/version`. No activation or rollback pointer exists anymore; sample-essay rollout is purely code-version keyed.
 

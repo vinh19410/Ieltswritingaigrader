@@ -1,0 +1,5068 @@
+{
+  "mode": "apply",
+  "essayVersion": "2026-08-15-v1",
+  "startedAt": "2026-08-16T08:17:22.121Z",
+  "finishedAt": "2026-08-16T13:50:49.086Z",
+  "abortedReason": "aborted after 10 consecutive provider errors; last: provider request failed: 403 Pre-deduction failed, user remaining quota: ＄0.007952, required pre-deduction quota: ＄0.012400 (request id: 20260816205053128496768e9XrkxYQ)",
+  "totals": {
+    "writing-guide": {
+      "total": 762,
+      "cached": 6,
+      "generated": 481,
+      "success": 487,
+      "failed": 0,
+      "error": 16,
+      "wouldGenerate": 0
+    },
+    "collocations": {
+      "total": 762,
+      "cached": 0,
+      "generated": 0,
+      "success": 0,
+      "failed": 0,
+      "error": 0,
+      "wouldGenerate": 0
+    },
+    "sample-essay": {
+      "total": 762,
+      "cached": 0,
+      "generated": 0,
+      "success": 0,
+      "failed": 0,
+      "error": 0,
+      "wouldGenerate": 0
+    }
+  },
+  "records": [
+    {
+      "questionId": "6a16a00148e1713b2ca37801",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Handheld Gaming and Societal Harm",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "cached",
+      "durationMs": 0
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37802",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Throwaway Culture: Causes & Effects",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "cached",
+      "durationMs": 0
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37803",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Work & Meaning in Life",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "cached",
+      "durationMs": 0
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37804",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Traditional Foods Replaced By Fast Food",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "cached",
+      "durationMs": 0
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37805",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Parental Supervision vs Children's Freedom",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "cached",
+      "durationMs": 0
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37806",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Sports Funding: Athletes vs Public",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38601
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37807",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Zoos: Cruel or Useful?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 44748
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37808",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Crime prevention: Prison vs. education",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32640
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37809",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Public Art & City Livability",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 50666
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3780a",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Free public libraries versus internet access",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 60662
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3780b",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Government funding priorities: local versus global environmental issues",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 62202
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3780c",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Problems for young people in growing cities",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 44318
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3780d",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Work motivation beyond financial gain",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 45403
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3780e",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Career satisfaction: staying versus switching jobs",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 55459
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3780f",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Private vs Government Funding of Scientific Research",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 42001
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37810",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Short-term and long-term effects of young population",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 28445
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37811",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Students' lack of financial management skills",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 43041
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37812",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Imported food and its problems",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 66058
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37813",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Schools vs Parents: Responsibility for Children's Eating Habits",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 46125
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37814",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Rising Household Waste and Solutions",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 25409
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37815",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Mandatory School Attendance Until Age 18",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 30737
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37816",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Decline in family-based elderly care",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 46554
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37817",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Parenting Courses & Family Life",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 62487
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37818",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Youth spending free time in shopping malls",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 503 All upstream channels are unavailable for model gpt-5.6-luna (2 channels tried), please contact admin (request id: 20260816153121878773673KVvtXtTe)",
+      "durationMs": 11637
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37819",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Competitive sports and children's fear of losing",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38701
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3781a",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Urban trees versus housing development",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38901
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3781b",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Competitive sports and children's fear of losing",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 75394
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3781c",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Government policy on food affordability and health",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 68755
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3781d",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "School's purpose: citizenship versus individual development",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 52827
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3781e",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Advertising: Necessary or Entertainment",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 503 All upstream channels are unavailable for model gpt-5.6-luna (2 channels tried), please contact admin (request id: 202608161536086729634843nXS7NUQ)",
+      "durationMs": 12138
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3781f",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Children's Increased Freedom",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 41002
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37820",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Natural Talent vs. Learned Artistic Ability",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 73393
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37821",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Civic Responsibility Beyond Taxation",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34972
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37822",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Breadth vs. Depth in Secondary Education",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 27637
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37823",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Road safety and the legal system",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 33991
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37824",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Extracurricular Activities vs Academic Learning",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34225
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37825",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Government funding: Arts vs Healthcare & Education",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 67668
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37826",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Organised tours to remote places",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 73482
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37827",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Bicycle investment and its effects on traffic congestion",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 29777
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37828",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Supermarkets stocking international food",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 30612
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37829",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Businesses and social responsibilities",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 84859
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3782a",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Problems of unlimited car use and solutions",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 57634
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3782b",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Individual vs. government responsibility for environmental problems",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34476
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3782c",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Technology and free time in the 21st century",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36427
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3782d",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Animal Extinction: Causes & Solutions",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 61603
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3782e",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Oil Extraction in Remote Natural Areas",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 43528
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3782f",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Effects of Rapid Youth Population Growth",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38785
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37830",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Flights vs cars: comparing pollution impact",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38098
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37831",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Local versus world history in schools",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 58832
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37832",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Climate change and business opportunities",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 39262
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37833",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "University access and national capacity limits",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 45120
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37834",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Workforce Skills vs. Academic Achievement in Schools",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 74307
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37835",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Vocational Training vs. University Education Funding",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38118
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37836",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Prison vs. Alternative Punishments",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 44610
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37837",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Food Waste: Causes & Solutions",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 68262
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37838",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Economic Development vs. Environmental Protection",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 50774
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37839",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Space tourism",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 21108
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3783a",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Funding on Public art vs. Essential services",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 96692
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3783b",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[IELTS INSIGHTS JAN 26] - Access to news: Newspapers vs. Social Media",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 57372
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3783c",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[IELTS INSIGHTS JAN 26] - Elderly Life Now vs the Past",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 40496
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3783d",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[IELTS INSIGHTS JAN 26] - Team vs. Solo Activities on Teaching Life Skills",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 80187
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3783e",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Changing world of work: Causes and Ways to Adapt",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 42067
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3783f",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Young People's Admiration for Celebrities",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 39160
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37840",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Family versus Society in Child Development",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34310
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37841",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Technology's Impact on Crime Prevention",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 40651
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37842",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Gap Years versus Immediate University Enrollment",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34520
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37843",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Purpose of Education",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34407
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37844",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Customs and traditions' relevance in modern life",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 47933
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37845",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Work-free lifestyle vs. Overworking",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 26385
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37846",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Fast food education and other measures",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 37759
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37847",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Housing shortages and government action",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 89089
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37848",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Children's TV watching behavior",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 31464
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37849",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Family vs External Influences on Child Development",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 62941
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3784a",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Celebrity Influence on Youth Behavior and Style",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 45580
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3784b",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Children's difficulty concentrating at school",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 60923
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3784c",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Physical activities and studying",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 43807
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3784d",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Western dresses replacing traditional clothing globally",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 55182
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3784e",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Broad education versus specialized learning",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 94779
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3784f",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Natural Resources Consumption",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34028
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37850",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Fuel prices and environmental problems",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34536
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37851",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Transition from fossil fuels to renewable energy",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36309
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37852",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Wildlife protection approaches",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 37023
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37853",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Urban living and health risks",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38269
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37854",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Encouraging exercise in elderly populations",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 37755
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37855",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Internet as humanity's greatest invention",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 52063
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37856",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Family values versus academic learning",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36289
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37857",
+      "task": "task2",
+      "type": "discussion",
+      "title": "The future of printed books in a digital world",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38412
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37858",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "The main purpose of advertising",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32825
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37859",
+      "task": "task2",
+      "type": "discussion",
+      "title": "School transportation responsibility",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 75696
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3785a",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Pollution from transportation",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 51375
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3785b",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Most effective methods for increasing business sales",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36075
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3785c",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "People tracing their family history",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 29774
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3785d",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Criminals reoffend after being released",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 48687
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3785e",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Improving waste recycling rates globally",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 44290
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3785f",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Team sports vs individual sports",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 76543
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37860",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Minimum annual leave and workplace productivity",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 21256
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37861",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Celebrity privacy versus media intrusion",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 71109
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37862",
+      "task": "task2",
+      "type": "discussion",
+      "title": "History's relevance to understanding the present",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 41349
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37863",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Technology's impact on face-to-face communication",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 60695
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37864",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Screen time's impact on children's mental development",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34975
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37865",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Wealth inequality and societal happiness",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 71533
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37866",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Free 24/7 public transport to ease congestion",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 24706
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37867",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Films versus written documents for historical learning",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 31451
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37868",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Learning culture via multinational work",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 43161
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37869",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Positive and negative effects of extended opening hours",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 37211
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3786a",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Future of newspapers as primary news source",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35901
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3786b",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Is watching TV good or bad for children?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 41005
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3786c",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Cooperation is best taught through team sports",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 48291
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3786d",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Increased human mobility and relocation trends",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 55981
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3786e",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "International relations vs global issues",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 62307
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3786f",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Media influence on society",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36772
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37870",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Professional salaries versus entertainment earnings",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 68087
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37871",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Technology's impact on crime rates",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 43805
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37872",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Rising household consumption & its impacts",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34269
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37873",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Money as primary work motivation",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 28742
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37874",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "A complete ban on ads",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 75443
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37875",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Allow or restrict the media's access to sensitive information",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 51537
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37876",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Economic & social effects of advertising",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 28937
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37877",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Passion or practicality when choosing a job",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35692
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37878",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "University education should be free",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 42258
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37879",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "[Forecast T9-T12/2025] - City Overpopulation: cause and solution",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34563
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3787a",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "[Forecast T9-T12/2025] - Throw-away Society",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 63608
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3787b",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Is News relevant to Life?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 60144
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3787c",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Peer pressure among young people",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38907
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3787d",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Future of classroom teaching",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 46068
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3787e",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Urban population growth",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 44994
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3787f",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Homeschooling",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 42522
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37880",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "City planning",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 31872
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37881",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Dangerous sports: ban or not?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32597
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37882",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "What should be the priority of governments?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34086
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37883",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Living in mega-cities",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35648
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37884",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Using sports events for product promotion",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 33143
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37885",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Children or parents should be responsible for committing crimes?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 30400
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37886",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Museums becoming obsolete due to the Internet",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 39628
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37887",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Adult literacy versus youth education",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 48885
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37888",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Stay-at-home fathers",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 44487
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37889",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Gender choices at school",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 53821
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3788a",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Digital Divide and Unequal Technology Benefits",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32086
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3788b",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Screen time limit vs. Reading habits for children",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38794
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3788c",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[IELTS Trainer] The value of wildlife conservation",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 33115
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3788d",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[IELTS INSIGHTS] - Subject-specific or Mixed-ability?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 31833
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3788e",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[IELTS INSIGHTS] - Responsible tourists",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 29417
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3788f",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[IELTS INSIGHTS] - Plastic surgery",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 46706
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37890",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "[Forecast T9-T12/2025] - Food Transportation From Far Distances",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 48707
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37891",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Forecast T9-T12/2025] - Are we just copying others?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 74228
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37892",
+      "task": "task2",
+      "type": "discussion",
+      "title": "University as key to success",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 59947
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37893",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Forecast T9-T12/2025] Government Funding for Artists",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 20141
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37894",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Forecast T9-T12/2025] Museum - Entertainment vs Education",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 28427
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37895",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Vertical vs Horizontal Cities",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 33467
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37896",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[Forecast T9-T12/2025] - The Decline of Traditional Clothing",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 88885
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37897",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Forecast T9-T12/2025] - The Global Spread of English",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 56045
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37898",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "[Forecast T9-T12/2025] - Children taking sports seriously",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 28100
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37899",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[Forecast T9-T12/2025]  - Seeking online medical advice",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 37177
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3789a",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "[Forecast T9-T12/2025]  - Food scarcity",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38065
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3789b",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Forecast T9-T12/2025] - Immediate global action for fuel reduction",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34181
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3789c",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Forecast T9-T12/2025] - Rethinking aid: beyond money to poorer nations",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 39798
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3789d",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Forecast T9-T12/2025] - Learning methods for practical skills",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 65202
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3789e",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "[Forecast T9-T12/2025] - Career and residence shifts as a new normal",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 40644
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3789f",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Government Funding for Research",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 41338
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378a0",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "The role of teachers in children’s development",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 29883
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378a1",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Academic studies Vs. Extracurricular activities",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 92269
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378a2",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "The influences of globalization",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 45930
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378a3",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "[Forecast T9-T12/2025] Robots performing tasks at home and work",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 55803
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378a4",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Effects of technology on reading and writing skills",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 75750
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378a5",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Protecting wildlife and birds",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 45753
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378a6",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Forecast T9-T12/2025] - University education: Academic Knowledge vs Practical Skills",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 59816
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378a7",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[IELTS INSIGHTS] - Tourists and local visitors at museums and historical sites",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 40845
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378a8",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Global Consumer Aspirations",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 29050
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378a9",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Air Travel Costs: Environment vs Accessibility",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 42623
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378aa",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Food Self-Sufficiency vs. International Trade",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 43664
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378ab",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Government vs Private Scientific Research",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 53747
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378ac",
+      "task": "task2",
+      "type": "discussion",
+      "title": "The Importance of Space Exploration",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 45391
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378ad",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Importing foreign content",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 503 All upstream channels are unavailable for model gpt-5.6-luna (2 channels tried), please contact admin (request id: 20260816172547577260691XKa45YTk)",
+      "durationMs": 12170
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378ae",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Animal Exploitation",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 43492
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378af",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Is global student exchange worthwhile?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36249
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378b0",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Senior Health and Social Isolation",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 503 All upstream channels are unavailable for model gpt-5.6-luna (2 channels tried), please contact admin (request id: 2026081617271973575339KCzJ4CLw)",
+      "durationMs": 11313
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378b1",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Water Resource Management",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 21011
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378b2",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Economic Development vs Social Values",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 26691
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378b3",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Modern communication with smart devices",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 31983
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378b4",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Humanity's most crucial invention",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34025
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378b5",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Celebrity Culture and Youth Influence",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36291
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378b6",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Environmental Cost of Economic Development",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 112989
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378b7",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "News Consumption in the Digital Age",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 28801
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378b8",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Public Buildings: New Construction vs Renovation",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38800
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378b9",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Sports funding: National vs youth investment",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 28083
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378ba",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Driving Age and Road Safety",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 57128
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378bb",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Instant Gratification Today",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 42460
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378bc",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Air travel affordability",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34849
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378bd",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Bridging the gap between seniors and tech",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34827
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378be",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Accepting climate change's reality",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 60566
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378bf",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Vehicle-free cities: pros and cons",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 37242
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378c0",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "The Role of Art in High School",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36605
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378c1",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Should Governments Build or Renovate Buildings?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34402
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378c2",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[12/04/2023] - Retirement Funding Responsibility",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 28819
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378c3",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Lifestyle Choices",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 33132
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378c4",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Senior Loneliness and Challenges",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 33357
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378c5",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Should citizens pay taxes to state",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38513
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378c6",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Funding elite athletes vs. youth sports",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 37839
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378c7",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Breaking the cycle of crime",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35973
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378c8",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Family Legal Support for Elderly",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 43070
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378c9",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Out-of-Town Stores: Gains and Losses",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 65656
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378ca",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Elite Competitions and the Future of Youth Sports",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 59539
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378cb",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Coping with climate change",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 30939
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378cc",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Preservation of historical artifacts",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 40159
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378cd",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Regulating dangerous sports",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 21177
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378ce",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Urban Living and Traffic Solutions",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 503 All upstream channels are unavailable for model gpt-5.6-luna (2 channels tried), please contact admin (request id: 20260816174656891077150PIBjsdXk)",
+      "durationMs": 13125
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378cf",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Online learning vs Traditional learning",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 40667
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378d0",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Global Travel Trends",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 25982
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378d1",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Social media for communication and news",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 59628
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378d2",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Communication technology",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 67578
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378d3",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "[C20T3] - Reducing air travel for the environment",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 56617
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378d4",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[C20T1] - Free clean water access",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 43091
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378d5",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[C20T4]  - The influence of global fashion trends",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 42594
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378d6",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[C20T2] - Long summer school holidays",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36585
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378d7",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Power of scientists and politicians",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35776
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378d8",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Retirement financial support policy",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 39718
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378d9",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Home firearm possession",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 47467
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378da",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Retirement: Government or Self-Funded?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 43264
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378db",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Environment: national or international concerns",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 27226
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378dc",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Housing Shortages and Government Role",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 45033
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378dd",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Global Contact vs. National Identity",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 43752
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378de",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Teaching Waste Reduction: School vs. Home",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 44800
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378df",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Are Celebrations Worth the Cost?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 31501
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378e0",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Libraries in digital age",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 39520
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378e1",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Aging in modern world",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36812
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378e2",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Tax Spending Priorities",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 30316
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378e3",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Music: A Social Tool or Entertainment?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32069
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378e4",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Affordable Traveling causes Overtourism?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 26509
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378e5",
+      "task": "task2",
+      "type": "discussion",
+      "title": "The requirements for success in life",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38450
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378e6",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Media publicity of celebrities' lives",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 44905
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378e7",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Autonomy of healthy lifestyle",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 46888
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378e8",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Obesity Reduction",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 43449
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378e9",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Cars vs. Bikes",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 42371
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378ea",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Globalization of Products: Good or Bad?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38501
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378eb",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Banning Phones in Public Places",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 56184
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378ec",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Simpler Life Without Technology",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 47406
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378ed",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Obesity and fattening food prices",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 56488
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378ee",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Desire for consumer goods",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 68936
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378ef",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Children's obesity",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 40691
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378f0",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Celebrity privacy and media intrusion",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34138
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378f1",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Should practical skills be excluded from schools?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34547
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378f2",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Parental pressure on children",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32963
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378f3",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Causes of crime",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32089
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378f4",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Newspaper vs Media Platform",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 31588
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378f5",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Workplace Dress Code",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 44907
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378f6",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Family role in child's development",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35138
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378f7",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Arts vs. technology: Understanding life",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 86952
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378f8",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Living life entirely online",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 61704
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378f9",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Free Housing Policy",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 75913
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378fa",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Roads Vs. Public transport investment",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 55717
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378fb",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Animal-free living",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38395
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378fc",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Solutions to traffic and housing problems",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34400
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378fd",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Should the government invest more money in teaching science?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 82083
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378fe",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Is space tourism good or bad?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36889
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca378ff",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Advertising negatively impacts priorities",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 39374
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37900",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Remote work benefits for employees",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 48394
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37901",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "The desire to look younger",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 37097
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37902",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Private healthcare vs. public health rights",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35837
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37903",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Investing in young people’s future",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32442
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37904",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Study challenges in higher education",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 25173
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37905",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Delaying parenthood",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 78777
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37906",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Modern Vs. Past quality of life",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35617
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37907",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[Forecast quý 2/2025] - Parental pressure on children",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 37369
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37908",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[YouPass Collect] - Instant gratification",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35019
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37909",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[Forecast quý 2/2025] - Adult illiteracy issues",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 27712
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3790a",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Cultural similarity of cities",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 40145
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3790b",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[Forecast quý 2/2025] - Loss of biodiversity",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 41746
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3790c",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[C10T2] - University subject choice",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 28169
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3790d",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[C11T3] - Why do we learn foreign languages?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 62347
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3790e",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[C11T2] - Should governments make recycling legally required?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 77463
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3790f",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[C11T1] - Rail funding Vs. Road funding",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 57778
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37910",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[C10T1] - Punishment in child education",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34113
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37911",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[C11T4] - Economic Vs. Other progress",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 33574
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37912",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Responsibility for environmental protection",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 46626
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37913",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Focus of art exhibitions",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 45623
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37914",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Commercialization of sports",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35382
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37915",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "[Forecast quý 2/2025] - Sugar-based drink consumption",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 26226
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37916",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "[C10T4] - Museum admission fees",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 25791
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37917",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "[C10T3] - Global product similarity",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 30774
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37918",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[C12T1] - Sharing information in various fields",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 41352
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37919",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "[Practice Test] - Internet replacing face-to-face contact",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35601
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3791a",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "[Practice Test] - Books Vs Internet knowledge storage",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 26217
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3791b",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Practice Test] - Mandatory community service in schools",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35036
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3791c",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[C13T4] - World hunger despite agricultural advances",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36323
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3791d",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[C13T3] - History Vs. Science and Technology",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 48089
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3791e",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "[Practice Test] - Problems in growing big cities",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38916
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3791f",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "The impact of advertisements on consumers",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 41760
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37920",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Practice Test] - Obesity and physical education in schools",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 41486
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37921",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[Practice Test] - The influence of news media today",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 43044
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37922",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "[Practice Test] - Work-life balance challenges",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 33398
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37923",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Practice Test] - Government funding for arts",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 23728
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37924",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[C12T4] - Children making their own choices.",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 67374
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37925",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[C12T3] - Fast trains Vs. public transport",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 83769
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37926",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "[C12T2] - Population: more young than old",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 52333
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37927",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "[C15T4] - Children’s Belief in Achievement Through Hard Work",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 37490
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37928",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[C14T1] Accepting Vs. Trying to improve difficult situations",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 42234
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37929",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[C15T3] - Effectiveness of Advertising",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35620
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3792a",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "[C14T4] - Self-employment",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 40408
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3792b",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[C15T2] - Future of Printed Newspapers and Books",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 33038
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3792c",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[C15T1] - Homeownership vs Renting",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35589
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3792d",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[C14T3] - The Role of Music",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 62485
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3792e",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[C13T1] - Language barriers",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 69247
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3792f",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "The abandonment of old structures in companies",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 39431
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37930",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Worse quality of life in large cities",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 64868
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37931",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Factors affecting shopping habits",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35485
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37932",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "The declining influences of advertising",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38549
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37933",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Difficulty in studies during university life",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 39767
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37934",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Limited working hours",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34001
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37935",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Should government support only be provided for scientific research?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 18945
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37936",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "The decreasing use of handwriting in modern life",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 48504
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37937",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Increasing public transport prices",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 31113
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37938",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Rapid population growth",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 47747
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37939",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Increasing pressure from parents",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 39612
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3793a",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Unhealthy activities",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 30003
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3793b",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Influences of newspapers on people’s ideas and opinions",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 30822
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3793c",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Increasing demand for food",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34138
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3793d",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Increasing numbers of advertisements",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 31424
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3793e",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "The importance of social skills",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 503 All upstream channels are unavailable for model gpt-5.6-luna (2 channels tried), please contact admin (request id: 20260816190557783510967POAxhDC9)",
+      "durationMs": 14592
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3793f",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Switching jobs",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32243
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37940",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Urban gardening",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 27231
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37941",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Libraries Vs. Technology",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 75408
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37942",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Fresh water usage",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 31373
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37943",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Public outdoor places",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34191
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37944",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Medical services: public or private?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 31912
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37945",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Is scientific research a waste of time and money?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 26571
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37946",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Economic growth: against poverty or at the expense of the environment?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 44156
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37947",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Solo living: positive or negative?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 28571
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37948",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Mobile gaming effects",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 27049
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37949",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Preference for solo living and small family units: positive or negative?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34168
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3794a",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Forecast quý 2/2025] Space discovery Vs. Earth problems",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34673
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3794b",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Economic development at the expenses of social values",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 25485
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3794c",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Forecast quý 2/2025] Free university education",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32401
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3794d",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Scenarios of a new language",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 45035
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3794e",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Forecast quý 2/2025] Animal extinction",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 46490
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3794f",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Higher education or Work after high school graduation?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 22112
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37950",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Forecast quý 2/2025] News report priority: positive or negative?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34695
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37951",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "[Forecast quý 2/2025] Small living spaces",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32018
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37952",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Should new teachers and doctors be required to work in rural areas?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 49233
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37953",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Female participation in police and military force",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 18702
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37954",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Space exploration",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 70512
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37955",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "The influences of newspapers",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 33004
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37956",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Junk food impacts",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 17400
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37957",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Reduced crime rates thanks to technology",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 18065
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37958",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Tourism targeting remote regions and rural communities",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 28837
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37959",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "The development of social media",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36109
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3795a",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Government support for artists",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35386
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3795b",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Robotic technology",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36385
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3795c",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "Rural-to-urban migration",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 23283
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3795d",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Should large companies provide sports and community facilities for the public?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 29289
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3795e",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Packaging products",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 22695
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3795f",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Sports sponsorship",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 31341
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37960",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Tax abolition: Should or should not?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 30280
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37961",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Life in major urban areas",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 51412
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37962",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Raised retirement age",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 30508
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37963",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Forecast quý 2/2025] Physical strength Vs. Mental strength",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 33352
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37964",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Science Priorities: Health Crisis Solutions or Broader Research?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 82310
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37965",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Charity's Dilemma: Local Needs vs. Global Aid",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 30572
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37966",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "[Forecast quý 2/ 2025] Filmmaking among amateurs",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 28572
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37967",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Forecast quý 2/2025] Spoken communication Vs. Written communication",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34820
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37968",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Elderly employment",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 60025
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37969",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Forecast quý 2/2025] Traditional ideas from older generations: Follow or not?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 33879
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3796a",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Parenting courses: Mandatory or Optional?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 29113
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3796b",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Forecast quý 2/2025] Domestic food production or food imports?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34586
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3796c",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Forecast quý 2/2025] Watching performances live or through screens?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 19843
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3796d",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[Forecast quý 2/2025] The growing influence of news in society",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32960
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3796e",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Computer Training for 65-year-old people",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 37707
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3796f",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Converting parks to community gardens",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 19846
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37970",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Should unhealthy foods be banned?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 30666
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37971",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Packaging reduction: corporate or consumer responsibility?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 45448
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37972",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "[Livestream 4/12/2024] Young people spending less time on outdoor activities",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 15565
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37973",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Livestream 23/12/2024] Moving Away For Work",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 85404
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37974",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Not enough students are studying science",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 22871
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37975",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "[Practice Test] Medical services should not be run by for-profit companies",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 43375
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37976",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Older people competing with younger people",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38684
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37977",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "[Practice Test] Economic development and social values",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36089
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37978",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Livestream 30/12/2024] Vocational training vs. University Education",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34075
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37979",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[Forecast quý 1/2025] Harmful effects of international tourism",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 29576
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3797a",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Livestream 18/12/2024] Free University Education",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 26809
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3797b",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Livestream 6/1/2025] Compulsory education until 18",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34602
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3797c",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Forecast quý 1/2025] Longer prison sentences versus alternative measures",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36411
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3797d",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Livestream 11/12/2024] Tourism understanding or tension",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 68444
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3797e",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Forecast quý 1/2025] Function versus appearance in building design",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34313
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3797f",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[C17T4] - Alternative Medicines Versus Traditional Doctors",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35936
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37980",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Government spending on public arts",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 30409
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37981",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Forecast quý 1/2025] Hosting international sports events",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35940
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37982",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Forecast quý 1/2025] TV content vs. TV viewing time",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 22335
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37983",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Forecast quý 1/2025] Single legal system Vs. Country-specific legal system",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 39020
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37984",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Forecast quý 1/2025] International news as part of the school curriculum",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 25154
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37985",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Forecast quý 1/2025] Behavioural development in children: Schools or parents should be held responsible?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 31760
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37986",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "[Forecast quý 1/2025] Famous people as role models for the young",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34071
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37987",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Executive pay Vs. Regular employee pay",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36930
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37988",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[C16T2] Businesses Emphasizing Product Novelty in Advertising",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 68714
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37989",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[C16T1] Interest in the History of Houses or Buildings",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 42299
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3798a",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[C17T3] - Mandatory Work Location for Trained Professionals",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 29421
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3798b",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[C17T2] Children's Excessive Smartphone Use",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 25793
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3798c",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "[C17T1] Taking Risks in Personal and Professional Lives",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38450
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3798d",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[C19T4] - Global food availability in supermarkets",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35069
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3798e",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[C19T3] - Importance of saving money for the future",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38344
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3798f",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "[C18T4] Ageing population: advantages vs disadvantages",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 14864
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37990",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "[C18T3] Rural to urban migration: positive or negative?",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 19851
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37991",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[C18T2] University students: specialized study vs broader learning",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 18942
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37992",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[C18T1] Science's role in improving lives",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 22811
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37993",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "In some countries, it is illegal for companies to reject job applicants for their age.",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38901
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37994",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Forecast quý 1/2025] Getting news online versus traditional methods",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 58505
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37995",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[Forecast quý 1/2025] Fresh water is a limited resource in some parts of the world.",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 30786
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37996",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "The best way to increase road transport safety is to make vehicle drivers take a driving test each year",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 27790
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37997",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "[Forecast quý 1/2025] Online shopping versus traditional shopping",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 33727
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37998",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Forecast quý 1/2025] The arts vs. science and technology",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 40093
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37999",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Forecast quý 1/2025] Protecting animals versus solving human problems",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 49729
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3799a",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Forecast quý 1/2025] Class size in language teaching",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 40188
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3799b",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Forecast quý 1/2025] Impact of globalization and multinational companies",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 67689
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3799c",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[Forecast T1-2025] Men's versus women's sports on TV",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 40833
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3799d",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[C19T2] The working week should be shorter",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 26269
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3799e",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[C19T1] Competition vs. Cooperation",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34555
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3799f",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "[Livestream 16/12/2024] Food is available from all over the world",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34462
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379a0",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Museums and historical sites unable to attract locals",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 51477
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379a1",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Success through hard work and determination",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 37892
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379a2",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Work Friends vs. Outside Friends",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 27306
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379a3",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "A life without working vs. A life spending too much time working",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 26020
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379a4",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Livestream 20/11/2024] Teachers' influence on children's intellectual and social development",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 24736
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379a5",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Following traditions vs. Behaving as individuals",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34711
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379a6",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Livestream 25/11/2024] Hosting International Sports Events",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 30977
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379a7",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "[Livestream 27/11/2024] Having children later in life",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 22408
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379a8",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Consumer goods and the environment",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 40363
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379a9",
+      "task": "task2",
+      "type": "discussion",
+      "title": "[Livestream 7/11/2024] History or STEM",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 41084
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379aa",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Accepting a bad situation",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 25249
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379ab",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Crime rates and young people",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 38817
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379ac",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Prison vs Education",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 33191
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379ad",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "The perfect society",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 50298
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379ae",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Corporate sponsorship of sports events",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 43678
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379af",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Reading for pleasure",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 40411
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379b0",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "TV versus Live Performances",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 52112
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379b1",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Museums - for entertainment or education",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 44589
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379b2",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Money vs Social Contribution",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32153
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379b3",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Stay vs Change in Career Path",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 41389
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379b4",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Interview",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 48405
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379b5",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Livestream 18/11/2024] Best way to solve environmental problems",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 51922
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379b6",
+      "task": "task2",
+      "type": "advantages and disadvantages",
+      "title": "Watch TV alone",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 48605
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379b7",
+      "task": "task2",
+      "type": "positive or negative development",
+      "title": "[Livestream 2/12/2024] Advertising",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 39165
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379b8",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Smoking",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 30342
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379b9",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "[Livestream 9/12/2024] Plastic Bags Ban",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 37337
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379ba",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Lack of Family Time",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 45029
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379bb",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Managing money",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32718
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379bc",
+      "task": "task2",
+      "type": "two-part question",
+      "title": "Promoting Cycling",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 36237
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca379bd",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Longer Working Time",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 33705
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370c0",
+      "task": "task1",
+      "type": "table",
+      "title": "Australian Physical Activity Trends 2001-2009",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "cached",
+      "durationMs": 0
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370c1",
+      "task": "task1",
+      "type": "table",
+      "title": "Theatre Opinion Survey Comparison",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 25597
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370c2",
+      "task": "task1",
+      "type": "pie chart",
+      "title": "Australian New Car Sales Trends",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 52
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370c3",
+      "task": "task1",
+      "type": "bar chart",
+      "title": "Subject Enrolment by Gender at a US University: 2010",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 24114
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370c4",
+      "task": "task1",
+      "type": "table",
+      "title": "Housing Types by City Area",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 47181
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370c5",
+      "task": "task1",
+      "type": "bar chart",
+      "title": "Australia-China trade value and import composition",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 39339
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370c6",
+      "task": "task1",
+      "type": "map",
+      "title": "Archaeological Findings at Historic Site 2004 & 2014",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 48
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370c7",
+      "task": "task1",
+      "type": "bar chart",
+      "title": "European Absenteeism Trends 2000-2010",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 43060
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370c8",
+      "task": "task1",
+      "type": "bar chart",
+      "title": "Recycling Centre Waste Collection Trends 2011-2015",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 42013
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370c9",
+      "task": "task1",
+      "type": "line graph",
+      "title": "Yearly visits from France and North America",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 27265
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370ca",
+      "task": "task1",
+      "type": "bar chart",
+      "title": "Road and transport spending trends 1990-2005",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 19335
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370cb",
+      "task": "task1",
+      "type": "table",
+      "title": "Populations in Australia and Malaysia: 1980 & 2002",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 42815
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370cc",
+      "task": "task1",
+      "type": "mixed",
+      "title": "Expenditure of Studying Abroad in 4 Countries",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 46765
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370cd",
+      "task": "task1",
+      "type": "table",
+      "title": "Australia Department and Online Stores: 2011",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 55181
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370ce",
+      "task": "task1",
+      "type": "line graph",
+      "title": "European Gym Attendance Trends By Age Group 1990-2010",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 31687
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370cf",
+      "task": "task1",
+      "type": "bar chart",
+      "title": "World Population Distribution Across 4 Countries",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 25487
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370d0",
+      "task": "task1",
+      "type": "map",
+      "title": "Museum plant changes between 1998 and 2008",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 25651
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370d1",
+      "task": "task1",
+      "type": "bar chart",
+      "title": "Secondary and higher education enrollment by gender",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 39177
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370d2",
+      "task": "task1",
+      "type": "line graph",
+      "title": "International conferences in capital cities 1980-2010",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 19462
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370d3",
+      "task": "task1",
+      "type": "table",
+      "title": "The world's marine fishing industries",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32110
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370d4",
+      "task": "task1",
+      "type": "pie chart",
+      "title": "Revenue Sources and Expenditures of a Children's Charity in the USA",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 79437
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370d5",
+      "task": "task1",
+      "type": "bar chart",
+      "title": "European automobile survey results analysis",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 40604
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370d6",
+      "task": "task1",
+      "type": "bar chart",
+      "title": "European transport fuel consumption comparison",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34524
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370d7",
+      "task": "task1",
+      "type": "mixed",
+      "title": "Australian doctors: gender and origin trends",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 71092
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370d8",
+      "task": "task1",
+      "type": "bar chart",
+      "title": "European waste disposal methods 2005-2008",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 65304
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370d9",
+      "task": "task1",
+      "type": "table",
+      "title": "European Medical Care Trends 1980-2000",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 48109
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370da",
+      "task": "task1",
+      "type": "table",
+      "title": "Top 200 Universities Comparisons in 2011",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 49674
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370db",
+      "task": "task1",
+      "type": "line graph",
+      "title": "International Student Enrollment Trends 2002-2007",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 17768
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370dc",
+      "task": "task1",
+      "type": "pie chart",
+      "title": "Satisfaction Levels of Full-Time and Part-Time Students About University Library Services",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 56045
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370dd",
+      "task": "task1",
+      "type": "mixed",
+      "title": "Cinema visits in Australia from 1996 to 2000",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 53911
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370de",
+      "task": "task1",
+      "type": "line graph",
+      "title": "Market share of three manufacturers of mobile phones: 1994 - 2004",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 22964
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370df",
+      "task": "task1",
+      "type": "pie chart",
+      "title": "Time Spent by Students on Different Types of Websites",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 35768
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370e0",
+      "task": "task1",
+      "type": "table",
+      "title": "International tourist arrivals comparison 2009-2010",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 37748
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370e1",
+      "task": "task1",
+      "type": "map",
+      "title": "Student Accommodation Changes Over Time",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 22218
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370e2",
+      "task": "task1",
+      "type": "line graph",
+      "title": "Ireland's Unemployment and Emigration Trends 1988-2008",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 46640
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370e3",
+      "task": "task1",
+      "type": "pie chart",
+      "title": "Water Usage and Income from Agricultural Products in Australia: 2004",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 20460
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370e4",
+      "task": "task1",
+      "type": "map",
+      "title": "Student room: 2 people & 1 person",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 45094
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370e5",
+      "task": "task1",
+      "type": "bar chart",
+      "title": "Marriage age trends across decades",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32271
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370e6",
+      "task": "task1",
+      "type": "process",
+      "title": "Producing Electricity from Coal",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 17883
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370e7",
+      "task": "task1",
+      "type": "line graph",
+      "title": "UK Household Technology Adoption in 1997-2001",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 21348
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370e8",
+      "task": "task1",
+      "type": "table",
+      "title": "North American Household Composition in 1970-2003",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 17603
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370e9",
+      "task": "task1",
+      "type": "map",
+      "title": "Ryemouth Village Development Over Time",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 16490
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370ea",
+      "task": "task1",
+      "type": "map",
+      "title": "Community Center Changes Over A Decade",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 22378
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370eb",
+      "task": "task1",
+      "type": "bar chart",
+      "title": "Living Alone Trends Across Age Groups in 1850-2000",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 52696
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370ec",
+      "task": "task1",
+      "type": "table",
+      "title": "Employment by Gender and Sector: 1990–2010",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 23100
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370ed",
+      "task": "task1",
+      "type": "map",
+      "title": "Small Theatre: 2010 & 2012",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 65501
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370ee",
+      "task": "task1",
+      "type": "table",
+      "title": "UK University Student Distribution by Study Mode & Gender",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 61431
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370ef",
+      "task": "task1",
+      "type": "bar chart",
+      "title": "UK Fruit & Vegetable Consumption Trends 2002-2010",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 23234
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370f0",
+      "task": "task1",
+      "type": "bar chart",
+      "title": "Population Growth in 3 Major Cities",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 403 Pre-deduction failed, user remaining quota: ＄0.007952, required pre-deduction quota: ＄0.012400 (request id: 20260816205049162166108GrzaZD6c)",
+      "durationMs": 376
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370f1",
+      "task": "task1",
+      "type": "map",
+      "title": "University Sports Centre Changes: 2007 vs Present Day",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 403 Pre-deduction failed, user remaining quota: ＄0.007952, required pre-deduction quota: ＄0.012400 (request id: 20260816205049434733849UpN8nPsh)",
+      "durationMs": 359
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370f2",
+      "task": "task1",
+      "type": "table",
+      "title": "Students studying in six departments in an Australian university: 2009",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 403 Pre-deduction failed, user remaining quota: ＄0.007952, required pre-deduction quota: ＄0.012400 (request id: 20260816205049907222173LMdWbXMy)",
+      "durationMs": 387
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370f3",
+      "task": "task1",
+      "type": "mixed",
+      "title": "[IELTS INSIGHTS JAN 26] - Average commute time & Modes of transport to work in the UK: 2009",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 403 Pre-deduction failed, user remaining quota: ＄0.007952, required pre-deduction quota: ＄0.012400 (request id: 20260816205050257890892lM4OH0Bx)",
+      "durationMs": 350
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370f4",
+      "task": "task1",
+      "type": "table",
+      "title": "[IELTS INSIGHTS JAN 26] - Postgraduate course fees in three countries: 2007",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 403 Pre-deduction failed, user remaining quota: ＄0.007952, required pre-deduction quota: ＄0.012400 (request id: 20260816205050680889232TGif5yaA)",
+      "durationMs": 425
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370f5",
+      "task": "task1",
+      "type": "table",
+      "title": "[IELTS INSIGHTS JAN 26] - Daily oil production in 4 countries: 2000 - 2004",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 403 Pre-deduction failed, user remaining quota: ＄0.007952, required pre-deduction quota: ＄0.012400 (request id: 20260816205051267258125jFwU4q6C)",
+      "durationMs": 582
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370f6",
+      "task": "task1",
+      "type": "bar chart",
+      "title": "Film Releases and Ticket Sales in 1996 and 2000",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 403 Pre-deduction failed, user remaining quota: ＄0.007952, required pre-deduction quota: ＄0.012400 (request id: 20260816205051590617788BDY0Mb3y)",
+      "durationMs": 357
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370f7",
+      "task": "task1",
+      "type": "bar chart",
+      "title": "University choice factors in the UK in 1995 and 2005",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 403 Pre-deduction failed, user remaining quota: ＄0.007952, required pre-deduction quota: ＄0.012400 (request id: 202608162050519585544501VbbilUW)",
+      "durationMs": 334
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370f8",
+      "task": "task1",
+      "type": "table",
+      "title": "Australian Expenditure Across Categories in 1986 and 2009",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 403 Pre-deduction failed, user remaining quota: ＄0.007952, required pre-deduction quota: ＄0.012400 (request id: 20260816205052382957133NfHAjNAP)",
+      "durationMs": 434
+    },
+    {
+      "questionId": "6a156b2648e1713b2ca370f9",
+      "task": "task1",
+      "type": "line graph",
+      "title": "Average House Price across three countries in 1997 and 2014",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 403 Pre-deduction failed, user remaining quota: ＄0.007952, required pre-deduction quota: ＄0.012400 (request id: 20260816205053128496768e9XrkxYQ)",
+      "durationMs": 798
+    }
+  ]
+}

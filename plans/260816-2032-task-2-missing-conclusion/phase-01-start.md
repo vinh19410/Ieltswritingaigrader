@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "Guide parse-on-read"
-status: done
+status: todo
 priority: P1
 effort: 2h
 dependencies: []
