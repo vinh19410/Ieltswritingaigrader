@@ -119,14 +119,14 @@ Version gate không đổi logic — bump ở phase 1 tự lo regen.
 
 ## Success Criteria
 
-- [ ] Prompt task1 mới: 4 kind đúng thứ tự + visualType enum + per-type matrix + rubric inject + hard limits + paraphraseHint ĐÚNG 1 CÂU (doctrine 2026-08-16) + single-time-point guard — có test assert từng nhóm
-- [ ] Image lenient: có imageUrl hợp lệ → multimodal message; invalid/missing → text-only không fail
-- [ ] Parity task1 chặn sai shape/order/titles (title compare sau normalize trim + toLowerCase); task2 parity không đổi
-- [ ] `GUIDE_SCHEMA_VERSION === '2026-08-15-v2'` sau phase 2 (bump tự chữa guide generic bake tại v1)
-- [ ] Test task1 generic cũ update đúng behavior mới
-- [ ] File `writing-guide-prompt-builder.ts` ≤ ~160 dòng sau tách; file mới kebab-case tự-documenting
-- [ ] `pnpm --filter @writebuddy/api test` xanh toàn bộ (37 tests hiện nhóm guide + mới); typecheck pass
-- [ ] Post-deploy smoke bước 9 pass: doc thật `sections[0].kind === 't1-introduction'`, static chart → `no-change`, ai-usage-log task1 success ratio bình thường
+- [x] Prompt task1 mới: 4 kind đúng thứ tự + visualType enum + per-type matrix + rubric inject + hard limits + paraphraseHint ĐÚNG 1 CÂU (doctrine 2026-08-16) + single-time-point guard — có test assert từng nhóm
+- [x] Image lenient: có imageUrl hợp lệ → multimodal message; invalid/missing → text-only không fail
+- [x] Parity task1 chặn sai shape/order/titles (title compare sau normalize trim + toLowerCase); task2 parity không đổi
+- [x] `GUIDE_SCHEMA_VERSION === '2026-08-15-v2'` sau phase 2 (bump tự chữa guide generic bake tại v1)
+- [x] Test task1 generic cũ update đúng behavior mới
+- [x] File `writing-guide-prompt-builder.ts` ≤ ~160 dòng sau tách; file mới kebab-case tự-documenting
+- [x] `pnpm --filter @writebuddy/api test` xanh toàn bộ (37 tests hiện nhóm guide + mới); typecheck pass
+- [x] Post-deploy smoke bước 9 pass: doc thật `sections[0].kind === 't1-introduction'`, static chart → `no-change`, ai-usage-log task1 success ratio bình thường
 
 ## Risk Assessment
 

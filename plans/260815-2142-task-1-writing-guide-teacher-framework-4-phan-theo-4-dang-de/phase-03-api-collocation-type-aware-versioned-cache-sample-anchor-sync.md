@@ -126,14 +126,14 @@ Downstream của framework bump: `grading-rewrite-generation.ts:143` + `grading-
 
 ## Success Criteria
 
-- [ ] Version gate: mismatch/missing version → regenerate + persist kèm version; match → serve cached không AI call; response public không lộ version; gen fail + cached cũ parse OK → serve stale
-- [ ] Prompt task1 type-aware 3 nhánh (map/process/chart-fallback) visualType-first (guide thắng, question.type fallback) — có test content từng nhánh; question.prompt + question.type wrap untrusted + injection-ignore line
-- [ ] In-flight dedupe hoạt động (1 AI call cho concurrent cùng question)
-- [ ] Sample essay anchor rule mới theo kind t1-* (paraphrase 1 CÂU) + fallback generic window; anchors guide/collocation wrap untrusted; task2 anchor + ≥6/≥4 verbatim rules nguyên vẹn
-- [ ] Doctrine intro 1 câu qua 4 lớp: rubric task1 (`TASK_1_GENERATION_RULES`) + validator (`introduction_sentence_count` expected `'1'` task1) + hard limit prompt + repair prompt (`describeWritingStructureRepairs` task1 = "exactly 1 sentence") — có test cả task1 (1 câu pass / 2 câu fail) lẫn task2 (2 câu pass, không break)
-- [ ] Error isolation: collocation gen fail → essay vẫn sinh không collocation anchor (floor tự bỏ qua) — có test
-- [ ] `IELTS_WRITING_FRAMEWORK_VERSION === '2026-08-15-v1'`
-- [ ] Test suite collocation mới xanh; toàn bộ test API xanh; typecheck pass
+- [x] Version gate: mismatch/missing version → regenerate + persist kèm version; match → serve cached không AI call; response public không lộ version; gen fail + cached cũ parse OK → serve stale
+- [x] Prompt task1 type-aware 3 nhánh (map/process/chart-fallback) visualType-first (guide thắng, question.type fallback) — có test content từng nhánh; question.prompt + question.type wrap untrusted + injection-ignore line
+- [x] In-flight dedupe hoạt động (1 AI call cho concurrent cùng question)
+- [x] Sample essay anchor rule mới theo kind t1-* (paraphrase 1 CÂU) + fallback generic window; anchors guide/collocation wrap untrusted; task2 anchor + ≥6/≥4 verbatim rules nguyên vẹn
+- [x] Doctrine intro 1 câu qua 4 lớp: rubric task1 (`TASK_1_GENERATION_RULES`) + validator (`introduction_sentence_count` expected `'1'` task1) + hard limit prompt + repair prompt (`describeWritingStructureRepairs` task1 = "exactly 1 sentence") — có test cả task1 (1 câu pass / 2 câu fail) lẫn task2 (2 câu pass, không break)
+- [x] Error isolation: collocation gen fail → essay vẫn sinh không collocation anchor (floor tự bỏ qua) — có test
+- [x] `IELTS_WRITING_FRAMEWORK_VERSION === '2026-08-15-v1'`
+- [x] Test suite collocation mới xanh; toàn bộ test API xanh; typecheck pass
 
 ## Risk Assessment
 

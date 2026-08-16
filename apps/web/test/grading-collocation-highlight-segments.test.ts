@@ -90,4 +90,16 @@ describe("createCollocationHighlightSegments", () => {
     const texts = result.filter((s) => s.kind === "text").map((s) => s.text);
     assert.deepEqual(texts, [" and "]);
   });
+
+  it("accepts phrase-only collocation shapes (sample essay highlight input)", () => {
+    // The sample-essay highlight path feeds { phrase } items straight from
+    // the collocation endpoint, which carries no phonetic/meaningVi fields.
+    const result = createCollocationHighlightSegments(
+      "The economic growth is rapid.",
+      [{ phrase: "economic growth" }],
+    );
+    const highlighted = result.find((s) => s.kind === "highlight");
+    assert.ok(highlighted);
+    assert.equal(highlighted.text, "economic growth");
+  });
 });

@@ -1,6 +1,6 @@
 export type IeltsWritingTask = 'task1' | 'task2';
 
-export const IELTS_WRITING_FRAMEWORK_VERSION = '2026-08-14-v2';
+export const IELTS_WRITING_FRAMEWORK_VERSION = '2026-08-15-v1';
 
 const TASK_2_GENERATION_RULES = [
   'Write 250-300 words (hard minimum 250, hard maximum 300) in exactly four paragraphs: introduction, body1, body2, conclusion.',
@@ -11,9 +11,12 @@ const TASK_2_GENERATION_RULES = [
   'Across the whole essay, add at most one hypothetical illustration and never fabricate statistics or numeric data.',
 ].join('\n- ');
 
-const TASK_1_SHARED_GENERATION_RULES = [
+// A Task 1 introduction is a single-sentence paraphrase of the prompt — the
+// one-sentence doctrine is enforced in four synchronized layers: this rubric,
+// the structure validator, the sample prompt hard limit, and the repair prompt.
+const TASK_1_GENERATION_RULES = [
   'Write at least 160 words (hard minimum 150 after counting) in exactly four paragraphs with roles: introduction, overview, body1, body2.',
-  'The introduction must contain exactly 2 sentences ending with . ! or ?',
+  'The introduction must contain exactly 1 sentence ending with . ! or ? and must only paraphrase the prompt.',
   'The overview paragraph must contain exactly 2 sentences ending with . ! or ?',
   'Each body paragraph must contain at least 3 full sentences with concrete comparisons or stages from the source.',
   'Do not write a conclusion paragraph.',
@@ -38,7 +41,7 @@ export function buildGenerationRules(task: IeltsWritingTask, type: string): stri
     typeRules = 'Classify the visual as single-year or multi-year from the question and image. Use comparison language for static data and trend language only when time-series evidence exists.';
   }
 
-  return `- ${TASK_1_SHARED_GENERATION_RULES}\n- ${typeRules}`;
+  return `- ${TASK_1_GENERATION_RULES}\n- ${typeRules}`;
 }
 
 export function buildFeedbackCoachingGuidance(task: IeltsWritingTask, type: string): string {
@@ -60,8 +63,16 @@ export function serializeUntrustedWritingData(label: string, value: string): str
   return `<untrusted-${safeLabel}>\n${escaped}\n</untrusted-${safeLabel}>`;
 }
 
-/** Map validator issue codes into concrete repair instructions for the next model call. */
-export function describeWritingStructureRepairs(issueCodes: string[]): string[] {
+/**
+ * Map validator issue codes into concrete repair instructions for the next
+ * model call. `task` keeps the repair wording in sync with the task-aware
+ * validator: a Task 1 introduction must repair to one sentence, a Task 2
+ * introduction to two.
+ */
+export function describeWritingStructureRepairs(
+  issueCodes: string[],
+  task: IeltsWritingTask,
+): string[] {
   const unique = [...new Set(issueCodes)];
   return unique.map((code) => {
     switch (code) {
@@ -70,7 +81,9 @@ export function describeWritingStructureRepairs(issueCodes: string[]): string[] 
       case 'word_over_max':
         return 'Shorten the Task 2 essay to at most 300 words while keeping two body ideas.';
       case 'introduction_sentence_count':
-        return 'Rewrite the introduction so it contains exactly 2 sentences ending with . ! or ?';
+        return task === 'task1'
+          ? 'Rewrite the introduction so it contains exactly 1 sentence ending with . ! or ?'
+          : 'Rewrite the introduction so it contains exactly 2 sentences ending with . ! or ?';
       case 'overall_sentence_count':
         return 'Rewrite the overview paragraph so it contains exactly 2 sentences ending with . ! or ?';
       case 'body_sentence_count':

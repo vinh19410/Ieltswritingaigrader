@@ -80,9 +80,11 @@ function buildAnchoredTask2Sections(): ReturnType<typeof JSON.parse> {
 }
 
 function buildTask1Response(): string {
+  // Task 1 introductions are a single-sentence paraphrase; the one long
+  // sentence keeps the essay above the generation-mode word floor.
   return JSON.stringify({
     sections: [
-      { id: 'introduction', content: `${sentence('Introduction', 15)} ${sentence('Context', 15)}` },
+      { id: 'introduction', content: sentence('Introduction', 30) },
       { id: 'overview', content: `${sentence('Overall', 15)} ${sentence('Contrast', 15)}` },
       { id: 'body1', content: sentence('Body', 45) },
       { id: 'body2', content: sentence('Body', 45) },
@@ -267,6 +269,93 @@ describe('SampleEssayFrameworkService', () => {
     assert.match(messages, /Elite facilities drive national prestige/u);
     assert.match(messages, /teacher-guide-data/u);
     assert.match(messages, /allocate public funding/u);
+  });
+
+  it('generates the essay without a collocation anchor when collocation generation fails', async () => {
+    const questionId = new ObjectId();
+    const question = {
+      _id: questionId,
+      task: 'task1' as const,
+      type: 'line graph',
+      title: 'Chart',
+      prompt: 'Compare the figures.',
+      imageUrl: 'https://cms.youpass.vn/assets/chart.png',
+      status: 'published',
+      writingGuide: {
+        sections: [
+          { kind: 't1-introduction', paraphraseHint: 'p' },
+          { kind: 't1-overview', visualType: 'changes-over-time', overviewHint: 'h' },
+          { kind: 't1-body', title: 'Body 1', dataGrouping: 'd', comparisonFocus: 'c' },
+          { kind: 't1-body', title: 'Body 2', dataGrouping: 'd', comparisonFocus: 'c' },
+        ],
+        generatedAt: new Date(),
+        version: 'v',
+      },
+    };
+    let request: Record<string, unknown> | undefined;
+    const service = new SampleEssayFrameworkService(
+      { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
+      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      { logUsageAsync: async () => {} } as never,
+      { getOrGenerateGuide: async () => null } as never,
+      { getOrGenerateSuggestions: async () => { throw new Error('collocation provider down'); } } as never,
+    );
+    stubModel(service, async (value) => {
+      request = value;
+      return buildTask1Response();
+    });
+
+    const result = await service.prewarmQuestion(questionId.toString(), 'v1');
+
+    // The essay still generates and passes validation without the anchor —
+    // the verbatim collocation floor only applies when phrases exist.
+    assert.equal(result.status, 'generated');
+    const messages = JSON.stringify(request?.messages);
+    assert.doesNotMatch(messages, /collocation-list-data/, 'prompt must not carry a collocation anchor');
+    assert.match(messages, /teacher-guide-data/, 'guide anchor must still be present');
+  });
+
+  it('drops an unparseable collocation cache instead of crashing the essay', async () => {
+    const questionId = new ObjectId();
+    const question = {
+      _id: questionId,
+      task: 'task1' as const,
+      type: 'line graph',
+      title: 'Chart',
+      prompt: 'Compare the figures.',
+      imageUrl: 'https://cms.youpass.vn/assets/chart.png',
+      status: 'published',
+      writingGuide: {
+        sections: [
+          { kind: 't1-introduction', paraphraseHint: 'p' },
+          { kind: 't1-overview', visualType: 'changes-over-time', overviewHint: 'h' },
+          { kind: 't1-body', title: 'Body 1', dataGrouping: 'd', comparisonFocus: 'c' },
+          { kind: 't1-body', title: 'Body 2', dataGrouping: 'd', comparisonFocus: 'c' },
+        ],
+        generatedAt: new Date(),
+        version: 'v',
+      },
+      // Structurally-bad cache: regeneration throws (stub below), so the old
+      // shape stays on the doc and anchoring must drop it, not cast it.
+      collocationSuggestions: { groups: { broken: true }, generatedAt: new Date('2026-08-01') },
+    };
+    let request: Record<string, unknown> | undefined;
+    const service = new SampleEssayFrameworkService(
+      { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
+      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      { logUsageAsync: async () => {} } as never,
+      { getOrGenerateGuide: async () => null } as never,
+      { getOrGenerateSuggestions: async () => { throw new Error('collocation provider down'); } } as never,
+    );
+    stubModel(service, async (value) => {
+      request = value;
+      return buildTask1Response();
+    });
+
+    const result = await service.prewarmQuestion(questionId.toString(), 'v1');
+
+    assert.equal(result.status, 'generated');
+    assert.doesNotMatch(JSON.stringify(request?.messages), /collocation-list-data/);
   });
 
   it('repairs once when the essay ignores the collocation list, then accepts the fixed essay', async () => {

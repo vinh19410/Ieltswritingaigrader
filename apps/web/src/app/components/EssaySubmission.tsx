@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Button } from "./ui/button";
 import {
@@ -36,6 +36,7 @@ import {
 } from "./essay-submission/structured-essay-form";
 import { useAppFlowStore } from "../app-flow-store";
 import {
+  collocationSuggestionsQueryOptions,
   isSampleEssayCacheFresh,
   sampleEssayQueryOptions,
 } from "../server-state-query-options";
@@ -246,6 +247,11 @@ export function EssaySubmission({
     try {
       const data = await queryClient.fetchQuery(sampleEssayOptions);
       if (sampleRequestId.current !== requestId) return;
+      // The freshly generated essay anchors to the CURRENT guide + collocation
+      // caches; those queries carry a 30min staleTime, so invalidate them here
+      // to avoid highlighting stale collocations over the new essay.
+      void queryClient.invalidateQueries({ queryKey: ["collocations", selectedQuestion.id] });
+      void queryClient.invalidateQueries({ queryKey: ["writing-guide", selectedQuestion.id] });
       handleSectionsChange(fillSampleSections(taskType, data.sections));
     } catch {
       if (sampleRequestId.current !== requestId) return;
@@ -261,6 +267,19 @@ export function EssaySubmission({
       }
     }
   };
+
+  const collocationsQuery = useQuery({
+    ...collocationSuggestionsQueryOptions(selectedQuestion?.id),
+    enabled: isSampleMode && canFetchSampleEssay(selectedQuestion),
+  });
+  // Single-word phrases are filtered before matching: the highlight matcher
+  // is substring-based (no word boundaries), so "peak" would also light up
+  // inside "speak".
+  const highlightItems = isSampleMode
+    ? (collocationsQuery.data?.groups.flatMap((group) => group.items) ?? []).filter(
+        (item) => item.phrase.trim().split(/\s+/).length >= 2,
+      )
+    : undefined;
 
   const totalWords = sections.reduce(
     (sum, s) => sum + s.content.split(/\s+/).filter((w) => w.length > 0).length,
@@ -396,6 +415,7 @@ export function EssaySubmission({
               sections={sections}
               onChange={handleSectionsChange}
               readOnly={isSampleMode}
+              highlightCollocations={isSampleMode ? highlightItems : undefined}
             />
             {!hideSubmitButton && (
               <div className="flex items-center justify-between pt-4 pb-2">

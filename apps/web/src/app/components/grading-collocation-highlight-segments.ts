@@ -1,5 +1,3 @@
-import type { ImprovedEssayCollocation } from "@writebuddy/contracts";
-
 export type RewriteSegment =
   | { kind: "text"; text: string }
   | { kind: "highlight"; text: string; phrase: string };
@@ -14,10 +12,14 @@ interface Match {
  * Segments fullEssayRewrite text into plain text and highlighted collocation spans.
  * Matches case-insensitively but preserves original essay casing in output.
  * Longer matches win over shorter overlapping matches.
+ *
+ * Callers may pass any item shape that carries `phrase` (grading rewrites use
+ * full collocation records; the sample-essay highlight path feeds phrase-only
+ * items straight from the collocation endpoint).
  */
 export function createCollocationHighlightSegments(
   fullEssayRewrite: string,
-  collocations: ImprovedEssayCollocation[],
+  collocations: ReadonlyArray<{ phrase: string }>,
 ): RewriteSegment[] {
   if (!fullEssayRewrite || collocations.length === 0) {
     return [{ kind: "text", text: fullEssayRewrite }];

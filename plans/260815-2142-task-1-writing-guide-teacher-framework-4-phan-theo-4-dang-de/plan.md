@@ -1,7 +1,7 @@
 ---
 title: "Task 1 writing guide teacher framework — 4 phan theo 4 dang de"
 description: "Nang cap Task 1 writing guide thanh scaffold 4 phan (Introduction/Overview/Body1/Body2) phan biet 4 dang de, collocation type-aware + cache versioned, va highlight collocation trong bai mau"
-status: pending
+status: completed
 priority: P1
 effort: 12h
 branch: develop
@@ -71,10 +71,10 @@ Thiết kế đã được advisory GO (kongming 2026-08-15): giữ generation d
 
 | # | Phase | Status | Effort | Dependencies |
 |---|-------|--------|--------|--------------|
-| 1 | [Contracts: task1 guide kinds + version bumps](./phase-01-contracts-task1-guide-kinds-version-bumps.md) | Pending | 2h | — |
-| 2 | [API guide: task1 scaffold prompt + parity + image input](./phase-02-api-guide-task1-scaffold-prompt-parity-image-input.md) | Pending | 4h | Phase 1 |
-| 3 | [API collocation type-aware + versioned cache + sample anchor sync](./phase-03-api-collocation-type-aware-versioned-cache-sample-anchor-sync.md) | Pending | 3h | Phase 1 (2, 3 song song được — file không giao) |
-| 4 | [FE: guide renderers + sample collocation highlight + verify](./phase-04-fe-guide-renderers-sample-collocation-highlight-verify.md) | Pending | 3h | Phase 1 (types); verify cuối cần 2+3 |
+| 1 | [Contracts: task1 guide kinds + version bumps](./phase-01-contracts-task1-guide-kinds-version-bumps.md) | Completed | 2h | — |
+| 2 | [API guide: task1 scaffold prompt + parity + image input](./phase-02-api-guide-task1-scaffold-prompt-parity-image-input.md) | Completed | 4h | Phase 1 |
+| 3 | [API collocation type-aware + versioned cache + sample anchor sync](./phase-03-api-collocation-type-aware-versioned-cache-sample-anchor-sync.md) | Completed | 3h | Phase 1 (2, 3 song song được — file không giao) |
+| 4 | [FE: guide renderers + sample collocation highlight + verify](./phase-04-fe-guide-renderers-sample-collocation-highlight-verify.md) | Completed | 3h | Phase 1 (types); verify cuối cần 2+3 |
 
 File ownership (red-team F15 bổ sung đủ): không có 2 phase CHẠY SONG SONG nào cùng sửa 1 file. Phase 2 (sau khi phase 1 land — sequential): `apps/api/src/writing-questions/writing-guide-*` + bump `GUIDE_SCHEMA_VERSION` → `'2026-08-15-v2'` trong `packages/contracts/src/writing-question-contracts.ts` (phase 1 đã sửa file này; không song song). Phase 3: `apps/api/src/writing-questions/collocation.service.ts` + `collocation.service.test.ts` (mới), `sample-essay-types.ts`, `sample-essay-prompt-builder.ts` + test của nó, `sample-essay-framework.service.ts` + test của nó (error isolation cascade), `apps/api/src/ielts-writing-framework/ielts-writing-framework.ts` + `ielts-writing-framework.test.ts`, `ielts-writing-structure-validator.ts` + `ielts-writing-structure-validator.test.ts`. Phase 4: `apps/web/src/app/components/**` + `apps/web/test/grading-collocation-highlight-segments.test.ts`. Phase 2 và phase 3 vẫn không giao file → song song được sau phase 1.
 

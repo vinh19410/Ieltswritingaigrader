@@ -28,6 +28,8 @@ function makeDoc(overrides: Partial<{
   _id: ObjectId
   status: string
   task: string
+  type?: string
+  imageUrl?: string
   writingGuide?: { sections: GuideSection[]; generatedAt: Date; version?: string }
 }> = {}) {
   return {
@@ -36,7 +38,8 @@ function makeDoc(overrides: Partial<{
     status: overrides.status ?? 'published',
     task: overrides.task ?? 'task2',
     title: 'Published prompt',
-    type: 'discussion',
+    type: overrides.type ?? 'discussion',
+    ...(overrides.imageUrl !== undefined ? { imageUrl: overrides.imageUrl } : {}),
     ...(overrides.writingGuide !== undefined ? { writingGuide: overrides.writingGuide } : {}),
   }
 }
@@ -303,5 +306,78 @@ describe('WritingGuideService', () => {
     assert.equal(summary.generated, 0)
     assert.equal(summary.failed, 2)
     assert.equal(summary.batchSize, 2)
+  })
+})
+
+describe('WritingGuideService Task 1 image input (lenient)', () => {
+  const SCAFFOLD_RESPONSE = JSON.stringify({
+    sections: [
+      { kind: 't1-introduction', paraphraseHint: 'Paraphrase đề một câu.' },
+      { kind: 't1-overview', visualType: 'no-change', overviewHint: 'Hai đặc điểm nổi bật.' },
+      { kind: 't1-body', title: 'Body 1', dataGrouping: 'Nhóm lớn nhất.', comparisonFocus: 'So sánh đỉnh.' },
+      { kind: 't1-body', title: 'Body 2', dataGrouping: 'Nhóm còn lại.', comparisonFocus: 'So sánh tương phản.' },
+    ],
+  })
+
+  function stubModel(service: WritingGuideService): Array<Record<string, unknown>> {
+    const requests: Array<Record<string, unknown>> = []
+    ;(service as unknown as { openai: { chat: { completions: { create(value: Record<string, unknown>): Promise<unknown> } } } }).openai = {
+      chat: {
+        completions: {
+          create: async (value: Record<string, unknown>) => {
+            requests.push(value)
+            return {
+              choices: [{ message: { content: SCAFFOLD_RESPONSE }, finish_reason: 'stop' }],
+              usage: { prompt_tokens: 1, completion_tokens: 2, total_tokens: 3 },
+            }
+          },
+        },
+      },
+    }
+    return requests
+  }
+
+  it('sends an image_url part when the doc has a valid image URL', async () => {
+    const questionId = new ObjectId()
+    const { service } = makeService(async () =>
+      makeDoc({ _id: questionId, task: 'task1', type: 'bar chart', imageUrl: 'https://cms.youpass.vn/chart.png' }),
+    )
+    const requests = stubModel(service)
+
+    const result = await service.getOrGenerateGuide(questionId.toString())
+
+    assert.equal(result?.sections.length, 4)
+    assert.equal(requests.length, 1)
+    const messages = (requests[0]?.messages ?? []) as Array<{ content: unknown }>
+    assert.ok(Array.isArray(messages[1]?.content), 'user content must be multimodal parts')
+    assert.match(JSON.stringify(messages[1]?.content), /image_url/)
+  })
+
+  it('falls back to text-only when the doc image URL is invalid (no throw)', async () => {
+    const questionId = new ObjectId()
+    const { service } = makeService(async () =>
+      makeDoc({ _id: questionId, task: 'task1', type: 'bar chart', imageUrl: 'http://private-host.example.com/chart.png' }),
+    )
+    const requests = stubModel(service)
+
+    const result = await service.getOrGenerateGuide(questionId.toString())
+
+    assert.equal(result?.sections.length, 4)
+    const messages = (requests[0]?.messages ?? []) as Array<{ content: unknown }>
+    assert.equal(typeof messages[1]?.content, 'string', 'invalid image → plain text user content')
+  })
+
+  it('generates text-only when the doc has no image URL', async () => {
+    const questionId = new ObjectId()
+    const { service } = makeService(async () =>
+      makeDoc({ _id: questionId, task: 'task1', type: 'bar chart' }),
+    )
+    const requests = stubModel(service)
+
+    const result = await service.getOrGenerateGuide(questionId.toString())
+
+    assert.equal(result?.sections.length, 4)
+    const messages = (requests[0]?.messages ?? []) as Array<{ content: unknown }>
+    assert.equal(typeof messages[1]?.content, 'string', 'missing image → plain text user content')
   })
 })

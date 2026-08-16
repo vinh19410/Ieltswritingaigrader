@@ -23,6 +23,15 @@ const VALID_TASK2 = JSON.stringify({
   ],
 })
 
+const VALID_TASK1_NEW = JSON.stringify({
+  sections: [
+    { kind: 't1-introduction', paraphraseHint: 'Paraphrase đề bằng một câu duy nhất.' },
+    { kind: 't1-overview', visualType: 'changes-over-time', overviewHint: 'Hai xu hướng nổi bật nhất.' },
+    { kind: 't1-body', title: 'Body 1', dataGrouping: 'Nhóm các danh mục tăng.', comparisonFocus: 'So sánh mức tăng.' },
+    { kind: 't1-body', title: 'Body 2', dataGrouping: 'Nhóm các danh mục giảm.', comparisonFocus: 'So sánh mức giảm.' },
+  ],
+})
+
 describe('parseGeneratedWritingGuide', () => {
   it('parses a valid Task 2 guide', () => {
     const result = parseGeneratedWritingGuide('task2', VALID_TASK2)
@@ -42,11 +51,60 @@ describe('parseGeneratedWritingGuide', () => {
     }
   })
 
-  it('parses a valid Task 1 generic guide', () => {
+  it('parses a valid Task 1 teacher scaffold', () => {
+    const result = parseGeneratedWritingGuide('task1', VALID_TASK1_NEW)
+    assert.equal(result.ok, true)
+    if (result.ok) assert.equal(result.sections.length, 4)
+  })
+
+  it('rejects a Task 1 generic guide (scaffold is now required)', () => {
     const result = parseGeneratedWritingGuide('task1', JSON.stringify({
       sections: [{ kind: 'generic', title: 'Phân tích', content: 'c' }],
     }))
+    assert.equal(result.ok, false)
+    if (!result.ok) assert.deepEqual(result.issues, ['missing_sections'])
+  })
+
+  it('rejects Task 1 scaffold with sections out of order', () => {
+    const swapped = JSON.parse(VALID_TASK1_NEW)
+    const sections = swapped.sections
+    ;[sections[0], sections[1]] = [sections[1], sections[0]]
+    const result = parseGeneratedWritingGuide('task1', JSON.stringify(swapped))
+    assert.equal(result.ok, false)
+    if (!result.ok) assert.deepEqual(result.issues, ['missing_sections'])
+  })
+
+  it('rejects Task 1 scaffold with swapped body titles', () => {
+    const swapped = JSON.parse(VALID_TASK1_NEW)
+    swapped.sections[2].title = 'Body 2'
+    swapped.sections[3].title = 'Body 1'
+    const result = parseGeneratedWritingGuide('task1', JSON.stringify(swapped))
+    assert.equal(result.ok, false)
+    if (!result.ok) assert.deepEqual(result.issues, ['missing_sections'])
+  })
+
+  it('accepts Task 1 body titles after whitespace/case normalization', () => {
+    const casual = JSON.parse(VALID_TASK1_NEW)
+    casual.sections[2].title = ' body 1 '
+    casual.sections[3].title = 'BODY 2'
+    const result = parseGeneratedWritingGuide('task1', JSON.stringify(casual))
     assert.equal(result.ok, true)
+  })
+
+  it('rejects Task 1 scaffold with a missing section', () => {
+    const partial = JSON.parse(VALID_TASK1_NEW)
+    partial.sections.pop()
+    const result = parseGeneratedWritingGuide('task1', JSON.stringify(partial))
+    assert.equal(result.ok, false)
+    if (!result.ok) assert.deepEqual(result.issues, ['missing_sections'])
+  })
+
+  it('rejects Task 1 scaffold with an invalid visualType', () => {
+    const invalid = JSON.parse(VALID_TASK1_NEW)
+    invalid.sections[1].visualType = 'static'
+    const result = parseGeneratedWritingGuide('task1', JSON.stringify(invalid))
+    assert.equal(result.ok, false)
+    if (!result.ok) assert.deepEqual(result.issues, ['structure'])
   })
 
   it('rejects invalid JSON with invalid_json', () => {

@@ -81,14 +81,14 @@ Type widening bắt buộc: `ImprovedEssayCollocation` đòi `phonetic` + `meani
 
 ## Success Criteria
 
-- [ ] 3 kind mới render đúng trong guide panel; kind lạ/generic vẫn render fallback không crash
-- [ ] Badge visualType 4 nhãn VN đúng mapping
-- [ ] Bài mẫu readOnly: section có collocation match → `<mark>` + tooltip `phrase — meaning`; không match → text thường; collocation fetch fail → Textarea readOnly fallback; phrase <2 từ bị lọc trước matcher (không highlight "peak" trong "speak")
-- [ ] Essay fetch thành công → invalidate collocations + writing-guide queries (không còn highlight collocation cũ trên essay mới trong cửa sổ 30min)
-- [ ] Matcher widen không break caller hiện có (grading results vẫn build + render — typecheck + build gate)
-- [ ] Toggle sample mode on/off giữ nguyên behavior snapshot/restore
-- [ ] `pnpm run typecheck` + `pnpm --filter @writebuddy/api test` + `pnpm --filter @writebuddy/web test` (9 tests matcher cũ + case phrase-only mới) + `pnpm run build` pass
-- [ ] Smoke checklist task1 question pass đủ 5 điểm bước 7
+- [x] 3 kind mới render đúng trong guide panel; kind lạ/generic vẫn render fallback không crash
+- [x] Badge visualType 4 nhãn VN đúng mapping
+- [x] Bài mẫu readOnly: section có collocation match → `<mark>` + tooltip `phrase — meaning`; không match → text thường; collocation fetch fail → Textarea readOnly fallback; phrase <2 từ bị lọc trước matcher (không highlight "peak" trong "speak")
+- [x] Essay fetch thành công → invalidate collocations + writing-guide queries (không còn highlight collocation cũ trên essay mới trong cửa sổ 30min)
+- [x] Matcher widen không break caller hiện có (grading results vẫn build + render — typecheck + build gate)
+- [x] Toggle sample mode on/off giữ nguyên behavior snapshot/restore
+- [x] `pnpm run typecheck` + `pnpm --filter @writebuddy/api test` + `pnpm --filter @writebuddy/web test` (9 tests matcher cũ + case phrase-only mới) + `pnpm run build` pass
+- [x] Smoke checklist task1 question pass đủ 5 điểm bước 7
 
 ## Risk Assessment
 

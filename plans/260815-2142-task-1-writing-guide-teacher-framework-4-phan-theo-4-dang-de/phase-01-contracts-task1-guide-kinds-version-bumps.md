@@ -79,10 +79,10 @@ Data flow: contracts là shared types giữa API (parse/persist guide docs) và 
 
 ## Success Criteria
 
-- [ ] 3 kind mới + `task1VisualTypeSchema` export từ contracts, parse OK; hint rỗng bị reject (`.min(1)`)
-- [ ] `GUIDE_SCHEMA_VERSION === '2026-08-15-v1'` tại thời điểm phase 1 land (regex test format `[A-Za-z0-9_-]+` tại test `:140-143` tự xanh); phase 2 bump tiếp → `'2026-08-15-v2'`
-- [ ] Test contracts pass: cases mới + 13 cases cũ không đổi
-- [ ] `pnpm run typecheck` pass toàn workspace (không consumer nào break)
+- [x] 3 kind mới + `task1VisualTypeSchema` export từ contracts, parse OK; hint rỗng bị reject (`.min(1)`)
+- [x] `GUIDE_SCHEMA_VERSION === '2026-08-15-v1'` tại thời điểm phase 1 land (regex test format `[A-Za-z0-9_-]+` tại test `:140-143` tự xanh); phase 2 bump tiếp → `'2026-08-15-v2'`
+- [x] Test contracts pass: cases mới + 13 cases cũ không đổi
+- [x] `pnpm run typecheck` pass toàn workspace (không consumer nào break)
 
 ## Risk Assessment
 

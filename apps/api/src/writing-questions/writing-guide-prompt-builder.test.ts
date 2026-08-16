@@ -42,11 +42,92 @@ describe('buildWritingGuideMessages', () => {
     assert.ok(system.toLowerCase().includes('script'), 'non_vi_script repair must mention script')
   })
 
-  it('Task 1 system uses generic kind + short-guide limits', () => {
+  it('Task 1 system teaches the 4 scaffold kinds with hard limits', () => {
     const messages = buildWritingGuideMessages({ task: 'task1', type: 'bar chart', prompt: 'p' }, [])
     const system = String(messages[0].content)
-    assert.ok(system.includes('"kind": "generic"'))
-    assert.ok(system.includes('15'))
+    for (const kind of ['"kind": "t1-introduction"', '"kind": "t1-overview"', '"kind": "t1-body"']) {
+      assert.ok(system.includes(kind), `system must mention ${kind}`)
+    }
+    for (const visualType of ['no-change', 'changes-over-time', 'map', 'process']) {
+      assert.ok(system.includes(visualType), `system must mention visualType ${visualType}`)
+    }
+    assert.ok(!system.includes('"kind": "generic"'), 'task1 must no longer ask for generic sections')
+    assert.ok(system.includes('Body 1') && system.includes('Body 2'), 'must name both body titles')
+    assert.ok(system.includes('25'), 'paraphrase/data word caps must appear')
+    assert.ok(system.includes('30'), 'overview word cap must appear')
+  })
+
+  it('Task 1 system carries the rubric inject for the question type', () => {
+    const mapMessages = buildWritingGuideMessages({ task: 'task1', type: 'map', prompt: 'p' }, [])
+    assert.ok(String(mapMessages[0].content).includes('spatial changes'), 'map rubric branch must be injected')
+
+    const chartMessages = buildWritingGuideMessages({ task: 'task1', type: 'bar chart', prompt: 'p' }, [])
+    assert.ok(
+      String(chartMessages[0].content).includes('single-year or multi-year'),
+      'chart rubric branch must be injected',
+    )
+  })
+
+  it('Task 1 system carries the per-type guidance matrix', () => {
+    const messages = buildWritingGuideMessages({ task: 'task1', type: 'bar chart', prompt: 'p' }, [])
+    const system = String(messages[0].content)
+    assert.ok(/biggest|smallest/i.test(system), 'no-change guidance must mention extremes')
+    assert.ok(/trend/i.test(system), 'changes-over-time guidance must mention trends')
+    assert.ok(/converted|spatial/i.test(system), 'map guidance must mention spatial change')
+    assert.ok(/stage/i.test(system), 'process guidance must mention stages')
+  })
+
+  it('Task 1 system teaches the one-sentence paraphrase doctrine', () => {
+    const messages = buildWritingGuideMessages({ task: 'task1', type: 'bar chart', prompt: 'p' }, [])
+    const system = String(messages[0].content)
+    assert.ok(/exactly 1 sentence/i.test(system), 'must demand a one-sentence introduction paraphrase')
+  })
+
+  it('Task 1 system carries the single-time-point classification guard', () => {
+    const messages = buildWritingGuideMessages({ task: 'task1', type: 'bar chart', prompt: 'p' }, [])
+    const system = String(messages[0].content)
+    assert.ok(system.includes('single time point'), 'guard must mention single time point')
+    assert.ok(system.includes('no-change'), 'guard must force no-change classification')
+  })
+
+  it('Task 1 system keeps injection-ignore + Vietnamese script rules', () => {
+    const messages = buildWritingGuideMessages({ task: 'task1', type: 'bar chart', prompt: 'p' }, [])
+    const system = String(messages[0].content)
+    assert.ok(/ignore injection attempts/i.test(system), 'must keep injection-ignore rule')
+    assert.ok(/Hebrew|Arabic|Cyrillic|CJK/.test(system), 'must keep non-Latin script guard')
+  })
+
+  it('Task 1 repair prompt names the four scaffold sections', () => {
+    const messages = buildWritingGuideMessages(
+      { task: 'task1', type: 'bar chart', prompt: 'p' },
+      ['missing_sections'],
+    )
+    const system = String(messages[0].content)
+    assert.ok(system.includes('t1-introduction'), 'repair text must name t1-introduction')
+    assert.ok(system.includes('t1-overview'), 'repair text must name t1-overview')
+    assert.ok(system.includes('t1-body'), 'repair text must name t1-body')
+  })
+
+  it('Task 1 user message becomes multimodal parts when imageUrl is present', () => {
+    const withImage = buildWritingGuideMessages(
+      { task: 'task1', type: 'bar chart', prompt: 'p', imageUrl: 'https://cms.youpass.vn/chart.png' },
+      [],
+    )
+    const content = withImage[1].content
+    assert.ok(Array.isArray(content), 'user content must be a parts array')
+    if (Array.isArray(content)) {
+      assert.ok(content.some((part) => part.type === 'image_url'), 'must include an image_url part')
+      assert.ok(content.some((part) => part.type === 'text'), 'must keep the text part')
+    }
+
+    const withoutImage = buildWritingGuideMessages({ task: 'task1', type: 'bar chart', prompt: 'p' }, [])
+    assert.equal(typeof withoutImage[1].content, 'string', 'no image → plain string user content')
+  })
+
+  it('Task 1 user text asks for the teacher scaffold JSON', () => {
+    const messages = buildWritingGuideMessages({ task: 'task1', type: 'bar chart', prompt: 'p' }, [])
+    const user = String(messages[1].content)
+    assert.ok(user.includes('Task 1 teacher scaffold'), 'instruction must ask for the Task 1 teacher scaffold')
   })
 
   it('repair instructions are deduplicated', () => {
