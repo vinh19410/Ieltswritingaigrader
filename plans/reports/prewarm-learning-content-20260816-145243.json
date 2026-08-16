@@ -1,0 +1,187 @@
+{
+  "mode": "apply",
+  "essayVersion": "2026-08-15-v1",
+  "startedAt": "2026-08-16T07:44:48.300Z",
+  "finishedAt": "2026-08-16T07:52:43.628Z",
+  "totals": {
+    "writing-guide": {
+      "total": 5,
+      "cached": 0,
+      "generated": 5,
+      "success": 5,
+      "failed": 0,
+      "error": 0,
+      "wouldGenerate": 0
+    },
+    "collocations": {
+      "total": 5,
+      "cached": 0,
+      "generated": 5,
+      "success": 5,
+      "failed": 0,
+      "error": 0,
+      "wouldGenerate": 0
+    },
+    "sample-essay": {
+      "total": 5,
+      "cached": 0,
+      "generated": 5,
+      "success": 5,
+      "failed": 0,
+      "error": 0,
+      "wouldGenerate": 0
+    }
+  },
+  "records": [
+    {
+      "questionId": "6a16a00148e1713b2ca37801",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Handheld Gaming and Societal Harm",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 48099
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37802",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Throwaway Culture: Causes & Effects",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 37931
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37803",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Work & Meaning in Life",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 33378
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37804",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Traditional Foods Replaced By Fast Food",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 96623
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37805",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Parental Supervision vs Children's Freedom",
+      "content": "writing-guide",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 31753
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37801",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Handheld Gaming and Societal Harm",
+      "content": "collocations",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 13959
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37802",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Throwaway Culture: Causes & Effects",
+      "content": "collocations",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 12900
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37803",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Work & Meaning in Life",
+      "content": "collocations",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 11332
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37804",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Traditional Foods Replaced By Fast Food",
+      "content": "collocations",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 13448
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37805",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Parental Supervision vs Children's Freedom",
+      "content": "collocations",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 12800
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37801",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Handheld Gaming and Societal Harm",
+      "content": "sample-essay",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 46910
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37802",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Throwaway Culture: Causes & Effects",
+      "content": "sample-essay",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 29636
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37803",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Work & Meaning in Life",
+      "content": "sample-essay",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 18845
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37804",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Traditional Foods Replaced By Fast Food",
+      "content": "sample-essay",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 34109
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37805",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Parental Supervision vs Children's Freedom",
+      "content": "sample-essay",
+      "status": "success",
+      "detail": "generated",
+      "durationMs": 32968
+    }
+  ]
+}
