@@ -1,6 +1,8 @@
 # Project Changelog
 
-## 2026-08-16 (develop window, unreleased)
+## 2026-08-16
+
+- Released **v0.0.42** to production (PR #199, promote develop window): stricter TR/TA grading (issue #197 / PR #198) — details below.
 
 - **Stricter TR/TA grading** (issue #197): the grader now actively detects more Task Achievement / Task Response flaws and caps TA/TR bands on descriptor evidence instead of a single shared cap line.
 - **Task 1 taxonomy 17 → 23 codes** (`apps/api/src/ielts-writing-framework/task1-error-taxonomy.ts`): +`MECHANICAL_RECOUNT`, `NO_DATA_SUPPORT`, `WEAK_OVERVIEW`, `INCOMPLETE_OVERVIEW`, `IRRELEVANT_DETAIL`, `FORMAT_INAPPROPRIATE`, with severities derived from a cap-band × scope × descriptor-existence decision table; three legacy anchors re-aligned to the May 2023 canonical wording.
