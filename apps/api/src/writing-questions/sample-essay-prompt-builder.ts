@@ -24,8 +24,8 @@ export function buildSampleEssayMessages(
   const hardLimits = question.task === 'task1'
     ? [
       'HARD LIMITS: produce >=160 words of prose across all section content.',
-      'introduction exactly 1 sentence; overview exactly 2 sentences; body1 and body2 each need >=3 sentences.',
-      'Never invent percentages, years, or quantities absent from the question/visual.',
+      'introduction exactly 1 sentence; overview 2-3 sentences with no specific figures; body1 and body2 each need >=3 sentences.',
+      'Never invent percentages, years, or quantities absent from the question/visual, and never copy those figures into the overview.',
     ]
     : [
       'HARD LIMITS: produce 250-300 words of prose across all section content.',
@@ -55,7 +55,7 @@ export function buildSampleEssayMessages(
       ? `collocation-list-data (the only suggested vocabulary set):\n${serializeUntrustedWritingData('collocation-list', JSON.stringify(anchors.collocations.groups))}`
       : '',
     question.task === 'task1'
-      ? 'Write a complete Band-7-style sample answer that fully reports the visual/source facts.'
+      ? 'Write a complete Band-7-style sample answer. Put all specific figures in the body paragraphs; keep the overview qualitative.'
       : 'Write a complete Band-7-style sample essay that answers the question with two developed body ideas.',
   ].filter(Boolean).join('\n');
   const userContent: OpenAI.Chat.Completions.ChatCompletionContentPart[] = imageUrl

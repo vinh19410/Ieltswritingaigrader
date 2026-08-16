@@ -53,7 +53,7 @@
       },
       "overview": {
         "label": "Tổng quan",
-        "placeholder": "Nêu 2-3 xu hướng hoặc đặc điểm nổi bật nhất..."
+        "placeholder": "Viết 2–3 câu tóm tắt đặc điểm chính (cao nhất/thấp nhất, xu hướng, giống/khác). Không viết số liệu. Số để phần Body."
       },
       "body1": {
         "label": "Thân bài 1",

@@ -129,7 +129,9 @@ describe('buildSampleEssayMessages anchoring', () => {
     const task1Messages = buildSampleEssayMessages(task1Question, undefined, [], {});
     const task1System = String(task1Messages[0]?.content);
     assert.match(task1System, /introduction exactly 1 sentence/u);
-    assert.match(task1System, /overview exactly 2 sentences/u);
+    assert.match(task1System, /overview 2-3 sentences with no specific figures/u);
+    assert.doesNotMatch(task1System, /overview exactly 2 sentences/u);
+    assert.match(JSON.stringify(task1Messages[1]?.content), /keep the overview qualitative/u);
 
     const task2Messages = buildSampleEssayMessages(task2Question, undefined, [], {});
     const task2System = String(task2Messages[0]?.content);

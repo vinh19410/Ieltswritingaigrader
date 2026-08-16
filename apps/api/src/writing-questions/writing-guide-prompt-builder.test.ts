@@ -75,6 +75,10 @@ describe('buildWritingGuideMessages', () => {
     assert.ok(/trend/i.test(system), 'changes-over-time guidance must mention trends')
     assert.ok(/converted|spatial/i.test(system), 'map guidance must mention spatial change')
     assert.ok(/stage/i.test(system), 'process guidance must mention stages')
+    assert.ok(/similarit/i.test(system), 'matrix must mention similarities/differences')
+    assert.ok(/never quote figures/i.test(system), 'overviewHint must ban quoted figures')
+    assert.ok(/six stages/i.test(system), 'process must allow count-words')
+    assert.ok(/count-words/i.test(system), 'process must teach word-number stages')
   })
 
   it('Task 1 system teaches the one-sentence paraphrase doctrine', () => {

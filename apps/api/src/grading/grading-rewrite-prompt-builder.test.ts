@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import type { EssaySubmission } from '@writebuddy/contracts'
-import { buildFullEssayRewritePrompt } from './grading-rewrite-prompt-builder'
+import { buildFullEssayRewritePrompt, extractStructureIssueCodes } from './grading-rewrite-prompt-builder'
 
 const TASK2_ESSAY: EssaySubmission = {
   content: 'Some content about the topic under discussion.',
@@ -182,6 +182,33 @@ describe('buildFullEssayRewritePrompt repair handling', () => {
       const { system } = buildFullEssayRewritePrompt(TASK1_ESSAY, null, {})
 
       assert.ok(!system.includes('260-290'), 'Task 1 must not carry the Task 2 word recenter')
+    })
+
+    it('bans specific figures in the Task 1 overview and keeps source figures in the body', () => {
+      const { system } = buildFullEssayRewritePrompt(TASK1_ESSAY, null, {})
+
+      assert.ok(system.includes('Overview exception'), 'Task 1 must generalize overview figures')
+      assert.ok(system.includes('no specific figures'), 'Task 1 hard limits must ban overview figures')
+      assert.ok(system.includes('2-3 qualitative sentences'), 'Task 1 overview must allow 2-3 sentences')
+      assert.ok(!system.includes('overview exactly 2 sentences'), 'Task 1 must not keep the old 2-sentence lock')
+    })
+
+    it('does not treat overview figure or sentence-count issues as expand-to-160 repairs', () => {
+      const { user } = buildFullEssayRewritePrompt(TASK1_ESSAY, null, {
+        repairIssues: ['Rewrite response framework invalid: overview_specific_figures,overall_sentence_count'],
+      })
+
+      assert.ok(!user.includes('Expand to at least 160 words'), 'figure/sentence overview issues must not trigger expansion')
+      assert.ok(user.includes('Do not add new ideas'), 'overview figure repair should stay a structure repair')
+    })
+  })
+
+  describe('extractStructureIssueCodes', () => {
+    it('parses overview_specific_figures from a framework reason-string', () => {
+      assert.deepEqual(
+        extractStructureIssueCodes(['Rewrite response framework invalid: overview_specific_figures']),
+        ['overview_specific_figures'],
+      )
     })
   })
 
@@ -364,6 +391,10 @@ describe('Task 1 academic report vocabulary guidance', () => {
       'Choose selective academic phrases',
       'no time axis',
       'academic report register',
+      'Overview exception',
+      'no specific figures',
+      '2-3 qualitative sentences',
+      'overview exactly 2 sentences',
     ]
     for (const marker of markers) {
       assert.ok(!system.includes(marker), `Task 2 system must not contain "${marker}"`)
