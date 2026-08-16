@@ -254,6 +254,59 @@ describe('parseGeneratedRewriteResponse paragraph structure', () => {
     assert.notEqual(result.data.wordCount, 9999)
     assert.ok(result.data.wordCount >= 250)
   })
+
+  it('flags a Task 1 overview that still names specific figures under enforceFramework', () => {
+    const paragraphs = [
+      {
+        role: 'introduction',
+        content: 'The chart compares household spending across four selected categories in two different years, with every figure expressed as a percentage of total monthly household expenditure.',
+      },
+      {
+        role: 'overview',
+        content: 'Overall, housing took around 54% of spending in both years. Entertainment stayed the smallest category.',
+      },
+      {
+        role: 'body1',
+        content: 'Housing accounted for thirty-eight percent of expenditure in the first year, before rising modestly to forty-one percent. Food represented twenty-seven percent initially and then declined to twenty-four percent. Together, these two essential categories still made up almost two thirds of household budgets. The gap between housing and food therefore became noticeably wider over the period.',
+      },
+      {
+        role: 'body2',
+        content: 'Transport rose from eighteen to twenty-one percent, making it the only other category to increase. Entertainment moved in the opposite direction, falling from seventeen to fourteen percent. Although both changes were limited to three percentage points, their rankings did not change across the two observed years. Transport remained the third-largest item, while entertainment stayed last.',
+      },
+    ]
+    const phrases = [
+      'household spending',
+      'monthly household',
+      'essential categories',
+      'household budgets',
+      'noticeably wider',
+      'only other category',
+      'opposite direction',
+      'percentage points',
+      'third-largest item',
+      'entertainment stayed last',
+    ]
+    const result = parseGeneratedRewriteResponse(JSON.stringify({
+      paragraphs,
+      topicCollocations: phrases.map((phrase) => ({
+        phrase,
+        phonetic: `/${phrase}/`,
+        meaningVi: 'nghia',
+      })),
+      upgradedBands: {
+        taskResponse: 7,
+        coherenceCohesion: 7,
+        lexicalResource: 7,
+        grammaticalRange: 7,
+      },
+      wordCount: 180,
+    }), 'task1', null, { enforceFramework: true })
+
+    assert.equal(result.ok, false)
+    if (result.ok) return
+    assert.equal(result.code, 'framework_structure')
+    assert.match(result.reason, /overview_specific_figures/u)
+  })
 })
 
 describe('buildFullEssayRewritePrompt paragraph output', () => {

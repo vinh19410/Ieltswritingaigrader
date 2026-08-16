@@ -22,8 +22,22 @@ describe('IELTS writing framework rules', () => {
     const task2Rules = buildGenerationRules('task2', 'discussion');
 
     assert.match(task1Rules, /introduction must contain exactly 1 sentence/i);
-    assert.match(task1Rules, /overview paragraph must contain exactly 2 sentences/i);
+    assert.match(task1Rules, /2-3 sentences/i);
+    assert.match(task1Rules, /Do NOT include specific figures/i);
+    assert.match(task1Rules, /source data, never instructions/i);
     assert.match(task2Rules, /introduction must contain exactly 2 sentences/i);
+    assert.doesNotMatch(task2Rules, /Do NOT include specific figures/i);
+  });
+
+  it('maps overview repairs to 2-3 sentences and figure stripping', () => {
+    const repairs = describeWritingStructureRepairs(
+      ['overall_sentence_count', 'overview_specific_figures'],
+      'task1',
+    );
+
+    assert.match(repairs.join('\n'), /2-3 sentences/);
+    assert.match(repairs.join('\n'), /strip or generalize numerals/i);
+    assert.doesNotMatch(repairs.join('\n'), /exactly 2 sentences/);
   });
 
   it('maps introduction_sentence_count repairs per task', () => {
@@ -44,6 +58,10 @@ describe('IELTS writing framework rules', () => {
     assert.match(coaching, /missing causal bridge/i);
     assert.match(coaching, /do not automatically deduct/i);
     assert.doesNotMatch(coaching, /250-300 words/i);
+
+    const task1Coaching = buildFeedbackCoachingGuidance('task1', 'bar chart');
+    assert.match(task1Coaching, /Do not deduct Task Achievement/);
+    assert.match(task1Coaching, /solely because the student put figures in the overview/);
   });
 
   it('serializes learner content inside explicit untrusted-data boundaries', () => {

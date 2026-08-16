@@ -53,7 +53,7 @@
       },
       "overview": {
         "label": "Overview",
-        "placeholder": "Summarize 2-3 key trends or standout features..."
+        "placeholder": "Write 2–3 sentences on main features (highest/lowest, trend, similarity/difference). No figures. Put numbers in the body."
       },
       "body1": {
         "label": "Body 1",

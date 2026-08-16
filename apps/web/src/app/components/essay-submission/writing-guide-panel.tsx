@@ -348,7 +348,7 @@ function Task1Guide({ questionType }: { questionType: string }) {
       </GuideSection>
 
       <GuideSection title="2. Tổng quan (Overview)" color="text-blue-600">
-        <p>Nêu 2-3 xu hướng/đặc điểm nổi bật nhất của dữ liệu.</p>
+        <p>Nêu 2–3 câu tóm tắt đặc điểm chính (cao nhất/thấp nhất, xu hướng, giống/khác). Không viết số liệu. Số để phần Body.</p>
         <p className="mt-1 text-muted-foreground">
           Đây là phần quan trọng nhất — thiếu Overview sẽ bị trừ điểm nặng.
         </p>

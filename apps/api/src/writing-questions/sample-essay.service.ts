@@ -7,6 +7,7 @@ import { createSampleSourceHash } from '../ielts-writing-framework/sample-source
 import { normalizeSampleEssaySections } from './sample-essay-model-output';
 import type { SampleEssayFrameworkEntry, WritingQuestionSampleDoc } from './sample-essay-types';
 import { SampleEssayFrameworkService } from './sample-essay-framework.service';
+import { isOverviewFreeOfSpecificFigures } from '../ielts-writing-framework/ielts-writing-overview-figure-lint';
 
 const PUBLIC_STATUS = 'published';
 
@@ -39,12 +40,30 @@ export class SampleEssayService {
     try {
       generated = await this.frameworkService.generateOnDemand(questionId, version);
     } catch (error) {
-      // Keep serving the pre-framework essay instead of a hard 503 when lazy
-      // generation fails (paid provider errors, stubborn validation).
+      if (question.task === 'task1') {
+        const cleanFallback = this.firstCleanTask1Fallback(question);
+        if (cleanFallback) return this.toResponse(questionId, question.task, cleanFallback);
+        throw error;
+      }
+      // Task 2 can still serve the pre-framework essay when lazy generation fails.
       if (question.sampleEssay) return this.toResponse(questionId, question.task, question.sampleEssay);
       throw error;
     }
     return this.toResponse(questionId, question.task, generated);
+  }
+
+  private firstCleanTask1Fallback(
+    question: WritingQuestionSampleDoc,
+  ): SampleEssayFrameworkEntry | WritingQuestionSampleDoc['sampleEssay'] | undefined {
+    const frameworks = question.sampleEssayFrameworks ?? {};
+    for (const [version, entry] of Object.entries(frameworks)) {
+      if (version === IELTS_WRITING_FRAMEWORK_VERSION || !entry) continue;
+      if (isOverviewFreeOfSpecificFigures(entry.sections)) return entry;
+    }
+    if (question.sampleEssay && isOverviewFreeOfSpecificFigures(question.sampleEssay.sections)) {
+      return question.sampleEssay;
+    }
+    return undefined;
   }
 
   private currentEntry(question: WritingQuestionSampleDoc, version: string): SampleEssayFrameworkEntry | undefined {
