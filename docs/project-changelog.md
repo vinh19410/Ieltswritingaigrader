@@ -2,6 +2,12 @@
 
 ## 2026-08-16
 
+- Released **v0.0.44** to production (ships the develop window since v0.0.43): iPad collocation right frame at `lg` (issue #204 / beta PR #205) and committed learning-content prewarm run reports — details below.
+
+- **iPad collocation right frame** (issue #204, beta PR #205): official-question submit now shows the three-column layout (guide | editor | collocations) from the `lg` 1024 breakpoint instead of `xl` 1280. Layout lives in `getEssaySubmissionLayout` (`apps/web/src/app/components/essay-submission/essay-submission-layout.ts`); custom questions still hide the collocation pane. DeviceGuard and the Full Test exam pane are unchanged. `isXl` / `min-width: 1280px` are gone from `EssaySubmission.tsx`.
+- **docs(prewarm):** learning-content prewarm run reports added under `plans/reports/` (already on develop).
+- Validation: focused layout 12/12; `pnpm test` 1172/1172 (api 906 + web 157 + contracts 109); typecheck 5/5; pre-landing review 0 critical / 0 informational. No contract/API/DB change.
+
 - Released **v0.0.43** to production (ships the develop window since v0.0.42): Task 1 writing guide teacher framework (issue #200 / PR #202), local-only learning-content prewarm CLI, and provider-outage classification in validated generation — details below.
 
 - **Task 1 guide teacher framework** (issue #200): Task 1 guides switched from four `generic` sections to the teacher-scaffold pattern Task 2 already uses — exactly 4 sections keyed by new contract kinds `t1-introduction` / `t1-overview` / `t1-body` ×2 (`packages/contracts/src/writing-question-contracts.ts`), with `t1-overview` carrying a `visualType` enum (`no-change` | `changes-over-time` | `map` | `process`) that drives overview/body strategy per visual family; the web falls back to the generic renderer for unknown kinds, so new kinds stay non-breaking for shipped frontends. `GUIDE_SCHEMA_VERSION` bumped `2026-08-14-v2` → `2026-08-15-v2` so cached guides regenerate lazily. A parser parity gate requires exactly the four scaffold sections in order (body titles compared after trim/case normalize so cosmetic padding never burns a paid repair attempt). Image input is lenient: a present-but-invalid question image downgrades the model call to text-only instead of failing generation (sample essays keep hard-requiring a valid visual).

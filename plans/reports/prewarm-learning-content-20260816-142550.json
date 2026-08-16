@@ -1,0 +1,138 @@
+{
+  "mode": "apply",
+  "essayVersion": "2026-08-15-v1",
+  "startedAt": "2026-08-16T07:25:31.178Z",
+  "finishedAt": "2026-08-16T07:25:50.618Z",
+  "abortedReason": "aborted after 10 consecutive provider errors; last: provider request failed: 503 No available channel for model gpt-5.6-luna in group Codex (distributor) (request id: 202608161425541549524312ZrfdzVB)",
+  "totals": {
+    "writing-guide": {
+      "total": 762,
+      "cached": 0,
+      "generated": 0,
+      "success": 0,
+      "failed": 0,
+      "error": 10,
+      "wouldGenerate": 0
+    },
+    "collocations": {
+      "total": 762,
+      "cached": 0,
+      "generated": 0,
+      "success": 0,
+      "failed": 0,
+      "error": 0,
+      "wouldGenerate": 0
+    },
+    "sample-essay": {
+      "total": 762,
+      "cached": 0,
+      "generated": 0,
+      "success": 0,
+      "failed": 0,
+      "error": 0,
+      "wouldGenerate": 0
+    }
+  },
+  "records": [
+    {
+      "questionId": "6a16a00148e1713b2ca37801",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Handheld Gaming and Societal Harm",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 503 No available channel for model gpt-5.6-luna in group Codex (distributor) (request id: 20260816142538109739115VCv33QxG)",
+      "durationMs": 2151
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37802",
+      "task": "task2",
+      "type": "causes, problems and solutions",
+      "title": "Throwaway Culture: Causes & Effects",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 503 No available channel for model gpt-5.6-luna in group Codex (distributor) (request id: 20260816142539718128940M7F3a7Io)",
+      "durationMs": 1605
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37803",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Work & Meaning in Life",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 503 No available channel for model gpt-5.6-luna in group Codex (distributor) (request id: 20260816142541715213793eFvICFKo)",
+      "durationMs": 2002
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37804",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Traditional Foods Replaced By Fast Food",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 503 No available channel for model gpt-5.6-luna in group Codex (distributor) (request id: 20260816142543402447016SMi5S7OA)",
+      "durationMs": 1682
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37805",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Parental Supervision vs Children's Freedom",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 503 No available channel for model gpt-5.6-luna in group Codex (distributor) (request id: 20260816142545371853101R19mBUpj)",
+      "durationMs": 1970
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37806",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Sports Funding: Athletes vs Public",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 503 No available channel for model gpt-5.6-luna in group Codex (distributor) (request id: 2026081614254736218979UdgiGscR)",
+      "durationMs": 1670
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37807",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Zoos: Cruel or Useful?",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 503 No available channel for model gpt-5.6-luna in group Codex (distributor) (request id: 202608161425487513090800QDkReeY)",
+      "durationMs": 1710
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37808",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Crime prevention: Prison vs. education",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 503 No available channel for model gpt-5.6-luna in group Codex (distributor) (request id: 20260816142550613440233nljQ5Iib)",
+      "durationMs": 1869
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca37809",
+      "task": "task2",
+      "type": "agree or disagree",
+      "title": "Public Art & City Livability",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 503 No available channel for model gpt-5.6-luna in group Codex (distributor) (request id: 20260816142552276396764csSvHqNK)",
+      "durationMs": 1656
+    },
+    {
+      "questionId": "6a16a00148e1713b2ca3780a",
+      "task": "task2",
+      "type": "discussion",
+      "title": "Free public libraries versus internet access",
+      "content": "writing-guide",
+      "status": "error",
+      "detail": "provider request failed: 503 No available channel for model gpt-5.6-luna in group Codex (distributor) (request id: 202608161425541549524312ZrfdzVB)",
+      "durationMs": 1892
+    }
+  ]
+}

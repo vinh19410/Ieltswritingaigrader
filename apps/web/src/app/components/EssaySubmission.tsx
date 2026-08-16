@@ -28,6 +28,7 @@ import {
 import { Badge } from "./ui/badge";
 import { WritingGuidePanel } from "./essay-submission/writing-guide-panel";
 import { CollocationSuggestionsPanel } from "./essay-submission/collocation-suggestions-panel";
+import { getEssaySubmissionLayout } from "./essay-submission/essay-submission-layout";
 import { WritingTimer } from "./essay-submission/writing-timer";
 import {
   StructuredEssayForm,
@@ -98,7 +99,6 @@ export function EssaySubmission({
   const queryClient = useQueryClient();
   const setRevisionContent = useAppFlowStore((s) => s.setRevisionContent);
   const isLg = useMediaQuery("(min-width: 1024px)");
-  const isXl = useMediaQuery("(min-width: 1280px)");
   const [taskType, setTaskType] = useState<WritingTaskType>(selectedQuestion?.task ?? "task2");
   const [essayType, setEssayType] = useState<EssayType>((selectedQuestion?.type as EssayType | undefined) ?? "opinion");
   const [question, setQuestion] = useState<string>(selectedQuestion?.prompt ?? "");
@@ -290,7 +290,11 @@ export function EssaySubmission({
     ? { id: "custom", task: taskType, type: essayType, title: "Custom", prompt: question }
     : null);
 
-  const editorDefaultSize = (isXl && !isCustomQuestion) ? 56 : isLg ? 78 : 100;
+  // Viewport ≥1024 shares one layout; concrete Mini/Air/Pro widths live in helper tests.
+  const layout = getEssaySubmissionLayout({
+    width: isLg ? 1024 : 1023,
+    isCustomQuestion,
+  });
   const timerResetKey = `${selectedQuestion?.id ?? "manual"}:${isRevision ? "revision" : "draft"}`;
 
   return (
@@ -319,9 +323,9 @@ export function EssaySubmission({
 
       {isGrading && <GradingInProgressOverlay />}
 
-      {isLg && (
+      {layout.showGuide && (
         <>
-          <ResizablePanel id="guide" defaultSize={22} minSize={15}>
+          <ResizablePanel id="guide" defaultSize={layout.guideDefaultSize} minSize={15}>
             <aside className="flex h-full w-full flex-col border-r bg-muted/20">
               <div className="flex h-12 items-center border-b px-4">
                 <h2 className="text-sm font-semibold">{t('guide.title')}</h2>
@@ -335,7 +339,7 @@ export function EssaySubmission({
         </>
       )}
 
-      <ResizablePanel id="editor" defaultSize={editorDefaultSize} minSize={40}>
+      <ResizablePanel id="editor" defaultSize={layout.editorDefaultSize} minSize={40}>
         <main className="flex h-full min-w-0 flex-col">
           <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
             <div className="flex min-w-0 flex-wrap items-center gap-3">
@@ -434,10 +438,10 @@ export function EssaySubmission({
         </main>
       </ResizablePanel>
 
-      {isXl && !isCustomQuestion && (
+      {layout.showCollocations && (
         <>
           <ResizableHandle withHandle />
-          <ResizablePanel id="collocations" defaultSize={22} minSize={15}>
+          <ResizablePanel id="collocations" defaultSize={layout.collocationDefaultSize} minSize={15}>
             <aside className="flex h-full w-full flex-col border-l bg-muted/20">
               <div className="flex h-12 items-center border-b px-4">
                 <h2 className="text-sm font-semibold">Collocations</h2>
