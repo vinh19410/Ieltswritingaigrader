@@ -139,6 +139,20 @@ describe('LearningContentPrewarmService', () => {
     assert.deepEqual(seenFilters[0], { status: 'published', task: 'task1' });
   });
 
+  it('limit caps the sweep to the first N questions across all kinds', async () => {
+    const docs = [makeDoc({ title: 'q1' }), makeDoc({ title: 'q2' }), makeDoc({ title: 'q3' })];
+    const service = makeService({ docs });
+
+    const summary = await service.prewarmAll({ apply: true, limit: 2 });
+    // 2 questions × 3 content kinds, never touching the third question.
+    assert.equal(summary.records.length, 6);
+    assert.ok(summary.records.every((record) => record.questionId !== docs[2]._id.toString()));
+    for (const totals of Object.values(summary.totals)) {
+      assert.equal(totals.total, 2);
+      assert.equal(totals.success, 2);
+    }
+  });
+
   it('apply runs guide, then collocations, then sample essay per question', async () => {
     const doc = makeDoc();
     const order: string[] = [];

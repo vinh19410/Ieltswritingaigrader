@@ -111,7 +111,7 @@ Three AI-generated learning surfaces are cached inline on each `writing_question
 # All-in-one sweep with per-question tracking report (guide → collocations → sample essay):
 pnpm --filter @writebuddy/api prewarm:learning-content             # dry-run inventory (no AI calls)
 pnpm --filter @writebuddy/api prewarm:learning-content --apply     # generate + persist
-# Useful flags: --task task1|task2, --batch-size N, --batch-delay-ms M, --essay-version V, --report-dir DIR
+# Useful flags: --task task1|task2, --batch-size N, --batch-delay-ms M, --essay-version V, --limit N (first N questions only), --report-dir DIR
 # NOTE: attach flags directly WITHOUT a `--` separator — newer pnpm forwards it to the CLI,
 # which then treats the flags as plain text and silently ignores them.
 ```

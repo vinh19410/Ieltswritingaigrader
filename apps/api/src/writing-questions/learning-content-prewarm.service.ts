@@ -71,6 +71,8 @@ export interface LearningContentPrewarmOptions {
   essayVersion?: string;
   batchSize?: number;
   batchDelayMs?: number;
+  /** Cap on questions processed (first N in collection order) — smoke runs. */
+  limit?: number;
 }
 
 /** Per-question outcome of one content-kind run inside the sweep. */
@@ -131,7 +133,11 @@ export class LearningContentPrewarmService {
     // identical per-question "Invalid framework version" failures.
     assertFrameworkVersion(essayVersion);
     const startedAt = new Date();
-    const questions = await this.loadQuestions(options.task);
+    const allQuestions = await this.loadQuestions(options.task);
+    // First N in collection order; the clamp keeps a negative limit from
+    // making slice() drop trailing questions instead (a negative end is an
+    // offset from the end).
+    const questions = options.limit !== undefined ? allQuestions.slice(0, Math.max(0, options.limit)) : allQuestions;
 
     const totals = {} as Record<LearningContentKind, LearningContentPrewarmTotals>;
     for (const kind of LEARNING_CONTENT_KINDS) {

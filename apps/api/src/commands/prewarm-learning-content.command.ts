@@ -12,6 +12,7 @@ interface PrewarmLearningContentOptions {
   essayVersion?: string;
   batchSize?: number;
   batchDelayMs?: number;
+  limit?: number;
   reportDir?: string;
 }
 
@@ -54,6 +55,7 @@ export class PrewarmLearningContentCommand extends CommandRunner {
       essayVersion: options.essayVersion,
       batchSize: options.batchSize,
       batchDelayMs: options.batchDelayMs,
+      limit: options.limit,
     });
 
     // Print the summary before attempting the report write: a full sweep can
@@ -134,6 +136,18 @@ export class PrewarmLearningContentCommand extends CommandRunner {
     const n = Number.parseInt(value, 10);
     if (!Number.isFinite(n) || n < 0) {
       throw new Error(`--batch-delay-ms must be a non-negative integer, got: ${value}`);
+    }
+    return n;
+  }
+
+  @Option({
+    flags: '-l, --limit <n>',
+    description: 'Process only the first N published questions (smoke runs against real env)',
+  })
+  parseLimit(value: string): number {
+    const n = Number.parseInt(value, 10);
+    if (!Number.isFinite(n) || n < 1) {
+      throw new Error(`--limit must be a positive integer, got: ${value}`);
     }
     return n;
   }
