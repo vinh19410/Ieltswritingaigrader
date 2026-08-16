@@ -6,6 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { MONGO_DB } from '../database/database.constants';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 import { runValidatedWritingGeneration } from '../ielts-writing-framework/validated-writing-generation';
+import { validateConfiguredMultimodalSource } from '../ielts-writing-framework/multimodal-source-policy';
 import {
   GUIDE_SCHEMA_VERSION,
   type GuideSection,
@@ -33,6 +34,7 @@ interface WritingQuestionDoc {
   type: string;
   title: string;
   prompt: string;
+  imageUrl?: string;
   status?: string;
   writingGuide?: {
     sections: GuideSection[];
@@ -260,13 +262,17 @@ export class WritingGuideService {
     // JSON is almost always unclosed, so we surface `truncated` as a first
     // issue — the repair prompt knows to shorten output for that code.
     let lastFinishReason: string | undefined;
+    // Image input is lenient: an invalid or missing image downgrades the call
+    // to text-only instead of failing guide generation (unlike the sample
+    // essay, which hard-requires a valid Task 1 visual).
+    const guideImageUrl = this.validateGuideImage(question.imageUrl);
 
     const { value: sections } = await runValidatedWritingGeneration({
       callModel: async ({ attemptKind, previousIssues }) => {
         const response = await this.openai.chat.completions.create({
           model: this.model,
           messages: buildWritingGuideMessages(
-            question,
+            { ...question, imageUrl: guideImageUrl },
             attemptKind === 'repair' ? previousIssues : [],
           ),
           response_format: { type: 'json_object' },
@@ -322,5 +328,20 @@ export class WritingGuideService {
       },
     );
     return { sections, generatedAt };
+  }
+
+  /**
+   * Validate a question image for multimodal guide input. Returns the URL
+   * when it passes the configured source policy, `undefined` otherwise —
+   * generation continues text-only rather than failing.
+   */
+  private validateGuideImage(imageUrl: string | undefined): string | undefined {
+    if (!imageUrl) return undefined;
+    const policy = validateConfiguredMultimodalSource(imageUrl, {
+      configuredHosts: this.configService.get<string>('SAMPLE_ESSAY_IMAGE_HOSTS'),
+      defaultHosts: ['cms.youpass.vn'],
+      r2PublicUrl: this.configService.get<string>('R2_PUBLIC_URL'),
+    });
+    return policy.ok ? policy.url : undefined;
   }
 }

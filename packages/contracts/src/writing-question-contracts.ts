@@ -56,7 +56,7 @@ export function getTaskLabel(task: WritingQuestionTask): string {
  * (and by the prewarm command). Bumping is the single source of truth for
  * "cache is stale, regenerate" — there is no big-bang invalidate.
  */
-export const GUIDE_SCHEMA_VERSION = '2026-08-15-v1'
+export const GUIDE_SCHEMA_VERSION = '2026-08-15-v2'
 
 /**
  * Legacy compat field inside a body section: the guide prompt no longer asks

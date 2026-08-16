@@ -61,6 +61,9 @@ export function parseGeneratedWritingGuide(
   if (task === 'task2' && !hasTask2Framework(sectionResults)) {
     return { ok: false, issues: ['missing_sections'] }
   }
+  if (task === 'task1' && !hasTask1Framework(sectionResults)) {
+    return { ok: false, issues: ['missing_sections'] }
+  }
 
   return { ok: true, sections: sectionResults }
 }
@@ -95,4 +98,23 @@ function hasTask2Framework(sections: GuideSection[]): boolean {
     else return false // any other kind breaks parity
   }
   return intro === 1 && body === 2 && conclusion === 1 && paraphrasing >= 1
+}
+
+/**
+ * Task 1 must contain exactly the four scaffold sections in order. Body
+ * titles are compared after trim + case normalization: the model sometimes
+ * pads casing/whitespace, which is cosmetic and must not burn a paid repair
+ * attempt. Everything else stays strict — kinds, order, and the visualType
+ * enum (enforced upstream by zod).
+ */
+function hasTask1Framework(sections: GuideSection[]): boolean {
+  if (sections.length !== 4) return false
+  const [introduction, overview, body1, body2] = sections
+  const normalizedTitle = (value: string) => value.trim().toLowerCase()
+  return introduction.kind === 't1-introduction'
+    && overview.kind === 't1-overview'
+    && body1.kind === 't1-body'
+    && normalizedTitle(body1.title) === 'body 1'
+    && body2.kind === 't1-body'
+    && normalizedTitle(body2.title) === 'body 2'
 }
