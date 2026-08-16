@@ -16,10 +16,32 @@ export class ValidatedWritingGenerationError extends Error {
     readonly providerRequests: number,
     readonly issues: string[] = [],
     options?: ErrorOptions,
+    /**
+     * The triggering provider error when the request itself failed (as opposed
+     * to a completed request whose output failed validation). Lets callers
+     * classify transient provider outages apart from deterministic rejections.
+     */
+    readonly providerError?: unknown,
   ) {
     super(message, options);
     this.name = 'ValidatedWritingGenerationError';
   }
+}
+
+/**
+ * Human-readable failure text for an attempt: the provider error message when
+ * the request failed, the validation issue codes otherwise. Without this the
+ * provider-error case degrades to an empty string (`issues` is empty before
+ * any validation ran), which is how provider outages used to disappear from
+ * the usage logs.
+ */
+export function describeAttemptFailure(event: WritingGenerationAttemptEvent): string {
+  if (event.validationOutcome === 'provider_error') {
+    if (event.providerError instanceof Error) return event.providerError.message;
+    if (event.providerError !== undefined) return String(event.providerError);
+    return 'unknown provider error';
+  }
+  return event.issues.join(',');
 }
 
 type ValidationResult<T> =
@@ -54,6 +76,7 @@ export async function runValidatedWritingGeneration<TRaw, TValue>(options: {
         providerRequests,
         previousIssues,
         { cause },
+        cause,
       );
     }
 

@@ -277,7 +277,7 @@ ${TASK_2_REWRITE_RECENTER}`}
 - Canonical generation framework:
 ${buildGenerationRules(essay.task, essay.type)}
 ${frameworkRepairIssues.length
-  ? `- Repair requirements:\n${describeWritingStructureRepairs(frameworkRepairIssues).map((line) => `  - ${line}`).join('\n')}`
+  ? `- Repair requirements:\n${describeWritingStructureRepairs(frameworkRepairIssues, essay.task).map((line) => `  - ${line}`).join('\n')}`
   : ''}
 ${collocationRepairIssues.length
   ? `- Repair requirements (collocations):\n${describeCollocationRepairs(collocationRepairIssues, { isTask1 }).map((line) => `  - ${line}`).join('\n')}`
@@ -287,7 +287,7 @@ ${phoneticRepairIssues.length
   : ''}
 - HARD STRUCTURE LIMITS:
   - Task 2: 250-300 words total; introduction exactly 2 sentences; each body paragraph 4-7 sentences; conclusion present
-  - Task 1: >=150 words total (prefer >=160); introduction exactly 2 sentences; overview exactly 2 sentences; body paragraphs with concrete source detail
+  - Task 1: >=150 words total (prefer >=160); introduction exactly 1 sentence; overview exactly 2 sentences; body paragraphs with concrete source detail
 - Return exactly 4 complete paragraphs in the paragraphs array using these task-specific roles:
   - Task 2: introduction, body1, body2, conclusion
   - Task 1: introduction, overview, body1, body2

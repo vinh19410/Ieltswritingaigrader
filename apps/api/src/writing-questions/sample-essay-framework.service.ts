@@ -7,7 +7,7 @@ import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 import { MONGO_DB } from '../database/database.constants';
 import { validateConfiguredMultimodalSource } from '../ielts-writing-framework/multimodal-source-policy';
 import { createSampleSourceHash } from '../ielts-writing-framework/sample-source-identity';
-import { runValidatedWritingGeneration, ValidatedWritingGenerationError } from '../ielts-writing-framework/validated-writing-generation';
+import { runValidatedWritingGeneration, describeAttemptFailure, ValidatedWritingGenerationError } from '../ielts-writing-framework/validated-writing-generation';
 import { createGradingOpenAiClient } from '../grading/grading-openai-runtime';
 import { countVerbatimCollocationUsage, parseGeneratedSampleEssay } from './sample-essay-model-output';
 import { buildSampleEssayMessages, type SampleEssayAnchors } from './sample-essay-prompt-builder';
@@ -68,6 +68,16 @@ export class SampleEssayFrameworkService {
     return { status: fromCache ? 'cached' : 'generated' };
   }
 
+  /**
+   * Read-only cache check for inventory tooling (prewarm dry-run): true when
+   * the doc holds a current entry for `version` (sourceHash match + parse).
+   * Never generates — unlike `prewarmQuestion`.
+   */
+  isEntryCurrent(question: WritingQuestionSampleDoc, version: string): boolean {
+    assertFrameworkVersion(version);
+    return this.hasCurrentEntry(question, version);
+  }
+
   private enqueueGeneration(questionId: string, version: string): Promise<GeneratedEntry> {
     const key = `${questionId}:${version}`;
     const existing = this.inFlight.get(key);
@@ -105,9 +115,17 @@ export class SampleEssayFrameworkService {
       } catch (error) {
         // One question that keeps failing validation must not abort the fleet
         // prewarm; record it and keep going so the rest of the batch caches.
-        const detail = error instanceof ValidatedWritingGenerationError && error.issues.length
-          ? `: ${error.issues.join(',')}`
-          : '';
+        // Provider failures carry the real cause; validation failures carry
+        // their issue codes.
+        let detail = '';
+        if (error instanceof ValidatedWritingGenerationError) {
+          if (error.providerError !== undefined) {
+            const cause = error.providerError instanceof Error ? error.providerError.message : String(error.providerError);
+            detail = `: ${cause}`;
+          } else if (error.issues.length > 0) {
+            detail = `: ${error.issues.join(',')}`;
+          }
+        }
         result = { status: 'failed', reason: `${error instanceof Error ? error.message : 'unknown error'}${detail}` };
       }
       summary[result.status] += 1;
@@ -126,10 +144,22 @@ export class SampleEssayFrameworkService {
 
     // The essay is anchored to the cached guide + collocation set, so make sure
     // both exist before generating (each service no-ops on a fresh cache).
-    await Promise.all([
+    // A collocation failure must NOT kill the essay: the collocation service
+    // throws on a single failed attempt, so catch it here and let the essay
+    // generate without a collocation anchor (the verbatim floor only applies
+    // when phrases exist). A guide failure still throws — the essay cannot
+    // anchor without the guide.
+    const [guideResult, collocationResult] = await Promise.allSettled([
       this.writingGuideService.getOrGenerateGuide(questionId),
       this.collocationService.getOrGenerateSuggestions(questionId),
     ]);
+    if (guideResult.status === 'rejected') throw guideResult.reason;
+    if (collocationResult.status === 'rejected') {
+      console.warn(
+        `Collocation generation failed for question ${questionId}; generating essay without collocation anchor`,
+        collocationResult.reason,
+      );
+    }
     // Re-read so the anchors below and the persisted caches in the source hash
     // are byte-identical to what later reads will hash.
     question = await collection.findOne({ _id: new ObjectId(questionId), status: PUBLIC_STATUS });
@@ -175,7 +205,12 @@ export class SampleEssayFrameworkService {
           totalTokens: response?.usage?.total_tokens ?? 0,
           latencyMs: event.latencyMs,
           success: event.validationOutcome === 'valid',
-          error: event.validationOutcome === 'valid' ? undefined : event.issues.join(',').slice(0, 300),
+          // Includes the provider error message on provider_error; issues
+          // alone are empty there, which used to log failures with no reason.
+          error:
+            event.validationOutcome === 'valid'
+              ? undefined
+              : describeAttemptFailure(event).slice(0, 300),
           frameworkVersion: version,
           attemptKind: event.attemptKind,
           validationOutcome: event.validationOutcome,
@@ -225,16 +260,21 @@ export class SampleEssayFrameworkService {
   }
 
   private buildAnchors(question: WritingQuestionSampleDoc): SampleEssayAnchors {
+    // A structurally-bad cached collocation set (regeneration failed, so the
+    // old shape is still on the doc) must be dropped, not cast — anchoring
+    // must never crash the essay it is supposed to decorate. An empty result
+    // also yields no anchor so the prompt never advertises a vocabulary list
+    // it does not carry.
+    const collocationGroups = question.collocationSuggestions
+      ? toSafeCollocationGroups(question.collocationSuggestions.groups)
+      : [];
     return {
       guide: question.writingGuide
         ? { sections: question.writingGuide.sections as GuideSection[] }
         : undefined,
-      collocations: question.collocationSuggestions
-        ? { groups: question.collocationSuggestions.groups as CollocationGroup[] }
-        : undefined,
+      collocations: collocationGroups.length > 0 ? { groups: collocationGroups } : undefined,
     };
   }
-
   private validateTask1Image(imageUrl: string | undefined): string | undefined {
     if (!imageUrl) return undefined;
     const policy = validateConfiguredMultimodalSource(imageUrl, {
@@ -246,6 +286,25 @@ export class SampleEssayFrameworkService {
   }
 }
 
-function assertFrameworkVersion(version: string): void {
+export function assertFrameworkVersion(version: string): void {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(version)) throw new Error('Invalid framework version');
+}
+
+/**
+ * Validate a cached collocation set far enough for anchor use: every group
+ * needs a string category and items whose phrases are strings. Returns the
+ * groups as-is when the shape holds; an unparseable set becomes an empty list
+ * so the essay generates without a collocation anchor instead of crashing.
+ */
+function toSafeCollocationGroups(groups: unknown): CollocationGroup[] {
+  if (!Array.isArray(groups) || groups.length === 0) return [];
+  const safe: CollocationGroup[] = [];
+  for (const group of groups) {
+    if (typeof group !== 'object' || group === null) return [];
+    const { category, items } = group as { category?: unknown; items?: unknown };
+    if (typeof category !== 'string' || !Array.isArray(items)) return [];
+    if (items.some((item) => typeof (item as { phrase?: unknown })?.phrase !== 'string')) return [];
+    safe.push({ category, items: items as CollocationGroup['items'] });
+  }
+  return safe;
 }

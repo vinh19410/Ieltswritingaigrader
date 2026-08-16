@@ -45,6 +45,10 @@ describe('runValidatedWritingGeneration', () => {
         assert.ok(error instanceof ValidatedWritingGenerationError);
         assert.equal(error.providerStarted, true);
         assert.equal(error.providerRequests, 1);
+        // The triggering provider error must survive the wrap so callers can
+        // classify provider outages apart from validation rejections.
+        assert.ok(error.providerError instanceof Error);
+        assert.match((error.providerError as Error).message, /provider unavailable/);
         return true;
       },
     );

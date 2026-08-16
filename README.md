@@ -94,14 +94,31 @@ The importer loads these values from the shell environment, `apps/api/.env`, or 
 Dry-run is the default and connects to MongoDB only to count existing hashes:
 
 ```bash
-pnpm --filter @writebuddy/api import:writing-questions -- --input <file>
+pnpm --filter @writebuddy/api import:writing-questions --input <file>
 ```
 
 Apply mode is the only write path:
 
 ```bash
-pnpm --filter @writebuddy/api import:writing-questions -- --input <file> --apply
+pnpm --filter @writebuddy/api import:writing-questions --input <file> --apply
 ```
+
+## Learning Content Prewarm (local only)
+
+Three AI-generated learning surfaces are cached inline on each `writing_questions` doc (writing guide, collocations, sample essay) and generated lazily on first read. Local CLI commands prewarm those caches ahead of users:
+
+```bash
+# All-in-one sweep with per-question tracking report (guide → collocations → sample essay):
+pnpm --filter @writebuddy/api prewarm:learning-content             # dry-run inventory (no AI calls)
+pnpm --filter @writebuddy/api prewarm:learning-content --apply     # generate + persist
+# Useful flags: --task task1|task2, --batch-size N, --batch-delay-ms M, --essay-version V, --limit N (first N questions only), --report-dir DIR
+# NOTE: attach flags directly WITHOUT a `--` separator — newer pnpm forwards it to the CLI,
+# which then treats the flags as plain text and silently ignores them.
+```
+
+Apply writes a per-question × per-content tracking report (`success` [cached|generated] / `failed` / `error` with reasons) to `plans/reports/prewarm-learning-content-<timestamp>.json` and `.md`, and exits non-zero when anything failed or errored. Each batch's progress line carries the latest `failed=`/`error=` reason (e.g. a provider outage message), and a sustained provider outage — 10 consecutive `error` results — aborts the sweep early with the reason instead of grinding every question against a dead endpoint. Single-kind sweeps also exist: `prewarm:writing-guide`, `prewarm:sample-essay-framework`.
+
+These commands are local-only: they refuse to run with `NODE_ENV=production`, so point `apps/api/.env` at the dev database and run only one prewarm at a time (concurrent sweeps race and waste tokens).
 
 ## Project Structure
 

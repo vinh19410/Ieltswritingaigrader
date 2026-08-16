@@ -568,7 +568,7 @@ describe('GradingRewriteService collocation cache validation', () => {
       imageUrl: 'https://cms.youpass.vn/assets/chart.png',
     };
     const task1Paragraphs = [
-      { role: 'introduction', content: `${paddedSentence('The chart shows shape purchasing decisions', 15)} ${paddedSentence('Readers pay attention to category changes', 15)}` },
+      { role: 'introduction', content: paddedSentence('The chart shows shape purchasing decisions while readers pay attention to category changes', 30) },
       { role: 'overview', content: `${paddedSentence('Brand loyalty recorded the largest share', 15)} ${paddedSentence('Product awareness remained the smallest measure', 15)}` },
       { role: 'body1', content: paddedSentence('Celebrity endorsements buying habits and emotional appeal moved together', 45) },
       { role: 'body2', content: paddedSentence('Social trends thoughtful consumption and consumer priorities changed gradually', 45) },
@@ -964,7 +964,7 @@ function createRewriteContent(overrides: Partial<RewriteContent> = {}): RewriteC
 
 function createTask1RewriteContent(): RewriteContent {
   const paragraphs = [
-    { role: 'introduction', content: `${paddedSentence('The chart shows shape purchasing decisions', 15)} ${paddedSentence('Readers pay attention to category changes', 15)}` },
+    { role: 'introduction', content: paddedSentence('The chart shows shape purchasing decisions while readers pay attention to category changes', 30) },
     { role: 'overview', content: `${paddedSentence('Brand loyalty recorded the largest share', 15)} ${paddedSentence('Product awareness remained the smallest measure', 15)}` },
     { role: 'body1', content: paddedSentence('Celebrity endorsements buying habits and emotional appeal moved together', 45) },
     { role: 'body2', content: paddedSentence('Social trends thoughtful consumption and consumer priorities changed gradually', 45) },

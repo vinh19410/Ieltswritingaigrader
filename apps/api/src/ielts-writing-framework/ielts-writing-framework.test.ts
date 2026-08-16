@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   buildFeedbackCoachingGuidance,
   buildGenerationRules,
+  describeWritingStructureRepairs,
   serializeUntrustedWritingData,
 } from './ielts-writing-framework';
 
@@ -14,6 +15,23 @@ describe('IELTS writing framework rules', () => {
     assert.match(mapRules, /spatial change/i);
     assert.doesNotMatch(mapRules, /single-year|multi-year/i);
     assert.match(chartRules, /single-year or multi-year/i);
+  });
+
+  it('teaches a one-sentence Task 1 introduction while Task 2 keeps two', () => {
+    const task1Rules = buildGenerationRules('task1', 'bar chart');
+    const task2Rules = buildGenerationRules('task2', 'discussion');
+
+    assert.match(task1Rules, /introduction must contain exactly 1 sentence/i);
+    assert.match(task1Rules, /overview paragraph must contain exactly 2 sentences/i);
+    assert.match(task2Rules, /introduction must contain exactly 2 sentences/i);
+  });
+
+  it('maps introduction_sentence_count repairs per task', () => {
+    const task1Repairs = describeWritingStructureRepairs(['introduction_sentence_count'], 'task1');
+    const task2Repairs = describeWritingStructureRepairs(['introduction_sentence_count'], 'task2');
+
+    assert.match(task1Repairs.join('\n'), /exactly 1 sentence/);
+    assert.match(task2Repairs.join('\n'), /exactly 2 sentences/);
   });
 
   it('keeps generation constraints separate from descriptor-based coaching', () => {

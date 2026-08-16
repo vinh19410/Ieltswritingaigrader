@@ -79,10 +79,74 @@ describe('buildSampleEssayMessages anchoring', () => {
     const system = String(messages[0]?.content);
     const user = JSON.stringify(messages[1]?.content);
 
-    assert.match(system, /Overview\/BODY hints/u);
+    assert.match(system, /ANCHORING: follow the teacher guide/u);
+    assert.match(system, /generic sections/u);
     assert.match(system, /at least 4 report collocations/u);
     assert.match(user, /image_url/u);
     assert.match(user, /teacher-guide-data/u);
+  });
+
+  it('anchors Task 1 essays on the t1-* scaffold kinds', () => {
+    const task1Question: WritingQuestionSampleDoc = {
+      _id: {} as never,
+      task: 'task1',
+      type: 'line graph',
+      title: 'Chart',
+      prompt: 'Compare the figures.',
+      status: 'published',
+    };
+    const scaffoldGuide: GuideSection[] = [
+      { kind: 't1-introduction', paraphraseHint: 'Paraphrase đề một câu.' },
+      { kind: 't1-overview', visualType: 'changes-over-time', overviewHint: 'Hai xu hướng chính.' },
+      { kind: 't1-body', title: 'Body 1', dataGrouping: 'Nhóm tăng.', comparisonFocus: 'So sánh mức tăng.' },
+      { kind: 't1-body', title: 'Body 2', dataGrouping: 'Nhóm giảm.', comparisonFocus: 'So sánh mức giảm.' },
+    ];
+    const messages = buildSampleEssayMessages(task1Question, undefined, [], {
+      guide: { sections: scaffoldGuide },
+      collocations: { groups: collocations },
+    });
+
+    const system = String(messages[0]?.content);
+    const user = JSON.stringify(messages[1]?.content);
+
+    assert.match(system, /paraphraseHint/u);
+    assert.match(system, /visualType/u);
+    assert.match(system, /dataGrouping/u);
+    assert.match(system, /at least 4 report collocations/u);
+    assert.match(user, /paraphraseHint/u);
+    assert.match(user, /teacher-guide-data/u);
+  });
+
+  it('enforces the one-sentence Task 1 introduction in hard limits', () => {
+    const task1Question: WritingQuestionSampleDoc = {
+      _id: {} as never,
+      task: 'task1',
+      type: 'line graph',
+      title: 'Chart',
+      prompt: 'Compare the figures.',
+      status: 'published',
+    };
+    const task1Messages = buildSampleEssayMessages(task1Question, undefined, [], {});
+    const task1System = String(task1Messages[0]?.content);
+    assert.match(task1System, /introduction exactly 1 sentence/u);
+    assert.match(task1System, /overview exactly 2 sentences/u);
+
+    const task2Messages = buildSampleEssayMessages(task2Question, undefined, [], {});
+    const task2System = String(task2Messages[0]?.content);
+    assert.match(task2System, /introduction: exactly 2 sentences/u);
+  });
+
+  it('wraps guide and collocation anchor data as untrusted', () => {
+    const messages = buildSampleEssayMessages(task2Question, undefined, [], {
+      guide: { sections: task2Guide },
+      collocations: { groups: collocations },
+    });
+    const user = JSON.stringify(messages[1]?.content);
+
+    assert.match(user, /teacher-guide-data/u);
+    assert.match(user, /<untrusted-teacher-guide>/u);
+    assert.match(user, /collocation-list-data/u);
+    assert.match(user, /<untrusted-collocation-list>/u);
   });
 
   it('omits anchoring rules when no cached guide or collocations exist', () => {
