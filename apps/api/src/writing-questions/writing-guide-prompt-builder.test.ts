@@ -116,8 +116,10 @@ describe('buildWritingGuideMessages', () => {
     const content = withImage[1].content
     assert.ok(Array.isArray(content), 'user content must be a parts array')
     if (Array.isArray(content)) {
-      assert.ok(content.some((part) => part.type === 'image_url'), 'must include an image_url part')
-      assert.ok(content.some((part) => part.type === 'text'), 'must keep the text part')
+      // TS narrows the array to text-only parts; the builder emits image_url parts at runtime.
+      const parts = content as Array<{ type: string }>
+      assert.ok(parts.some((part) => part.type === 'image_url'), 'must include an image_url part')
+      assert.ok(parts.some((part) => part.type === 'text'), 'must keep the text part')
     }
 
     const withoutImage = buildWritingGuideMessages({ task: 'task1', type: 'bar chart', prompt: 'p' }, [])
