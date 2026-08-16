@@ -7,7 +7,7 @@ effort: 26h
 issue: 69
 branch: codex/feat/issue-69-writing-framework
 tags: [feature, backend, grading, prompt, eval]
-blockedBy: []
+blockedBy: [260815-2012-cham-gat-hon-tr-ta-bat-nhieu-loi-hon-task1-task2]  # stricter TA/TR grading prompt invalidates writing-framework grading regression baseline; re-stamp after that plan lands
 blocks: []
 created: 2026-07-23
 ---

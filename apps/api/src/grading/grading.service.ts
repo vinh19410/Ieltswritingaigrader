@@ -19,7 +19,7 @@ import {
   resolveModelForTask,
 } from './grading-openai-runtime';
 import {
-  applyTask1ErrorCriterionDerivation,
+  applyErrorCriterionDerivation,
   dedupeAlignedGrammarErrors,
 } from './grading-error-normalization';
 import {
@@ -111,6 +111,9 @@ export class GradingService {
     };
     const startTime = Date.now();
     let validatedResponse: GeneratedGradingResponse | undefined;
+    // Set when the final attempt degraded Task 2 taskResponse errors instead of
+    // rejecting; recorded on the success usage log row so the rate is queryable.
+    let degradeUsageError: string | undefined;
 
     // A reply that fails schema or Task 1 enforcement arrives over a healthy connection,
     // so the SDK will not retry it. Validating inside this loop spends a second call on
@@ -145,6 +148,12 @@ export class GradingService {
         if (parseResult.foreignFieldPaths.length > 0) {
           this.logger.warn(
             `grading.script.sanitized task=${essay.task} paths=${parseResult.foreignFieldPaths.join('|')}`,
+          );
+        }
+        if (parseResult.taskResponseDegrade) {
+          degradeUsageError = parseResult.taskResponseDegrade.usageError;
+          this.logger.warn(
+            `grading.taskresponse.degraded task=${essay.task} dropped=${parseResult.taskResponseDegrade.droppedCount} reason=${degradeUsageError}`,
           );
         }
         break;
@@ -234,7 +243,7 @@ export class GradingService {
     }
 
     this.eventEmitter.emit('grading.completed', { userId });
-    logUsage(true);
+    logUsage(true, degradeUsageError);
 
     return gradingResult;
   }
@@ -253,7 +262,10 @@ export class GradingService {
     errors: GeneratedGradingResponse['errors'],
   ): GradingResponse['errors'] {
     const aligned = alignGrammarErrorsToEssay(essay.content, errors);
-    const withCriteria = essay.task === 'task1' ? applyTask1ErrorCriterionDerivation(aligned) : aligned;
+    const withCriteria = applyErrorCriterionDerivation(
+      aligned,
+      essay.task === 'task1' ? 'task1' : 'task2',
+    );
     return dedupeAlignedGrammarErrors(withCriteria);
   }
 }
