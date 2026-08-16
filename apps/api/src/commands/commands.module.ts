@@ -7,6 +7,7 @@ import { CrawlYoupassTask1Command } from './crawl-youpass-task1.command';
 import { CrawlYoupassTask2Command } from './crawl-youpass-task2.command';
 import { PrewarmSampleEssayFrameworkCommand } from './prewarm-sample-essay-framework.command';
 import { PrewarmWritingGuideCommand } from './prewarm-writing-guide.command';
+import { PrewarmLearningContentCommand } from './prewarm-learning-content.command';
 import { CrawlWritingQuestionsCommand } from './crawl-writing-questions.command';
 import { WritingQuestionsModule } from '../writing-questions/writing-questions.module';
 import { WritingQuestionCrawlerModule } from '../writing-question-crawler/writing-question-crawler.module';
@@ -29,6 +30,7 @@ const apiEnvFilePaths = [
     CrawlYoupassTask2Command,
     PrewarmSampleEssayFrameworkCommand,
     PrewarmWritingGuideCommand,
+    PrewarmLearningContentCommand,
     CrawlWritingQuestionsCommand,
   ],
 })

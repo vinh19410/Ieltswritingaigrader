@@ -328,3 +328,72 @@ describe('CollocationService dedupe and edge cases', () => {
     assert.equal(result, null);
   });
 });
+
+describe('CollocationService prewarmQuestion', () => {
+  it('returns cached without an AI call when the version matches and groups parse', async () => {
+    const doc = makeDoc({
+      collocationSuggestions: {
+        groups: VALID_GROUPS,
+        generatedAt: new Date('2026-08-01'),
+        version: COLLOCATION_PROMPT_VERSION,
+      },
+    });
+    const { service } = makeService(async () => doc);
+    stubModel(service, async () => {
+      throw new Error('AI must not be called');
+    });
+
+    assert.equal(await service.prewarmQuestion(doc._id.toString()), 'cached');
+  });
+
+  it('regenerates and returns generated when the cached version is stale', async () => {
+    const doc = makeDoc({
+      collocationSuggestions: { groups: VALID_GROUPS, generatedAt: new Date('2026-08-01'), version: 'old' },
+    });
+    let current = doc as Record<string, unknown>;
+    const { service, collection } = makeService(async (filter) => {
+      const f = filter as { _id?: ObjectId; status?: string };
+      if (f._id && !f._id.equals(current._id as ObjectId)) return null;
+      return current;
+    });
+    stubModel(service, async () => VALID_AI_RESPONSE);
+    // Make the persisted write visible to the follow-up read.
+    (collection as unknown as {
+      updateOne: (filter: unknown, payload: unknown) => Promise<{ matchedCount: number }>;
+    }).updateOne = async (_filter, payload) => {
+      const set = (payload as { $set: { collocationSuggestions: unknown } }).$set;
+      current = { ...current, collocationSuggestions: set.collocationSuggestions };
+      return { matchedCount: 1 };
+    };
+
+    assert.equal(await service.prewarmQuestion(doc._id.toString()), 'generated');
+  });
+
+  it('throws when regeneration fails and the stale set keeps being served', async () => {
+    const doc = makeDoc({
+      collocationSuggestions: { groups: VALID_GROUPS, generatedAt: new Date('2026-08-01'), version: 'old' },
+    });
+    const { service } = makeService(async () => doc);
+    stubModel(service, async () => {
+      throw new Error('provider outage');
+    });
+
+    await assert.rejects(
+      () => service.prewarmQuestion(doc._id.toString()),
+      /stale cache still served/,
+    );
+  });
+
+  it('throws for an invalid question id', async () => {
+    const { service } = makeService(async () => null);
+    await assert.rejects(() => service.prewarmQuestion('not-an-objectid'), /Invalid question id/);
+  });
+
+  it('throws when the question is not found', async () => {
+    const { service } = makeService(async () => null);
+    await assert.rejects(
+      () => service.prewarmQuestion(new ObjectId().toString()),
+      /Question not found/,
+    );
+  });
+});

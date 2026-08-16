@@ -93,6 +93,47 @@ export class CollocationService {
   }
 
   /**
+   * Prewarm a single question's collocation cache. Idempotent by prompt
+   * version: a doc already at `COLLOCATION_PROMPT_VERSION` with parseable
+   * groups returns `cached` without an AI call. Unlike the serving path, a
+   * failed regeneration that falls back to the stale set THROWS here — the
+   * goal of prewarm is a fresh cache, so serve-stale is a prewarm failure
+   * whose underlying reason must reach the tracking report.
+   */
+  async prewarmQuestion(questionId: string): Promise<'cached' | 'generated'> {
+    let objectId: ObjectId;
+    try {
+      objectId = new ObjectId(questionId);
+    } catch {
+      throw new Error('Invalid question id');
+    }
+    const collection = this.db.collection<WritingQuestionDoc>('writing_questions');
+    const doc = await collection.findOne({
+      _id: objectId,
+      status: PUBLIC_WRITING_QUESTION_STATUS,
+    });
+    if (!doc) throw new Error('Question not found');
+
+    const cached = doc.collocationSuggestions;
+    if (cached && cached.version === COLLOCATION_PROMPT_VERSION) {
+      if (toCurrentCollocationGroups(cached.groups)) return 'cached';
+    }
+
+    await this.generateAndPersistSuggestions(questionId, objectId, doc, collection);
+    // The generate path resolves (instead of throwing) when it serves the
+    // stale set, so a fresh read is the only way to tell whether the cache
+    // actually moved to the current prompt version.
+    const after = await collection.findOne(
+      { _id: objectId, status: PUBLIC_WRITING_QUESTION_STATUS },
+      { projection: { collocationSuggestions: 1 } },
+    );
+    if (after?.collocationSuggestions?.version !== COLLOCATION_PROMPT_VERSION) {
+      throw new Error('Collocation regeneration failed; stale cache still served');
+    }
+    return 'generated';
+  }
+
+  /**
    * In-flight-deduped generate+persist unit: concurrent callers for the same
    * question share one AI call and one cache write.
    */

@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { PrewarmLearningContentCommand } from './prewarm-learning-content.command';
+import {
+  emptyTotals,
+  type LearningContentPrewarmSummary,
+} from '../writing-questions/learning-content-prewarm-report';
+
+function makeSummary(): LearningContentPrewarmSummary {
+  return {
+    mode: 'apply',
+    essayVersion: '2026-08-15-v1',
+    startedAt: new Date().toISOString(),
+    finishedAt: new Date().toISOString(),
+    totals: {
+      'writing-guide': { ...emptyTotals(), total: 1, cached: 1, success: 1 },
+      collocations: { ...emptyTotals(), total: 1, cached: 1, success: 1 },
+      'sample-essay': { ...emptyTotals(), total: 1, cached: 1, success: 1 },
+    },
+    records: [],
+  };
+}
+
+/** Capture console output + process.exitCode around one command run. */
+async function runCommand(summary: LearningContentPrewarmSummary, reportDir: string) {
+  const command = new PrewarmLearningContentCommand({ prewarmAll: async () => summary } as never);
+  const previousExitCode = process.exitCode;
+  const logs: string[] = [];
+  const errors: string[] = [];
+  const originalLog = console.log;
+  const originalError = console.error;
+  console.log = (line: string) => {
+    logs.push(line);
+  };
+  console.error = (line: string) => {
+    errors.push(line);
+  };
+  try {
+    await command.run([], { apply: true, reportDir });
+  } finally {
+    console.log = originalLog;
+    console.error = originalError;
+  }
+  const exitCode = process.exitCode;
+  // process.exitCode is an accessor — deleting it throws; reset by assignment.
+  process.exitCode = previousExitCode;
+  return { logs, errors, exitCode };
+}
+
+describe('PrewarmLearningContentCommand', () => {
+  // Both cases share process.exitCode, so they run sequentially inside one
+  // test instead of racing as parallel `it` blocks.
+  it('prints totals before the report write; exit code reflects write failure', async () => {
+    // '/dev/null' is a file, so mkdir under it fails with ENOTDIR — the sweep
+    // summary must survive the unwritable report directory.
+    const failed = await runCommand(makeSummary(), '/dev/null/prewarm-x');
+    assert.ok(
+      failed.logs.find((line) => line.includes('"totals"')),
+      'totals summary must be printed before the report write',
+    );
+    assert.ok(failed.errors.length > 0);
+    assert.equal(failed.exitCode, 1);
+
+    const dir = await mkdtemp(`${tmpdir()}/prewarm-cmd-`);
+    try {
+      const ok = await runCommand(makeSummary(), dir);
+      assert.ok(ok.logs.find((line) => line.includes('reportJson')), 'report paths must be printed');
+      assert.notEqual(ok.exitCode, 1);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});

@@ -68,6 +68,16 @@ export class SampleEssayFrameworkService {
     return { status: fromCache ? 'cached' : 'generated' };
   }
 
+  /**
+   * Read-only cache check for inventory tooling (prewarm dry-run): true when
+   * the doc holds a current entry for `version` (sourceHash match + parse).
+   * Never generates — unlike `prewarmQuestion`.
+   */
+  isEntryCurrent(question: WritingQuestionSampleDoc, version: string): boolean {
+    assertFrameworkVersion(version);
+    return this.hasCurrentEntry(question, version);
+  }
+
   private enqueueGeneration(questionId: string, version: string): Promise<GeneratedEntry> {
     const key = `${questionId}:${version}`;
     const existing = this.inFlight.get(key);
@@ -263,7 +273,7 @@ export class SampleEssayFrameworkService {
   }
 }
 
-function assertFrameworkVersion(version: string): void {
+export function assertFrameworkVersion(version: string): void {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(version)) throw new Error('Invalid framework version');
 }
 

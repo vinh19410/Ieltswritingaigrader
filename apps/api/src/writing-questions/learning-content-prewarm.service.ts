@@ -1,0 +1,261 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { Db } from 'mongodb';
+import OpenAI from 'openai';
+import pLimit from 'p-limit';
+import { GUIDE_SCHEMA_VERSION } from '@writebuddy/contracts';
+import { MONGO_DB } from '../database/database.constants';
+import { IELTS_WRITING_FRAMEWORK_VERSION } from '../ielts-writing-framework/ielts-writing-framework';
+import { ValidatedWritingGenerationError } from '../ielts-writing-framework/validated-writing-generation';
+import { CollocationService, COLLOCATION_PROMPT_VERSION } from './collocation.service';
+import { SampleEssayFrameworkService, assertFrameworkVersion } from './sample-essay-framework.service';
+import type { WritingQuestionSampleDoc } from './sample-essay-types';
+import { WritingGuideService } from './writing-guide.service';
+import {
+  LEARNING_CONTENT_KINDS,
+  emptyTotals,
+  type LearningContentKind,
+  type LearningContentPrewarmRecord,
+  type LearningContentPrewarmStatus,
+  type LearningContentPrewarmSummary,
+  type LearningContentPrewarmTotals,
+} from './learning-content-prewarm-report';
+
+const PUBLIC_STATUS = 'published';
+
+/** Inline sleep helper (matches fetch-json-with-retry.ts convention — no shared util yet). */
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * The sweep spends OpenAI tokens against whatever `MONGODB_URI` points at and
+ * is meant for the local dev database only; refuse outright in production.
+ */
+function assertLocalOnlyRun(): void {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'prewarm-learning-content is a local-only tool; refusing to run with NODE_ENV=production',
+    );
+  }
+}
+
+/**
+ * One `writing_questions` doc as the sweep reads it. Reuses the essay doc
+ * type (the strictest consumer): the essay inventory hashes guide +
+ * collocation caches, so trimmed docs would misreport as stale.
+ */
+type PrewarmQuestionDoc = WritingQuestionSampleDoc;
+
+export interface LearningContentPrewarmOptions {
+  apply?: boolean;
+  task?: 'task1' | 'task2';
+  /** Defaults to the framework version compiled into this process. */
+  essayVersion?: string;
+  batchSize?: number;
+  batchDelayMs?: number;
+}
+
+/** Per-question outcome of one content-kind run inside the sweep. */
+type PhaseOutcome = Pick<LearningContentPrewarmRecord, 'status' | 'detail'>;
+
+/**
+ * Domain/validation failures are `failed` (deterministic — same input keeps
+ * failing); provider/infra failures are `error` (worth retrying later).
+ */
+function classifyPrewarmError(error: unknown): PhaseOutcome {
+  if (error instanceof ValidatedWritingGenerationError) {
+    return { status: 'failed', detail: `validation failed: ${error.issues.join(', ')}` };
+  }
+  if (error instanceof OpenAI.APIError) {
+    return { status: 'error', detail: `openai provider error: ${error.message}` };
+  }
+  return { status: 'failed', detail: error instanceof Error ? error.message : String(error) };
+}
+
+/**
+ * Orchestrates the local learning-content prewarm sweep across the three
+ * cached surfaces, in dependency order: writing guide → collocations →
+ * sample essay. The essay's source hash digests the guide and collocation
+ * caches, so prewarming them first is what makes the essay phase cheap and
+ * stable.
+ *
+ * Dry-run inventories how many entries an `--apply` run would generate (no
+ * AI calls). Apply runs each kind in p-limit batches with an inter-batch
+ * delay, records a per-question × per-content result (`success` splits into
+ * cached/generated; `failed`/`error` carry the reason), and never lets one
+ * question abort the sweep.
+ */
+@Injectable()
+export class LearningContentPrewarmService {
+  constructor(
+    @Inject(MONGO_DB) private readonly db: Db,
+    private readonly writingGuideService: WritingGuideService,
+    private readonly collocationService: CollocationService,
+    private readonly frameworkService: SampleEssayFrameworkService,
+  ) {}
+
+  async prewarmAll(options: LearningContentPrewarmOptions = {}): Promise<LearningContentPrewarmSummary> {
+    assertLocalOnlyRun();
+    const essayVersion = options.essayVersion ?? IELTS_WRITING_FRAMEWORK_VERSION;
+    // Fail fast on a bad --essay-version: letting it through would turn a
+    // dry-run into a mid-inventory abort and an apply into three sweeps of
+    // identical per-question "Invalid framework version" failures.
+    assertFrameworkVersion(essayVersion);
+    const startedAt = new Date();
+    const questions = await this.loadQuestions(options.task);
+
+    const totals = {} as Record<LearningContentKind, LearningContentPrewarmTotals>;
+    for (const kind of LEARNING_CONTENT_KINDS) {
+      totals[kind] = emptyTotals();
+      totals[kind].total = questions.length;
+    }
+
+    const records: LearningContentPrewarmRecord[] = [];
+    if (!options.apply) {
+      this.inventory(questions, essayVersion, totals);
+      return this.buildSummary(options, essayVersion, startedAt, totals, records);
+    }
+
+    await this.runPhase('writing-guide', questions, totals, records, options, async (doc) => {
+      // The enumerated doc already tells us the cached version; matching means
+      // no AI call and not even the service's own re-read.
+      if (doc.writingGuide?.version === GUIDE_SCHEMA_VERSION) {
+        return { status: 'success', detail: 'cached' };
+      }
+      const guide = await this.writingGuideService.getOrGenerateGuide(doc._id.toString());
+      if (!guide) return { status: 'failed', detail: 'Question not found' };
+      return { status: 'success', detail: 'generated' };
+    });
+    await this.runPhase('collocations', questions, totals, records, options, async (doc) => {
+      const outcome = await this.collocationService.prewarmQuestion(doc._id.toString());
+      return { status: 'success', detail: outcome };
+    });
+    await this.runPhase('sample-essay', questions, totals, records, options, async (doc) => {
+      const outcome = await this.frameworkService.prewarmQuestion(doc._id.toString(), essayVersion);
+      return { status: 'success', detail: outcome.status };
+    });
+
+    return this.buildSummary(options, essayVersion, startedAt, totals, records);
+  }
+
+  private async loadQuestions(task?: 'task1' | 'task2'): Promise<PrewarmQuestionDoc[]> {
+    const filter: Record<string, unknown> = { status: PUBLIC_STATUS };
+    if (task) filter.task = task;
+    // Full docs (no projection): the essay inventory hashes the guide +
+    // collocation caches, so trimmed docs would misreport as stale.
+    return this.db.collection<PrewarmQuestionDoc>('writing_questions').find(filter).toArray();
+  }
+
+  /**
+   * Dry-run inventory per content kind. Guide accuracy is exact (the serving
+   * path gates on version alone); the essay check reuses the exact
+   * hash + parse gate; the collocation check is version-only — a
+   * version-current cache with unparseable groups is a rare corrupted-write
+   * edge that only the apply path can surface.
+   */
+  private inventory(
+    questions: PrewarmQuestionDoc[],
+    essayVersion: string,
+    totals: Record<LearningContentKind, LearningContentPrewarmTotals>,
+  ): void {
+    for (const doc of questions) {
+      if (doc.writingGuide?.version === GUIDE_SCHEMA_VERSION) totals['writing-guide'].cached += 1;
+      else totals['writing-guide'].wouldGenerate += 1;
+
+      if (doc.collocationSuggestions?.version === COLLOCATION_PROMPT_VERSION) {
+        totals.collocations.cached += 1;
+      } else {
+        totals.collocations.wouldGenerate += 1;
+      }
+
+      if (this.frameworkService.isEntryCurrent(doc, essayVersion)) totals['sample-essay'].cached += 1;
+      else totals['sample-essay'].wouldGenerate += 1;
+    }
+  }
+
+  /** Run one content kind over all questions in batches, recording each outcome. */
+  private async runPhase(
+    kind: LearningContentKind,
+    questions: PrewarmQuestionDoc[],
+    totals: Record<LearningContentKind, LearningContentPrewarmTotals>,
+    records: LearningContentPrewarmRecord[],
+    options: Pick<LearningContentPrewarmOptions, 'batchSize' | 'batchDelayMs'>,
+    runOne: (doc: PrewarmQuestionDoc) => Promise<PhaseOutcome>,
+  ): Promise<void> {
+    const batchSize = Math.max(1, options.batchSize ?? 1);
+    const batchDelayMs = Math.max(0, options.batchDelayMs ?? 0);
+    const batchCount = Math.ceil(questions.length / batchSize);
+    if (batchCount === 0) return;
+    const limit = pLimit(batchSize);
+    const phaseTotals = totals[kind];
+    const startedAt = Date.now();
+
+    for (let b = 0; b < batchCount; b += 1) {
+      const slice = questions.slice(b * batchSize, (b + 1) * batchSize);
+      const batchRecords = await Promise.all(
+        slice.map((doc) =>
+          limit(async () => {
+            const started = Date.now();
+            let outcome: PhaseOutcome;
+            try {
+              outcome = await runOne(doc);
+            } catch (error) {
+              outcome = classifyPrewarmError(error);
+            }
+            const record: LearningContentPrewarmRecord = {
+              questionId: doc._id.toString(),
+              task: doc.task,
+              type: doc.type,
+              ...(doc.title !== undefined ? { title: doc.title } : {}),
+              content: kind,
+              status: outcome.status,
+              detail: outcome.detail,
+              durationMs: Date.now() - started,
+            };
+            return record;
+          }),
+        ),
+      );
+
+      for (const record of batchRecords) {
+        records.push(record);
+        if (record.status === 'success') {
+          phaseTotals.success += 1;
+          if (record.detail === 'cached') phaseTotals.cached += 1;
+          else phaseTotals.generated += 1;
+        } else {
+          phaseTotals[record.status] += 1;
+        }
+      }
+
+      // Progress to stderr (stdout reserved for the final JSON summary).
+      const done = phaseTotals.cached + phaseTotals.generated + phaseTotals.failed + phaseTotals.error;
+      const elapsedMin = (Date.now() - startedAt) / 60000;
+      const rate = done > 0 ? done / elapsedMin : 0;
+      const etaMin = rate > 0 ? (questions.length - done) / rate : 0;
+      console.error(
+        `--- [${kind}] batch ${b + 1}/${batchCount} | success=${phaseTotals.success} failed=${phaseTotals.failed} error=${phaseTotals.error} ETA ~${etaMin.toFixed(1)}m`,
+      );
+
+      if (batchDelayMs > 0 && b < batchCount - 1) await sleep(batchDelayMs);
+    }
+  }
+
+  private buildSummary(
+    options: LearningContentPrewarmOptions,
+    essayVersion: string,
+    startedAt: Date,
+    totals: Record<LearningContentKind, LearningContentPrewarmTotals>,
+    records: LearningContentPrewarmRecord[],
+  ): LearningContentPrewarmSummary {
+    return {
+      mode: options.apply ? 'apply' : 'dry-run',
+      ...(options.task ? { task: options.task } : {}),
+      essayVersion,
+      startedAt: startedAt.toISOString(),
+      finishedAt: new Date().toISOString(),
+      totals,
+      records,
+    };
+  }
+}
