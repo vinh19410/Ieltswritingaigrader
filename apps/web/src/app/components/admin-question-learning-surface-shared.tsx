@@ -41,20 +41,28 @@ export function useSurfaceDraft<T>(serverValue: T | undefined, resetKey: string 
 
 /** Cache absent. The API 404s an unparseable cache the same way — one empty state covers both. */
 export const SURFACE_EMPTY_MESSAGE =
-  "Chưa generate (dùng prewarm hoặc plan 196). Plan này không có nút Tạo.";
+  "Chưa có cache. Dùng nút bên dưới để tạo theo framework hiện tại (tốn token AI).";
 export const SURFACE_UNPARSEABLE_MESSAGE =
-  "Nếu từng có cache nhưng hỏng (không đọc được) cũng nằm ở đây — generate lại ở plan 196.";
+  "Cache vắng hoặc không đọc được — tạo lại bằng nút bên dưới.";
+export const ESSAY_EMPTY_MESSAGE =
+  "Chưa có bài mẫu ở framework hiện tại. Tạo sau khi hướng dẫn và collocations đã current.";
 
 /** Fixed spend warning on the guide/collocations tabs of a published question, shown before any Save. */
 export const SURFACE_PUBLISHED_SPEND_HINT =
   "Đề đang published. Lưu sẽ làm bài mẫu stale — user public GET bài mẫu có thể tốn token AI.";
 
 /** Cache absent (or unparseable). No editor is mounted for this state. */
-export function EmptySurfaceAlert() {
+export function EmptySurfaceAlert({
+  title = SURFACE_EMPTY_MESSAGE,
+  description = SURFACE_UNPARSEABLE_MESSAGE,
+}: {
+  title?: string;
+  description?: string;
+}) {
   return (
     <Alert>
-      <AlertTitle>{SURFACE_EMPTY_MESSAGE}</AlertTitle>
-      <AlertDescription>{SURFACE_UNPARSEABLE_MESSAGE}</AlertDescription>
+      <AlertTitle>{title}</AlertTitle>
+      <AlertDescription>{description}</AlertDescription>
     </Alert>
   );
 }

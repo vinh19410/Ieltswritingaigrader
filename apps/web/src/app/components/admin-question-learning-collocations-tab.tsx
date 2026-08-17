@@ -18,6 +18,8 @@ import {
   surfaceBannerKind,
   useSurfaceDraft,
 } from "./admin-question-learning-surface-shared";
+import { shouldShowRegenerateButton } from "./admin-question-surface-flags";
+import { RegenerateSurfaceButton } from "./admin-question-regenerate-surface-button";
 
 /**
  * Collocations tab: admin GET (404 → empty state, no editor), shared groups
@@ -27,9 +29,13 @@ import {
 export function AdminQuestionLearningCollocationsTab({
   questionId,
   status,
+  generateBusy,
+  onRegenerate,
 }: {
   questionId: string;
   status: WritingQuestionStatus;
+  generateBusy: boolean;
+  onRegenerate: () => Promise<unknown>;
 }) {
   const query = useQuery(adminQuestionCollocationsSurfaceQueryOptions(questionId));
   const { updateCollocationsMutation } = useAdminQuestionMutations();
@@ -56,9 +62,31 @@ export function AdminQuestionLearningCollocationsTab({
     }
   }
 
+  const showGenerate = shouldShowRegenerateButton("collocations", {
+    empty: !query.data,
+    validity: query.data?.validity,
+  });
+  const generateButton = showGenerate ? (
+    <RegenerateSurfaceButton
+      kind="collocations"
+      disabled={status === "archived"}
+      pending={generateBusy}
+      onConfirm={async () => {
+        await onRegenerate();
+      }}
+    />
+  ) : null;
+
   if (query.isLoading) return <SurfaceLoading label="Đang tải collocations..." />;
   if (query.isError) return <SurfaceQueryError error={query.error} />;
-  if (!query.data) return <EmptySurfaceAlert />;
+  if (!query.data) {
+    return (
+      <div className="space-y-3">
+        <EmptySurfaceAlert />
+        {generateButton}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -86,11 +114,12 @@ export function AdminQuestionLearningCollocationsTab({
         <div>
           <Button
             onClick={() => void handleSave()}
-            disabled={!dirty || updateCollocationsMutation.isPending}
+            disabled={!dirty || updateCollocationsMutation.isPending || generateBusy}
           >
             {updateCollocationsMutation.isPending ? "Đang lưu..." : "Lưu collocations"}
           </Button>
         </div>
+        {generateButton}
       </div>
     </div>
   );

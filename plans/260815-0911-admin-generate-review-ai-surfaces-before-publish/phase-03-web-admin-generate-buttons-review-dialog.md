@@ -9,7 +9,7 @@ dependencies: [2]
 
 # Phase 3: Web admin — surface badges + publish warning
 
-> Rewrite 2026-08-17 (plan 260817 Phase 4): dedicated edit page `/admin/questions/$questionId` đã ship 3 tab view + structured editors + 3 GET/3 PATCH cached-read (0 AI, `validity`, 404 chỉ absent/unparseable). Review dialog 3 tab **superseded** — không build. Scope phase này còn lại: list badges + publish warning. Nút generate per-surface = **follow-up** gắn lên edit page (empty state được phép có "Tạo" chỉ khi follow-up đó land), không popup.
+> Rewrite 2026-08-17 (plan 260817 Phase 4): dedicated edit page `/admin/questions/$questionId` đã ship 3 tab view + structured editors + 3 GET/3 PATCH cached-read (0 AI, `validity`, 404 chỉ absent/unparseable). Review dialog 3 tab **superseded** — không build. Scope phase này còn lại: list badges + publish warning. Nút generate/regenerate per-surface trên edit page = **Phase 4–5 của plan này** (absorbed từ issue #218, 2026-08-17), không popup.
 
 ## Overview
 Trên `/admin/questions`: surface badges G/C/E trên bảng (✓ / ✗ từ flags phase 1), publish toggle draft→published thêm confirm warning (soft) khi thiếu surface. Review/edit nội dung: dùng edit page 260817 (pencil).
@@ -21,11 +21,11 @@ Trên `/admin/questions`: surface badges G/C/E trên bảng (✓ / ✗ từ flag
   - Row actions: **không** thêm action "AI Review" / không mở dialog. Pencil đã trỏ edit page 260817.
   - **Không tạo** `admin-question-ai-review-dialog.tsx`; không "Tạo tất cả"; không caller generate trong phase này.
 - Non-functional:
-  - Invalidate list sau status mutation **cả khi lỗi** (precedent `removeWatermarkMutation` `:84-91` — server có thể hoàn thành sau proxy timeout).
+  - Invalidate **question+list** sau status mutation **cả khi lỗi** — `statusMutation.onError` hiện chỉ toast (`use-admin-question-mutations.ts:97-101`). Precedent đúng là `removeWatermarkMutation` `:140-143`, không phải `invalidateSurfaces` `:84-91`.
   - Badge render pure từ flags (không fetch surface per-row — list response đã có flags).
 
-## Generate UI — follow-up (ngoài scope)
-Khi generate land: nút per-surface ("Tạo" khi empty / "Tạo lại" khi có, confirm spend + cascade stale essay) gắn vào `AdminQuestionLearningSurfaces` trên edit page 260817. "Tạo tất cả" tuần tự guide → collocations → essay, skip essay khi deps fail (Finding 8 giữ nguyên cho follow-up). Tham khảo editors/empty states 260817 — guide contracts **8 kinds** (T2 `intro/body/conclusion/paraphrasing` + T1 `t1-introduction/t1-overview/t1-body`; generic không có path GET 200).
+## Generate UI — chuyển sang Phase 4–5 của plan này
+Nút per-surface ("Tạo lại theo framework hiện tại", confirm spend + cascade stale essay) gắn vào `AdminQuestionLearningSurfaces` trên edit page 260817 — chi tiết trong [phase-04](./phase-04-web-data-layer-regenerate-api-client-mutations.md) + [phase-05](./phase-05-web-tab-ui-regenerate-buttons-tests.md). "Tạo tất cả" tuần tự vẫn là out-of-scope (Finding 8 giữ nguyên — admin tự bấm tuần tự). Tham khảo editors/empty states 260817 — guide contracts **8 kinds** (T2 `intro/body/conclusion/paraphrasing` + T1 `t1-introduction/t1-overview/t1-body`; generic không có path GET 200).
 
 ## Related Code Files
 - Modify: `apps/web/src/app/components/admin-questions-table.tsx` (badges)
@@ -39,10 +39,10 @@ Khi generate land: nút per-surface ("Tạo" khi empty / "Tạo lại" khi có, 
 3. Test web pure helpers: badge mapping, publish warning condition.
 
 ## Success Criteria
-- [ ] Badges phản ánh đúng flags; essay stale (regen guide) hiển thị ✗ sau invalidate; mutation lỗi vẫn invalidate list
-- [ ] Publish draft thiếu surface → confirm warning; xác nhận → publish thành công như cũ
-- [ ] Không có dialog review / nút generate nào trong phase này
-- [ ] `pnpm --filter @writebuddy/web typecheck` + web tests green
+- [x] Badges phản ánh đúng flags; essay stale (regen guide) hiển thị ✗ sau invalidate; mutation lỗi vẫn invalidate list
+- [x] Publish draft thiếu surface → confirm warning; xác nhận → publish thành công như cũ
+- [x] Không có dialog review / nút generate nào trong phase này
+- [x] `pnpm --filter @writebuddy/web typecheck` + web tests green
 
 ## Risk Assessment
 - Flags thiếu trên list response (phase 1 chưa ship) → cook phase 1 trước; signal: typecheck fail.

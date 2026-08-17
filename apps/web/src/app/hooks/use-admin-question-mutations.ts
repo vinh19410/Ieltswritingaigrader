@@ -13,6 +13,9 @@ import {
   archiveAdminQuestion,
   bulkSetAdminQuestionStatus,
   createAdminQuestion,
+  regenerateAdminQuestionCollocations,
+  regenerateAdminQuestionSampleEssay,
+  regenerateAdminQuestionWritingGuide,
   removeAdminQuestionWatermark,
   setAdminQuestionStatus,
   updateAdminQuestion,
@@ -89,6 +92,13 @@ export function useAdminQuestionMutations(options: { onBulkStatusSuccess?: () =>
       invalidateList(),
     ]);
 
+  const invalidateAllSurfaces = (id: string) =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["admin", "question-surface", id] }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "question", id] }),
+      invalidateList(),
+    ]);
+
   const createMutation = useMutation({ mutationFn: createAdminQuestion });
   const updateMutation = useMutation({
     mutationFn: ({ id, body }: { id: string; body: AdminWritingQuestionUpdate }) => updateAdminQuestion(id, body),
@@ -97,7 +107,10 @@ export function useAdminQuestionMutations(options: { onBulkStatusSuccess?: () =>
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: WritingQuestionStatus }) => setAdminQuestionStatus(id, status),
     onSuccess: (_data, variables) => void invalidateQuestion(variables.id),
-    onError: (err) => toast.error(describeAdminQuestionMutationError(err, "Cập nhật trạng thái thất bại")),
+    onError: (err, variables) => {
+      toast.error(describeAdminQuestionMutationError(err, "Cập nhật trạng thái thất bại"));
+      void invalidateQuestion(variables.id);
+    },
   });
 
   const archiveMutation = useMutation({
@@ -196,6 +209,42 @@ export function useAdminQuestionMutations(options: { onBulkStatusSuccess?: () =>
     },
   });
 
+  const regenerateWritingGuideMutation = useMutation({
+    mutationFn: (id: string) => regenerateAdminQuestionWritingGuide(id),
+    onSuccess: (_data, id) => {
+      toast.success("Đã tạo hướng dẫn. Kiểm tra tab Bài mẫu nếu essay bị stale.");
+      void invalidateAllSurfaces(id);
+    },
+    onError: (err, id) => {
+      toast.error(err instanceof Error ? err.message : "Tạo hướng dẫn thất bại");
+      void invalidateAllSurfaces(id);
+    },
+  });
+
+  const regenerateCollocationsMutation = useMutation({
+    mutationFn: (id: string) => regenerateAdminQuestionCollocations(id),
+    onSuccess: (_data, id) => {
+      toast.success("Đã tạo collocations. Kiểm tra tab Bài mẫu nếu essay bị stale.");
+      void invalidateAllSurfaces(id);
+    },
+    onError: (err, id) => {
+      toast.error(err instanceof Error ? err.message : "Tạo collocations thất bại");
+      void invalidateAllSurfaces(id);
+    },
+  });
+
+  const regenerateSampleEssayMutation = useMutation({
+    mutationFn: (id: string) => regenerateAdminQuestionSampleEssay(id),
+    onSuccess: (_data, id) => {
+      toast.success("Đã tạo bài mẫu theo framework hiện tại.");
+      void invalidateAllSurfaces(id);
+    },
+    onError: (err, id) => {
+      toast.error(err instanceof Error ? err.message : "Tạo bài mẫu thất bại");
+      void invalidateAllSurfaces(id);
+    },
+  });
+
   return {
     createMutation,
     updateMutation,
@@ -207,6 +256,9 @@ export function useAdminQuestionMutations(options: { onBulkStatusSuccess?: () =>
     updateWritingGuideMutation,
     updateCollocationsMutation,
     updateSampleEssayMutation,
+    regenerateWritingGuideMutation,
+    regenerateCollocationsMutation,
+    regenerateSampleEssayMutation,
     invalidateList,
     invalidateQuestion,
   };

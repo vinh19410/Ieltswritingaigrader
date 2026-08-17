@@ -96,6 +96,25 @@ describe('WritingGuideService', () => {
     assert.equal(result?.version, GUIDE_SCHEMA_VERSION)
   })
 
+  it('loads drafts when allowUnpublished is set (archived stays outside the filter)', async () => {
+    const questionId = new ObjectId()
+    const generatedAt = new Date('2026-05-28T00:00:00.000Z')
+    const { service, collection } = makeService(async () =>
+      makeDoc({
+        _id: questionId,
+        status: 'draft',
+        writingGuide: { generatedAt, sections: VALID_SECTIONS, version: GUIDE_SCHEMA_VERSION },
+      }),
+    )
+
+    const result = await service.getOrGenerateGuide(questionId.toString(), { allowUnpublished: true })
+    assert.deepEqual(collection.findFilter, {
+      _id: questionId,
+      status: { $in: ['draft', 'published'] },
+    })
+    assert.equal(result?.questionId, questionId.toString())
+  })
+
   it('regenerates a version-current cache whose sections fail the framework parse', async () => {
     const questionId = new ObjectId()
     const { service, collection } = makeService(async () =>

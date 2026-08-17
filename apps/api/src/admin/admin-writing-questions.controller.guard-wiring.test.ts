@@ -25,6 +25,9 @@ const HANDLER_NAMES = [
   'setStatus',
   'archive',
   'removeWatermark',
+  'generateWritingGuide',
+  'generateCollocations',
+  'generateSampleEssay',
 ] as const;
 
 describe('AdminWritingQuestionsController guard wiring', () => {

@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { AuthModule } from '../auth/auth.module';
 import { FeedbackModule } from '../feedback/feedback.module';
 import { WritingQuestionCrawlerModule } from '../writing-question-crawler/writing-question-crawler.module';
+import { WritingQuestionsModule } from '../writing-questions/writing-questions.module';
 import {
   IMAGE_PIPELINE_FACTORY,
   type ImagePipelineFactory,
@@ -18,16 +19,15 @@ import { AdminWritingQuestionsController } from './admin-writing-questions.contr
 import { AdminWritingQuestionsService } from './admin-writing-questions.service';
 
 @Module({
-  imports: [AuthModule, FeedbackModule, WritingQuestionCrawlerModule],
+  imports: [AuthModule, FeedbackModule, WritingQuestionCrawlerModule, WritingQuestionsModule],
   controllers: [AdminController, AdminWritingQuestionsController],
   providers: [
     AdminUsersService,
     AdminWritingQuestionsService,
-    // AI-free learning-surface read/write for the admin console: injects only
-    // MONGO_DB. Do NOT import WritingQuestionsModule or re-provide its
-    // writing-question services here — CollocationService, WritingGuideService
-    // and friends construct OpenAI clients at injection time and would drag
-    // token-spending paths into admin wiring.
+    // GET/PATCH learning surfaces stay on AdminQuestionLearningContentService
+    // (Mongo only, zero AI). WritingQuestionsModule is imported so the three
+    // POST generate routes can inject the shared generator singletons — do
+    // NOT re-provide those services here or in-flight dedupe splits.
     AdminQuestionLearningContentService,
     // Duplicated (not shared) from WritingQuestionCrawlerModule on purpose:
     // that module only `exports: [CrawlWritingQuestionsService]` — its own

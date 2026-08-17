@@ -64,6 +64,9 @@ describe('admin writing questions list item contract', () => {
     status: 'draft' as const,
     createdAt: '2026-08-17T00:00:00.000Z',
     updatedAt: '2026-08-17T00:00:00.000Z',
+    hasWritingGuide: false,
+    hasCollocations: false,
+    hasSampleEssay: false,
   }
 
   it('list items require a non-negative integer submissionCount', () => {

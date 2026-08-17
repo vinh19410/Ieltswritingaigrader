@@ -1,5 +1,10 @@
 # Project Changelog
 
+## 2026-08-17
+
+- Bump workspace version **0.0.47 → 0.0.48** (beta to `develop`).
+- **Admin generate / regenerate AI surfaces before publish** (issue #196): draft questions can now pay for writing-guide, collocation, and sample-essay caches from `/admin/questions/$questionId` (`POST /admin/questions/:id/generate-*`). List rows show G/C/E badges from the public spend predicates; publishing a draft that is missing a surface shows a soft warning. GET/PATCH learning surfaces from #216 stay zero-AI. Force-regenerate stays API-only (`?force=true`). Archived questions return 409. Essay generate returns 409 until guide and collocations are current.
+
 ## 2026-08-16
 
 - Released **v0.0.47** to production: parse-on-read gate for stale Task 2 guide/sample caches (issue #210 / PR #212) — details below.

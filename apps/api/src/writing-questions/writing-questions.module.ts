@@ -19,6 +19,13 @@ import { AiUsageLogModule } from '../ai-usage-log/ai-usage-log.module';
     SampleEssayFrameworkService,
     LearningContentPrewarmService,
   ],
-  exports: [SampleEssayService, SampleEssayFrameworkService, WritingQuestionsService, WritingGuideService, LearningContentPrewarmService],
+  exports: [
+    SampleEssayService,
+    SampleEssayFrameworkService,
+    WritingQuestionsService,
+    WritingGuideService,
+    CollocationService,
+    LearningContentPrewarmService,
+  ],
 })
 export class WritingQuestionsModule {}
