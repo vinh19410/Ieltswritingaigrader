@@ -1,6 +1,6 @@
 ---
 title: "Phase 3: Surface view and structured editors"
-status: todo
+status: done
 phase: 3
 priority: P1
 effort: 1.0d
@@ -166,25 +166,25 @@ AdminQuestionEditPage
 
 ## Todo
 
-- [ ] Extract `WritingGuideSectionsView` + `CollocationGroupsView` (public behavior unchanged)
-- [ ] Admin surface GET/PATCH client + query options + mutations + invalidate
-- [ ] Tabs + empty/stale/legacy/published banners (VI copy)
-- [ ] Guide editor T1 4 + T2 5 + lock helper + tests
-- [ ] Collo editor + essay editor (legacy view-only)
-- [ ] 3 Save; no generate
-- [ ] typecheck + web tests
+- [x] Extract `WritingGuideSectionsView` + `CollocationGroupsView` (public behavior unchanged)
+- [x] Admin surface GET/PATCH client + query options + mutations + invalidate
+- [x] Tabs + empty/stale/legacy/published banners (VI copy)
+- [x] Guide editor T1 4 + T2 5 + lock helper + tests
+- [x] Collo editor + essay editor (legacy view-only)
+- [x] 3 Save; no generate
+- [x] typecheck + web tests
 
 ## Success Criteria
 
-- [ ] 3 tab render view từ admin GET (draft OK)
-- [ ] Empty cache = empty copy, page `/admin/questions/$id` vẫn 200
-- [ ] Stale essay banner; published Save guide → spend toast khi cascade true
-- [ ] Không add/remove guide/essay sections trên UI
-- [ ] T2 5 role + T1 4 scaffold có field editor (không generic GET path)
-- [ ] Legacy essay không Save
-- [ ] 3 Save riêng; 0 generate button
-- [ ] Public student guide/collo panels không regress (vẫn self-fetch public)
-- [ ] typecheck + targeted web tests green
+- [x] 3 tab render view từ admin GET (draft OK)
+- [x] Empty cache = empty copy, page `/admin/questions/$id` vẫn 200
+- [x] Stale essay banner; published Save guide → spend toast khi cascade true
+- [x] Không add/remove guide/essay sections trên UI
+- [x] T2 5 role + T1 4 scaffold có field editor (không generic GET path)
+- [x] Legacy essay không Save
+- [x] 3 Save riêng; 0 generate button
+- [x] Public student guide/collo panels không regress (vẫn self-fetch public)
+- [x] typecheck + targeted web tests green
 
 ## Risk Assessment
 

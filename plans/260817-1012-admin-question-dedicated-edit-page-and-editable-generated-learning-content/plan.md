@@ -1,7 +1,7 @@
 ---
 title: "Admin question dedicated edit page and editable generated learning content"
 description: "Sửa câu hỏi trên /admin/questions/$questionId (không popup). Xem + PATCH writing guide, collocations, bài mẫu đã generate. 0 AI."
-status: pending
+status: completed
 priority: P2
 effort: ~2.5d
 branch: develop

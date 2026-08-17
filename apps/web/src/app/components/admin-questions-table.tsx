@@ -29,7 +29,6 @@ type AdminQuestionsTableProps = {
   onToggleSelectAll: (checked: boolean) => void;
   isTogglingStatus: boolean;
   isArchiving: boolean;
-  onEdit: (question: AdminWritingQuestionResponse) => void;
   onTogglePublish: (question: AdminWritingQuestionResponse) => void;
   onArchive: (question: AdminWritingQuestionResponse) => void;
 };
@@ -47,7 +46,6 @@ export function AdminQuestionsTable({
   onToggleSelectAll,
   isTogglingStatus,
   isArchiving,
-  onEdit,
   onTogglePublish,
   onArchive,
 }: AdminQuestionsTableProps) {
@@ -121,7 +119,6 @@ export function AdminQuestionsTable({
                       question={question}
                       isTogglingStatus={isTogglingStatus}
                       isArchiving={isArchiving}
-                      onEdit={() => onEdit(question)}
                       onTogglePublish={() => onTogglePublish(question)}
                       onArchive={() => onArchive(question)}
                     />

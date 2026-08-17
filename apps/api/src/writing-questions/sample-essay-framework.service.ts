@@ -172,6 +172,17 @@ export class SampleEssayFrameworkService {
 
     const anchors = this.buildAnchors(question);
     const phrases = anchors.collocations?.groups.flatMap(({ items }) => items.map(({ phrase }) => phrase)) ?? [];
+    // Optimistic-concurrency anchors: this generation is only allowed to
+    // persist while the doc's framework entry still carries (or still lacks)
+    // this source hash AND still carries the same generatedAt. The hash alone
+    // does not protect an admin *content* edit — editing essay text keeps the
+    // source hash (sources unchanged), so only the restamped `generatedAt`
+    // distinguishes it. Any admin essay write mid-generation (content edit
+    // bumps generatedAt; re-anchor rewrites sourceHash) breaks one of the two
+    // anchors and the persist filter below refuses to overwrite the admin's
+    // edit with the now-stale AI output.
+    const sourceHashAtStart = createSampleSourceHash(question);
+    const generatedAtAtStart = question.sampleEssayFrameworks?.[version]?.generatedAt;
     const responses = new Map<string, OpenAI.Chat.Completions.ChatCompletion>();
     const generated = await runValidatedWritingGeneration({
       callModel: async ({ attemptKind, previousIssues }) => {
@@ -218,9 +229,10 @@ export class SampleEssayFrameworkService {
       },
     });
 
-    const sourceHash = createSampleSourceHash(question);
     const imageFilter = question.imageUrl === undefined ? { $exists: false } : question.imageUrl;
     const generatedAt = new Date();
+    const entryHashFilter = `sampleEssayFrameworks.${version}.sourceHash`;
+    const entryGeneratedAtFilter = `sampleEssayFrameworks.${version}.generatedAt`;
     const result = await collection.updateOne(
       {
         _id: question._id,
@@ -229,11 +241,17 @@ export class SampleEssayFrameworkService {
         type: question.type,
         prompt: question.prompt,
         imageUrl: imageFilter,
+        // CAS: the framework entry must still be absent or still carry both
+        // anchors this generation started from (see above).
+        $or: [
+          { [entryHashFilter]: { $exists: false } },
+          { [entryHashFilter]: sourceHashAtStart, [entryGeneratedAtFilter]: generatedAtAtStart },
+        ],
       },
       {
         $set: {
           [`sampleEssayFrameworks.${version}`]: {
-            sourceHash,
+            sourceHash: sourceHashAtStart,
             sections: generated.value,
             generatedAt,
           },
@@ -243,7 +261,10 @@ export class SampleEssayFrameworkService {
     if (result.matchedCount !== 1) {
       throw new Error('Question source changed during generation');
     }
-    return { entry: { sourceHash, sections: generated.value, generatedAt }, fromCache: false };
+    return {
+      entry: { sourceHash: sourceHashAtStart, sections: generated.value, generatedAt },
+      fromCache: false,
+    };
   }
 
   private currentEntry(question: WritingQuestionSampleDoc, version: string): SampleEssayFrameworkEntry | undefined {

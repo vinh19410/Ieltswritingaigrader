@@ -13,6 +13,7 @@ import {
 } from '../writing-question-crawler/image-watermark-pipeline';
 import { AdminController } from './admin.controller';
 import { AdminUsersService } from './admin-users.service';
+import { AdminQuestionLearningContentService } from './admin-question-learning-content.service';
 import { AdminWritingQuestionsController } from './admin-writing-questions.controller';
 import { AdminWritingQuestionsService } from './admin-writing-questions.service';
 
@@ -22,6 +23,12 @@ import { AdminWritingQuestionsService } from './admin-writing-questions.service'
   providers: [
     AdminUsersService,
     AdminWritingQuestionsService,
+    // AI-free learning-surface read/write for the admin console: injects only
+    // MONGO_DB. Do NOT import WritingQuestionsModule or re-provide its
+    // writing-question services here — CollocationService, WritingGuideService
+    // and friends construct OpenAI clients at injection time and would drag
+    // token-spending paths into admin wiring.
+    AdminQuestionLearningContentService,
     // Duplicated (not shared) from WritingQuestionCrawlerModule on purpose:
     // that module only `exports: [CrawlWritingQuestionsService]` — its own
     // IMAGE_PIPELINE_FACTORY provider is private to that module, so importing

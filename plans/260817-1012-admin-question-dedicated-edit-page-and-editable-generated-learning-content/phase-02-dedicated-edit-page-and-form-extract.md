@@ -140,24 +140,24 @@ Form extract: `toFormValues` / `toPayload` / `toUpdatePayload` + RHF + image/wat
 
 ## Todo
 
-- [ ] `fetchAdminQuestion` + `adminQuestionQueryOptions`
-- [ ] Route split Outlet / index / `$questionId` (không sửa `routeTree.gen.ts`)
-- [ ] Extract `AdminQuestionForm`; dialog create-only
-- [ ] `AdminQuestionEditPage` GET :id, stay on save
-- [ ] Pencil `Link`; create → navigate `$id`
-- [ ] Invalidate list + detail; watermark onError
-- [ ] Nav prefix test + image payload test
-- [ ] typecheck + web test
+- [x] `fetchAdminQuestion` + `adminQuestionQueryOptions`
+- [x] Route split Outlet / index / `$questionId` (không sửa `routeTree.gen.ts`)
+- [x] Extract `AdminQuestionForm`; dialog create-only
+- [x] `AdminQuestionEditPage` GET :id, stay on save
+- [x] Pencil `Link`; create → navigate `$id`
+- [x] Invalidate list + detail; watermark onError
+- [x] Nav prefix test + image payload test
+- [x] typecheck + web test
 
 ## Success Criteria
 
-- [ ] `/admin/questions` list + create Dialog hoạt động
-- [ ] Pencil / URL trực tiếp mở edit; refresh không mất form (GET :id)
-- [ ] Create → URL `$id`; Save metadata không đổi URL
-- [ ] Quên `Outlet` không xảy ra (list + detail cùng tree)
-- [ ] `toUpdatePayload` test green; watermark vẫn disable sau manual upload đến khi Save
-- [ ] `["admin","question",id]` invalidate độc lập list prefix
-- [ ] typecheck green
+- [x] `/admin/questions` list + create Dialog hoạt động
+- [x] Pencil / URL trực tiếp mở edit; refresh không mất form (GET :id)
+- [x] Create → URL `$id`; Save metadata không đổi URL
+- [x] Quên `Outlet` không xảy ra (list + detail cùng tree)
+- [x] `toUpdatePayload` test green; watermark vẫn disable sau manual upload đến khi Save
+- [x] `["admin","question",id]` invalidate độc lập list prefix
+- [x] typecheck green
 
 ## Risk Assessment
 

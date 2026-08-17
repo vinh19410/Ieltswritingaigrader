@@ -1,6 +1,6 @@
 ---
 title: "Admin: generate + review AI surfaces (guide/collocations/sample essay) trước khi publish"
-description: "Thêm nút generate + review 3 AI surface (writing guide, collocation suggestions, sample essay) trên admin /admin/questions, dùng được cho câu hỏi draft TRƯỚC khi publish. Admin API endpoints mới (bypass published filter qua option cho phép), review dialog 3 tab, surface badges + publish warning (soft), force-regenerate có confirm."
+description: "Thêm nút generate + review 3 AI surface (writing guide, collocation suggestions, sample essay) cho câu hỏi draft TRƯỚC khi publish. Admin API endpoints mới (bypass published filter qua option cho phép; 3 GET cached-read owned by 260817), surface badges + publish warning (soft) trên list, review/edit qua dedicated edit page `/admin/questions/$questionId` (260817), force-regenerate có confirm (generate UI = follow-up trên edit page)."
 status: todo
 priority: P2
 effort: "2.5d"
@@ -25,7 +25,7 @@ Hiện trạng (verified by scout 2026-08-15): 3 AI surface sinh lazy trên lầ
 Giải pháp (kongming GO toàn bộ 5 fork, checkpoint 2026-08-15):
 1. Service layer: thread option `{ allowUnpublished: boolean }` qua 3 service (public paths giữ nguyên filter).
 2. Admin API: 3 POST generate (`?force=`) + 3 GET cached-read (không bao giờ spend ngầm) trên `POST/GET /admin/questions/:id/...`, theo pattern verb-route có sẵn (`remove-watermark`).
-3. Admin FE: review dialog 3 tab với nút generate per-surface + "Tạo tất cả", surface badges trên bảng, publish confirm warning (soft — KHÔNG hard-block).
+3. Admin FE (rewrite 2026-08-17): list giữ surface badges + publish confirm warning (soft — KHÔNG hard-block). Review/edit 3 surface qua dedicated edit page `/admin/questions/$questionId` (plan 260817 đã ship tabs + editors, 0 AI). Nút generate per-surface = follow-up gắn lên edit page, **không** dialog.
 4. CollocationService bổ sung in-flight dedupe (pattern của guide service) chống double-spend.
 5. Surface flags theo đúng predicate public read path (`hasSampleEssay` check sourceHash validity + legacy presence) — tránh false ✓ sau khi regen guide/collocations làm stale essay cache. (Red-team 2026-08-15: 15 finding áp dụng thêm — xem Red Team Review.)
 
@@ -34,7 +34,7 @@ Giải pháp (kongming GO toàn bộ 5 fork, checkpoint 2026-08-15):
 | # | Goal | Priority |
 |---|------|----------|
 | 1 | Admin generate được 3 surface cho câu hỏi `draft` (trước publish), cache đúng chỗ hiện tại (writingGuide / collocationSuggestions / sampleEssayFrameworks[version]) | P1 |
-| 2 | Admin review (đọc) 3 surface ngay trên `/admin/questions` qua dialog 3 tab, đọc từ cache — GET không trigger spend | P1 |
+| 2 | Admin review/edit 3 surface trên `/admin/questions/$questionId` (dedicated edit page — GET/PATCH 0 AI, editors plan 260817 đã ship); list giữ badges + publish warning | P1 |
 | 3 | Bảng admin hiển thị trạng thái surface (✓/✗/stale); publish toggle warn (soft, non-blocking) khi thiếu surface | P1 |
 | 4 | Force-regenerate có confirm (cảnh báo spend + cascade: regen guide/collocations làm stale essay) | P2 |
 | 5 | Public paths không đổi: lazy generation cho published questions giữ nguyên, draft vẫn 404 trên endpoint công khai | P1 |
@@ -71,7 +71,7 @@ Phase 1 → 2 tuần tự, **unblocked**. Phase 3 chờ 260817 (dialog supersede
 
 - [ ] Draft question: POST generate 3 surface trả 200 + data, cache ghi đúng field; public GET vẫn 404 với chính question đó
 - [ ] Admin GET surface (owned by 260817): cached-read, 0 AI; stale-parseable → 200 + `validity`; 404 chỉ absent/unparseable. Badge `has*` = `validity === 'current'` (cùng public predicate, không version-only)
-- [ ] Flags theo public predicate: `hasWritingGuide` = version match; `hasCollocations` = parse-valid; `hasSampleEssay` = entry của `IELTS_WRITING_FRAMEWORK_VERSION` hash-valid HOẶC legacy `sampleEssay` presence
+- [ ] Flags theo public predicate: `hasWritingGuide` = version match **và** parse-valid (cùng public `isFreshGuide` — không version-only); `hasCollocations` = parse-valid; `hasSampleEssay` = entry của `IELTS_WRITING_FRAMEWORK_VERSION` hash-valid HOẶC legacy `sampleEssay` presence
 - [ ] Double-click generate collocations chỉ sinh 1 lần AI call (in-flight dedupe, một instance service qua 2 module)
 - [ ] `?force=true` bypass in-flight dedupe (không trả nội dung pre-force), unset + regenerate; guide regen → essay stale (hash mismatch, flag false)
 - [ ] Cache-write check matchedCount; essay write-guard bao digest guide/collocation (regen giữa chừng → throw, không lưu essay stale)

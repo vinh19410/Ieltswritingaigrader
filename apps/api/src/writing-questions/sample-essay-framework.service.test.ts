@@ -422,6 +422,157 @@ describe('SampleEssayFrameworkService', () => {
     );
   });
 
+  it('refuses to overwrite the framework entry when an admin edit lands mid-generation', async () => {
+    const questionId = new ObjectId();
+    // Live doc the fake DB serves; the model stub mutates it mid-run to
+    // simulate an admin essay PATCH committing while the AI is still working.
+    const liveDoc = {
+      _id: questionId,
+      task: 'task2' as const,
+      type: 'discussion',
+      title: 'Prompt',
+      prompt: 'Discuss both views.',
+      status: 'published',
+      writingGuide: { sections: buildTask2Guide(), generatedAt: new Date(), version: '2' },
+      collocationSuggestions: { groups: COLLOCATIONS, generatedAt: new Date() },
+      sampleEssayFrameworks: {} as Record<string, { sourceHash: string; sections: unknown[]; generatedAt: Date }>,
+    };
+    const updates: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> }> = [];
+    const entryHashKey = 'sampleEssayFrameworks.v1.sourceHash';
+    const service = new SampleEssayFrameworkService(
+      {
+        collection: () => ({
+          findOne: () => Promise.resolve({ ...liveDoc, sampleEssayFrameworks: { ...liveDoc.sampleEssayFrameworks } }),
+          // Mongo-faithful enough for the persist path: evaluate the sourceHash
+          // CAS clause instead of rubber-stamping matchedCount 1.
+          updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>) => {
+            updates.push({ filter, update });
+            const clauses = filter.$or as Array<Record<string, unknown>>;
+            const stored = liveDoc.sampleEssayFrameworks.v1?.sourceHash;
+            const hashUnchanged = clauses.some((clause) => {
+              const condition = clause[entryHashKey];
+              return typeof condition === 'object' && condition !== null && '$exists' in condition
+                ? stored === undefined
+                : stored === condition;
+            });
+            return Promise.resolve({ matchedCount: hashUnchanged ? 1 : 0 });
+          },
+        }),
+      } as never,
+      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      { logUsageAsync: async () => {} } as never,
+      ...depStubs(),
+    );
+    stubModel(service, async () => {
+      // Admin commit lands while the model is still generating.
+      liveDoc.sampleEssayFrameworks.v1 = {
+        sourceHash: 'admin-edited-hash',
+        sections: buildTask2Sections(),
+        generatedAt: new Date(),
+      };
+      return JSON.stringify({ sections: buildAnchoredTask2Sections() });
+    });
+
+    await assert.rejects(
+      () => service.prewarmQuestion(questionId.toString(), 'v1'),
+      /Question source changed during generation/u,
+    );
+    assert.equal(updates.length, 1, 'the refused persist must still be attempted exactly once');
+    // The admin's entry survives: the AI result must not have replaced it.
+    assert.equal(liveDoc.sampleEssayFrameworks.v1?.sourceHash, 'admin-edited-hash');
+    const casClauses = updates[0]?.filter.$or as Array<Record<string, unknown>>;
+    assert.ok(
+      casClauses?.some((clause) => typeof clause[entryHashKey] === 'string'),
+      'persist filter must pin the entry hash this generation anchored to',
+    );
+  });
+
+  it('refuses to overwrite when an admin content edit keeps the same source hash', async () => {
+    const questionId = new ObjectId();
+    // The entry carries the CURRENT source hash but unparseable sections, so
+    // generation proceeds; mid-run an admin fixes the essay text. Sources are
+    // untouched, so the admin write keeps the same hash and only bumps
+    // `generatedAt` — the persist must be refused on that second anchor.
+    const baseDoc = {
+      _id: questionId,
+      task: 'task2' as const,
+      type: 'discussion',
+      title: 'Prompt',
+      prompt: 'Discuss both views.',
+      status: 'published',
+      writingGuide: { sections: buildTask2Guide(), generatedAt: new Date(), version: '2' },
+      collocationSuggestions: { groups: COLLOCATIONS, generatedAt: new Date() },
+    };
+    const currentHash = createSampleSourceHash(baseDoc as never);
+    const startedAt = new Date('2026-08-17T00:00:00.000Z');
+    const liveDoc = {
+      ...baseDoc,
+      sampleEssayFrameworks: {
+        v1: { sourceHash: currentHash, sections: [{ id: 'introduction' }], generatedAt: startedAt },
+      } as Record<string, { sourceHash: string; sections: unknown[]; generatedAt: Date }>,
+    };
+    const updates: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> }> = [];
+    const entryHashKey = 'sampleEssayFrameworks.v1.sourceHash';
+    const entryGeneratedAtKey = 'sampleEssayFrameworks.v1.generatedAt';
+    const service = new SampleEssayFrameworkService(
+      {
+        collection: () => ({
+          findOne: () => Promise.resolve({ ...liveDoc, sampleEssayFrameworks: { ...liveDoc.sampleEssayFrameworks } }),
+          // Mongo-faithful enough for the persist path: evaluate the full CAS
+          // clause (hash AND generatedAt anchors) instead of rubber-stamping.
+          updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>) => {
+            updates.push({ filter, update });
+            const clauses = filter.$or as Array<Record<string, unknown>>;
+            const entry = liveDoc.sampleEssayFrameworks.v1;
+            const anchorsMatch = clauses.some((clause) => {
+              const hashCondition = clause[entryHashKey];
+              const hashOk = typeof hashCondition === 'object' && hashCondition !== null && '$exists' in hashCondition
+                ? entry === undefined
+                : entry?.sourceHash === hashCondition;
+              const generatedAtOk = entryGeneratedAtKey in clause
+                ? entry?.generatedAt === clause[entryGeneratedAtKey]
+                : true;
+              return hashOk && generatedAtOk;
+            });
+            return Promise.resolve({ matchedCount: anchorsMatch ? 1 : 0 });
+          },
+        }),
+      } as never,
+      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      { logUsageAsync: async () => {} } as never,
+      ...depStubs(),
+    );
+    const adminSections = buildTask2Sections();
+    stubModel(service, async () => {
+      // Admin content edit lands while the model is still generating: same
+      // hash, fresh generatedAt, human-QC'd sections.
+      liveDoc.sampleEssayFrameworks.v1 = {
+        sourceHash: currentHash,
+        sections: adminSections,
+        generatedAt: new Date('2026-08-17T01:00:00.000Z'),
+      };
+      return JSON.stringify({ sections: buildAnchoredTask2Sections() });
+    });
+
+    await assert.rejects(
+      () => service.prewarmQuestion(questionId.toString(), 'v1'),
+      /Question source changed during generation/u,
+    );
+    assert.equal(updates.length, 1, 'the refused persist must still be attempted exactly once');
+    // The admin's edit survives: same hash, their sections, their timestamp.
+    assert.equal(liveDoc.sampleEssayFrameworks.v1?.sourceHash, currentHash);
+    assert.deepEqual(liveDoc.sampleEssayFrameworks.v1?.sections, adminSections);
+    assert.equal(
+      (liveDoc.sampleEssayFrameworks.v1?.generatedAt as Date).toISOString(),
+      '2026-08-17T01:00:00.000Z',
+    );
+    const casClauses = updates[0]?.filter.$or as Array<Record<string, unknown>>;
+    assert.ok(
+      casClauses?.some((clause) => typeof clause[entryHashKey] === 'string' && entryGeneratedAtKey in clause),
+      'persist filter must pin both the entry hash and generatedAt this generation anchored to',
+    );
+  });
+
   it('continues prewarm across a question that exhausts generation and reports it as failed', async () => {
     const stuckQuestion = {
       _id: new ObjectId(),

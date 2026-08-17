@@ -1,10 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { AdminQuestionsList } from "../../app/components/admin-questions-list";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/admin/questions")({
-  component: AdminQuestionsPage,
+  component: AdminQuestionsLayout,
 });
 
-function AdminQuestionsPage() {
-  return <AdminQuestionsList />;
+function AdminQuestionsLayout() {
+  return <Outlet />;
 }

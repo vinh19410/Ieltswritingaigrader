@@ -19,14 +19,21 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
+  adminCollocationsPatchSchema,
+  adminSampleEssayPatchSchema,
+  adminWritingGuidePatchSchema,
   adminWritingQuestionCreateSchema,
   adminWritingQuestionSetStatusSchema,
   adminWritingQuestionUpdateSchema,
   adminWritingQuestionsBulkStatusSchema,
   adminWritingQuestionsListQuerySchema,
+  type AdminCollocationsSurfaceResponse,
   type AdminCrawlStatusResponse,
   type AdminCrawlTriggerResponse,
   type AdminQuestionUploadImageResponse,
+  type AdminSampleEssaySurfaceResponse,
+  type AdminSurfaceCascade,
+  type AdminWritingGuideSurfaceResponse,
   type AdminWritingQuestionResponse,
   type AdminWritingQuestionsListResponse,
 } from '@writebuddy/contracts';
@@ -38,6 +45,7 @@ import {
   CrawlWritingQuestionsService,
 } from '../writing-question-crawler/crawl-writing-questions.service';
 import { toCrawlRunDto } from './admin-crawl-run-mapper';
+import { AdminQuestionLearningContentService } from './admin-question-learning-content.service';
 import {
   AdminWritingQuestionsService,
   type AdminWritingQuestionsBulkStatusResult,
@@ -56,6 +64,7 @@ export class AdminWritingQuestionsController {
 
   constructor(
     private readonly service: AdminWritingQuestionsService,
+    private readonly learningContent: AdminQuestionLearningContentService,
     private readonly crawl: CrawlWritingQuestionsService,
   ) {}
 
@@ -74,12 +83,11 @@ export class AdminWritingQuestionsController {
     return this.service.list(parsed.data);
   }
 
-  // Literal routes ('crawl', 'crawl-status') declared alongside the other
-  // literal route (bulk-status) and ahead of the ':id' routes below, matching
-  // the existing convention on this controller. NestJS matches by HTTP
-  // method + exact path, so there is no `@Get(':id')`/`@Post(':id')` here
-  // that could swallow these segments — declaring them first is convention,
-  // not a functional requirement.
+  // Literal routes ('crawl', 'crawl-status') declared ahead of the ':id'
+  // routes below, matching the existing convention on this controller.
+  // crawl-status is a single-segment GET like GET(':id') further down, so
+  // this declaration order is what keeps the literal path from being
+  // swallowed by the param route.
   @Post('crawl')
   @HttpCode(HttpStatus.ACCEPTED) // only applies to the return path below —
   // ConflictException carries its own 409 status when a run is in progress.
@@ -111,6 +119,32 @@ export class AdminWritingQuestionsController {
   async crawlStatus(): Promise<AdminCrawlStatusResponse> {
     const last = await this.crawl.getLastRun();
     return { running: this.crawl.isRunning, lastRun: last ? toCrawlRunDto(last) : null };
+  }
+
+  // Declared after the literal crawl-status route above and before any other
+  // `:id` route: a single-segment GET param route registered first would
+  // swallow the literal path.
+  @Get(':id')
+  async getById(@Param('id') id: string): Promise<AdminWritingQuestionResponse> {
+    return this.service.getById(id);
+  }
+
+  // Cached learning-surface reads: parse-only, any status, zero AI calls.
+  // Stale-but-parseable caches return 200 with a `validity` flag so the admin
+  // console can edit them; only absent/unparseable caches 404.
+  @Get(':id/writing-guide')
+  async getWritingGuide(@Param('id') id: string): Promise<AdminWritingGuideSurfaceResponse> {
+    return this.learningContent.getWritingGuide(id);
+  }
+
+  @Get(':id/collocations')
+  async getCollocations(@Param('id') id: string): Promise<AdminCollocationsSurfaceResponse> {
+    return this.learningContent.getCollocations(id);
+  }
+
+  @Get(':id/sample-essay')
+  async getSampleEssay(@Param('id') id: string): Promise<AdminSampleEssaySurfaceResponse> {
+    return this.learningContent.getSampleEssay(id);
   }
 
   @Post()
@@ -166,7 +200,7 @@ export class AdminWritingQuestionsController {
   async update(
     @Param('id') id: string,
     @Body() body: unknown,
-  ): Promise<AdminWritingQuestionResponse> {
+  ): Promise<AdminWritingQuestionResponse & { cascade?: AdminSurfaceCascade }> {
     const parsed = adminWritingQuestionUpdateSchema.safeParse(body);
     if (!parsed.success) {
       throw new BadRequestException({
@@ -192,6 +226,57 @@ export class AdminWritingQuestionsController {
     }
 
     return this.service.setStatus(id, parsed.data.status);
+  }
+
+  // Learning-surface edits: validate + stamp what the admin typed — zero AI
+  // calls, caches are only ever written through these dedicated verb routes
+  // (never nested inside PATCH ':id').
+  @Patch(':id/writing-guide')
+  async updateWritingGuide(
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ): Promise<AdminWritingGuideSurfaceResponse> {
+    const parsed = adminWritingGuidePatchSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        message: 'Invalid body',
+        issues: parsed.error.flatten(),
+      });
+    }
+
+    return this.learningContent.updateWritingGuide(id, parsed.data);
+  }
+
+  @Patch(':id/collocations')
+  async updateCollocations(
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ): Promise<AdminCollocationsSurfaceResponse> {
+    const parsed = adminCollocationsPatchSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        message: 'Invalid body',
+        issues: parsed.error.flatten(),
+      });
+    }
+
+    return this.learningContent.updateCollocations(id, parsed.data);
+  }
+
+  @Patch(':id/sample-essay')
+  async updateSampleEssay(
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ): Promise<AdminSampleEssaySurfaceResponse> {
+    const parsed = adminSampleEssayPatchSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        message: 'Invalid body',
+        issues: parsed.error.flatten(),
+      });
+    }
+
+    return this.learningContent.updateSampleEssay(id, parsed.data);
   }
 
   @Delete(':id')
