@@ -7,6 +7,7 @@ import type { AdminWritingQuestionUpdate, WritingQuestionStatus } from "@writebu
 import { adminQuestionQueryOptions } from "../server-state-query-options";
 import { describeAdminQuestionMutationError, useAdminQuestionMutations } from "../hooks/use-admin-question-mutations";
 import { AdminQuestionForm, type AdminQuestionFormUpdateMeta } from "./admin-question-form";
+import { AdminQuestionLearningSurfaces } from "./admin-question-learning-surfaces";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 
@@ -116,6 +117,14 @@ export function AdminQuestionEditPage({ questionId }: AdminQuestionEditPageProps
             onUploadImage={(params) => uploadImageMutation.mutateAsync(params)}
             submitLabel="Lưu thay đổi"
             onDirtyChange={setIsFormDirty}
+          />
+
+          {/* Learning-content surfaces mount only once the metadata query has
+              resolved: the editors need `task` to enforce the framework lock. */}
+          <AdminQuestionLearningSurfaces
+            questionId={questionId}
+            status={question.status}
+            task={question.task}
           />
         </>
       ) : null}

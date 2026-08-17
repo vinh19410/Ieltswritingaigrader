@@ -20,6 +20,15 @@ const panelSource = readFileSync(
   ),
   "utf8",
 );
+// IdeaChain moved with the other section renderers into the shared sections
+// view (panel still owns the @container/guide root); the lock follows the code.
+const sectionViewsSource = readFileSync(
+  new URL(
+    "../src/app/components/essay-submission/writing-guide-section-views.tsx",
+    import.meta.url,
+  ),
+  "utf8",
+);
 
 describe("writing-guide labeled-hint wrap (container-query contract)", () => {
   it("LabeledHint stacks by default and rows at >=272px guide-pane width", () => {
@@ -37,9 +46,9 @@ describe("writing-guide labeled-hint wrap (container-query contract)", () => {
   });
 
   it("IdeaChain rows follow the same stack/row contract with w-16 labels", () => {
-    assert.match(panelSource, /@min-\[272px\]\/guide:flex-row/);
-    assert.match(panelSource, /@min-\[272px\]\/guide:w-16/);
-    assert.match(panelSource, /min-w-0 break-words/);
+    assert.match(sectionViewsSource, /@min-\[272px\]\/guide:flex-row/);
+    assert.match(sectionViewsSource, /@min-\[272px\]\/guide:w-16/);
+    assert.match(sectionViewsSource, /min-w-0 break-words/);
   });
 
   it("guide header wraps title and badge instead of overflowing", () => {

@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackListResponse, AdminUsersListResponse, AdminUserDetail, UsageStatsResponse, AdminWritingQuestionsListQuery, AdminWritingQuestionResponse, AdminWritingQuestionsListResponse, AdminWritingQuestionCreate, AdminWritingQuestionUpdate, AdminQuestionUploadImageResponse, WritingQuestionStatus, AdminCrawlTriggerResponse, AdminCrawlStatusResponse } from '@writebuddy/contracts'
+import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackListResponse, AdminUsersListResponse, AdminUserDetail, UsageStatsResponse, AdminWritingQuestionsListQuery, AdminWritingQuestionResponse, AdminWritingQuestionsListResponse, AdminWritingQuestionCreate, AdminWritingQuestionUpdate, AdminQuestionUploadImageResponse, WritingQuestionStatus, AdminCrawlTriggerResponse, AdminCrawlStatusResponse, AdminWritingGuidePatch, AdminWritingGuideSurfaceResponse, AdminCollocationsPatch, AdminCollocationsSurfaceResponse, AdminSampleEssayPatch, AdminSampleEssaySurfaceResponse } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
 import { buildSignInRedirectHref } from './auth-sign-in-redirect'
 
@@ -45,7 +45,7 @@ export interface FetchWritingQuestionsParams {
   offset?: number
 }
 
-interface FetchOptions {
+export interface FetchOptions {
   signal?: AbortSignal
 }
 
@@ -744,6 +744,116 @@ export async function fetchAdminQuestion(
     signal: options.signal,
   })
   if (!res.ok) throw new ApiHttpError(res.status, `Admin question failed: ${res.status}`)
+  return res.json()
+}
+
+// Cached learning-surface reads for the admin console. These hit the admin
+// verb routes only — the public `/writing-questions/:id/...` endpoints lazy-
+// generate with AI on miss, so an admin preview must never call them.
+
+export async function fetchAdminQuestionWritingGuide(
+  id: string,
+  options: FetchOptions = {},
+): Promise<AdminWritingGuideSurfaceResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/writing-guide`, {
+    headers: await getAuthHeaders(),
+    signal: options.signal,
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Admin writing guide failed: ${res.status}`)
+  return res.json()
+}
+
+export async function fetchAdminQuestionCollocations(
+  id: string,
+  options: FetchOptions = {},
+): Promise<AdminCollocationsSurfaceResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/collocations`, {
+    headers: await getAuthHeaders(),
+    signal: options.signal,
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Admin collocations failed: ${res.status}`)
+  return res.json()
+}
+
+export async function fetchAdminQuestionSampleEssay(
+  id: string,
+  options: FetchOptions = {},
+): Promise<AdminSampleEssaySurfaceResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/sample-essay`, {
+    headers: await getAuthHeaders(),
+    signal: options.signal,
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Admin sample essay failed: ${res.status}`)
+  return res.json()
+}
+
+/**
+ * Nest surface PATCH rejections carry `{ message, issues }` — flatten both so
+ * the editor footer shows the actual validation reason (e.g. word-floor or
+ * framework-parity codes) instead of a bare "Invalid body".
+ */
+async function readSurfaceErrorMessage(res: Response, fallback: string): Promise<string> {
+  try {
+    const body: unknown = await res.json()
+    if (body && typeof body === 'object') {
+      const { message, issues } = body as { message?: unknown; issues?: unknown }
+      const messageText = typeof message === 'string' ? message : ''
+      if (Array.isArray(issues) && issues.length > 0) {
+        return `${messageText || fallback}: ${issues.map((issue) => String(issue)).join('; ')}`
+      }
+      if (messageText) return messageText
+    }
+  } catch {
+    // Non-JSON or empty body — use the fallback below.
+  }
+  return fallback
+}
+
+export async function updateAdminQuestionWritingGuide(
+  id: string,
+  body: AdminWritingGuidePatch,
+): Promise<AdminWritingGuideSurfaceResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/writing-guide`, {
+    method: 'PATCH',
+    headers: { ...(await getAuthHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const message = await readSurfaceErrorMessage(res, `Update writing guide failed: ${res.status}`)
+    throw new ApiHttpError(res.status, message)
+  }
+  return res.json()
+}
+
+export async function updateAdminQuestionCollocations(
+  id: string,
+  body: AdminCollocationsPatch,
+): Promise<AdminCollocationsSurfaceResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/collocations`, {
+    method: 'PATCH',
+    headers: { ...(await getAuthHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const message = await readSurfaceErrorMessage(res, `Update collocations failed: ${res.status}`)
+    throw new ApiHttpError(res.status, message)
+  }
+  return res.json()
+}
+
+export async function updateAdminQuestionSampleEssay(
+  id: string,
+  body: AdminSampleEssayPatch,
+): Promise<AdminSampleEssaySurfaceResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/sample-essay`, {
+    method: 'PATCH',
+    headers: { ...(await getAuthHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const message = await readSurfaceErrorMessage(res, `Update sample essay failed: ${res.status}`)
+    throw new ApiHttpError(res.status, message)
+  }
   return res.json()
 }
 
