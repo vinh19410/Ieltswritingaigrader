@@ -44,7 +44,18 @@ function makeDoc(overrides: Partial<{
   }
 }
 
-function makeService(docResolver: (filter: unknown) => Promise<any>) {
+function testConfig(overrides: Record<string, string | undefined> = {}) {
+  const values: Record<string, string | undefined> = {
+    OPENAI_API_KEY: 'test-key',
+    ...overrides,
+  }
+  return { get: (key: string) => values[key] }
+}
+
+function makeService(
+  docResolver: (filter: unknown) => Promise<any>,
+  env: Record<string, string | undefined> = {},
+) {
   const collection = {
     findFilter: undefined as unknown,
     updateOneFilter: undefined as unknown,
@@ -64,7 +75,7 @@ function makeService(docResolver: (filter: unknown) => Promise<any>) {
   }
   const service = new WritingGuideService(
     { collection: () => collection } as never,
-    { get: () => 'test-value' } as never,
+    testConfig(env) as never,
     { logUsage: () => {}, logUsageAsync: async () => {} } as never,
   )
   return { service, collection }
@@ -362,7 +373,7 @@ describe('WritingGuideService', () => {
     }
     const service = new WritingGuideService(
       { collection: () => collection } as never,
-      { get: () => 'test-value' } as never,
+      testConfig() as never,
       { logUsage: () => {}, logUsageAsync: async () => {} } as never,
     )
 
@@ -389,7 +400,7 @@ describe('WritingGuideService', () => {
     }
     const service = new WritingGuideService(
       { collection: () => collection } as never,
-      { get: () => 'test-value' } as never,
+      testConfig() as never,
       { logUsage: () => {}, logUsageAsync: async () => {} } as never,
     )
 
@@ -411,7 +422,7 @@ describe('WritingGuideService', () => {
     }
     const service = new WritingGuideService(
       { collection: () => collection } as never,
-      { get: () => 'test-value' } as never,
+      testConfig() as never,
       { logUsage: () => {}, logUsageAsync: async () => {} } as never,
     )
     // Stub prewarmQuestion so no real AI call happens: both stale docs "generate".
@@ -448,7 +459,7 @@ describe('WritingGuideService', () => {
     }
     const service = new WritingGuideService(
       { collection: () => collection } as never,
-      { get: () => 'test-value' } as never,
+      testConfig() as never,
       { logUsage: () => {}, logUsageAsync: async () => {} } as never,
     )
     // Track concurrency: at most batchSize=2 in flight at once.
@@ -483,7 +494,7 @@ describe('WritingGuideService', () => {
     }
     const service = new WritingGuideService(
       { collection: () => collection } as never,
-      { get: () => 'test-value' } as never,
+      testConfig() as never,
       { logUsage: () => {}, logUsageAsync: async () => {} } as never,
     )
     service.prewarmQuestion = async () => 'failed'
@@ -537,6 +548,30 @@ describe('WritingGuideService Task 1 image input (lenient)', () => {
     const messages = (requests[0]?.messages ?? []) as Array<{ content: unknown }>
     assert.ok(Array.isArray(messages[1]?.content), 'user content must be multimodal parts')
     assert.match(JSON.stringify(messages[1]?.content), /image_url/)
+  })
+
+  it('flattens Task 1 image_url on official DeepSeek host', async () => {
+    const questionId = new ObjectId()
+    const { service } = makeService(
+      async () =>
+        makeDoc({ _id: questionId, task: 'task1', type: 'bar chart', imageUrl: 'https://cms.youpass.vn/chart.png' }),
+      {
+        LEARNING_CONTENT_BASE_URL: 'https://api.deepseek.com',
+        LEARNING_CONTENT_API_KEY: 'sk-deepseek',
+      },
+    )
+    const requests = stubModel(service)
+
+    const result = await service.getOrGenerateGuide(questionId.toString())
+
+    assert.equal(result?.sections.length, 4)
+    const request = requests[0]
+    assert.doesNotMatch(JSON.stringify(request?.messages), /image_url/)
+    assert.equal(request?.max_tokens, 12000)
+    assert.equal(request?.max_completion_tokens, undefined)
+    assert.deepEqual(request?.thinking, { type: 'disabled' })
+    const messages = (request?.messages ?? []) as Array<{ content: unknown }>
+    assert.equal(typeof messages[1]?.content, 'string')
   })
 
   it('falls back to text-only when the doc image URL is invalid (no throw)', async () => {

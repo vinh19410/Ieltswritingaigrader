@@ -38,7 +38,18 @@ function makeDoc(overrides: DocOverrides = {}) {
   };
 }
 
-function makeService(docResolver: (filter: unknown) => Promise<unknown>) {
+function testConfig(overrides: Record<string, string | undefined> = {}) {
+  const values: Record<string, string | undefined> = {
+    OPENAI_API_KEY: 'test-key',
+    ...overrides,
+  };
+  return { get: (key: string) => values[key] };
+}
+
+function makeService(
+  docResolver: (filter: unknown) => Promise<unknown>,
+  env: Record<string, string | undefined> = {},
+) {
   const collection = {
     updatePayload: undefined as unknown,
     async findOne(filter: unknown) {
@@ -51,7 +62,7 @@ function makeService(docResolver: (filter: unknown) => Promise<unknown>) {
   };
   const service = new CollocationService(
     { collection: () => collection } as never,
-    { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+    testConfig(env) as never,
     { logUsage: () => {} } as never,
   );
   return { service, collection };
@@ -326,6 +337,63 @@ describe('CollocationService dedupe and edge cases', () => {
     const { service } = makeService(async () => null);
     const result = await service.getOrGenerateSuggestions(new ObjectId().toString());
     assert.equal(result, null);
+  });
+
+  it('retries once when the first content is empty then throws if still empty', async () => {
+    const doc = makeDoc();
+    const { service } = makeService(async () => doc);
+    const requests = stubModel(service, async () => '');
+
+    await assert.rejects(
+      () => service.getOrGenerateSuggestions(doc._id.toString()),
+      /Empty response from OpenAI/,
+    );
+    assert.equal(requests.length, 2);
+    const retryMessages = (requests[1]?.messages ?? []) as Array<{ content: string }>;
+    assert.equal(retryMessages[1]?.content, 'Return the JSON object now.');
+  });
+
+  it('does not retry when the first response is valid JSON', async () => {
+    const doc = makeDoc();
+    const { service } = makeService(async () => doc);
+    const requests = stubModel(service, async () => VALID_AI_RESPONSE);
+
+    await service.getOrGenerateSuggestions(doc._id.toString());
+    assert.equal(requests.length, 1);
+  });
+
+  it('retries empty content then persists the second valid JSON', async () => {
+    const doc = makeDoc();
+    const { service } = makeService(async () => doc);
+    let calls = 0;
+    const requests = stubModel(service, async () => {
+      calls += 1;
+      return calls === 1 ? '   ' : VALID_AI_RESPONSE;
+    });
+
+    const result = await service.getOrGenerateSuggestions(doc._id.toString());
+    assert.equal(requests.length, 2);
+    assert.equal(result?.groups.length, 1);
+  });
+
+  it('uses official token fields and string content on api.deepseek.com', async () => {
+    const doc = makeDoc();
+    const { service } = makeService(async () => doc, {
+      LEARNING_CONTENT_BASE_URL: 'https://api.deepseek.com',
+      LEARNING_CONTENT_API_KEY: 'sk-deepseek',
+    });
+    const requests = stubModel(service, async () => VALID_AI_RESPONSE);
+
+    await service.getOrGenerateSuggestions(doc._id.toString());
+    const request = requests[0];
+    assert.equal(request?.model, 'deepseek-v4-flash');
+    assert.equal(request?.max_tokens, 6000);
+    assert.equal(request?.max_completion_tokens, undefined);
+    assert.deepEqual(request?.thinking, { type: 'disabled' });
+    const messages = (request?.messages ?? []) as Array<{ content: unknown }>;
+    for (const message of messages) {
+      assert.equal(typeof message.content, 'string');
+    }
   });
 });
 

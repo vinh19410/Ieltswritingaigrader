@@ -36,20 +36,23 @@ Docs-only + pricing map. Runtime đã xong phase 1–2.
 Smoke (operator, không commit secret):
 
 ```text
-# 1) Confirm model id on the chosen base URL
-GET {LEARNING_CONTENT_BASE_URL|OPENAI_BASE_URL}/models
+# 0) Before new image: pin LEARNING_CONTENT_MODEL=gpt-5.6-luna on VPS if /v1/models not confirmed
+# 1) Confirm model id on the chosen base URL (Authorization: Bearer <learning-or-openai key>; path /v1/models)
+GET {LEARNING_CONTENT_BASE_URL|OPENAI_BASE_URL}/v1/models
 # expect data[].id includes deepseek-v4-flash
 
-# 2) Dev DB, one published Task 2
+# 2) Prefer admin UI sequential G→C→E (already auth). Raw POST needs Clerk admin Bearer.
+#    Each generate-* handler is throttled 2/60s — do Task 2 then wait if retrying.
+#    Dev DB, one published Task 2
 POST /admin/questions/:id/generate-writing-guide?force=true
 POST /admin/questions/:id/generate-collocations?force=true
 POST /admin/questions/:id/generate-sample-essay?force=true
 
-# 3) One published Task 1 with image
-same 3 POSTs
+# 3) One published Task 1 with image — same 3 POSTs (wait if 429)
 
-# 4) Confirm ai_usage_log.model == deepseek-v4-flash
+# 4) Confirm ai_usage_log.model == deepseek-v4-flash AND completion text non-empty
 # 5) Confirm grading still logs OPENAI_MODEL / OPENAI_MODEL_TASK1
+# 6) After smoke: set LEARNING_CONTENT_MODEL=deepseek-v4-flash (or unset only if you accept code default Flash)
 ```
 
 Off-peak prewarm nếu operator muốn đồng bộ cache (UTC ngoài 01–04 và 06–10). Không bắt buộc để ship.
@@ -67,7 +70,7 @@ Off-peak prewarm nếu operator muốn đồng bộ cache (UTC ngoài 01–04 v�
 ## Implementation Steps
 
 1. Pricing row + test `computeCost('deepseek-v4-flash', 1_000_000, 1_000_000) === 0.22+0.66`.
-2. `deployment-guide.md`: thêm 3 env vào example; subsection smoke + rollback `LEARNING_CONTENT_MODEL=gpt-5.6-luna`.
+2. `deployment-guide.md`: thêm 3 env vào example; subsection smoke (auth + `/v1/models` + throttle) + rollback **set** `LEARNING_CONTENT_MODEL=gpt-5.6-luna` (cấm “unset”). Ghi cache persist Flash là one-way trừ force lại.
 3. `system-architecture.md`: learning ≠ grading. Cache không invalidate khi đổi model.
 4. Runbook: 1 dòng env mới nếu có bảng secret/runtime.
 5. README: chỉ khi câu hiện tại nói 3 surface dùng `OPENAI_MODEL`.
@@ -75,11 +78,11 @@ Off-peak prewarm nếu operator muốn đồng bộ cache (UTC ngoài 01–04 v�
 
 ## Success Criteria
 
-- [ ] Admin usage tính $ Flash ≠ 0
-- [ ] Deploy docs list `LEARNING_CONTENT_MODEL` + optional url/key
-- [ ] Architecture docs: grading vẫn `OPENAI_MODEL` / `OPENAI_MODEL_TASK1`
-- [ ] Operator smoke steps copy-paste được, không chứa secret
-- [ ] Typecheck + pricing test xanh
+- [x] Admin usage tính $ Flash ≠ 0
+- [x] Deploy docs list `LEARNING_CONTENT_MODEL` + optional url/key
+- [x] Architecture docs: grading vẫn `OPENAI_MODEL` / `OPENAI_MODEL_TASK1`
+- [x] Operator smoke steps copy-paste được, không chứa secret
+- [x] Typecheck + pricing test xanh
 
 ## Risk Assessment
 
