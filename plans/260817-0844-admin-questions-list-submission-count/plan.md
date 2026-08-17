@@ -1,7 +1,7 @@
 ---
 title: "Admin questions list submission count"
 description: "Hiện số lượt làm bài (essay đã submit) trên danh sách /admin/questions."
-status: in-progress
+status: completed
 priority: P2
 effort: 3h
 issue: 214
