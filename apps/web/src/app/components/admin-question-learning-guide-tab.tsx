@@ -19,6 +19,8 @@ import {
   surfaceBannerKind,
   useSurfaceDraft,
 } from "./admin-question-learning-surface-shared";
+import { shouldShowRegenerateButton } from "./admin-question-surface-flags";
+import { RegenerateSurfaceButton } from "./admin-question-regenerate-surface-button";
 
 /**
  * Writing-guide tab: admin GET (404 → empty state, no editor), student-facing
@@ -30,10 +32,14 @@ export function AdminQuestionLearningGuideTab({
   questionId,
   status,
   task,
+  generateBusy,
+  onRegenerate,
 }: {
   questionId: string;
   status: WritingQuestionStatus;
   task: WritingQuestionTask;
+  generateBusy: boolean;
+  onRegenerate: () => Promise<unknown>;
 }) {
   const query = useQuery(adminQuestionWritingGuideSurfaceQueryOptions(questionId));
   const { updateWritingGuideMutation } = useAdminQuestionMutations();
@@ -58,9 +64,31 @@ export function AdminQuestionLearningGuideTab({
     }
   }
 
+  const showGenerate = shouldShowRegenerateButton("writing-guide", {
+    empty: !query.data,
+    validity: query.data?.validity,
+  });
+  const generateButton = showGenerate ? (
+    <RegenerateSurfaceButton
+      kind="writing-guide"
+      disabled={status === "archived"}
+      pending={generateBusy}
+      onConfirm={async () => {
+        await onRegenerate();
+      }}
+    />
+  ) : null;
+
   if (query.isLoading) return <SurfaceLoading label="Đang tải hướng dẫn..." />;
   if (query.isError) return <SurfaceQueryError error={query.error} />;
-  if (!query.data) return <EmptySurfaceAlert />;
+  if (!query.data) {
+    return (
+      <div className="space-y-3">
+        <EmptySurfaceAlert />
+        {generateButton}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -88,11 +116,12 @@ export function AdminQuestionLearningGuideTab({
         <div>
           <Button
             onClick={() => void handleSave()}
-            disabled={!dirty || updateWritingGuideMutation.isPending}
+            disabled={!dirty || updateWritingGuideMutation.isPending || generateBusy}
           >
             {updateWritingGuideMutation.isPending ? "Đang lưu..." : "Lưu hướng dẫn"}
           </Button>
         </div>
+        {generateButton}
       </div>
     </div>
   );

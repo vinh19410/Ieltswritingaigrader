@@ -3,11 +3,13 @@ import {
   Body,
   ConflictException,
   Controller,
+  ServiceUnavailableException,
   Delete,
   Get,
   HttpCode,
   HttpStatus,
   Logger,
+  NotFoundException,
   Param,
   Patch,
   PayloadTooLargeException,
@@ -18,6 +20,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import {
   adminCollocationsPatchSchema,
   adminSampleEssayPatchSchema,
@@ -50,6 +53,14 @@ import {
   AdminWritingQuestionsService,
   type AdminWritingQuestionsBulkStatusResult,
 } from './admin-writing-questions.service';
+import { WritingGuideService } from '../writing-questions/writing-guide.service';
+import { CollocationService } from '../writing-questions/collocation.service';
+import { SampleEssayFrameworkService } from '../writing-questions/sample-essay-framework.service';
+import { IELTS_WRITING_FRAMEWORK_VERSION } from '../ielts-writing-framework/ielts-writing-framework';
+
+const SURFACE_GENERATE_THROTTLE = { default: { limit: 2, ttl: 60000 } } as const;
+const ARCHIVED_GENERATE_MESSAGE = 'Không tạo nội dung AI cho câu hỏi archived';
+const ESSAY_DEPS_MESSAGE = 'Cần hướng dẫn và collocations current trước khi tạo bài mẫu';
 
 const UPLOAD_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 const UPLOAD_IMAGE_LIMITS = {
@@ -66,6 +77,9 @@ export class AdminWritingQuestionsController {
     private readonly service: AdminWritingQuestionsService,
     private readonly learningContent: AdminQuestionLearningContentService,
     private readonly crawl: CrawlWritingQuestionsService,
+    private readonly writingGuideService: WritingGuideService,
+    private readonly collocationService: CollocationService,
+    private readonly sampleEssayFrameworkService: SampleEssayFrameworkService,
   ) {}
 
   @Get()
@@ -293,5 +307,109 @@ export class AdminWritingQuestionsController {
   @HttpCode(HttpStatus.OK)
   async removeWatermark(@Param('id') id: string): Promise<AdminWritingQuestionResponse> {
     return this.service.removeWatermark(id);
+  }
+
+  @Post(':id/generate-writing-guide')
+  @HttpCode(HttpStatus.OK)
+  @Throttle(SURFACE_GENERATE_THROTTLE)
+  async generateWritingGuide(
+    @Param('id') id: string,
+    @UserId() userId: string,
+    @Query('force') force?: string,
+  ): Promise<AdminWritingGuideSurfaceResponse> {
+    await this.assertGeneratable(id);
+    try {
+      const generated = await this.writingGuideService.getOrGenerateGuide(id, {
+        allowUnpublished: true,
+        operatorUserId: userId,
+        force: force === 'true',
+      });
+      if (!generated) throw new NotFoundException('Writing question not found');
+      return this.learningContent.getWritingGuide(id);
+    } catch (error) {
+      if (error instanceof NotFoundException || error instanceof ConflictException) throw error;
+      this.logger.error(
+        `admin guide generation failed for ${id}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw new ServiceUnavailableException('Writing guide generation failed');
+    }
+  }
+
+  @Post(':id/generate-collocations')
+  @HttpCode(HttpStatus.OK)
+  @Throttle(SURFACE_GENERATE_THROTTLE)
+  async generateCollocations(
+    @Param('id') id: string,
+    @UserId() userId: string,
+    @Query('force') force?: string,
+  ): Promise<AdminCollocationsSurfaceResponse> {
+    await this.assertGeneratable(id);
+    try {
+      const generated = await this.collocationService.getOrGenerateSuggestions(id, {
+        allowUnpublished: true,
+        operatorUserId: userId,
+        force: force === 'true',
+      });
+      if (!generated) throw new NotFoundException('Writing question not found');
+      return this.learningContent.getCollocations(id);
+    } catch (error) {
+      if (error instanceof NotFoundException || error instanceof ConflictException) throw error;
+      this.logger.error(
+        `admin collocation generation failed for ${id}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw new ServiceUnavailableException('Collocation generation failed');
+    }
+  }
+
+  @Post(':id/generate-sample-essay')
+  @HttpCode(HttpStatus.OK)
+  @Throttle(SURFACE_GENERATE_THROTTLE)
+  async generateSampleEssay(
+    @Param('id') id: string,
+    @UserId() userId: string,
+    @Query('force') force?: string,
+  ): Promise<AdminSampleEssaySurfaceResponse> {
+    await this.assertGeneratable(id);
+    await this.assertEssayDependenciesCurrent(id);
+    try {
+      await this.sampleEssayFrameworkService.generateOnDemand(
+        id,
+        IELTS_WRITING_FRAMEWORK_VERSION,
+        {
+          allowUnpublished: true,
+          operatorUserId: userId,
+          force: force === 'true',
+        },
+      );
+      return this.learningContent.getSampleEssay(id);
+    } catch (error) {
+      if (error instanceof NotFoundException || error instanceof ConflictException) throw error;
+      this.logger.error(
+        `admin sample essay generation failed for ${id}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw new ServiceUnavailableException('Sample essay generation failed');
+    }
+  }
+
+  private async assertGeneratable(id: string): Promise<void> {
+    const question = await this.service.getById(id);
+    if (question.status === 'archived') {
+      throw new ConflictException(ARCHIVED_GENERATE_MESSAGE);
+    }
+  }
+
+  private async assertEssayDependenciesCurrent(id: string): Promise<void> {
+    try {
+      const [guide, collocations] = await Promise.all([
+        this.learningContent.getWritingGuide(id),
+        this.learningContent.getCollocations(id),
+      ]);
+      if (guide.validity !== 'current' || collocations.validity !== 'current') {
+        throw new ConflictException(ESSAY_DEPS_MESSAGE);
+      }
+    } catch (error) {
+      if (error instanceof ConflictException) throw error;
+      throw new ConflictException(ESSAY_DEPS_MESSAGE);
+    }
   }
 }

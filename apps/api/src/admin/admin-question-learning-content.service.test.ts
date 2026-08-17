@@ -209,18 +209,18 @@ describe('AdminQuestionLearningContentService wiring', () => {
     assert.equal(AdminQuestionLearningContentService.length, 1);
   });
 
-  it('keeps writing-question AI services out of the admin module', () => {
+  it('imports WritingQuestionsModule once and never re-provides its AI services', () => {
     const providers = Reflect.getMetadata(MODULE_METADATA.PROVIDERS, AdminModule) as unknown[];
     assert.equal(
       providers.includes(CollocationService),
       false,
-      'AdminModule must not provide CollocationService',
+      'AdminModule must not re-provide CollocationService',
     );
     const imports = Reflect.getMetadata(MODULE_METADATA.IMPORTS, AdminModule) as unknown[];
     assert.equal(
       imports.includes(WritingQuestionsModule),
-      false,
-      'AdminModule must not import WritingQuestionsModule',
+      true,
+      'AdminModule must import WritingQuestionsModule for generate POSTs',
     );
   });
 });

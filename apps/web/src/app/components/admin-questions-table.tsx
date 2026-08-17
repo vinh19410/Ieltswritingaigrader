@@ -86,6 +86,7 @@ export function AdminQuestionsTable({
                 </TableHead>
                 <TableHead>Title</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>AI</TableHead>
                 <TableHead>Task</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead className="text-right">Attempts</TableHead>
@@ -109,6 +110,28 @@ export function AdminQuestionsTable({
                     <Badge variant={STATUS_BADGE_VARIANT[question.status]} className="capitalize">
                       {question.status}
                     </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex gap-1">
+                      <Badge
+                        variant={question.hasWritingGuide ? "default" : "outline"}
+                        title="Hướng dẫn viết"
+                      >
+                        G{question.hasWritingGuide ? "✓" : "✗"}
+                      </Badge>
+                      <Badge
+                        variant={question.hasCollocations ? "default" : "outline"}
+                        title="Collocations"
+                      >
+                        C{question.hasCollocations ? "✓" : "✗"}
+                      </Badge>
+                      <Badge
+                        variant={question.hasSampleEssay ? "default" : "outline"}
+                        title="Bài mẫu"
+                      >
+                        E{question.hasSampleEssay ? "✓" : "✗"}
+                      </Badge>
+                    </div>
                   </TableCell>
                   <TableCell className="text-sm">{question.task === "task1" ? "Task 1" : "Task 2"}</TableCell>
                   <TableCell className="text-sm capitalize">{question.type}</TableCell>

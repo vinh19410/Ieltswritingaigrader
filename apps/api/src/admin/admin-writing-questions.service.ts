@@ -20,7 +20,13 @@ import type {
   AdminSurfaceCascade,
   WritingQuestionStatus,
 } from '@writebuddy/contracts';
+import { GUIDE_SCHEMA_VERSION } from '@writebuddy/contracts';
 import { MONGO_DB } from '../database/database.constants';
+import { IELTS_WRITING_FRAMEWORK_VERSION } from '../ielts-writing-framework/ielts-writing-framework';
+import { COLLOCATION_PROMPT_VERSION, toCurrentCollocationGroups } from '../writing-questions/collocation.service';
+import { resolveCurrentSampleEssayEntry } from '../writing-questions/sample-essay-framework.service';
+import { isCachedWritingGuideCurrent } from '../writing-questions/writing-guide-model-output';
+import type { WritingQuestionSampleDoc } from '../writing-questions/sample-essay-types';
 import {
   computeSampleEssayStaleCascade,
   type AdminLearningContentQuestion,
@@ -574,6 +580,35 @@ function toResponse(doc: AdminWritingQuestionDocument): AdminWritingQuestionResp
     ...(doc.sourceName && { sourceName: doc.sourceName }),
     createdAt: toIsoString(doc.createdAt),
     updatedAt: toIsoString(doc.updatedAt),
+    ...computeSurfaceFlags(doc),
+  };
+}
+
+function computeSurfaceFlags(doc: AdminWritingQuestionDocument): {
+  hasWritingGuide: boolean;
+  hasCollocations: boolean;
+  hasSampleEssay: boolean;
+} {
+  const guide = doc.writingGuide as
+    | { version?: string; sections?: unknown }
+    | undefined;
+  const collocations = doc.collocationSuggestions as
+    | { version?: string; groups?: unknown }
+    | undefined;
+  return {
+    hasWritingGuide: Boolean(
+      guide
+        && guide.version === GUIDE_SCHEMA_VERSION
+        && isCachedWritingGuideCurrent(doc.task, guide.sections),
+    ),
+    hasCollocations: Boolean(
+      collocations
+        && collocations.version === COLLOCATION_PROMPT_VERSION
+        && toCurrentCollocationGroups(collocations.groups) !== null,
+    ),
+    hasSampleEssay:
+      resolveCurrentSampleEssayEntry(doc as WritingQuestionSampleDoc, IELTS_WRITING_FRAMEWORK_VERSION)
+      !== undefined,
   };
 }
 

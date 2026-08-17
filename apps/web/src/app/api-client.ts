@@ -809,6 +809,48 @@ async function readSurfaceErrorMessage(res: Response, fallback: string): Promise
   return fallback
 }
 
+export async function regenerateAdminQuestionWritingGuide(
+  id: string,
+): Promise<AdminWritingGuideSurfaceResponse> {
+  const res = await authFetch(
+    `${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/generate-writing-guide`,
+    { method: 'POST', headers: await getAuthHeaders() },
+  )
+  if (!res.ok) {
+    const message = await readSurfaceErrorMessage(res, `Generate writing guide failed: ${res.status}`)
+    throw new ApiHttpError(res.status, message)
+  }
+  return res.json()
+}
+
+export async function regenerateAdminQuestionCollocations(
+  id: string,
+): Promise<AdminCollocationsSurfaceResponse> {
+  const res = await authFetch(
+    `${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/generate-collocations`,
+    { method: 'POST', headers: await getAuthHeaders() },
+  )
+  if (!res.ok) {
+    const message = await readSurfaceErrorMessage(res, `Generate collocations failed: ${res.status}`)
+    throw new ApiHttpError(res.status, message)
+  }
+  return res.json()
+}
+
+export async function regenerateAdminQuestionSampleEssay(
+  id: string,
+): Promise<AdminSampleEssaySurfaceResponse> {
+  const res = await authFetch(
+    `${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/generate-sample-essay`,
+    { method: 'POST', headers: await getAuthHeaders() },
+  )
+  if (!res.ok) {
+    const message = await readSurfaceErrorMessage(res, `Generate sample essay failed: ${res.status}`)
+    throw new ApiHttpError(res.status, message)
+  }
+  return res.json()
+}
+
 export async function updateAdminQuestionWritingGuide(
   id: string,
   body: AdminWritingGuidePatch,

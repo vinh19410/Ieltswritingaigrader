@@ -42,6 +42,10 @@ export const adminWritingQuestionResponseSchema = z.object({
   sourceName: z.string().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
+  /** True when the public read path will not lazy-generate this surface. */
+  hasWritingGuide: z.boolean(),
+  hasCollocations: z.boolean(),
+  hasSampleEssay: z.boolean(),
 })
 export type AdminWritingQuestionResponse = z.infer<
   typeof adminWritingQuestionResponseSchema

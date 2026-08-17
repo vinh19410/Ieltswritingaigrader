@@ -9,6 +9,10 @@ import {
   normalizeWritingQuestionType,
   serializeUntrustedWritingData,
 } from '../ielts-writing-framework/ielts-writing-framework';
+import {
+  questionFilter,
+  type WritingSurfaceGenerationOptions,
+} from './writing-surface-generation-options';
 
 const PUBLIC_WRITING_QUESTION_STATUS = 'published';
 
@@ -59,7 +63,10 @@ export class CollocationService {
     this.openai = new OpenAI({ apiKey, baseURL });
   }
 
-  async getOrGenerateSuggestions(questionId: string): Promise<CollocationSuggestionsResponse | null> {
+  async getOrGenerateSuggestions(
+    questionId: string,
+    options?: WritingSurfaceGenerationOptions,
+  ): Promise<CollocationSuggestionsResponse | null> {
     const collection = this.db.collection<WritingQuestionDoc>('writing_questions');
 
     let objectId: ObjectId;
@@ -69,16 +76,13 @@ export class CollocationService {
       return null;
     }
 
-    const doc = await collection.findOne({
-      _id: objectId,
-      status: PUBLIC_WRITING_QUESTION_STATUS,
-    });
+    const doc = await collection.findOne(questionFilter(objectId, options));
     if (!doc) return null;
 
     // Versioned cache: serve only when the prompt version matches AND the
     // cached groups still parse — a mismatch or legacy shape regenerates.
     const cached = doc.collocationSuggestions;
-    if (cached && cached.version === COLLOCATION_PROMPT_VERSION) {
+    if (!options?.force && cached && cached.version === COLLOCATION_PROMPT_VERSION) {
       const cachedGroups = toCurrentCollocationGroups(cached.groups);
       if (cachedGroups) {
         return {
@@ -89,7 +93,7 @@ export class CollocationService {
       }
     }
 
-    return this.generateAndPersistSuggestions(questionId, objectId, doc, collection);
+    return this.generateAndPersistSuggestions(questionId, objectId, doc, collection, options);
   }
 
   /**
@@ -137,21 +141,26 @@ export class CollocationService {
    * In-flight-deduped generate+persist unit: concurrent callers for the same
    * question share one AI call and one cache write.
    */
-  private generateAndPersistSuggestions(
+  private async generateAndPersistSuggestions(
     questionId: string,
     objectId: ObjectId,
     question: WritingQuestionDoc,
     collection: Collection<WritingQuestionDoc>,
+    options?: WritingSurfaceGenerationOptions,
   ): Promise<CollocationSuggestionsResponse> {
     const existing = this.inFlight.get(questionId);
-    if (existing) return existing;
+    if (existing && !options?.force) return existing;
+    if (existing && options?.force) await existing.catch(() => undefined);
 
     const promise = this.generateAndPersistSuggestionsUncached(
       questionId,
       objectId,
       question,
       collection,
-    ).finally(() => this.inFlight.delete(questionId));
+      options,
+    ).finally(() => {
+      if (this.inFlight.get(questionId) === promise) this.inFlight.delete(questionId);
+    });
     this.inFlight.set(questionId, promise);
     return promise;
   }
@@ -161,21 +170,33 @@ export class CollocationService {
     objectId: ObjectId,
     question: WritingQuestionDoc,
     collection: Collection<WritingQuestionDoc>,
+    options?: WritingSurfaceGenerationOptions,
   ): Promise<CollocationSuggestionsResponse> {
+    const suppressStale = Boolean(options?.force || options?.allowUnpublished);
+    if (options?.force) {
+      await collection.updateOne(questionFilter(objectId, options), {
+        $unset: { collocationSuggestions: '' },
+      });
+    }
     try {
-      const groups = await this.generateWithAI(question);
+      const groups = await this.generateWithAI(question, options);
 
       const now = new Date();
-      await collection.updateOne(
-        { _id: objectId, status: PUBLIC_WRITING_QUESTION_STATUS },
-        { $set: { collocationSuggestions: { groups, generatedAt: now, version: COLLOCATION_PROMPT_VERSION } } },
-      );
+      const writeFilter = options?.force
+        ? { ...questionFilter(objectId, options), collocationSuggestions: { $exists: false } }
+        : questionFilter(objectId, options);
+      const writeResult = await collection.updateOne(writeFilter, {
+        $set: { collocationSuggestions: { groups, generatedAt: now, version: COLLOCATION_PROMPT_VERSION } },
+      });
+      if (writeResult.matchedCount !== 1) {
+        throw new Error('Question source changed during generation');
+      }
 
       return { questionId, groups, generatedAt: now.toISOString() };
     } catch (error) {
-      // Serve-stale: a failed regeneration must not discard renderable cached
-      // data — the stale set only reflects older prompt wording. Surface the
-      // error only when nothing cache-backed can be served at all.
+      // Serve-stale is public-only. Admin/force must surface the failure so a
+      // paid miss is not mistaken for a successful regeneration.
+      if (suppressStale) throw error;
       const stale = question.collocationSuggestions;
       const staleGroups = stale ? toCurrentCollocationGroups(stale.groups) : null;
       if (stale && staleGroups) {
@@ -193,7 +214,10 @@ export class CollocationService {
     }
   }
 
-  private async generateWithAI(question: WritingQuestionDoc): Promise<CollocationGroup[]> {
+  private async generateWithAI(
+    question: WritingQuestionDoc,
+    options?: WritingSurfaceGenerationOptions,
+  ): Promise<CollocationGroup[]> {
     const prompt = this.buildPrompt(question);
     const startTime = Date.now();
 
@@ -210,7 +234,7 @@ export class CollocationService {
     } catch (err) {
       const latencyMs = Date.now() - startTime;
       this.aiUsageLogService.logUsage({
-        userId: 'system',
+        userId: options?.operatorUserId ?? 'system',
         type: 'collocation_suggestions',
         referenceId: question._id,
         model: this.model,
@@ -226,7 +250,7 @@ export class CollocationService {
 
     const latencyMs = Date.now() - startTime;
     this.aiUsageLogService.logUsage({
-      userId: 'system',
+      userId: options?.operatorUserId ?? 'system',
       type: 'collocation_suggestions',
       referenceId: question._id,
       model: this.model,

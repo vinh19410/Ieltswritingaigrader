@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { History } from "lucide-react";
-import type { WritingQuestionTask } from "@writebuddy/contracts";
-import { adminQuestionSampleEssaySurfaceQueryOptions } from "../server-state-query-options";
+import type { WritingQuestionStatus, WritingQuestionTask } from "@writebuddy/contracts";
+import {
+  adminQuestionCollocationsSurfaceQueryOptions,
+  adminQuestionSampleEssaySurfaceQueryOptions,
+  adminQuestionWritingGuideSurfaceQueryOptions,
+} from "../server-state-query-options";
 import { useAdminQuestionMutations } from "../hooks/use-admin-question-mutations";
 import { Alert, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
@@ -13,12 +17,15 @@ import {
 import { AdminSampleEssayView } from "./admin-sample-essay-view";
 import {
   EmptySurfaceAlert,
+  ESSAY_EMPTY_MESSAGE,
   StaleSurfaceBanner,
   SurfaceLoading,
   SurfaceQueryError,
   surfaceBannerKind,
   useSurfaceDraft,
 } from "./admin-question-learning-surface-shared";
+import { shouldShowRegenerateButton } from "./admin-question-surface-flags";
+import { RegenerateSurfaceButton } from "./admin-question-regenerate-surface-button";
 
 /** Hash drift: the stored essay no longer matches the current guide/collocation anchor. */
 const ESSAY_STALE_MESSAGE =
@@ -40,12 +47,22 @@ const ESSAY_LEGACY_MESSAGE =
  */
 export function AdminQuestionLearningSampleEssayTab({
   questionId,
+  status,
   task,
+  generateBusy,
+  onRegenerate,
 }: {
   questionId: string;
+  status: WritingQuestionStatus;
   task: WritingQuestionTask;
+  generateBusy: boolean;
+  onRegenerate: () => Promise<unknown>;
 }) {
   const query = useQuery(adminQuestionSampleEssaySurfaceQueryOptions(questionId));
+  const guideQuery = useQuery(adminQuestionWritingGuideSurfaceQueryOptions(questionId));
+  const collocQuery = useQuery(adminQuestionCollocationsSurfaceQueryOptions(questionId));
+  const depsReady =
+    guideQuery.data?.validity === "current" && collocQuery.data?.validity === "current";
   const { updateSampleEssayMutation } = useAdminQuestionMutations();
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -81,9 +98,31 @@ export function AdminQuestionLearningSampleEssayTab({
     }
   }
 
+  const showGenerate = shouldShowRegenerateButton("sample-essay", {
+    empty: !query.data,
+    validity: query.data?.validity,
+  });
+  const generateButton = showGenerate ? (
+    <RegenerateSurfaceButton
+      kind="sample-essay"
+      disabled={status === "archived" || !depsReady}
+      pending={generateBusy}
+      onConfirm={async () => {
+        await onRegenerate();
+      }}
+    />
+  ) : null;
+
   if (query.isLoading) return <SurfaceLoading label="Đang tải bài mẫu..." />;
   if (query.isError) return <SurfaceQueryError error={query.error} />;
-  if (!query.data) return <EmptySurfaceAlert />;
+  if (!query.data) {
+    return (
+      <div className="space-y-3">
+        <EmptySurfaceAlert title={ESSAY_EMPTY_MESSAGE} />
+        {generateButton}
+      </div>
+    );
+  }
 
   const banner = surfaceBannerKind(query.data.validity);
   const isLegacy = banner === "legacy";
@@ -95,7 +134,7 @@ export function AdminQuestionLearningSampleEssayTab({
       {isLegacy && (
         <Alert>
           <History className="size-4" />
-          <AlertTitle>{ESSAY_LEGACY_MESSAGE}</AlertTitle>
+          <AlertTitle>{ESSAY_LEGACY_MESSAGE} Dùng nút tạo để migrate sang framework hiện tại.</AlertTitle>
         </Alert>
       )}
       {isStale && <StaleSurfaceBanner message={ESSAY_STALE_MESSAGE} />}
@@ -106,6 +145,8 @@ export function AdminQuestionLearningSampleEssayTab({
         </h4>
         <AdminSampleEssayView task={task} sections={query.data.sections} />
       </div>
+
+      {isLegacy && generateButton}
 
       {!isLegacy && (
         <>
@@ -120,15 +161,16 @@ export function AdminQuestionLearningSampleEssayTab({
             {saveError && <p className="text-sm text-destructive">{saveError}</p>}
             <div>
               {isStale && !dirty ? (
-                <Button onClick={() => void handleReanchor()} disabled={pending}>
+                <Button onClick={() => void handleReanchor()} disabled={pending || generateBusy}>
                   {pending ? "Đang gắn..." : "Gắn lại hash"}
                 </Button>
               ) : (
-                <Button onClick={() => void handleSave()} disabled={!dirty || pending}>
+                <Button onClick={() => void handleSave()} disabled={!dirty || pending || generateBusy}>
                   {pending ? "Đang lưu..." : "Lưu bài mẫu"}
                 </Button>
               )}
             </div>
+            {generateButton}
           </div>
         </>
       )}
