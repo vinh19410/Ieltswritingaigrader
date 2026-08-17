@@ -57,7 +57,10 @@ function TabsContent({
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"
-      className={cn("flex-1 outline-none", className)}
+      // Radix 1.1.3 never applies the `hidden` attribute on content mounted
+      // via `forceMount` (it computes hidden from forceMount || isSelected),
+      // so inactive force-mounted panes must be hidden through data-state CSS.
+      className={cn("data-[state=inactive]:hidden flex-1 outline-none", className)}
       {...props}
     />
   );

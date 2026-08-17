@@ -33,7 +33,9 @@ export function AdminQuestionLearningSurfaces({
         </TabsList>
         {/* forceMount keeps every tab mounted so unsaved editor drafts
             survive switching tabs (e.g. fixing the guide while the essay tab
-            holds edits); Radix hides inactive content via the hidden attr. */}
+            holds edits); inactive panes are hidden by the shared TabsContent
+            data-state=inactive CSS (Radix does not set `hidden` under
+            forceMount). */}
         <TabsContent forceMount value="writing-guide" className="space-y-4 pt-2">
           <AdminQuestionLearningGuideTab questionId={questionId} status={status} task={task} />
         </TabsContent>
