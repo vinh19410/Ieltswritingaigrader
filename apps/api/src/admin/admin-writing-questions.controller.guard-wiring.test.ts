@@ -9,11 +9,14 @@ import { AdminWritingQuestionsController } from './admin-writing-questions.contr
 
 const HANDLER_NAMES = [
   'list',
+  'triggerCrawl',
+  'crawlStatus',
   'getById',
   'getWritingGuide',
   'getCollocations',
   'getSampleEssay',
   'create',
+  'uploadImage',
   'bulkSetStatus',
   'update',
   'updateWritingGuide',
