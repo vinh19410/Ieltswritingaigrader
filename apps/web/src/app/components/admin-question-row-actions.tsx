@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Eye, EyeOff, Pencil, Trash2 } from "lucide-react";
 import type { AdminWritingQuestionResponse } from "@writebuddy/contracts";
 import {
@@ -11,13 +12,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
-import { Button } from "./ui/button";
+import { Button, buttonVariants } from "./ui/button";
 
 type AdminQuestionRowActionsProps = {
   question: AdminWritingQuestionResponse;
   isTogglingStatus: boolean;
   isArchiving: boolean;
-  onEdit: () => void;
   onTogglePublish: () => void;
   onArchive: () => void;
 };
@@ -27,7 +27,6 @@ export function AdminQuestionRowActions({
   question,
   isTogglingStatus,
   isArchiving,
-  onEdit,
   onTogglePublish,
   onArchive,
 }: AdminQuestionRowActionsProps) {
@@ -47,9 +46,15 @@ export function AdminQuestionRowActions({
       >
         {isPublished ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </Button>
-      <Button type="button" variant="ghost" size="icon" title="Sửa" onClick={onEdit}>
+      {/* Real link (not a button) so the edit page is openable in a new tab. */}
+      <Link
+        to="/admin/questions/$questionId"
+        params={{ questionId: question.id }}
+        title="Sửa"
+        className={buttonVariants({ variant: "ghost", size: "icon" })}
+      >
         <Pencil className="size-4" />
-      </Button>
+      </Link>
       <Button
         type="button"
         variant="ghost"

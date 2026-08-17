@@ -6,12 +6,21 @@ describe("isAdminNavItemActive", () => {
   const usage = { to: "/admin" as const, exact: true };
   const feedback = { to: "/admin/feedback" as const, exact: false };
   const users = { to: "/admin/users" as const, exact: false };
+  const questions = { to: "/admin/questions" as const, exact: false };
 
   it("marks Usage exact-only on /admin", () => {
     assert.equal(isAdminNavItemActive("/admin", usage), true);
     assert.equal(isAdminNavItemActive("/admin/", usage), false);
     assert.equal(isAdminNavItemActive("/admin/feedback", usage), false);
     assert.equal(isAdminNavItemActive("/admin/users", usage), false);
+  });
+
+  it("marks Questions on prefix paths", () => {
+    assert.equal(isAdminNavItemActive("/admin/questions", questions), true);
+    assert.equal(isAdminNavItemActive("/admin/questions/", questions), true);
+    assert.equal(isAdminNavItemActive("/admin/questions/abc", questions), true);
+    assert.equal(isAdminNavItemActive("/admin", questions), false);
+    assert.equal(isAdminNavItemActive("/admin/questionsx", questions), false);
   });
 
   it("marks Feedback on prefix paths", () => {

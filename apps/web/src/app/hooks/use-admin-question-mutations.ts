@@ -42,6 +42,19 @@ export function useAdminQuestionMutations(options: { onBulkStatusSuccess?: () =>
   const queryClient = useQueryClient();
   const invalidateList = () => queryClient.invalidateQueries({ queryKey: ["admin", "questions"] });
 
+  /**
+   * Invalidate everything caching one question: the list prefix, the singular
+   * detail key `["admin", "question", id]` (independent from the plural list
+   * prefix), and any `["admin", "question-surface", id, ...]` learning-content
+   * caches. Callers awaiting create/update still own their toast + navigation.
+   */
+  const invalidateQuestion = (id: string) =>
+    Promise.all([
+      invalidateList(),
+      queryClient.invalidateQueries({ queryKey: ["admin", "question", id] }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "question-surface", id] }),
+    ]);
+
   const createMutation = useMutation({ mutationFn: createAdminQuestion });
   const updateMutation = useMutation({
     mutationFn: ({ id, body }: { id: string; body: AdminWritingQuestionUpdate }) => updateAdminQuestion(id, body),
@@ -49,15 +62,15 @@ export function useAdminQuestionMutations(options: { onBulkStatusSuccess?: () =>
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: WritingQuestionStatus }) => setAdminQuestionStatus(id, status),
-    onSuccess: () => void invalidateList(),
+    onSuccess: (_data, variables) => void invalidateQuestion(variables.id),
     onError: (err) => toast.error(describeAdminQuestionMutationError(err, "Cập nhật trạng thái thất bại")),
   });
 
   const archiveMutation = useMutation({
     mutationFn: archiveAdminQuestion,
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
       toast.success("Đã xóa câu hỏi.");
-      void invalidateList();
+      void invalidateQuestion(id);
     },
     onError: (err) => toast.error(describeAdminQuestionMutationError(err, "Xóa câu hỏi thất bại")),
   });
@@ -67,7 +80,12 @@ export function useAdminQuestionMutations(options: { onBulkStatusSuccess?: () =>
       bulkSetAdminQuestionStatus(ids, status),
     onSuccess: (result) => {
       toast.success(`Đã cập nhật ${result.matchedCount} câu hỏi.`);
-      void invalidateList();
+      // Invalidate every singular question detail (and surface caches) — the
+      // `["admin", "question"]` prefix covers all touched ids at once.
+      void Promise.all([
+        invalidateList(),
+        queryClient.invalidateQueries({ queryKey: ["admin", "question"] }),
+      ]);
       options.onBulkStatusSuccess?.();
     },
     onError: (err) => toast.error(describeAdminQuestionMutationError(err, "Cập nhật theo lô thất bại")),
@@ -75,23 +93,23 @@ export function useAdminQuestionMutations(options: { onBulkStatusSuccess?: () =>
 
   const removeWatermarkMutation = useMutation({
     mutationFn: (id: string) => removeAdminQuestionWatermark(id),
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
       toast.success(
         "Đã xóa watermark & upload lại. Vui lòng kiểm tra lại số liệu chart trước khi publish.",
       );
-      void invalidateList();
+      void invalidateQuestion(id);
     },
     // Invalidate on error too: the server may have finished the pipeline and
     // updated the doc even though the client-perceived request failed (e.g.
     // a proxy timeout on the multi-minute worst case) — a stale list cache
     // must not hide a successful server-side update.
-    onError: (err) => {
+    onError: (err, id) => {
       toast.error(describeRemoveWatermarkError(err));
-      void invalidateList();
+      void invalidateQuestion(id);
     },
   });
 
-  // R2-only upload; no list invalidation (DB unchanged until form Save).
+  // R2-only upload; no invalidation (DB unchanged until form Save).
   const uploadImageMutation = useMutation({
     mutationFn: (params: { file: File; existingImageUrl?: string; questionId?: string }) =>
       uploadAdminQuestionImage(params),
@@ -108,5 +126,6 @@ export function useAdminQuestionMutations(options: { onBulkStatusSuccess?: () =>
     removeWatermarkMutation,
     uploadImageMutation,
     invalidateList,
+    invalidateQuestion,
   };
 }

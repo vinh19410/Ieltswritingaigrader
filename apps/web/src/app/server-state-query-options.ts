@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, fetchSubmissionShareState, fetchSharedSubmission, fetchSharedComments, fetchAdminUser, fetchAdminUserSubmissions, fetchAdminUserSubmissionDetail, fetchAdminQuestions, getAdminCrawlStatus, type FetchWritingQuestionsParams } from "./api-client";
+import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, fetchSubmissionShareState, fetchSharedSubmission, fetchSharedComments, fetchAdminUser, fetchAdminUserSubmissions, fetchAdminUserSubmissionDetail, fetchAdminQuestions, fetchAdminQuestion, getAdminCrawlStatus, type FetchWritingQuestionsParams } from "./api-client";
 import type { LeaderboardTab, LeaderboardPeriod, LeaderboardTask, AdminWritingQuestionsListQuery } from "@writebuddy/contracts";
 
 function shouldFetchWritingGuide(questionId: string | null | undefined) {
@@ -190,6 +190,21 @@ export function adminQuestionsQueryOptions(params: Partial<AdminWritingQuestions
   return queryOptions({
     queryKey: ["admin", "questions", params] as const,
     queryFn: ({ signal }) => fetchAdminQuestions(params, { signal }),
+    retry: false,
+    staleTime: 30 * 1000,
+  });
+}
+
+/**
+ * Single admin question detail. Key is intentionally the singular
+ * `["admin", "question", id]` so the plural list prefix
+ * `["admin", "questions"]` never invalidates it (TanStack prefix match) —
+ * detail invalidation goes through `invalidateQuestion(id)`.
+ */
+export function adminQuestionQueryOptions(id: string) {
+  return queryOptions({
+    queryKey: ["admin", "question", id] as const,
+    queryFn: ({ signal }) => fetchAdminQuestion(id, { signal }),
     retry: false,
     staleTime: 30 * 1000,
   });

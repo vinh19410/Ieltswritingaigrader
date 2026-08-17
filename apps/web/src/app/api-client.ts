@@ -735,6 +735,18 @@ export async function fetchAdminQuestions(
   return res.json()
 }
 
+export async function fetchAdminQuestion(
+  id: string,
+  options: FetchOptions = {},
+): Promise<AdminWritingQuestionResponse> {
+  const res = await authFetch(`${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}`, {
+    headers: await getAuthHeaders(),
+    signal: options.signal,
+  })
+  if (!res.ok) throw new ApiHttpError(res.status, `Admin question failed: ${res.status}`)
+  return res.json()
+}
+
 export async function createAdminQuestion(
   body: AdminWritingQuestionCreate,
 ): Promise<AdminWritingQuestionResponse> {
