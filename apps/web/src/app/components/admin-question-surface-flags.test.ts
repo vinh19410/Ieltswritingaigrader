@@ -4,7 +4,7 @@ import type { AdminWritingQuestionResponse } from "@writebuddy/contracts";
 import {
   buildPublishWarningMessage,
   missingSurfaceKinds,
-  shouldShowRegenerateButton,
+  shouldShowLinkedRegenerateButton,
 } from "./admin-question-surface-flags";
 
 function question(overrides: Partial<AdminWritingQuestionResponse> = {}): AdminWritingQuestionResponse {
@@ -46,18 +46,10 @@ describe("missingSurfaceKinds / publish warning", () => {
   });
 });
 
-describe("shouldShowRegenerateButton", () => {
-  it("shows G/C on empty or stale, hides current", () => {
-    assert.equal(shouldShowRegenerateButton("writing-guide", { empty: true }), true);
-    assert.equal(shouldShowRegenerateButton("writing-guide", { empty: false, validity: "stale" }), true);
-    assert.equal(shouldShowRegenerateButton("collocations", { empty: false, validity: "current" }), false);
-    assert.equal(shouldShowRegenerateButton("collocations", { empty: false, validity: "legacy" }), false);
-  });
-
-  it("shows essay on empty, stale, or legacy", () => {
-    assert.equal(shouldShowRegenerateButton("sample-essay", { empty: true }), true);
-    assert.equal(shouldShowRegenerateButton("sample-essay", { empty: false, validity: "stale" }), true);
-    assert.equal(shouldShowRegenerateButton("sample-essay", { empty: false, validity: "legacy" }), true);
-    assert.equal(shouldShowRegenerateButton("sample-essay", { empty: false, validity: "current" }), false);
+describe("shouldShowLinkedRegenerateButton", () => {
+  it("shows even when surfaces are current; archived still visible (disabled in UI)", () => {
+    assert.equal(shouldShowLinkedRegenerateButton({ archived: false }), true);
+    assert.equal(shouldShowLinkedRegenerateButton({ archived: true }), true);
+    assert.equal(shouldShowLinkedRegenerateButton(), true);
   });
 });

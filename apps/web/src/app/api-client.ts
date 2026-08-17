@@ -809,11 +809,17 @@ async function readSurfaceErrorMessage(res: Response, fallback: string): Promise
   return fallback
 }
 
+/** Appended only when the linked regenerate pipeline (or an explicit caller) opts in. */
+export function adminGenerateQuery(force?: boolean): string {
+  return force ? '?force=true' : ''
+}
+
 export async function regenerateAdminQuestionWritingGuide(
   id: string,
+  options: { force?: boolean } = {},
 ): Promise<AdminWritingGuideSurfaceResponse> {
   const res = await authFetch(
-    `${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/generate-writing-guide`,
+    `${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/generate-writing-guide${adminGenerateQuery(options.force)}`,
     { method: 'POST', headers: await getAuthHeaders() },
   )
   if (!res.ok) {
@@ -825,9 +831,10 @@ export async function regenerateAdminQuestionWritingGuide(
 
 export async function regenerateAdminQuestionCollocations(
   id: string,
+  options: { force?: boolean } = {},
 ): Promise<AdminCollocationsSurfaceResponse> {
   const res = await authFetch(
-    `${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/generate-collocations`,
+    `${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/generate-collocations${adminGenerateQuery(options.force)}`,
     { method: 'POST', headers: await getAuthHeaders() },
   )
   if (!res.ok) {
@@ -839,9 +846,10 @@ export async function regenerateAdminQuestionCollocations(
 
 export async function regenerateAdminQuestionSampleEssay(
   id: string,
+  options: { force?: boolean } = {},
 ): Promise<AdminSampleEssaySurfaceResponse> {
   const res = await authFetch(
-    `${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/generate-sample-essay`,
+    `${API_BASE_URL}/admin/questions/${encodeURIComponent(id)}/generate-sample-essay${adminGenerateQuery(options.force)}`,
     { method: 'POST', headers: await getAuthHeaders() },
   )
   if (!res.ok) {

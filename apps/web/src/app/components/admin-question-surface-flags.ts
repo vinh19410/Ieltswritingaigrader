@@ -25,13 +25,7 @@ export function buildPublishWarningMessage(question: AdminWritingQuestionRespons
   return `Câu hỏi còn thiếu: ${names}. Người dùng đầu tiên sẽ chờ AI sinh nội dung. Vẫn publish?`;
 }
 
-export type SurfaceButtonKind = "writing-guide" | "collocations" | "sample-essay";
-
-export function shouldShowRegenerateButton(
-  kind: SurfaceButtonKind,
-  state: { validity?: "current" | "stale" | "legacy"; empty: boolean },
-): boolean {
-  if (state.empty) return true;
-  if (kind === "sample-essay") return state.validity === "stale" || state.validity === "legacy";
-  return state.validity === "stale";
+/** Linked section button is always visible; archived only disables it. */
+export function shouldShowLinkedRegenerateButton(_state: { archived?: boolean } = {}): boolean {
+  return true;
 }

@@ -19,27 +19,22 @@ import {
   surfaceBannerKind,
   useSurfaceDraft,
 } from "./admin-question-learning-surface-shared";
-import { shouldShowRegenerateButton } from "./admin-question-surface-flags";
-import { RegenerateSurfaceButton } from "./admin-question-regenerate-surface-button";
-
 /**
  * Writing-guide tab: admin GET (404 → empty state, no editor), student-facing
  * preview through the shared sections view, a locked structured editor, and
  * its own in-tab Save. A stale-but-parseable cache stays editable behind a
- * yellow banner.
+ * yellow banner. Generate lives on the section header (linked G→C→E).
  */
 export function AdminQuestionLearningGuideTab({
   questionId,
   status,
   task,
   generateBusy,
-  onRegenerate,
 }: {
   questionId: string;
   status: WritingQuestionStatus;
   task: WritingQuestionTask;
   generateBusy: boolean;
-  onRegenerate: () => Promise<unknown>;
 }) {
   const query = useQuery(adminQuestionWritingGuideSurfaceQueryOptions(questionId));
   const { updateWritingGuideMutation } = useAdminQuestionMutations();
@@ -64,28 +59,12 @@ export function AdminQuestionLearningGuideTab({
     }
   }
 
-  const showGenerate = shouldShowRegenerateButton("writing-guide", {
-    empty: !query.data,
-    validity: query.data?.validity,
-  });
-  const generateButton = showGenerate ? (
-    <RegenerateSurfaceButton
-      kind="writing-guide"
-      disabled={status === "archived"}
-      pending={generateBusy}
-      onConfirm={async () => {
-        await onRegenerate();
-      }}
-    />
-  ) : null;
-
   if (query.isLoading) return <SurfaceLoading label="Đang tải hướng dẫn..." />;
   if (query.isError) return <SurfaceQueryError error={query.error} />;
   if (!query.data) {
     return (
       <div className="space-y-3">
         <EmptySurfaceAlert />
-        {generateButton}
       </div>
     );
   }
@@ -121,7 +100,6 @@ export function AdminQuestionLearningGuideTab({
             {updateWritingGuideMutation.isPending ? "Đang lưu..." : "Lưu hướng dẫn"}
           </Button>
         </div>
-        {generateButton}
       </div>
     </div>
   );
