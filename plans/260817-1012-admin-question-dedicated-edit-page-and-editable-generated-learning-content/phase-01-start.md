@@ -199,25 +199,25 @@ adminSampleEssaySurfaceResponseSchema = sampleEssayResponseSchema.extend({
 
 ## Todo
 
-- [ ] Contracts file + export + tests (strict patch, 8 kinds, no hash leak)
-- [ ] Export `parseCollocationGroups` / `toCurrentCollocationGroups`
-- [ ] `getById` + tests
-- [ ] `AdminQuestionLearningContentService` GET/PATCH + tests
-- [ ] Controller routes (GET `:id` after crawl-status) + `HANDLER_NAMES`
-- [ ] `AdminModule` provider only
-- [ ] Full API test green
+- [x] Contracts file + export + tests (strict patch, 8 kinds, no hash leak)
+- [x] Export `parseCollocationGroups` / `toCurrentCollocationGroups`
+- [x] `getById` + tests
+- [x] `AdminQuestionLearningContentService` GET/PATCH + tests
+- [x] Controller routes (GET `:id` after crawl-status) + `HANDLER_NAMES`
+- [x] `AdminModule` provider only
+- [x] Full API test green
 
 ## Success Criteria
 
-- [ ] `GET :id` 200 metadata-only cho draft/published/archived; 404 bad id **và** missing doc (không 500)
-- [ ] 3 GET: 0 AI; stale-parseable 200+`validity` (helper riêng, **không** `currentEntry`); absent/unparseable 404; không lộ `sourceHash`
-- [ ] Essay legacy GET 200 `source:'legacy'`; PATCH 404
-- [ ] PATCH guide/collo không đổi essay hash; trả cascade; published flag true
-- [ ] PATCH essay restamp hash; re-anchor skip floor; no-op (parsed==parsed stored) không restamp `generatedAt`
-- [ ] Public generate persist CAS: hash đổi giữa chừng → không `$set` essay
-- [ ] `CollocationService` không nằm trong `AdminModule.providers`
-- [ ] crawl-status vẫn 200 (không bị `:id` nuốt)
-- [ ] contracts + full API tests green
+- [x] `GET :id` 200 metadata-only cho draft/published/archived; 404 bad id **và** missing doc (không 500)
+- [x] 3 GET: 0 AI; stale-parseable 200+`validity` (helper riêng, **không** `currentEntry`); absent/unparseable 404; không lộ `sourceHash`
+- [x] Essay legacy GET 200 `source:'legacy'`; PATCH 404
+- [x] PATCH guide/collo không đổi essay hash; trả cascade; published flag true
+- [x] PATCH essay restamp hash; re-anchor skip floor; no-op (parsed==parsed stored) không restamp `generatedAt`
+- [x] Public generate persist CAS: hash đổi giữa chừng → không `$set` essay
+- [x] `CollocationService` không nằm trong `AdminModule.providers`
+- [x] crawl-status vẫn 200 (không bị `:id` nuốt)
+- [x] contracts + full API tests green
 
 ## Risk Assessment
 

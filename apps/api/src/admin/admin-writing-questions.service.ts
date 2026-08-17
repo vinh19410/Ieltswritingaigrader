@@ -17,9 +17,14 @@ import type {
   AdminWritingQuestionUpdate,
   AdminWritingQuestionsListQuery,
   AdminWritingQuestionsListResponse,
+  AdminSurfaceCascade,
   WritingQuestionStatus,
 } from '@writebuddy/contracts';
 import { MONGO_DB } from '../database/database.constants';
+import {
+  computeSampleEssayStaleCascade,
+  type AdminLearningContentQuestion,
+} from './admin-question-learning-content.service';
 import type { WritingQuestionDocument } from '../writing-question-importer/build-writing-question-document';
 import { createWritingQuestionContentHash } from '../writing-question-importer/create-writing-question-content-hash';
 import { ensureWritingQuestionIndexes } from '../writing-question-importer/ensure-writing-question-indexes';
@@ -54,6 +59,13 @@ const HASH_INPUT_FIELDS = [
   'sourceUrl',
 ] as const;
 
+/**
+ * Fields the sample essay anchors its source hash to. Editing any of these can
+ * flip the essay hash (and therefore its freshness) even though the caches
+ * themselves are never touched by a metadata update.
+ */
+const ESSAY_SOURCE_FIELDS = ['task', 'type', 'prompt', 'imageUrl'] as const;
+
 interface AdminWritingQuestionDocument {
   _id: ObjectId;
   task: 'task1' | 'task2';
@@ -76,6 +88,17 @@ interface AdminWritingQuestionDocument {
   contentHash: string;
   createdAt: Date;
   updatedAt: Date;
+  // Cached learning surfaces live on these same runtime documents (written by
+  // the generate/prewarm paths and the admin learning-content service);
+  // declared loosely here so the post-update essay-cascade check can read
+  // them off the doc this service loads.
+  writingGuide?: unknown;
+  collocationSuggestions?: unknown;
+  sampleEssay?: { sections: unknown[]; generatedAt: Date };
+  sampleEssayFrameworks?: Record<
+    string,
+    { sourceHash: string; sections: unknown[]; generatedAt: Date }
+  >;
 }
 
 export interface AdminWritingQuestionsBulkStatusResult {
@@ -228,7 +251,7 @@ export class AdminWritingQuestionsService implements OnModuleInit {
   async update(
     id: string,
     body: AdminWritingQuestionUpdate,
-  ): Promise<AdminWritingQuestionResponse> {
+  ): Promise<AdminWritingQuestionResponse & { cascade?: AdminSurfaceCascade }> {
     const objectId = this.requireObjectId(id);
     const existing = await this.collection.findOne({ _id: objectId });
     if (!existing) throw new NotFoundException(NOT_FOUND_MESSAGE);
@@ -249,6 +272,9 @@ export class AdminWritingQuestionsService implements OnModuleInit {
       delete (merged as unknown as Record<string, unknown>)[key];
     }
     const hashChanged = HASH_INPUT_FIELDS.some(
+      (field) => existing[field] !== merged[field],
+    );
+    const essaySourceChanged = ESSAY_SOURCE_FIELDS.some(
       (field) => existing[field] !== merged[field],
     );
 
@@ -275,7 +301,32 @@ export class AdminWritingQuestionsService implements OnModuleInit {
     }
 
     if (!updated) throw new NotFoundException(NOT_FOUND_MESSAGE);
-    return toResponse(updated);
+    // Metadata edits never touch the caches themselves (no $unset, no
+    // rewrite), but a change to an essay-source field can leave the cached
+    // essay anchored to stale sources — attach the cascade so the admin UI
+    // can warn before the next public read lazy-regenerates it.
+    if (!essaySourceChanged) return toResponse(updated);
+    return {
+      ...toResponse(updated),
+      // Runtime docs carry the caches (declared loosely above); the cascade
+      // helper reads them off the post-update doc.
+      cascade: computeSampleEssayStaleCascade(
+        updated as unknown as AdminLearningContentQuestion,
+      ),
+    };
+  }
+
+  /**
+   * Metadata-only detail for the admin console. Any status (draft, published,
+   * archived) — visibility filtering is a public-endpoint concern. The cached
+   * learning surfaces, contentHash, and rawPayload are intentionally absent;
+   * the learning-content service owns those reads.
+   */
+  async getById(id: string): Promise<AdminWritingQuestionResponse> {
+    const objectId = this.requireObjectId(id);
+    const doc = await this.collection.findOne({ _id: objectId });
+    if (!doc) throw new NotFoundException(NOT_FOUND_MESSAGE);
+    return toResponse(doc);
   }
 
   async setStatus(

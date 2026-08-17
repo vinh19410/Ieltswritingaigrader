@@ -320,7 +320,13 @@ function readGuideVisualType(question: WritingQuestionDoc): string | undefined {
   return undefined;
 }
 
-function toCurrentCollocationGroups(groups: unknown): CollocationGroup[] | null {
+/**
+ * Parse a cached groups payload against the current prompt shape without
+ * throwing — used by read paths that treat an unparseable cache as a miss.
+ * Exported for the admin learning-content service, which shares the same
+ * parse-or-miss semantics without injecting this (AI-carrying) class.
+ */
+export function toCurrentCollocationGroups(groups: unknown): CollocationGroup[] | null {
   try {
     return parseCollocationGroups(groups);
   } catch {
@@ -328,7 +334,13 @@ function toCurrentCollocationGroups(groups: unknown): CollocationGroup[] | null 
   }
 }
 
-function parseCollocationGroups(groups: unknown): CollocationGroup[] {
+/**
+ * Validate + normalize a collocation groups payload. Throws on any structural
+ * violation (empty array, missing category/items, blank phrase or meaning).
+ * The admin PATCH path relies on the same throwing contract as the generate
+ * path so both write identically parsed bytes.
+ */
+export function parseCollocationGroups(groups: unknown): CollocationGroup[] {
   if (!Array.isArray(groups) || groups.length === 0) {
     throw new Error('Invalid AI response format: expected non-empty groups array');
   }

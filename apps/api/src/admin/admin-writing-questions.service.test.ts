@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ObjectId } from 'mongodb';
+import { IELTS_WRITING_FRAMEWORK_VERSION } from '../ielts-writing-framework/ielts-writing-framework';
 import { AdminWritingQuestionsService } from './admin-writing-questions.service';
 
 interface FakeDoc {
@@ -401,5 +402,119 @@ describe('AdminWritingQuestionsService.archive', () => {
 
     assert.equal(archived.status, 'archived');
     assert.equal(db.docs[0].contentHash, originalHash);
+  });
+});
+
+describe('AdminWritingQuestionsService.getById', () => {
+  const HIDDEN_KEYS = ['contentHash', 'rawPayload', 'writingGuide', 'sourceHash', 'sampleEssayFrameworks'];
+
+  function seedStatusDoc(status: 'draft' | 'published' | 'archived'): FakeDoc {
+    return {
+      _id: new ObjectId(),
+      task: 'task2',
+      type: 'discussion',
+      title: `Question ${status}`,
+      prompt: `Prompt ${status}`,
+      tags: [],
+      status,
+      contentHash: `hash-${status}`,
+      // Cache fields present on the runtime doc must stay invisible on the
+      // metadata response — the learning-content service owns those reads.
+      writingGuide: { sections: [], generatedAt: new Date(), version: 'v' },
+      sampleEssayFrameworks: {
+        v: { sourceHash: 'internal', sections: [], generatedAt: new Date() },
+      },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+  }
+
+  it('returns metadata for draft, published, and archived questions', async () => {
+    for (const status of ['draft', 'published', 'archived'] as const) {
+      const doc = seedStatusDoc(status);
+      const { service } = makeService([doc]);
+
+      const result = await service.getById(String(doc._id));
+
+      assert.equal(result.status, status);
+      assert.equal(result.title, `Question ${status}`);
+      for (const key of HIDDEN_KEYS) {
+        assert.equal(key in result, false, `${key} must stay off the metadata response`);
+      }
+    }
+  });
+
+  it('throws not found for an invalid id or a missing document', async () => {
+    const { service } = makeService();
+
+    await assert.rejects(() => service.getById('not-an-object-id'), NotFoundException);
+    await assert.rejects(
+      () => service.getById(new ObjectId().toHexString()),
+      NotFoundException,
+    );
+  });
+});
+
+describe('AdminWritingQuestionsService.update essay-source cascade', () => {
+  function seedDocWithEssayCache(status: string): FakeDoc {
+    return {
+      _id: new ObjectId(),
+      task: 'task2',
+      type: 'discussion',
+      title: 'Cascade question',
+      prompt: 'Original prompt.',
+      tags: [],
+      status,
+      contentHash: 'hash-cascade',
+      writingGuide: { sections: [], generatedAt: new Date('2026-08-10T00:00:00Z'), version: 'v' },
+      sampleEssayFrameworks: {
+        [IELTS_WRITING_FRAMEWORK_VERSION]: {
+          sourceHash: 'stale-anchor',
+          sections: [
+            { id: 'introduction', content: 'intro' },
+            { id: 'body1', content: 'one' },
+            { id: 'body2', content: 'two' },
+            { id: 'conclusion', content: 'done' },
+          ],
+          generatedAt: new Date('2026-08-12T00:00:00Z'),
+        },
+      },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+  }
+
+  it('attaches the essay cascade when an anchor field changes and keeps caches intact', async () => {
+    const doc = seedDocWithEssayCache('published');
+    const guideBefore = JSON.stringify(doc.writingGuide);
+    const essayBefore = JSON.stringify(doc.sampleEssayFrameworks);
+    const { service } = makeService([doc]);
+
+    const result = await service.update(String(doc._id), {
+      prompt: 'Rewritten prompt moves the essay anchor.',
+    });
+
+    assert.deepEqual(result.cascade, { sampleEssayStale: true, publicWillLazyRegenerate: true });
+    // Metadata edits never $unset or rewrite the learning caches.
+    assert.equal(JSON.stringify((doc as FakeDoc).writingGuide), guideBefore);
+    assert.equal(JSON.stringify((doc as FakeDoc).sampleEssayFrameworks), essayBefore);
+  });
+
+  it('flags lazy regeneration only for published questions', async () => {
+    const doc = seedDocWithEssayCache('draft');
+    const { service } = makeService([doc]);
+
+    const result = await service.update(String(doc._id), { type: 'opinion' });
+
+    assert.deepEqual(result.cascade, { sampleEssayStale: true, publicWillLazyRegenerate: false });
+  });
+
+  it('omits the cascade when no essay anchor field changed', async () => {
+    const doc = seedDocWithEssayCache('published');
+    const { service } = makeService([doc]);
+
+    const result = await service.update(String(doc._id), { title: 'New title only' });
+
+    assert.equal('cascade' in result, false);
   });
 });

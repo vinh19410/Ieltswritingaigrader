@@ -422,6 +422,71 @@ describe('SampleEssayFrameworkService', () => {
     );
   });
 
+  it('refuses to overwrite the framework entry when an admin edit lands mid-generation', async () => {
+    const questionId = new ObjectId();
+    // Live doc the fake DB serves; the model stub mutates it mid-run to
+    // simulate an admin essay PATCH committing while the AI is still working.
+    const liveDoc = {
+      _id: questionId,
+      task: 'task2' as const,
+      type: 'discussion',
+      title: 'Prompt',
+      prompt: 'Discuss both views.',
+      status: 'published',
+      writingGuide: { sections: buildTask2Guide(), generatedAt: new Date(), version: '2' },
+      collocationSuggestions: { groups: COLLOCATIONS, generatedAt: new Date() },
+      sampleEssayFrameworks: {} as Record<string, { sourceHash: string; sections: unknown[]; generatedAt: Date }>,
+    };
+    const updates: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> }> = [];
+    const entryHashKey = 'sampleEssayFrameworks.v1.sourceHash';
+    const service = new SampleEssayFrameworkService(
+      {
+        collection: () => ({
+          findOne: () => Promise.resolve({ ...liveDoc, sampleEssayFrameworks: { ...liveDoc.sampleEssayFrameworks } }),
+          // Mongo-faithful enough for the persist path: evaluate the sourceHash
+          // CAS clause instead of rubber-stamping matchedCount 1.
+          updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>) => {
+            updates.push({ filter, update });
+            const clauses = filter.$or as Array<Record<string, unknown>>;
+            const stored = liveDoc.sampleEssayFrameworks.v1?.sourceHash;
+            const hashUnchanged = clauses.some((clause) => {
+              const condition = clause[entryHashKey];
+              return typeof condition === 'object' && condition !== null && '$exists' in condition
+                ? stored === undefined
+                : stored === condition;
+            });
+            return Promise.resolve({ matchedCount: hashUnchanged ? 1 : 0 });
+          },
+        }),
+      } as never,
+      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      { logUsageAsync: async () => {} } as never,
+      ...depStubs(),
+    );
+    stubModel(service, async () => {
+      // Admin commit lands while the model is still generating.
+      liveDoc.sampleEssayFrameworks.v1 = {
+        sourceHash: 'admin-edited-hash',
+        sections: buildTask2Sections(),
+        generatedAt: new Date(),
+      };
+      return JSON.stringify({ sections: buildAnchoredTask2Sections() });
+    });
+
+    await assert.rejects(
+      () => service.prewarmQuestion(questionId.toString(), 'v1'),
+      /Question source changed during generation/u,
+    );
+    assert.equal(updates.length, 1, 'the refused persist must still be attempted exactly once');
+    // The admin's entry survives: the AI result must not have replaced it.
+    assert.equal(liveDoc.sampleEssayFrameworks.v1?.sourceHash, 'admin-edited-hash');
+    const casClauses = updates[0]?.filter.$or as Array<Record<string, unknown>>;
+    assert.ok(
+      casClauses?.some((clause) => typeof clause[entryHashKey] === 'string'),
+      'persist filter must pin the entry hash this generation anchored to',
+    );
+  });
+
   it('continues prewarm across a question that exhausts generation and reports it as failed', async () => {
     const stuckQuestion = {
       _id: new ObjectId(),
