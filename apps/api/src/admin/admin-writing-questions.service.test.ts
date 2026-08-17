@@ -19,9 +19,12 @@ function baseCreateBody(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function createFakeDb(seed: FakeDoc[] = []) {
-  const docs: FakeDoc[] = seed.map((doc) => ({ ...doc }));
-  const calls = { updateMany: 0, findOneAndUpdate: 0, insertOne: 0 };
+function createFakeDb(seed: FakeDoc[] = [], essaysSeed: FakeDoc[] = []) {
+  const stores: Record<string, FakeDoc[]> = {
+    writing_questions: seed.map((doc) => ({ ...doc })),
+    essays: essaysSeed.map((doc) => ({ ...doc })),
+  };
+  const calls = { updateMany: 0, findOneAndUpdate: 0, insertOne: 0, aggregate: 0 };
 
   function matches(doc: FakeDoc, filter: Record<string, unknown>): boolean {
     return Object.entries(filter).every(([key, condition]) => {
@@ -48,7 +51,7 @@ function createFakeDb(seed: FakeDoc[] = []) {
     });
   }
 
-  function findMatching(filter: Record<string, unknown>): FakeDoc[] {
+  function findMatching(docs: FakeDoc[], filter: Record<string, unknown>): FakeDoc[] {
     return docs.filter((doc) => matches(doc, filter));
   }
 
@@ -58,80 +61,137 @@ function createFakeDb(seed: FakeDoc[] = []) {
     throw err;
   }
 
-  return {
-    docs,
-    calls,
-    collection() {
-      return {
-        async insertOne(doc: FakeDoc) {
-          calls.insertOne += 1;
-          if (docs.some((d) => d.contentHash === doc.contentHash)) throwDuplicateKey();
-          docs.push({ ...doc });
-          return { insertedId: doc._id };
-        },
-        async findOne(filter: Record<string, unknown>) {
-          const found = findMatching(filter)[0];
-          return found ? { ...found } : null;
-        },
-        find(filter: Record<string, unknown>) {
-          let results = findMatching(filter);
-          const cursor = {
-            sort(sortSpec: Record<string, 1 | -1>) {
-              const [field, direction] = Object.entries(sortSpec)[0];
-              results = [...results].sort((a, b) => {
-                const av = (a[field] as Date).getTime();
-                const bv = (b[field] as Date).getTime();
-                return direction === 1 ? av - bv : bv - av;
-              });
-              return cursor;
-            },
-            skip(n: number) {
-              results = results.slice(n);
-              return cursor;
-            },
-            limit(n: number) {
-              results = results.slice(0, n);
-              return cursor;
-            },
-            async toArray() {
-              return results.map((doc) => ({ ...doc }));
-            },
-          };
-          return cursor;
-        },
-        async countDocuments(filter: Record<string, unknown>) {
-          return findMatching(filter).length;
-        },
-        async findOneAndUpdate(
-          filter: Record<string, unknown>,
-          update: { $set: Record<string, unknown> },
-        ) {
-          calls.findOneAndUpdate += 1;
-          const target = findMatching(filter)[0];
-          if (!target) return null;
-          const nextContentHash = update.$set.contentHash ?? target.contentHash;
-          if (docs.some((d) => d !== target && d.contentHash === nextContentHash)) {
-            throwDuplicateKey();
+  function writingQuestionsCollection() {
+    const docs = stores.writing_questions;
+    return {
+      async insertOne(doc: FakeDoc) {
+        calls.insertOne += 1;
+        if (docs.some((d) => d.contentHash === doc.contentHash)) throwDuplicateKey();
+        docs.push({ ...doc });
+        return { insertedId: doc._id };
+      },
+      async findOne(filter: Record<string, unknown>) {
+        const found = findMatching(docs, filter)[0];
+        return found ? { ...found } : null;
+      },
+      find(filter: Record<string, unknown>) {
+        let results = findMatching(docs, filter);
+        const cursor = {
+          sort(sortSpec: Record<string, 1 | -1>) {
+            const [field, direction] = Object.entries(sortSpec)[0];
+            results = [...results].sort((a, b) => {
+              const av = (a[field] as Date).getTime();
+              const bv = (b[field] as Date).getTime();
+              return direction === 1 ? av - bv : bv - av;
+            });
+            return cursor;
+          },
+          skip(n: number) {
+            results = results.slice(n);
+            return cursor;
+          },
+          limit(n: number) {
+            results = results.slice(0, n);
+            return cursor;
+          },
+          async toArray() {
+            return results.map((doc) => ({ ...doc }));
+          },
+        };
+        return cursor;
+      },
+      async countDocuments(filter: Record<string, unknown>) {
+        return findMatching(docs, filter).length;
+      },
+      async findOneAndUpdate(
+        filter: Record<string, unknown>,
+        update: { $set: Record<string, unknown> },
+      ) {
+        calls.findOneAndUpdate += 1;
+        const target = findMatching(docs, filter)[0];
+        if (!target) return null;
+        const nextContentHash = update.$set.contentHash ?? target.contentHash;
+        if (docs.some((d) => d !== target && d.contentHash === nextContentHash)) {
+          throwDuplicateKey();
+        }
+        Object.assign(target, update.$set);
+        return { ...target };
+      },
+      async updateMany(
+        filter: Record<string, unknown>,
+        update: { $set: Record<string, unknown> },
+      ) {
+        calls.updateMany += 1;
+        const targets = findMatching(docs, filter);
+        for (const target of targets) Object.assign(target, update.$set);
+        return { matchedCount: targets.length };
+      },
+    };
+  }
+
+  function essaysCollection() {
+    const docs = stores.essays;
+    return {
+      async insertOne(doc: FakeDoc) {
+        calls.insertOne += 1;
+        docs.push({ ...doc });
+        return { insertedId: doc._id };
+      },
+      // Minimal aggregation for the admin submission-count pipeline:
+      // $match { questionId: { $in: string[] } } + $group { _id, count }.
+      // questionId is compared by plain string equality — the production
+      // aggregate never matches ObjectIds, so the fake must not either.
+      aggregate(pipeline: Array<Record<string, unknown>>) {
+        calls.aggregate += 1;
+        // Group results carry `{ _id: string; count: number }` — wider than
+        // FakeDoc whose `_id` is an ObjectId — so rows stays loosely typed.
+        let rows: Array<Record<string, unknown>> = [...docs];
+        for (const stage of pipeline) {
+          if ('$match' in stage) {
+            const match = stage.$match as { questionId?: { $in?: string[] } };
+            const list = match.questionId?.$in;
+            if (!list) throw new Error(`Unsupported fake $match: ${JSON.stringify(match)}`);
+            rows = rows.filter(
+              (doc) => typeof doc.questionId === 'string' && list.includes(doc.questionId),
+            );
+          } else if ('$group' in stage) {
+            const group = stage.$group as { _id: string; count: { $sum: 1 } };
+            if (group._id.startsWith('$') === false || '$sum' in group.count === false) {
+              throw new Error(`Unsupported fake $group: ${JSON.stringify(group)}`);
+            }
+            const idField = group._id.slice(1);
+            const groups = new Map<string, number>();
+            for (const row of rows) {
+              const key = String(row[idField]);
+              groups.set(key, (groups.get(key) ?? 0) + 1);
+            }
+            rows = [...groups.entries()].map(([_id, count]) => ({ _id, count }));
+          } else {
+            throw new Error(`Unsupported fake aggregate stage: ${JSON.stringify(stage)}`);
           }
-          Object.assign(target, update.$set);
-          return { ...target };
-        },
-        async updateMany(
-          filter: Record<string, unknown>,
-          update: { $set: Record<string, unknown> },
-        ) {
-          calls.updateMany += 1;
-          const targets = findMatching(filter);
-          for (const target of targets) Object.assign(target, update.$set);
-          return { matchedCount: targets.length };
-        },
-      };
+        }
+        return {
+          async toArray() {
+            return rows.map((row) => ({ ...row }));
+          },
+        };
+      },
+    };
+  }
+
+  return {
+    docs: stores.writing_questions,
+    essays: stores.essays,
+    calls,
+    collection(name: string) {
+      if (name === 'essays') return essaysCollection();
+      return writingQuestionsCollection();
     },
   };
 }
 
-function makeService(seed: FakeDoc[] = []) {
-  const db = createFakeDb(seed);
+function makeService(seed: FakeDoc[] = [], essaysSeed: FakeDoc[] = []) {
+  const db = createFakeDb(seed, essaysSeed);
   return { db, service: new AdminWritingQuestionsService(db as never) };
 }
 
@@ -234,6 +294,77 @@ describe('AdminWritingQuestionsService.list', () => {
 
     assert.equal(result.total, 1);
     assert.equal(result.items[0]?.status, 'archived');
+  });
+});
+
+describe('AdminWritingQuestionsService.list submission counts', () => {
+  function seedQuestionsWithEssays(): { questions: FakeDoc[]; essays: FakeDoc[] } {
+    const questionA = new ObjectId();
+    const questionB = new ObjectId();
+    const now = new Date();
+    const questions: FakeDoc[] = [questionA, questionB].map((id, index) => ({
+      _id: id,
+      task: 'task1',
+      type: 'bar chart',
+      title: `Question ${index + 1}`,
+      prompt: `Prompt ${index + 1}`,
+      tags: [],
+      status: 'published',
+      contentHash: `hash-${index}`,
+      createdAt: new Date(now.getTime() + index),
+      updatedAt: new Date(now.getTime() + index),
+    }));
+    // Exact document shape GradingService.gradeEssay inserts (questionId
+    // canonicalized to a lowercase hex string) — proves the list aggregate
+    // matches the real write path instead of an ObjectId-shaped convenience.
+    const essayDoc = (questionId?: string): FakeDoc => ({
+      _id: new ObjectId(),
+      userId: 'user-1',
+      content: 'essay text',
+      question: 'prompt text',
+      task: 'task1',
+      type: 'bar chart',
+      ...(questionId && { questionId }),
+      wordCount: 2,
+      submittedAt: now,
+    });
+    const essays: FakeDoc[] = [
+      essayDoc(questionA.toHexString()),
+      essayDoc(questionA.toHexString()),
+      essayDoc(questionA.toHexString()),
+      // Custom submission without a question reference — never counted.
+      essayDoc(),
+    ];
+    return { questions, essays };
+  }
+
+  it('counts three submitted essays on question A and zero on question B', async () => {
+    const { questions, essays } = seedQuestionsWithEssays();
+    const { service } = makeService(questions, essays);
+
+    const result = await service.list({ page: 1, limit: 20 });
+
+    const byTitle = new Map(result.items.map((item) => [item.title, item.submissionCount]));
+    assert.equal(byTitle.get('Question 1'), 3);
+    assert.equal(byTitle.get('Question 2'), 0);
+  });
+
+  it('counts zero for every question when the page has no matching essays', async () => {
+    const { questions } = seedQuestionsWithEssays();
+    const { service } = makeService(questions, []);
+
+    const result = await service.list({ page: 1, limit: 20 });
+
+    assert.ok(result.items.every((item) => item.submissionCount === 0));
+  });
+
+  it('skips the essays aggregate entirely for an empty page', async () => {
+    const { service, db } = makeService();
+
+    const result = await service.list({ page: 1, limit: 20 });
+
+    assert.equal(result.items.length, 0);
+    assert.equal(db.calls.aggregate, 0);
   });
 });
 

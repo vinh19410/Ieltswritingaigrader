@@ -1,5 +1,5 @@
 import { Injectable, Inject, InternalServerErrorException, Logger } from '@nestjs/common';
-import { Db } from 'mongodb';
+import { Db, ObjectId } from 'mongodb';
 import OpenAI from 'openai';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -73,13 +73,23 @@ export class GradingService {
       resolveVisualContent: this.resolveQuestionVisualContent,
     });
 
+    // Canonicalize the optional question reference before insert so
+    // exact-string readers (e.g. admin submission counts) see every client's
+    // submissions: valid hex in any case becomes lowercase; anything else can
+    // never match a question id and is dropped rather than stored as an
+    // unmatchable value.
+    const questionId =
+      essay.questionId && ObjectId.isValid(essay.questionId)
+        ? new ObjectId(essay.questionId).toHexString()
+        : undefined;
+
     const essayDoc = {
       userId,
       content: essay.content,
       question: essay.question,
       task: essay.task,
       type: essay.type,
-      ...(essay.questionId && { questionId: essay.questionId }),
+      ...(questionId && { questionId }),
       wordCount,
       submittedAt: new Date(),
     };

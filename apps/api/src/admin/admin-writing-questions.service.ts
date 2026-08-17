@@ -156,7 +156,40 @@ export class AdminWritingQuestionsService implements OnModuleInit {
       this.collection.countDocuments(filter),
     ]);
 
-    return { items: docs.map(toResponse), total };
+    // Aggregate errors propagate on purpose: a failing essays read must fail
+    // the list loudly instead of rendering an untrusted zero column.
+    const ids = docs.map((doc) => String(doc._id));
+    const submissionCounts =
+      ids.length > 0
+        ? await this.countSubmissionsByQuestionIds(ids)
+        : new Map<string, number>();
+
+    return {
+      items: docs.map((doc) => ({
+        ...toResponse(doc),
+        submissionCount: submissionCounts.get(String(doc._id)) ?? 0,
+      })),
+      total,
+    };
+  }
+
+  /**
+   * Page-scoped submission counts: one attempt = one `essays` document whose
+   * `questionId` (canonical lowercase hex) equals the question id string. A
+   * single aggregate covers the whole page (max 50 ids) to avoid N+1; essays
+   * without a `questionId` never match.
+   */
+  private async countSubmissionsByQuestionIds(
+    ids: string[],
+  ): Promise<Map<string, number>> {
+    const rows = await this.db
+      .collection('essays')
+      .aggregate<{ _id: string; count: number }>([
+        { $match: { questionId: { $in: ids } } },
+        { $group: { _id: '$questionId', count: { $sum: 1 } } },
+      ])
+      .toArray();
+    return new Map(rows.map((row) => [row._id, row.count]));
   }
 
   async create(

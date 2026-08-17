@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Admin table column"
-status: pending
+status: completed
 priority: P1
 effort: "1h"
 dependencies: [1]
@@ -29,7 +29,7 @@ Hiện `submissionCount` trên bảng `/admin/questions` bằng cột English `A
 
 ## Architecture
 
-`AdminWritingQuestionsListResponse.items` đã có `submissionCount` từ phase 1. Table đọc field, không fetch thêm. Mutation invalidate `["admin", "questions"]` đã có — không sửa mutation response.
+`AdminWritingQuestionsListResponse.items` đã có `submissionCount` từ phase 1. Table đọc field, không fetch thêm. Mutation invalidate `["admin", "questions"]` đã có — không sửa mutation response. Count phản ánh essays tại thời điểm fetch (list staleTime 30s `server-state-query-options.ts:194`) — mutation chỉ trigger refetch, không đổi count.
 
 ## Related Code Files
 
@@ -38,17 +38,18 @@ Hiện `submissionCount` trên bảng `/admin/questions` bằng cột English `A
 
 ## Implementation Steps
 
-1. Thêm `<TableHead className="text-right">Attempts</TableHead>` sau Type.
-2. Thêm cell `text-right tabular-nums` render `question.submissionCount`.
-3. Không đổi checkbox/status/actions.
-4. `pnpm --filter web typecheck` (và lint nếu repo chạy trên file này).
+1. **Bước 0 (bắt buộc):** `pnpm --filter @writebuddy/contracts build` — web đọc contracts từ `dist` (package.json types → dist; tsconfig không alias src), không build thì typecheck dùng artifact stale thiếu `submissionCount`.
+2. Thêm `<TableHead className="text-right">Attempts</TableHead>` sau Type.
+3. Thêm cell `text-right tabular-nums` render `question.submissionCount`.
+4. Không đổi checkbox/status/actions.
+5. `pnpm --filter @writebuddy/web typecheck` (tên package là `@writebuddy/web`, KHÔNG phải `web`; và lint nếu repo chạy trên file này).
 
 ## Success Criteria
 
-- [ ] Header + cell Attempts sau Type.
-- [ ] 0 hiển thị, không blank.
-- [ ] Typecheck web xanh.
-- [ ] Không conflict với cột Status / row actions.
+- [x] Header + cell Attempts sau Type.
+- [x] 0 hiển thị, không blank.
+- [x] Typecheck web xanh (sau khi build contracts).
+- [x] Không conflict với cột Status / row actions.
 
 ## Risk Assessment
 
