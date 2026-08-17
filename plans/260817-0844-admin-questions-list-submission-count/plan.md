@@ -54,11 +54,11 @@ Ordering: 214 cook/merge TRƯỚC; 260815 rebase sau. Schema 214 extend từ res
 
 ## Success Criteria
 
-- [ ] List page hiện `submissionCount` đúng: 3 POST grade cùng đề (kể cả 1 fail AI) → 3; đề không essay → 0.
-- [ ] Essay không `questionId` không tăng count.
-- [ ] Create/update/status response không bắt `submissionCount`.
-- [ ] Cột Attempts trên `/admin/questions`; count phản ánh essays tồn tại tại thời điểm fetch (list staleTime 30s — mutation chỉ invalidate lại query, không đổi count).
-- [ ] Tests API + contracts xanh.
+- [x] List page hiện `submissionCount` đúng: 3 POST grade cùng đề (kể cả 1 fail AI) → 3; đề không essay → 0.
+- [x] Essay không `questionId` không tăng count.
+- [x] Create/update/status response không bắt `submissionCount`.
+- [x] Cột Attempts trên `/admin/questions`; count phản ánh essays tồn tại tại thời điểm fetch (list staleTime 30s — mutation chỉ invalidate lại query, không đổi count).
+- [x] Tests API + contracts xanh.
 
 ## Non-goals
 
