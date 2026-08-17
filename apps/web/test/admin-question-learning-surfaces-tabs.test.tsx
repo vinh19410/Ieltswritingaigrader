@@ -48,4 +48,12 @@ describe("AdminQuestionLearningSurfaces tabs", () => {
     const active = panels.filter((panel) => panel.includes('data-state="active"'));
     assert.equal(active.length, 1, "exactly the writing-guide pane is active");
   });
+
+  it("renders one section linked-regenerate button and no per-tab generate buttons", () => {
+    const html = renderSurfaces();
+    const linked = html.match(/Tạo lại theo framework hiện tại/g) ?? [];
+    assert.equal(linked.length, 1, "exactly one section button");
+    assert.equal(html.includes("Tạo theo framework hiện tại"), false, "old per-tab label gone");
+    assert.ok(html.includes("Nội dung học (cache)"), "button sits with the section heading");
+  });
 });

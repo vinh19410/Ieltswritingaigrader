@@ -32,29 +32,31 @@ Không đổi runtime. Test dùng pattern `admin-question-learning-surfaces-tabs
 
 ## Related Code Files
 
-- Create: `apps/web/src/app/components/admin-question-regenerate-linked-learning-content-button.test.tsx` (tên khớp file phase 2)
+- Create: `apps/web/test/admin-question-regenerate-linked-learning-content-button.test.tsx` (glob `test/*.test.tsx`; **không** đặt dưới `components/*.test.tsx`)
 - Modify: `apps/web/test/admin-question-learning-surfaces-tabs.test.tsx` (assert 1 nút section, 0 per-tab generate)
 - Modify: `apps/web/src/app/components/admin-question-surface-flags.test.ts`
 - Modify: `docs/system-architecture.md` (~dòng 216)
-- Modify: `plans/260815-0911-admin-generate-review-ai-surfaces-before-publish/plan.md` (follow-up note)
+- Confirm: `plans/260815-0911-.../plan.md:25-26` đã có follow-up + Phase 4–5 superseded — **không rewrite** plan completed
 
 ## Implementation Steps
 
 1. Viết/hoàn thiện test button + surfaces integration.
 2. Chạy `pnpm --filter @writebuddy/web test` (affected) + `pnpm --filter @writebuddy/api test -- admin-writing-questions.generate` (409 vẫn đúng).
-3. Amend 260815: 5–10 dòng ở đầu Overview — không rewrite phases đã ship.
+3. Confirm 260815 follow-up `:25-26`; chỉ thêm 1 câu nếu thiếu chữ "superseded". Không rewrite phases.
 4. Sửa `system-architecture.md` 1 câu.
 5. Smoke tay trên dev: draft empty (3× force), published 3×current (reroll), abort giả (stop C) → E không đổi.
 
 ## Success Criteria
 
-- [ ] Test mới cover: order G→C→E, `force=true`, mid-chain không gọi E, 1 nút section, current vẫn hiện nút
-- [ ] Essay POST lẻ vẫn 409 khi deps chưa current
-- [ ] 260815 ghi rõ superseded per-tab generate UI
-- [ ] Architecture docs khớp hành vi
-- [ ] Typecheck + affected tests xanh
+- [x] Test mới cover: order G→C→E, `force=true`, mid-chain không gọi E, 1 nút section, current vẫn hiện nút
+- [x] Essay POST lẻ vẫn 409 khi deps chưa current
+- [x] 260815 ghi rõ superseded per-tab generate UI
+- [x] Architecture docs khớp hành vi
+- [x] Typecheck + affected tests xanh
 
 ## Risk Assessment
 
 - Phase-05 cũ tick success "regen G → essay stale → nút E" — document chết, đừng viết test giữ hành vi đó.
-- Amend 260815 quá tay làm plan completed trông như chưa ship. Response: chỉ thêm "Follow-up" + link plan này.
+- Amend 260815 quá tay làm plan completed trông như chưa ship. Response: follow-up đã có ở `:25-26`; không rewrite.
+
+<!-- Updated: Validation Session 1 + Red Team — tests under apps/web/test/; 260815 no-rewrite -->

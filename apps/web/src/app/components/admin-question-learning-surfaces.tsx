@@ -1,16 +1,16 @@
 import type { WritingQuestionStatus, WritingQuestionTask } from "@writebuddy/contracts";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
-import { useAdminQuestionMutations } from "../hooks/use-admin-question-mutations";
+import { useAdminQuestionRegenerateAllLearningContent } from "../hooks/use-admin-question-regenerate-all-learning-content";
 import { AdminQuestionLearningGuideTab } from "./admin-question-learning-guide-tab";
 import { AdminQuestionLearningCollocationsTab } from "./admin-question-learning-collocations-tab";
 import { AdminQuestionLearningSampleEssayTab } from "./admin-question-learning-sample-essay-tab";
+import { RegenerateLinkedLearningContentButton } from "./admin-question-regenerate-linked-learning-content-button";
 
 /**
  * Learning-content tabs for the admin question edit page: one query + one
  * save per surface (guide / collocations / sample essay). Reads hit the admin
  * verb routes only — the public endpoints lazy-generate with AI on miss.
- * Mounted once the metadata query has resolved (the editors need `task` to
- * enforce the framework lock).
+ * One section button runs the linked G→C→E force pipeline.
  */
 export function AdminQuestionLearningSurfaces({
   questionId,
@@ -21,21 +21,29 @@ export function AdminQuestionLearningSurfaces({
   status: WritingQuestionStatus;
   task: WritingQuestionTask;
 }) {
-  const {
-    regenerateWritingGuideMutation,
-    regenerateCollocationsMutation,
-    regenerateSampleEssayMutation,
-  } = useAdminQuestionMutations();
-  const generateBusy =
-    regenerateWritingGuideMutation.isPending
-    || regenerateCollocationsMutation.isPending
-    || regenerateSampleEssayMutation.isPending;
+  const { regenerateAllLearningContentMutation, activeStepNumber } =
+    useAdminQuestionRegenerateAllLearningContent();
+  const generateBusy = regenerateAllLearningContentMutation.isPending;
 
   return (
     <section className="space-y-3">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">
-        Nội dung học (cache)
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">
+          Nội dung học (cache)
+        </h3>
+        <RegenerateLinkedLearningContentButton
+          archived={status === "archived"}
+          published={status === "published"}
+          pending={generateBusy}
+          stepNumber={activeStepNumber}
+          onConfirm={() =>
+            regenerateAllLearningContentMutation.mutateAsync({
+              questionId,
+              published: status === "published",
+            })
+          }
+        />
+      </div>
       <Tabs defaultValue="writing-guide">
         <TabsList>
           <TabsTrigger value="writing-guide">Hướng dẫn viết</TabsTrigger>
@@ -53,7 +61,6 @@ export function AdminQuestionLearningSurfaces({
             status={status}
             task={task}
             generateBusy={generateBusy}
-            onRegenerate={() => regenerateWritingGuideMutation.mutateAsync(questionId)}
           />
         </TabsContent>
         <TabsContent forceMount value="collocations" className="space-y-4 pt-2">
@@ -61,7 +68,6 @@ export function AdminQuestionLearningSurfaces({
             questionId={questionId}
             status={status}
             generateBusy={generateBusy}
-            onRegenerate={() => regenerateCollocationsMutation.mutateAsync(questionId)}
           />
         </TabsContent>
         <TabsContent forceMount value="sample-essay" className="space-y-4 pt-2">
@@ -70,7 +76,6 @@ export function AdminQuestionLearningSurfaces({
             status={status}
             task={task}
             generateBusy={generateBusy}
-            onRegenerate={() => regenerateSampleEssayMutation.mutateAsync(questionId)}
           />
         </TabsContent>
       </Tabs>

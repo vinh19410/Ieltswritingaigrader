@@ -30,7 +30,7 @@ Một nút cạnh heading "Nội dung học (cache)". Bỏ 3 nút in-tab. Confir
 
 ## Architecture
 
-`AdminQuestionLearningSurfaces` owns 1 `RegenerateLinkedLearningContentButton` → `regenerateAllLearningContentMutation.mutateAsync(questionId)`.
+`AdminQuestionLearningSurfaces` owns the linked hook (`isPending` + `mutateAsync`). Button nhận props — **không** gọi `useAdminQuestionMutations` / hook mới riêng (factory = instance khác → Save không khóa). `generateBusy` = linked `isPending` từ parent.
 
 3 tab chỉ còn GET + editor + Save. `forceMount` giữ draft đến khi `generatedAt` đổi (wipe sau 200 — confirm đã cảnh báo).
 
@@ -55,14 +55,16 @@ Một nút cạnh heading "Nội dung học (cache)". Bỏ 3 nút in-tab. Confir
 
 ## Success Criteria
 
-- [ ] 1 nút section; 0 nút generate trong 3 tab
-- [ ] 3×`current` + draft/published: nút enabled. Archived: disabled
-- [ ] Confirm liệt kê 3 surface + wipe draft + published warning
-- [ ] Pending khóa Save/Re-anchor/nút suốt G→C→E
-- [ ] Empty copy không bảo "tạo sau khi G+C current"
+- [x] 1 nút section; 0 nút generate trong 3 tab
+- [x] 3×`current` + draft/published: nút enabled. Archived: disabled
+- [x] Confirm liệt kê 3 surface + wipe draft + published warning
+- [x] Pending khóa Save/Re-anchor/nút suốt G→C→E
+- [x] Empty copy không bảo "tạo sau khi G+C current"
 
 ## Risk Assessment
 
 - User tưởng nút chỉ tạo tab đang mở. Signal: copy confirm không nói 3 tab. Response: title "Tạo lại cả 3 nội dung?".
 - Dirty draft mất im lặng. Signal: `useSurfaceDraft` reset theo `generatedAt`. Response: confirm bắt buộc nói wipe.
 - Published partial → public lazy lệch. Signal: abort sau G. Response: toast phase 1; không lock public trong scope này.
+
+<!-- Updated: Validation Session 1 + Red Team — parent owns mutation; button props-only -->

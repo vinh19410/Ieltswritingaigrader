@@ -38,34 +38,37 @@ confirm → regenerateAllLearningContentMutation
   → invalidateAllSurfaces mỗi hop
 ```
 
-Throttle: 3 handler = 3 bucket (`controller.ts:61,312-366`). 1 chain không 429. Essay 409 deps không xảy ra nếu G+C vừa force-200.
+Throttle: 3 handler = 3 bucket (`apps/api/src/admin/admin-writing-questions.controller.ts:61,312-366` + `@nestjs/throttler` `generateKey` = Class-Handler-name). 1 chain 3 POST không 429. Essay 409 deps không xảy ra nếu G+C vừa force-200.
 
-Resume: nhớ step 200 trong closure/state của lần chạy (in-memory). Reload trang = bắt đầu lại từ G (chấp nhận; YAGNI persist).
+Resume: `failedStep` in-memory **keyed `questionId`** (module Map/ref). Đổi đề không leak skip-G. Reload trang = bắt đầu lại từ G (chấp nhận; YAGNI persist).
 
 ## Related Code Files
 
 - Modify: `apps/web/src/app/api-client.ts` (`regenerateAdminQuestion*` ~812-852)
-- Modify: `apps/web/src/app/hooks/use-admin-question-mutations.ts` (thêm 1 mutation; 3 mutation lẻ có thể giữ nội bộ cho pipeline hoặc xóa export nếu phase 2 không dùng)
-- Create: `apps/web/src/app/hooks/use-admin-question-mutations-regenerate-all.test.ts` (hoặc cạnh file hook theo convention web test)
+- Create: `apps/web/src/app/hooks/use-admin-question-regenerate-all-learning-content.ts` (1 mutation + `failedStep` Map theo id; **không** nhét thêm vào hook 265 dòng)
+- Modify: `apps/web/src/app/hooks/use-admin-question-mutations.ts` (phase 2 gỡ export 3 mutation lẻ nếu hết caller)
+- Create: `apps/web/test/use-admin-question-regenerate-all-learning-content.test.ts` (**phải** dưới `test/` — `apps/web/package.json` test glob không chạy `hooks/*.test.ts`)
 
 ## Implementation Steps
 
 1. Thêm `force?: boolean` vào 3 client fn; append query chỉ khi true. Không đổi default.
-2. Viết test hook trước: 3 fetch đúng thứ tự + `force=true`; G fail → 0 C/E; G 200 + C fail → 0 E + invalidate; retry không gọi lại G; 3×200 toast success.
-3. Implement `regenerateAllLearningContentMutation` + `failedStep`.
+2. Viết test hook trước (file `apps/web/test/...`): 3 fetch đúng thứ tự + `force=true`; G fail → 0 C/E; G 200 + C fail → 0 E + invalidate; retry không gọi lại G; 3×200 toast success; đổi `questionId` sau fail C không skip G.
+3. Implement hook mới: pipeline **tự** gọi 3 client fn với `force: true` — **cấm** compose 3 mutation lẻ (chúng không gửi force).
 4. Toast bước / partial / published warning (đọc `status` từ caller hoặc question cache `["admin","question",id]`).
 5. `pnpm --filter @writebuddy/web typecheck` xanh.
 
 ## Success Criteria
 
-- [ ] Pipeline luôn gửi `?force=true` trên 3 POST
-- [ ] Mid-chain fail không gọi bước sau; resume không force lại bước 200
-- [ ] Invalidate prefix `question-surface` sau mỗi bước và onError
-- [ ] 3 mutation export cũ không còn là đường UI (phase 2 gỡ); nếu còn export, không được gọi từ tab
-- [ ] Typecheck + hook test xanh
+- [x] Pipeline luôn gửi `?force=true` trên 3 POST
+- [x] Mid-chain fail không gọi bước sau; resume không force lại bước 200
+- [x] Invalidate prefix `question-surface` sau mỗi bước và onError
+- [x] 3 mutation export cũ không còn là đường UI (phase 2 gỡ); nếu còn export, không được gọi từ tab
+- [x] Typecheck + hook test xanh
 
 ## Risk Assessment
 
 - Quên `force` → no-op khi current. Signal: test URL không có `force=true`. Response: fail test, không ship.
 - Retry đốt lại G. Signal: mock G gọi 2 lần sau C fail. Response: resume từ C.
 - Token Clerk hết giữa chuỗi. Signal: 401 bước 2. Response: stop, invalidate, toast; user bấm lại (có thể force G lần 2 — chấp nhận).
+
+<!-- Updated: Validation Session 1 + Red Team — test path test/; hook mới; failedStep keyed questionId -->

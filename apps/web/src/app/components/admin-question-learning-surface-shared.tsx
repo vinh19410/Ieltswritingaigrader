@@ -41,11 +41,11 @@ export function useSurfaceDraft<T>(serverValue: T | undefined, resetKey: string 
 
 /** Cache absent. The API 404s an unparseable cache the same way — one empty state covers both. */
 export const SURFACE_EMPTY_MESSAGE =
-  "Chưa có cache. Dùng nút bên dưới để tạo theo framework hiện tại (tốn token AI).";
+  "Chưa có cache. Dùng nút Tạo lại theo framework hiện tại phía trên (tốn token AI, tạo cả 3 tab).";
 export const SURFACE_UNPARSEABLE_MESSAGE =
-  "Cache vắng hoặc không đọc được — tạo lại bằng nút bên dưới.";
+  "Cache vắng hoặc không đọc được — tạo lại bằng nút Tạo lại theo framework hiện tại phía trên.";
 export const ESSAY_EMPTY_MESSAGE =
-  "Chưa có bài mẫu ở framework hiện tại. Tạo sau khi hướng dẫn và collocations đã current.";
+  "Chưa có bài mẫu ở framework hiện tại. Dùng nút Tạo lại theo framework hiện tại phía trên để tạo cả 3 nội dung.";
 
 /** Fixed spend warning on the guide/collocations tabs of a published question, shown before any Save. */
 export const SURFACE_PUBLISHED_SPEND_HINT =
