@@ -19,6 +19,14 @@ export class EnsureIndexesService implements OnModuleInit {
           { userId: 1, questionId: 1, submittedAt: -1 },
           { background: true, sparse: true },
         ),
+        // Admin submission counts $match on questionId alone; the compound
+        // index above is userId-prefixed and cannot serve that query, so this
+        // single-field index keeps the page-scoped aggregate off a full
+        // collection scan. sparse: essays without a question reference skip it.
+        this.db.collection('essays').createIndex(
+          { questionId: 1 },
+          { background: true, sparse: true },
+        ),
         this.db.collection('grading_results').createIndex(
           { userId: 1, gradedAt: -1 },
           { background: true },

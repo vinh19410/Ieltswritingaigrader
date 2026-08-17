@@ -613,6 +613,37 @@ describe('grading error quote alignment', () => {
   });
 });
 
+const cleanCriterion = {
+  band: 7,
+  description: 'Bài viết trả lời đúng trọng tâm.',
+  strengths: [{ text: 'Có lập trường rõ với "communicate faster"', canUpgradeFurther: false, upgradeHint: '' }],
+  weaknesses: ['Cần thêm ví dụ cụ thể'],
+  suggestions: [{ problem: 'communicate faster', fix: 'communicate more efficiently', explanation: 'Diễn đạt tự nhiên hơn.' }],
+};
+
+const cleanTask2Response = {
+  taskResponse: cleanCriterion,
+  coherenceCohesion: cleanCriterion,
+  lexicalResource: cleanCriterion,
+  grammaticalRange: cleanCriterion,
+  errors: [],
+  logicAnalysis: [
+    {
+      currentLogic: 'Technology → Faster communication → Better life',
+      problem: 'Thiếu explanation về vì sao giao tiếp nhanh cải thiện chất lượng sống.',
+      recommendedLogic: 'Technology → Faster communication → Stronger relationships → Better life',
+    },
+  ],
+  sentenceCorrections: [
+    {
+      original: 'Technology helps people communicate faster and work more efficiently.',
+      problem: 'TR: ý còn chung, chưa chứng minh.',
+      criterion: 'taskResponse',
+      rewrite: 'Modern technology enables people to communicate almost instantly.',
+    },
+  ],
+};
+
 describe('GradingService - non-Latin script leak retry policy', () => {
   const scriptEssayRequest: GradingRequest = {
     essay: {
@@ -621,37 +652,6 @@ describe('GradingService - non-Latin script leak retry policy', () => {
       task: 'task2',
       type: 'opinion',
     },
-  };
-
-  const cleanCriterion = {
-    band: 7,
-    description: 'Bài viết trả lời đúng trọng tâm.',
-    strengths: [{ text: 'Có lập trường rõ với "communicate faster"', canUpgradeFurther: false, upgradeHint: '' }],
-    weaknesses: ['Cần thêm ví dụ cụ thể'],
-    suggestions: [{ problem: 'communicate faster', fix: 'communicate more efficiently', explanation: 'Diễn đạt tự nhiên hơn.' }],
-  };
-
-  const cleanTask2Response = {
-    taskResponse: cleanCriterion,
-    coherenceCohesion: cleanCriterion,
-    lexicalResource: cleanCriterion,
-    grammaticalRange: cleanCriterion,
-    errors: [],
-    logicAnalysis: [
-      {
-        currentLogic: 'Technology → Faster communication → Better life',
-        problem: 'Thiếu explanation về vì sao giao tiếp nhanh cải thiện chất lượng sống.',
-        recommendedLogic: 'Technology → Faster communication → Stronger relationships → Better life',
-      },
-    ],
-    sentenceCorrections: [
-      {
-        original: 'Technology helps people communicate faster and work more efficiently.',
-        problem: 'TR: ý còn chung, chưa chứng minh.',
-        criterion: 'taskResponse',
-        rewrite: 'Modern technology enables people to communicate almost instantly.',
-      },
-    ],
   };
 
   // Leak sits in a plain `weaknesses[]` string (no `.min(1)` on the array item), so
@@ -748,6 +748,53 @@ describe('GradingService - non-Latin script leak retry policy', () => {
     assert.equal(openai.calls, GRADING_OPENAI_MAX_ATTEMPTS);
     assert.equal(db.gradingResults.length, 0);
     assert.equal(usageLogger.calls.at(-1)?.success, false);
+  });
+});
+
+describe('GradingService - essay questionId canonicalization', () => {
+  const baseEssay = {
+    content: 'Technology helps people communicate faster and work more efficiently.',
+    question: 'Some people think technology has made life better. To what extent do you agree?',
+    task: 'task2',
+    type: 'opinion',
+  } as const;
+
+  function makeServiceWithEssays() {
+    const db = createMemoryDb(new ObjectId());
+    const service = new GradingService(
+      db as never,
+      createConfigService() as never,
+      createUsageLogger() as never,
+      createEventEmitter() as never,
+    );
+    (service as unknown as { openai: unknown }).openai = createSequencedOpenAiClient([cleanTask2Response]);
+    return { db, service };
+  }
+
+  it('stores an uppercase-hex questionId as canonical lowercase hex', async () => {
+    const { db, service } = makeServiceWithEssays();
+    const questionId = new ObjectId().toHexString().toUpperCase();
+
+    await service.gradeEssay({ essay: { ...baseEssay, questionId } }, 'user-1');
+
+    assert.equal(db.essays[0]?.questionId, questionId.toLowerCase());
+  });
+
+  it('keeps an already-canonical lowercase questionId untouched', async () => {
+    const { db, service } = makeServiceWithEssays();
+    const questionId = new ObjectId().toHexString();
+
+    await service.gradeEssay({ essay: { ...baseEssay, questionId } }, 'user-1');
+
+    assert.equal(db.essays[0]?.questionId, questionId);
+  });
+
+  it('drops a non-hex questionId instead of storing an unmatchable value', async () => {
+    const { db, service } = makeServiceWithEssays();
+
+    await service.gradeEssay({ essay: { ...baseEssay, questionId: 'not-a-question-id' } }, 'user-1');
+
+    assert.equal('questionId' in (db.essays[0] ?? {}), false);
   });
 });
 

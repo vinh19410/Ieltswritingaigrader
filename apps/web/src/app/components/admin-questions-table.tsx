@@ -90,6 +90,7 @@ export function AdminQuestionsTable({
                 <TableHead>Status</TableHead>
                 <TableHead>Task</TableHead>
                 <TableHead>Type</TableHead>
+                <TableHead className="text-right">Attempts</TableHead>
                 <TableHead>Updated</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -113,6 +114,7 @@ export function AdminQuestionsTable({
                   </TableCell>
                   <TableCell className="text-sm">{question.task === "task1" ? "Task 1" : "Task 2"}</TableCell>
                   <TableCell className="text-sm capitalize">{question.type}</TableCell>
+                  <TableCell className="text-right tabular-nums">{question.submissionCount}</TableCell>
                   <TableCell className="whitespace-nowrap text-xs">{formatWhen(question.updatedAt)}</TableCell>
                   <TableCell>
                     <AdminQuestionRowActions
