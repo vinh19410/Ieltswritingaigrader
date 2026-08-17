@@ -43,7 +43,7 @@ export function useSurfaceDraft<T>(serverValue: T | undefined, resetKey: string 
 export const SURFACE_EMPTY_MESSAGE =
   "Chưa generate (dùng prewarm hoặc plan 196). Plan này không có nút Tạo.";
 export const SURFACE_UNPARSEABLE_MESSAGE =
-  "Cache hỏng — không sửa được trên form; generate lại ở plan 196.";
+  "Nếu từng có cache nhưng hỏng (không đọc được) cũng nằm ở đây — generate lại ở plan 196.";
 
 /** Fixed spend warning on the guide/collocations tabs of a published question, shown before any Save. */
 export const SURFACE_PUBLISHED_SPEND_HINT =

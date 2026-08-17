@@ -67,6 +67,11 @@ export function AdminQuestionEditPage({ questionId }: AdminQuestionEditPageProps
       await invalidateQuestion(id);
     } catch (err) {
       setFormError(describeAdminQuestionMutationError(err, "Cập nhật câu hỏi thất bại"));
+      // Same hedge as watermark/surface mutations: a client-perceived failure
+      // (e.g. proxy timeout) may have persisted server-side — refresh anyway.
+      await invalidateQuestion(id);
+      // Propagate so the form keeps its dirty flags and manual-upload gate.
+      throw err;
     }
   }
 

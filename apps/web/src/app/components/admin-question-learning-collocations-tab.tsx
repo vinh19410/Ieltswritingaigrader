@@ -63,7 +63,7 @@ export function AdminQuestionLearningCollocationsTab({
   return (
     <div className="space-y-4">
       {surfaceBannerKind(query.data.validity) === "stale" && (
-        <StaleSurfaceBanner message="Collocations đang stale (cache cũ hơn phiên bản hiện tại). Lưu để restamp lên phiên bản mới." />
+        <StaleSurfaceBanner message="Collocations đang stale (cache cũ hơn phiên bản hiện tại). Chỉnh sửa rồi Lưu để restamp lên phiên bản mới." />
       )}
       {status === "published" && <PublishedSpendHint />}
 

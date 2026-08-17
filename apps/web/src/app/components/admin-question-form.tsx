@@ -227,7 +227,15 @@ export function AdminQuestionForm({
     if (mode === "edit" && question) {
       if (!onUpdate) return;
       const essaySourceDirty = ESSAY_SOURCE_FIELDS.some((field) => form.formState.dirtyFields[field]);
-      await onUpdate(question.id, toUpdatePayload(values, { didManualUpload }), { essaySourceDirty });
+      try {
+        await onUpdate(question.id, toUpdatePayload(values, { didManualUpload }), { essaySourceDirty });
+      } catch {
+        // The save failed and the page already surfaced the error. Keep the
+        // dirty flags and the manual-upload gate intact: resetting here would
+        // silently disarm the leave-without-saving confirm and let a later
+        // watermark removal re-anchor an upload the server never persisted.
+        return;
+      }
       // The saved values are now the persisted baseline: clear dirty flags and
       // the manual-upload gate (Save already sent `sourceImageUrl: null`).
       form.reset(values);
