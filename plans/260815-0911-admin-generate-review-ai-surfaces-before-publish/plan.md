@@ -7,7 +7,7 @@ effort: "2.5d"
 branch: develop
 issue: 196
 tags: [admin, api, frontend, writing-questions, ai-framework, pre-publish-qc]
-blockedBy: []
+blockedBy: [260817-1012-admin-question-dedicated-edit-page-and-editable-generated-learning-content]
 blocks: []
 created: 2026-08-15
 ---
@@ -17,6 +17,8 @@ created: 2026-08-15
 ## Overview
 
 Owner request (VI verbatim): "tại admin quản trị question sẽ có thêm button generate và review phần hướng dẫn viết, collocation và bài mẫu trước khi public đề bài."
+
+**Cross-plan 2026-08-17:** dedicated edit page + editable caches = `plans/260817-1012-admin-question-dedicated-edit-page-and-editable-generated-learning-content/`. `blockedBy` đó **chỉ** Phase 3 **review dialog rewrite** — Phase 1–2 **không** chờ (Phase 2 = **3 POST generate only**; **cấm** thêm GET 404-on-stale — 260817 owns 3 GET, 200+`validity`). Phase 3: **drop** dialog 3 tab; **giữ** list badges + publish warning. Generate UI chuyển lên `/admin/questions/$questionId` sau. Success-criterion "GET stale → 404" dưới đây **stale** — sửa khi cook 260817 Phase 4.
 
 Hiện trạng (verified by scout 2026-08-15): 3 AI surface sinh lazy trên lần truy cập công khai đầu tiên (ship 2026-08-14, plan `260814-sample-essay-guide-anchored-lazy-generation`) — user đầu tiên chịu wait 15-60s và trigger paid generation, không có human QC trước khi đề bài public. Nguyễn nhân gốc rễ: **mọi đường generate/read của 3 service đều hard-filter `status: 'published'`** (`writing-guide.service.ts:22,91-94,128-131,317`; `collocation.service.ts:9,52-55,72-75`; `sample-essay.service.ts:11,28-31`; `sample-essay-framework.service.ts:18,122,189-197`) — câu hỏi `draft` không thể generate surface qua service hiện tại.
 
@@ -60,15 +62,15 @@ Giải pháp (kongming GO toàn bộ 5 fork, checkpoint 2026-08-15):
 |---|-------|--------|
 | 1 | [API: service layer — allowUnpublished + dedupe + force + surface flags](./phase-01-api-service-layer-allow-unpublished.md) | todo |
 | 2 | [API: admin generate + review endpoints](./phase-02-api-admin-generate-review-endpoints.md) | todo |
-| 3 | [Web: generate buttons + review dialog + badges + publish warning](./phase-03-web-admin-generate-buttons-review-dialog.md) | todo |
+| 3 | [Web: generate buttons + review dialog + badges + publish warning](./phase-03-web-admin-generate-buttons-review-dialog.md) | todo — **blocked** by 260817: rewrite drops review dialog; keep badges + publish warning only |
 | 4 | [Docs + final verification](./phase-04-docs-final-verification.md) | todo |
 
-Phase 1 → 2 → 3 tuần tự (2 phụ thuộc contracts/service sig của 1; 3 phụ thuộc endpoints của 2). Phase 4 cuối.
+Phase 1 → 2 tuần tự, **unblocked**. Phase 3 chờ 260817 (dialog supersede + GET `validity` đã ship). Phase 2 **không** tạo GET 404-on-stale trùng — reuse GET 260817. Phase 4 cuối.
 
 ## Success Criteria
 
 - [ ] Draft question: POST generate 3 surface trả 200 + data, cache ghi đúng field; public GET vẫn 404 với chính question đó
-- [ ] Admin GET review endpoint: trả cached data tức thời, KHÔNG gọi AI (verify qua test không gọi model); stale entries (guide sai version / collocations unparseable / essay stale-hash) trả 404 đồng nhất với badge
+- [ ] Admin GET surface (owned by 260817): cached-read, 0 AI; stale-parseable → 200 + `validity`; 404 chỉ absent/unparseable. Badge `has*` = `validity === 'current'` (cùng public predicate, không version-only)
 - [ ] Flags theo public predicate: `hasWritingGuide` = version match; `hasCollocations` = parse-valid; `hasSampleEssay` = entry của `IELTS_WRITING_FRAMEWORK_VERSION` hash-valid HOẶC legacy `sampleEssay` presence
 - [ ] Double-click generate collocations chỉ sinh 1 lần AI call (in-flight dedupe, một instance service qua 2 module)
 - [ ] `?force=true` bypass in-flight dedupe (không trả nội dung pre-force), unset + regenerate; guide regen → essay stale (hash mismatch, flag false)
