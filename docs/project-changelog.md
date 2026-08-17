@@ -2,6 +2,8 @@
 
 ## 2026-08-17
 
+- **Learning content model isolation** (issue #222): writing guide, collocations, and sample essay now resolve `LEARNING_CONTENT_MODEL` (code default `deepseek-v4-flash`) plus optional dedicated URL/key. Grading / rewrite / onboarding / file-extract stay on `OPENAI_MODEL` / `OPENAI_MODEL_TASK1`. Official `api.deepseek.com` flattens multimodal content, disables thinking, and requires `LEARNING_CONTENT_API_KEY`. Custom gateway keeps Task 1 `image_url` and `max_completion_tokens` only. Cache versions unchanged. Rollback is **SET** `LEARNING_CONTENT_MODEL=gpt-5.6-luna` (do not unset). Pin luna on the VPS before a new image if `/v1/models` is not confirmed.
+
 - Bump workspace version **0.0.47 → 0.0.48** (beta to `develop`).
 - **Admin generate / regenerate AI surfaces before publish** (issue #196): draft questions can now pay for writing-guide, collocation, and sample-essay caches from `/admin/questions/$questionId` (`POST /admin/questions/:id/generate-*`). List rows show G/C/E badges from the public spend predicates; publishing a draft that is missing a surface shows a soft warning. GET/PATCH learning surfaces from #216 stay zero-AI. Force-regenerate stays API-only (`?force=true`). Archived questions return 409. Essay generate returns 409 until guide and collocations are current.
 

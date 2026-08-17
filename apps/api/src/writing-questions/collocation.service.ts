@@ -13,6 +13,11 @@ import {
   questionFilter,
   type WritingSurfaceGenerationOptions,
 } from './writing-surface-generation-options';
+import {
+  resolveLearningContentRuntime,
+  type LearningContentRuntime,
+} from './learning-content-openai-runtime';
+import { buildLearningContentCompletionParams } from './learning-content-completion-params';
 
 const PUBLIC_WRITING_QUESTION_STATUS = 'published';
 
@@ -49,18 +54,16 @@ export class CollocationService {
   // share ONE paid AI call instead of fanning out duplicate token spend.
   private readonly inFlight = new Map<string, Promise<CollocationSuggestionsResponse>>();
 
+  private readonly runtime: LearningContentRuntime;
+
   constructor(
     @Inject(MONGO_DB) private readonly db: Db,
     private readonly configService: ConfigService,
     private readonly aiUsageLogService: AiUsageLogService,
   ) {
-    const apiKey = this.configService.get<string>('OPENAI_API_KEY');
-    if (!apiKey) {
-      throw new Error('OPENAI_API_KEY environment variable is required');
-    }
-    const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
-    this.model = this.configService.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
-    this.openai = new OpenAI({ apiKey, baseURL });
+    this.runtime = resolveLearningContentRuntime(this.configService);
+    this.model = this.runtime.model;
+    this.openai = new OpenAI({ apiKey: this.runtime.apiKey, baseURL: this.runtime.baseURL });
   }
 
   async getOrGenerateSuggestions(
@@ -220,51 +223,59 @@ export class CollocationService {
   ): Promise<CollocationGroup[]> {
     const prompt = this.buildPrompt(question);
     const startTime = Date.now();
+    const userId = options?.operatorUserId ?? 'system';
 
-    let response: OpenAI.Chat.Completions.ChatCompletion;
-    try {
-      response = await this.openai.chat.completions.create({
-        model: this.model,
-        messages: [{ role: 'user', content: prompt }],
-        response_format: { type: 'json_object' },
-        // OPENAI_MODEL is a reasoning model (gpt-5.6-luna): reasoning tokens count
-        // against this budget, so headroom over the pre-reasoning 1024 avoids empty output.
-        max_completion_tokens: 6000,
-      });
-    } catch (err) {
-      const latencyMs = Date.now() - startTime;
+    const logUsage = (
+      response: OpenAI.Chat.Completions.ChatCompletion | undefined,
+      success: boolean,
+      error?: string,
+    ) => {
       this.aiUsageLogService.logUsage({
-        userId: options?.operatorUserId ?? 'system',
+        userId,
         type: 'collocation_suggestions',
         referenceId: question._id,
         model: this.model,
-        promptTokens: 0,
-        completionTokens: 0,
-        totalTokens: 0,
-        latencyMs,
-        success: false,
-        error: err instanceof Error ? err.message : String(err),
+        promptTokens: response?.usage?.prompt_tokens ?? 0,
+        completionTokens: response?.usage?.completion_tokens ?? 0,
+        totalTokens: response?.usage?.total_tokens ?? 0,
+        latencyMs: Date.now() - startTime,
+        success,
+        error,
       });
-      throw err;
+    };
+
+    const request = async (messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[]) => {
+      try {
+        return await this.openai.chat.completions.create(
+          buildLearningContentCompletionParams({
+            model: this.model,
+            messages,
+            maxTokens: 6000,
+            baseURL: this.runtime.baseURL,
+          }),
+        );
+      } catch (err) {
+        logUsage(undefined, false, err instanceof Error ? err.message : String(err));
+        throw err;
+      }
+    };
+
+    let response = await request([{ role: 'user', content: prompt }]);
+    let text = response.choices[0]?.message?.content;
+    if (!text?.trim()) {
+      logUsage(response, false, 'Empty response from OpenAI');
+      response = await request([
+        { role: 'user', content: prompt },
+        { role: 'user', content: 'Return the JSON object now.' },
+      ]);
+      text = response.choices[0]?.message?.content;
+      if (!text?.trim()) {
+        logUsage(response, false, 'Empty response from OpenAI');
+        throw new Error('Empty response from OpenAI');
+      }
     }
 
-    const latencyMs = Date.now() - startTime;
-    this.aiUsageLogService.logUsage({
-      userId: options?.operatorUserId ?? 'system',
-      type: 'collocation_suggestions',
-      referenceId: question._id,
-      model: this.model,
-      promptTokens: response.usage?.prompt_tokens ?? 0,
-      completionTokens: response.usage?.completion_tokens ?? 0,
-      totalTokens: response.usage?.total_tokens ?? 0,
-      latencyMs,
-      success: true,
-    });
-
-    const text = response.choices[0]?.message?.content;
-    if (!text) {
-      throw new Error('Empty response from OpenAI');
-    }
+    logUsage(response, true);
 
     let parsed: unknown;
     try {

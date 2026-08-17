@@ -5,6 +5,14 @@ import type { CollocationGroup, GuideSection } from '@writebuddy/contracts';
 import { createSampleSourceHash } from '../ielts-writing-framework/sample-source-identity';
 import { SampleEssayFrameworkService } from './sample-essay-framework.service';
 
+function testConfig(overrides: Record<string, string | undefined> = {}) {
+  const values: Record<string, string | undefined> = {
+    OPENAI_API_KEY: 'test-key',
+    ...overrides,
+  };
+  return { get: (key: string) => values[key] };
+}
+
 function sentence(label: string, words: number): string {
   return [label, ...Array.from({ length: words - 1 }, () => 'detail')].join(' ') + '.';
 }
@@ -145,7 +153,7 @@ describe('SampleEssayFrameworkService', () => {
     };
     const service = new SampleEssayFrameworkService(
       db as never,
-      { get: (key: string, fallback?: string) => key === 'OPENAI_MODEL' ? 'test-model' : fallback ?? 'test-value' } as never,
+      testConfig({ LEARNING_CONTENT_MODEL: 'test-model' }) as never,
       { logUsageAsync: async () => { logged = true; } } as never,
       ...depStubs(),
     );
@@ -160,7 +168,55 @@ describe('SampleEssayFrameworkService', () => {
     assert.equal(logged, true);
     assert.equal(updates.length, 1);
     assert.match(JSON.stringify(request?.messages), /image_url/);
+    assert.equal(request?.model, 'test-model');
     assert.match(JSON.stringify(updates[0]?.update), /sampleEssayFrameworks\.v1/u);
+  });
+
+  it('flattens Task 1 visual and uses official token fields on api.deepseek.com', async () => {
+    const questionId = new ObjectId();
+    const question = {
+      _id: questionId,
+      task: 'task1',
+      type: 'line graph',
+      title: 'Chart',
+      prompt: 'Compare the figures.',
+      imageUrl: 'https://cms.youpass.vn/assets/chart.png',
+      status: 'published',
+    };
+    const db = {
+      collection() {
+        return {
+          findOne: () => Promise.resolve(question),
+          updateOne: () => Promise.resolve({ matchedCount: 1 }),
+        };
+      },
+    };
+    const service = new SampleEssayFrameworkService(
+      db as never,
+      testConfig({
+        LEARNING_CONTENT_BASE_URL: 'https://api.deepseek.com',
+        LEARNING_CONTENT_API_KEY: 'sk-deepseek',
+      }) as never,
+      { logUsageAsync: async () => {} } as never,
+      ...depStubs(),
+    );
+    let request: Record<string, unknown> | undefined;
+    stubModel(service, async (value) => {
+      request = value;
+      return buildTask1Response();
+    });
+
+    await service.prewarmQuestion(questionId.toString(), 'v1');
+
+    assert.doesNotMatch(JSON.stringify(request?.messages), /image_url/);
+    const messages = (request?.messages ?? []) as Array<{ content: unknown }>;
+    for (const message of messages) {
+      assert.equal(typeof message.content, 'string');
+    }
+    assert.equal(request?.max_tokens, 8000);
+    assert.equal(request?.max_completion_tokens, undefined);
+    assert.deepEqual(request?.thinking, { type: 'disabled' });
+    assert.equal(request?.model, 'deepseek-v4-flash');
   });
 
   it('skips a staged entry when framework and semantic source identity match', async () => {
@@ -185,7 +241,7 @@ describe('SampleEssayFrameworkService', () => {
     question.sampleEssayFrameworks.v1.sourceHash = createSampleSourceHash(question);
     const service = new SampleEssayFrameworkService(
       { collection: () => ({ findOne: () => Promise.resolve(question) }) } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       { logUsageAsync: async () => {} } as never,
       ...depStubs(),
     );
@@ -221,7 +277,7 @@ describe('SampleEssayFrameworkService', () => {
     (question.writingGuide.sections[1] as { topicSentence: string }).topicSentence = 'Community facilities matter more';
     const service = new SampleEssayFrameworkService(
       { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       { logUsageAsync: async () => {} } as never,
       ...depStubs(),
     );
@@ -252,7 +308,7 @@ describe('SampleEssayFrameworkService', () => {
     let request: Record<string, unknown> | undefined;
     const service = new SampleEssayFrameworkService(
       { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       { logUsageAsync: async () => {} } as never,
       ...depStubs(),
     );
@@ -295,7 +351,7 @@ describe('SampleEssayFrameworkService', () => {
     let request: Record<string, unknown> | undefined;
     const service = new SampleEssayFrameworkService(
       { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       { logUsageAsync: async () => {} } as never,
       { getOrGenerateGuide: async () => null } as never,
       { getOrGenerateSuggestions: async () => { throw new Error('collocation provider down'); } } as never,
@@ -342,7 +398,7 @@ describe('SampleEssayFrameworkService', () => {
     let request: Record<string, unknown> | undefined;
     const service = new SampleEssayFrameworkService(
       { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       { logUsageAsync: async () => {} } as never,
       { getOrGenerateGuide: async () => null } as never,
       { getOrGenerateSuggestions: async () => { throw new Error('collocation provider down'); } } as never,
@@ -374,7 +430,7 @@ describe('SampleEssayFrameworkService', () => {
     let attempt = 0;
     const service = new SampleEssayFrameworkService(
       { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       {
         logUsageAsync: async (entry: { success: boolean; error?: string }) => {
           if (!entry.success) issues.push(entry.error ?? '');
@@ -410,7 +466,7 @@ describe('SampleEssayFrameworkService', () => {
     };
     const service = new SampleEssayFrameworkService(
       { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       { logUsageAsync: async () => {} } as never,
       ...depStubs(),
     );
@@ -459,7 +515,7 @@ describe('SampleEssayFrameworkService', () => {
           },
         }),
       } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       { logUsageAsync: async () => {} } as never,
       ...depStubs(),
     );
@@ -538,7 +594,7 @@ describe('SampleEssayFrameworkService', () => {
           },
         }),
       } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       { logUsageAsync: async () => {} } as never,
       ...depStubs(),
     );
@@ -613,7 +669,7 @@ describe('SampleEssayFrameworkService', () => {
           };
         },
       } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       { logUsageAsync: async () => {} } as never,
       ...depStubs(),
     );
