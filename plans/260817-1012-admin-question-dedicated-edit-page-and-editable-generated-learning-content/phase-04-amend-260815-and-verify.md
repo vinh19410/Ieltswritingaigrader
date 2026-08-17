@@ -108,20 +108,20 @@ Cross-plan file ownership sau amend:
 
 ## Todo
 
-- [ ] Amend 260815 plan.md success/overview (GET validity; no dialog)
-- [ ] Amend 260815 phase-02 (GET owned by 260817)
-- [ ] Rewrite 260815 phase-03 (badges + publish warning only)
-- [ ] `docs/system-architecture.md:214-215`
-- [ ] Grep no generate / no public GET from admin edit
-- [ ] contracts test → api test full → contracts build → web typecheck → web test
+- [x] Amend 260815 plan.md success/overview (GET validity; no dialog)
+- [x] Amend 260815 phase-02 (GET owned by 260817)
+- [x] Rewrite 260815 phase-03 (badges + publish warning only)
+- [x] `docs/system-architecture.md:214-215`
+- [x] Grep no generate / no public GET from admin edit
+- [x] contracts test → api test full → contracts build → web typecheck → web test
 
 ## Success Criteria
 
-- [ ] 260815 không còn spec review dialog như UX review chính
-- [ ] 260815 Phase 2 không đụng GET 404-on-stale
-- [ ] Docs nêu route edit + 6 surface routes + GET `:id`
-- [ ] Mọi lệnh verify green
-- [ ] Product 260817: 0 generate
+- [x] 260815 không còn spec review dialog như UX review chính
+- [x] 260815 Phase 2 không đụng GET 404-on-stale
+- [x] Docs nêu route edit + 6 surface routes + GET `:id`
+- [x] Mọi lệnh verify green
+- [x] Product 260817: 0 generate
 
 ## Risk Assessment
 

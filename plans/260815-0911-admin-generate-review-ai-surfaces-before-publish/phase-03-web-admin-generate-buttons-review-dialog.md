@@ -1,64 +1,49 @@
 ---
 phase: 3
-title: "Web: generate buttons + review dialog + badges + publish warning"
+title: "Web: surface badges + publish warning (generate on edit page later)"
 status: pending
 priority: P1
-effort: "1d"
+effort: "0.5d"
 dependencies: [2]
 ---
 
-# Phase 3: Web admin — generate buttons, review dialog, badges, publish warning
+# Phase 3: Web admin — surface badges + publish warning
+
+> Rewrite 2026-08-17 (plan 260817 Phase 4): dedicated edit page `/admin/questions/$questionId` đã ship 3 tab view + structured editors + 3 GET/3 PATCH cached-read (0 AI, `validity`, 404 chỉ absent/unparseable). Review dialog 3 tab **superseded** — không build. Scope phase này còn lại: list badges + publish warning. Nút generate per-surface = **follow-up** gắn lên edit page (empty state được phép có "Tạo" chỉ khi follow-up đó land), không popup.
 
 ## Overview
-Trên `/admin/questions`: row action mới mở **AI review dialog** (3 tab: Hướng dẫn / Collocations / Bài mẫu) với nút generate per-surface + "Tạo tất cả", surface badges trên bảng (✓ / ✗ / stale), publish toggle thêm confirm warning (soft) khi thiếu surface.
+Trên `/admin/questions`: surface badges G/C/E trên bảng (✓ / ✗ từ flags phase 1), publish toggle draft→published thêm confirm warning (soft) khi thiếu surface. Review/edit nội dung: dùng edit page 260817 (pencil).
 
 ## Requirements
 - Functional:
-  - `api-client.ts`: 6 caller mới — `generateAdminQuestionSurface(id, surface, force)` (POST), `fetchAdminQuestionSurface(id, surface)` (GET); type theo contracts (reuse WritingGuideResponse / CollocationSuggestionsResponse / SampleEssayResponse).
-  - Review dialog (component mới `admin-question-ai-review-dialog.tsx`):
-    - 3 tab, mỗi tab: render read-only data từ GET review endpoint; trạng thái rỗng = "Chưa có — bấm Tạo" (essay tab hiển thị legacy essay với nhãn "legacy" khi API trả `source: 'legacy'`).
-    - Nút generate per-tab ("Tạo" khi chưa có / "Tạo lại" khi đã có → confirm AlertDialog: cảnh báo spend OpenAI + ghi chú cascade "Tạo lại Hướng dẫn/Collocations sẽ làm stale Bài mẫu (phải tạo lại)").
-    - **"Tạo tất cả": tuần tự guide → collocations → essay, SKIP essay khi guide hoặc collocations fail** (Finding 8: essay endpoint tự regen deps nội bộ → 1 request 90-120s vượt proxy ~100s; skip giữ mỗi HTTP call single-surface bounded) — hiện thị "Bài mẫu cần Hướng dẫn + Collocations — tạo lại 2 bước trước rồi bấm Tạo Bài mẫu". Tương tự: nút "Tạo" essay khi deps chưa có → FE tự chạy deps tuần tự trước rồi mới essay (mỗi bước 1 request riêng).
-    - **Render guide theo `kind` đủ 5 loại** (`writing-question-contracts.ts:149-156` discriminated union — Finding 15): intro (paraphraseHint/thesisHint), conclusion (summary/restate), paraphrasing (chains), generic (title/content), body (topicSentence/ideas) — admin QC cần thấy đủ phần quan trọng nhất (paraphrase hint, thesis, chains).
-    - Render collocation groups + items; essay sections (paragraph text). KHÔNG refactor public panels.
-  - Row actions (`admin-question-row-actions.tsx`): thêm 1 action mở dialog (icon Sparkles/BookOpen + label "AI Review"). **Hiện diện cho draft + published; với archived: cho đọc review nhưng DISABLE nút generate** (Finding 15 — không spend AI cho câu hỏi đã soft-delete, public không bao giờ serve).
-  - Badges (`admin-questions-table.tsx`): cột mới hoặc chips — 3 mini-badge G/C/E từ flags `hasWritingGuide|hasCollocations|hasSampleEssay` (✓ xanh, ✗ xám; predicate đã đồng nhất với public read path ở phase 1 nên ✗ = public sẽ regenerate).
-  - Publish warning: Eye toggle trên câu hỏi **draft→published** khi thiếu ≥1 surface → AlertDialog confirm liệt kê surface thiếu + "Người dùng đầu tiên sẽ chờ AI sinh nội dung". Vẫn publish được khi xác nhận. Bulk publish + published→draft KHÔNG thêm warning (giữ nguyên hiện trạng).
-  - Mutations hook (`use-admin-question-mutations.ts`): thêm generate mutations, invalidate `["admin","questions"]` + query key review của question. **Invalidate cả khi lỗi** (Finding 14 — precedent `removeWatermarkMutation` `:84-91`: server có thể hoàn thành sau proxy timeout, list stale che mất cập nhật thành công phía server).
+  - Badges (`admin-questions-table.tsx`): 3 mini-badge G/C/E từ flags `hasWritingGuide|hasCollocations|hasSampleEssay` trên list response (phase 1 predicate đã đồng nhất public read path nên ✗ = public sẽ regenerate).
+  - Publish warning: Eye toggle draft→published khi thiếu ≥1 surface → AlertDialog confirm liệt kê surface thiếu + "Người dùng đầu tiên sẽ chờ AI sinh nội dung". Vẫn publish được khi xác nhận. Bulk publish + published→draft KHÔNG thêm warning (giữ nguyên hiện tại).
+  - Row actions: **không** thêm action "AI Review" / không mở dialog. Pencil đã trỏ edit page 260817.
+  - **Không tạo** `admin-question-ai-review-dialog.tsx`; không "Tạo tất cả"; không caller generate trong phase này.
 - Non-functional:
-  - Query options review: key `["admin","question-surface", questionId, surface]`, staleTime ngắn (30s); invalidate ngay sau mutation (thành công lẫn lỗi).
-  - Loading: generation chờ dài (đến ~60s) — loading label per-step rõ ràng ("Đang tạo Bài mẫu… ~15-60s"), disable toàn bộ nút generate của cùng surface khi pending (chống double-click, lớp 2 sau dedupe API).
+  - Invalidate list sau status mutation **cả khi lỗi** (precedent `removeWatermarkMutation` `:84-91` — server có thể hoàn thành sau proxy timeout).
+  - Badge render pure từ flags (không fetch surface per-row — list response đã có flags).
 
-## Architecture
-Dialog là chủ thể trung tâm (mở từ row action), tự fetch 3 surface qua query options riêng, mutation generate per-surface. FE tuần tự "Tạo tất cả" thay vì parallel: progress per-step rõ ràng, essay request cuối cùng có deps đã warm (bounding thời gian request cuối). Data flow: api-client → query options/mutations → dialog/badges. Không đụng store Zustand.
+## Generate UI — follow-up (ngoài scope)
+Khi generate land: nút per-surface ("Tạo" khi empty / "Tạo lại" khi có, confirm spend + cascade stale essay) gắn vào `AdminQuestionLearningSurfaces` trên edit page 260817. "Tạo tất cả" tuần tự guide → collocations → essay, skip essay khi deps fail (Finding 8 giữ nguyên cho follow-up). Tham khảo editors/empty states 260817 — guide contracts **8 kinds** (T2 `intro/body/conclusion/paraphrasing` + T1 `t1-introduction/t1-overview/t1-body`; generic không có path GET 200).
 
 ## Related Code Files
-- Create: `apps/web/src/app/components/admin-question-ai-review-dialog.tsx`
-- Modify: `apps/web/src/app/api-client.ts` (6 caller)
-- Modify: `apps/web/src/app/server-state-query-options.ts` (3 query option cho review)
-- Modify: `apps/web/src/app/hooks/use-admin-question-mutations.ts` (generate mutations)
-- Modify: `apps/web/src/app/components/admin-question-row-actions.tsx` (action mở dialog + publish confirm)
 - Modify: `apps/web/src/app/components/admin-questions-table.tsx` (badges)
-- Modify: `apps/web/src/app/components/admin-questions-list.tsx` (state question đang mở dialog — pattern state chọn hiện có dòng 37-56)
+- Modify: `apps/web/src/app/components/admin-question-row-actions.tsx` (publish confirm khi thiếu surface — chỉ draft→published đơn câu hỏi)
+- Modify: `apps/web/src/app/hooks/use-admin-question-mutations.ts` (invalidate onError cho status mutations nếu chưa có — 260817 đã thêm phần lớn)
+- Create: none
 
 ## Implementation Steps
-1. api-client callers + query options + types từ contracts.
-2. Mutations hook (generate mutation dùng chung 1 caller param surface, phân biệt force; invalidate onSuccess VÀ onError).
-3. Review dialog: tabs + read-only renders (guide switch theo 5 `kind`) + per-tab generate + confirm force + "Tạo tất cả" tuần tự skip-essay-khi-dep-fail + auto-warm-deps cho nút Tạo essay.
-4. Row action mở dialog (archived: generate disabled); badges trong table.
-5. Publish confirm warning (chỉ draft→publish đơn câu hỏi, khi flag thiếu).
-6. Test web: helper pure functions — skip-essay logic (dep fail → essay skipped + message), publish warning condition, badge mapping, guide render per-kind (data-driven, không cần mount nếu setup hiện có không cho phép).
+1. Badges từ flags có sẵn trên list item (mapping G/C/E, tooltip tên surface).
+2. Publish confirm warning (chỉ khi flag thiếu).
+3. Test web pure helpers: badge mapping, publish warning condition.
 
 ## Success Criteria
-- [ ] Mở dialog từ row action với draft question: 3 tab hiển thị đúng trạng thái cache; generate lần lượt OK; data render sau generate
-- [ ] "Tạo tất cả" tuần tự; guide/collocations fail → essay bị skip kèm message rõ; không có request nào chạy đa surface
-- [ ] Force confirm hiển thị cảnh báo spend + cascade trước khi gọi `force=true`
-- [ ] Guide render đủ 5 loại section (spot check task 2 guide giàu scaffold: intro/paraphrasing/conclusion không rỗng)
 - [ ] Badges phản ánh đúng flags; essay stale (regen guide) hiển thị ✗ sau invalidate; mutation lỗi vẫn invalidate list
 - [ ] Publish draft thiếu surface → confirm warning; xác nhận → publish thành công như cũ
-- [ ] `pnpm run typecheck` + web tests green
+- [ ] Không có dialog review / nút generate nào trong phase này
+- [ ] `pnpm --filter @writebuddy/web typecheck` + web tests green
 
 ## Risk Assessment
-- Reuse type contracts sai chỗ (response surface schemas export từ `@writebuddy/contracts` — check import path pattern hiện tại trong api-client) — signal: typecheck fail, fix import.
-- UX chờ 60s không feedback → bị coi là treo — mitigate: loading label per-step ("Đang tạo Bài mẫu… ~15-60s"), button disabled + spinner.
+- Flags thiếu trên list response (phase 1 chưa ship) → cook phase 1 trước; signal: typecheck fail.
 - Publish confirm làm chậm workflow admin với câu hỏi đã đủ surface — chỉ confirm khi thiếu surface (đủ surface thì toggle tức thì như cũ).
