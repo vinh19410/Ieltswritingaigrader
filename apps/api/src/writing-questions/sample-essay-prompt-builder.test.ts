@@ -49,7 +49,9 @@ describe('buildSampleEssayMessages anchoring', () => {
     const user = JSON.stringify(messages[1]?.content);
 
     assert.match(system, /ANCHORING: the teacher guide .* is the source of truth/u);
-    assert.match(system, /Develop EXACTLY its two body ideas/u);
+    assert.match(system, /two idea clusters/u);
+    assert.match(system, /ROLE:/u);
+    assert.doesNotMatch(system, /Develop EXACTLY its two body ideas/u);
     assert.match(system, /at least 6 collocations/u);
     assert.match(user, /teacher-guide-data/u);
     assert.match(user, /collocation-list-data/u);

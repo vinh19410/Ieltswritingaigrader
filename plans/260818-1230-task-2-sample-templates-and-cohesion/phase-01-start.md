@@ -15,7 +15,7 @@ Module thuần TypeScript: `type` + prompt → template ID + role Body 1/2 + fla
 
 ## Context Links
 
-- Canonical PDF: `raw-data/Template_WT2_.md`
+- Canonical PDF parse: `plans/260818-1230-task-2-sample-templates-and-cohesion/research/Template_WT2_.md` (`raw-data/` gitignored)
 - Types: `packages/contracts/src/grading-contracts.ts` (`TASK2_ESSAY_TYPES`)
 - Research: `plans/reports/researcher-02-task2-sample-templates-cohesion.md` §1–2
 - Kongming: sample-only; default one-sided; outweigh ≠ §7
@@ -44,21 +44,30 @@ Keyword (normalize lower):
 | BOTH | `\bdiscuss both\b` / `\bboth (views\|sides)\b` |
 | EXTENT | `\bto what extent\b` |
 | OUTWEIGH | `\boutweigh\b` |
-| CAUSE | `\bcause[s]?\b` / `\breason[s]?\b` — **trừ** cụm `give reasons` / `reasons for your answer` |
+| CAUSE | `\bcauses?\b` / `\breason[s]?\b` — **trừ** `give reasons` / `reasons for your answer`; **trừ** động từ `cause` cạnh `problem(s)` (`problems? … cause`) |
 | EFFECT | `\beffect[s]?\b` / `\bconsequence[s]?\b` / `\bimpact[s]?\b` |
 | PROBLEM | `\bproblem[s]?\b` / `\bissue[s]?\b` |
 | SOLUTION | `\bsolution[s]?\b` / `\bmeasure[s]?\b` |
 
 Quyết định họ (thứ tự):
 
-Normalize `type` bằng `normalizeWritingQuestionType` trước khi so.
+Normalize `type` bằng `normalizeWritingQuestionType` **rồi so với `normalize(enum literal)`** — không so `'problem-solution'` sau khi helper đã xóa hyphen (`problem solution`). Import đúng `normalizeWritingQuestionType` từ `ielts-writing-framework.ts`. Cấm fork local.
 
-1. `type === 'report'` → `report-generic`. `BOTH` **không** đè report.
-2. BOTH **hoặc** `type === 'discussion'` → `discuss-both`. Body1=`other-view`, Body2=`favored-view`.
-3. `type` ∈ AD family {`advantages and disadvantages`,`advantages`} **hoặc** (OUTWEIGH **và** type ∈ AD family / câu `advantages … outweigh … disadvantages`) → `advantages-disadvantages`. OUTWEIGH: lighter/heavier. Không: advantages/disadvantages.
-4. `type === 'problem-solution'` **hoặc** (`type` ∈ {`problem-solution`,`causes, problems and solutions`,`two-part question`} ∧ PROBLEM ∧ SOLUTION ∧ ¬CAUSE) → `problem-solution`.
-5. `type` ∈ {`causes, problems and solutions`,`two-part question`}: CAUSE∧SOLUTION → `cause-solution`; PROBLEM∧SOLUTION → `problem-solution`; CAUSE∧EFFECT∧¬SOLUTION → `cause-effect`; else `two-part-generic`.
-6. Còn lại (`agree or disagree` / `opinion` / `positive or negative development`): EXTENT → `agree-disagree-balanced`; else `agree-disagree-one-sided`.
+Họ type (sau normalize):
+- REPORT = `normalize('report')`
+- DISCUSSION = `normalize('discussion')`
+- AD = `normalize('advantages and disadvantages')` | `normalize('advantages')`
+- PS = `normalize('problem-solution')`
+- CPS = `normalize('causes, problems and solutions')`
+- TWO = `normalize('two-part question')`
+- OPINION = `normalize('agree or disagree')` | `normalize('opinion')` | `normalize('positive or negative development')`
+
+1. type ∈ REPORT → `report-generic`. Roles `point-1` / `point-2`. `BOTH` **không** đè report.
+2. type ∈ DISCUSSION **hoặc** (BOTH **và** type ∈ OPINION ∪ DISCUSSION) → `discuss-both`. Body1=`other-view`, Body2=`favored-view`. BOTH **không** đè AD / CPS / TWO / PS / REPORT.
+3. type ∈ AD **hoặc** (OUTWEIGH **và** type ∈ AD) **hoặc** (OUTWEIGH **và** câu `advantages … outweigh … disadvantages` **và** type ∈ OPINION) → `advantages-disadvantages`. OUTWEIGH: lighter/heavier. Không: advantages/disadvantages.
+4. type ∈ PS **hoặc** (type ∈ {PS,CPS,TWO} ∧ PROBLEM ∧ SOLUTION ∧ ¬CAUSE) → `problem-solution`.
+5. type ∈ {CPS,TWO}: CAUSE∧SOLUTION → `cause-solution`; PROBLEM∧SOLUTION → `problem-solution`; CAUSE∧EFFECT∧¬SOLUTION → `cause-effect`; else `two-part-generic` (roles `prompt-part-1` / `prompt-part-2`).
+6. Còn lại (OPINION): EXTENT → `agree-disagree-balanced`; else `agree-disagree-one-sided`. `positive or negative development` **không** template riêng (lock sample-only).
 
 `requiredCohesionFns` (luôn ≥3): `reference` + `additive` + (`concession`+`contrast` nếu discuss/balanced **else** `result`). One-sided / report / generic: **cấm** bắt `concession`/`contrast`.
 
@@ -73,21 +82,21 @@ SYSTEM chỉ nhận enum (`templateId`, role id, fn id). Không nhét câu keywo
 ## Implementation Steps
 
 1. Export types + `selectTask2SampleTemplate`.
-2. Table-driven tests: mỗi `TASK2_ESSAY_TYPES` ≥1 case; `discuss both` trên `opinion`; `to what extent` trên `agree or disagree`; `outweigh` trên AD; cause+effect two-part; `report`; **opinion + "Give reasons for your answer"** → vẫn one-sided; **opinion + problem/solution + to what extent** → balanced, không problem-solution; type `Agree-or-Disagree` sau normalize.
+2. Table-driven tests: mỗi `TASK2_ESSAY_TYPES` ≥1 case; `discuss both` trên `opinion`; `to what extent` trên `agree or disagree`; `outweigh` trên AD; cause+effect two-part; `report`; **enum `problem-solution` / `two-part question` không keyword** → đúng template, không one-sided; **AD + discuss both + outweigh** → `advantages-disadvantages`, không `discuss-both`; **two-part "What problems does X cause? What solutions?"** → `problem-solution`; **opinion + "Give reasons for your answer"** → vẫn one-sided; **opinion + problem/solution + to what extent** → balanced, không problem-solution; type `Agree-or-Disagree` sau normalize.
 3. Chạy `pnpm --filter @writebuddy/api test -- task2-sample-template-selector`.
 
 ## Todo
 
-- [ ] Module selector + types
-- [ ] Tests table-driven + keyword thắng type
-- [ ] Test xanh
+- [x] Module selector + types
+- [x] Tests table-driven + keyword thắng type
+- [x] Test xanh
 
 ## Success Criteria
 
-- [ ] 10 type có output ổn định
-- [ ] `usesCounterArgument===true` chỉ discuss-both / balanced
-- [ ] `ideasPerBody===1` chỉ one-sided
-- [ ] 0 import từ guide/framework
+- [x] 10 type có output ổn định
+- [x] `usesCounterArgument===true` chỉ discuss-both / balanced
+- [x] `ideasPerBody===1` chỉ one-sided
+- [x] Import đúng `normalizeWritingQuestionType`; 0 import guide-prompt / validator
 
 ## Risk Assessment
 
