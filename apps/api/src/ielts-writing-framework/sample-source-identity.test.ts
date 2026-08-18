@@ -52,4 +52,33 @@ describe('createSampleSourceHash', () => {
     const missingSurfaces = { task: baseInput.task, type: baseInput.type, prompt: baseInput.prompt };
     assert.notEqual(base, createSampleSourceHash(missingSurfaces));
   });
+
+  it('includes visual inventory only for Task 1 and leaves Task 2 hashes stable', () => {
+    const t2Base = {
+      task: 'task2' as const,
+      type: 'discussion',
+      prompt: 'Discuss both views.',
+    };
+    assert.equal(
+      createSampleSourceHash(t2Base),
+      '02ff67a7c7e262b176ca3e11cb40ae2d40098907c9f9aee0889f5b5f6e4745f2',
+    );
+    assert.equal(
+      createSampleSourceHash(t2Base),
+      createSampleSourceHash({ ...t2Base, visualInventory: { features: [] } }),
+    );
+
+    const t1Base = {
+      task: 'task1' as const,
+      type: 'map',
+      prompt: 'The maps show a village.',
+    };
+    assert.notEqual(
+      createSampleSourceHash(t1Base),
+      createSampleSourceHash({
+        ...t1Base,
+        visualInventory: { features: [{ label: 'temple' }] },
+      }),
+    );
+  });
 });

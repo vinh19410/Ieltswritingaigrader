@@ -1,5 +1,6 @@
 import type { SampleEssaySection } from '@writebuddy/contracts';
 import type { ObjectId } from 'mongodb';
+import type { Task1VisualInventory } from './task1-visual-inventory';
 
 export interface SampleEssayFrameworkEntry {
   sourceHash: string;
@@ -25,6 +26,7 @@ export interface WritingQuestionSampleDoc {
     sections: unknown[];
     generatedAt: Date;
     version?: string;
+    visualContentHash?: string;
   };
   /** Collocation cache the sample essay must draw vocabulary from. */
   collocationSuggestions?: {
@@ -32,5 +34,7 @@ export interface WritingQuestionSampleDoc {
     generatedAt: Date;
     /** Prompt version gate; a mismatch triggers lazy collocation regeneration. */
     version?: string;
+    visualContentHash?: string;
   };
+  visualInventory?: Task1VisualInventory;
 }

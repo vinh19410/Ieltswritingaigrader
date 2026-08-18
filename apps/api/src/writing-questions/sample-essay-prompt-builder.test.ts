@@ -82,7 +82,7 @@ describe('buildSampleEssayMessages anchoring', () => {
     assert.match(system, /ANCHORING: follow the teacher guide/u);
     assert.match(system, /generic sections/u);
     assert.match(system, /at least 4 report collocations/u);
-    assert.match(user, /image_url/u);
+    assert.doesNotMatch(user, /image_url/u);
     assert.match(user, /teacher-guide-data/u);
   });
 

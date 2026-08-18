@@ -6,7 +6,6 @@ import { ConfigService } from '@nestjs/config';
 import { MONGO_DB } from '../database/database.constants';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 import { runValidatedWritingGeneration, describeAttemptFailure } from '../ielts-writing-framework/validated-writing-generation';
-import { validateConfiguredMultimodalSource } from '../ielts-writing-framework/multimodal-source-policy';
 import {
   GUIDE_SCHEMA_VERSION,
   type GuideSection,
@@ -23,6 +22,12 @@ import {
   type LearningContentRuntime,
 } from './learning-content-openai-runtime';
 import { buildLearningContentCompletionParams } from './learning-content-completion-params';
+import { Task1VisualInventoryService } from './task1-visual-inventory.service';
+import {
+  hasMatchingTask1VisualStamp,
+  serializeVisualInventoryForPrompt,
+  type Task1VisualInventory,
+} from './task1-visual-inventory';
 
 /** Inline sleep helper (matches fetch-json-with-retry.ts convention — no shared util yet). */
 function sleep(ms: number): Promise<void> {
@@ -46,7 +51,9 @@ interface WritingQuestionDoc {
     sections: GuideSection[];
     generatedAt: Date;
     version?: string;
+    visualContentHash?: string;
   };
+  visualInventory?: Task1VisualInventory;
 }
 
 export interface WritingGuidePrewarmSummary {
@@ -78,6 +85,7 @@ export class WritingGuideService {
     @Inject(MONGO_DB) private readonly db: Db,
     private readonly configService: ConfigService,
     private readonly aiUsageLogService: AiUsageLogService,
+    private readonly visualInventoryService: Task1VisualInventoryService,
   ) {
     this.runtime = resolveLearningContentRuntime(this.configService);
     this.model = this.runtime.model;
@@ -244,11 +252,14 @@ export class WritingGuideService {
    * the parse runs on a stringified copy and never mutates the cache.
    */
   private isFreshGuide(doc: WritingQuestionDoc): boolean {
-    return Boolean(
+    const versionOk = Boolean(
       doc.writingGuide
       && doc.writingGuide.version === GUIDE_SCHEMA_VERSION
       && isCachedWritingGuideCurrent(doc.task, doc.writingGuide.sections),
     );
+    if (!versionOk) return false;
+    if (doc.task !== 'task1') return true;
+    return hasMatchingTask1VisualStamp(doc, doc.writingGuide?.visualContentHash);
   }
 
   /**
@@ -303,10 +314,12 @@ export class WritingGuideService {
     // JSON is almost always unclosed, so we surface `truncated` as a first
     // issue — the repair prompt knows to shorten output for that code.
     let lastFinishReason: string | undefined;
-    // Image input is lenient: an invalid or missing image downgrades the call
-    // to text-only instead of failing guide generation (unlike the sample
-    // essay, which hard-requires a valid Task 1 visual).
-    const guideImageUrl = this.validateGuideImage(question.imageUrl);
+    const inventory = question.task === 'task1'
+      ? await this.visualInventoryService.getOrGenerate(question, options)
+      : undefined;
+    const visualInventoryText = inventory
+      ? serializeVisualInventoryForPrompt(inventory)
+      : undefined;
 
     const { value: sections } = await runValidatedWritingGeneration({
       callModel: async ({ attemptKind, previousIssues }) => {
@@ -314,8 +327,9 @@ export class WritingGuideService {
           buildLearningContentCompletionParams({
             model: this.model,
             messages: buildWritingGuideMessages(
-              { ...question, imageUrl: guideImageUrl },
+              { ...question, imageUrl: question.task === 'task1' ? undefined : question.imageUrl },
               attemptKind === 'repair' ? previousIssues : [],
+              { visualInventoryText },
             ),
             maxTokens: MAX_COMPLETION_TOKENS,
             baseURL: this.runtime.baseURL,
@@ -369,27 +383,17 @@ export class WritingGuideService {
       : questionFilter(question._id, options);
     const writeResult = await collection.updateOne(writeFilter, {
       $set: {
-        writingGuide: { sections, generatedAt, version: GUIDE_SCHEMA_VERSION },
+        writingGuide: {
+          sections,
+          generatedAt,
+          version: GUIDE_SCHEMA_VERSION,
+          ...(inventory ? { visualContentHash: inventory.imageContentHash } : {}),
+        },
       },
     });
     if (writeResult.matchedCount !== 1) {
       throw new Error('Question source changed during generation');
     }
     return { sections, generatedAt };
-  }
-
-  /**
-   * Validate a question image for multimodal guide input. Returns the URL
-   * when it passes the configured source policy, `undefined` otherwise —
-   * generation continues text-only rather than failing.
-   */
-  private validateGuideImage(imageUrl: string | undefined): string | undefined {
-    if (!imageUrl) return undefined;
-    const policy = validateConfiguredMultimodalSource(imageUrl, {
-      configuredHosts: this.configService.get<string>('SAMPLE_ESSAY_IMAGE_HOSTS'),
-      defaultHosts: ['cms.youpass.vn'],
-      r2PublicUrl: this.configService.get<string>('R2_PUBLIC_URL'),
-    });
-    return policy.ok ? policy.url : undefined;
   }
 }

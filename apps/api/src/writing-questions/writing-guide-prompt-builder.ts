@@ -12,12 +12,15 @@ interface WritingGuideQuestion {
   imageUrl?: string
 }
 
+export interface WritingGuideMessageOptions {
+  visualInventoryText?: string
+}
+
 /**
  * Build the chat messages for a writing-guide generation. Task 2 uses the rich
  * teacher scaffold (intro / body×2 / conclusion / paraphrasing); Task 1 uses
  * its own four-section scaffold (t1-introduction / t1-overview / t1-body ×2).
- * When `imageUrl` is present the user message becomes multimodal parts so the
- * model can classify the visual from the image itself.
+ * Task 1 never attaches `image_url`; it consumes visual-inventory text.
  *
  * `repairIssues` carries validator issue codes from the previous attempt so
  * the repair prompt can ask the model to shorten output (truncation) or drop
@@ -26,6 +29,7 @@ interface WritingGuideQuestion {
 export function buildWritingGuideMessages(
   question: WritingGuideQuestion,
   repairIssues: string[],
+  options?: WritingGuideMessageOptions,
 ): OpenAI.Chat.Completions.ChatCompletionMessageParam[] {
   const isTask2 = question.task === 'task2'
 
@@ -36,17 +40,23 @@ export function buildWritingGuideMessages(
   const userText = [
     serializeUntrustedWritingData('question', question.prompt),
     serializeUntrustedWritingData('question-type', question.type),
+    !isTask2 && options?.visualInventoryText
+      ? serializeUntrustedWritingData('visual-inventory', options.visualInventoryText)
+      : '',
     isTask2
       ? 'Viết đầy đủ teacher scaffold Task 2 dạng JSON only.'
-      : 'Viết đầy đủ teacher scaffold Task 1 dạng JSON only.',
-  ].join('\n')
+      : 'Viết đầy đủ teacher scaffold Task 1 dạng JSON only. Chỉ dùng label trong visual-inventory; mỗi label phải nằm trong ngoặc kép.',
+  ].filter(Boolean).join('\n')
 
-  const user: OpenAI.Chat.Completions.ChatCompletionMessageParam['content'] = question.imageUrl
-    ? [
-        { type: 'text', text: userText },
-        { type: 'image_url', image_url: { url: question.imageUrl } },
-      ]
-    : userText
+  // Task 1 learning is inventory-text only. Never attach image_url here —
+  // official DeepSeek is text-only and custom hosts must not see raw pixels.
+  const user: OpenAI.Chat.Completions.ChatCompletionMessageParam['content'] =
+    isTask2 && question.imageUrl
+      ? [
+          { type: 'text', text: userText },
+          { type: 'image_url', image_url: { url: question.imageUrl } },
+        ]
+      : userText
 
   return [
     { role: 'system', content: system },

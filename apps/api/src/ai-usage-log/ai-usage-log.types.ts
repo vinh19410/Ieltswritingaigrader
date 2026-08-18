@@ -7,7 +7,8 @@ export type AiUsageType =
   | 'vocabulary'
   | 'collocation_suggestions'
   | 'sample_essay'
-  | 'grading_rewrite';
+  | 'grading_rewrite'
+  | 'task1_visual_inventory';
 
 export type AiAttemptKind = 'initial' | 'repair';
 export type AiValidationOutcome = 'valid' | 'invalid' | 'provider_error';
