@@ -1,8 +1,10 @@
 # System Architecture
 
-Last updated: 2026-08-16
+Last updated: 2026-08-18
 
 ## Overview
+
+2026-08-18 official release **v0.0.48**: admin QC + learning-content model isolation (issues #214 / #216 / #196 / #220 / #222; PRs #215 / #217 / #219 / #221 / #223). The questions list exposes `submissionCount`. Edit lives at `/admin/questions/$questionId` with zero-AI `GET|PATCH` learning surfaces (`AdminQuestionLearningContentService`). Draft generate/review is `POST /admin/questions/:id/generate-*`; one section button force-regenerates G→C→E. Learning surfaces resolve `LEARNING_CONTENT_MODEL` (code default `deepseek-v4-flash`) and do **not** read `OPENAI_MODEL` — pin `LEARNING_CONTENT_MODEL=gpt-5.6-luna` on the VPS before this image if `/v1/models` is not confirmed. No cache-version bump.
 
 2026-08-16 official release **v0.0.47**: parse-on-read gate for stale Task 2 guide/sample caches (issue #210 / PR #212). Cached guides and samples are re-validated on read, not just version-stamped: a guide is a hit only when its stamp matches and its sections re-parse through the current framework (`isCachedWritingGuideCurrent` / `isFreshGuide` in `apps/api/src/writing-questions/writing-guide-model-output.ts`), and a sample is a hit only when its source hash matches and `normalizeSampleEssaySections` still normalizes it. A cached 3-part Task 2 essay regenerates on demand instead of 503ing before regen; the legacy Task 2 fallback serves only when it still maps through `toResponse` (superseding the v0.0.46 note above), otherwise the generation error re-surfaces. A fail-fast `unsupported task` check before every AI call closes a paid regen loop for out-of-enum docs. No `GUIDE_SCHEMA_VERSION` bump — the gates read the running code.
 

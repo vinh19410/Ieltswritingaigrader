@@ -1,8 +1,10 @@
 # Codebase Summary
 
-Last updated: 2026-08-16
+Last updated: 2026-08-18
 
 ## Snapshot
+
+2026-08-18 official release **v0.0.48**: admin QC + learning-content model isolation — list `submissionCount` (issue #214 / PR #215); dedicated `/admin/questions/$questionId` + zero-AI GET/PATCH learning surfaces (issue #216 / PR #217); draft generate/review via `POST /admin/questions/:id/generate-*` (issue #196 / PR #219); linked G→C→E force-regenerate (issue #220 / PR #221); learning surfaces resolve `LEARNING_CONTENT_MODEL` (code default `deepseek-v4-flash`) isolated from `OPENAI_MODEL` (issue #222 / PR #223). Pin luna on the VPS before this image if `/v1/models` is not confirmed. Workspace version `0.0.48`.
 
 2026-08-16 official release **v0.0.46**: Task 1 overview goes qualitative (issue #209 / PR #211) — generated Task 1 overviews are 2–3 sentences naming main features with no specific figures (new fail-closed lint `apps/api/src/ielts-writing-framework/ielts-writing-overview-figure-lint.ts` + structure-validator rule `overview_specific_figures`; sample/guide/rewrite/grading prompts synced, Task 2 unchanged, grading does not deduct TA just because a learner's overview keeps figures). Public Task 1 sample GET serves a fallback only when its own overview is figure-clean, else 503 (Task 2 keeps the legacy fallback); `GUIDE_SCHEMA_VERSION` and `IELTS_WRITING_FRAMEWORK_VERSION` = `2026-08-16-v1`; web overview teaching placeholder (en/vi) matches. Workspace version `0.0.46`.
 
@@ -95,7 +97,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/api/src/shared-submissions/` | Owner share lifecycle + authenticated shared submission/comments APIs |
 | `apps/api/src/feedback/` | Authenticated product-feedback `POST /feedback` + MongoDB persistence; admin list via `listForAdmin` |
 | `apps/api/src/admin/` | Admin Ops `GET /admin/me`, `GET /admin/feedback`, `GET /admin/users`, `GET /admin/users/:userId`, submissions list/detail behind `AuthGuard` + `AdminGuard` |
-| `apps/api/src/admin/admin-writing-questions.controller.ts` + `admin-writing-questions.service.ts` | Admin writing-question write path (first admin mutation surface): `GET/POST /admin/questions`, `PATCH /admin/questions/:id`, `PATCH /admin/questions/:id/status`, `PATCH /admin/questions/bulk-status`, `DELETE /admin/questions/:id` (soft-delete → `archived`). Status enum `draft\|published\|archived`; content-hash recompute on content edits, duplicate → 409. Public `WritingQuestionsService` stays read-only |
+| `apps/api/src/admin/admin-writing-questions.controller.ts` + `admin-writing-questions.service.ts` + `admin-question-learning-content.service.ts` | Admin writing-question write path: list includes `submissionCount`; `GET\|PATCH /admin/questions/:id/{writing-guide,collocations,sample-essay}` are zero-AI; `POST /admin/questions/:id/generate-*` pays for draft/published caches (`?force=true` force-regenerate). Public `WritingQuestionsService` stays read-only |
 | `apps/api/src/submissions/submission-query-helpers.ts` | Shared essay list/detail queries used by student `SubmissionsService` and admin user history |
 | `apps/api/src/ai-usage-log/` | AI usage logging + admin `GET /admin/usage-stats` |
 | `apps/api/src/auth/admin.guard.ts` | Fail-closed allowlist guard over `ADMIN_USER_IDS` |
@@ -111,7 +113,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/routes/admin/users.index.tsx` | Admin users directory (search/sort + latest overall band) |
 | `apps/web/src/routes/admin/users.$userId.index.tsx` | Admin user profile header + submission history (read-only) |
 | `apps/web/src/routes/admin/users.$userId.submissions.$submissionId.tsx` | Admin read-only submission detail (no share/export/rewrite) |
-| `apps/web/src/routes/admin/questions.tsx` + `apps/web/src/app/components/admin-questions-*.tsx` | Admin writing-question management UI: table (filter task/status/search + pagination), status badges, per-row publish toggle/edit/archive, bulk publish/hide, create/edit Dialog (react-hook-form + zodResolver, imageUrl preview) |
+| `apps/web/src/routes/admin/questions.tsx` + `apps/web/src/routes/admin/questions.$questionId.tsx` + `apps/web/src/app/components/admin-questions-*.tsx` | Admin writing-question list (G/C/E badges + `submissionCount`) and dedicated edit page `/admin/questions/$questionId` (create stays in the Dialog) |
 | `apps/web/src/router.tsx` | TanStack Router instance and router type registration |
 | `apps/web/src/routeTree.gen.ts` | Generated TanStack file route tree; do not hand-edit |
 | `apps/web/src/routes/` | File-based section routes for Questions, Submit, Results, Progress, Drills, Plans, and fullscreen Full Test routes |

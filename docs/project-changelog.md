@@ -1,11 +1,19 @@
 # Project Changelog
 
+## 2026-08-18
+
+- Released **v0.0.48** to production (ships the develop window since v0.0.47): admin questions list submitted attempt count (issue #214 / PR #215), dedicated edit page + zero-AI GET/PATCH learning surfaces (issue #216 / PR #217), admin generate/review AI surfaces before publish (issue #196 / PR #219), linked 3-tab regenerate G→C→E (issue #220 / PR #221), and learning-content model isolation on DeepSeek V4 Flash (issue #222 / PR #223) — details below and in the 2026-08-17 notes.
+- Validation: workspace `pnpm test` 1330/1330, typecheck 5/5, review 0 critical / 0 informational. Issues to close on the promote PR: #214 #196 #220 #222 (#216 already closed). No cache-version bump; no DB migration. Pin `LEARNING_CONTENT_MODEL` on the VPS **before** this image if `/v1/models` is not confirmed — see [deployment-guide](./deployment-guide.md#learning-content-model).
+
 ## 2026-08-17
 
 - **Learning content model isolation** (issue #222): writing guide, collocations, and sample essay now resolve `LEARNING_CONTENT_MODEL` (code default `deepseek-v4-flash`) plus optional dedicated URL/key. Grading / rewrite / onboarding / file-extract stay on `OPENAI_MODEL` / `OPENAI_MODEL_TASK1`. Official `api.deepseek.com` flattens multimodal content, disables thinking, and requires `LEARNING_CONTENT_API_KEY`. Custom gateway keeps Task 1 `image_url` and `max_completion_tokens` only. Cache versions unchanged. Rollback is **SET** `LEARNING_CONTENT_MODEL=gpt-5.6-luna` (do not unset). Pin luna on the VPS before a new image if `/v1/models` is not confirmed.
 
 - Bump workspace version **0.0.47 → 0.0.48** (beta to `develop`).
 - **Admin generate / regenerate AI surfaces before publish** (issue #196): draft questions can now pay for writing-guide, collocation, and sample-essay caches from `/admin/questions/$questionId` (`POST /admin/questions/:id/generate-*`). List rows show G/C/E badges from the public spend predicates; publishing a draft that is missing a surface shows a soft warning. GET/PATCH learning surfaces from #216 stay zero-AI. Force-regenerate stays API-only (`?force=true`). Archived questions return 409. Essay generate returns 409 until guide and collocations are current.
+- **Admin questions list submitted attempt count** (issue #214 / PR #215): list items carry `submissionCount` — essays whose canonical `questionId` matches the row (`packages/contracts/src/admin-writing-questions-contracts.ts`; filled in `apps/api/src/admin/admin-writing-questions.service.ts`). Opening a question and custom submissions without a question reference never count. Mutation responses stay count-free.
+- **Dedicated admin question edit page + zero-AI learning surfaces** (issue #216 / PR #217): pencil navigates to `/admin/questions/$questionId` (`apps/web/src/routes/admin/questions.$questionId.tsx`); create stays in the Dialog. `GET|PATCH /admin/questions/:id/writing-guide|collocations|sample-essay` are parse-only via `AdminQuestionLearningContentService` — zero AI, parser-validated writes, 404 only when absent/unparseable.
+- **Linked 3-tab regenerate G→C→E** (issue #220 / PR #221): one section button on the edit page sequentially force-regenerates writing guide → collocations → sample essay through the existing `POST .../generate-*?force=true` routes (`apps/web/src/app/hooks/run-admin-question-regenerate-all-learning-content.ts`). Web-only orchestration; in-flight mutex; resume skips prior 200s. No new API mega-endpoint.
 
 ## 2026-08-16
 

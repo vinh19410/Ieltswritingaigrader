@@ -1,6 +1,6 @@
 # Deployment Guide
 
-Last updated: 2026-08-16
+Last updated: 2026-08-18
 
 ## Current Reality
 
@@ -144,6 +144,10 @@ echo "<DOCKERHUB_READ_TOKEN>" | docker login -u vinhth102 --password-stdin
 ```
 
 ## Learning content model
+
+Required for official **v0.0.48**: pin `LEARNING_CONTENT_MODEL` on the VPS
+**before** pulling this image if `/v1/models` is not confirmed (step 1). Unset
+jumps to the code default `deepseek-v4-flash`. No new env keys in this release.
 
 The writing guide, collocations, and sample essay use `LEARNING_CONTENT_MODEL`
 (code default `deepseek-v4-flash`). Grading, rewrite, onboarding, and file
