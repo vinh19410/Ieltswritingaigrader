@@ -31,7 +31,8 @@ function makeDoc(overrides: Partial<{
   task: string
   type?: string
   imageUrl?: string
-  writingGuide?: { sections: GuideSection[]; generatedAt: Date; version?: string }
+  writingGuide?: { sections: GuideSection[]; generatedAt: Date; version?: string; visualContentHash?: string }
+  visualInventory?: unknown
 }> = {}) {
   return {
     _id: overrides._id ?? new ObjectId(),
@@ -42,6 +43,7 @@ function makeDoc(overrides: Partial<{
     type: overrides.type ?? 'discussion',
     ...(overrides.imageUrl !== undefined ? { imageUrl: overrides.imageUrl } : {}),
     ...(overrides.writingGuide !== undefined ? { writingGuide: overrides.writingGuide } : {}),
+    ...(overrides.visualInventory !== undefined ? { visualInventory: overrides.visualInventory } : {}),
   }
 }
 
@@ -78,6 +80,19 @@ function makeService(
     { collection: () => collection } as never,
     testConfig(env) as never,
     { logUsage: () => {}, logUsageAsync: async () => {} } as never,
+    {
+      getOrGenerate: async (question: { imageUrl?: string }) => {
+        if (!question.imageUrl) throw new Error('Missing or invalid Task 1 visual')
+        return {
+          visualType: 'no-change',
+          features: [{ label: 'ancient temple', change: 'unchanged' }],
+          imageContentHash: 'inv-hash',
+          imageUrl: question.imageUrl,
+          generatedAt: new Date('2026-08-18T00:00:00.000Z'),
+          version: '2026-08-18-v1',
+        }
+      },
+    } as never,
   )
   return { service, collection }
 }
@@ -376,6 +391,7 @@ describe('WritingGuideService', () => {
       { collection: () => collection } as never,
       testConfig() as never,
       { logUsage: () => {}, logUsageAsync: async () => {} } as never,
+      { getOrGenerate: async () => { throw new Error('prewarm stub must not generate'); } } as never,
     )
 
     const summary = await service.prewarmGuides(false)
@@ -403,6 +419,7 @@ describe('WritingGuideService', () => {
       { collection: () => collection } as never,
       testConfig() as never,
       { logUsage: () => {}, logUsageAsync: async () => {} } as never,
+      { getOrGenerate: async () => { throw new Error('prewarm stub must not generate'); } } as never,
     )
 
     const summary = await service.prewarmGuides(false)
@@ -425,6 +442,7 @@ describe('WritingGuideService', () => {
       { collection: () => collection } as never,
       testConfig() as never,
       { logUsage: () => {}, logUsageAsync: async () => {} } as never,
+      { getOrGenerate: async () => { throw new Error('prewarm stub must not generate'); } } as never,
     )
     // Stub prewarmQuestion so no real AI call happens: both stale docs "generate".
     const callOrder: string[] = []
@@ -462,6 +480,7 @@ describe('WritingGuideService', () => {
       { collection: () => collection } as never,
       testConfig() as never,
       { logUsage: () => {}, logUsageAsync: async () => {} } as never,
+      { getOrGenerate: async () => { throw new Error('prewarm stub must not generate'); } } as never,
     )
     // Track concurrency: at most batchSize=2 in flight at once.
     let inFlight = 0
@@ -497,6 +516,7 @@ describe('WritingGuideService', () => {
       { collection: () => collection } as never,
       testConfig() as never,
       { logUsage: () => {}, logUsageAsync: async () => {} } as never,
+      { getOrGenerate: async () => { throw new Error('prewarm stub must not generate'); } } as never,
     )
     service.prewarmQuestion = async () => 'failed'
 
@@ -543,7 +563,17 @@ describe('WritingGuideService English cache vs generate-path', () => {
           generatedAt,
           sections: ENGLISH_TASK1_SECTIONS,
           version: GUIDE_SCHEMA_VERSION,
+          visualContentHash: 'inv-hash',
         },
+        visualInventory: {
+          visualType: 'no-change',
+          features: [{ label: 'sales', change: 'unchanged' }],
+          imageContentHash: 'inv-hash',
+          imageUrl: 'https://cms.youpass.vn/chart.png',
+          generatedAt,
+          version: '2026-08-18-v1',
+        },
+        imageUrl: 'https://cms.youpass.vn/chart.png',
       }),
     )
 
@@ -557,7 +587,12 @@ describe('WritingGuideService English cache vs generate-path', () => {
   it('does not persist when generate returns English twice', async () => {
     const questionId = new ObjectId()
     const { service, collection } = makeService(async () =>
-      makeDoc({ _id: questionId, task: 'task1', type: 'pie chart' }),
+      makeDoc({
+        _id: questionId,
+        task: 'task1',
+        type: 'pie chart',
+        imageUrl: 'https://cms.youpass.vn/chart.png',
+      }),
     )
     stubEnglishModel(service)
 
@@ -574,7 +609,7 @@ describe('WritingGuideService English cache vs generate-path', () => {
   })
 })
 
-describe('WritingGuideService Task 1 image input (lenient)', () => {
+describe('WritingGuideService Task 1 image input (fail-closed)', () => {
   const SCAFFOLD_RESPONSE = JSON.stringify({
     sections: [
       { kind: 't1-introduction', paraphraseHint: 'Paraphrase đề một câu.' },
@@ -602,9 +637,9 @@ describe('WritingGuideService Task 1 image input (lenient)', () => {
     return requests
   }
 
-  it('sends an image_url part when the doc has a valid image URL', async () => {
+  it('sends visual-inventory text and no image_url when the doc has a valid image URL', async () => {
     const questionId = new ObjectId()
-    const { service } = makeService(async () =>
+    const { service, collection } = makeService(async () =>
       makeDoc({ _id: questionId, task: 'task1', type: 'bar chart', imageUrl: 'https://cms.youpass.vn/chart.png' }),
     )
     const requests = stubModel(service)
@@ -613,9 +648,11 @@ describe('WritingGuideService Task 1 image input (lenient)', () => {
 
     assert.equal(result?.sections.length, 4)
     assert.equal(requests.length, 1)
-    const messages = (requests[0]?.messages ?? []) as Array<{ content: unknown }>
-    assert.ok(Array.isArray(messages[1]?.content), 'user content must be multimodal parts')
-    assert.match(JSON.stringify(messages[1]?.content), /image_url/)
+    const payload = JSON.stringify(requests[0]?.messages)
+    assert.doesNotMatch(payload, /"type":"image_url"/)
+    assert.match(payload, /untrusted-visual-inventory/)
+    const written = collection.updatePayload as { $set?: { writingGuide?: { visualContentHash?: string } } }
+    assert.equal(written.$set?.writingGuide?.visualContentHash, 'inv-hash')
   })
 
   it('flattens Task 1 image_url on official DeepSeek host', async () => {
@@ -634,7 +671,8 @@ describe('WritingGuideService Task 1 image input (lenient)', () => {
 
     assert.equal(result?.sections.length, 4)
     const request = requests[0]
-    assert.doesNotMatch(JSON.stringify(request?.messages), /image_url/)
+    assert.doesNotMatch(JSON.stringify(request?.messages), /"type":"image_url"/)
+    assert.match(JSON.stringify(request?.messages), /untrusted-visual-inventory/)
     assert.equal(request?.max_tokens, 12000)
     assert.equal(request?.max_completion_tokens, undefined)
     assert.deepEqual(request?.thinking, { type: 'disabled' })
@@ -642,31 +680,58 @@ describe('WritingGuideService Task 1 image input (lenient)', () => {
     assert.equal(typeof messages[1]?.content, 'string')
   })
 
-  it('falls back to text-only when the doc image URL is invalid (no throw)', async () => {
+  it('throws when inventory generation fails for an invalid image', async () => {
     const questionId = new ObjectId()
     const { service } = makeService(async () =>
       makeDoc({ _id: questionId, task: 'task1', type: 'bar chart', imageUrl: 'http://private-host.example.com/chart.png' }),
     )
-    const requests = stubModel(service)
+    service['visualInventoryService'].getOrGenerate = async () => {
+      throw new Error('Missing or invalid Task 1 visual')
+    }
+    stubModel(service)
 
-    const result = await service.getOrGenerateGuide(questionId.toString())
-
-    assert.equal(result?.sections.length, 4)
-    const messages = (requests[0]?.messages ?? []) as Array<{ content: unknown }>
-    assert.equal(typeof messages[1]?.content, 'string', 'invalid image → plain text user content')
+    await assert.rejects(
+      () => service.getOrGenerateGuide(questionId.toString()),
+      { message: 'Missing or invalid Task 1 visual' },
+    )
   })
 
-  it('generates text-only when the doc has no image URL', async () => {
+  it('misses a version-current Task 1 guide that has no visual stamp', async () => {
+    const questionId = new ObjectId()
+    const generatedAt = new Date('2026-08-18T00:00:00.000Z')
+    const { service, collection } = makeService(async () =>
+      makeDoc({
+        _id: questionId,
+        task: 'task1',
+        type: 'bar chart',
+        imageUrl: 'https://cms.youpass.vn/chart.png',
+        writingGuide: {
+          generatedAt,
+          sections: [
+            { kind: 't1-introduction', paraphraseHint: 'Paraphrase đề một câu.' },
+            { kind: 't1-overview', visualType: 'no-change', overviewHint: 'Hai đặc điểm nổi bật.' },
+            { kind: 't1-body', title: 'Body 1', dataGrouping: 'Nhóm lớn nhất.', comparisonFocus: 'So sánh đỉnh.' },
+            { kind: 't1-body', title: 'Body 2', dataGrouping: 'Nhóm còn lại.', comparisonFocus: 'So sánh tương phản.' },
+          ],
+          version: GUIDE_SCHEMA_VERSION,
+        },
+      }),
+    )
+    stubModel(service)
+    await service.getOrGenerateGuide(questionId.toString())
+    assert.ok(collection.updatePayload, 'stamp-less current version must miss and persist')
+  })
+
+  it('throws when the doc has no image URL', async () => {
     const questionId = new ObjectId()
     const { service } = makeService(async () =>
       makeDoc({ _id: questionId, task: 'task1', type: 'bar chart' }),
     )
-    const requests = stubModel(service)
+    stubModel(service)
 
-    const result = await service.getOrGenerateGuide(questionId.toString())
-
-    assert.equal(result?.sections.length, 4)
-    const messages = (requests[0]?.messages ?? []) as Array<{ content: unknown }>
-    assert.equal(typeof messages[1]?.content, 'string', 'missing image → plain text user content')
+    await assert.rejects(
+      () => service.getOrGenerateGuide(questionId.toString()),
+      { message: 'Missing or invalid Task 1 visual' },
+    )
   })
 })

@@ -33,7 +33,7 @@ export function buildTask1GuideSystemPrompt(type: string, repairTexts: string[])
     '- paraphraseHint <=25 words Vietnamese: teach how to paraphrase the prompt in exactly 1 sentence. A Task 1 introduction is ONE paraphrase sentence only.',
     '- overviewHint <=30 words Vietnamese; name features qualitatively and never quote figures, percentages, or raw quantities.',
     '- dataGrouping and comparisonFocus <=25 words Vietnamese each.',
-    '- visualType must be exactly one of: no-change, changes-over-time, map, process. Classify from the question text and the attached image (when present).',
+    '- visualType must be exactly one of: no-change, changes-over-time, map, process. Classify from the question text and the visual-inventory untrusted data. Do not invent features that are not in the inventory. Every inventory label that appears in a hint must be inside double quotes.',
     '- If the visual has a single time point, you MUST classify it as no-change regardless of wording.',
     '- Do NOT wrap the JSON in markdown fences or add commentary.',
     '',

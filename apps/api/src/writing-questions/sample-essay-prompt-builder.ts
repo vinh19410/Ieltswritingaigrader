@@ -19,6 +19,7 @@ export function buildSampleEssayMessages(
   imageUrl: string | undefined,
   repairIssues: string[],
   anchors: SampleEssayAnchors = {},
+  visualInventoryText?: string,
 ): OpenAI.Chat.Completions.ChatCompletionMessageParam[] {
   const sectionShape = SAMPLE_SECTION_IDS[question.task].map((id) => ({ id, content: '...' }));
   const hardLimits = question.task === 'task1'
@@ -54,13 +55,17 @@ export function buildSampleEssayMessages(
     anchors.collocations
       ? `collocation-list-data (the only suggested vocabulary set):\n${serializeUntrustedWritingData('collocation-list', JSON.stringify(anchors.collocations.groups))}`
       : '',
+    question.task === 'task1' && visualInventoryText
+      ? serializeUntrustedWritingData('visual-inventory', visualInventoryText)
+      : '',
     question.task === 'task1'
-      ? 'Write a complete Band-7-style sample answer. Put all specific figures in the body paragraphs; keep the overview qualitative.'
+      ? 'Write a complete Band-7-style sample answer from the visual-inventory only. Do not invent features. Put all specific figures in the body paragraphs; keep the overview qualitative.'
       : 'Write a complete Band-7-style sample essay that answers the question with two developed body ideas.',
   ].filter(Boolean).join('\n');
-  const userContent: OpenAI.Chat.Completions.ChatCompletionContentPart[] = imageUrl
-    ? [{ type: 'text', text }, { type: 'image_url', image_url: { url: imageUrl } }]
-    : [{ type: 'text', text }];
+  const userContent: OpenAI.Chat.Completions.ChatCompletionContentPart[] =
+    question.task === 'task1' || !imageUrl
+      ? [{ type: 'text', text }]
+      : [{ type: 'text', text }, { type: 'image_url', image_url: { url: imageUrl } }];
 
   return [{ role: 'system', content: system }, { role: 'user', content: userContent }];
 }

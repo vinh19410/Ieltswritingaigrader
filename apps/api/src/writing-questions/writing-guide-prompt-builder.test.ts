@@ -112,22 +112,17 @@ describe('buildWritingGuideMessages', () => {
     assert.ok(system.includes('t1-body'), 'repair text must name t1-body')
   })
 
-  it('Task 1 user message becomes multimodal parts when imageUrl is present', () => {
-    const withImage = buildWritingGuideMessages(
+  it('Task 1 user message stays text-only and embeds visual-inventory', () => {
+    const withInventory = buildWritingGuideMessages(
       { task: 'task1', type: 'bar chart', prompt: 'p', imageUrl: 'https://cms.youpass.vn/chart.png' },
       [],
+      { visualInventoryText: '{"features":[{"label":"temple"}]}' },
     )
-    const content = withImage[1].content
-    assert.ok(Array.isArray(content), 'user content must be a parts array')
-    if (Array.isArray(content)) {
-      // TS narrows the array to text-only parts; the builder emits image_url parts at runtime.
-      const parts = content as Array<{ type: string }>
-      assert.ok(parts.some((part) => part.type === 'image_url'), 'must include an image_url part')
-      assert.ok(parts.some((part) => part.type === 'text'), 'must keep the text part')
-    }
-
-    const withoutImage = buildWritingGuideMessages({ task: 'task1', type: 'bar chart', prompt: 'p' }, [])
-    assert.equal(typeof withoutImage[1].content, 'string', 'no image → plain string user content')
+    const user = String(withInventory[1].content)
+    assert.equal(typeof withInventory[1].content, 'string')
+    assert.doesNotMatch(user, /image_url/)
+    assert.match(user, /untrusted-visual-inventory/)
+    assert.match(user, /temple/)
   })
 
   it('Task 1 user text asks for the teacher scaffold as Vietnamese JSON only', () => {

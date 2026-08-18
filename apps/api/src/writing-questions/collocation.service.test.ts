@@ -20,10 +20,11 @@ interface DocOverrides {
   type?: string;
   prompt?: string;
   writingGuide?: { sections: unknown[]; generatedAt: Date; version?: string };
-  collocationSuggestions?: { groups: unknown; generatedAt: Date; version?: string };
+  collocationSuggestions?: { groups: unknown; generatedAt: Date; version?: string; visualContentHash?: string };
 }
 
 function makeDoc(overrides: DocOverrides = {}) {
+  const suggestions = overrides.collocationSuggestions;
   return {
     _id: new ObjectId(),
     prompt: overrides.prompt ?? 'The chart shows energy use.',
@@ -31,9 +32,18 @@ function makeDoc(overrides: DocOverrides = {}) {
     task: overrides.task ?? 'task1',
     title: 'Chart',
     type: overrides.type ?? 'bar chart',
+    imageUrl: 'https://cms.youpass.vn/chart.png',
+    visualInventory: {
+      visualType: 'map',
+      features: [{ label: 'energy', change: 'unchanged' }],
+      imageContentHash: 'inv-hash',
+      imageUrl: 'https://cms.youpass.vn/chart.png',
+      generatedAt: new Date('2026-08-18T00:00:00.000Z'),
+      version: '2026-08-18-v1',
+    },
     ...(overrides.writingGuide ? { writingGuide: overrides.writingGuide } : {}),
-    ...(overrides.collocationSuggestions
-      ? { collocationSuggestions: overrides.collocationSuggestions }
+    ...(suggestions
+      ? { collocationSuggestions: { visualContentHash: 'inv-hash', ...suggestions } }
       : {}),
   };
 }
@@ -63,7 +73,20 @@ function makeService(
   const service = new CollocationService(
     { collection: () => collection } as never,
     testConfig(env) as never,
-    { logUsage: () => {} } as never,
+    { logUsage: () => {}, logUsageAsync: async () => {} } as never,
+    {
+      getOrGenerate: async (question: { imageUrl?: string }) => {
+        if (!question.imageUrl) throw new Error('Missing or invalid Task 1 visual');
+        return {
+          visualType: 'map',
+          features: [{ label: 'ancient temple', change: 'unchanged' }],
+          imageContentHash: 'inv-hash',
+          imageUrl: question.imageUrl,
+          generatedAt: new Date('2026-08-18T00:00:00.000Z'),
+          version: '2026-08-18-v1',
+        };
+      },
+    } as never,
   );
   return { service, collection };
 }
@@ -151,7 +174,36 @@ describe('CollocationService version gate', () => {
 });
 
 describe('CollocationService serve-stale', () => {
-  it('serves the stale cache when regeneration fails but the cache still parses', async () => {
+  it('misses a version-current Task 1 cache that has no visual stamp', async () => {
+    const doc = makeDoc({
+      collocationSuggestions: {
+        groups: VALID_GROUPS,
+        generatedAt: new Date('2026-08-01'),
+        version: COLLOCATION_PROMPT_VERSION,
+        visualContentHash: undefined,
+      },
+    });
+    delete (doc as { visualInventory?: unknown }).visualInventory;
+    const { service } = makeService(async () => doc);
+    const requests = stubModel(service, async () => VALID_AI_RESPONSE);
+    await service.getOrGenerateSuggestions(doc._id.toString());
+    assert.equal(requests.length, 1);
+  });
+
+  it('serves Task 2 stale cache when regeneration fails but the cache still parses', async () => {
+    const doc = makeDoc({
+      task: 'task2',
+      collocationSuggestions: { groups: VALID_GROUPS, generatedAt: new Date('2026-08-01'), version: 'old' },
+    });
+    const { service } = makeService(async () => doc);
+    stubModel(service, async () => {
+      throw new Error('provider down');
+    });
+    const result = await service.getOrGenerateSuggestions(doc._id.toString());
+    assert.deepEqual(result?.groups, VALID_GROUPS);
+  });
+
+  it('does not serve Task 1 stale cache when regeneration fails', async () => {
     const doc = makeDoc({
       collocationSuggestions: { groups: VALID_GROUPS, generatedAt: new Date('2026-08-01'), version: 'old' },
     });
@@ -160,10 +212,10 @@ describe('CollocationService serve-stale', () => {
       throw new Error('provider down');
     });
 
-    const result = await service.getOrGenerateSuggestions(doc._id.toString());
-
-    assert.deepEqual(result?.groups, VALID_GROUPS);
-    assert.equal(result?.generatedAt, new Date('2026-08-01').toISOString());
+    await assert.rejects(
+      () => service.getOrGenerateSuggestions(doc._id.toString()),
+      /provider down/,
+    );
   });
 
   it('throws when regeneration fails and no cache parses', async () => {
@@ -448,7 +500,7 @@ describe('CollocationService prewarmQuestion', () => {
 
     await assert.rejects(
       () => service.prewarmQuestion(doc._id.toString()),
-      /stale cache still served/,
+      /provider outage/,
     );
   });
 

@@ -10,6 +10,7 @@ import { CollocationService, COLLOCATION_PROMPT_VERSION } from './collocation.se
 import { SampleEssayFrameworkService, assertFrameworkVersion } from './sample-essay-framework.service';
 import type { WritingQuestionSampleDoc } from './sample-essay-types';
 import { isCachedWritingGuideCurrent } from './writing-guide-model-output';
+import { hasMatchingTask1VisualStamp } from './task1-visual-inventory';
 import { WritingGuideService } from './writing-guide.service';
 import {
   LEARNING_CONTENT_KINDS,
@@ -50,6 +51,23 @@ function sleep(ms: number): Promise<void> {
  * The sweep spends OpenAI tokens against whatever `MONGODB_URI` points at and
  * is meant for the local dev database only; refuse outright in production.
  */
+function isFreshPrewarmGuide(doc: WritingQuestionSampleDoc): boolean {
+  if (
+    doc.writingGuide?.version !== GUIDE_SCHEMA_VERSION
+    || !isCachedWritingGuideCurrent(doc.task, doc.writingGuide.sections)
+  ) {
+    return false;
+  }
+  if (doc.task !== 'task1') return true;
+  return hasMatchingTask1VisualStamp(doc, doc.writingGuide.visualContentHash);
+}
+
+function isFreshPrewarmCollocations(doc: WritingQuestionSampleDoc): boolean {
+  if (doc.collocationSuggestions?.version !== COLLOCATION_PROMPT_VERSION) return false;
+  if (doc.task !== 'task1') return true;
+  return hasMatchingTask1VisualStamp(doc, doc.collocationSuggestions.visualContentHash);
+}
+
 function assertLocalOnlyRun(): void {
   if (process.env.NODE_ENV === 'production') {
     throw new Error(
@@ -157,10 +175,7 @@ export class LearningContentPrewarmService {
       // The enumerated doc already tells us the cached version; a current
       // stamp AND sections that still parse against the current framework
       // mean no AI call and not even the service's own re-read.
-      if (
-        doc.writingGuide?.version === GUIDE_SCHEMA_VERSION
-        && isCachedWritingGuideCurrent(doc.task, doc.writingGuide.sections)
-      ) {
+      if (isFreshPrewarmGuide(doc)) {
         return { status: 'success', detail: 'cached' };
       }
       const guide = await this.writingGuideService.getOrGenerateGuide(doc._id.toString());
@@ -204,16 +219,13 @@ export class LearningContentPrewarmService {
     totals: Record<LearningContentKind, LearningContentPrewarmTotals>,
   ): void {
     for (const doc of questions) {
-      if (
-        doc.writingGuide?.version === GUIDE_SCHEMA_VERSION
-        && isCachedWritingGuideCurrent(doc.task, doc.writingGuide.sections)
-      ) {
+      if (isFreshPrewarmGuide(doc)) {
         totals['writing-guide'].cached += 1;
       } else {
         totals['writing-guide'].wouldGenerate += 1;
       }
 
-      if (doc.collocationSuggestions?.version === COLLOCATION_PROMPT_VERSION) {
+      if (isFreshPrewarmCollocations(doc)) {
         totals.collocations.cached += 1;
       } else {
         totals.collocations.wouldGenerate += 1;

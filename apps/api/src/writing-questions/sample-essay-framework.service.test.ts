@@ -100,6 +100,15 @@ function buildTask1Response(): string {
   });
 }
 
+const T1_INVENTORY = {
+  visualType: 'no-change' as const,
+  features: [{ label: 'concerts', change: 'unchanged' as const }],
+  imageContentHash: 'inv-hash',
+  imageUrl: 'https://cms.youpass.vn/assets/chart.png',
+  generatedAt: new Date('2026-08-18T00:00:00.000Z'),
+  version: '2026-08-18-v1',
+};
+
 /** No-op teaching-surface deps: anchored content comes from the question doc. */
 function depStubs(): [never, never] {
   return [
@@ -138,6 +147,13 @@ describe('SampleEssayFrameworkService', () => {
       prompt: 'Compare the figures.',
       imageUrl: 'https://cms.youpass.vn/assets/chart.png',
       status: 'published',
+      visualInventory: T1_INVENTORY,
+      collocationSuggestions: {
+        groups: [],
+        generatedAt: new Date(),
+        version: '2026-08-15-v1',
+        visualContentHash: 'inv-hash',
+      },
     };
     const db = {
       collection(name: string) {
@@ -167,7 +183,8 @@ describe('SampleEssayFrameworkService', () => {
     assert.equal(result.status, 'generated');
     assert.equal(logged, true);
     assert.equal(updates.length, 1);
-    assert.match(JSON.stringify(request?.messages), /image_url/);
+    assert.doesNotMatch(JSON.stringify(request?.messages), /image_url/);
+    assert.match(JSON.stringify(request?.messages), /untrusted-visual-inventory/);
     assert.equal(request?.model, 'test-model');
     assert.match(JSON.stringify(updates[0]?.update), /sampleEssayFrameworks\.v1/u);
   });
@@ -182,6 +199,13 @@ describe('SampleEssayFrameworkService', () => {
       prompt: 'Compare the figures.',
       imageUrl: 'https://cms.youpass.vn/assets/chart.png',
       status: 'published',
+      visualInventory: T1_INVENTORY,
+      collocationSuggestions: {
+        groups: [],
+        generatedAt: new Date(),
+        version: '2026-08-15-v1',
+        visualContentHash: 'inv-hash',
+      },
     };
     const db = {
       collection() {
@@ -209,6 +233,7 @@ describe('SampleEssayFrameworkService', () => {
     await service.prewarmQuestion(questionId.toString(), 'v1');
 
     assert.doesNotMatch(JSON.stringify(request?.messages), /image_url/);
+    assert.match(JSON.stringify(request?.messages), /untrusted-visual-inventory/);
     const messages = (request?.messages ?? []) as Array<{ content: unknown }>;
     for (const message of messages) {
       assert.equal(typeof message.content, 'string');
@@ -361,33 +386,24 @@ describe('SampleEssayFrameworkService', () => {
       return buildTask1Response();
     });
 
-    const result = await service.prewarmQuestion(questionId.toString(), 'v1');
-
-    // The essay still generates and passes validation without the anchor —
-    // the verbatim collocation floor only applies when phrases exist.
-    assert.equal(result.status, 'generated');
-    const messages = JSON.stringify(request?.messages);
-    assert.doesNotMatch(messages, /collocation-list-data/, 'prompt must not carry a collocation anchor');
-    assert.match(messages, /teacher-guide-data/, 'guide anchor must still be present');
+    await assert.rejects(
+      () => service.prewarmQuestion(questionId.toString(), 'v1'),
+      /collocation provider down/,
+    );
+    assert.equal(request, undefined);
   });
 
   it('drops an unparseable collocation cache instead of crashing the essay', async () => {
     const questionId = new ObjectId();
     const question = {
       _id: questionId,
-      task: 'task1' as const,
-      type: 'line graph',
-      title: 'Chart',
-      prompt: 'Compare the figures.',
-      imageUrl: 'https://cms.youpass.vn/assets/chart.png',
+      task: 'task2' as const,
+      type: 'discussion',
+      title: 'Prompt',
+      prompt: 'Discuss both views.',
       status: 'published',
       writingGuide: {
-        sections: [
-          { kind: 't1-introduction', paraphraseHint: 'p' },
-          { kind: 't1-overview', visualType: 'changes-over-time', overviewHint: 'h' },
-          { kind: 't1-body', title: 'Body 1', dataGrouping: 'd', comparisonFocus: 'c' },
-          { kind: 't1-body', title: 'Body 2', dataGrouping: 'd', comparisonFocus: 'c' },
-        ],
+        sections: buildTask2Guide(),
         generatedAt: new Date(),
         version: 'v',
       },
@@ -405,7 +421,7 @@ describe('SampleEssayFrameworkService', () => {
     );
     stubModel(service, async (value) => {
       request = value;
-      return buildTask1Response();
+      return JSON.stringify({ sections: buildTask2Sections() });
     });
 
     const result = await service.prewarmQuestion(questionId.toString(), 'v1');

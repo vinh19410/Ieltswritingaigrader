@@ -26,6 +26,7 @@ import { IELTS_WRITING_FRAMEWORK_VERSION } from '../ielts-writing-framework/ielt
 import { COLLOCATION_PROMPT_VERSION, toCurrentCollocationGroups } from '../writing-questions/collocation.service';
 import { resolveCurrentSampleEssayEntry } from '../writing-questions/sample-essay-framework.service';
 import { isCachedWritingGuideCurrent } from '../writing-questions/writing-guide-model-output';
+import { hasMatchingTask1VisualStamp, type Task1VisualInventory } from '../writing-questions/task1-visual-inventory';
 import type { WritingQuestionSampleDoc } from '../writing-questions/sample-essay-types';
 import {
   computeSampleEssayStaleCascade,
@@ -100,6 +101,7 @@ interface AdminWritingQuestionDocument {
   // them off the doc this service loads.
   writingGuide?: unknown;
   collocationSuggestions?: unknown;
+  visualInventory?: unknown;
   sampleEssay?: { sections: unknown[]; generatedAt: Date };
   sampleEssayFrameworks?: Record<
     string,
@@ -590,21 +592,28 @@ function computeSurfaceFlags(doc: AdminWritingQuestionDocument): {
   hasSampleEssay: boolean;
 } {
   const guide = doc.writingGuide as
-    | { version?: string; sections?: unknown }
+    | { version?: string; sections?: unknown; visualContentHash?: string }
     | undefined;
   const collocations = doc.collocationSuggestions as
-    | { version?: string; groups?: unknown }
+    | { version?: string; groups?: unknown; visualContentHash?: string }
     | undefined;
+  const inventoryDoc = {
+    task: doc.task,
+    imageUrl: doc.imageUrl,
+    visualInventory: doc.visualInventory as Task1VisualInventory | undefined,
+  };
   return {
     hasWritingGuide: Boolean(
       guide
         && guide.version === GUIDE_SCHEMA_VERSION
-        && isCachedWritingGuideCurrent(doc.task, guide.sections),
+        && isCachedWritingGuideCurrent(doc.task, guide.sections)
+        && (doc.task !== 'task1' || hasMatchingTask1VisualStamp(inventoryDoc, guide.visualContentHash)),
     ),
     hasCollocations: Boolean(
       collocations
         && collocations.version === COLLOCATION_PROMPT_VERSION
-        && toCurrentCollocationGroups(collocations.groups) !== null,
+        && toCurrentCollocationGroups(collocations.groups) !== null
+        && (doc.task !== 'task1' || hasMatchingTask1VisualStamp(inventoryDoc, collocations.visualContentHash)),
     ),
     hasSampleEssay:
       resolveCurrentSampleEssayEntry(doc as WritingQuestionSampleDoc, IELTS_WRITING_FRAMEWORK_VERSION)

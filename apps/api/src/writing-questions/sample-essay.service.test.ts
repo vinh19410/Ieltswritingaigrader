@@ -320,34 +320,8 @@ describe('SampleEssayService', () => {
     );
   });
 
-  it('serves a clean Task 1 legacy essay when generation fails and no older framework exists', async () => {
+  it('throws when Task 1 generation fails instead of serving a legacy fallback', async () => {
     const questionId = new ObjectId();
-    const legacyAt = new Date('2026-06-28T00:00:00.000Z');
-    const question = {
-      _id: questionId,
-      prompt: 'Summarise the chart.',
-      status: 'published',
-      task: 'task1' as const,
-      title: 'Concerts',
-      type: 'bar chart',
-      sampleEssay: {
-        generatedAt: legacyAt,
-        sections: task1Sections('Overall, concerts remained the largest category. Festivals stayed far smaller.'),
-      },
-    };
-    const service = new SampleEssayService(
-      { collection: () => ({ findOne: () => Promise.resolve(question) }) } as never,
-      frameworkMock({ error: new Error('provider down') }).service as never,
-    );
-
-    const result = await service.getOrGenerateSampleEssay(questionId.toString());
-    assert.equal(result?.generatedAt, legacyAt.toISOString());
-    assert.match(result?.sections.find((section) => section.id === 'overview')?.content ?? '', /largest category/u);
-  });
-
-  it('prefers a clean older Task 1 framework entry over a dirty legacy essay', async () => {
-    const questionId = new ObjectId();
-    const cleanAt = new Date('2026-08-14T00:00:00.000Z');
     const question = {
       _id: questionId,
       prompt: 'Summarise the chart.',
@@ -357,12 +331,33 @@ describe('SampleEssayService', () => {
       type: 'bar chart',
       sampleEssay: {
         generatedAt: new Date('2026-06-28T00:00:00.000Z'),
-        sections: task1Sections('Overall, concerts took around 54% of attendance. Festivals stayed smaller.'),
+        sections: task1Sections('Overall, concerts remained the largest category. Festivals stayed far smaller.'),
       },
+    };
+    const service = new SampleEssayService(
+      { collection: () => ({ findOne: () => Promise.resolve(question) }) } as never,
+      frameworkMock({ error: new Error('provider down') }).service as never,
+    );
+
+    await assert.rejects(
+      () => service.getOrGenerateSampleEssay(questionId.toString()),
+      /provider down/u,
+    );
+  });
+
+  it('throws when Task 1 generation fails even if an older framework exists', async () => {
+    const questionId = new ObjectId();
+    const question = {
+      _id: questionId,
+      prompt: 'Summarise the chart.',
+      status: 'published',
+      task: 'task1' as const,
+      title: 'Concerts',
+      type: 'bar chart',
       sampleEssayFrameworks: {
         '2026-08-15-v1': {
           sourceHash: 'old',
-          generatedAt: cleanAt,
+          generatedAt: new Date('2026-08-14T00:00:00.000Z'),
           sections: task1Sections('Overall, concerts remained the largest category. Festivals stayed far smaller.'),
         },
       },
@@ -372,9 +367,10 @@ describe('SampleEssayService', () => {
       frameworkMock({ error: new Error('provider down') }).service as never,
     );
 
-    const result = await service.getOrGenerateSampleEssay(questionId.toString());
-    assert.equal(result?.generatedAt, cleanAt.toISOString());
-    assert.match(result?.sections.find((section) => section.id === 'overview')?.content ?? '', /largest category/u);
+    await assert.rejects(
+      () => service.getOrGenerateSampleEssay(questionId.toString()),
+      /provider down/u,
+    );
   });
 
   it('still serves a Task 2 legacy essay when generation fails', async () => {

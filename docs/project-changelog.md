@@ -2,6 +2,9 @@
 
 ## 2026-08-18
 
+- Bump workspace version **0.0.48 → 0.0.49** (beta to `develop`).
+- **Task 1 image-grounded learning content** (issue #228): one luna visual inventory (`OPENAI_MODEL_TASK1` + image bytes) persists on `writing_questions.visualInventory`. Guide, collocations, and sample essay still generate on Flash from inventory text; official DeepSeek stays text-only. Task 1 cache hits require `visualContentHash === inventory.imageContentHash`. Invalid/missing image fails closed. Public GET does not `$unset` sibling caches. Task 2 sample-source hash omits `visualInventoryDigest`. No `GUIDE_SCHEMA_VERSION` / `COLLOCATION_PROMPT_VERSION` / `IELTS_WRITING_FRAMEWORK_VERSION` bump. After deploy, force only the live map `6a156b2648e1713b2ca370c6` plus one published T1 chart and one process.
+
 - Released **v0.0.48** to production (ships the develop window since v0.0.47): admin questions list submitted attempt count (issue #214 / PR #215), dedicated edit page + zero-AI GET/PATCH learning surfaces (issue #216 / PR #217), admin generate/review AI surfaces before publish (issue #196 / PR #219), linked 3-tab regenerate G→C→E (issue #220 / PR #221), and learning-content model isolation on DeepSeek V4 Flash (issue #222 / PR #223) — details below and in the 2026-08-17 notes.
 - Validation: workspace `pnpm test` 1330/1330, typecheck 5/5, review 0 critical / 0 informational. Issues to close on the promote PR: #214 #196 #220 #222 (#216 already closed). No cache-version bump; no DB migration. Pin `LEARNING_CONTENT_MODEL` on the VPS **before** this image if `/v1/models` is not confirmed — see [deployment-guide](./deployment-guide.md#learning-content-model).
 

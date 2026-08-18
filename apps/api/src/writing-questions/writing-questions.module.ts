@@ -6,6 +6,7 @@ import { CollocationService } from './collocation.service';
 import { SampleEssayService } from './sample-essay.service';
 import { SampleEssayFrameworkService } from './sample-essay-framework.service';
 import { LearningContentPrewarmService } from './learning-content-prewarm.service';
+import { Task1VisualInventoryService } from './task1-visual-inventory.service';
 import { AiUsageLogModule } from '../ai-usage-log/ai-usage-log.module';
 
 @Module({
@@ -18,6 +19,7 @@ import { AiUsageLogModule } from '../ai-usage-log/ai-usage-log.module';
     SampleEssayService,
     SampleEssayFrameworkService,
     LearningContentPrewarmService,
+    Task1VisualInventoryService,
   ],
   exports: [
     SampleEssayService,
@@ -26,6 +28,7 @@ import { AiUsageLogModule } from '../ai-usage-log/ai-usage-log.module';
     WritingGuideService,
     CollocationService,
     LearningContentPrewarmService,
+    Task1VisualInventoryService,
   ],
 })
 export class WritingQuestionsModule {}
