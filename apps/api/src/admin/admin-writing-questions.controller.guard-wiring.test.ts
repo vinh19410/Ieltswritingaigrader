@@ -1,19 +1,33 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { RequestMethod } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard';
 import { AdminGuard } from '../auth/admin.guard';
 import { AdminWritingQuestionsController } from './admin-writing-questions.controller';
 
 const HANDLER_NAMES = [
   'list',
+  'triggerCrawl',
+  'crawlStatus',
+  'getById',
+  'getWritingGuide',
+  'getCollocations',
+  'getSampleEssay',
   'create',
+  'uploadImage',
   'bulkSetStatus',
   'update',
+  'updateWritingGuide',
+  'updateCollocations',
+  'updateSampleEssay',
   'setStatus',
   'archive',
   'removeWatermark',
+  'generateWritingGuide',
+  'generateCollocations',
+  'generateSampleEssay',
 ] as const;
 
 describe('AdminWritingQuestionsController guard wiring', () => {
@@ -33,5 +47,36 @@ describe('AdminWritingQuestionsController guard wiring', () => {
       const handlerGuards = Reflect.getMetadata(GUARDS_METADATA, handler as object);
       assert.equal(handlerGuards, undefined, `${name} must not redefine guard metadata`);
     }
+  });
+
+  it('declares the literal crawl-status GET before the single-segment :id GET', () => {
+    const prototype = AdminWritingQuestionsController.prototype as unknown as Record<
+      string,
+      () => unknown
+    >;
+    const declarationOrder = Object.getOwnPropertyNames(prototype);
+    assert.ok(
+      declarationOrder.indexOf('crawlStatus') < declarationOrder.indexOf('getById'),
+      'crawlStatus must be declared before getById so the param route cannot swallow the literal path',
+    );
+
+    const crawlRoute = Reflect.getMetadata(
+      PATH_METADATA,
+      prototype.crawlStatus as object,
+    ) as string;
+    const crawlMethod = Reflect.getMetadata(
+      METHOD_METADATA,
+      prototype.crawlStatus as object,
+    ) as RequestMethod;
+    const byIdRoute = Reflect.getMetadata(PATH_METADATA, prototype.getById as object) as string;
+    const byIdMethod = Reflect.getMetadata(
+      METHOD_METADATA,
+      prototype.getById as object,
+    ) as RequestMethod;
+
+    assert.equal(crawlRoute, 'crawl-status');
+    assert.equal(crawlMethod, RequestMethod.GET);
+    assert.equal(byIdRoute, ':id');
+    assert.equal(byIdMethod, RequestMethod.GET);
   });
 });

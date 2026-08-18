@@ -5,6 +5,14 @@ import type { CollocationGroup, GuideSection } from '@writebuddy/contracts';
 import { createSampleSourceHash } from '../ielts-writing-framework/sample-source-identity';
 import { SampleEssayFrameworkService } from './sample-essay-framework.service';
 
+function testConfig(overrides: Record<string, string | undefined> = {}) {
+  const values: Record<string, string | undefined> = {
+    OPENAI_API_KEY: 'test-key',
+    ...overrides,
+  };
+  return { get: (key: string) => values[key] };
+}
+
 function sentence(label: string, words: number): string {
   return [label, ...Array.from({ length: words - 1 }, () => 'detail')].join(' ') + '.';
 }
@@ -145,7 +153,7 @@ describe('SampleEssayFrameworkService', () => {
     };
     const service = new SampleEssayFrameworkService(
       db as never,
-      { get: (key: string, fallback?: string) => key === 'OPENAI_MODEL' ? 'test-model' : fallback ?? 'test-value' } as never,
+      testConfig({ LEARNING_CONTENT_MODEL: 'test-model' }) as never,
       { logUsageAsync: async () => { logged = true; } } as never,
       ...depStubs(),
     );
@@ -160,7 +168,55 @@ describe('SampleEssayFrameworkService', () => {
     assert.equal(logged, true);
     assert.equal(updates.length, 1);
     assert.match(JSON.stringify(request?.messages), /image_url/);
+    assert.equal(request?.model, 'test-model');
     assert.match(JSON.stringify(updates[0]?.update), /sampleEssayFrameworks\.v1/u);
+  });
+
+  it('flattens Task 1 visual and uses official token fields on api.deepseek.com', async () => {
+    const questionId = new ObjectId();
+    const question = {
+      _id: questionId,
+      task: 'task1',
+      type: 'line graph',
+      title: 'Chart',
+      prompt: 'Compare the figures.',
+      imageUrl: 'https://cms.youpass.vn/assets/chart.png',
+      status: 'published',
+    };
+    const db = {
+      collection() {
+        return {
+          findOne: () => Promise.resolve(question),
+          updateOne: () => Promise.resolve({ matchedCount: 1 }),
+        };
+      },
+    };
+    const service = new SampleEssayFrameworkService(
+      db as never,
+      testConfig({
+        LEARNING_CONTENT_BASE_URL: 'https://api.deepseek.com',
+        LEARNING_CONTENT_API_KEY: 'sk-deepseek',
+      }) as never,
+      { logUsageAsync: async () => {} } as never,
+      ...depStubs(),
+    );
+    let request: Record<string, unknown> | undefined;
+    stubModel(service, async (value) => {
+      request = value;
+      return buildTask1Response();
+    });
+
+    await service.prewarmQuestion(questionId.toString(), 'v1');
+
+    assert.doesNotMatch(JSON.stringify(request?.messages), /image_url/);
+    const messages = (request?.messages ?? []) as Array<{ content: unknown }>;
+    for (const message of messages) {
+      assert.equal(typeof message.content, 'string');
+    }
+    assert.equal(request?.max_tokens, 8000);
+    assert.equal(request?.max_completion_tokens, undefined);
+    assert.deepEqual(request?.thinking, { type: 'disabled' });
+    assert.equal(request?.model, 'deepseek-v4-flash');
   });
 
   it('skips a staged entry when framework and semantic source identity match', async () => {
@@ -185,7 +241,7 @@ describe('SampleEssayFrameworkService', () => {
     question.sampleEssayFrameworks.v1.sourceHash = createSampleSourceHash(question);
     const service = new SampleEssayFrameworkService(
       { collection: () => ({ findOne: () => Promise.resolve(question) }) } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       { logUsageAsync: async () => {} } as never,
       ...depStubs(),
     );
@@ -221,7 +277,7 @@ describe('SampleEssayFrameworkService', () => {
     (question.writingGuide.sections[1] as { topicSentence: string }).topicSentence = 'Community facilities matter more';
     const service = new SampleEssayFrameworkService(
       { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       { logUsageAsync: async () => {} } as never,
       ...depStubs(),
     );
@@ -252,7 +308,7 @@ describe('SampleEssayFrameworkService', () => {
     let request: Record<string, unknown> | undefined;
     const service = new SampleEssayFrameworkService(
       { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       { logUsageAsync: async () => {} } as never,
       ...depStubs(),
     );
@@ -295,7 +351,7 @@ describe('SampleEssayFrameworkService', () => {
     let request: Record<string, unknown> | undefined;
     const service = new SampleEssayFrameworkService(
       { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       { logUsageAsync: async () => {} } as never,
       { getOrGenerateGuide: async () => null } as never,
       { getOrGenerateSuggestions: async () => { throw new Error('collocation provider down'); } } as never,
@@ -342,7 +398,7 @@ describe('SampleEssayFrameworkService', () => {
     let request: Record<string, unknown> | undefined;
     const service = new SampleEssayFrameworkService(
       { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       { logUsageAsync: async () => {} } as never,
       { getOrGenerateGuide: async () => null } as never,
       { getOrGenerateSuggestions: async () => { throw new Error('collocation provider down'); } } as never,
@@ -374,7 +430,7 @@ describe('SampleEssayFrameworkService', () => {
     let attempt = 0;
     const service = new SampleEssayFrameworkService(
       { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       {
         logUsageAsync: async (entry: { success: boolean; error?: string }) => {
           if (!entry.success) issues.push(entry.error ?? '');
@@ -410,7 +466,7 @@ describe('SampleEssayFrameworkService', () => {
     };
     const service = new SampleEssayFrameworkService(
       { collection: () => ({ findOne: () => Promise.resolve(question), updateOne: () => Promise.resolve({ matchedCount: 1 }) }) } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       { logUsageAsync: async () => {} } as never,
       ...depStubs(),
     );
@@ -419,6 +475,157 @@ describe('SampleEssayFrameworkService', () => {
     await assert.rejects(
       () => service.prewarmQuestion(questionId.toString(), 'v1'),
       /remained structurally invalid after one repair/u,
+    );
+  });
+
+  it('refuses to overwrite the framework entry when an admin edit lands mid-generation', async () => {
+    const questionId = new ObjectId();
+    // Live doc the fake DB serves; the model stub mutates it mid-run to
+    // simulate an admin essay PATCH committing while the AI is still working.
+    const liveDoc = {
+      _id: questionId,
+      task: 'task2' as const,
+      type: 'discussion',
+      title: 'Prompt',
+      prompt: 'Discuss both views.',
+      status: 'published',
+      writingGuide: { sections: buildTask2Guide(), generatedAt: new Date(), version: '2' },
+      collocationSuggestions: { groups: COLLOCATIONS, generatedAt: new Date() },
+      sampleEssayFrameworks: {} as Record<string, { sourceHash: string; sections: unknown[]; generatedAt: Date }>,
+    };
+    const updates: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> }> = [];
+    const entryHashKey = 'sampleEssayFrameworks.v1.sourceHash';
+    const service = new SampleEssayFrameworkService(
+      {
+        collection: () => ({
+          findOne: () => Promise.resolve({ ...liveDoc, sampleEssayFrameworks: { ...liveDoc.sampleEssayFrameworks } }),
+          // Mongo-faithful enough for the persist path: evaluate the sourceHash
+          // CAS clause instead of rubber-stamping matchedCount 1.
+          updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>) => {
+            updates.push({ filter, update });
+            const clauses = filter.$or as Array<Record<string, unknown>>;
+            const stored = liveDoc.sampleEssayFrameworks.v1?.sourceHash;
+            const hashUnchanged = clauses.some((clause) => {
+              const condition = clause[entryHashKey];
+              return typeof condition === 'object' && condition !== null && '$exists' in condition
+                ? stored === undefined
+                : stored === condition;
+            });
+            return Promise.resolve({ matchedCount: hashUnchanged ? 1 : 0 });
+          },
+        }),
+      } as never,
+      testConfig() as never,
+      { logUsageAsync: async () => {} } as never,
+      ...depStubs(),
+    );
+    stubModel(service, async () => {
+      // Admin commit lands while the model is still generating.
+      liveDoc.sampleEssayFrameworks.v1 = {
+        sourceHash: 'admin-edited-hash',
+        sections: buildTask2Sections(),
+        generatedAt: new Date(),
+      };
+      return JSON.stringify({ sections: buildAnchoredTask2Sections() });
+    });
+
+    await assert.rejects(
+      () => service.prewarmQuestion(questionId.toString(), 'v1'),
+      /Question source changed during generation/u,
+    );
+    assert.equal(updates.length, 1, 'the refused persist must still be attempted exactly once');
+    // The admin's entry survives: the AI result must not have replaced it.
+    assert.equal(liveDoc.sampleEssayFrameworks.v1?.sourceHash, 'admin-edited-hash');
+    const casClauses = updates[0]?.filter.$or as Array<Record<string, unknown>>;
+    assert.ok(
+      casClauses?.some((clause) => typeof clause[entryHashKey] === 'string'),
+      'persist filter must pin the entry hash this generation anchored to',
+    );
+  });
+
+  it('refuses to overwrite when an admin content edit keeps the same source hash', async () => {
+    const questionId = new ObjectId();
+    // The entry carries the CURRENT source hash but unparseable sections, so
+    // generation proceeds; mid-run an admin fixes the essay text. Sources are
+    // untouched, so the admin write keeps the same hash and only bumps
+    // `generatedAt` — the persist must be refused on that second anchor.
+    const baseDoc = {
+      _id: questionId,
+      task: 'task2' as const,
+      type: 'discussion',
+      title: 'Prompt',
+      prompt: 'Discuss both views.',
+      status: 'published',
+      writingGuide: { sections: buildTask2Guide(), generatedAt: new Date(), version: '2' },
+      collocationSuggestions: { groups: COLLOCATIONS, generatedAt: new Date() },
+    };
+    const currentHash = createSampleSourceHash(baseDoc as never);
+    const startedAt = new Date('2026-08-17T00:00:00.000Z');
+    const liveDoc = {
+      ...baseDoc,
+      sampleEssayFrameworks: {
+        v1: { sourceHash: currentHash, sections: [{ id: 'introduction' }], generatedAt: startedAt },
+      } as Record<string, { sourceHash: string; sections: unknown[]; generatedAt: Date }>,
+    };
+    const updates: Array<{ filter: Record<string, unknown>; update: Record<string, unknown> }> = [];
+    const entryHashKey = 'sampleEssayFrameworks.v1.sourceHash';
+    const entryGeneratedAtKey = 'sampleEssayFrameworks.v1.generatedAt';
+    const service = new SampleEssayFrameworkService(
+      {
+        collection: () => ({
+          findOne: () => Promise.resolve({ ...liveDoc, sampleEssayFrameworks: { ...liveDoc.sampleEssayFrameworks } }),
+          // Mongo-faithful enough for the persist path: evaluate the full CAS
+          // clause (hash AND generatedAt anchors) instead of rubber-stamping.
+          updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>) => {
+            updates.push({ filter, update });
+            const clauses = filter.$or as Array<Record<string, unknown>>;
+            const entry = liveDoc.sampleEssayFrameworks.v1;
+            const anchorsMatch = clauses.some((clause) => {
+              const hashCondition = clause[entryHashKey];
+              const hashOk = typeof hashCondition === 'object' && hashCondition !== null && '$exists' in hashCondition
+                ? entry === undefined
+                : entry?.sourceHash === hashCondition;
+              const generatedAtOk = entryGeneratedAtKey in clause
+                ? entry?.generatedAt === clause[entryGeneratedAtKey]
+                : true;
+              return hashOk && generatedAtOk;
+            });
+            return Promise.resolve({ matchedCount: anchorsMatch ? 1 : 0 });
+          },
+        }),
+      } as never,
+      testConfig() as never,
+      { logUsageAsync: async () => {} } as never,
+      ...depStubs(),
+    );
+    const adminSections = buildTask2Sections();
+    stubModel(service, async () => {
+      // Admin content edit lands while the model is still generating: same
+      // hash, fresh generatedAt, human-QC'd sections.
+      liveDoc.sampleEssayFrameworks.v1 = {
+        sourceHash: currentHash,
+        sections: adminSections,
+        generatedAt: new Date('2026-08-17T01:00:00.000Z'),
+      };
+      return JSON.stringify({ sections: buildAnchoredTask2Sections() });
+    });
+
+    await assert.rejects(
+      () => service.prewarmQuestion(questionId.toString(), 'v1'),
+      /Question source changed during generation/u,
+    );
+    assert.equal(updates.length, 1, 'the refused persist must still be attempted exactly once');
+    // The admin's edit survives: same hash, their sections, their timestamp.
+    assert.equal(liveDoc.sampleEssayFrameworks.v1?.sourceHash, currentHash);
+    assert.deepEqual(liveDoc.sampleEssayFrameworks.v1?.sections, adminSections);
+    assert.equal(
+      (liveDoc.sampleEssayFrameworks.v1?.generatedAt as Date).toISOString(),
+      '2026-08-17T01:00:00.000Z',
+    );
+    const casClauses = updates[0]?.filter.$or as Array<Record<string, unknown>>;
+    assert.ok(
+      casClauses?.some((clause) => typeof clause[entryHashKey] === 'string' && entryGeneratedAtKey in clause),
+      'persist filter must pin both the entry hash and generatedAt this generation anchored to',
     );
   });
 
@@ -462,7 +669,7 @@ describe('SampleEssayFrameworkService', () => {
           };
         },
       } as never,
-      { get: (_key: string, fallback?: string) => fallback ?? 'test-value' } as never,
+      testConfig() as never,
       { logUsageAsync: async () => {} } as never,
       ...depStubs(),
     );

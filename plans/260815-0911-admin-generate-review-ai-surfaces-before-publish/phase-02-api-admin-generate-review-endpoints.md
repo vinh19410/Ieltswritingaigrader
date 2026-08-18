@@ -7,48 +7,50 @@ effort: "0.5d"
 dependencies: [1]
 ---
 
-# Phase 2: API admin generate + review endpoints
+# Phase 2: API admin generate endpoints only
 
 ## Overview
-6 route mới trên `AdminWritingQuestionsController`: 3 POST generate (có `?force=true`) gọi service với `allowUnpublished: true`, 3 GET review đọc cache (không spend). Theo verb-route precedent `POST /admin/questions/:id/remove-watermark` (`admin-writing-questions.controller.ts:207`).
+**3 POST generate only** (`?force=true`) trên `AdminWritingQuestionsController`, gọi service với `allowUnpublished: true`. Precedent `POST /admin/questions/:id/remove-watermark` (`admin-writing-questions.controller.ts:207`).
+
+**Cấm thêm GET surface.** 3 GET `.../writing-guide|collocations|sample-essay` thuộc plan `260817-1012-…` (`AdminQuestionLearningContentService`). Stale-parseable = **200 + `validity`**, không 404-on-stale. Phase này **không** đụng handler GET đó.
 
 ## Requirements
 - Functional:
-  - `POST /admin/questions/:id/generate-writing-guide|generate-collocations|generate-sample-essay?force=true|false` — get-or-generate (idempotent, cache-hit trả nhanh không spend); `force=true` gọi force path của service tương ứng (phase 1: bypass in-flight → unset → generate). Trả về response schema của surface (FE render ngay trong dialog). HttpCode 200. **Essay: KHÔNG trả legacy `sampleEssay` fallback như success** — nếu framework generation fail, propagate error (admin cần biết regen fail, không đọc nhầm bài legacy như bài mới; Finding 11).
-  - `GET /admin/questions/:id/writing-guide|collocations|sample-essay` — cached-read ONLY (KHÔNG gọi model), **cùng validity predicate với public read path + flags** (Finding 10): guide trả 404 khi `version !== GUIDE_SCHEMA_VERSION`; collocations trả 404 khi unparseable (`toCurrentCollocationGroups` null); essay trả 404 khi stale-hash (helper `currentEntry` dùng chung từ phase 1), response qua `normalizeSampleEssaySections` (shape khớp `sampleEssayResponseSchema`); **legacy `sampleEssay` hiển thị kèm đánh dấu `source: 'legacy'`** (Finding 11).
-  - Response shapes reuse contracts hiện có: `writingGuideResponseSchema`, `collocationSuggestionsResponseSchema`, `sampleEssayResponseSchema` (DRY).
-  - **Module wiring (Finding 1 — Critical):** `WritingQuestionsModule` hiện export `[SampleEssayService, SampleEssayFrameworkService, WritingQuestionsService, WritingGuideService]` nhưng **THIẾU `CollocationService`** (`writing-questions.module.ts:13-14`). Bắt buộc: thêm `CollocationService` vào `exports`, `AdminModule` **import `WritingQuestionsModule`**, **TUYỆT ĐỐI không re-provide service trong AdminModule** (re-provide tạo instance thứ 2 → dedupe Map bị chia cắt → double-spend — đúng cái phase 1 chống). Precedent duplicate-provider có chủ đích trong `admin.module.ts:25-36` KHÔNG áp dụng ở đây.
-  - Spend attribution (Finding 12): controller capture user id từ auth guard (`req.userId` pattern hiện có) → truyền `operatorUserId` vào service option.
+  - `POST /admin/questions/:id/generate-writing-guide|generate-collocations|generate-sample-essay?force=true|false` — get-or-generate; `force=true` → force path. HttpCode 200. **Essay gọi `generateOnDemand` trực tiếp** (không `getOrGenerateSampleEssay` — wrapper trả legacy 200). Gen fail → 5xx. **Archived → 409**, 0 OpenAI.
+  - **Cấm** thêm/sửa 3 GET. Xóa nhánh "tạm 404 nếu 260817 chưa merge" — GET đã ship `:135-148`.
+  - POST **map** sang `AdminWritingGuideSurfaceResponse` / `AdminCollocationsSurfaceResponse` / `AdminSampleEssaySurfaceResponse` (`validity: 'current'`; essay `source: 'framework'`). Cấm trả raw `GeneratedEntry` / public shape thiếu `validity`. Reuse mapper 260817 (`admin-question-learning-content.service.ts:85-130`) hoặc gọi lại GET mapper sau persist.
+  - Essay POST **409** nếu guide (và collocations nếu bắt buộc current cho essay) chưa current — không tự sinh deps trong cùng request.
+  - **Module wiring (Finding 1 — Critical):** `WritingQuestionsModule` export hiện tại **THIẾU `CollocationService`** (`writing-questions.module.ts:22` — có SampleEssay/Framework/WritingQuestions/WritingGuide/Prewarm). Bắt buộc: thêm `CollocationService` vào `exports`, `AdminModule` **import `WritingQuestionsModule`**, **TUYỆT ĐỐI không re-provide** service AI trong AdminModule. Comment #216 `admin.module.ts:27-30` ("Do NOT import WritingQuestionsModule") chỉ bảo vệ GET/PATCH 0-AI — **cập nhật comment**: POST generate được phép import module; **giữ** `AdminQuestionLearningContentService` (GET/PATCH vẫn 0-AI). Precedent duplicate-provider `IMAGE_PIPELINE_FACTORY` (`admin.module.ts:32-51`) KHÔNG áp dụng cho 3 AI service.
+  - Spend attribution: `@UserId()` (đã có trên admin controller) → `operatorUserId`. Không đọc `req.userId`.
 - Non-functional:
-  - Guard: 6 route nằm sau `@UseGuards(AuthGuard, AdminGuard)` của controller — paid spend chỉ sau Clerk token + `ADMIN_USER_IDS` allowlist.
-  - **Throttle riêng (Finding 13):** `@Throttle({ default: { limit: 2, ttl: 60000 } })` trên 3 POST generate routes — global throttler 60/min/IP (`app.module.ts:41-46`) không bound fleet-wide `?force=true` loop với admin token bị compromisel; mỗi essay gen 8k-12k completion tokens, cần ceiling hẹp hơn.
+  - Guard: 3 POST sau `@UseGuards(AuthGuard, AdminGuard)`.
+  - Throttle `@Throttle({ default: { limit: 2, ttl: 60000 } })` trên **3 POST**, tracker **userId** (không IP). Process-local — không claim fleet-wide. Thêm 3 tên vào `HANDLER_NAMES` (`admin-writing-questions.controller.guard-wiring.test.ts:10-28`).
 
 ## Architecture
 Controller mỏng: parse param + query, delegate service với `{ allowUnpublished: true, operatorUserId, force }`, map response. Validate id qua ObjectId transform pattern hiện có (`requireObjectId`). Force semantics: `force === 'true'` → force path; else get-or-generate.
 
 ## Related Code Files
-- Modify: `apps/api/src/admin/admin-writing-questions.controller.ts` (6 route mới + throttle decorator)
+- Modify: `apps/api/src/admin/admin-writing-questions.controller.ts` (3 POST generate + throttle; **không** thêm GET)
 - Modify: `apps/api/src/admin/admin.module.ts` (import `WritingQuestionsModule`)
 - Modify: `apps/api/src/writing-questions/writing-questions.module.ts` (**thêm `CollocationService` vào `exports`** — Finding 1)
 - Modify (nếu cần): `packages/contracts/src/admin-writing-questions-contracts.ts` — chỉ khi thêm request schema cho force query (query đơn giản `force?: 'true'|'false'` có thể parse trực tiếp, ưu tiên không thêm schema)
 
 ## Implementation Steps
 1. `writing-questions.module.ts`: thêm `CollocationService` vào exports; `admin.module.ts`: import `WritingQuestionsModule` (không providers mới).
-2. Thêm 3 POST generate route (param id, query force, capture operatorUserId, gọi service với `allowUnpublished: true`, trả surface response; essay propagate lỗi generation).
-3. Thêm 3 GET review route — delegate read-cached helper của service theo đúng validity predicate (không viết lại presence check; không spend).
-4. Guard wiring test: mở rộng `admin-writing-questions.controller.guard-wiring.test.ts` cho 6 route mới (HANDLER_NAMES list) + assert throttle decorator trên 3 POST.
-5. Controller/service tests (pattern `admin-writing-questions.remove-watermark.test.ts`):
-   - POST generate draft → 200 + data + **3 cache field persisted** (end-to-end bắt sót filter `:135`); `?force=true` → force path (bypass in-flight); essay gen fail → error (không legacy 200); không phải admin → 403; id rác → 404.
-   - GET review: valid cache → 200; **stale-version guide / unparseable collocations / stale-hash essay → 404** (khớp badge); legacy essay → 200 + `source: 'legacy'`; KHÔNG gọi model (assert mock model 0 calls).
-   - DI wiring test: admin controller + `SampleEssayFrameworkService` nhận **cùng instance** `CollocationService` (chống instance-forch regress — spy dedupe Map hoặc token assert).
+2. Thêm **3 POST** generate route (param id, query force, capture operatorUserId, gọi service với `allowUnpublished: true`, trả surface response; essay propagate lỗi generation).
+3. **Không** thêm/sửa GET. Đảo test `admin-question-learning-content.service.test.ts:212-224`: **phải** import `WritingQuestionsModule`, **cấm** re-provide 3 AI service.
+4. Guard wiring: +3 POST names + throttle 3 POST. `toResponse`/create/update/getById/removeWatermark/setStatus vẫn compile với 3 flag (`admin-writing-questions.service.ts` callers `:191,:248,:308,:329,:427,:529`).
+5. Tests:
+   - POST draft → 200 + `validity: 'current'` + cache persisted; public GET cùng id 404 + 0 OpenAI; archived 409 + 0 OpenAI; essay khi guide empty → 409; `?force=true` không serve-stale; essay gen fail → 5xx không legacy; không admin → 403.
+   - DI: 1 instance `CollocationService` qua 2 module.
 
 ## Success Criteria
-- [ ] 6 route hoạt động đúng spec, guard + throttle test phủ đủ
-- [ ] GET review không bao giờ trigger model call; stale entries trả 404 đồng nhất với badge flags
-- [ ] Draft generate xong public endpoint vẫn 404 (integration test hoặc smoke)
-- [ ] Một instance duy nhất mỗi service qua 2 module (test chứng minh)
-- [ ] `pnpm --filter @writebuddy/api test` green; typecheck clean
+- [x] 3 POST generate đúng spec, guard + throttle
+- [x] Không thêm/đổi GET surface; không 404-on-stale
+- [x] Draft generate xong public endpoint vẫn 404 (integration test hoặc smoke)
+- [x] Một instance duy nhất mỗi service qua 2 module (test chứng minh)
+- [x] `pnpm --filter @writebuddy/api test` green; typecheck clean
 
 ## Risk Assessment
-- Long request essay lạnh: mỗi request chỉ sinh MỘT surface (deps phải warm trước — phase 3 đảm bảo thứ tự; gọi essay trực tiếp khi deps lạnh vẫn có thể tự sinh deps nội bộ ~90s worst). **Mitigation thật:** FE tuần tự + skip essay khi deps fail (phase 3); nếu smoke vẫn 504 → công việc mới thêm config timeout tường minh (hiện KHÔNG tồn tại timeout config nào trong `apps/api/src` — đã verify, không viện dẫn precedent hư cấu).
-- Re-provide nhầm service trong AdminModule (theo thói quen precedent duplicate-provider) → instance-forch → dedupe vô hiệu. Mitigation: DI wiring test ở Success Criteria + comment module ghi rõ cấm re-provide.
+- Essay lạnh: POST 409 nếu G/C chưa current (phase 5 disable nút). Không tự sinh deps.
+- Re-provide: đảo test 260817 + DI same-instance test.

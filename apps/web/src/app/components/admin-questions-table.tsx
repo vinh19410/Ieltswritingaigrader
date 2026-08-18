@@ -29,7 +29,6 @@ type AdminQuestionsTableProps = {
   onToggleSelectAll: (checked: boolean) => void;
   isTogglingStatus: boolean;
   isArchiving: boolean;
-  onEdit: (question: AdminWritingQuestionResponse) => void;
   onTogglePublish: (question: AdminWritingQuestionResponse) => void;
   onArchive: (question: AdminWritingQuestionResponse) => void;
 };
@@ -47,7 +46,6 @@ export function AdminQuestionsTable({
   onToggleSelectAll,
   isTogglingStatus,
   isArchiving,
-  onEdit,
   onTogglePublish,
   onArchive,
 }: AdminQuestionsTableProps) {
@@ -88,8 +86,10 @@ export function AdminQuestionsTable({
                 </TableHead>
                 <TableHead>Title</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>AI</TableHead>
                 <TableHead>Task</TableHead>
                 <TableHead>Type</TableHead>
+                <TableHead className="text-right">Attempts</TableHead>
                 <TableHead>Updated</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -111,15 +111,37 @@ export function AdminQuestionsTable({
                       {question.status}
                     </Badge>
                   </TableCell>
+                  <TableCell>
+                    <div className="flex gap-1">
+                      <Badge
+                        variant={question.hasWritingGuide ? "default" : "outline"}
+                        title="Hướng dẫn viết"
+                      >
+                        G{question.hasWritingGuide ? "✓" : "✗"}
+                      </Badge>
+                      <Badge
+                        variant={question.hasCollocations ? "default" : "outline"}
+                        title="Collocations"
+                      >
+                        C{question.hasCollocations ? "✓" : "✗"}
+                      </Badge>
+                      <Badge
+                        variant={question.hasSampleEssay ? "default" : "outline"}
+                        title="Bài mẫu"
+                      >
+                        E{question.hasSampleEssay ? "✓" : "✗"}
+                      </Badge>
+                    </div>
+                  </TableCell>
                   <TableCell className="text-sm">{question.task === "task1" ? "Task 1" : "Task 2"}</TableCell>
                   <TableCell className="text-sm capitalize">{question.type}</TableCell>
+                  <TableCell className="text-right tabular-nums">{question.submissionCount}</TableCell>
                   <TableCell className="whitespace-nowrap text-xs">{formatWhen(question.updatedAt)}</TableCell>
                   <TableCell>
                     <AdminQuestionRowActions
                       question={question}
                       isTogglingStatus={isTogglingStatus}
                       isArchiving={isArchiving}
-                      onEdit={() => onEdit(question)}
                       onTogglePublish={() => onTogglePublish(question)}
                       onArchive={() => onArchive(question)}
                     />

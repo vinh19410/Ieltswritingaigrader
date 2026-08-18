@@ -16,18 +16,23 @@ Nới 3 AI service để nhận option `{ allowUnpublished: boolean }` (mặc đ
 - Functional:
   - `getOrGenerateGuide(questionId, options?)`, `getOrGenerateSuggestions(questionId, options?)`, `getOrGenerateSampleEssay(questionId, options?)`, `generateOnDemand(questionId, version, options?)` — khi `options.allowUnpublished === true`, bỏ điều kiện `status: 'published'` khỏi **cả read filter lẫn cache-write update filter**.
   - Option object còn mang `operatorUserId?: string` (spend attribution — Finding 12) và `force?: boolean`.
-  - **Danh sách TẤT CẢ filter sites phải thread** (enum đầy đủ, không được bỏ sót — Finding 2, bỏ sót `:135` khiến draft essay gen spend 2 AI calls deps rồi throw):
-    - Guide: read `writing-guide.service.ts:93`, `:130`; write `:317`
-    - Collocations: read `collocation.service.ts:54`; write `:73`
-    - Essay framework: read `sample-essay-framework.service.ts:122` VÀ **`:135` (re-read sau deps — hay bị bỏ sót)**; write `:192`
-  - CollocationService: in-flight dedupe Map keyed `questionId`, pattern copy từ `writing-guide.service.ts:65` (delete trong `finally`).
-  - Force-regenerate: **bypass in-flight dedupe** — delete in-flight entry cho question TRƯỚC, rồi `$unset` cache field, rồi generate lại (Finding 5: key Map không encode force → không bypass thì force trả nội dung pre-force). Essay force unset `sampleEssayFrameworks.{version}` entry hiện tại.
-  - Write-result check (Finding 6): guide + collocation cache-write phải check `matchedCount !== 1` → throw (align precedent essay `sample-essay-framework.service.ts:208-210`) — chống phantom success khi status flip giữa chừng mất kết quả paid. Write filter mirror read filter (allowUnpublished → bỏ status khỏi cả write).
-  - Essay write-guard mở rộng (Finding 7): filter write thêm điều kiện subdocument `writingGuide` + `collocationSuggestions` bằng với lúc đọc (BSON equality) — digest là input của sourceHash (`sample-source-identity.ts:39-40`) nên guide/collocation regen giữa chừng phải làm write fail theo semantics throw hiện có, không lưu essay stale-hash.
-  - Surface flags trong admin list/detail response — **đúng predicate mà public read path dùng** (Findings 3+4, tránh badge ✓ trên cache public sẽ regenerate):
-    - `hasWritingGuide = !!doc.writingGuide && doc.writingGuide.version === GUIDE_SCHEMA_VERSION` (public gate `writing-guide.service.ts:100`)
-    - `hasCollocations = !!doc.collocationSuggestions && toCurrentCollocationGroups(doc) !== null` (public gate `collocation.service.ts:58-67`)
-    - `hasSampleEssay`: pin entry theo `IELTS_WRITING_FRAMEWORK_VERSION` (`sample-essay.service.ts:34-35` là pattern đúng), validity = hash match — **reuse/xuất khẩu 1 helper `currentEntry` duy nhất** thay vì copy thứ 3 (đã có 2 bản private `sample-essay.service.ts:50-54`, `sample-essay-framework.service.ts:214-221`); tính thêm `|| legacy sampleEssay presence` (Finding 11 — legacy vẫn được public serve qua fallback `:41-46`)
+  - **Danh sách TẤT CẢ filter sites phải thread** (enum HEAD 2026-08-17 — không dùng số dòng Aug 15). Bỏ sót re-read sau deps khiến draft essay gen spend 2 AI calls rồi throw:
+    - Guide serve/prewarm-one: read `writing-guide.service.ts:93-96`, `:133-136`; write `:347-349`
+    - Collocations serve/prewarm-one/re-read: read `collocation.service.ts:72-75`, `:111-114`, `:126-127`; write `:169-171`
+    - Essay serve: read `sample-essay.service.ts:29-32`
+    - Essay framework generate + re-read sau deps: read `sample-essay-framework.service.ts:140` VÀ **`:165`**; write `:236-239`
+    - **KHÔNG thread** (giữ published-only): guide sweep `:171`, essay framework sweep `:94`, public `writing-questions.service.ts:37,75`, prewarm CLI `learning-content-prewarm.service.ts:187`
+  - CollocationService: **reuse** `inFlight` đã có (`collocation.service.ts:46,146-155`) — **cấm** thêm Map thứ 2. Force bypass (HEAD chưa có force). `finally` **identity-guard**: chỉ `delete` khi `inFlight.get(key) === promise`.
+  - Force: không return existing; replace map entry; `$unset` rồi generate. Essay force unset `sampleEssayFrameworks.{version}`. Identity-guard trên 3 Map hiện có (`writing-guide.service.ts:262-268`, `collocation.service.ts:146-155`, `sample-essay-framework.service.ts:83-87`). **Orphan write:** sau `$unset`, persist filter phải fail nếu field đã bị run khác ghi — guide/collocations: write chỉ khi field **absent** (hoặc token generation); essay: giữ CAS. Test: orphan `updateOne` → `matchedCount === 0`.
+  - Write-result check: guide + collocation `matchedCount !== 1` → throw (`sample-essay-framework.service.ts:261-263`).
+  - **Status khi `allowUnpublished`:** bỏ `status: published` nhưng **vẫn** `status ∈ {draft, published}` trên read+write. Archived → not found / 409, 0 OpenAI.
+  - Essay write-guard: **GIỮ** CAS `sourceHash`+`generatedAt` (#216). **CẤM** BSON equality nguồn. **Stale-hash same-version:** nếu entry tồn tại nhưng `sourceHash !== createSampleSourceHash(doc)` → `$unset` entry **trước** AI, rồi persist nhánh `$exists:false`. Không unset thì CAS `H_new+G_old` miss → throw sau spend.
+  - Admin/force collocations: **tắt serve-stale** (`collocation.service.ts:175-190`); AI fail → throw, không 200 groups cũ.
+  - Surface flags — badge = public **không** gọi `generateOnDemand`. **Giữ** `submissionCount`. Document đã có 3 cache fields (`admin-writing-questions.service.ts:91-101`) — không "mở rộng document", chỉ compute flags trong `toResponse` (`:561`).
+    - `hasWritingGuide` = `isFreshGuide` (version + parse)
+    - `hasCollocations` = `version === COLLOCATION_PROMPT_VERSION` **và** parse-valid
+    - `hasSampleEssay` = `currentEntry` hash+normalize only (`sample-essay.service.ts:36-37,78-90`). **Không** OR legacy — public **luôn** `generateOnDemand` trước fallback (`:36-61`). GET vẫn 200+`validity:legacy`.
+  - Usage log: `userId: options.operatorUserId ?? 'system'` tại site thật: guide `:328`, colloc `:213,:229`, essay `:210`. Admin luôn truyền `@UserId()`.
 - Non-functional:
   - `updatedAt`: các đường generation write hiện tại đã KHÔNG `$set updatedAt` (verified `writing-guide.service.ts:316-323`, `collocation.service.ts:72-75`, `sample-essay-framework.service.ts:189-207`) — giữ nguyên như một **regression-guard test assertion** (không introducing bump); admin list sort là `createdAt: -1` (`admin-writing-questions.service.ts:152`) nên không liên quan sort.
 
@@ -36,7 +41,8 @@ Option object thêm vào cuối signature, optional, không thay đổi call sit
 
 ```ts
 const filter: Filter<WritingQuestionDocument> = { _id: objectId };
-if (!options?.allowUnpublished) filter.status = PUBLIC_WRITING_QUESTION_STATUS;
+if (options?.allowUnpublished) filter.status = { $in: ['draft', 'published'] };
+else filter.status = PUBLIC_WRITING_QUESTION_STATUS;
 ```
 
 ## Related Code Files
@@ -50,12 +56,12 @@ if (!options?.allowUnpublished) filter.status = PUBLIC_WRITING_QUESTION_STATUS;
 ## Implementation Steps
 1. Contracts: thêm 3 boolean flags vào `adminWritingQuestionResponseSchema`.
 2. WritingGuideService: thread option qua getOrGenerateGuide + helpers read/write (đủ 3 filter sites); thêm force path (bypass in-flight → unset → generate); write check matchedCount.
-3. CollocationService: thread option; thêm in-flight dedupe Map; force path; write check matchedCount.
-4. SampleEssayService + SampleEssayFrameworkService: thread option qua `getOrGenerateSampleEssay` → `generateOnDemand` (đủ filter sites kể cả re-read `:135`) → dep get-or-generate calls (`:129-132`, deps kế thừa `allowUnpublished` + `operatorUserId`); xuất khẩu helper `currentEntry` dùng chung; force path (delete in-flight key `${questionId}:${version}` → unset entry → generate); write-guard thêm điều kiện equality `writingGuide` + `collocationSuggestions`.
-5. AdminWritingQuestionsService: compute 3 flags theo predicate ở Requirements (cần full doc — không projection mới).
-6. Usage log: các đường generate nhận `operatorUserId` từ option, log `userId: operatorUserId ?? 'system'` (thay hardcode `'system'` — `writing-guide.service.ts:298`, `collocation.service.ts:97,116`, `sample-essay-framework.service.ts:168`).
+3. CollocationService: thread option trên Map **hiện có**; force path + tắt serve-stale khi force/admin; write check matchedCount + write-when-absent sau unset.
+4. Thread `generateOnDemand(id, version, options)` — **không** chỉ thread wrapper public. Deps `:152-154` inherit options. Re-read `:165`. Stale-hash → unset trước AI. **Giữ** CAS. Public `getOrGenerateSampleEssay` / prewarm **không** truyền options.
+5. `toResponse` (`:561`): 3 flags; cập nhật `baseResponse` + `admin-writing-questions-type-contracts.test.ts` + `admin-question-learning-content-contracts.test.ts`. Giữ `submissionCount`.
+6. Usage log site thật: `:328` / `:213,:229` / `:210`.
 7. Tests:
-   - allowUnpublished: draft → generate 3 surface OK, **cả 3 cache field persisted** (bắt lỗi bỏ sót filter `:135`); không option → draft bị filter như cũ.
+   - allowUnpublished: draft → generate 3 surface OK, **cả 3 cache field persisted** (bắt lỗi bỏ sót filter `:165`); không option → draft bị filter như cũ.
    - Dedupe collocations: 2 call đồng thời → 1 model call.
    - Force: bypass in-flight (force khi lazy-gen đang in-flight trả nội dung MỚI); essay entry mới cùng version; guide regen → `hasSampleEssay` false (hash stale).
    - Write-guard: flip status mid-gen (mock) → matchedCount 0 → throw, không phantom 200; essay write khi guide đổi giữa chừng → throw.
@@ -63,13 +69,13 @@ if (!options?.allowUnpublished) filter.status = PUBLIC_WRITING_QUESTION_STATUS;
    - Regression guard: generation writes không set `updatedAt`.
 
 ## Success Criteria
-- [ ] Đủ option threading mọi filter site đã enumerate, default hành vi cũ (test cũ green không sửa)
-- [ ] Collocation dedupe test pass (1 model call cho 2 concurrent)
-- [ ] Force-regen bypass in-flight + unset + regen; essay hash-cascade được test chứng minh
-- [ ] Write-result check + essay digest guard có test
-- [ ] Flags đúng public predicate (kể cả legacy essay); `currentEntry` dùng chung 1 bản
-- [ ] Usage log ghi operator userId khi có
-- [ ] `pnpm --filter @writebuddy/api test` green; typecheck clean
+- [x] Đủ option threading mọi filter site đã enumerate, default hành vi cũ (test cũ green không sửa)
+- [x] Collocation dedupe test pass (1 model call cho 2 concurrent)
+- [x] Force-regen bypass in-flight + unset + regen; essay hash-cascade được test chứng minh
+- [x] Write-result check (guide/collocations matchedCount) + essay CAS `sourceHash`+`generatedAt` vẫn fail khi admin PATCH giữa chừng; identity-guard có test force-vs-orphan
+- [x] Flags đúng public spend predicate (`hasSampleEssay` = currentEntry only); `currentEntry` dùng chung 1 bản; archived 0 spend
+- [x] Usage log ghi operator userId khi có
+- [x] `pnpm --filter @writebuddy/api test` green; typecheck clean
 
 ## Risk Assessment
 - Bỏ sót filter site khi thread → mitigate: enum sites ở Requirements là checklist implement + test "draft gen 3 surface persisted" bắt mọi sót. Signal: generate trả data nhưng GET review null, hoặc essay throw sau khi deps spend.

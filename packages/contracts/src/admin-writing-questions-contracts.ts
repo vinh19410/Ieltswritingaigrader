@@ -42,13 +42,31 @@ export const adminWritingQuestionResponseSchema = z.object({
   sourceName: z.string().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
+  /** True when the public read path will not lazy-generate this surface. */
+  hasWritingGuide: z.boolean(),
+  hasCollocations: z.boolean(),
+  hasSampleEssay: z.boolean(),
 })
 export type AdminWritingQuestionResponse = z.infer<
   typeof adminWritingQuestionResponseSchema
 >
 
+/**
+ * List item = response + admin-only aggregates. `submissionCount` is the
+ * number of submitted essays referencing this question (one `essays` document
+ * with a matching canonical `questionId` per attempt). Opening a question and
+ * custom submissions without a question reference never count.
+ */
+export const adminWritingQuestionListItemSchema =
+  adminWritingQuestionResponseSchema.extend({
+    submissionCount: z.number().int().min(0),
+  })
+export type AdminWritingQuestionListItem = z.infer<
+  typeof adminWritingQuestionListItemSchema
+>
+
 export const adminWritingQuestionsListResponseSchema = z.object({
-  items: z.array(adminWritingQuestionResponseSchema),
+  items: z.array(adminWritingQuestionListItemSchema),
   total: z.number().int().min(0),
 })
 export type AdminWritingQuestionsListResponse = z.infer<

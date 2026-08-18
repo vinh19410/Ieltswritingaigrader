@@ -1,6 +1,6 @@
 # Project Roadmap
 
-Last updated: 2026-08-16
+Last updated: 2026-08-18
 
 ## Brand
 
@@ -8,7 +8,19 @@ Last updated: 2026-08-16
 
 ## Status
 
-Current state: monorepo with three apps (web, API, blog) plus shared contracts; official workspace release **v0.0.46**. Rebranding to WriteBuddy is largely done (brand name, domain `writebuddy.io.vn`, Astro SEO blog live). Product surface includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin ops console + users directory + question CRUD + watermark removal + question image upload, Task 1 severity badges, global product-feedback FAB, durable submission history + progress tracking, leaderboard, onboarding entry test, user settings, and a live paid subscription flow (Sepay VietQR checkout + quota tiers).
+Current state: monorepo with three apps (web, API, blog) plus shared contracts; official workspace release **v0.0.48**. Rebranding to WriteBuddy is largely done (brand name, domain `writebuddy.io.vn`, Astro SEO blog live). Product surface includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin ops console + users directory + question CRUD + watermark removal + question image upload + generate/review of learning surfaces before publish, Task 1 severity badges, global product-feedback FAB, durable submission history + progress tracking, leaderboard, onboarding entry test, user settings, and a live paid subscription flow (Sepay VietQR checkout + quota tiers).
+
+**Shipped in v0.0.48 (admin QC + learning-content model isolation):**
+
+- Admin questions list shows `submissionCount` (issue #214 / PR #215).
+- Dedicated `/admin/questions/$questionId` edit page; `GET|PATCH` learning surfaces are zero-AI (issue #216 / PR #217).
+- Draft generate/review of writing-guide, collocations, and sample essay before publish (`POST /admin/questions/:id/generate-*`; issue #196 / PR #219).
+- One section button sequentially force-regenerates G→C→E (issue #220 / PR #221).
+- Learning surfaces isolated on `LEARNING_CONTENT_MODEL` (code default `deepseek-v4-flash`); grading stays on `OPENAI_MODEL` / `OPENAI_MODEL_TASK1` (issue #222 / PR #223). Pin luna on the VPS before this image if `/v1/models` is not confirmed.
+
+**Shipped in v0.0.47 (parse-on-read caches):**
+
+- Cached Task 2 guides/samples re-validate on read (issue #210 / PR #212). See [system-architecture](./system-architecture.md).
 
 **Shipped in v0.0.45–v0.0.46 (Task 1 overview convention + iPad guide label wrap):**
 
@@ -121,7 +133,6 @@ The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Ca
 - Make grading deterministic enough for automated regression tests.
 - Decide whether Full Test submissions should become durable history or stay browser-persisted demo state.
 - Replace static drill content with data-backed content (essay history + progress persistence already live).
-- Build the review/publish workflow for imported draft question-bank data.
 - Document web/blog preview-environment workflow on Cloudflare Pages (deploy scripts already exist).
 - Grow the SEO content pipeline (Astro Vietnamese IELTS blog is live with an initial post set).
 - Establish KOL/KOC partnerships with IELTS teachers in Vietnam.
@@ -133,7 +144,7 @@ The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Ca
 - Docs stay aligned with the live codebase.
 - A real grading flow can be introduced through the API/contracts boundary without rewriting the whole app shell.
 - Full Test can be expanded from the current demo flow without changing the contract boundary again.
-- Draft question imports can be verified and deduped before any future publish flow.
+- Admin generate/review of imported drafts is live; publish remains an explicit status change.
 - The product story becomes honest about which parts are live and which are demo-only.
 
 ## Risks

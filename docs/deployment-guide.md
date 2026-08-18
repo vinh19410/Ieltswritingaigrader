@@ -1,6 +1,6 @@
 # Deployment Guide
 
-Last updated: 2026-08-16
+Last updated: 2026-08-18
 
 ## Current Reality
 
@@ -107,6 +107,13 @@ PORT=9001
 MONGODB_URI=mongodb://mongodb:27017
 MONGODB_DB_NAME=writebuddy
 OPENAI_API_KEY=...
+# Learning surfaces (guide / collocations / sample essay). Not grading.
+# Code default is deepseek-v4-flash when unset. To keep luna until /v1/models
+# smoke passes, SET this to gpt-5.6-luna BEFORE deploying the new image.
+# Rollback is SET luna — do not unset (unset jumps back to Flash).
+LEARNING_CONTENT_MODEL=gpt-5.6-luna
+# LEARNING_CONTENT_BASE_URL=
+# LEARNING_CONTENT_API_KEY=
 # Extra trusted Task 1 visual hostnames, comma-separated. `cms.youpass.vn` is built in.
 SAMPLE_ESSAY_IMAGE_HOSTS=
 # Its hostname is also admitted to the Task 1 visual allowlist when configured.
@@ -135,6 +142,30 @@ For private Docker Hub repositories, or to reduce Docker Hub pull-limit risk, lo
 ```bash
 echo "<DOCKERHUB_READ_TOKEN>" | docker login -u vinhth102 --password-stdin
 ```
+
+## Learning content model
+
+Required for official **v0.0.48**: pin `LEARNING_CONTENT_MODEL` on the VPS
+**before** pulling this image if `/v1/models` is not confirmed (step 1). Unset
+jumps to the code default `deepseek-v4-flash`. No new env keys in this release.
+
+The writing guide, collocations, and sample essay use `LEARNING_CONTENT_MODEL`
+(code default `deepseek-v4-flash`). Grading, rewrite, onboarding, and file
+extract still use `OPENAI_MODEL` / `OPENAI_MODEL_TASK1`. Do not flip
+`OPENAI_MODEL` to change the three learning surfaces.
+
+Existing luna caches stay `current` until admin `?force=true` or a prewarm miss.
+A persist after Flash is one-way; rollback env does not restore luna bytes.
+
+Operator smoke (dev DB, no secrets in tickets):
+
+1. Pin `LEARNING_CONTENT_MODEL=gpt-5.6-luna` on the VPS **before** the new image if `/v1/models` is not confirmed.
+2. `GET {LEARNING_CONTENT_BASE_URL|OPENAI_BASE_URL}/v1/models` with the learning or OpenAI Bearer key. Expect `deepseek-v4-flash`.
+3. Prefer the admin UI sequential generate (G→C→E). Raw `POST /admin/questions/:id/generate-*?force=true` needs a Clerk admin Bearer. Each handler is throttled 2/60s.
+4. Smoke one published Task 2 and one published Task 1 with image. Confirm `ai_usage_log.model == deepseek-v4-flash` and completion text is non-empty. Confirm grading still logs `OPENAI_MODEL` / `OPENAI_MODEL_TASK1`.
+5. Then SET `LEARNING_CONTENT_MODEL=deepseek-v4-flash` (or leave unset only if you accept the code default). Rollback: SET `LEARNING_CONTENT_MODEL=gpt-5.6-luna`.
+
+Official `api.deepseek.com` requires `LEARNING_CONTENT_API_KEY`. Do not send the grading `OPENAI_API_KEY` to DeepSeek.
 
 First deploy smoke test:
 

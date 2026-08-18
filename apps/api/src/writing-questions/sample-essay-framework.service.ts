@@ -9,15 +9,23 @@ import { validateConfiguredMultimodalSource } from '../ielts-writing-framework/m
 import { createSampleSourceHash } from '../ielts-writing-framework/sample-source-identity';
 import { runValidatedWritingGeneration, describeAttemptFailure, ValidatedWritingGenerationError } from '../ielts-writing-framework/validated-writing-generation';
 import { createGradingOpenAiClient } from '../grading/grading-openai-runtime';
+import {
+  resolveLearningContentRuntime,
+  type LearningContentRuntime,
+} from './learning-content-openai-runtime';
+import { buildLearningContentCompletionParams } from './learning-content-completion-params';
 import { countVerbatimCollocationUsage, parseGeneratedSampleEssay } from './sample-essay-model-output';
 import { buildSampleEssayMessages, type SampleEssayAnchors } from './sample-essay-prompt-builder';
 import type { SampleEssayFrameworkEntry, WritingQuestionSampleDoc } from './sample-essay-types';
 import { CollocationService } from './collocation.service';
 import { WritingGuideService } from './writing-guide.service';
+import {
+  questionFilter,
+  type WritingSurfaceGenerationOptions,
+} from './writing-surface-generation-options';
 
 const PUBLIC_STATUS = 'published';
-// OPENAI_MODEL is a reasoning model (gpt-5.6-luna): reasoning tokens count against
-// this budget on top of the generated framework, so it carries headroom over 3000.
+// Learning-content runtime; token budget is applied through the host-aware adapter.
 const MAX_COMPLETION_TOKENS = 8000;
 // The prompt demands >=6 (Task 2) / >=4 (Task 1) collocations; validation only
 // floors at 3 verbatim so an essay that inflects most phrases still passes.
@@ -37,6 +45,7 @@ interface GeneratedEntry {
 export class SampleEssayFrameworkService {
   private openai: OpenAI;
   private readonly model: string;
+  private readonly runtime: LearningContentRuntime;
   private readonly inFlight = new Map<string, Promise<GeneratedEntry>>();
 
   constructor(
@@ -46,19 +55,22 @@ export class SampleEssayFrameworkService {
     private readonly writingGuideService: WritingGuideService,
     private readonly collocationService: CollocationService,
   ) {
-    const apiKey = this.configService.get<string>('OPENAI_API_KEY');
-    if (!apiKey) throw new Error('OPENAI_API_KEY environment variable is required');
-    this.model = this.configService.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
+    this.runtime = resolveLearningContentRuntime(this.configService);
+    this.model = this.runtime.model;
     this.openai = createGradingOpenAiClient({
-      apiKey,
-      baseURL: this.configService.get<string>('OPENAI_BASE_URL'),
+      apiKey: this.runtime.apiKey,
+      baseURL: this.runtime.baseURL,
     });
   }
 
   /** Generate (or reuse) the sample essay entry for one question; concurrent callers share one AI run. */
-  async generateOnDemand(questionId: string, version: string): Promise<SampleEssayFrameworkEntry> {
+  async generateOnDemand(
+    questionId: string,
+    version: string,
+    options?: WritingSurfaceGenerationOptions,
+  ): Promise<SampleEssayFrameworkEntry> {
     assertFrameworkVersion(version);
-    const { entry } = await this.enqueueGeneration(questionId, version);
+    const { entry } = await this.enqueueGeneration(questionId, version, options);
     return entry;
   }
 
@@ -78,12 +90,19 @@ export class SampleEssayFrameworkService {
     return this.hasCurrentEntry(question, version);
   }
 
-  private enqueueGeneration(questionId: string, version: string): Promise<GeneratedEntry> {
+  private async enqueueGeneration(
+    questionId: string,
+    version: string,
+    options?: WritingSurfaceGenerationOptions,
+  ): Promise<GeneratedEntry> {
     const key = `${questionId}:${version}`;
     const existing = this.inFlight.get(key);
-    if (existing) return existing;
+    if (existing && !options?.force) return existing;
+    if (existing && options?.force) await existing.catch(() => undefined);
 
-    const promise = this.generateEntry(questionId, version).finally(() => this.inFlight.delete(key));
+    const promise = this.generateEntry(questionId, version, options).finally(() => {
+      if (this.inFlight.get(key) === promise) this.inFlight.delete(key);
+    });
     this.inFlight.set(key, promise);
     return promise;
   }
@@ -134,13 +153,33 @@ export class SampleEssayFrameworkService {
     return summary;
   }
 
-  private async generateEntry(questionId: string, version: string): Promise<GeneratedEntry> {
+  private async generateEntry(
+    questionId: string,
+    version: string,
+    options?: WritingSurfaceGenerationOptions,
+  ): Promise<GeneratedEntry> {
     if (!ObjectId.isValid(questionId)) throw new Error('Invalid question id');
     const collection = this.db.collection<WritingQuestionSampleDoc>('writing_questions');
-    let question = await collection.findOne({ _id: new ObjectId(questionId), status: PUBLIC_STATUS });
+    const objectId = new ObjectId(questionId);
+    let question = await collection.findOne(questionFilter(objectId, options));
     if (!question) throw new Error('Question not found');
-    const cached = this.currentEntry(question, version);
+    const cached = !options?.force ? this.currentEntry(question, version) : undefined;
     if (cached) return { entry: cached, fromCache: true };
+
+    const existingEntry = question.sampleEssayFrameworks?.[version];
+    const liveHash = createSampleSourceHash(question);
+    // Stale-hash same-version: CAS cannot persist H_new over an entry still
+    // stamped H_old+G_old. Clear it before paying so the write uses $exists:false.
+    if (existingEntry && existingEntry.sourceHash !== liveHash) {
+      await collection.updateOne(questionFilter(objectId, options), {
+        $unset: { [`sampleEssayFrameworks.${version}`]: '' },
+      });
+    }
+    if (options?.force) {
+      await collection.updateOne(questionFilter(objectId, options), {
+        $unset: { [`sampleEssayFrameworks.${version}`]: '' },
+      });
+    }
 
     // The essay is anchored to the cached guide + collocation set, so make sure
     // both exist before generating (each service no-ops on a fresh cache).
@@ -149,9 +188,15 @@ export class SampleEssayFrameworkService {
     // generate without a collocation anchor (the verbatim floor only applies
     // when phrases exist). A guide failure still throws — the essay cannot
     // anchor without the guide.
+    const depOptions = options
+      ? {
+          allowUnpublished: options.allowUnpublished,
+          operatorUserId: options.operatorUserId,
+        }
+      : undefined;
     const [guideResult, collocationResult] = await Promise.allSettled([
-      this.writingGuideService.getOrGenerateGuide(questionId),
-      this.collocationService.getOrGenerateSuggestions(questionId),
+      this.writingGuideService.getOrGenerateGuide(questionId, depOptions),
+      this.collocationService.getOrGenerateSuggestions(questionId, depOptions),
     ]);
     if (guideResult.status === 'rejected') throw guideResult.reason;
     if (collocationResult.status === 'rejected') {
@@ -162,7 +207,7 @@ export class SampleEssayFrameworkService {
     }
     // Re-read so the anchors below and the persisted caches in the source hash
     // are byte-identical to what later reads will hash.
-    question = await collection.findOne({ _id: new ObjectId(questionId), status: PUBLIC_STATUS });
+    question = await collection.findOne(questionFilter(objectId, options));
     if (!question) throw new Error('Question not found');
     const cachedAfterDeps = this.currentEntry(question, version);
     if (cachedAfterDeps) return { entry: cachedAfterDeps, fromCache: true };
@@ -172,15 +217,28 @@ export class SampleEssayFrameworkService {
 
     const anchors = this.buildAnchors(question);
     const phrases = anchors.collocations?.groups.flatMap(({ items }) => items.map(({ phrase }) => phrase)) ?? [];
+    // Optimistic-concurrency anchors: this generation is only allowed to
+    // persist while the doc's framework entry still carries (or still lacks)
+    // this source hash AND still carries the same generatedAt. The hash alone
+    // does not protect an admin *content* edit — editing essay text keeps the
+    // source hash (sources unchanged), so only the restamped `generatedAt`
+    // distinguishes it. Any admin essay write mid-generation (content edit
+    // bumps generatedAt; re-anchor rewrites sourceHash) breaks one of the two
+    // anchors and the persist filter below refuses to overwrite the admin's
+    // edit with the now-stale AI output.
+    const sourceHashAtStart = createSampleSourceHash(question);
+    const generatedAtAtStart = question.sampleEssayFrameworks?.[version]?.generatedAt;
     const responses = new Map<string, OpenAI.Chat.Completions.ChatCompletion>();
     const generated = await runValidatedWritingGeneration({
       callModel: async ({ attemptKind, previousIssues }) => {
-        const response = await this.openai.chat.completions.create({
-          model: this.model,
-          messages: buildSampleEssayMessages(question, imageUrl, attemptKind === 'repair' ? previousIssues : [], anchors),
-          response_format: { type: 'json_object' },
-          max_completion_tokens: MAX_COMPLETION_TOKENS,
-        });
+        const response = await this.openai.chat.completions.create(
+          buildLearningContentCompletionParams({
+            model: this.model,
+            messages: buildSampleEssayMessages(question, imageUrl, attemptKind === 'repair' ? previousIssues : [], anchors),
+            maxTokens: MAX_COMPLETION_TOKENS,
+            baseURL: this.runtime.baseURL,
+          }),
+        );
         responses.set(attemptKind, response);
         return response.choices[0]?.message?.content ?? '';
       },
@@ -196,7 +254,7 @@ export class SampleEssayFrameworkService {
       onAttempt: async (event) => {
         const response = responses.get(event.attemptKind);
         await this.aiUsageLogService.logUsageAsync({
-          userId: 'system',
+          userId: options?.operatorUserId ?? 'system',
           type: 'sample_essay',
           referenceId: question._id,
           model: this.model,
@@ -218,22 +276,28 @@ export class SampleEssayFrameworkService {
       },
     });
 
-    const sourceHash = createSampleSourceHash(question);
     const imageFilter = question.imageUrl === undefined ? { $exists: false } : question.imageUrl;
     const generatedAt = new Date();
+    const entryHashFilter = `sampleEssayFrameworks.${version}.sourceHash`;
+    const entryGeneratedAtFilter = `sampleEssayFrameworks.${version}.generatedAt`;
     const result = await collection.updateOne(
       {
-        _id: question._id,
-        status: PUBLIC_STATUS,
+        ...questionFilter(question._id, options),
         task: question.task,
         type: question.type,
         prompt: question.prompt,
         imageUrl: imageFilter,
+        // CAS: the framework entry must still be absent or still carry both
+        // anchors this generation started from (see above).
+        $or: [
+          { [entryHashFilter]: { $exists: false } },
+          { [entryHashFilter]: sourceHashAtStart, [entryGeneratedAtFilter]: generatedAtAtStart },
+        ],
       },
       {
         $set: {
           [`sampleEssayFrameworks.${version}`]: {
-            sourceHash,
+            sourceHash: sourceHashAtStart,
             sections: generated.value,
             generatedAt,
           },
@@ -243,16 +307,14 @@ export class SampleEssayFrameworkService {
     if (result.matchedCount !== 1) {
       throw new Error('Question source changed during generation');
     }
-    return { entry: { sourceHash, sections: generated.value, generatedAt }, fromCache: false };
+    return {
+      entry: { sourceHash: sourceHashAtStart, sections: generated.value, generatedAt },
+      fromCache: false,
+    };
   }
 
   private currentEntry(question: WritingQuestionSampleDoc, version: string): SampleEssayFrameworkEntry | undefined {
-    const entry = question.sampleEssayFrameworks?.[version];
-    if (!entry || entry.sourceHash !== createSampleSourceHash(question)) return undefined;
-    return parseGeneratedSampleEssay(
-      question.task,
-      JSON.stringify({ sections: entry.sections }),
-    ).ok ? entry : undefined;
+    return resolveCurrentSampleEssayEntry(question, version);
   }
 
   private hasCurrentEntry(question: WritingQuestionSampleDoc, version: string): boolean {
@@ -284,6 +346,18 @@ export class SampleEssayFrameworkService {
     });
     return policy.ok ? policy.url : undefined;
   }
+}
+
+export function resolveCurrentSampleEssayEntry(
+  question: WritingQuestionSampleDoc,
+  version: string,
+): SampleEssayFrameworkEntry | undefined {
+  const entry = question.sampleEssayFrameworks?.[version];
+  if (!entry || entry.sourceHash !== createSampleSourceHash(question)) return undefined;
+  return parseGeneratedSampleEssay(
+    question.task,
+    JSON.stringify({ sections: entry.sections }),
+  ).ok ? entry : undefined;
 }
 
 export function assertFrameworkVersion(version: string): void {

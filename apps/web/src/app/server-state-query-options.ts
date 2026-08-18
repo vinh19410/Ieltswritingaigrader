@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, fetchSubmissionShareState, fetchSharedSubmission, fetchSharedComments, fetchAdminUser, fetchAdminUserSubmissions, fetchAdminUserSubmissionDetail, fetchAdminQuestions, getAdminCrawlStatus, type FetchWritingQuestionsParams } from "./api-client";
+import { ApiHttpError, fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, fetchSubmissionShareState, fetchSharedSubmission, fetchSharedComments, fetchAdminUser, fetchAdminUserSubmissions, fetchAdminUserSubmissionDetail, fetchAdminQuestions, fetchAdminQuestion, fetchAdminQuestionWritingGuide, fetchAdminQuestionCollocations, fetchAdminQuestionSampleEssay, getAdminCrawlStatus, type FetchOptions, type FetchWritingQuestionsParams } from "./api-client";
 import type { LeaderboardTab, LeaderboardPeriod, LeaderboardTask, AdminWritingQuestionsListQuery } from "@writebuddy/contracts";
 
 function shouldFetchWritingGuide(questionId: string | null | undefined) {
@@ -195,14 +195,86 @@ export function adminQuestionsQueryOptions(params: Partial<AdminWritingQuestions
   });
 }
 
+/**
+ * Single admin question detail. Key is intentionally the singular
+ * `["admin", "question", id]` so the plural list prefix
+ * `["admin", "questions"]` never invalidates it (TanStack prefix match) —
+ * detail invalidation goes through `invalidateQuestion(id)`.
+ */
+export function adminQuestionQueryOptions(id: string) {
+  return queryOptions({
+    queryKey: ["admin", "question", id] as const,
+    queryFn: ({ signal }) => fetchAdminQuestion(id, { signal }),
+    retry: false,
+    staleTime: 30 * 1000,
+  });
+}
+
 /** Polls ~4s while a crawl (cron or manual) is running; stops polling once idle. */
 export function adminCrawlStatusQueryOptions() {
   return queryOptions({
-    queryKey: ["admin", "crawl-status"] as const,
+    queryKey: ["admin", "crawl-status"],
     queryFn: ({ signal }) => getAdminCrawlStatus({ signal }),
     retry: false,
     refetchInterval: (query) => (query.state.data?.running ? 4000 : false),
   });
+}
+
+// --------------------------------------------------------------- surfaces --
+
+/**
+ * Maps an admin surface fetch into query data: a 404 means the cache is absent
+ * (or unparseable — the API 404s both), which is the tab's empty state, not a
+ * page-level error. Every other HTTP failure propagates so the tab can surface
+ * it. Pure mapping, exported for unit tests.
+ */
+export async function resolveAdminSurfaceData<T>(
+  fetcher: (options: FetchOptions) => Promise<T>,
+  options: FetchOptions,
+): Promise<T | null> {
+  try {
+    return await fetcher(options);
+  } catch (error) {
+    if (error instanceof ApiHttpError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/**
+ * One query per learning surface. `kind` is part of the key so saving a surface
+ * can invalidate exactly that tab plus always the essay surface (guide and
+ * collocation edits move the essay's source anchor). Short staleTime: admins
+ * need the freshly-stamped cache after a save, not a 30-minute-old snapshot.
+ */
+function adminQuestionSurfaceQueryOptions<T>(
+  questionId: string,
+  kind: "writing-guide" | "collocations" | "sample-essay",
+  fetcher: (options: FetchOptions) => Promise<T>,
+) {
+  return queryOptions({
+    queryKey: ["admin", "question-surface", questionId, kind] as const,
+    queryFn: ({ signal }) => resolveAdminSurfaceData(fetcher, { signal }),
+    retry: false,
+    staleTime: 30_000,
+  });
+}
+
+export function adminQuestionWritingGuideSurfaceQueryOptions(questionId: string) {
+  return adminQuestionSurfaceQueryOptions(questionId, "writing-guide", (options) =>
+    fetchAdminQuestionWritingGuide(questionId, options),
+  );
+}
+
+export function adminQuestionCollocationsSurfaceQueryOptions(questionId: string) {
+  return adminQuestionSurfaceQueryOptions(questionId, "collocations", (options) =>
+    fetchAdminQuestionCollocations(questionId, options),
+  );
+}
+
+export function adminQuestionSampleEssaySurfaceQueryOptions(questionId: string) {
+  return adminQuestionSurfaceQueryOptions(questionId, "sample-essay", (options) =>
+    fetchAdminQuestionSampleEssay(questionId, options),
+  );
 }
 
 export function collocationSuggestionsQueryOptions(questionId: string | null | undefined) {

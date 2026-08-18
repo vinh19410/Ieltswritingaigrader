@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Eye, EyeOff, Pencil, Trash2 } from "lucide-react";
 import type { AdminWritingQuestionResponse } from "@writebuddy/contracts";
 import {
@@ -11,13 +12,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
-import { Button } from "./ui/button";
+import { Button, buttonVariants } from "./ui/button";
+import { buildPublishWarningMessage } from "./admin-question-surface-flags";
 
 type AdminQuestionRowActionsProps = {
   question: AdminWritingQuestionResponse;
   isTogglingStatus: boolean;
   isArchiving: boolean;
-  onEdit: () => void;
   onTogglePublish: () => void;
   onArchive: () => void;
 };
@@ -27,13 +28,22 @@ export function AdminQuestionRowActions({
   question,
   isTogglingStatus,
   isArchiving,
-  onEdit,
   onTogglePublish,
   onArchive,
 }: AdminQuestionRowActionsProps) {
   const [confirmArchiveOpen, setConfirmArchiveOpen] = useState(false);
+  const [publishWarning, setPublishWarning] = useState<string | null>(null);
   const isArchived = question.status === "archived";
   const isPublished = question.status === "published";
+
+  function handleTogglePublishClick() {
+    const warning = buildPublishWarningMessage(question);
+    if (warning) {
+      setPublishWarning(warning);
+      return;
+    }
+    onTogglePublish();
+  }
 
   return (
     <div className="flex items-center justify-end gap-1">
@@ -43,13 +53,19 @@ export function AdminQuestionRowActions({
         size="icon"
         title={isPublished ? "Ẩn (chuyển draft)" : "Publish"}
         disabled={isArchived || isTogglingStatus}
-        onClick={onTogglePublish}
+        onClick={handleTogglePublishClick}
       >
         {isPublished ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </Button>
-      <Button type="button" variant="ghost" size="icon" title="Sửa" onClick={onEdit}>
+      {/* Real link (not a button) so the edit page is openable in a new tab. */}
+      <Link
+        to="/admin/questions/$questionId"
+        params={{ questionId: question.id }}
+        title="Sửa"
+        className={buttonVariants({ variant: "ghost", size: "icon" })}
+      >
         <Pencil className="size-4" />
-      </Button>
+      </Link>
       <Button
         type="button"
         variant="ghost"
@@ -79,6 +95,26 @@ export function AdminQuestionRowActions({
               }}
             >
               Xóa
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={publishWarning !== null} onOpenChange={(open) => !open && setPublishWarning(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Publish khi còn thiếu nội dung AI?</AlertDialogTitle>
+            <AlertDialogDescription>{publishWarning}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                onTogglePublish();
+                setPublishWarning(null);
+              }}
+            >
+              Vẫn publish
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -9,6 +9,15 @@ import {
   normalizeWritingQuestionType,
   serializeUntrustedWritingData,
 } from '../ielts-writing-framework/ielts-writing-framework';
+import {
+  questionFilter,
+  type WritingSurfaceGenerationOptions,
+} from './writing-surface-generation-options';
+import {
+  resolveLearningContentRuntime,
+  type LearningContentRuntime,
+} from './learning-content-openai-runtime';
+import { buildLearningContentCompletionParams } from './learning-content-completion-params';
 
 const PUBLIC_WRITING_QUESTION_STATUS = 'published';
 
@@ -45,21 +54,22 @@ export class CollocationService {
   // share ONE paid AI call instead of fanning out duplicate token spend.
   private readonly inFlight = new Map<string, Promise<CollocationSuggestionsResponse>>();
 
+  private readonly runtime: LearningContentRuntime;
+
   constructor(
     @Inject(MONGO_DB) private readonly db: Db,
     private readonly configService: ConfigService,
     private readonly aiUsageLogService: AiUsageLogService,
   ) {
-    const apiKey = this.configService.get<string>('OPENAI_API_KEY');
-    if (!apiKey) {
-      throw new Error('OPENAI_API_KEY environment variable is required');
-    }
-    const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
-    this.model = this.configService.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
-    this.openai = new OpenAI({ apiKey, baseURL });
+    this.runtime = resolveLearningContentRuntime(this.configService);
+    this.model = this.runtime.model;
+    this.openai = new OpenAI({ apiKey: this.runtime.apiKey, baseURL: this.runtime.baseURL });
   }
 
-  async getOrGenerateSuggestions(questionId: string): Promise<CollocationSuggestionsResponse | null> {
+  async getOrGenerateSuggestions(
+    questionId: string,
+    options?: WritingSurfaceGenerationOptions,
+  ): Promise<CollocationSuggestionsResponse | null> {
     const collection = this.db.collection<WritingQuestionDoc>('writing_questions');
 
     let objectId: ObjectId;
@@ -69,16 +79,13 @@ export class CollocationService {
       return null;
     }
 
-    const doc = await collection.findOne({
-      _id: objectId,
-      status: PUBLIC_WRITING_QUESTION_STATUS,
-    });
+    const doc = await collection.findOne(questionFilter(objectId, options));
     if (!doc) return null;
 
     // Versioned cache: serve only when the prompt version matches AND the
     // cached groups still parse — a mismatch or legacy shape regenerates.
     const cached = doc.collocationSuggestions;
-    if (cached && cached.version === COLLOCATION_PROMPT_VERSION) {
+    if (!options?.force && cached && cached.version === COLLOCATION_PROMPT_VERSION) {
       const cachedGroups = toCurrentCollocationGroups(cached.groups);
       if (cachedGroups) {
         return {
@@ -89,7 +96,7 @@ export class CollocationService {
       }
     }
 
-    return this.generateAndPersistSuggestions(questionId, objectId, doc, collection);
+    return this.generateAndPersistSuggestions(questionId, objectId, doc, collection, options);
   }
 
   /**
@@ -137,21 +144,26 @@ export class CollocationService {
    * In-flight-deduped generate+persist unit: concurrent callers for the same
    * question share one AI call and one cache write.
    */
-  private generateAndPersistSuggestions(
+  private async generateAndPersistSuggestions(
     questionId: string,
     objectId: ObjectId,
     question: WritingQuestionDoc,
     collection: Collection<WritingQuestionDoc>,
+    options?: WritingSurfaceGenerationOptions,
   ): Promise<CollocationSuggestionsResponse> {
     const existing = this.inFlight.get(questionId);
-    if (existing) return existing;
+    if (existing && !options?.force) return existing;
+    if (existing && options?.force) await existing.catch(() => undefined);
 
     const promise = this.generateAndPersistSuggestionsUncached(
       questionId,
       objectId,
       question,
       collection,
-    ).finally(() => this.inFlight.delete(questionId));
+      options,
+    ).finally(() => {
+      if (this.inFlight.get(questionId) === promise) this.inFlight.delete(questionId);
+    });
     this.inFlight.set(questionId, promise);
     return promise;
   }
@@ -161,21 +173,33 @@ export class CollocationService {
     objectId: ObjectId,
     question: WritingQuestionDoc,
     collection: Collection<WritingQuestionDoc>,
+    options?: WritingSurfaceGenerationOptions,
   ): Promise<CollocationSuggestionsResponse> {
+    const suppressStale = Boolean(options?.force || options?.allowUnpublished);
+    if (options?.force) {
+      await collection.updateOne(questionFilter(objectId, options), {
+        $unset: { collocationSuggestions: '' },
+      });
+    }
     try {
-      const groups = await this.generateWithAI(question);
+      const groups = await this.generateWithAI(question, options);
 
       const now = new Date();
-      await collection.updateOne(
-        { _id: objectId, status: PUBLIC_WRITING_QUESTION_STATUS },
-        { $set: { collocationSuggestions: { groups, generatedAt: now, version: COLLOCATION_PROMPT_VERSION } } },
-      );
+      const writeFilter = options?.force
+        ? { ...questionFilter(objectId, options), collocationSuggestions: { $exists: false } }
+        : questionFilter(objectId, options);
+      const writeResult = await collection.updateOne(writeFilter, {
+        $set: { collocationSuggestions: { groups, generatedAt: now, version: COLLOCATION_PROMPT_VERSION } },
+      });
+      if (writeResult.matchedCount !== 1) {
+        throw new Error('Question source changed during generation');
+      }
 
       return { questionId, groups, generatedAt: now.toISOString() };
     } catch (error) {
-      // Serve-stale: a failed regeneration must not discard renderable cached
-      // data — the stale set only reflects older prompt wording. Surface the
-      // error only when nothing cache-backed can be served at all.
+      // Serve-stale is public-only. Admin/force must surface the failure so a
+      // paid miss is not mistaken for a successful regeneration.
+      if (suppressStale) throw error;
       const stale = question.collocationSuggestions;
       const staleGroups = stale ? toCurrentCollocationGroups(stale.groups) : null;
       if (stale && staleGroups) {
@@ -193,54 +217,65 @@ export class CollocationService {
     }
   }
 
-  private async generateWithAI(question: WritingQuestionDoc): Promise<CollocationGroup[]> {
+  private async generateWithAI(
+    question: WritingQuestionDoc,
+    options?: WritingSurfaceGenerationOptions,
+  ): Promise<CollocationGroup[]> {
     const prompt = this.buildPrompt(question);
     const startTime = Date.now();
+    const userId = options?.operatorUserId ?? 'system';
 
-    let response: OpenAI.Chat.Completions.ChatCompletion;
-    try {
-      response = await this.openai.chat.completions.create({
-        model: this.model,
-        messages: [{ role: 'user', content: prompt }],
-        response_format: { type: 'json_object' },
-        // OPENAI_MODEL is a reasoning model (gpt-5.6-luna): reasoning tokens count
-        // against this budget, so headroom over the pre-reasoning 1024 avoids empty output.
-        max_completion_tokens: 6000,
-      });
-    } catch (err) {
-      const latencyMs = Date.now() - startTime;
+    const logUsage = (
+      response: OpenAI.Chat.Completions.ChatCompletion | undefined,
+      success: boolean,
+      error?: string,
+    ) => {
       this.aiUsageLogService.logUsage({
-        userId: 'system',
+        userId,
         type: 'collocation_suggestions',
         referenceId: question._id,
         model: this.model,
-        promptTokens: 0,
-        completionTokens: 0,
-        totalTokens: 0,
-        latencyMs,
-        success: false,
-        error: err instanceof Error ? err.message : String(err),
+        promptTokens: response?.usage?.prompt_tokens ?? 0,
+        completionTokens: response?.usage?.completion_tokens ?? 0,
+        totalTokens: response?.usage?.total_tokens ?? 0,
+        latencyMs: Date.now() - startTime,
+        success,
+        error,
       });
-      throw err;
+    };
+
+    const request = async (messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[]) => {
+      try {
+        return await this.openai.chat.completions.create(
+          buildLearningContentCompletionParams({
+            model: this.model,
+            messages,
+            maxTokens: 6000,
+            baseURL: this.runtime.baseURL,
+          }),
+        );
+      } catch (err) {
+        logUsage(undefined, false, err instanceof Error ? err.message : String(err));
+        throw err;
+      }
+    };
+
+    let response = await request([{ role: 'user', content: prompt }]);
+    let text = response.choices[0]?.message?.content;
+    if (!text?.trim()) {
+      logUsage(response, false, 'Empty response from OpenAI');
+      response = await request([
+        { role: 'user', content: prompt },
+        { role: 'user', content: 'Return the JSON object now.' },
+      ]);
+      text = response.choices[0]?.message?.content;
+      if (!text?.trim()) {
+        logUsage(response, false, 'Empty response from OpenAI');
+        throw new Error('Empty response from OpenAI');
+      }
     }
 
-    const latencyMs = Date.now() - startTime;
-    this.aiUsageLogService.logUsage({
-      userId: 'system',
-      type: 'collocation_suggestions',
-      referenceId: question._id,
-      model: this.model,
-      promptTokens: response.usage?.prompt_tokens ?? 0,
-      completionTokens: response.usage?.completion_tokens ?? 0,
-      totalTokens: response.usage?.total_tokens ?? 0,
-      latencyMs,
-      success: true,
-    });
-
-    const text = response.choices[0]?.message?.content;
-    if (!text) {
-      throw new Error('Empty response from OpenAI');
-    }
+    logUsage(response, true);
 
     let parsed: unknown;
     try {
@@ -320,7 +355,13 @@ function readGuideVisualType(question: WritingQuestionDoc): string | undefined {
   return undefined;
 }
 
-function toCurrentCollocationGroups(groups: unknown): CollocationGroup[] | null {
+/**
+ * Parse a cached groups payload against the current prompt shape without
+ * throwing — used by read paths that treat an unparseable cache as a miss.
+ * Exported for the admin learning-content service, which shares the same
+ * parse-or-miss semantics without injecting this (AI-carrying) class.
+ */
+export function toCurrentCollocationGroups(groups: unknown): CollocationGroup[] | null {
   try {
     return parseCollocationGroups(groups);
   } catch {
@@ -328,7 +369,13 @@ function toCurrentCollocationGroups(groups: unknown): CollocationGroup[] | null 
   }
 }
 
-function parseCollocationGroups(groups: unknown): CollocationGroup[] {
+/**
+ * Validate + normalize a collocation groups payload. Throws on any structural
+ * violation (empty array, missing category/items, blank phrase or meaning).
+ * The admin PATCH path relies on the same throwing contract as the generate
+ * path so both write identically parsed bytes.
+ */
+export function parseCollocationGroups(groups: unknown): CollocationGroup[] {
   if (!Array.isArray(groups) || groups.length === 0) {
     throw new Error('Invalid AI response format: expected non-empty groups array');
   }

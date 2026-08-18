@@ -14,6 +14,15 @@ import {
 } from '@writebuddy/contracts';
 import { buildWritingGuideMessages } from './writing-guide-prompt-builder';
 import { isCachedWritingGuideCurrent, parseGeneratedWritingGuide } from './writing-guide-model-output';
+import {
+  questionFilter,
+  type WritingSurfaceGenerationOptions,
+} from './writing-surface-generation-options';
+import {
+  resolveLearningContentRuntime,
+  type LearningContentRuntime,
+} from './learning-content-openai-runtime';
+import { buildLearningContentCompletionParams } from './learning-content-completion-params';
 
 /** Inline sleep helper (matches fetch-json-with-retry.ts convention — no shared util yet). */
 function sleep(ms: number): Promise<void> {
@@ -22,10 +31,7 @@ function sleep(ms: number): Promise<void> {
 
 const PUBLIC_WRITING_QUESTION_STATUS = 'published';
 
-// OPENAI_MODEL is a reasoning model (gpt-5.6-luna): reasoning tokens count
-// against this budget on top of the generated scaffold, so the rich Task 2
-// guide needs headroom well above the legacy 6000. Truncation is caught via
-// finish_reason and routed through the repair loop rather than parsed blind.
+// Learning-content runtime; token budget is applied through the host-aware adapter.
 const MAX_COMPLETION_TOKENS = 12000;
 
 interface WritingQuestionDoc {
@@ -66,21 +72,22 @@ export class WritingGuideService {
   // write instead of fanning out into duplicate token spend + duplicate writes.
   private readonly inFlight = new Map<string, Promise<{ sections: GuideSection[]; generatedAt: Date }>>();
 
+  private readonly runtime: LearningContentRuntime;
+
   constructor(
     @Inject(MONGO_DB) private readonly db: Db,
     private readonly configService: ConfigService,
     private readonly aiUsageLogService: AiUsageLogService,
   ) {
-    const apiKey = this.configService.get<string>('OPENAI_API_KEY');
-    if (!apiKey) {
-      throw new Error('OPENAI_API_KEY environment variable is required');
-    }
-    const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
-    this.model = this.configService.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
-    this.openai = new OpenAI({ apiKey, baseURL });
+    this.runtime = resolveLearningContentRuntime(this.configService);
+    this.model = this.runtime.model;
+    this.openai = new OpenAI({ apiKey: this.runtime.apiKey, baseURL: this.runtime.baseURL });
   }
 
-  async getOrGenerateGuide(questionId: string): Promise<WritingGuideResponse | null> {
+  async getOrGenerateGuide(
+    questionId: string,
+    options?: WritingSurfaceGenerationOptions,
+  ): Promise<WritingGuideResponse | null> {
     const collection = this.db.collection<WritingQuestionDoc>('writing_questions');
 
     let objectId: ObjectId;
@@ -90,10 +97,7 @@ export class WritingGuideService {
       return null;
     }
 
-    const doc = await collection.findOne({
-      _id: objectId,
-      status: PUBLIC_WRITING_QUESTION_STATUS,
-    });
+    const doc = await collection.findOne(questionFilter(objectId, options));
     if (!doc) return null;
 
     // Versioned cache: serve cached sections only when the schema version
@@ -101,7 +105,7 @@ export class WritingGuideService {
     // framework (a current-stamp cache can predate the 4-part Task 2 lock).
     // A missing/stale version or a parse failure triggers a lazy regenerate
     // (no big-bang invalidate; prewarm backfills in the background).
-    const cached = this.isFreshGuide(doc) ? doc.writingGuide : undefined;
+    const cached = !options?.force && this.isFreshGuide(doc) ? doc.writingGuide : undefined;
     if (cached) {
       return {
         questionId,
@@ -111,7 +115,7 @@ export class WritingGuideService {
       };
     }
 
-    const generated = await this.generateAndPersistGuide(doc, collection);
+    const generated = await this.generateAndPersistGuide(doc, collection, options);
 
     return {
       questionId,
@@ -257,13 +261,19 @@ export class WritingGuideService {
   private async generateAndPersistGuide(
     question: WritingQuestionDoc,
     collection: Collection<WritingQuestionDoc>,
+    options?: WritingSurfaceGenerationOptions,
   ): Promise<{ sections: GuideSection[]; generatedAt: Date }> {
     const key = question._id.toString();
+    // Force must not return a lazy run already in flight. Wait for it first so
+    // its write cannot land after we $unset, then start a fresh run.
     const existing = this.inFlight.get(key);
-    if (existing) return existing;
+    if (existing && !options?.force) return existing;
+    if (existing && options?.force) await existing.catch(() => undefined);
 
-    const promise = this.generateAndPersistGuideUncached(question, collection).finally(() =>
-      this.inFlight.delete(key),
+    const promise = this.generateAndPersistGuideUncached(question, collection, options).finally(
+      () => {
+        if (this.inFlight.get(key) === promise) this.inFlight.delete(key);
+      },
     );
     this.inFlight.set(key, promise);
     return promise;
@@ -272,6 +282,7 @@ export class WritingGuideService {
   private async generateAndPersistGuideUncached(
     question: WritingQuestionDoc,
     collection: Collection<WritingQuestionDoc>,
+    options?: WritingSurfaceGenerationOptions,
   ): Promise<{ sections: GuideSection[]; generatedAt: Date }> {
     // A task outside the enum cannot produce a framework-valid guide: the
     // freshness gate would keep rejecting whatever gets persisted, so every
@@ -280,6 +291,12 @@ export class WritingGuideService {
     if (question.task !== 'task1' && question.task !== 'task2') {
       throw new Error(`Cannot generate writing guide for unsupported task "${question.task}"`);
     }
+    if (options?.force) {
+      await collection.updateOne(questionFilter(question._id, options), {
+        $unset: { writingGuide: '' },
+      });
+    }
+    const userId = options?.operatorUserId ?? 'system';
     const responses = new Map<'initial' | 'repair', OpenAI.Chat.Completions.ChatCompletion>();
     // Carry the finish_reason from callModel into validate, since validate
     // only sees the raw text. When the model hit the token cap (length) the
@@ -293,15 +310,17 @@ export class WritingGuideService {
 
     const { value: sections } = await runValidatedWritingGeneration({
       callModel: async ({ attemptKind, previousIssues }) => {
-        const response = await this.openai.chat.completions.create({
-          model: this.model,
-          messages: buildWritingGuideMessages(
-            { ...question, imageUrl: guideImageUrl },
-            attemptKind === 'repair' ? previousIssues : [],
-          ),
-          response_format: { type: 'json_object' },
-          max_completion_tokens: MAX_COMPLETION_TOKENS,
-        });
+        const response = await this.openai.chat.completions.create(
+          buildLearningContentCompletionParams({
+            model: this.model,
+            messages: buildWritingGuideMessages(
+              { ...question, imageUrl: guideImageUrl },
+              attemptKind === 'repair' ? previousIssues : [],
+            ),
+            maxTokens: MAX_COMPLETION_TOKENS,
+            baseURL: this.runtime.baseURL,
+          }),
+        );
         responses.set(attemptKind, response);
         // Capture finish_reason for validate, then return the text as-received.
         // Returning (not throwing) on truncation lets the validator fail and
@@ -325,7 +344,7 @@ export class WritingGuideService {
       onAttempt: async (event) => {
         const response = responses.get(event.attemptKind);
         await this.aiUsageLogService.logUsageAsync({
-          userId: 'system',
+          userId,
           type: 'writing_guide',
           referenceId: question._id,
           model: this.model,
@@ -345,14 +364,17 @@ export class WritingGuideService {
     });
 
     const generatedAt = new Date();
-    await collection.updateOne(
-      { _id: question._id, status: PUBLIC_WRITING_QUESTION_STATUS },
-      {
-        $set: {
-          writingGuide: { sections, generatedAt, version: GUIDE_SCHEMA_VERSION },
-        },
+    const writeFilter = options?.force
+      ? { ...questionFilter(question._id, options), writingGuide: { $exists: false } }
+      : questionFilter(question._id, options);
+    const writeResult = await collection.updateOne(writeFilter, {
+      $set: {
+        writingGuide: { sections, generatedAt, version: GUIDE_SCHEMA_VERSION },
       },
-    );
+    });
+    if (writeResult.matchedCount !== 1) {
+      throw new Error('Question source changed during generation');
+    }
     return { sections, generatedAt };
   }
 
