@@ -5,10 +5,11 @@ import { describe, it } from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-// Presentational contract of the paragraph-feedback section plus a source
-// composition guard that GradingResults actually wires it in. GradingResults
-// itself is not statically rendered here (heavy hook/context deps); the section
-// is the honest seam for the surfaced-vs-hidden behaviour.
+// Presentational contract of the paragraph-feedback section plus source
+// composition guards that GradingResults wires it (and the Task 2
+// display-suppressed sentence-corrections table) in. GradingResults itself is
+// not statically rendered here (heavy hook/context deps); the sections are the
+// honest seam for the surfaced-vs-hidden behaviour.
 
 const feedback = [
   {
@@ -56,6 +57,16 @@ describe("GradingResults composition", () => {
     // historical Task 2 docs that still carry paragraphFeedback are hidden too.
     assert.match(source, /question\?\.task !== "task2"/u);
     assert.match(source, /<GradingParagraphFeedbackSection feedback=\{result\.paragraphFeedback\}/u);
+  });
+
+  it("imports the sentence-corrections section and gates it behind task !== task2", () => {
+    assert.match(source, /import \{ GradingSentenceCorrectionsSection \} from "\.\/grading-sentence-corrections-section"/u);
+    // Task 2 hides the standalone sentence-corrections table because the
+    // full-essay rewrite already realizes its rewrites; the data is still
+    // generated, persisted, and fed into the rewrite — only its display is
+    // suppressed. Fail-open gating keeps the table when question context is
+    // unknown or missing.
+    assert.match(source, /question\?\.task !== "task2" && \(\s*<GradingSentenceCorrectionsSection/u);
   });
 
   it("does not surface subCriteria as a new UI block in this composition", () => {

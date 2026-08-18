@@ -192,14 +192,24 @@ export function GradingResults({
           logicAnalysis={result.logicAnalysis}
           task={question?.task}
         />
-        <GradingSentenceCorrectionsSection sentenceCorrections={result.sentenceCorrections} />
         {/*
-          Paragraph-level feedback is Task 1 only. Task 2 gets logicAnalysis +
-          sentenceCorrections as its examiner-depth blocks, so the per-paragraph
-          section is hidden for Task 2 across every surface that renders results
-          (live, submission detail, shared view, Full Test panels). Gating on
-          question?.task fail-open covers unknown/missing question context, while
-          historical Task 2 docs that still carry paragraphFeedback are hidden too.
+          Sentence corrections are hidden on Task 2: the full-essay rewrite
+          already realizes these sentence rewrites, so the standalone table is
+          redundant noise there. The data is still generated, persisted, and fed
+          into the rewrite — only its display is suppressed. Gating on
+          question?.task fail-open keeps the section when question context is
+          unknown or missing.
+        */}
+        {question?.task !== "task2" && (
+          <GradingSentenceCorrectionsSection sentenceCorrections={result.sentenceCorrections} />
+        )}
+        {/*
+          Paragraph-level feedback is Task 1 only. Task 2 gets logicAnalysis as
+          its examiner-depth block, so the per-paragraph section is hidden for
+          Task 2 across every surface that renders results (live, submission
+          detail, shared view, Full Test panels). Gating on question?.task
+          fail-open covers unknown/missing question context, while historical
+          Task 2 docs that still carry paragraphFeedback are hidden too.
         */}
         {question?.task !== "task2" && (
           <GradingParagraphFeedbackSection feedback={result.paragraphFeedback} />
