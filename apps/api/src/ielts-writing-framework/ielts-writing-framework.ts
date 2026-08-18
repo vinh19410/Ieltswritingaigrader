@@ -1,6 +1,6 @@
 export type IeltsWritingTask = 'task1' | 'task2';
 
-export const IELTS_WRITING_FRAMEWORK_VERSION = '2026-08-16-v1';
+export const IELTS_WRITING_FRAMEWORK_VERSION = '2026-08-18-v1';
 
 const TASK_2_GENERATION_RULES = [
   'Write 250-300 words (hard minimum 250, hard maximum 300) in exactly four paragraphs: introduction, body1, body2, conclusion.',

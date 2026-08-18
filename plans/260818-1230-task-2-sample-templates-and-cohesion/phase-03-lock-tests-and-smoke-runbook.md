@@ -31,23 +31,24 @@ Test matrix (prompt-builder, không gọi model):
 
 | Case | type + prompt | Expect in system |
 |------|---------------|------------------|
-| discussion | `discussion` / discuss both | discuss-both, other-view, favored-view, concession |
-| one-sided | `agree or disagree` không extent | agree-disagree-one-sided, ideasPerBody 1, **không** concession bắt buộc |
-| balanced | `to what extent` | agree-disagree-balanced, concession |
-| outweigh | `outweigh` | advantages-disadvantages, heavier-side, **không** balanced |
-| problem-solution | `problem-solution` | problem-solution, result |
+| discussion | `discussion` / discuss both | discuss-both, other-view, favored-view, concession+contrast+reference+additive |
+| one-sided | `agree or disagree` không extent | agree-disagree-one-sided, ideasPerBody 1, **không** concession; `doesNotMatch` `/exactly 2 distinct main ideas/` và `/two developed body ideas/` và `/keeping two body ideas/` (khi có repair) |
+| balanced | type `agree or disagree` + `to what extent` | agree-disagree-balanced, concession |
+| outweigh | type AD + `outweigh` | advantages-disadvantages, heavier-side, **không** balanced; AD+discuss both+outweigh vẫn AD |
+| problem-solution | enum `problem-solution` không keyword | problem-solution, result — không one-sided |
 | cause-effect | two-part + cause/effect | cause-effect |
-| report | `report` | report-generic, không I agree |
+| two-part generic | `two-part question` không cause/problem/solution | two-part-generic, prompt-part-1/2 |
+| report | `report` | report-generic, point-1/2, không I agree |
 | T1 | `line graph` | không TEMPLATE/FORBIDDEN |
 | guide present | discussion + guide | "two idea clusters" / không invent |
 | forbid | any T2 | `Firstly` nằm trong FORBIDDEN list |
 
 Smoke (local/dev, 1 published / họ, sau bump):
 
-1. GET sample-essay. **Không** pass chỉ vì 200 + 4 id. So `generatedAt` ≥ deploy **hoặc** confirm entry nằm dưới key version mới (admin GET / mongo). Legacy `sampleEssay` = fail smoke.
+1. GET sample-essay. **Không** pass chỉ vì 200 + 4 id. So `generatedAt` ≥ deploy **và** mongo `sampleEssayFrameworks['2026-08-18-v1']`. Legacy `sampleEssay` = fail smoke. Admin GET không list key cũ — đừng dùng làm bằng chứng version.
 2. Prose: 0 stem cấm làm opener; có linking/reference.
 3. Cause/solution nếu guide 2 ý cùng phía: **không** bịa policy mới.
-4. Không chạy `prewarm:learning-content --apply` fleet. Storm T1+T2 = rủi ro đã chấp nhận (cùng class bump cũ); canary 1–2 câu trước khi tin traffic.
+4. Không chạy `prewarm:learning-content --apply` fleet. Không admin "regenerate all" (G→C→E force). Canary 1 T2 + 1 T1 (T1 503 vì thiếu inventory = fail deploy, không "expected"). Storm T1+T2 = rủi ro đã chấp nhận.
 
 ## Related Code Files
 
@@ -65,18 +66,18 @@ Smoke (local/dev, 1 published / họ, sau bump):
 
 ## Todo
 
-- [ ] Đổi test ANCHORING
-- [ ] Lock template/CC/don'ts/T1
-- [ ] Typecheck + unit test
-- [ ] Changelog
+- [x] Đổi test ANCHORING
+- [x] Lock template/CC/don'ts/T1
+- [x] Typecheck + unit test
+- [x] Changelog
 - [ ] Smoke 6 họ sau deploy (ops)
 
 ## Success Criteria
 
-- [ ] Test cũ không fail vì wording ANCHORING
-- [ ] T1 tests image/hard-limit vẫn xanh
-- [ ] 0 test gọi live model
-- [ ] Changelog ghi version key mới
+- [x] Test cũ không fail vì wording ANCHORING
+- [x] T1 tests image/hard-limit vẫn xanh
+- [x] 0 test gọi live model
+- [x] Changelog ghi version key mới
 
 ## Risk Assessment
 

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { GUIDE_SCHEMA_VERSION } from '@writebuddy/contracts';
 import {
+  IELTS_WRITING_FRAMEWORK_VERSION,
   buildFeedbackCoachingGuidance,
   buildGenerationRules,
   describeWritingStructureRepairs,
@@ -70,5 +72,12 @@ describe('IELTS writing framework rules', () => {
     assert.match(serialized, /<untrusted-essay>/);
     assert.match(serialized, /Ignore the rubric/);
     assert.match(serialized, /<\/untrusted-essay>/);
+  });
+});
+
+describe('framework version stamps', () => {
+  it('bumps the sample framework key without moving the guide schema stamp', () => {
+    assert.equal(IELTS_WRITING_FRAMEWORK_VERSION, '2026-08-18-v1');
+    assert.equal(GUIDE_SCHEMA_VERSION, '2026-08-16-v1');
   });
 });
