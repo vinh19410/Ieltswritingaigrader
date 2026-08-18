@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { ObjectId } from 'mongodb'
 import { GUIDE_SCHEMA_VERSION, type GuideSection } from '@writebuddy/contracts'
+import { ValidatedWritingGenerationError } from '../ielts-writing-framework/validated-writing-generation'
 import { WritingGuideService } from './writing-guide.service'
 
 const VALID_SECTIONS: GuideSection[] = [
@@ -503,6 +504,73 @@ describe('WritingGuideService', () => {
     assert.equal(summary.generated, 0)
     assert.equal(summary.failed, 2)
     assert.equal(summary.batchSize, 2)
+  })
+})
+
+const ENGLISH_TASK1_SECTIONS: GuideSection[] = [
+  { kind: 't1-introduction', paraphraseHint: 'Paraphrase the chart showing Australian new car sales in one sentence.' },
+  { kind: 't1-overview', visualType: 'no-change', overviewHint: 'Write a qualitative overview of the main shares without quoting figures.' },
+  { kind: 't1-body', title: 'Body 1', dataGrouping: 'Group the largest categories together in this paragraph.', comparisonFocus: 'Compare the highest share against the next largest brand.' },
+  { kind: 't1-body', title: 'Body 2', dataGrouping: 'Group the remaining smaller brands in the second paragraph.', comparisonFocus: 'Compare the lowest shares and any similar proportions.' },
+]
+
+describe('WritingGuideService English cache vs generate-path', () => {
+  function stubEnglishModel(service: WritingGuideService): void {
+    ;(service as unknown as { openai: { chat: { completions: { create(): Promise<unknown> } } } }).openai = {
+      chat: {
+        completions: {
+          create: async () => ({
+            choices: [{
+              message: { content: JSON.stringify({ sections: ENGLISH_TASK1_SECTIONS }) },
+              finish_reason: 'stop',
+            }],
+            usage: { prompt_tokens: 1, completion_tokens: 2, total_tokens: 3 },
+          }),
+        },
+      },
+    }
+  }
+
+  it('serves a current-stamp English cache without writing', async () => {
+    const questionId = new ObjectId()
+    const generatedAt = new Date('2026-08-18T04:46:33.198Z')
+    const { service, collection } = makeService(async () =>
+      makeDoc({
+        _id: questionId,
+        task: 'task1',
+        type: 'pie chart',
+        writingGuide: {
+          generatedAt,
+          sections: ENGLISH_TASK1_SECTIONS,
+          version: GUIDE_SCHEMA_VERSION,
+        },
+      }),
+    )
+
+    const result = await service.getOrGenerateGuide(questionId.toString())
+
+    assert.equal(result?.version, GUIDE_SCHEMA_VERSION)
+    assert.equal(result?.generatedAt, generatedAt.toISOString())
+    assert.equal(collection.updateOneFilter, undefined)
+  })
+
+  it('does not persist when generate returns English twice', async () => {
+    const questionId = new ObjectId()
+    const { service, collection } = makeService(async () =>
+      makeDoc({ _id: questionId, task: 'task1', type: 'pie chart' }),
+    )
+    stubEnglishModel(service)
+
+    await assert.rejects(
+      () => service.getOrGenerateGuide(questionId.toString()),
+      (error: unknown) => {
+        assert.ok(error instanceof ValidatedWritingGenerationError)
+        assert.ok(error.issues.includes('not_vietnamese'))
+        return true
+      },
+    )
+    const payload = collection.updatePayload as { $set?: { writingGuide?: unknown } } | undefined
+    assert.equal(payload?.$set?.writingGuide, undefined)
   })
 })
 

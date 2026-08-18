@@ -41,14 +41,14 @@ function buildTask2GuideSections(withLegacyChips = false): GuideSection[] {
     {
       kind: 'body',
       title: 'Body 1',
-      topicSentence: 'Elite facilities drive prestige',
+      topicSentence: 'Cơ sở tinh hoa tạo uy tín.',
       ideas: [{ idea: 'i', explain: 'e', example: 'x', effect: 'f' }],
       collocations: chips,
     },
     {
       kind: 'body',
       title: 'Body 2',
-      topicSentence: 'Community facilities matter more',
+      topicSentence: 'Cơ sở cộng đồng quan trọng hơn.',
       ideas: [{ idea: 'i', explain: 'e', example: 'x', effect: 'f' }],
       collocations: [],
     },
@@ -459,6 +459,75 @@ describe('AdminQuestionLearningContentService.updateWritingGuide', () => {
       storedSections,
     );
   });
+
+  it('returns a current English cache on GET without language-checking the stored bytes', async () => {
+    const englishSections: GuideSection[] = [
+      { kind: 'intro', paraphraseHint: 'Paraphrase the prompt in one academic sentence.', thesisHint: 'State a clear position in one sentence.' },
+      {
+        kind: 'body',
+        title: 'Body 1',
+        topicSentence: 'Elite facilities drive prestige in global rankings.',
+        ideas: [{ idea: 'Prestige attracts talent', explain: 'Students choose famous campuses', example: 'Ivy League funding', effect: 'Rankings rise further' }],
+        collocations: [],
+      },
+      {
+        kind: 'body',
+        title: 'Body 2',
+        topicSentence: 'Community facilities matter more for most learners.',
+        ideas: [{ idea: 'Access beats prestige', explain: 'Local gyms serve more people', example: 'Municipal libraries', effect: 'Equity improves' }],
+        collocations: [],
+      },
+      { kind: 'conclusion', summary: 'Sum up both sides without new ideas.', restate: 'Reaffirm the chosen position clearly.' },
+      { kind: 'paraphrasing', chains: [['funding rises', 'programmes expand']] },
+    ]
+    const { service, doc } = makeService([
+      seedQuestion({
+        writingGuide: { sections: englishSections, generatedAt: new Date('2026-08-18T04:46:33.198Z'), version: GUIDE_SCHEMA_VERSION },
+      }),
+    ])
+
+    const result = await service.getWritingGuide(String(doc._id))
+    assert.equal(result.validity, 'current')
+    assert.equal(result.version, GUIDE_SCHEMA_VERSION)
+  })
+
+  it('rejects a fully English PATCH with not_vietnamese and persists nothing', async () => {
+    const doc = seedQuestion({
+      writingGuide: { sections: buildTask2GuideSections(), generatedAt: new Date(), version: GUIDE_SCHEMA_VERSION },
+    })
+    const { service, db } = makeService([doc])
+    const englishPatch: GuideSection[] = [
+      { kind: 'intro', paraphraseHint: 'Paraphrase the prompt in one academic sentence.', thesisHint: 'State a clear position in one sentence.' },
+      {
+        kind: 'body',
+        title: 'Body 1',
+        topicSentence: 'Elite facilities drive prestige in global rankings.',
+        ideas: [{ idea: 'Prestige attracts talent', explain: 'Students choose famous campuses', example: 'Ivy League funding', effect: 'Rankings rise further' }],
+        collocations: [],
+      },
+      {
+        kind: 'body',
+        title: 'Body 2',
+        topicSentence: 'Community facilities matter more for most learners.',
+        ideas: [{ idea: 'Access beats prestige', explain: 'Local gyms serve more people', example: 'Municipal libraries', effect: 'Equity improves' }],
+        collocations: [],
+      },
+      { kind: 'conclusion', summary: 'Sum up both sides without new ideas.', restate: 'Reaffirm the chosen position clearly.' },
+      { kind: 'paraphrasing', chains: [['funding rises', 'programmes expand']] },
+    ]
+
+    await assert.rejects(
+      () => service.updateWritingGuide(String(doc._id), { sections: englishPatch }),
+      (err: unknown) => {
+        assert.ok(err instanceof BadRequestException)
+        const response = err.getResponse() as { message: string; issues: string[] }
+        assert.equal(response.message, 'Invalid body')
+        assert.deepEqual(response.issues, ['not_vietnamese'])
+        return true
+      },
+    )
+    assert.equal(db.calls.findOneAndUpdate, 0)
+  })
 
   it('rejects a foreign-script guide with its parser issues and persists nothing', async () => {
     const doc = seedQuestion({
