@@ -197,8 +197,8 @@ export function GradingResults({
           already realizes these sentence rewrites, so the standalone table is
           redundant noise there. The data is still generated, persisted, and fed
           into the rewrite — only its display is suppressed. Gating on
-          question?.task fail-open keeps the section for any non-task2 data and
-          unknown question context.
+          question?.task fail-open keeps the section when question context is
+          unknown or missing.
         */}
         {question?.task !== "task2" && (
           <GradingSentenceCorrectionsSection sentenceCorrections={result.sentenceCorrections} />
