@@ -8,7 +8,13 @@ Last updated: 2026-08-18
 
 ## Status
 
-Current state: monorepo with three apps (web, API, blog) plus shared contracts; official workspace release **v0.0.48**. Rebranding to WriteBuddy is largely done (brand name, domain `writebuddy.io.vn`, Astro SEO blog live). Product surface includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin ops console + users directory + question CRUD + watermark removal + question image upload + generate/review of learning surfaces before publish, Task 1 severity badges, global product-feedback FAB, durable submission history + progress tracking, leaderboard, onboarding entry test, user settings, and a live paid subscription flow (Sepay VietQR checkout + quota tiers).
+Current state: monorepo with three apps (web, API, blog) plus shared contracts; official workspace release **v0.0.50**. Rebranding to WriteBuddy is largely done (brand name, domain `writebuddy.io.vn`, Astro SEO blog live). Product surface includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin ops console + users directory + question CRUD + watermark removal + question image upload + generate/review of learning surfaces before publish, Task 1 severity badges, global product-feedback FAB, durable submission history + progress tracking, leaderboard, onboarding entry test, user settings, and a live paid subscription flow (Sepay VietQR checkout + quota tiers).
+
+**Shipped in v0.0.50 (guide language + T1 inventory + T2 templates):**
+
+- Writing-guide English leak: `checkGuideTeacherLanguage` on generate + admin PATCH only; no parse-on-read; no `GUIDE_SCHEMA_VERSION` bump; student chrome labels VI (issue #225 / PR #227).
+- Task 1 visual inventory: one luna vision persisted as `writing_questions.visualInventory`; G/C/E still Flash from inventory text; official DeepSeek stays text-only; T1 HIT requires matching inventory hash; invalid/missing image fail-closed (issue #228 / PR #229).
+- Task 2 sample templates + cohesion: closed teacher template/role set; cohesion functions in the prompt (no fail-closed token lint); `IELTS_WRITING_FRAMEWORK_VERSION` = `2026-08-18-v1` lazy GET miss; no fleet prewarm (issue #226 / PR #230).
 
 **Shipped in v0.0.48 (admin QC + learning-content model isolation):**
 
@@ -152,7 +158,7 @@ The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Ca
 - API-backed grading may be mistaken for production-ready behavior.
 - A large prototype cleanup could drift into unnecessary scope.
 - Full Test may be mistaken for durable user history even though its browser state is still session-bound.
-- Sample public path lazily generates on first access, so the first reader of a question pays generation latency (and a paid AI run) unless the operator prewarms; a failed generation falls back to the legacy essay or 503 — for Task 1 that fallback must itself keep the overview free of specific figures or the endpoint fails closed.
+- Sample public path lazily generates on first access, so the first reader of a question pays generation latency (and a paid AI run) unless the operator prewarms. Task 2 may fall back to the legacy essay or 503; Task 1 rethrows (503), including invalid/missing image. This release must **not** fleet-prewarm — see [deployment-guide](./deployment-guide.md#sample-essay-framework-rollout).
 - The API grading path could be mistaken for hardened production grading if docs and route messages drift.
 - Grading model decisions could be made from synthetic smoke data instead of private teacher-scored eval metrics.
 - Prompt calibration was accepted by exception despite failed score/quote gates; release work must keep those caveats visible.
