@@ -62,7 +62,7 @@ function IntroSectionView({
   color: string;
 }) {
   return (
-    <GuideSection title="Introduction" color={color}>
+    <GuideSection title="Giới thiệu" color={color}>
       <LabeledHint label="Câu 1 — Paraphrase đề" text={section.paraphraseHint} />
       <LabeledHint label="Câu 2 — Thesis" text={section.thesisHint} />
     </GuideSection>
@@ -97,10 +97,10 @@ function BodySectionView({
 
 function IdeaChain({ idea }: { idea: BodyIdea }) {
   const rows: Array<[string, string]> = [
-    ["Idea", idea.idea],
-    ["Explain", idea.explain],
-    ["Example", idea.example],
-    ["Effect", idea.effect],
+    ["Ý", idea.idea],
+    ["Giải thích", idea.explain],
+    ["Ví dụ", idea.example],
+    ["Hiệu quả", idea.effect],
   ];
   return (
     <div className="space-y-0.5">
@@ -108,11 +108,11 @@ function IdeaChain({ idea }: { idea: BodyIdea }) {
         // Same named-container contract as LabeledHint: stacked below 272px
         // pane width, label-beside-text row at 272px+.
         <div key={label} className="flex flex-col gap-1.5 @min-[272px]/guide:flex-row">
-          <span className="w-auto @min-[272px]/guide:w-16 @min-[272px]/guide:shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <span className="w-auto @min-[272px]/guide:w-24 @min-[272px]/guide:shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             {label}
           </span>
           {/* The Idea row is the primary content; the rest stay muted support rows. */}
-          <span className={`min-w-0 break-words ${label === "Idea" ? "font-medium text-foreground" : "text-muted-foreground"}`}>
+          <span className={`min-w-0 break-words ${label === "Ý" ? "font-medium text-foreground" : "text-muted-foreground"}`}>
             {text}
           </span>
         </div>
@@ -129,7 +129,7 @@ function ConclusionSectionView({
   color: string;
 }) {
   return (
-    <GuideSection title="Conclusion" color={color}>
+    <GuideSection title="Kết luận" color={color}>
       <LabeledHint label="Tóm tắt" text={section.summary} />
       <LabeledHint label="Khẳng định lại" text={section.restate} />
     </GuideSection>
@@ -144,7 +144,7 @@ function ParaphrasingSectionView({
   color: string;
 }) {
   return (
-    <GuideSection title="Paraphrasing" color={color}>
+    <GuideSection title="Diễn đạt lại" color={color}>
       <ul className="space-y-1.5">
         {section.chains.map((chain, i) => (
           <li key={i} className="flex flex-wrap items-center gap-1 text-muted-foreground">

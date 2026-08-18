@@ -20,6 +20,13 @@ import type { SampleEssayFrameworkEntry, WritingQuestionSampleDoc } from './samp
 import { CollocationService } from './collocation.service';
 import { WritingGuideService } from './writing-guide.service';
 import {
+  MISSING_TASK1_VISUAL_MESSAGE,
+  hasMatchingTask1VisualStamp,
+  isCurrentTask1VisualInventory,
+  serializeVisualInventoryForPrompt,
+  type Task1VisualInventory,
+} from './task1-visual-inventory';
+import {
   questionFilter,
   type WritingSurfaceGenerationOptions,
 } from './writing-surface-generation-options';
@@ -199,6 +206,9 @@ export class SampleEssayFrameworkService {
       this.collocationService.getOrGenerateSuggestions(questionId, depOptions),
     ]);
     if (guideResult.status === 'rejected') throw guideResult.reason;
+    if (question.task === 'task1' && collocationResult.status === 'rejected') {
+      throw collocationResult.reason;
+    }
     if (collocationResult.status === 'rejected') {
       console.warn(
         `Collocation generation failed for question ${questionId}; generating essay without collocation anchor`,
@@ -212,8 +222,15 @@ export class SampleEssayFrameworkService {
     const cachedAfterDeps = this.currentEntry(question, version);
     if (cachedAfterDeps) return { entry: cachedAfterDeps, fromCache: true };
 
-    const imageUrl = question.task === 'task1' ? this.validateTask1Image(question.imageUrl) : undefined;
-    if (question.task === 'task1' && !imageUrl) throw new Error('Missing or invalid Task 1 visual');
+    if (question.task === 'task1') {
+      if (!isCurrentTask1VisualInventory(question)) {
+        throw new Error(MISSING_TASK1_VISUAL_MESSAGE);
+      }
+      if (!hasMatchingTask1VisualStamp(question, question.collocationSuggestions?.visualContentHash)) {
+        throw new Error(MISSING_TASK1_VISUAL_MESSAGE);
+      }
+    }
+    const imageUrl = question.task === 'task1' ? undefined : this.validateTask1Image(question.imageUrl);
 
     const anchors = this.buildAnchors(question);
     const phrases = anchors.collocations?.groups.flatMap(({ items }) => items.map(({ phrase }) => phrase)) ?? [];
@@ -234,7 +251,15 @@ export class SampleEssayFrameworkService {
         const response = await this.openai.chat.completions.create(
           buildLearningContentCompletionParams({
             model: this.model,
-            messages: buildSampleEssayMessages(question, imageUrl, attemptKind === 'repair' ? previousIssues : [], anchors),
+            messages: buildSampleEssayMessages(
+              question,
+              imageUrl,
+              attemptKind === 'repair' ? previousIssues : [],
+              anchors,
+              question.task === 'task1' && question.visualInventory
+                ? serializeVisualInventoryForPrompt(question.visualInventory as Task1VisualInventory)
+                : undefined,
+            ),
             maxTokens: MAX_COMPLETION_TOKENS,
             baseURL: this.runtime.baseURL,
           }),

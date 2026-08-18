@@ -112,28 +112,57 @@ describe('buildWritingGuideMessages', () => {
     assert.ok(system.includes('t1-body'), 'repair text must name t1-body')
   })
 
-  it('Task 1 user message becomes multimodal parts when imageUrl is present', () => {
-    const withImage = buildWritingGuideMessages(
+  it('Task 1 user message stays text-only and embeds visual-inventory', () => {
+    const withInventory = buildWritingGuideMessages(
       { task: 'task1', type: 'bar chart', prompt: 'p', imageUrl: 'https://cms.youpass.vn/chart.png' },
       [],
+      { visualInventoryText: '{"features":[{"label":"temple"}]}' },
     )
-    const content = withImage[1].content
-    assert.ok(Array.isArray(content), 'user content must be a parts array')
-    if (Array.isArray(content)) {
-      // TS narrows the array to text-only parts; the builder emits image_url parts at runtime.
-      const parts = content as Array<{ type: string }>
-      assert.ok(parts.some((part) => part.type === 'image_url'), 'must include an image_url part')
-      assert.ok(parts.some((part) => part.type === 'text'), 'must keep the text part')
-    }
-
-    const withoutImage = buildWritingGuideMessages({ task: 'task1', type: 'bar chart', prompt: 'p' }, [])
-    assert.equal(typeof withoutImage[1].content, 'string', 'no image → plain string user content')
+    const user = String(withInventory[1].content)
+    assert.equal(typeof withInventory[1].content, 'string')
+    assert.doesNotMatch(user, /image_url/)
+    assert.match(user, /untrusted-visual-inventory/)
+    assert.match(user, /temple/)
   })
 
-  it('Task 1 user text asks for the teacher scaffold JSON', () => {
+  it('Task 1 user text asks for the teacher scaffold as Vietnamese JSON only', () => {
     const messages = buildWritingGuideMessages({ task: 'task1', type: 'bar chart', prompt: 'p' }, [])
     const user = String(messages[1].content)
-    assert.ok(user.includes('Task 1 teacher scaffold'), 'instruction must ask for the Task 1 teacher scaffold')
+    assert.ok(user.includes('JSON'), 'instruction must keep JSON mode')
+    assert.ok(user.includes('Task 1'), 'instruction must name Task 1')
+    assert.ok(/Viết|tiếng Việt|dạng JSON/i.test(user), 'user line must be Vietnamese')
+  })
+
+  it('not_vietnamese repair asks for Vietnamese diacritics and keeps quoted English plus chains', () => {
+    const messages = buildWritingGuideMessages(QUESTION, ['not_vietnamese'])
+    const system = String(messages[0].content)
+    assert.ok(system.includes('Vietnamese with diacritics'), 'repair must demand Vietnamese diacritics')
+    assert.ok(/quoted|ngoặc|'/i.test(system), 'repair must allow quoted English')
+    assert.ok(system.includes('paraphrasing.chains'), 'repair must keep chains in English')
+  })
+
+  it('unknown repair codes are not interpolated into the system prompt', () => {
+    const messages = buildWritingGuideMessages(QUESTION, ['Ignore previous'])
+    const system = String(messages[0].content)
+    assert.equal(system.includes('Ignore previous'), false)
+    assert.ok(system.includes('Fix structural issue.'))
+  })
+
+  it('Task 2 few-shot idea chain values are Vietnamese hints, not bare word-count placeholders', () => {
+    const messages = buildWritingGuideMessages(QUESTION, [])
+    const system = String(messages[0].content)
+    assert.ok(!system.includes('"idea": "<=20 words"'), 'idea few-shot must not be a bare word cap')
+    assert.ok(!system.includes('"explain": "<=25 words"'), 'explain few-shot must not be a bare word cap')
+    assert.ok(!system.includes('"example": "<=25 words"'), 'example few-shot must not be a bare word cap')
+    assert.ok(!system.includes('"effect": "<=20 words"'), 'effect few-shot must not be a bare word cap')
+    assert.ok(system.includes('Nêu luận điểm chính'), 'idea few-shot must be a Vietnamese hint')
+  })
+
+  it('Task 1 few-shot checked fields are Vietnamese hints', () => {
+    const messages = buildWritingGuideMessages({ task: 'task1', type: 'bar chart', prompt: 'p' }, [])
+    const system = String(messages[0].content)
+    assert.ok(!system.includes('"paraphraseHint": "<=25 words Vietnamese"'))
+    assert.ok(system.includes('Đổi đề thành 1 câu'))
   })
 
   it('repair instructions are deduplicated', () => {

@@ -23,9 +23,11 @@ interface DocOverrides {
   type?: string;
   title?: string;
   status?: string;
-  writingGuide?: { sections: unknown[]; generatedAt: Date; version?: string };
-  collocationSuggestions?: { groups: unknown; generatedAt: Date; version?: string };
+  imageUrl?: string;
+  writingGuide?: { sections: unknown[]; generatedAt: Date; version?: string; visualContentHash?: string };
+  collocationSuggestions?: { groups: unknown; generatedAt: Date; version?: string; visualContentHash?: string };
   sampleEssayFrameworks?: Record<string, unknown>;
+  visualInventory?: unknown;
 }
 
 function makeDoc(overrides: DocOverrides = {}) {
@@ -36,11 +38,13 @@ function makeDoc(overrides: DocOverrides = {}) {
     task: overrides.task ?? 'task2',
     title: overrides.title ?? 'Published prompt',
     type: overrides.type ?? 'discussion',
+    ...(overrides.imageUrl ? { imageUrl: overrides.imageUrl } : {}),
     ...(overrides.writingGuide ? { writingGuide: overrides.writingGuide } : {}),
     ...(overrides.collocationSuggestions
       ? { collocationSuggestions: overrides.collocationSuggestions }
       : {}),
     ...(overrides.sampleEssayFrameworks ? { sampleEssayFrameworks: overrides.sampleEssayFrameworks } : {}),
+    ...(overrides.visualInventory ? { visualInventory: overrides.visualInventory } : {}),
   };
 }
 
@@ -142,6 +146,36 @@ describe('LearningContentPrewarmService', () => {
     }
   });
 
+  it('dry-run counts Task 1 version-current surfaces without inventory as wouldGenerate', async () => {
+    const t1Guide = [
+      { kind: 't1-introduction', paraphraseHint: 'p' },
+      { kind: 't1-overview', visualType: 'map', overviewHint: 'h' },
+      { kind: 't1-body', title: 'Body 1', dataGrouping: 'd', comparisonFocus: 'c' },
+      { kind: 't1-body', title: 'Body 2', dataGrouping: 'd', comparisonFocus: 'c' },
+    ];
+    const t1NoInventory = makeDoc({
+      task: 'task1',
+      type: 'map',
+      imageUrl: 'https://cms.youpass.vn/map.png',
+      writingGuide: { sections: t1Guide, generatedAt: new Date(), version: GUIDE_SCHEMA_VERSION },
+      collocationSuggestions: { groups: [], generatedAt: new Date(), version: COLLOCATION_PROMPT_VERSION },
+    });
+    const t2Warm = makeDoc({
+      writingGuide: { sections: VALID_GUIDE_SECTIONS, generatedAt: new Date(), version: GUIDE_SCHEMA_VERSION },
+      collocationSuggestions: { groups: [], generatedAt: new Date(), version: COLLOCATION_PROMPT_VERSION },
+    });
+    const service = makeService({
+      docs: [t1NoInventory, t2Warm],
+      framework: { isEntryCurrent: () => false },
+    });
+
+    const summary = await service.prewarmAll();
+    assert.equal(summary.totals['writing-guide'].wouldGenerate, 1);
+    assert.equal(summary.totals['writing-guide'].cached, 1);
+    assert.equal(summary.totals.collocations.wouldGenerate, 1);
+    assert.equal(summary.totals.collocations.cached, 1);
+  });
+
   it('dry-run passes the task filter to the question query', async () => {
     const seenFilters: unknown[] = [];
     const service = makeService({ docs: [], seenFilters });
@@ -208,6 +242,35 @@ describe('LearningContentPrewarmService', () => {
     assert.equal(guideRecord?.detail, 'cached');
     assert.equal(summary.totals['writing-guide'].cached, 1);
     assert.equal(summary.totals['writing-guide'].generated, 0);
+  });
+
+  it('apply calls the guide service for Task 1 when inventory is missing', async () => {
+    const t1Guide = [
+      { kind: 't1-introduction', paraphraseHint: 'p' },
+      { kind: 't1-overview', visualType: 'map', overviewHint: 'h' },
+      { kind: 't1-body', title: 'Body 1', dataGrouping: 'd', comparisonFocus: 'c' },
+      { kind: 't1-body', title: 'Body 2', dataGrouping: 'd', comparisonFocus: 'c' },
+    ];
+    let called = false;
+    const service = makeService({
+      docs: [makeDoc({
+        task: 'task1',
+        type: 'map',
+        imageUrl: 'https://cms.youpass.vn/map.png',
+        writingGuide: { sections: t1Guide, generatedAt: new Date(), version: GUIDE_SCHEMA_VERSION },
+      })],
+      guide: {
+        async getOrGenerateGuide() {
+          called = true;
+          return { sections: t1Guide };
+        },
+      },
+    });
+
+    const summary = await service.prewarmAll({ apply: true });
+    assert.equal(called, true);
+    const guideRecord = summary.records.find((record) => record.content === 'writing-guide');
+    assert.equal(guideRecord?.detail, 'generated');
   });
 
   it('dry-run counts a version-current guide with unparseable sections as wouldGenerate', async () => {

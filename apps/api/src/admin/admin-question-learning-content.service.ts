@@ -30,9 +30,13 @@ import {
   parseCollocationGroups,
   toCurrentCollocationGroups,
 } from '../writing-questions/collocation.service';
-import { parseGeneratedWritingGuide } from '../writing-questions/writing-guide-model-output';
+import { parseGeneratedWritingGuide, validateGeneratedWritingGuide } from '../writing-questions/writing-guide-model-output';
 import { normalizeSampleEssaySections } from '../writing-questions/sample-essay-model-output';
 import type { SampleEssayFrameworkEntry } from '../writing-questions/sample-essay-types';
+import {
+  hasMatchingTask1VisualStamp,
+  type Task1VisualInventory,
+} from '../writing-questions/task1-visual-inventory';
 
 const COLLECTION_NAME = 'writing_questions';
 const NOT_FOUND_MESSAGE = 'Writing question not found';
@@ -50,10 +54,11 @@ export interface AdminLearningContentQuestion {
   prompt: string;
   imageUrl?: string;
   status?: string;
-  writingGuide?: { sections: unknown[]; generatedAt: Date; version?: string };
-  collocationSuggestions?: { groups: unknown; generatedAt: Date; version?: string };
+  writingGuide?: { sections: unknown[]; generatedAt: Date; version?: string; visualContentHash?: string };
+  collocationSuggestions?: { groups: unknown; generatedAt: Date; version?: string; visualContentHash?: string };
   sampleEssay?: { sections: unknown[]; generatedAt: Date };
   sampleEssayFrameworks?: Record<string, SampleEssayFrameworkEntry>;
+  visualInventory?: unknown;
 }
 
 /**
@@ -87,9 +92,7 @@ export class AdminQuestionLearningContentService {
       sections: parsed.sections,
       generatedAt: toIsoString(cached.generatedAt),
       ...(cached.version !== undefined && { version: cached.version }),
-      // Parseable-but-outdated caches stay readable for editing; only the
-      // version stamp separates `current` from `stale`.
-      validity: cached.version === GUIDE_SCHEMA_VERSION ? 'current' : 'stale',
+      validity: surfaceValidity(doc, cached.version === GUIDE_SCHEMA_VERSION, cached.visualContentHash),
     };
   }
 
@@ -104,7 +107,7 @@ export class AdminQuestionLearningContentService {
       questionId: String(doc._id),
       groups,
       generatedAt: toIsoString(cached.generatedAt),
-      validity: cached.version === COLLOCATION_PROMPT_VERSION ? 'current' : 'stale',
+      validity: surfaceValidity(doc, cached.version === COLLOCATION_PROMPT_VERSION, cached.visualContentHash),
     };
   }
 
@@ -140,7 +143,7 @@ export class AdminQuestionLearningContentService {
     const cached = doc.writingGuide;
     if (!cached) throw new NotFoundException(NOT_FOUND_MESSAGE);
 
-    const parsed = parseGeneratedWritingGuide(doc.task, stringifySections(body.sections));
+    const parsed = validateGeneratedWritingGuide(doc.task, stringifySections(body.sections));
     if (!parsed.ok) {
       throw new BadRequestException({ message: 'Invalid body', issues: parsed.issues });
     }
@@ -162,7 +165,7 @@ export class AdminQuestionLearningContentService {
         sections: parsed.sections,
         generatedAt: toIsoString(cached.generatedAt),
         ...(cached.version !== undefined && { version: cached.version }),
-        validity: 'current',
+        validity: surfaceValidity(doc, true, cached.visualContentHash),
         cascade: computeSampleEssayStaleCascade(doc),
       };
     }
@@ -172,7 +175,12 @@ export class AdminQuestionLearningContentService {
       { _id: doc._id },
       {
         $set: {
-          writingGuide: { sections: parsed.sections, generatedAt: now, version: GUIDE_SCHEMA_VERSION },
+          writingGuide: {
+            sections: parsed.sections,
+            generatedAt: now,
+            version: GUIDE_SCHEMA_VERSION,
+            ...(cached.visualContentHash ? { visualContentHash: cached.visualContentHash } : {}),
+          },
           updatedAt: now,
         },
       },
@@ -185,7 +193,7 @@ export class AdminQuestionLearningContentService {
       sections: parsed.sections,
       generatedAt: toIsoString(now),
       version: GUIDE_SCHEMA_VERSION,
-      validity: 'current',
+      validity: surfaceValidity(updated, true, cached.visualContentHash),
       cascade: computeSampleEssayStaleCascade(updated),
     };
   }
@@ -211,7 +219,7 @@ export class AdminQuestionLearningContentService {
         questionId: String(doc._id),
         groups,
         generatedAt: toIsoString(cached.generatedAt),
-        validity: 'current',
+        validity: surfaceValidity(doc, true, cached.visualContentHash),
         cascade: computeSampleEssayStaleCascade(doc),
       };
     }
@@ -225,6 +233,7 @@ export class AdminQuestionLearningContentService {
             groups,
             generatedAt: now,
             version: COLLOCATION_PROMPT_VERSION,
+            ...(cached.visualContentHash ? { visualContentHash: cached.visualContentHash } : {}),
           },
           updatedAt: now,
         },
@@ -237,7 +246,7 @@ export class AdminQuestionLearningContentService {
       questionId: String(updated._id),
       groups,
       generatedAt: toIsoString(now),
-      validity: 'current',
+      validity: surfaceValidity(updated, true, cached.visualContentHash),
       cascade: computeSampleEssayStaleCascade(updated),
     };
   }
@@ -372,6 +381,20 @@ export class AdminQuestionLearningContentService {
       });
     }
   }
+}
+
+function surfaceValidity(
+  doc: AdminLearningContentQuestion,
+  versionCurrent: boolean,
+  surfaceHash?: string,
+): 'current' | 'stale' {
+  if (!versionCurrent) return 'stale'
+  if (doc.task !== 'task1') return 'current'
+  return hasMatchingTask1VisualStamp({
+    task: doc.task,
+    imageUrl: doc.imageUrl,
+    visualInventory: doc.visualInventory as Task1VisualInventory | undefined,
+  }, surfaceHash) ? 'current' : 'stale'
 }
 
 /**

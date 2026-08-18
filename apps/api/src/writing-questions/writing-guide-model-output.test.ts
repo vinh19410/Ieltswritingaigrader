@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { isCachedWritingGuideCurrent, parseGeneratedWritingGuide } from './writing-guide-model-output.js'
+import { isCachedWritingGuideCurrent, parseGeneratedWritingGuide, validateGeneratedWritingGuide } from './writing-guide-model-output.js'
 
 const VALID_TASK2 = JSON.stringify({
   sections: [
@@ -29,6 +29,15 @@ const VALID_TASK1_NEW = JSON.stringify({
     { kind: 't1-overview', visualType: 'changes-over-time', overviewHint: 'Hai xu hướng nổi bật nhất.' },
     { kind: 't1-body', title: 'Body 1', dataGrouping: 'Nhóm các danh mục tăng.', comparisonFocus: 'So sánh mức tăng.' },
     { kind: 't1-body', title: 'Body 2', dataGrouping: 'Nhóm các danh mục giảm.', comparisonFocus: 'So sánh mức giảm.' },
+  ],
+})
+
+const ENGLISH_TASK1 = JSON.stringify({
+  sections: [
+    { kind: 't1-introduction', paraphraseHint: 'Paraphrase the chart showing Australian new car sales in one sentence.' },
+    { kind: 't1-overview', visualType: 'no-change', overviewHint: 'Write a qualitative overview of the main shares without quoting figures.' },
+    { kind: 't1-body', title: 'Body 1', dataGrouping: 'Group the largest categories together in this paragraph.', comparisonFocus: 'Compare the highest share against the next largest brand.' },
+    { kind: 't1-body', title: 'Body 2', dataGrouping: 'Group the remaining smaller brands in the second paragraph.', comparisonFocus: 'Compare the lowest shares and any similar proportions.' },
   ],
 })
 
@@ -260,5 +269,31 @@ describe('isCachedWritingGuideCurrent', () => {
 
   it('rejects sections JSON.stringify cannot serialize, never throws', () => {
     assert.equal(isCachedWritingGuideCurrent('task2', { sections: 1n }), false)
+  })
+
+  it('still treats a structurally valid English Task 1 cache as current', () => {
+    assert.equal(isCachedWritingGuideCurrent('task1', JSON.parse(ENGLISH_TASK1).sections), true)
+  })
+})
+
+describe('validateGeneratedWritingGuide', () => {
+  it('parses English Task 1 but rejects it as not_vietnamese', () => {
+    const parsed = parseGeneratedWritingGuide('task1', ENGLISH_TASK1)
+    assert.equal(parsed.ok, true)
+    const validated = validateGeneratedWritingGuide('task1', ENGLISH_TASK1)
+    assert.equal(validated.ok, false)
+    if (!validated.ok) assert.deepEqual(validated.issues, ['not_vietnamese'])
+  })
+
+  it('keeps Hebrew as non_vi_script, not not_vietnamese', () => {
+    const withHebrew = JSON.parse(VALID_TASK2)
+    withHebrew.sections[0].paraphraseHint = 'Hebrew leak שלום'
+    const text = JSON.stringify(withHebrew)
+    const parsed = parseGeneratedWritingGuide('task2', text)
+    assert.equal(parsed.ok, false)
+    if (!parsed.ok) assert.deepEqual(parsed.issues, ['non_vi_script'])
+    const validated = validateGeneratedWritingGuide('task2', text)
+    assert.equal(validated.ok, false)
+    if (!validated.ok) assert.deepEqual(validated.issues, ['non_vi_script'])
   })
 })

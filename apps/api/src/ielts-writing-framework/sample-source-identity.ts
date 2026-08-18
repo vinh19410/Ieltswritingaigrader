@@ -13,6 +13,8 @@ export interface SampleSourceIdentityInput {
   writingGuide?: unknown;
   /** Cached collocation set the sample essay must draw vocabulary from. */
   collocationSuggestions?: unknown;
+  /** Task 1 visual inventory the sample essay is grounded on. Omitted from Task 2 hashes. */
+  visualInventory?: unknown;
 }
 
 function normalizeText(value: string | undefined): string {
@@ -30,14 +32,18 @@ function digestCachedSurface(value: unknown): string {
 }
 
 export function createSampleSourceHash(input: SampleSourceIdentityInput): string {
+  const payload: Record<string, unknown> = {
+    task: input.task,
+    type: normalizeWritingQuestionType(input.type),
+    prompt: normalizeText(input.prompt),
+    imageUrl: normalizeText(input.imageUrl),
+    writingGuideDigest: digestCachedSurface(input.writingGuide),
+    collocationDigest: digestCachedSurface(input.collocationSuggestions),
+  };
+  if (input.task === 'task1') {
+    payload.visualInventoryDigest = digestCachedSurface(input.visualInventory);
+  }
   return createHash('sha256')
-    .update(JSON.stringify({
-      task: input.task,
-      type: normalizeWritingQuestionType(input.type),
-      prompt: normalizeText(input.prompt),
-      imageUrl: normalizeText(input.imageUrl),
-      writingGuideDigest: digestCachedSurface(input.writingGuide),
-      collocationDigest: digestCachedSurface(input.collocationSuggestions),
-    }))
+    .update(JSON.stringify(payload))
     .digest('hex');
 }

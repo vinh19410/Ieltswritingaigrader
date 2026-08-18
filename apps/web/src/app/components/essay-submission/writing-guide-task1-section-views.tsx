@@ -17,7 +17,7 @@ export function Task1IntroductionSectionView({
   color: string;
 }) {
   return (
-    <GuideSectionFrame title="Introduction" color={color}>
+    <GuideSectionFrame title="Giới thiệu" color={color}>
       <LabeledHint label="Paraphrase đề" text={section.paraphraseHint} />
     </GuideSectionFrame>
   );
@@ -31,7 +31,7 @@ export function Task1OverviewSectionView({
   color: string;
 }) {
   return (
-    <GuideSectionFrame title="Overview" color={color}>
+    <GuideSectionFrame title="Tổng quan" color={color}>
       <div className="mb-1.5">
         <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
           {TASK1_VISUAL_TYPE_LABELS[section.visualType]}
