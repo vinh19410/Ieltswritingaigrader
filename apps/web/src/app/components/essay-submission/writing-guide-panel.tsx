@@ -139,11 +139,11 @@ function GuideSkeleton() {
 function Task1Guide({ questionType }: { questionType: string }) {
   return (
     <div className="space-y-4 text-sm">
-      <GuideSection title="1. Giới thiệu (Introduction)" color="text-emerald-600">
+      <GuideSection title="1. Giới thiệu" color="text-emerald-600">
         <p>Paraphrase lại đề bài, nêu tổng quan về dữ liệu được trình bày.</p>
       </GuideSection>
 
-      <GuideSection title="2. Tổng quan (Overview)" color="text-blue-600">
+      <GuideSection title="2. Tổng quan" color="text-blue-600">
         <p>Nêu 2–3 câu tóm tắt đặc điểm chính (cao nhất/thấp nhất, xu hướng, giống/khác). Không viết số liệu. Số để phần Body.</p>
         <p className="mt-1 text-muted-foreground">
           Đây là phần quan trọng nhất — thiếu Overview sẽ bị trừ điểm nặng.
@@ -231,7 +231,7 @@ function Task2Guide({ questionType }: { questionType: string }) {
 
   return (
     <div className="space-y-4 text-sm">
-      <GuideSection title="1. Introduction" color="text-emerald-600">
+      <GuideSection title="1. Giới thiệu" color="text-emerald-600">
         <p>{guide.intro}</p>
       </GuideSection>
 
@@ -243,7 +243,7 @@ function Task2Guide({ questionType }: { questionType: string }) {
         <p>{guide.body2}</p>
       </GuideSection>
 
-      <GuideSection title="4. Conclusion" color="text-purple-600">
+      <GuideSection title="4. Kết luận" color="text-purple-600">
         <p>{guide.conclusion}</p>
       </GuideSection>
     </div>

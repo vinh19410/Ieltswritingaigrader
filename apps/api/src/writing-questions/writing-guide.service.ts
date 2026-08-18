@@ -13,7 +13,7 @@ import {
   type WritingGuideResponse,
 } from '@writebuddy/contracts';
 import { buildWritingGuideMessages } from './writing-guide-prompt-builder';
-import { isCachedWritingGuideCurrent, parseGeneratedWritingGuide } from './writing-guide-model-output';
+import { isCachedWritingGuideCurrent, validateGeneratedWritingGuide } from './writing-guide-model-output';
 import {
   questionFilter,
   type WritingSurfaceGenerationOptions,
@@ -330,7 +330,7 @@ export class WritingGuideService {
         return response.choices[0]?.message?.content ?? '';
       },
       validate: (text) => {
-        const result = parseGeneratedWritingGuide(question.task, text);
+        const result = validateGeneratedWritingGuide(question.task, text);
         if (result.ok) return { ok: true as const, value: result.sections };
         // Prepend `truncated` when the model stopped on length so the repair
         // prompt asks to shorten rather than just "fix JSON". Dedup keeps a

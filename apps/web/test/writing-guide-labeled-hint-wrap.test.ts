@@ -45,9 +45,9 @@ describe("writing-guide labeled-hint wrap (container-query contract)", () => {
     assert.match(panelSource, /@container\/guide h-full/);
   });
 
-  it("IdeaChain rows follow the same stack/row contract with w-16 labels", () => {
+  it("IdeaChain rows follow the same stack/row contract with w-24 labels", () => {
     assert.match(sectionViewsSource, /@min-\[272px\]\/guide:flex-row/);
-    assert.match(sectionViewsSource, /@min-\[272px\]\/guide:w-16/);
+    assert.match(sectionViewsSource, /@min-\[272px\]\/guide:w-24/);
     assert.match(sectionViewsSource, /min-w-0 break-words/);
   });
 

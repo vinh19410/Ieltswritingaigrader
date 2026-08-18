@@ -37,8 +37,8 @@ export function buildWritingGuideMessages(
     serializeUntrustedWritingData('question', question.prompt),
     serializeUntrustedWritingData('question-type', question.type),
     isTask2
-      ? 'Write the full Task 2 teacher scaffold as JSON only.'
-      : 'Write the full Task 1 teacher scaffold as JSON only.',
+      ? 'Viết đầy đủ teacher scaffold Task 2 dạng JSON only.'
+      : 'Viết đầy đủ teacher scaffold Task 1 dạng JSON only.',
   ].join('\n')
 
   const user: OpenAI.Chat.Completions.ChatCompletionMessageParam['content'] = question.imageUrl
@@ -64,21 +64,22 @@ function buildTask2System(repairIssues: string[]): string {
     'OUTPUT LANGUAGE: Vietnamese, keeping IELTS terms in English. Do NOT use Hebrew, Arabic, Cyrillic, CJK, or any non-Latin script — even one such glyph fails the response.',
     'ACADEMIC REGISTER: every hint must carry an academic tone — formal, precise, suitable for an IELTS learner; avoid colloquial or casual wording. Paraphrase/thesis hints may suggest formal academic openers as quoted examples (e.g. "It is widely acknowledged that..."), while the hint text itself stays Vietnamese and obeys its word limit.',
     '',
+    'Every teacher-hint field must be Vietnamese with diacritics (dấu). Keep IELTS terms, titles "Body 1"/"Body 2", and paraphrasing.chains in English. Quoted English paraphrases or openers are allowed.',
     'Return JSON ONLY with this exact shape:',
     '```json',
     '{',
     '  "sections": [',
-    '    { "kind": "intro", "paraphraseHint": "<=25 words Vietnamese", "thesisHint": "<=25 words Vietnamese" },',
+    '    { "kind": "intro", "paraphraseHint": "Đổi đề bằng 1 câu; có thể mở \\"It is widely acknowledged that...\\".", "thesisHint": "Nêu lập trường rõ trong 1 câu." },',
     '    {',
     '      "kind": "body",',
     '      "title": "Body 1",',
-    '      "topicSentence": "<=20 words Vietnamese",',
+    '      "topicSentence": "Nêu ý chính của đoạn bằng giọng formal.",',
     '      "ideas": [',
-    '        { "idea": "<=20 words", "explain": "<=25 words", "example": "<=25 words", "effect": "<=20 words" }',
+    '        { "idea": "Nêu luận điểm chính bằng 1 cụm.", "explain": "Giải thích vì sao ý này đúng.", "example": "Gợi 1 ví dụ học thuật ngắn.", "effect": "Nêu hệ quả logic của ý." }',
     '      ]',
     '    },',
     '    { "kind": "body", "title": "Body 2", "...": "same shape as Body 1, the side you favor" },',
-    '    { "kind": "conclusion", "summary": "<=25 words Vietnamese", "restate": "<=20 words Vietnamese" },',
+    '    { "kind": "conclusion", "summary": "Tóm 2 ý chính đã bàn.", "restate": "Khẳng định lại lập trường." },',
     '    {',
     '      "kind": "paraphrasing",',
     '      "chains": [',
@@ -111,6 +112,16 @@ function describeGuideRepairs(issueCodes: string[]): string[] {
   return out
 }
 
+const GUIDE_REPAIR_CODES = new Set([
+  'truncated',
+  'non_vi_script',
+  'invalid_json',
+  'missing_sections',
+  'structure',
+  'too_many_ideas',
+  'not_vietnamese',
+])
+
 function guideRepairFor(code: string): string {
   switch (code) {
     case 'truncated':
@@ -125,7 +136,11 @@ function guideRepairFor(code: string): string {
       return 'Each body has at most 2 ideas.'
     case 'structure':
       return 'A section failed structural validation. Match the exact JSON shape: every kind has its required fields (intro: paraphraseHint+thesisHint; body: title+topicSentence+ideas[idea/explain/example/effect]; conclusion: summary+restate; paraphrasing: chains; t1-introduction: paraphraseHint; t1-overview: visualType+overviewHint; t1-body: title+dataGrouping+comparisonFocus; generic: title+content+items).'
+    case 'not_vietnamese':
+      return "The previous output wrote teacher-hint fields in English. Rewrite EVERY teacher-hint field in Vietnamese with diacritics (dấu). Quoted English paraphrases of the prompt are allowed (e.g. đổi 'sales of new cars' thành 'market share'). Keep IELTS terms in English (overview, paraphrase, whereas, pie charts). Keep titles exactly \"Body 1\" and \"Body 2\". Keep paraphrasing.chains in English. Do not write a fully-English teaching sentence."
     default:
-      return `Fix structural issue: ${code}`
+      return GUIDE_REPAIR_CODES.has(code)
+        ? `Fix structural issue: ${code}`
+        : 'Fix structural issue.'
   }
 }

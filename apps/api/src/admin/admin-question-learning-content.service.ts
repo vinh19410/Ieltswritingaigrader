@@ -30,7 +30,7 @@ import {
   parseCollocationGroups,
   toCurrentCollocationGroups,
 } from '../writing-questions/collocation.service';
-import { parseGeneratedWritingGuide } from '../writing-questions/writing-guide-model-output';
+import { parseGeneratedWritingGuide, validateGeneratedWritingGuide } from '../writing-questions/writing-guide-model-output';
 import { normalizeSampleEssaySections } from '../writing-questions/sample-essay-model-output';
 import type { SampleEssayFrameworkEntry } from '../writing-questions/sample-essay-types';
 
@@ -140,7 +140,7 @@ export class AdminQuestionLearningContentService {
     const cached = doc.writingGuide;
     if (!cached) throw new NotFoundException(NOT_FOUND_MESSAGE);
 
-    const parsed = parseGeneratedWritingGuide(doc.task, stringifySections(body.sections));
+    const parsed = validateGeneratedWritingGuide(doc.task, stringifySections(body.sections));
     if (!parsed.ok) {
       throw new BadRequestException({ message: 'Invalid body', issues: parsed.issues });
     }

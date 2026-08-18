@@ -1,4 +1,5 @@
 import { guideSectionSchema, type GuideSection } from '@writebuddy/contracts'
+import { checkGuideTeacherLanguage } from './writing-guide-language-check'
 import { checkGuideTextForForeignScript } from './writing-guide-script-check'
 
 type ParseResult =
@@ -66,6 +67,22 @@ export function parseGeneratedWritingGuide(
   }
 
   return { ok: true, sections: sectionResults }
+}
+
+/**
+ * Generate-path / admin-PATCH wrapper. Language is intentionally after parse
+ * so a current-stamp English cache still counts as fresh on the read path.
+ */
+export function validateGeneratedWritingGuide(
+  task: string,
+  text: string,
+): ParseResult {
+  const parsed = parseGeneratedWritingGuide(task, text)
+  if (!parsed.ok) return parsed
+  if (!checkGuideTeacherLanguage(parsed.sections).ok) {
+    return { ok: false, issues: ['not_vietnamese'] }
+  }
+  return parsed
 }
 
 /**
