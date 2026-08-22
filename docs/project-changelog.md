@@ -1,5 +1,14 @@
 # Project Changelog
 
+## 2026-08-22
+
+- Released **v0.0.52** to production (ships the develop window since v0.0.51): Task 1 question image zoomable lightbox (issue #234 / PRs #235 #236) plus touch-gesture fixes from the official-ship review — details below.
+- Validation: workspace unit 1410/1410 fresh-run (web 224 incl. 21 lightbox tests, api 1066, contracts 120), typecheck 5/5, review 2 critical / 7 informational (both critical fixed at `5e6b2ab` before the promote; informational documented in `plans/reports/reviewer-2026-08-22-official-ship-v0.0.52.md`). Issue to close on the promote PR: #234. Web-only change: no API surface, no cache-version bump, no DB migration. E2E not run — pure web gesture feature, the lightbox has no existing e2e coverage.
+
+- **Task 1 question image zoomable lightbox** (issue #234): the "Phóng to" dialog of the Task 1 question image in the Writing Guide panel (`apps/web/src/app/components/essay-submission/`) is now a zoomable/pannable lightbox — mouse wheel zoom, ctrl+wheel trackpad pinch, two-finger pinch anchored at the midpoint, double-click/double-tap toggle (2.5x ↔ fit), drag pan clamped to the image bounds, and a +/-/reset toolbar with a zoom-% readout. Toolbar buttons step through browser-style preset zoom stops (100 ↔ 90 ↔ 75 …) so zooming below fit lands on exact familiar percentages. Zoom state is internal and resets on dialog close or image change. No new dependency — Radix Dialog + CSS transform + pointer/wheel/touch handlers; the zoom/pan math is split into pure helpers (`zoom-transform-helpers.ts`) with unit tests (`clampScale`, `nextZoomStep`, `computeZoomOffset`, `clampOffset`).
+- **Touch gesture fixes from the official-ship review** (`5e6b2ab`): double-tap zoom-out on touch was unreachable while zoomed (touchstart armed a pan candidate for any touch at scale > 1, killing the tap branch in touchend) — pan candidates now arm only after dragging past the tap slop; and the touch-session flag could stay stale-true when the dialog closed inside its 500ms linger window, silently dropping wheel events after a reopen — the flag now resets in listener cleanup.
+- Bump workspace version **0.0.51 → 0.0.52**.
+
 ## 2026-08-18
 
 - Released **v0.0.51** to production (ships the develop window since v0.0.50): Task 2 result UI display-suppresses the sentence corrections table (issue #232) — details below.
