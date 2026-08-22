@@ -4,13 +4,9 @@ import type { WritingQuestion } from "../writing-questions";
 import type { WritingGuideResponse } from "@writebuddy/contracts";
 import { writingGuideQueryOptions } from "../../server-state-query-options";
 import { ScrollArea } from "../ui/scroll-area";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "../ui/dialog";
 import { GuideSection } from "./writing-guide-section-primitives";
 import { WritingGuideSectionsView } from "./writing-guide-section-views";
+import { ZoomableImageDialog } from "./zoomable-image-dialog";
 
 interface WritingGuidePanelProps {
   question: WritingQuestion | null;
@@ -68,16 +64,12 @@ export function WritingGuidePanel({ question }: WritingGuidePanelProps) {
                 </span>
               </button>
 
-              <Dialog open={imageZoomed} onOpenChange={setImageZoomed}>
-                <DialogContent className="max-w-4xl p-2">
-                  <DialogTitle className="sr-only">{question.title}</DialogTitle>
-                  <img
-                    src={question.imageUrl}
-                    alt={question.title}
-                    className="w-full rounded object-contain"
-                  />
-                </DialogContent>
-              </Dialog>
+              <ZoomableImageDialog
+                open={imageZoomed}
+                onOpenChange={setImageZoomed}
+                src={question.imageUrl}
+                alt={question.title}
+              />
             </>
           )}
 
