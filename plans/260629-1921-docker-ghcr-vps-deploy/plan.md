@@ -1,7 +1,9 @@
 ---
 title: "Docker Build → GHCR → VPS Deploy Pipeline"
 description: ""
-status: in-progress
+status: completed
+closure: superseded
+supersededBy: ../260702-2135-docker-hub-vps-deploy-migration/plan.md
 priority: P2
 branch: "develop"
 tags: []
@@ -15,6 +17,10 @@ source: skill
 # Docker Build → GHCR → VPS Deploy Pipeline
 
 > Superseded: Do not activate this GHCR deployment path as canonical. Use [`Docker Hub VPS Deploy Migration`](../260702-2135-docker-hub-vps-deploy-migration/plan.md) for current API deploy work.
+
+## Closure
+
+Closed as a historical plan after the Docker Hub migration became the canonical deployment path. The unchecked VPS/GHCR activation items remain intentionally unexecuted and must not be treated as release gaps for the active deployment plan.
 
 ## Overview
 
