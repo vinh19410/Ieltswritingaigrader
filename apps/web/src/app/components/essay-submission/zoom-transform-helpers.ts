@@ -18,10 +18,40 @@ export interface Size {
   height: number;
 }
 
-export const MIN_SCALE = 1;
+export const MIN_SCALE = 0.5;
 export const MAX_SCALE = 5;
 
-/** Clamp a scale factor into the lightbox zoom range (default [1, 5]). */
+/**
+ * Browser-style zoom presets for the toolbar buttons, so stepping out from
+ * 100% lands on exact familiar values (90%, 75%, ...) instead of ×0.8 hops,
+ * and stepping in from 100% hits 110%, 125%, ...
+ */
+export const ZOOM_STOPS = [
+  0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5,
+] as const;
+
+/**
+ * Next toolbar zoom preset strictly above (direction 1) or strictly below
+ * (direction -1) the current scale. Continuous gestures (wheel/pinch) can
+ * land between stops; this snaps to the adjacent stop. Returns the floor /
+ * ceiling stop when already past the last one in that direction.
+ */
+export function nextZoomStep(scale: number, direction: 1 | -1): number {
+  const epsilon = 1e-9;
+  if (direction > 0) {
+    for (const stop of ZOOM_STOPS) {
+      if (stop > scale + epsilon) return stop;
+    }
+    return ZOOM_STOPS[ZOOM_STOPS.length - 1];
+  }
+  for (let i = ZOOM_STOPS.length - 1; i >= 0; i -= 1) {
+    const stop = ZOOM_STOPS[i];
+    if (stop < scale - epsilon) return stop;
+  }
+  return ZOOM_STOPS[0];
+}
+
+/** Clamp a scale factor into the lightbox zoom range (default [0.5, 5]). */
 export function clampScale(
   scale: number,
   min: number = MIN_SCALE,

@@ -7,9 +7,12 @@ import type {
 import { RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
 import {
+  MAX_SCALE,
+  MIN_SCALE,
   clampOffset,
   clampScale,
   computeZoomOffset,
+  nextZoomStep,
   type Point,
   type Size,
 } from "./zoom-transform-helpers";
@@ -199,9 +202,10 @@ export function ZoomableImageDialog({
       const geometry = surfaceRectCenter();
       if (!sizes || !geometry) return;
       setZoom((prev) => {
-        const nextScale = clampScale(
-          prev.scale * (direction > 0 ? WHEEL_STEP : 1 / WHEEL_STEP),
-        );
+        // Toolbar buttons step through browser-style presets (100 ↔ 90 ↔ 75
+        // ...) rather than ×1.25 hops, so zooming below fit lands on exact
+        // familiar percentages.
+        const nextScale = clampScale(nextZoomStep(prev.scale, direction));
         const offset = computeZoomOffset({
           // Zooming from the toolbar anchors at the viewport center.
           pointer: geometry.center,
@@ -562,7 +566,7 @@ export function ZoomableImageDialog({
         <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/70 px-3 py-1.5 text-white shadow-lg backdrop-blur-sm">
           <ToolbarButton
             label="Thu nhỏ"
-            disabled={controlsDisabled}
+            disabled={controlsDisabled || zoom.scale <= MIN_SCALE + 1e-9}
             onClick={() => zoomByStep(-1)}
           >
             <ZoomOut className="size-4" />
@@ -572,7 +576,7 @@ export function ZoomableImageDialog({
           </span>
           <ToolbarButton
             label="Phóng to"
-            disabled={controlsDisabled}
+            disabled={controlsDisabled || zoom.scale >= MAX_SCALE - 1e-9}
             onClick={() => zoomByStep(1)}
           >
             <ZoomIn className="size-4" />

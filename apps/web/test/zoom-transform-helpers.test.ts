@@ -4,12 +4,13 @@ import {
   clampOffset,
   clampScale,
   computeZoomOffset,
+  nextZoomStep,
 } from "../src/app/components/essay-submission/zoom-transform-helpers";
 
 describe("clampScale", () => {
-  it("clamps below the minimum to 1", () => {
-    assert.equal(clampScale(0.2), 1);
-    assert.equal(clampScale(0), 1);
+  it("clamps below the minimum to 0.5 (zoom below fit is allowed)", () => {
+    assert.equal(clampScale(0.2), 0.5);
+    assert.equal(clampScale(0), 0.5);
   });
 
   it("clamps above the maximum to 5", () => {
@@ -17,10 +18,42 @@ describe("clampScale", () => {
     assert.equal(clampScale(100), 5);
   });
 
-  it("keeps values inside [1, 5] unchanged", () => {
+  it("keeps values inside [0.5, 5] unchanged", () => {
+    assert.equal(clampScale(0.5), 0.5);
+    assert.equal(clampScale(0.9), 0.9);
     assert.equal(clampScale(1), 1);
     assert.equal(clampScale(2.5), 2.5);
     assert.equal(clampScale(5), 5);
+  });
+});
+
+describe("nextZoomStep", () => {
+  it("steps out from 100% to 90% (the exact sub-fit preset)", () => {
+    assert.equal(nextZoomStep(1, -1), 0.9);
+  });
+
+  it("steps back in from 90% to 100%", () => {
+    assert.equal(nextZoomStep(0.9, 1), 1);
+  });
+
+  it("steps in from 100% to 110%", () => {
+    assert.equal(nextZoomStep(1, 1), 1.1);
+  });
+
+  it("returns the floor when already at or below the smallest stop", () => {
+    assert.equal(nextZoomStep(0.5, -1), 0.5);
+    assert.equal(nextZoomStep(0.4, -1), 0.5);
+  });
+
+  it("returns the ceiling when already at or above the largest stop", () => {
+    assert.equal(nextZoomStep(5, 1), 5);
+    assert.equal(nextZoomStep(6, 1), 5);
+  });
+
+  it("snaps a continuous scale (from wheel/pinch) to the adjacent stop", () => {
+    // 1.13 sits between 1.1 and 1.25
+    assert.equal(nextZoomStep(1.13, 1), 1.25);
+    assert.equal(nextZoomStep(1.13, -1), 1.1);
   });
 });
 
