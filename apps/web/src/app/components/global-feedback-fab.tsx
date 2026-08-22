@@ -6,7 +6,10 @@ import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { submitFeedback } from "../api-client";
+import { buildFeedbackContext } from "../feedback-context";
 import { isFeedbackFormValid } from "../feedback-form-validation";
+import { useAppFlowStore } from "../app-flow-store";
+import { parseQuestionsSearch } from "../revision-flow";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
 import {
@@ -43,7 +46,12 @@ const emptyForm = {
 
 export function GlobalFeedbackFab() {
   const { t, i18n } = useTranslation("common");
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const gradingResult = useAppFlowStore((s) => s.gradingResult);
+  const selectedQuestionId = useAppFlowStore((s) => s.selectedQuestion?.id ?? null);
+  const fullTestSessionId = useAppFlowStore((s) => s.fullTestSessionId);
+  const task1QuestionId = useAppFlowStore((s) => s.task1Question?.id ?? null);
+  const task2QuestionId = useAppFlowStore((s) => s.task2Question?.id ?? null);
   const reactId = useId();
   const typeFieldId = `${reactId}-type`;
   const messageFieldId = `${reactId}-message`;
@@ -80,15 +88,26 @@ export function GlobalFeedbackFab() {
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!formValid || !type || mutation.isPending) return;
+    const parsedTab = parseQuestionsSearch(search as Record<string, unknown>).tab;
+    const questionsTab =
+      parsedTab === "custom" || parsedTab === "full-test" ? parsedTab : undefined;
+
     mutation.mutate({
       type,
       message,
       allowContact,
-      context: {
-        path: pathname,
+      context: buildFeedbackContext({
+        pathname,
+        questionsTab,
         locale: i18n.language,
         appVersion: __APP_VERSION__,
-      },
+        hasGradingResult: Boolean(gradingResult),
+        gradingSubmissionId: gradingResult?.submissionId ?? null,
+        selectedQuestionId: gradingResult ? selectedQuestionId : null,
+        fullTestSessionId,
+        task1QuestionId,
+        task2QuestionId,
+      }),
     });
   }
 
