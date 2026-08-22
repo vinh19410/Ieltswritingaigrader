@@ -1,7 +1,7 @@
 ---
 title: "Feedback context admin trace"
 description: "Persist screen + exercise IDs on Góp ý so admin can trace which page and which writing task a user was on."
-status: pending
+status: completed
 priority: P2
 effort: 6h
 issue: 238

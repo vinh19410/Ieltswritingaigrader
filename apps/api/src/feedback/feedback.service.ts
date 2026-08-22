@@ -4,6 +4,7 @@ import type {
   AdminFeedbackListResponse,
   CreateFeedbackRequest,
   CreateFeedbackResponse,
+  FeedbackContext,
 } from '@writebuddy/contracts';
 import { MONGO_DB } from '../database/database.constants';
 
@@ -12,11 +13,7 @@ export type FeedbackDocument = {
   type: CreateFeedbackRequest['type'];
   message: string;
   allowContact: boolean;
-  context: {
-    path?: string;
-    locale?: string;
-    appVersion?: string;
-  };
+  context: FeedbackContext;
   createdAt: Date;
 };
 
@@ -95,5 +92,11 @@ function normalizeContext(
   }
   if (context.locale) out.locale = context.locale;
   if (context.appVersion) out.appVersion = context.appVersion;
+  if (context.screen) out.screen = context.screen;
+  if (context.questionId) out.questionId = context.questionId;
+  if (context.submissionId) out.submissionId = context.submissionId;
+  if (context.fullTestSessionId) out.fullTestSessionId = context.fullTestSessionId;
+  if (context.task1QuestionId) out.task1QuestionId = context.task1QuestionId;
+  if (context.task2QuestionId) out.task2QuestionId = context.task2QuestionId;
   return out;
 }

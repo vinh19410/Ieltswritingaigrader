@@ -148,4 +148,89 @@ describe('feedback contracts', () => {
     assert.deepEqual(adminMeResponseSchema.parse({ ok: true }), { ok: true })
     assert.equal(adminMeResponseSchema.safeParse({ ok: false }).success, false)
   })
+
+  it('accepts optional screen and opaque exercise ids', () => {
+    const parsed = createFeedbackRequestSchema.parse({
+      type: 'bug',
+      message: 'Valid length message for context ids.',
+      context: {
+        path: '/results',
+        screen: 'results',
+        questionId: 'custom',
+        submissionId: '507f1f77bcf86cd799439011',
+        fullTestSessionId: 'ft-session-1',
+        task1QuestionId: 'fallback-task1-housing',
+        task2QuestionId: 'abc123',
+      },
+    })
+    assert.equal(parsed.context?.screen, 'results')
+    assert.equal(parsed.context?.questionId, 'custom')
+    assert.equal(parsed.context?.task1QuestionId, 'fallback-task1-housing')
+  })
+
+  it('accepts null id slices without rejecting the whole POST', () => {
+    const parsed = createFeedbackRequestSchema.parse({
+      type: 'other',
+      message: 'Valid length message for null ids.',
+      context: {
+        path: '/results',
+        questionId: null,
+        submissionId: null,
+      },
+    })
+    assert.equal('questionId' in (parsed.context ?? {}), false)
+    assert.equal('submissionId' in (parsed.context ?? {}), false)
+  })
+
+  it('strips unknown nested context keys', () => {
+    const parsed = createFeedbackRequestSchema.parse({
+      type: 'other',
+      message: 'Valid length message for strip test.',
+      context: {
+        path: '/results',
+        questionTitle: 'secret',
+        essay: 'secret',
+        query: '?x=1',
+        search: 'tab=custom',
+        prompt: 'secret',
+        grading: 'secret',
+        tab: 'custom',
+        revise: true,
+      } as Record<string, unknown>,
+    })
+    assert.equal('questionTitle' in (parsed.context ?? {}), false)
+    assert.equal('essay' in (parsed.context ?? {}), false)
+    assert.equal('query' in (parsed.context ?? {}), false)
+    assert.equal('tab' in (parsed.context ?? {}), false)
+  })
+
+  it('rejects unknown screen values and oversized ids', () => {
+    for (const screen of ['leaderboard', 'full_test', 'checkout']) {
+      assert.equal(
+        createFeedbackRequestSchema.safeParse({
+          type: 'other',
+          message: 'Valid length message for screen reject.',
+          context: { screen },
+        }).success,
+        false,
+      )
+    }
+    assert.equal(
+      createFeedbackRequestSchema.safeParse({
+        type: 'other',
+        message: 'Valid length message for id reject.',
+        context: { questionId: 'x'.repeat(65) },
+      }).success,
+      false,
+    )
+  })
+
+  it('parses legacy admin feedback item with path-only context', () => {
+    const parsed = createFeedbackRequestSchema.parse({
+      type: 'bug',
+      message: 'Legacy context still valid here.',
+      context: { path: '/results' },
+    })
+    assert.deepEqual(parsed.context, { path: '/results' })
+  })
 })

@@ -53,7 +53,7 @@ opt-in nudge UI. No longer current — see the 2026-07-26 entry.
 
 2026-07-21 grading feedback framework update: grading prompts add Task 1 chart guidance and Task 2 concrete-example rules; improved-essay Task 2 rewrites inject a body framework with controlled expansion. Prompt-only change — no schema or API contract change.
 
-2026-07-21 product feedback update: authenticated users can submit product feedback via a mini extended Góp ý FAB on app-shell and fullscreen routes (hidden during active Full Test). Client posts to authenticated `POST /feedback` with type, message, optional allowContact, and allowlisted context (`path`, `locale`, `appVersion` only — no essay/grading data). API stores documents in MongoDB `feedback` with server-derived `userId` and `createdAt`.
+2026-07-21 product feedback update: authenticated users can submit product feedback via a mini extended Góp ý FAB on app-shell and fullscreen routes (hidden during active Full Test). Client posts to authenticated `POST /feedback` with type, message, optional allowContact, and allowlisted context (`path`, `locale`, `appVersion`, plus optional `screen` and opaque exercise ids — no essay/grading data). API stores documents in MongoDB `feedback` with server-derived `userId` and `createdAt`.
 
 2026-07-21 grading/Full Test update: `POST /grading` computes task-specific word-count warnings server-side and accepts only a valid optional 5–7-item strengths summary from model output. Full Test Overall uses `(Task 1 + 2 × Task 2) / 3`, rounded to nearest `0.5`; empty task content becomes `no_response` band 0 without AI grading or essay persistence.
 
