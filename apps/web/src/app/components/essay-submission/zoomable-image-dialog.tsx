@@ -79,6 +79,11 @@ export function ZoomableImageDialog({
   const touchActiveRef = useRef(false);
   const touchClearTimerRef = useRef<number | null>(null);
   const panRef = useRef<{ startX: number; startY: number; startOffset: Point } | null>(null);
+  // A touch pan candidate stays "unarmed" until the finger actually drags
+  // beyond the tap slop; only armed pans suppress the tap branch in touchend,
+  // so a plain tap while zoomed never counts as a pan and double-tap zoom-out
+  // stays reachable.
+  const panArmedRef = useRef(false);
   const pinchRef = useRef<{
     startDist: number;
     startScale: number;
@@ -100,6 +105,7 @@ export function ZoomableImageDialog({
     setPanning(false);
     sizesRef.current = null;
     panRef.current = null;
+    panArmedRef.current = false;
     pinchRef.current = null;
     tapStartRef.current = null;
     lastTapRef.current = null;
@@ -287,6 +293,7 @@ export function ZoomableImageDialog({
         // Entering a pinch from any finger count: re-baseline everything and
         // cancel any pending pan/tap.
         panRef.current = null;
+        panArmedRef.current = false;
         tapStartRef.current = null;
         setPanning(false);
         const a = touchPoint(event.touches[0]);
@@ -309,6 +316,8 @@ export function ZoomableImageDialog({
             startY: touch.y,
             startOffset: zoomRef.current.offset,
           };
+          // Candidate only — arms in touchmove once past the tap slop.
+          panArmedRef.current = false;
           setPanning(true);
         }
       }
@@ -362,6 +371,12 @@ export function ZoomableImageDialog({
         }
         const pan = panRef.current;
         if (pan) {
+          if (
+            !panArmedRef.current &&
+            distance(touch, { x: pan.startX, y: pan.startY }) > TAP_SLOP_PX
+          ) {
+            panArmedRef.current = true;
+          }
           event.preventDefault();
           setZoom((prev) => ({
             scale: prev.scale,
@@ -392,6 +407,8 @@ export function ZoomableImageDialog({
             startY: touch.y,
             startOffset: zoomRef.current.offset,
           };
+          // Continuation of a pinch drag — never a tap candidate.
+          panArmedRef.current = true;
           setPanning(true);
         } else {
           panRef.current = null;
@@ -400,7 +417,8 @@ export function ZoomableImageDialog({
         return;
       }
       if (event.touches.length === 0) {
-        const wasPan = panRef.current !== null;
+        const wasPan = panArmedRef.current;
+        panArmedRef.current = false;
         panRef.current = null;
         pinchRef.current = null;
         setPanning(false);
@@ -432,6 +450,7 @@ export function ZoomableImageDialog({
     const onTouchCancel = () => {
       scheduleTouchSessionEnd();
       panRef.current = null;
+      panArmedRef.current = false;
       pinchRef.current = null;
       tapStartRef.current = null;
       setPanning(false);
@@ -449,6 +468,10 @@ export function ZoomableImageDialog({
       if (touchClearTimerRef.current !== null) {
         window.clearTimeout(touchClearTimerRef.current);
       }
+      // The linger timer above never fires when the dialog closes inside its
+      // window; reset the flag so a stale touch session cannot silently kill
+      // wheel zoom after a reopen.
+      touchActiveRef.current = false;
     };
   }, [open, markTouchSession, scheduleTouchSessionEnd, surfaceRectCenter, toggleZoomAt]);
 
