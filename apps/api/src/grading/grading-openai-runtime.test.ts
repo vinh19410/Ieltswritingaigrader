@@ -6,6 +6,9 @@ import {
   GRADING_OPENAI_MAX_RETRIES,
   GRADING_OPENAI_TIMEOUT_MS,
   resolveModelForTask,
+  resolveVisionRuntime,
+  VISION_DEFAULT_MODEL,
+  OFFICIAL_OPENAI_BASE_URL,
 } from './grading-openai-runtime';
 
 function createConfig(values: Record<string, string | undefined>) {
@@ -60,5 +63,43 @@ describe('resolveModelForTask', () => {
     const config = createConfig({ OPENAI_MODEL: ' shared-model ' });
 
     assert.equal(resolveModelForTask('task2', config), 'shared-model');
+  });
+});
+
+describe('resolveVisionRuntime', () => {
+  it('defaults to luna on official OpenAI and ignores OPENAI_BASE_URL', () => {
+    const runtime = resolveVisionRuntime(createConfig({
+      OPENAI_API_KEY: 'sk-openai',
+      OPENAI_BASE_URL: 'https://llm.wokushop.com/v1',
+      OPENAI_MODEL: 'gpt-5.6-luna',
+    }));
+
+    assert.equal(runtime.apiKey, 'sk-openai');
+    assert.equal(runtime.model, 'gpt-5.6-luna');
+    assert.equal(runtime.baseURL, OFFICIAL_OPENAI_BASE_URL);
+  });
+
+  it('uses OPENAI_VISION_BASE_URL when set and prefers TASK1 model', () => {
+    const runtime = resolveVisionRuntime(createConfig({
+      OPENAI_API_KEY: 'sk-openai',
+      OPENAI_VISION_BASE_URL: 'https://api.openai.com/v1',
+      OPENAI_MODEL: 'shared-model',
+      OPENAI_MODEL_TASK1: 'task1-vision',
+    }));
+
+    assert.equal(runtime.model, 'task1-vision');
+    assert.equal(runtime.baseURL, 'https://api.openai.com/v1');
+  });
+
+  it('defaults the model to luna when OPENAI_MODEL is unset', () => {
+    const runtime = resolveVisionRuntime(createConfig({ OPENAI_API_KEY: 'sk-openai' }));
+    assert.equal(runtime.model, VISION_DEFAULT_MODEL);
+  });
+
+  it('throws when OPENAI_API_KEY is missing', () => {
+    assert.throws(
+      () => resolveVisionRuntime(createConfig({})),
+      /OPENAI_API_KEY environment variable is required/,
+    );
   });
 });

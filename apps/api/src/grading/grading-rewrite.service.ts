@@ -3,7 +3,8 @@ import { Db, ObjectId } from 'mongodb';
 import OpenAI from 'openai';
 import { ConfigService } from '@nestjs/config';
 import { MONGO_DB } from '../database/database.constants';
-import { createGradingOpenAiClient } from './grading-openai-runtime';
+import { createGradingOpenAiClient, resolveVisionRuntime } from './grading-openai-runtime';
+import { resolveLearningContentRuntime } from '../writing-questions/learning-content-openai-runtime';
 import { type GradingRewriteResponse } from '@writebuddy/contracts';
 import type { EssaySubmission } from '@writebuddy/contracts';
 import { extractOriginalBandsFromGrading } from './grading-rewrite-score-metadata';
@@ -26,7 +27,10 @@ import {
 @Injectable()
 export class GradingRewriteService {
   private readonly openai: OpenAI;
+  private readonly visionOpenai: OpenAI;
   private readonly model: string;
+  private readonly visionModel: string;
+  private readonly textBaseURL: string | undefined;
   private readonly logger = new Logger(GradingRewriteService.name);
   private readonly inFlight = new Map<string, Promise<GradingRewriteResponse>>();
   private readonly resolveQuestionVisualContent: QuestionVisualContentResolver = resolveQuestionVisualContentIdentity;
@@ -36,13 +40,16 @@ export class GradingRewriteService {
     private readonly configService: ConfigService,
     private readonly aiUsageLogService: AiUsageLogService,
   ) {
-    const apiKey = this.configService.get<string>('OPENAI_API_KEY');
-    if (!apiKey) {
-      throw new Error('OPENAI_API_KEY environment variable is required');
-    }
-    const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
-    this.model = this.configService.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
-    this.openai = createGradingOpenAiClient({ apiKey, baseURL });
+    const textRuntime = resolveLearningContentRuntime(this.configService);
+    const visionRuntime = resolveVisionRuntime(this.configService);
+    this.model = textRuntime.model;
+    this.textBaseURL = textRuntime.baseURL;
+    this.openai = createGradingOpenAiClient({ apiKey: textRuntime.apiKey, baseURL: textRuntime.baseURL });
+    this.visionModel = visionRuntime.model;
+    this.visionOpenai = createGradingOpenAiClient({
+      apiKey: visionRuntime.apiKey,
+      baseURL: visionRuntime.baseURL,
+    });
   }
 
   async generateFullEssayRewrite(userId: string, submissionId: string): Promise<GradingRewriteResponse> {
@@ -103,15 +110,17 @@ export class GradingRewriteService {
     });
     let generatedRewrite: GeneratedRewriteResponse;
     try {
+      const hasVisual = Boolean(rewriteSource.imageUrl);
       generatedRewrite = await generateValidatedGradingRewrite({
         aiUsageLogService: this.aiUsageLogService,
         essayId,
         essaySubmission,
-        model: this.model,
-        openai: this.openai,
+        model: hasVisual ? this.visionModel : this.model,
+        openai: hasVisual ? this.visionOpenai : this.openai,
         originalBands,
         rewriteSource,
         userId,
+        providerBaseURL: this.textBaseURL,
         // Feed the rewrite the Task 2 feedback already persisted at grading time so the new essay
         // realizes the same sentence corrections and reasoning chains. Guarded so Task 1 and legacy
         // grading docs missing these fields simply pass undefined and keep the prior behaviour.

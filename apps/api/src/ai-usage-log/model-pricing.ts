@@ -5,7 +5,8 @@ export const MODEL_PRICING: Record<string, { input: number; output: number }> = 
   'gpt-5.4-mini': { input: 0.75, output: 4.50 },
   // Current grading model (OPENAI_MODEL). Source: OpenAI docs, gpt-5.6-luna.
   'gpt-5.6-luna': { input: 0.20, output: 1.20 },
-  // Learning surfaces (guide / collocations / sample essay). Official DeepSeek
+  // Learning surfaces (guide / collocations / sample essay) + post-grade text
+  // rewrites. Grading itself stays on OPENAI_MODEL. Official DeepSeek
   // V4 Flash off-peak miss rates (2026-08-16). Peak UTC 01–04 and 06–10 is
   // $0.44 / $1.32; cached input is not modelled here.
   'deepseek-v4-flash': { input: 0.22, output: 0.66 },

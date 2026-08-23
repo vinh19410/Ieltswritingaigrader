@@ -16,6 +16,13 @@ const ESSAY: EssaySubmission = {
   type: 'discussion',
 }
 
+const ESSAY_TASK1: EssaySubmission = {
+  content: 'The chart shows changes.',
+  question: 'Compare the chart.',
+  task: 'task1',
+  type: 'line graph',
+}
+
 function makeSequentialClock(values: number[]): () => number {
   let index = 0
   return () => {
@@ -91,6 +98,59 @@ describe('generateValidatedGradingRewrite token budget and wall-clock timeout', 
     })
 
     assert.equal(openai.calls[0]?.max_completion_tokens, 12000)
+  })
+
+  it('sends official DeepSeek params (max_tokens + thinking disabled + string content) for text rewrites on api.deepseek.com', async () => {
+    const openai = makeOpenAiStub([validRewritePayload()])
+    const usageLog = makeUsageLogService()
+
+    await generateValidatedGradingRewrite({
+      aiUsageLogService: usageLog as never,
+      essayId: new ObjectId(),
+      essaySubmission: ESSAY,
+      model: 'deepseek-v4-flash',
+      openai: openai as never,
+      originalBands: null,
+      providerBaseURL: 'https://api.deepseek.com',
+      rewriteSource: { sourceCompleteness: 'text_only' },
+      userId: 'user-1',
+    })
+
+    const payload = openai.calls[0] as Record<string, unknown>
+    assert.equal(payload.max_tokens, 12000)
+    assert.deepEqual(payload.thinking, { type: 'disabled' })
+    assert.equal(payload.max_completion_tokens, undefined)
+    const messages = payload.messages as Array<{ role: string; content: unknown }>
+    assert.equal(typeof messages[1]?.content, 'string', 'official host must receive string content')
+    assert.equal(usageLog.logs[0]?.model, 'deepseek-v4-flash')
+  })
+
+  it('sends vision params (max_completion_tokens + image_url) for verified_visual sources', async () => {
+    const openai = makeOpenAiStub([validTask1RewritePayload()])
+    const usageLog = makeUsageLogService()
+
+    await generateValidatedGradingRewrite({
+      aiUsageLogService: usageLog as never,
+      essayId: new ObjectId(),
+      essaySubmission: ESSAY_TASK1,
+      model: 'gpt-5.6-luna',
+      openai: openai as never,
+      originalBands: null,
+      rewriteSource: {
+        sourceCompleteness: 'verified_visual',
+        imageUrl: 'data:image/png;base64,AAAABbCc',
+      },
+      userId: 'user-1',
+    })
+
+    const payload = openai.calls[0] as Record<string, unknown>
+    assert.equal(payload.max_completion_tokens, 12000)
+    assert.equal(payload.max_tokens, undefined)
+    assert.equal(payload.thinking, undefined)
+    const messages = payload.messages as Array<{ role: string; content: Array<{ type: string }> | string }>
+    const userContent = messages[1]?.content
+    assert.ok(Array.isArray(userContent), 'visual path must send content parts')
+    assert.ok(userContent.some((part) => part.type === 'image_url'))
   })
 
   it('logs a stable failureCode per attempt when both attempts fail validation', async () => {
@@ -191,6 +251,54 @@ describe('generateValidatedGradingRewrite token budget and wall-clock timeout', 
 function paddedSentence(core: string, wordCount: number): string {
   const words = core.split(/\s+/u)
   return `${[...words, ...Array.from({ length: Math.max(0, wordCount - words.length) }, () => 'carefully')].join(' ')}.`
+}
+
+/** Framework-valid Task 1 payload (introduction/overview/body1/body2 roles) so a single vision call succeeds. */
+function validTask1RewritePayload(): string {
+  const paragraphs = [
+    {
+      role: 'introduction',
+      content: paddedSentence('The chart shows shape purchasing decisions while readers pay attention to category changes', 30),
+    },
+    {
+      role: 'overview',
+      content: `${paddedSentence('Brand loyalty recorded the largest share', 15)} ${paddedSentence('Product awareness remained the smallest measure', 15)}`,
+    },
+    {
+      role: 'body1',
+      content: paddedSentence('Celebrity endorsements buying habits and emotional appeal moved together', 45),
+    },
+    {
+      role: 'body2',
+      content: paddedSentence('Social trends thoughtful consumption and consumer priorities changed gradually', 45),
+    },
+  ]
+  const wordCount = paragraphs.map(({ content }) => content).join(' ').split(/\s+/u).length
+
+  return JSON.stringify({
+    paragraphs,
+    // Every phrase must appear in the paragraph text above — the framework
+    // rejects collocations the rewritten essay does not actually contain.
+    topicCollocations: [
+      'shape purchasing decisions',
+      'pay attention to',
+      'celebrity endorsements',
+      'brand loyalty',
+      'product awareness',
+      'buying habits',
+      'emotional appeal',
+      'social trends',
+      'thoughtful consumption',
+      'consumer priorities',
+    ].map((phrase) => ({ phrase, phonetic: `/${phrase}/`, meaningVi: 'nghia ngan' })),
+    upgradedBands: {
+      taskResponse: 7,
+      coherenceCohesion: 7,
+      lexicalResource: 7,
+      grammaticalRange: 7,
+    },
+    wordCount,
+  })
 }
 
 /** Framework-valid Task 2 payload (250-300 words, correct sentence counts) so a single call succeeds. */

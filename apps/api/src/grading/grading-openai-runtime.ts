@@ -10,6 +10,14 @@ export const GRADING_OPENAI_MAX_RETRIES = 1;
 export const GRADING_OPENAI_MAX_ATTEMPTS = 2;
 
 export const GRADING_DEFAULT_MODEL = 'gpt-4o-mini';
+export const VISION_DEFAULT_MODEL = 'gpt-5.6-luna';
+export const OFFICIAL_OPENAI_BASE_URL = 'https://api.openai.com/v1';
+
+export type VisionOpenAiRuntime = {
+  model: string;
+  apiKey: string;
+  baseURL: string | undefined;
+};
 
 /** Minimal read surface so model resolution can be unit-tested without a Nest container. */
 export type GradingModelConfigReader = {
@@ -29,6 +37,35 @@ export function resolveModelForTask(task: string, config: GradingModelConfigRead
     return sharedModel;
   }
   return config.get<string>('OPENAI_MODEL_TASK1')?.trim() || sharedModel;
+}
+
+function trimConfig(config: GradingModelConfigReader, key: string): string | undefined {
+  const value = config.get<string>(key)?.trim();
+  return value ? value : undefined;
+}
+
+/**
+ * Task 1 verified_visual rewrites only (grading, extract, and inventory keep
+ * their own clients). Official OpenAI only: never inherit OPENAI_BASE_URL
+ * (that is the old wokushop text gateway). Override with
+ * OPENAI_VISION_BASE_URL when needed.
+ */
+export function resolveVisionRuntime(config: GradingModelConfigReader): VisionOpenAiRuntime {
+  const apiKey = trimConfig(config, 'OPENAI_API_KEY');
+  if (!apiKey) {
+    throw new Error('OPENAI_API_KEY environment variable is required');
+  }
+  return {
+    apiKey,
+    model:
+      trimConfig(config, 'OPENAI_MODEL_TASK1')
+      || trimConfig(config, 'OPENAI_MODEL')
+      || VISION_DEFAULT_MODEL,
+    // Always pass an explicit host. The OpenAI SDK falls back to
+    // process.env.OPENAI_BASE_URL when baseURL is undefined, which would
+    // send vision traffic back to wokushop.
+    baseURL: trimConfig(config, 'OPENAI_VISION_BASE_URL') || OFFICIAL_OPENAI_BASE_URL,
+  };
 }
 
 export function createGradingOpenAiClient(options: { apiKey: string; baseURL?: string }): OpenAI {

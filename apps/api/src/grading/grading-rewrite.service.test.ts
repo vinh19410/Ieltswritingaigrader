@@ -596,7 +596,10 @@ describe('GradingRewriteService collocation cache validation', () => {
 
     await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
 
-    assert.match(JSON.stringify(context.openAiCalls[0]), /data:image\/png;base64/u);
+    // The verified-visual path must use the dedicated vision client, never the text client.
+    assert.equal(context.visionCalls.length, 1);
+    assert.equal(context.textCalls.length, 0);
+    assert.match(JSON.stringify(context.visionCalls[0]), /data:image\/png;base64/u);
     assert.equal(context.gradingUpdates[0]?.update.$set.rewriteSourceCompleteness, 'verified_visual');
     assert.equal(typeof context.gradingUpdates[0]?.update.$set.rewriteSourceHash, 'string');
   });
@@ -630,7 +633,9 @@ describe('GradingRewriteService collocation cache validation', () => {
 
     await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
 
-    assert.doesNotMatch(JSON.stringify(context.openAiCalls[0]), /image_url/u);
+    assert.equal(context.textCalls.length, 1);
+    assert.equal(context.visionCalls.length, 0);
+    assert.doesNotMatch(JSON.stringify(context.textCalls[0]), /image_url/u);
     assert.equal(context.gradingUpdates[0]?.update.$set.rewriteSourceCompleteness, 'unverifiable');
     assert.equal(context.gradingUpdates[0]?.update.$set.rewriteSourceHash, undefined);
   });
@@ -665,7 +670,9 @@ describe('GradingRewriteService collocation cache validation', () => {
 
     await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
 
-    assert.doesNotMatch(JSON.stringify(context.openAiCalls[0]), /image_url/u);
+    assert.equal(context.textCalls.length, 1);
+    assert.equal(context.visionCalls.length, 0);
+    assert.doesNotMatch(JSON.stringify(context.textCalls[0]), /image_url/u);
     assert.equal(context.gradingUpdates[0]?.update.$set.rewriteSourceCompleteness, 'unverifiable');
   });
 
@@ -698,8 +705,47 @@ describe('GradingRewriteService collocation cache validation', () => {
 
     await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
 
-    assert.doesNotMatch(JSON.stringify(context.openAiCalls[0]), /image_url/u);
+    assert.equal(context.textCalls.length, 1);
+    assert.equal(context.visionCalls.length, 0);
+    assert.doesNotMatch(JSON.stringify(context.textCalls[0]), /image_url/u);
     assert.equal(context.gradingUpdates[0]?.update.$set.rewriteSourceCompleteness, 'unverifiable');
+  });
+
+  it('routes fresh text rewrites through official DeepSeek params when LEARNING_CONTENT_BASE_URL points there', async () => {
+    const context = createServiceContext({
+      grading: {},
+      configOverrides: {
+        LEARNING_CONTENT_BASE_URL: 'https://api.deepseek.com',
+        LEARNING_CONTENT_API_KEY: 'sk-deepseek-dedicated',
+      },
+    });
+
+    await context.service.generateFullEssayRewrite(USER_ID, SUBMISSION_ID);
+
+    assert.equal(context.textCalls.length, 1);
+    assert.equal(context.visionCalls.length, 0);
+    const payload = context.textCalls[0] as {
+      max_tokens?: number;
+      max_completion_tokens?: number;
+      thinking?: { type?: string };
+      messages: Array<{ role: string; content: unknown }>;
+    };
+    assert.equal(payload.max_tokens, 12000);
+    assert.deepEqual(payload.thinking, { type: 'disabled' });
+    assert.equal(payload.max_completion_tokens, undefined);
+    assert.equal(typeof payload.messages[1]?.content, 'string');
+    assert.doesNotMatch(JSON.stringify(payload), /image_url/u);
+    assert.equal((context.usageLogs[0] as { model?: string })?.model, 'deepseek-v4-flash');
+  });
+
+  it('refuses to construct the rewrite service when the official DeepSeek host lacks a dedicated key', () => {
+    assert.throws(
+      () => createServiceContext({
+        grading: {},
+        configOverrides: { LEARNING_CONTENT_BASE_URL: 'https://api.deepseek.com' },
+      }),
+      /LEARNING_CONTENT_API_KEY is required for api.deepseek.com/u,
+    );
   });
 
   it('replaces an existing non-string rewrite value with an exact CAS filter', async () => {
@@ -830,6 +876,7 @@ function createServiceContext({
   essayOverrides = {},
   visualContentHash = VISUAL_CONTENT_HASH_V1,
   writingQuestion,
+  configOverrides,
 }: {
   grading: {
     fullEssayRewrite?: unknown;
@@ -852,6 +899,7 @@ function createServiceContext({
   essayOverrides?: Record<string, unknown>;
   visualContentHash?: string;
   writingQuestion?: Record<string, unknown>;
+  configOverrides?: Record<string, string | undefined>;
 }) {
   const essayId = new ObjectId(SUBMISSION_ID);
   const essay = {
@@ -906,11 +954,17 @@ function createServiceContext({
     },
   };
 
+  // The rewrite service resolves two runtimes at construction: LEARNING_CONTENT_*
+  // for text and OPENAI_* for Task 1 visuals. Keep every key explicit so tests
+  // can see (and override) exactly what the service reads.
+  const configValues: Record<string, string | undefined> = {
+    OPENAI_API_KEY: 'test-key',
+    ...configOverrides,
+  };
   const configService = {
     get<T>(key: string, defaultValue?: T): T | string | undefined {
-      if (key === 'OPENAI_API_KEY') return 'test-key';
-      if (key === 'OPENAI_MODEL') return defaultValue;
-      return undefined;
+      const value = configValues[key];
+      return value === undefined ? defaultValue : value;
     },
   };
 
@@ -926,11 +980,16 @@ function createServiceContext({
       dataUrl: `data:image/png;base64,${Buffer.from(visualContentHash).toString('base64')}`,
       url: imageUrl,
     });
+  // Separate text and vision client mocks with their own call logs; openAiCalls
+  // stays the combined history most legacy assertions count on.
   const openAiCalls: unknown[] = [];
-  (service as unknown as { openai: unknown }).openai = {
+  const textCalls: unknown[] = [];
+  const visionCalls: unknown[] = [];
+  const makeClientMock = (clientCalls: unknown[]) => ({
     chat: {
       completions: {
         async create(payload: unknown) {
+          clientCalls.push(payload);
           openAiCalls.push(payload);
           if (openAiError) throw openAiError;
           const content = openAiContents?.shift() ?? openAiContent;
@@ -947,9 +1006,14 @@ function createServiceContext({
         },
       },
     },
-  };
+  });
+  const textOpenAiMock = makeClientMock(textCalls);
+  const visionOpenAiMock = makeClientMock(visionCalls);
+  const clients = service as unknown as { openai: typeof textOpenAiMock; visionOpenai: typeof visionOpenAiMock };
+  clients.openai = textOpenAiMock;
+  clients.visionOpenai = visionOpenAiMock;
 
-  return { service, gradingUpdates, openAiCalls, usageLogs };
+  return { service, gradingUpdates, openAiCalls, textCalls, visionCalls, usageLogs };
 }
 
 function createRewriteContent(overrides: Partial<RewriteContent> = {}): RewriteContent {
