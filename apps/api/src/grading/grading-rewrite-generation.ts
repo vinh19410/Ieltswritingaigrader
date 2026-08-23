@@ -12,10 +12,10 @@ import {
 import { buildFullEssayRewritePrompt } from './grading-rewrite-prompt-builder';
 import type { UpgradedBands } from './grading-rewrite-score-metadata';
 import type { GradingRewriteSource } from './grading-rewrite-source';
+import { buildLearningContentCompletionParams } from '../writing-questions/learning-content-completion-params';
 
-// OPENAI_MODEL is a reasoning model (gpt-5.6-luna): hidden reasoning tokens count
-// against this budget on top of the visible output (a full rewritten essay + 10
-// collocations), so this carries generous headroom over the pre-reasoning 4000.
+// Token cap covers a full rewritten essay + 10 collocations. DeepSeek uses
+// max_tokens; official OpenAI vision still uses max_completion_tokens.
 const REWRITE_MAX_COMPLETION_TOKENS = 12000;
 
 /** Total wall-clock budget across the initial + repair OpenAI calls combined. */
@@ -54,6 +54,8 @@ export async function generateValidatedGradingRewrite(options: {
   openai: OpenAI;
   originalBands: UpgradedBands | null;
   rewriteSource: GradingRewriteSource;
+  /** DeepSeek host for text rewrites. Only read on the text path. */
+  providerBaseURL?: string;
   userId: string;
   // Task 2 feedback already diagnosed at grading time; forwarded into the rewrite prompt so the
   // new essay realizes the same sentence corrections and reasoning chains. Undefined for Task 1
@@ -83,22 +85,35 @@ export async function generateValidatedGradingRewrite(options: {
         sentenceCorrections: options.sentenceCorrections,
         logicAnalysis: options.logicAnalysis,
       });
-      const userContent: OpenAI.Chat.Completions.ChatCompletionContentPart[] = options.rewriteSource.imageUrl
-        ? [
-            { type: 'text', text: user },
-            { type: 'image_url', image_url: { url: options.rewriteSource.imageUrl } },
-          ]
-        : [{ type: 'text', text: user }];
+      const imageUrl = options.rewriteSource.imageUrl;
+      const hasVisual = typeof imageUrl === 'string' && imageUrl.length > 0;
+      const request = hasVisual
+        ? {
+            model: options.model,
+            messages: [
+              { role: 'system' as const, content: system },
+              {
+                role: 'user' as const,
+                content: [
+                  { type: 'text', text: user },
+                  { type: 'image_url', image_url: { url: imageUrl } },
+                ] satisfies OpenAI.Chat.Completions.ChatCompletionContentPart[],
+              },
+            ],
+            response_format: { type: 'json_object' as const },
+            max_completion_tokens: REWRITE_MAX_COMPLETION_TOKENS,
+          }
+        : buildLearningContentCompletionParams({
+            model: options.model,
+            messages: [
+              { role: 'system', content: system },
+              { role: 'user', content: user },
+            ],
+            maxTokens: REWRITE_MAX_COMPLETION_TOKENS,
+            baseURL: options.providerBaseURL,
+          });
       const response = await withTimeout(
-        options.openai.chat.completions.create({
-          model: options.model,
-          messages: [
-            { role: 'system', content: system },
-            { role: 'user', content: userContent },
-          ],
-          response_format: { type: 'json_object' },
-          max_completion_tokens: REWRITE_MAX_COMPLETION_TOKENS,
-        }),
+        options.openai.chat.completions.create(request),
         remainingMs,
         () => new RewriteWallBudgetExceededError(),
       );

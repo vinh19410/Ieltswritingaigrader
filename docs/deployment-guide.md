@@ -150,10 +150,10 @@ pin `LEARNING_CONTENT_MODEL` on the VPS **before** pulling this image if
 `/v1/models` is not confirmed (step 1). Unset jumps to the code default
 `deepseek-v4-flash`. No new env keys in this release.
 
-The writing guide, collocations, and sample essay use `LEARNING_CONTENT_MODEL`
-(code default `deepseek-v4-flash`). Grading, rewrite, onboarding, and file
-extract still use `OPENAI_MODEL` / `OPENAI_MODEL_TASK1`. Do not flip
-`OPENAI_MODEL` to change the three learning surfaces.
+The writing guide, collocations, sample essay, and post-grade **text rewrites**
+use `LEARNING_CONTENT_MODEL` (code default `deepseek-v4-flash`). Grading,
+onboarding, and file extract still use `OPENAI_MODEL` / `OPENAI_MODEL_TASK1`.
+Do not flip `OPENAI_MODEL` to change these surfaces.
 
 Existing luna caches stay `current` until admin `?force=true` or a prewarm miss.
 A persist after Flash is one-way; rollback env does not restore luna bytes.
@@ -167,6 +167,33 @@ Operator smoke (dev DB, no secrets in tickets):
 5. Then SET `LEARNING_CONTENT_MODEL=deepseek-v4-flash` (or leave unset only if you accept the code default). Rollback: SET `LEARNING_CONTENT_MODEL=gpt-5.6-luna`.
 
 Official `api.deepseek.com` requires `LEARNING_CONTENT_API_KEY`. Do not send the grading `OPENAI_API_KEY` to DeepSeek.
+
+## Post-grade rewrite model
+
+`POST /grading/:submissionId/rewrite` (UI auto-fetch after grading) shares the
+learning runtime for **text** rewrites (Task 2 and Task 1 `text_only` /
+`unverifiable`): `LEARNING_CONTENT_MODEL`, code default `deepseek-v4-flash`.
+Task 1 `verified_visual` rewrites stay on official OpenAI vision
+(`OPENAI_MODEL_TASK1` || `OPENAI_MODEL`, default `gpt-5.6-luna`;
+`OPENAI_VISION_BASE_URL` override — never inherits `OPENAI_BASE_URL`).
+
+Precondition: `OPENAI_API_KEY` must be valid at official `api.openai.com`. The
+vision client hard-pins that host; a key that only works on the
+`OPENAI_BASE_URL` gateway will 401 on Task 1 verified_visual rewrites.
+
+The rewrite cache ignores the model: cached luna rewrites still HIT and replay
+unchanged, so DeepSeek only serves **fresh/miss** rewrites. Smoke only on a new
+grade — do not reuse an already-cached luna result.
+
+Operator smoke (dev DB, no secrets in tickets):
+
+1. Fail-closed over-scope check: `grep -c resolveLearningContentRuntime apps/api/src/grading/grading.service.ts` must return `0`.
+2. `GET {LEARNING_CONTENT_BASE_URL|OPENAI_BASE_URL}/v1/models` (not bare `/models`) with the learning or OpenAI Bearer key. Expect `deepseek-v4-flash`.
+3. Grade a **new** Task 2 essay: `ai_usage_log` `type=grading` still logs `OPENAI_MODEL` / `OPENAI_MODEL_TASK1`.
+4. Rewrite that same fresh grade: `type=grading_rewrite` logs `deepseek-v4-flash`.
+5. Grade a new Task 1 essay on a published question whose visual hash matches: the rewrite usage logs the vision model (luna) and the request carries `image_url`.
+
+Rollback is a **pair**: SET `LEARNING_CONTENT_MODEL` + `LEARNING_CONTENT_BASE_URL` + the key of a host that lists that model. Flipping only `LEARNING_CONTENT_MODEL` while the URL still points at `api.deepseek.com` breaks all four text surfaces (guide, collocations, sample essay, text rewrite) with luna 4xx. Never unset the model — unset means Flash. Vision T1 rewrites are unaffected by this rollback.
 
 First deploy smoke test:
 
