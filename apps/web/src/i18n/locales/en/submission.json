@@ -27,7 +27,22 @@
   },
   "grade": "Grade Essay",
   "gradingInProgress": "Your essay is being sent to your teacher",
-  "gradingInProgressHint": "Your essay is being sent to your teacher. Please keep this screen open.",
+  "gradingInProgressHint": "Your essay is being sent to your teacher. Usually about 30 seconds.",
+  "estimateSeconds": "Usually takes about {{seconds}} seconds",
+  "gradingPhases": {
+    "reading": "Reading your essay…",
+    "taskResponse": "Grading Task Response…",
+    "grammarLexis": "Analyzing grammar and vocabulary…",
+    "finalizing": "Putting the feedback together…",
+    "overdue": "This essay is taking longer than usual, finishing up…"
+  },
+  "rewritePhases": {
+    "analyzing": "Analyzing your essay…",
+    "upgrading": "Upgrading the band…",
+    "writing": "Writing the improved essay…",
+    "finalizing": "Finishing the rewrite…",
+    "overdue": "This rewrite is taking longer than usual, finishing up…"
+  },
   "wordCountShort": "{{count}} words",
   "sampleMode": "Model answer",
   "sampleLoading": "Loading model answer...",

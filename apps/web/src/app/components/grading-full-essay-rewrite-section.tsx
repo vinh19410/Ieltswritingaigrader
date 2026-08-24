@@ -12,6 +12,8 @@ import {
   getRewriteSectionDisplayModel,
   shouldFetchRewrite,
 } from "./grading-rewrite-section-display-model";
+import { RewriteProgressPanel } from "./rewrite-progress-panel";
+import { useWaitTelemetry } from "../hooks/use-wait-telemetry";
 
 interface GradingFullEssayRewriteSectionProps {
   submissionId?: string;
@@ -66,6 +68,7 @@ export function GradingFullEssayRewriteSection({
     refetchOnReconnect: false,
     staleTime: Infinity,
   });
+  useWaitTelemetry("rewrite", isFetching, submissionId);
 
   const requestView = getRewriteRequestView({
     submissionId,
@@ -109,9 +112,7 @@ export function GradingFullEssayRewriteSection({
           <CardTitle className="text-center text-xl">So sánh &amp; Cải thiện</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-          {requestView.showLoading && (
-            <p className="text-sm text-muted-foreground">Đang tạo bài viết cải thiện...</p>
-          )}
+          {requestView.showLoading && <RewriteProgressPanel isFetching={isFetching} />}
 
           {requestView.showError && (
             <div className="space-y-2">

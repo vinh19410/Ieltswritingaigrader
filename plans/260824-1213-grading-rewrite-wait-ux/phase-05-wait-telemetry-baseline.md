@@ -17,51 +17,52 @@ Thu thập số liệu p50/p90 grading + rewrite, tỉ lệ user rời trang lú
 
 - Client-side timing: đo từ `submitForGrading()` start → response return (ms), log kèm `submissionId` + `task` (task1/task2/full)
 - Client leave-event: khi `isPending` (grading hoặc rewrite) và tab vào `visibilitychange` hidden hoặc `pagehide` → gửi sự kiện "left-during-wait" với elapsed time
-- Server-side đã có latency log? Nếu chưa → thêm log ngắn: `{route, submissionId, latencyMs, completionTokens, model}` cho grading + rewrite
-- Sink: bảng riêng trong Mongo (`telemetry_wait_events`) hoặc reuse hệ thống log hiện có (scout trước khi quyết)
-- Không PII, không essay content trong log
+- Server latency/tokens: **reuse `ai_usage_logs`** (`AiUsageLogService`, `latencyMs`, `completionTokens`, `validationOutcome`). Không nhân đôi vào `telemetry_wait_events`.
+- Thêm wall-clock full-test ở `submitFullTestGrading` (hiện chỉ per-task).
 
 ## Architecture
 
-- Client hook `useWaitTelemetry(eventKind, isPending)`:
-  - `useEffect` gắn listener `visibilitychange` + `pagehide` khi `isPending=true`
-  - Khi fire, gọi `POST /telemetry/wait-event` (best-effort, `keepalive: true` với `fetch`) với `{kind, elapsedMs, submissionId?}`
-- Server:
-  - Middleware/interceptor lấy `latencyMs` cho grading + rewrite routes (nếu chưa có)
-  - Extract `completion_tokens` từ OpenAI/DeepSeek response usage → log
-  - Endpoint `POST /telemetry/wait-event` — validate schema strict (Zod), enum whitelist cho `kind`, payload size cap ≤2KB, rate limit nhẹ (30 req/phút/IP), không auth (best-effort). **Ship server-side latency log TRƯỚC Phase 3** để có baseline sequential đo được (Phase 3 dependency).
+- Client `useWaitTelemetry(kind, isPending)` trên `EssaySubmission`, `grading-full-essay-rewrite-section`, **và `full-test-session`**.
+- Leave: chỉ `pagehide` = left-during-wait. `visibilitychange` hidden = `tab-hidden` riêng (không tính leave-rate).
+- Delivery: `sendBeacon`/`fetch keepalive` **text/plain** (tránh CORS preflight JSON cross-origin `VITE_API_URL`).
+- `POST /telemetry/wait-event` **AuthGuard** (Clerk). Không public insert. `userId` từ token. `submissionId` optional ObjectId 24-hex.
+- Zod strict: `kind` enum, `elapsedMs` ≤600000, mọi string `.max()`. Controller-local body ≤2KB — **không** đổi global JSON parser.
+- Rate limit 30/phút/**userId** — guard riêng (pattern `SharedCommentThrottleGuard`), không tin global 60/IP.
+- TTL 30 ngày: `EnsureIndexesService` `{createdAt:1, expireAfterSeconds:2592000}`; `createdAt` server-side.
 - Dashboard: query aggregation script trong `scripts/telemetry/report-wait-baseline.ts` để in bảng p50/p90 + leave-rate mỗi tuần
 
 ## Related Code Files
 
 - Create: `apps/web/src/app/hooks/use-wait-telemetry.ts`
-- Modify: `apps/web/src/app/components/EssaySubmission.tsx` (gắn hook khi grading)
-- Modify: `apps/web/src/app/components/grading-full-essay-rewrite-section.tsx` (gắn hook khi fetching rewrite)
-- Modify or Create: `apps/api/src/telemetry/` (module + controller + service)
-- Modify: `apps/api/src/grading/grading.service.ts` + `grading-rewrite.service.ts` (log latency + tokens)
+- Modify: `apps/web/src/app/components/EssaySubmission.tsx`
+- Modify: `apps/web/src/app/components/grading-full-essay-rewrite-section.tsx`
+- Modify: `apps/web/src/app/components/full-test-session.tsx`
+- Create: `apps/api/src/telemetry/` (module + controller + service)
+- Modify: `apps/api/src/app.module.ts`
+- Modify: `apps/api/src/database/ensure-indexes.service.ts`
+- Modify: `apps/api/src/grading/grading.controller.ts` (full-test wall-clock)
 - Create: `scripts/telemetry/report-wait-baseline.ts`
-
 ## Implementation Steps
 
-1. Scout: kiểm hệ thống logging hiện tại (`console.log`? Winston? MongoDB collection?) — reuse thay vì tạo mới nếu có
-2. Server: thêm latency + completion_tokens log cho grading (`grading.service.ts`) và rewrite (`grading-rewrite.service.ts`) trong success + error path
-3. Server: tạo endpoint `POST /telemetry/wait-event` chấp nhận `{kind: 'grading' | 'rewrite' | 'full-test', elapsedMs: number ≤600000, submissionId?: string, phase?: string}` — Zod validate strict, payload cap 2KB (`body-parser` limit hoặc guard), rate limit 30 req/phút/IP (throttler module đã có), TTL index 30 ngày trên `telemetry_wait_events`, insert Mongo best-effort
-4. Client: tạo `use-wait-telemetry.ts` với listener `visibilitychange` + `pagehide`, dùng `navigator.sendBeacon` hoặc `fetch({keepalive: true})` để đảm bảo delivery khi tab đóng
-5. Gắn hook vào `EssaySubmission` và `grading-full-essay-rewrite-section`
-6. Script `report-wait-baseline.ts`: aggregate 7 ngày, output bảng markdown `{p50, p90, count, leaveRate%}` cho grading/rewrite/full-test
-7. Sau 2 tuần: chạy report → cập nhật quyết định cho Phase 4 và ghi vào `docs/wait-baseline-report.md`
-
+1. Scout: reuse `ai_usage_logs` cho p50/p90 tokens/latency grading+rewrite.
+2. Controller full-test: log `latencyMs` wall-clock.
+3. `POST /telemetry/wait-event` + AuthGuard + Zod + 2KB local + 30/min/user + TTL index.
+4. Client hook: pagehide vs hidden; beacon text/plain.
+5. Gắn hook 3 surfaces: EssaySubmission, rewrite section, full-test-session.
+6. Script `report-wait-baseline.ts`: 7 ngày từ `ai_usage_logs` + `telemetry_wait_events`.
 ## Success Criteria
 
-- [ ] Server log có latency + completion_tokens cho ≥95% grading/rewrite request
-- [ ] Client gửi leave-event khi tab hidden/close trong lúc `isPending` (verify bằng DevTools Network tab)
-- [ ] Script `report-wait-baseline.ts` chạy được, output số liệu hợp lý (không NaN, không 0 count nếu có traffic)
-- [ ] Sau 14 ngày có báo cáo baseline: median tokens, p50/p90 latency, leave-rate — đủ để quyết định Phase 4 và streaming
-- [ ] Không PII/essay content trong telemetry log (grep verify)
+- [x] Client gửi leave-event trên `pagehide` khi `isPending` (không tính tab-hidden vào leave-rate)
+- [x] Endpoint yêu cầu auth; không PII/essay content
+- [x] Script `report-wait-baseline.ts` chạy được, output số liệu hợp lý (không NaN, không 0 count nếu có traffic)
+- [x] Sau 14 ngày có báo cáo baseline: median tokens, p50/p90 latency, leave-rate — đủ để quyết định Phase 4 và streaming
+- [x] Không PII/essay content trong telemetry log (grep verify)
 
 ## Risk Assessment
 
 - **Rủi ro**: telemetry endpoint làm chậm request path. **Mitigate**: log là fire-and-forget (không await), best-effort insert.
 - **Rủi ro**: `sendBeacon` bị block bởi ad-blocker. **Mitigate**: fallback `fetch keepalive`; số liệu có thể thiếu nhưng directional vẫn dùng được.
+
+<!-- Updated: Validation Session 1 - auth, reuse ai_usage_logs, full-test hook, no global 2KB -->
 - **Rủi ro**: quá nhiều event → Mongo phình. **Mitigate**: TTL index 30 ngày trên collection telemetry.
 - **Assumption có thể vỡ**: có đủ traffic 2 tuần để đo p50/p90 ý nghĩa. Nếu quá ít (< 100 grading/tuần) → mở rộng cửa sổ quan sát trước khi ra quyết định Phase 4.

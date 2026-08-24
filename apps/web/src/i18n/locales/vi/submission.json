@@ -27,7 +27,22 @@
   },
   "grade": "Chấm điểm",
   "gradingInProgress": "Bài viết đang được gửi đến giáo viên",
-  "gradingInProgressHint": "Bài viết đang được gửi đến giáo viên. Vui lòng không tắt màn hình hoặc đóng trang.",
+  "gradingInProgressHint": "Bài viết đang được gửi đến giáo viên. Thường mất khoảng 30 giây.",
+  "estimateSeconds": "Thường mất khoảng {{seconds}} giây",
+  "gradingPhases": {
+    "reading": "Đang đọc bài viết…",
+    "taskResponse": "Đang chấm Task Response…",
+    "grammarLexis": "Đang phân tích ngữ pháp & từ vựng…",
+    "finalizing": "Đang tổng hợp nhận xét…",
+    "overdue": "Bài dài hơn bình thường, đang hoàn tất…"
+  },
+  "rewritePhases": {
+    "analyzing": "Đang phân tích bài viết…",
+    "upgrading": "Đang nâng band điểm…",
+    "writing": "Đang viết lại bài…",
+    "finalizing": "Đang hoàn thiện bài cải thiện…",
+    "overdue": "Bài dài hơn bình thường, đang hoàn tất…"
+  },
   "wordCountShort": "{{count}} từ",
   "sampleMode": "Bài mẫu",
   "sampleLoading": "Đang tải bài mẫu...",
