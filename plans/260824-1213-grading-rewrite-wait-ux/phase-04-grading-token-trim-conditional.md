@@ -55,3 +55,7 @@ Thời gian LLM trả lời gần như tuyến tính theo output tokens. Grading
 - **Rủi ro**: LLM ignore length constraint → không giảm token. **Mitigate**: đo trước ship, nếu không hiệu quả → không ship, tìm cách khác (đổi model, structured output).
 - **Assumption có thể vỡ**: median tokens > 6k. Nếu Phase 5 báo dưới ngưỡng, đóng phase này không tốn công.
 - **Signal replan**: nếu Phase 5 báo grading p90 > 45s ổn định → chuyển sang xem xét streaming (thay vì trim).
+
+<!-- Updated: Validation Session 1 - skip this vibe; no 7-day median tokens yet -->
+
+Vibe #242 không implement phase này.

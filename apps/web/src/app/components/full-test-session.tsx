@@ -12,6 +12,7 @@ import { FullTestCountdownTimer } from "./full-test-countdown-timer";
 import { FullTestProctorWarningDialog } from "./full-test-proctor-warning-dialog";
 import { useExamProctor } from "../hooks/use-exam-proctor";
 import { useMediaQuery } from "../hooks/use-media-query";
+import { useWaitTelemetry } from "../hooks/use-wait-telemetry";
 import type { WritingQuestion } from "./writing-questions";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./ui/resizable";
 import { Textarea } from "./ui/textarea";
@@ -57,6 +58,7 @@ export function FullTestSession() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const didSubmitRef = useRef(false);
   const isLg = useMediaQuery("(min-width: 1024px)");
+  useWaitTelemetry("full-test", isSubmitting);
 
   const initialRemainingSeconds = (() => {
     if (!fullTestTimerStartedAt) return FULL_TEST_SECONDS;
@@ -169,8 +171,7 @@ export function FullTestSession() {
       </div>
       <div className="relative min-h-0 flex-1">
         {isSubmitting && <GradingInProgressOverlay />}
-        {!isSubmitting && (
-          <ResizablePanelGroup direction={isLg ? "horizontal" : "vertical"} className="min-h-0 flex-1">
+        <ResizablePanelGroup direction={isLg ? "horizontal" : "vertical"} className="min-h-0 flex-1">
             <ResizablePanel defaultSize={45} minSize={25}>
               <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 md:p-6">
                 <p className="whitespace-pre-wrap text-sm leading-relaxed">{activeQuestion.prompt}</p>
@@ -189,8 +190,9 @@ export function FullTestSession() {
                 <Textarea
                   aria-label={`${activeTaskLabel} ${t("fullTest.session.essayPlaceholder")}`}
                   className="field-sizing-fixed min-h-0 flex-1 resize-none leading-relaxed"
-                  placeholder={t("fullTest.session.essayPlaceholder")}
                   value={activeEssay}
+                  placeholder={t("fullTest.session.essayPlaceholder")}
+                  readOnly={isSubmitting}
                   onChange={(event) => updateEssay(activeTask, event.target.value)}
                 />
                 <p className="text-right text-xs text-muted-foreground">
@@ -199,7 +201,6 @@ export function FullTestSession() {
               </div>
             </ResizablePanel>
           </ResizablePanelGroup>
-        )}
       </div>
       {!isSubmitting && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
