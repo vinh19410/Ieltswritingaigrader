@@ -1,15 +1,19 @@
 import {
   BadRequestException,
+  Body,
   Controller,
   Get,
   Param,
+  Patch,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import {
   adminFeedbackListQuerySchema,
+  adminFeedbackSetStatusSchema,
   adminUserSubmissionsListQuerySchema,
   adminUsersListQuerySchema,
+  type AdminFeedbackItem,
   type AdminFeedbackListResponse,
   type AdminMeResponse,
   type AdminUserDetail,
@@ -48,7 +52,26 @@ export class AdminController {
       });
     }
 
-    return this.feedbackService.listForAdmin(parsed.data.page, parsed.data.limit);
+    return this.feedbackService.listForAdmin(
+      parsed.data.page,
+      parsed.data.limit,
+      parsed.data.status,
+    );
+  }
+
+  @Patch('feedback/:id/status')
+  async setFeedbackStatus(
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ): Promise<AdminFeedbackItem> {
+    const parsed = adminFeedbackSetStatusSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        message: 'Invalid request',
+        issues: parsed.error.flatten(),
+      });
+    }
+    return this.feedbackService.setStatusForAdmin(id, parsed.data.status);
   }
 
   @Get('users')

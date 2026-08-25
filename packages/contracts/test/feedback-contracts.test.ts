@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  adminFeedbackItemSchema,
   adminFeedbackListQuerySchema,
   adminFeedbackListResponseSchema,
+  adminFeedbackSetStatusSchema,
   adminMeResponseSchema,
   createFeedbackRequestSchema,
   createFeedbackResponseSchema,
@@ -133,6 +135,8 @@ describe('feedback contracts', () => {
           allowContact: false,
           context: { path: '/results' },
           createdAt: '2026-07-23T00:00:00.000Z',
+          status: 'pending',
+          processedAt: null,
         },
       ],
       total: 1,
@@ -232,5 +236,52 @@ describe('feedback contracts', () => {
       context: { path: '/results' },
     })
     assert.deepEqual(parsed.context, { path: '/results' })
+  })
+  it('accepts pending and processed list query status and omits cleanly', () => {
+    assert.equal(adminFeedbackListQuerySchema.safeParse({}).success, true)
+    assert.equal(adminFeedbackListQuerySchema.parse({}).status, undefined)
+    assert.equal(adminFeedbackListQuerySchema.parse({ status: 'pending' }).status, 'pending')
+    assert.equal(adminFeedbackListQuerySchema.parse({ status: 'processed' }).status, 'processed')
+    assert.equal(adminFeedbackListQuerySchema.safeParse({ status: 'all' }).success, false)
+    assert.equal(adminFeedbackListQuerySchema.safeParse({ status: '' }).success, false)
+  })
+
+  it('requires status and processedAt on admin feedback items', () => {
+    const base = {
+      id: '507f1f77bcf86cd799439011',
+      userId: 'user_1',
+      type: 'bug',
+      message: 'Something broke on results page.',
+      allowContact: false,
+      context: { path: '/results' },
+      createdAt: '2026-07-23T00:00:00.000Z',
+    }
+
+    assert.equal(adminFeedbackItemSchema.safeParse(base).success, false)
+
+    const pending = adminFeedbackItemSchema.parse({ ...base, status: 'pending', processedAt: null })
+    assert.equal(pending.status, 'pending')
+    assert.equal(pending.processedAt, null)
+
+    const processed = adminFeedbackItemSchema.parse({
+      ...base,
+      status: 'processed',
+      processedAt: '2026-07-24T00:00:00.000Z',
+    })
+    assert.equal(processed.status, 'processed')
+    assert.equal(processed.processedAt, '2026-07-24T00:00:00.000Z')
+
+    assert.equal(
+      adminFeedbackItemSchema.safeParse({ ...base, status: 'archived', processedAt: null }).success,
+      false,
+    )
+  })
+
+  it('accepts both enum values on set-status body and rejects garbage', () => {
+    assert.equal(adminFeedbackSetStatusSchema.parse({ status: 'pending' }).status, 'pending')
+    assert.equal(adminFeedbackSetStatusSchema.parse({ status: 'processed' }).status, 'processed')
+    assert.equal(adminFeedbackSetStatusSchema.safeParse({ status: 'done' }).success, false)
+    assert.equal(adminFeedbackSetStatusSchema.safeParse({}).success, false)
+    assert.equal(adminFeedbackSetStatusSchema.safeParse({ status: 'pending', extra: 1 }).success, true)
   })
 })

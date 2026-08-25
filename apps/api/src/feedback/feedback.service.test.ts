@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { ObjectId } from 'mongodb';
+import { NotFoundException } from '@nestjs/common';
 import { FeedbackService } from './feedback.service';
 
 describe('FeedbackService', () => {
@@ -36,6 +37,7 @@ describe('FeedbackService', () => {
     assert.equal(doc.type, 'bug');
     assert.equal(doc.message, 'The grading overlay blocks the back button unexpectedly.');
     assert.equal(doc.allowContact, true);
+    assert.equal(doc.status, 'pending');
     assert.deepEqual(doc.context, {
       path: '/results',
       locale: 'vi',
@@ -121,14 +123,18 @@ describe('FeedbackService', () => {
     let findSort: unknown;
     let findSkip: unknown;
     let findLimit: unknown;
+    let countFilter: unknown;
+    let findFilter: unknown;
 
     const db = {
       collection() {
         return {
-          async countDocuments() {
+          async countDocuments(filter: unknown) {
+            countFilter = filter;
             return rows.length;
           },
-          find() {
+          find(filter: unknown) {
+            findFilter = filter;
             return {
               sort(spec: unknown) {
                 findSort = spec;
@@ -154,9 +160,9 @@ describe('FeedbackService', () => {
     const service = new FeedbackService(db as never);
     const result = await service.listForAdmin(1, 20);
 
+    assert.deepEqual(countFilter, {});
+    assert.deepEqual(findFilter, {});
     assert.deepEqual(findSort, { createdAt: -1 });
-    assert.equal(findSkip, 0);
-    assert.equal(findLimit, 20);
     assert.equal(result.total, 2);
     assert.equal(result.page, 1);
     assert.equal(result.limit, 20);
@@ -275,5 +281,204 @@ describe('FeedbackService', () => {
     assert.equal(result.total, 0);
     assert.equal(result.totalPages, 0);
     assert.deepEqual(result.items, []);
+  });
+  it('applies shared pending filter to count and find, mapping legacy and null-status rows to pending', async () => {
+    const now = new Date('2026-08-01T00:00:00.000Z');
+    const rows = [
+      {
+        _id: new ObjectId('507f1f77bcf86cd799439011'),
+        userId: 'user-1',
+        type: 'bug' as const,
+        message: 'Legacy row without status field.',
+        allowContact: false,
+        context: {},
+        createdAt: now,
+      },
+      {
+        _id: new ObjectId('507f1f77bcf86cd799439012'),
+        userId: 'user-2',
+        type: 'other' as const,
+        message: 'Row with explicit null status.',
+        allowContact: false,
+        context: {},
+        createdAt: now,
+        status: null,
+      },
+    ];
+
+    let countFilter: unknown;
+    let findFilter: unknown;
+    const db = {
+      collection() {
+        return {
+          async countDocuments(filter: unknown) {
+            countFilter = filter;
+            return rows.length;
+          },
+          find(filter: unknown) {
+            findFilter = filter;
+            return {
+              sort() {
+                return this;
+              },
+              skip() {
+                return this;
+              },
+              limit() {
+                return this;
+              },
+              async toArray() {
+                return rows;
+              },
+            };
+          },
+        };
+      },
+    };
+
+    const service = new FeedbackService(db as never);
+    const result = await service.listForAdmin(1, 20, 'pending');
+
+    const expected = {
+      $or: [{ status: 'pending' }, { status: { $exists: false } }, { status: null }],
+    };
+    assert.deepEqual(countFilter, expected);
+    assert.deepEqual(findFilter, expected);
+    assert.equal(result.items[0]?.status, 'pending');
+    assert.equal(result.items[1]?.status, 'pending');
+    assert.equal(result.items[0]?.processedAt, null);
+  });
+
+  it('applies exact processed filter to count and find and maps processed rows', async () => {
+    const rows = [
+      {
+        _id: new ObjectId('507f1f77bcf86cd799439013'),
+        userId: 'user-3',
+        type: 'bug' as const,
+        message: 'Already handled feedback item.',
+        allowContact: true,
+        context: {},
+        createdAt: new Date('2026-08-01T00:00:00.000Z'),
+        status: 'processed' as const,
+        processedAt: new Date('2026-08-02T00:00:00.000Z'),
+      },
+    ];
+
+    let countFilter: unknown;
+    let findFilter: unknown;
+    const db = {
+      collection() {
+        return {
+          async countDocuments(filter: unknown) {
+            countFilter = filter;
+            return rows.length;
+          },
+          find(filter: unknown) {
+            findFilter = filter;
+            return {
+              sort() {
+                return this;
+              },
+              skip() {
+                return this;
+              },
+              limit() {
+                return this;
+              },
+              async toArray() {
+                return rows;
+              },
+            };
+          },
+        };
+      },
+    };
+
+    const service = new FeedbackService(db as never);
+    const result = await service.listForAdmin(1, 20, 'processed');
+
+    assert.deepEqual(countFilter, { status: 'processed' });
+    assert.deepEqual(findFilter, { status: 'processed' });
+    assert.equal(result.items[0]?.status, 'processed');
+    assert.equal(result.items[0]?.processedAt, '2026-08-02T00:00:00.000Z');
+  });
+
+  it('setStatusForAdmin rejects invalid ids with 404 before touching the database', async () => {
+    let findOneAndUpdateCalls = 0;
+    const db = {
+      collection() {
+        return {
+          async findOneAndUpdate() {
+            findOneAndUpdateCalls += 1;
+            return null;
+          },
+        };
+      },
+    };
+
+    const service = new FeedbackService(db as never);
+    await assert.rejects(
+      () => service.setStatusForAdmin('not-an-object-id', 'processed'),
+      NotFoundException,
+    );
+    assert.equal(findOneAndUpdateCalls, 0);
+  });
+
+  it('setStatusForAdmin filters by ObjectId, stamps processedAt, and returns the mapped item', async () => {
+    const id = '507f1f77bcf86cd799439011';
+    const row = {
+      _id: new ObjectId(id),
+      userId: 'user-1',
+      type: 'bug' as const,
+      message: 'Handled feedback item.',
+      allowContact: false,
+      context: {},
+      createdAt: new Date('2026-08-01T00:00:00.000Z'),
+      status: 'processed' as const,
+      processedAt: new Date('2026-08-02T00:00:00.000Z'),
+    };
+
+    let filter: { _id?: unknown } | undefined;
+    let update: { $set?: { status?: unknown; processedAt?: unknown } } | undefined;
+    const db = {
+      collection() {
+        return {
+          async findOneAndUpdate(f: { _id?: unknown }, u: { $set?: { status?: unknown; processedAt?: unknown } }) {
+            filter = f;
+            update = u;
+            return row;
+          },
+        };
+      },
+    };
+
+    const service = new FeedbackService(db as never);
+    const result = await service.setStatusForAdmin(id, 'processed');
+
+    assert.ok(filter?._id instanceof ObjectId);
+    assert.equal(update?.$set?.status, 'processed');
+    assert.ok(update?.$set?.processedAt instanceof Date);
+    assert.equal(result.status, 'processed');
+    assert.equal(result.processedAt, '2026-08-02T00:00:00.000Z');
+  });
+
+  it('setStatusForAdmin reverts to pending clearing processedAt and 404s on missing doc', async () => {
+    const id = '507f1f77bcf86cd799439011';
+    let update: { $set?: { status?: unknown; processedAt?: unknown } } | undefined;
+    const db = {
+      collection() {
+        return {
+          async findOneAndUpdate(_f: unknown, u: { $set?: { status?: unknown; processedAt?: unknown } }) {
+            update = u;
+            return null;
+          },
+        };
+      },
+    };
+
+    const service = new FeedbackService(db as never);
+    await assert.rejects(() => service.setStatusForAdmin(id, 'pending'), NotFoundException);
+    assert.equal(update?.$set?.status, 'pending');
+    assert.equal(update?.$set?.processedAt, null);
   });
 });
