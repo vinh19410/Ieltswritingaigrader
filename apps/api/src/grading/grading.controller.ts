@@ -328,18 +328,12 @@ export class GradingController {
 
   @Post('grading/:submissionId/rewrite')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard, TierAwareQuotaGuard)
+  @UseGuards(AuthGuard)
   async generateRewrite(
     @Param('submissionId') submissionId: string,
     @UserId() userId: string,
-    @Req() request: AuthenticatedRequest,
   ): Promise<GradingRewriteResponse> {
-    try {
-      return await this.gradingRewriteService.generateFullEssayRewrite(userId, submissionId);
-    } catch (err) {
-      if (!providerWorkStarted(err)) await this.releaseReservedQuota(request);
-      throw err;
-    }
+    return this.gradingRewriteService.generateFullEssayRewrite(userId, submissionId);
   }
 
   private async gradeTaskInFullTest(
@@ -377,11 +371,4 @@ export class GradingController {
     await this.releaseReservedQuota(request);
     throw error;
   }
-}
-
-function providerWorkStarted(error: unknown): boolean {
-  return typeof error === 'object'
-    && error !== null
-    && 'providerStarted' in error
-    && (error as { providerStarted?: unknown }).providerStarted === true;
 }

@@ -85,10 +85,10 @@ describe('GradingController file submissions', () => {
     assert.deepEqual(context.gradingEmail.autoSendAfterGradeCalls, []);
   });
 
-  it('generates rewrites through the guarded rewrite service', async () => {
+  it('generates rewrites through the rewrite service without touching quota', async () => {
     const context = createControllerContext();
 
-    const response = await context.controller.generateRewrite('submission-1', 'user-1', context.request);
+    const response = await context.controller.generateRewrite('submission-1', 'user-1');
 
     assert.deepEqual(response, { fullEssayRewrite: 'Improved essay.' });
     assert.deepEqual(context.rewrite.generateFullEssayRewriteCalls, [{
@@ -98,28 +98,15 @@ describe('GradingController file submissions', () => {
     assert.deepEqual(context.quota.releaseSlotsCalls, []);
   });
 
-  it('releases rewrite quota reservations when generation fails', async () => {
+  it('propagates rewrite errors without touching quota', async () => {
     const context = createControllerContext({ rewriteError: new Error('rewrite failed') });
 
     await assert.rejects(
-      () => context.controller.generateRewrite('submission-1', 'user-1', context.request),
+      () => context.controller.generateRewrite('submission-1', 'user-1'),
       /rewrite failed/u,
     );
 
-    assertQuotaReleased(context);
-  });
-
-  it('keeps rewrite quota consumed when provider work already started', async () => {
-    const error = Object.assign(new Error('paid rewrite failed'), { providerStarted: true });
-    const context = createControllerContext({ rewriteError: error });
-
-    await assert.rejects(
-      () => context.controller.generateRewrite('submission-1', 'user-1', context.request),
-      /paid rewrite failed/u,
-    );
-
     assert.deepEqual(context.quota.releaseSlotsCalls, []);
-    assert.notEqual(context.request.quotaReservation, undefined);
   });
 });
 
