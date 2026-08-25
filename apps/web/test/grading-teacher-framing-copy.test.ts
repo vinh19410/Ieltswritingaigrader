@@ -20,18 +20,26 @@ const AI_WORD = /\bAI\b/
 describe('teacher-framed grading overlay copy', () => {
   it('sends the essay to the teacher in Vietnamese', () => {
     assert.equal(viSubmission.gradingInProgress, 'Bài viết đang được gửi đến giáo viên')
-    assert.equal(
-      viSubmission.gradingInProgressHint,
-      'Bài viết đang được gửi đến giáo viên. Vui lòng không tắt màn hình hoặc đóng trang.',
-    )
+    assert.match(viSubmission.gradingInProgressHint, /giáo viên/i)
+    assert.doesNotMatch(viSubmission.gradingInProgressHint, /tắt màn hình/)
+    assert.match(viSubmission.gradingInProgressHint, /30/)
+    assert.ok(viSubmission.gradingPhases)
+    assert.ok(viSubmission.rewritePhases)
+    assert.ok(viSubmission.estimateSeconds)
+    assert.ok(viSubmission.gradingPhases.overdue)
+    assert.ok(viSubmission.rewritePhases.overdue)
   })
 
   it('sends the essay to the teacher in English', () => {
     assert.equal(enSubmission.gradingInProgress, 'Your essay is being sent to your teacher')
-    assert.equal(
-      enSubmission.gradingInProgressHint,
-      'Your essay is being sent to your teacher. Please keep this screen open.',
-    )
+    assert.match(enSubmission.gradingInProgressHint, /teacher/i)
+    assert.doesNotMatch(enSubmission.gradingInProgressHint, /keep this screen open/i)
+    assert.match(enSubmission.gradingInProgressHint, /30/)
+    assert.ok(enSubmission.gradingPhases)
+    assert.ok(enSubmission.rewritePhases)
+    assert.ok(enSubmission.estimateSeconds)
+    assert.ok(enSubmission.gradingPhases.overdue)
+    assert.ok(enSubmission.rewritePhases.overdue)
   })
 })
 

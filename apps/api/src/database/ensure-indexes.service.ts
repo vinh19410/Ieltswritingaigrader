@@ -125,6 +125,10 @@ export class EnsureIndexesService implements OnModuleInit {
           { finishedAt: -1 },
           { background: true },
         ),
+        this.db.collection('telemetry_wait_events').createIndex(
+          { createdAt: 1 },
+          { expireAfterSeconds: 2_592_000, background: true },
+        ),
       ]);
       this.logger.log('Database indexes ensured');
     } catch (err) {

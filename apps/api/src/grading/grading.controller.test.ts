@@ -85,10 +85,10 @@ describe('GradingController file submissions', () => {
     assert.deepEqual(context.gradingEmail.autoSendAfterGradeCalls, []);
   });
 
-  it('generates rewrites through the guarded rewrite service', async () => {
+  it('generates rewrites through the rewrite service without touching quota', async () => {
     const context = createControllerContext();
 
-    const response = await context.controller.generateRewrite('submission-1', 'user-1', context.request);
+    const response = await context.controller.generateRewrite('submission-1', 'user-1');
 
     assert.deepEqual(response, { fullEssayRewrite: 'Improved essay.' });
     assert.deepEqual(context.rewrite.generateFullEssayRewriteCalls, [{
@@ -98,28 +98,15 @@ describe('GradingController file submissions', () => {
     assert.deepEqual(context.quota.releaseSlotsCalls, []);
   });
 
-  it('releases rewrite quota reservations when generation fails', async () => {
+  it('propagates rewrite errors without touching quota', async () => {
     const context = createControllerContext({ rewriteError: new Error('rewrite failed') });
 
     await assert.rejects(
-      () => context.controller.generateRewrite('submission-1', 'user-1', context.request),
+      () => context.controller.generateRewrite('submission-1', 'user-1'),
       /rewrite failed/u,
     );
 
-    assertQuotaReleased(context);
-  });
-
-  it('keeps rewrite quota consumed when provider work already started', async () => {
-    const error = Object.assign(new Error('paid rewrite failed'), { providerStarted: true });
-    const context = createControllerContext({ rewriteError: error });
-
-    await assert.rejects(
-      () => context.controller.generateRewrite('submission-1', 'user-1', context.request),
-      /paid rewrite failed/u,
-    );
-
     assert.deepEqual(context.quota.releaseSlotsCalls, []);
-    assert.notEqual(context.request.quotaReservation, undefined);
   });
 });
 
@@ -195,6 +182,37 @@ describe('GradingController full test submissions', () => {
       { request: { essay: body.essays.task1 }, userId: 'user-1' },
       { request: { essay: body.essays.task2 }, userId: 'user-1' },
     ]);
+    assert.deepEqual(context.quota.releaseSlotsCalls, []);
+  });
+
+  it('starts both gradeEssay calls before either finishes and stays under sequential wall-clock', async () => {
+    const context = createControllerContext({
+      gradeDelaysMs: { task1: 80, task2: 80 },
+    });
+    const body = validFullTestBody({ task1Content: 'Task 1 essay.', task2Content: 'Task 2 essay.' });
+
+    const started = Date.now();
+    const response = await context.controller.submitFullTestGrading(body, 'user-1', context.request);
+    const elapsed = Date.now() - started;
+
+    assert.equal(response.status, 'completed');
+    assert.equal(context.grading.maxInFlight, 2);
+    assert.ok(elapsed < 140, `expected parallel elapsed < 140ms, got ${elapsed}ms`);
+  });
+
+  it('throws the Task 1 error without double-refunding when Task 2 already committed', async () => {
+    const context = createControllerContext({ gradingErrorTask: 'task1' });
+    const body = validFullTestBody({ task1Content: 'Task 1 essay.', task2Content: 'Task 2 essay.' });
+
+    await assert.rejects(
+      () => context.controller.submitFullTestGrading(body, 'user-1', context.request),
+      { message: 'task1 grading failed' },
+    );
+
+    assert.deepEqual(context.fullTestSessions.createCalls, []);
+    assert.equal(context.quota.releaseSlotsCalls.length, 1);
+    assert.equal(context.quota.releaseSlotsCalls[0]?.cost, 0);
+    assert.equal(context.request.quotaReservation, undefined);
   });
 });
 
@@ -364,11 +382,13 @@ function createControllerContext({
   gradingErrorTask,
   rewriteError,
   withSubmissionIds = false,
+  gradeDelaysMs = {},
 }: {
   extractedText?: string;
   gradingErrorTask?: 'task1' | 'task2';
   rewriteError?: Error;
   withSubmissionIds?: boolean;
+  gradeDelaysMs?: { task1?: number; task2?: number };
 } = {}) {
   const request = {
     userId: 'user-1',
@@ -377,21 +397,36 @@ function createControllerContext({
   const gradedCriterion = (band: number) => ({ band });
   const grading = {
     gradeEssayCalls: [] as Array<{ request: unknown; userId: string }>,
+    inFlight: 0,
+    maxInFlight: 0,
     async gradeEssay(requestArg: unknown, userId: string) {
       this.gradeEssayCalls.push({ request: requestArg, userId });
       const task = (requestArg as { essay: { task: 'task1' | 'task2' } }).essay.task;
-      if (task === gradingErrorTask) throw new Error(`${task} grading failed`);
-      return {
-        essay: (requestArg as { essay: unknown }).essay,
-        ...(withSubmissionIds && {
-          submissionId: `submission-${task}`,
-          overallBand: 6.5,
-          taskResponse: gradedCriterion(6.5),
-          coherenceCohesion: gradedCriterion(6),
-          lexicalResource: gradedCriterion(7),
-          grammaticalRange: gradedCriterion(6.5),
-        }),
-      };
+      this.inFlight += 1;
+      this.maxInFlight = Math.max(this.maxInFlight, this.inFlight);
+      try {
+        const delayMs = gradeDelaysMs[task];
+        // Real delay: assignment requires wall-clock overlap (80+80 < 140). Fake timers cannot prove Promise.all concurrency.
+        if (delayMs) {
+          await new Promise<void>((resolve) => {
+            setTimeout(resolve, delayMs);
+          });
+        }
+        if (task === gradingErrorTask) throw new Error(`${task} grading failed`);
+        return {
+          essay: (requestArg as { essay: unknown }).essay,
+          ...(withSubmissionIds && {
+            submissionId: `submission-${task}`,
+            overallBand: 6.5,
+            taskResponse: gradedCriterion(6.5),
+            coherenceCohesion: gradedCriterion(6),
+            lexicalResource: gradedCriterion(7),
+            grammaticalRange: gradedCriterion(6.5),
+          }),
+        };
+      } finally {
+        this.inFlight -= 1;
+      }
     },
   };
   const quota = {

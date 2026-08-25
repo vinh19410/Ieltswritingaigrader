@@ -8,11 +8,40 @@ export const feedbackTypeSchema = z.enum([
 ])
 export type FeedbackType = z.infer<typeof feedbackTypeSchema>
 
-export const feedbackContextSchema = z.object({
+export const feedbackScreenSchema = z.enum([
+  'questions',
+  'custom',
+  'full_test_picker',
+  'submit',
+  'results',
+  'submissions',
+  'full_test_results',
+  'other',
+])
+export type FeedbackScreen = z.infer<typeof feedbackScreenSchema>
+
+const feedbackIdSchema = z.preprocess(
+  (value) => (value === null || value === undefined ? undefined : value),
+  z.string().trim().min(1).max(64).optional(),
+)
+
+const feedbackContextObjectSchema = z.object({
   path: z.string().trim().min(1).max(500).optional(),
   locale: z.string().trim().min(1).max(32).optional(),
   appVersion: z.string().trim().min(1).max(64).optional(),
+  screen: feedbackScreenSchema.optional(),
+  questionId: feedbackIdSchema.optional(),
+  submissionId: feedbackIdSchema.optional(),
+  fullTestSessionId: feedbackIdSchema.optional(),
+  task1QuestionId: feedbackIdSchema.optional(),
+  task2QuestionId: feedbackIdSchema.optional(),
 })
+
+export const feedbackContextSchema = feedbackContextObjectSchema.transform((context) =>
+  Object.fromEntries(
+    Object.entries(context).filter(([, value]) => value !== undefined && value !== null),
+  ) as z.infer<typeof feedbackContextObjectSchema>,
+)
 export type FeedbackContext = z.infer<typeof feedbackContextSchema>
 
 /** Client request body. Never includes userId/createdAt — server derives those. */

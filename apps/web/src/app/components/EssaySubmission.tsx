@@ -46,6 +46,8 @@ import { cn } from "./ui/utils";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "./ui/resizable";
 import { useMediaQuery } from "../hooks/use-media-query";
 import { GradingInProgressOverlay } from "./grading-in-progress-overlay";
+import { GradingResultsSkeleton } from "./grading-results-skeleton";
+import { useWaitTelemetry } from "../hooks/use-wait-telemetry";
 
 interface EssaySubmissionProps {
   onSubmit: (essay: EssaySubmissionPayload) => void;
@@ -95,6 +97,7 @@ export function EssaySubmission({
   isRevision = false,
   enableSampleMode = true,
 }: EssaySubmissionProps) {
+  useWaitTelemetry("grading", isGrading);
   const { t } = useTranslation('submission');
   const queryClient = useQueryClient();
   const setRevisionContent = useAppFlowStore((s) => s.setRevisionContent);
@@ -345,7 +348,7 @@ export function EssaySubmission({
             <div className="flex min-w-0 flex-wrap items-center gap-3">
               {!hasPreselectedQuestion && (
                 <div className="flex items-center gap-2">
-                  <Select value={taskType} onValueChange={handleTaskTypeChange}>
+                  <Select value={taskType} onValueChange={handleTaskTypeChange} disabled={isGrading}>
                     <SelectTrigger className="h-8 w-[140px] text-xs">
                       <SelectValue />
                     </SelectTrigger>
@@ -356,7 +359,7 @@ export function EssaySubmission({
                   </Select>
 
                   {taskType === "task2" && (
-                    <Select value={essayType} onValueChange={(value) => setEssayType(value as EssayType)}>
+                    <Select value={essayType} onValueChange={(value) => setEssayType(value as EssayType)} disabled={isGrading}>
                       <SelectTrigger className="h-8 w-[160px] text-xs">
                         <SelectValue />
                       </SelectTrigger>
@@ -385,7 +388,7 @@ export function EssaySubmission({
                   <Switch
                     id="sample-mode"
                     checked={isSampleMode}
-                    disabled={isFetchingSample}
+                    disabled={isFetchingSample || isGrading}
                     onCheckedChange={handleSampleToggle}
                   />
                   <label
@@ -418,9 +421,10 @@ export function EssaySubmission({
               taskType={taskType}
               sections={sections}
               onChange={handleSectionsChange}
-              readOnly={isSampleMode}
+              readOnly={isGrading || isSampleMode}
               highlightCollocations={isSampleMode ? highlightItems : undefined}
             />
+            {isGrading && <GradingResultsSkeleton />}
             {!hideSubmitButton && (
               <div className="flex items-center justify-between pt-4 pb-2">
                 <Button

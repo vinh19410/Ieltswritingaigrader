@@ -27,6 +27,7 @@ import { EmailLeadsModule } from './email-leads/email-leads.module';
 import { SharedSubmissionsModule } from './shared-submissions/shared-submissions.module';
 import { FeedbackModule } from './feedback/feedback.module';
 import { AdminModule } from './admin/admin.module';
+import { TelemetryModule } from './telemetry/telemetry.module';
 
 // Compiled to apps/api/dist/* — earlier path wins when keys overlap (Nest ConfigModule).
 const apiEnvFilePaths = [
@@ -66,6 +67,7 @@ const apiEnvFilePaths = [
     SharedSubmissionsModule,
     FeedbackModule,
     AdminModule,
+    TelemetryModule,
   ],
   controllers: [AppController],
   providers: [

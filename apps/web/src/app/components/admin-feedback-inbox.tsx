@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { fetchAdminFeedback } from "../api-client";
+import { FeedbackContextCell } from "./feedback-context-cell";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import {
@@ -110,18 +111,7 @@ export function AdminFeedbackInbox() {
                         {item.allowContact ? "yes" : "no"}
                       </TableCell>
                       <TableCell className="max-w-[12rem] text-xs text-muted-foreground">
-                        <div className="space-y-0.5">
-                          {item.context.path ? <div>{item.context.path}</div> : null}
-                          {item.context.locale ? <div>{item.context.locale}</div> : null}
-                          {item.context.appVersion ? (
-                            <div>v{item.context.appVersion}</div>
-                          ) : null}
-                          {!item.context.path &&
-                          !item.context.locale &&
-                          !item.context.appVersion
-                            ? "—"
-                            : null}
-                        </div>
+                        <FeedbackContextCell context={item.context} userId={item.userId} />
                       </TableCell>
                       <TableCell className="font-mono text-xs">{item.userId}</TableCell>
                     </TableRow>

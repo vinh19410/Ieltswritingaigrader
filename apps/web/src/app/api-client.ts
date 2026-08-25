@@ -38,6 +38,53 @@ async function authFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   return res
 }
 
+export type WaitTelemetryKind = 'grading' | 'rewrite' | 'full-test' | 'tab-hidden'
+
+export type WaitTelemetryPayload = {
+  kind: WaitTelemetryKind
+  elapsedMs: number
+  submissionId?: string
+  phase?: string
+}
+
+const WAIT_EVENT_MAX_ELAPSED_MS = 600_000
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/
+
+export function buildWaitTelemetryBody(payload: WaitTelemetryPayload): string {
+  const elapsedMs = Math.min(WAIT_EVENT_MAX_ELAPSED_MS, Math.max(0, Math.round(payload.elapsedMs)))
+  const body: Record<string, unknown> = {
+    kind: payload.kind,
+    elapsedMs,
+  }
+  if (payload.submissionId) {
+    const id = payload.submissionId.toLowerCase()
+    if (OBJECT_ID_RE.test(id)) body.submissionId = id
+  }
+  if (payload.phase && payload.phase.length <= 64) {
+    body.phase = payload.phase
+  }
+  return JSON.stringify(body)
+}
+
+export async function postWaitEvent(payload: WaitTelemetryPayload): Promise<void> {
+  const headers = await getAuthHeaders()
+  const body = buildWaitTelemetryBody(payload)
+  const url = `${API_BASE_URL}/telemetry/wait-event`
+  try {
+    await fetch(url, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body,
+      keepalive: true,
+    })
+  } catch {
+    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+      navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))
+    }
+  }
+}
+
+
 export interface FetchWritingQuestionsParams {
   task?: 'task1' | 'task2'
   type?: string

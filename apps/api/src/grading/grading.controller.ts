@@ -32,7 +32,6 @@ import {
 } from '@writebuddy/contracts';
 import { z } from 'zod';
 import { AuthGuard } from '../auth/auth.guard';
-import { TierAwareQuotaGuard } from '../throttle/tier-aware-quota.guard';
 import { QuotaService } from '../quota/quota.service';
 import { QuotaCost } from '../quota/quota-cost.decorator';
 import { UserId } from '../auth/user-id.decorator';
@@ -114,7 +113,7 @@ export class GradingController {
 
   @Post('grading')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard, TierAwareQuotaGuard)
+  @UseGuards(AuthGuard)
   async submitGrading(
     @Body() body: unknown,
     @UserId() userId: string,
@@ -143,7 +142,7 @@ export class GradingController {
 
   @Post('grading/from-file')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard, TierAwareQuotaGuard)
+  @UseGuards(AuthGuard)
   @UseFilters(ReleaseReservedQuotaOnErrorFilter)
   @UseInterceptors(FileInterceptor('file', { limits: FILE_UPLOAD_LIMITS }))
   async submitFileGrading(
@@ -198,64 +197,57 @@ export class GradingController {
 
   @Post('grading/full-test')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard, TierAwareQuotaGuard)
+  @UseGuards(AuthGuard)
   @QuotaCost(2)
   async submitFullTestGrading(
     @Body() body: unknown,
     @UserId() userId: string,
     @Req() request: AuthenticatedRequest,
   ): Promise<FullTestGradingSubmitResponse> {
-    const parsed = fullTestGradingRequestSchema.safeParse(body);
-
-    if (!parsed.success) {
-      await this.releaseReservedQuota(request);
-      throw new BadRequestException({
-        ok: false,
-        message: 'Invalid full test grading request',
-        issues: parsed.error.flatten(),
-      });
-    }
-
-    const task1Essay = parsed.data.essays.task1;
-    let task1Result: FullTestTaskResult;
-    if (task1Essay.content.trim() === '') {
-      task1Result = createNoResponseGradingResult(task1Essay);
-    } else {
-      try {
-        task1Result = await this.gradingService.gradeEssay({ essay: task1Essay }, userId);
-      } catch (err) {
-        await this.releaseReservedQuota(request);
-        throw err;
-      }
-    }
-
-    const task2Essay = parsed.data.essays.task2;
-    if (task2Essay.content.trim() === '') {
-      const task2Result = createNoResponseGradingResult(task2Essay);
-      return {
-        status: 'completed',
-        task1Result,
-        task2Result,
-        ...(await this.persistFullTestSession(userId, task1Result, task2Result)),
-      };
-    }
-
+    const started = Date.now();
     try {
-      const task2Result = await this.gradingService.gradeEssay({ essay: task2Essay }, userId);
+      const parsed = fullTestGradingRequestSchema.safeParse(body);
+
+      if (!parsed.success) {
+        await this.releaseReservedQuota(request);
+        throw new BadRequestException({
+          ok: false,
+          message: 'Invalid full test grading request',
+          issues: parsed.error.flatten(),
+        });
+      }
+
+      const [t1, t2] = await Promise.all([
+        this.gradeTaskInFullTest(parsed.data.essays.task1, userId),
+        this.gradeTaskInFullTest(parsed.data.essays.task2, userId),
+      ]);
+
+      if (t1.ok) this.commitReservedTask(request);
+      if (t2.ok) this.commitReservedTask(request);
+
+      if (!t1.ok) {
+        await this.releaseReservedQuota(request);
+        throw t1.error;
+      }
+
+      if (!t2.ok) {
+        this.logger.warn(`Full test Task 2 grading failed for user ${userId}`, t2.error);
+        return {
+          status: 'partial',
+          task1Result: t1.result,
+          task2Error: 'Task 2 grading failed. Please retry Task 2 from the results screen.',
+          ...(await this.persistFullTestSession(userId, t1.result, null)),
+        };
+      }
+
       return {
         status: 'completed',
-        task1Result,
-        task2Result,
-        ...(await this.persistFullTestSession(userId, task1Result, task2Result)),
+        task1Result: t1.result,
+        task2Result: t2.result,
+        ...(await this.persistFullTestSession(userId, t1.result, t2.result)),
       };
-    } catch (err) {
-      this.logger.warn(`Full test Task 2 grading failed for user ${userId}`, err);
-      return {
-        status: 'partial',
-        task1Result,
-        task2Error: 'Task 2 grading failed. Please retry Task 2 from the results screen.',
-        ...(await this.persistFullTestSession(userId, task1Result, null)),
-      };
+    } finally {
+      this.logger.log({ route: 'grading/full-test', latencyMs: Date.now() - started });
     }
   }
 
@@ -335,18 +327,35 @@ export class GradingController {
 
   @Post('grading/:submissionId/rewrite')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard, TierAwareQuotaGuard)
+  @UseGuards(AuthGuard)
   async generateRewrite(
     @Param('submissionId') submissionId: string,
     @UserId() userId: string,
-    @Req() request: AuthenticatedRequest,
   ): Promise<GradingRewriteResponse> {
+    return this.gradingRewriteService.generateFullEssayRewrite(userId, submissionId);
+  }
+
+  private async gradeTaskInFullTest(
+    essay: EssaySubmission,
+    userId: string,
+  ): Promise<
+    | { ok: true; result: FullTestTaskResult }
+    | { ok: false; error: unknown }
+  > {
     try {
-      return await this.gradingRewriteService.generateFullEssayRewrite(userId, submissionId);
-    } catch (err) {
-      if (!providerWorkStarted(err)) await this.releaseReservedQuota(request);
-      throw err;
+      if (essay.content.trim() === '') {
+        return { ok: true, result: createNoResponseGradingResult(essay) };
+      }
+      return { ok: true, result: await this.gradingService.gradeEssay({ essay }, userId) };
+    } catch (error) {
+      return { ok: false, error };
     }
+  }
+
+  private commitReservedTask(request: AuthenticatedRequest): void {
+    const reservation = request.quotaReservation;
+    if (!reservation) return;
+    reservation.cost = Math.max(0, reservation.cost - 1);
   }
 
   private async releaseReservedQuota(request: AuthenticatedRequest): Promise<void> {
@@ -361,11 +370,4 @@ export class GradingController {
     await this.releaseReservedQuota(request);
     throw error;
   }
-}
-
-function providerWorkStarted(error: unknown): boolean {
-  return typeof error === 'object'
-    && error !== null
-    && 'providerStarted' in error
-    && (error as { providerStarted?: unknown }).providerStarted === true;
 }

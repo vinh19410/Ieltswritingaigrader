@@ -166,6 +166,80 @@ describe('FeedbackService', () => {
     assert.equal(result.items[0]?.context.path, '/results');
   });
 
+  it('persists new allowlisted context keys and drops banned keys', async () => {
+    const inserts: unknown[] = [];
+    const db = {
+      collection() {
+        return {
+          async insertOne(doc: Record<string, unknown>) {
+            inserts.push(doc);
+            return { insertedId: new ObjectId() };
+          },
+        };
+      },
+    };
+
+    const service = new FeedbackService(db as never);
+    await service.create('user-4', {
+      type: 'bug',
+      message: 'Persist screen and ids for admin traceability.',
+      context: {
+        path: '/results',
+        locale: 'vi',
+        appVersion: '0.2.0',
+        screen: 'results',
+        questionId: 'custom',
+        submissionId: '507f1f77bcf86cd799439011',
+        fullTestSessionId: 'ft-1',
+        task1QuestionId: 'fallback-task1-housing',
+        task2QuestionId: 'task2-id',
+      },
+    });
+
+    const doc = inserts[0] as { context: Record<string, unknown> };
+    assert.deepEqual(doc.context, {
+      path: '/results',
+      locale: 'vi',
+      appVersion: '0.2.0',
+      screen: 'results',
+      questionId: 'custom',
+      submissionId: '507f1f77bcf86cd799439011',
+      fullTestSessionId: 'ft-1',
+      task1QuestionId: 'fallback-task1-housing',
+      task2QuestionId: 'task2-id',
+    });
+  });
+
+  it('drops banned keys from context even when passed through type escape', async () => {
+    const inserts: unknown[] = [];
+    const db = {
+      collection() {
+        return {
+          async insertOne(doc: Record<string, unknown>) {
+            inserts.push(doc);
+            return { insertedId: new ObjectId() };
+          },
+        };
+      },
+    };
+
+    const service = new FeedbackService(db as never);
+    await service.create('user-5', {
+      type: 'other',
+      message: 'Banned keys must not be persisted in context.',
+      context: {
+        path: '/tracking',
+        questionTitle: 'secret',
+        query: '?token=1',
+      } as never,
+    });
+
+    const doc = inserts[0] as { context: Record<string, unknown> };
+    assert.equal('questionTitle' in doc.context, false);
+    assert.equal('query' in doc.context, false);
+    assert.equal(doc.context.path, '/tracking');
+  });
+
   it('clamps page/limit and returns empty totalPages for empty collection', async () => {
     const db = {
       collection() {

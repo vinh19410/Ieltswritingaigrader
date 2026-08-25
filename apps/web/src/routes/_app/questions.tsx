@@ -40,8 +40,8 @@ function QuestionsRoute() {
   };
 
   return (
-    <>
-      {isPending && <GradingInProgressOverlay fullPage />}
+    <div className="relative">
+      {isPending && <GradingInProgressOverlay />}
       <QuestionSelection
         defaultTab={tab}
         onSelectQuestion={handleQuestionSelect}
@@ -52,6 +52,6 @@ function QuestionsRoute() {
         customQuestionFormState={customQuestionFormState}
         isCustomRevision={isCustomRevision}
       />
-    </>
+    </div>
   );
 }
