@@ -53,7 +53,7 @@ opt-in nudge UI. No longer current — see the 2026-07-26 entry.
 
 2026-07-21 grading feedback framework update: grading prompts add Task 1 chart guidance and Task 2 concrete-example rules; improved-essay Task 2 rewrites inject a body framework with controlled expansion. Prompt-only change — no schema or API contract change.
 
-2026-07-21 product feedback update: authenticated users can submit product feedback via a mini extended Góp ý FAB on app-shell and fullscreen routes (hidden during active Full Test). Client posts to authenticated `POST /feedback` with type, message, optional allowContact, and allowlisted context (`path`, `locale`, `appVersion`, plus optional `screen` and opaque exercise ids — no essay/grading data). API stores documents in MongoDB `feedback` with server-derived `userId` and `createdAt`.
+2026-07-21 product feedback update: authenticated users can submit product feedback via a mini extended Góp ý FAB on app-shell and fullscreen routes (hidden during active Full Test). Client posts to authenticated `POST /feedback` with type, message, optional allowContact, and allowlisted context (`path`, `locale`, `appVersion`, plus optional `screen` and opaque exercise ids — no essay/grading data). API stores documents in MongoDB `feedback` with server-derived `userId` and `createdAt`. Docs now also carry `status` (`pending` by default; legacy docs without the field read as `pending`) + `processedAt` for admin triage.
 
 2026-07-21 grading/Full Test update: `POST /grading` computes task-specific word-count warnings server-side and accepts only a valid optional 5–7-item strengths summary from model output. Full Test Overall uses `(Task 1 + 2 × Task 2) / 3`, rounded to nearest `0.5`; empty task content becomes `no_response` band 0 without AI grading or essay persistence.
 
@@ -209,7 +209,8 @@ flowchart TD
 - Enablement: `ADMIN_USER_IDS` comma-separated Clerk user ids in API env. Empty/missing → empty allowlist → all admin routes 403 (fail-closed). Restart API after change. Parser: `apps/api/src/auth/admin-user-ids.ts`; guard: `apps/api/src/auth/admin.guard.ts`.
 - API surface (all `@UseGuards(AuthGuard, AdminGuard)`):
   - `GET /admin/me` → `{ ok: true }` for allowlisted callers (`apps/api/src/admin/admin.controller.ts`)
-  - `GET /admin/feedback` → paginated product-feedback inbox (same controller; service `FeedbackService.listForAdmin`)
+  - `GET /admin/feedback` → paginated product-feedback inbox (same controller; service `FeedbackService.listForAdmin`; optional `status` query filters `pending`/`processed` with the shared find+count filter)
+  - `PATCH /admin/feedback/:id/status` → toggle triage status `pending` ↔ `processed` (AdminGuard-protected write path; 404 on bad/missing id, 400 on invalid body)
   - `GET /admin/users` → paginated admin user directory with plan + latest graded `overallBand` (`AdminUsersService`; response includes `universe: clerk|graded`)
   - `GET /admin/users/:userId` → single-user profile (Clerk + plan/grades; Clerk 404 falls back to Mongo Anonymous profile when essays/grades exist)
   - `GET /admin/users/:userId/submissions` → paginated submission history for target user (shared query helpers with student submissions)

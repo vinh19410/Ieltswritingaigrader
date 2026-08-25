@@ -58,10 +58,15 @@ export const createFeedbackResponseSchema = z.object({
 })
 export type CreateFeedbackResponse = z.infer<typeof createFeedbackResponseSchema>
 
+/** Admin triage state; legacy docs without the field read as 'pending'. */
+export const feedbackStatusSchema = z.enum(['pending', 'processed'])
+export type FeedbackStatus = z.infer<typeof feedbackStatusSchema>
+
 /** Admin ops: paginated feedback inbox query. */
 export const adminFeedbackListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
+  status: feedbackStatusSchema.optional(),
 })
 export type AdminFeedbackListQuery = z.infer<typeof adminFeedbackListQuerySchema>
 
@@ -73,8 +78,16 @@ export const adminFeedbackItemSchema = z.object({
   allowContact: z.boolean(),
   context: feedbackContextSchema,
   createdAt: z.string().min(1),
+  status: feedbackStatusSchema,
+  processedAt: z.string().min(1).nullable(),
 })
 export type AdminFeedbackItem = z.infer<typeof adminFeedbackItemSchema>
+
+/** Admin ops: set feedback triage status. */
+export const adminFeedbackSetStatusSchema = z.object({
+  status: feedbackStatusSchema,
+})
+export type AdminFeedbackSetStatus = z.infer<typeof adminFeedbackSetStatusSchema>
 
 export const adminFeedbackListResponseSchema = z.object({
   items: z.array(adminFeedbackItemSchema),
