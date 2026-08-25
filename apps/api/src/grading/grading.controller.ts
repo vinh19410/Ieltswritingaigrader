@@ -32,7 +32,6 @@ import {
 } from '@writebuddy/contracts';
 import { z } from 'zod';
 import { AuthGuard } from '../auth/auth.guard';
-import { TierAwareQuotaGuard } from '../throttle/tier-aware-quota.guard';
 import { QuotaService } from '../quota/quota.service';
 import { QuotaCost } from '../quota/quota-cost.decorator';
 import { UserId } from '../auth/user-id.decorator';
@@ -114,7 +113,7 @@ export class GradingController {
 
   @Post('grading')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard, TierAwareQuotaGuard)
+  @UseGuards(AuthGuard)
   async submitGrading(
     @Body() body: unknown,
     @UserId() userId: string,
@@ -143,7 +142,7 @@ export class GradingController {
 
   @Post('grading/from-file')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard, TierAwareQuotaGuard)
+  @UseGuards(AuthGuard)
   @UseFilters(ReleaseReservedQuotaOnErrorFilter)
   @UseInterceptors(FileInterceptor('file', { limits: FILE_UPLOAD_LIMITS }))
   async submitFileGrading(
@@ -198,7 +197,7 @@ export class GradingController {
 
   @Post('grading/full-test')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard, TierAwareQuotaGuard)
+  @UseGuards(AuthGuard)
   @QuotaCost(2)
   async submitFullTestGrading(
     @Body() body: unknown,
