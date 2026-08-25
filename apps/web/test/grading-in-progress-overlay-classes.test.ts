@@ -8,7 +8,7 @@ describe("grading in progress overlay positioning", () => {
     assert.match(classes, /\babsolute\b/);
     assert.match(classes, /\binset-0\b/);
     assert.doesNotMatch(classes, /\bfixed\b/);
-    assert.doesNotMatch(classes, /backdrop-blur/);
+    assert.match(classes, /backdrop-blur/);
   });
 
   it("uses fixed inset for full-page mode", () => {
@@ -17,7 +17,7 @@ describe("grading in progress overlay positioning", () => {
     assert.match(classes, /\binset-0\b/);
     assert.match(classes, /\bz-50\b/);
     assert.doesNotMatch(classes, /\babsolute\b/);
-    assert.doesNotMatch(classes, /backdrop-blur/);
+    assert.match(classes, /backdrop-blur/);
   });
 });
 

@@ -16,8 +16,8 @@ export type GradingInProgressOverlayProps = {
 /** Pure class helper so positioning modes are unit-testable without React DOM. */
 export function getGradingInProgressOverlayPositionClass(fullPage = false): string {
   return fullPage
-    ? "fixed inset-0 z-50 flex items-center justify-center bg-background/40"
-    : "absolute inset-0 z-50 flex items-center justify-center bg-background/40";
+    ? "fixed inset-0 z-50 flex items-center justify-center bg-background/40 backdrop-blur-sm"
+    : "absolute inset-0 z-50 flex items-center justify-center bg-background/40 backdrop-blur-sm";
 }
 
 /**
