@@ -1,5 +1,13 @@
 # Project Changelog
 
+## 2026-08-26
+
+- Released **v0.0.55** to production (ships the develop window since v0.0.54): admin feedback detail dialog + processed-status toggle at `/admin/feedback` (issue #245 / PR #246) — details below.
+- Validation: workspace unit 1480/1480 fresh-run (api 1098, web 254, contracts 128), typecheck 5/5, review 0 critical / 3 informational (redundant pending-filter clause, page clamp when `totalPages === 0`, missing toggle-direction component test — all documented, non-blocking). Issue to close on the promote PR: #245. No cache-version bump; no DB migration — existing `feedback` docs gain `status`/`processedAt` on write, legacy docs without `status` read as `pending`.
+
+- **Admin feedback detail + status toggle** (issue #245 / PR #246): the admin feedback inbox now opens a detail dialog per row (full message, context chips, allowContact, created timestamp), exposes a pending/processed toggle (`PATCH /admin/feedback/:id/status`, guarded by AuthGuard + AdminGuard, zod-validated status enum, atomic `findOneAndUpdate` stamping `processedAt`), and adds status filter tabs (pending/processed/all — the pending filter also swallows legacy docs with missing/null status) with list + count sharing one filter object so `total`/`totalPages` always match the rows. `AdminFeedbackItem` contract gains `status` + `processedAt`; new submissions default `status: 'pending'`. Guard wiring is pinned by a behavioral reflect-metadata test on the admin controller.
+- Bump workspace version **0.0.54 → 0.0.55**.
+
 ## 2026-08-25
 
 - Released **v0.0.54** to production (ships the develop window since v0.0.52): post-grade text rewrite routed through the DeepSeek learning runtime (#240 / PR #241), feedback context with screen + exercise IDs for admin trace (#238 / PR #239), grading & rewrite wait UX overhaul (#242 / PR #243), quota-gate cleanup for post-grade rewrite and grading endpoint (free-for-all access), and a backdrop-blur polish on the grading-in-progress overlay — details below.
