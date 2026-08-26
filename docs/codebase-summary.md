@@ -97,8 +97,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/app-flow-store.ts` | Zustand store for selected question, displayable latest grading result, and persisted Full Test demo state |
 | `apps/web/src/app/api-client.ts` | HTTP client for writing questions, writing guides, collocations, sample essays, grading, Full Test grading, shared submissions/comments, product feedback, and email-leads requests |
 | `apps/api/src/shared-submissions/` | Owner share lifecycle + authenticated shared submission/comments APIs |
-| `apps/api/src/feedback/` | Authenticated product-feedback `POST /feedback` + MongoDB persistence; admin list via `listForAdmin` |
-| `apps/api/src/admin/` | Admin Ops `GET /admin/me`, `GET /admin/feedback`, `GET /admin/users`, `GET /admin/users/:userId`, submissions list/detail behind `AuthGuard` + `AdminGuard` |
+| `apps/api/src/feedback/` | Authenticated product-feedback `POST /feedback` + MongoDB persistence; admin list via `listForAdmin` + status triage via `setStatusForAdmin` |
+| `apps/api/src/admin/` | Admin Ops `GET /admin/me`, `GET /admin/feedback`, `PATCH /admin/feedback/:id/status`, `GET /admin/users`, `GET /admin/users/:userId`, submissions list/detail behind `AuthGuard` + `AdminGuard` |
 | `apps/api/src/admin/admin-writing-questions.controller.ts` + `admin-writing-questions.service.ts` + `admin-question-learning-content.service.ts` | Admin writing-question write path: list includes `submissionCount`; `GET\|PATCH /admin/questions/:id/{writing-guide,collocations,sample-essay}` are zero-AI; `POST /admin/questions/:id/generate-*` pays for draft/published caches (`?force=true` force-regenerate). Public `WritingQuestionsService` stays read-only |
 | `apps/api/src/submissions/submission-query-helpers.ts` | Shared essay list/detail queries used by student `SubmissionsService` and admin user history |
 | `apps/api/src/ai-usage-log/` | AI usage logging + admin `GET /admin/usage-stats` |
