@@ -1,7 +1,7 @@
 ---
 title: "writing-guide-template-echo-guard"
 description: "Chặn lỗi model echo template JSON trong writing guide Task 2: tách shared constants, trung hòa ví dụ trong system prompt, thêm template_echo validator vào parse path chia sẻ (tự vô hiệu cache echo khi đọc), và backfill các cache đang hỏng."
-status: pending
+status: in-progress
 priority: P1
 effort: "~10h + backfill chạy nền"
 tags: [ai-content-quality, writing-guide, task2]
@@ -33,15 +33,15 @@ Chọn phương án (advise-reviewed, go): **A+B kết hợp** — trung hòa v�
 
 | # | Phase | Status |
 |---|-------|--------|
-| 1 | [Phase 1: Extract shared Task 2 template constants](./phase-01-shared-template-constants.md) | Pending |
-| 2 | [Phase 2: Anti-echo prompt + template_echo validator + repair](./phase-02-echo-guard-prompt-and-validator.md) | Pending |
+| 1 | [Phase 1: Extract shared Task 2 template constants](./phase-01-shared-template-constants.md) | Completed |
+| 2 | [Phase 2: Anti-echo prompt + template_echo validator + repair](./phase-02-echo-guard-prompt-and-validator.md) | Completed |
 | 3 | [Phase 3: Measure prevalence & backfill](./phase-03-measure-and-backfill.md) | Pending |
 
 ## Key Decisions (advise-reviewed)
 
 - **Không bump `GUIDE_SCHEMA_VERSION` lần này**: bump ép regenerate tất cả (~700+ câu) vì lý do "consistency", không phải correctness. Read-gate echo-check chọn lọc chỉ regen cache hỏng. Quyết định bump giữ lại cho user sau khi nhìn thấy con số prevalence từ dry-run (chi phí token = business decision).
 - Echo detection = **exact-match đã chuẩn hóa** (trim/collapse whitespace/lowercase/bỏ dấu câu cuối), KHÔNG fuzzy similarity — tránh false positive trên câu instructional tiếng Việt ngắn và tránh phụ thuộc dependency/tuning.
-- **Hai anchor set rời nhau (red-team):** module constants export `TASK2_TEMPLATE_EXAMPLE_VALUES` (giá trị trung tính, dùng để render prompt) VÀ `TASK2_TEMPLATE_LEGACY_ECHO_ANCHORS` (placeholder + chain CŨ, giữ vĩnh viễn chỉ để detect cache echo hiện hữu). Nếu dùng neutral render values làm anchor thì cache echo cũ không bao giờ bị nhận diện nữa.
+- **Hai anchor set rời nhau (red-team):** module constants export `TASK2_TEMPLATE_EXAMPLE_VALUES` (giá trị trung tính, dùng để render prompt) VÀ `TASK2_TEMPLATE_LEGACY_ECHO_ANCHORS` (placeholder + chain CŨ, giữ vĩnh viễn chỉ để detect cache echo hiện hữu). Nếu dùng neutral render values làm anchor thì cache echo cũ không bao giờ bị nhận diện nữa. Bổ sung (code-review): detector cũng soi chính neutral render values (derive tự constants) với luật any-single-match — bracketed meta-descriptor không thể nằm trong guide hợp lệ.
 - Ngưỡng (red-team + advisory sửa để chống FP): **đủ cả 3 anchor chain** (toàn bộ chuỗi chain mẫu) HOẶC **≥ 2 field hint phân biệt** HOẶC **(≥1 chain anchor + ≥1 hint)** = echo. Không dùng "1 hay 2 chain match = echo" — chain noise là chuỗi tự nhiên của đề noise: fixture hợp lệ `writing-guide-language-check.test.ts:124` chứa 2 anchor trong chain 2 phần tử; regen mãi vẫn ra chuỗi tương tự nên FP = vòng 503 + token burn vô hạn. Guide echo thật copy full 3-bước chain + hàng chục hint nên hint-rule ≥2 vẫn bắt đủ. Match đơn lẻ hoặc chain 2-anchor phải PASS (test bắt buộc).
 - Detector **chỉ chạy cho task2**, đặt SAU zod validation (chỉ thấy string đã validate), hàm thuần không bao giờ throw trên dữ liệu dị hình.
 - Issue code `template_echo` là shared constant export từ module Phase 1, dùng chung bởi detector và `GUIDE_REPAIR_CODES` — không cho phép string trần lệch nhau giữa hai file.

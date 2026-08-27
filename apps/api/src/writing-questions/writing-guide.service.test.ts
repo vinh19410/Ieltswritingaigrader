@@ -181,6 +181,46 @@ describe('WritingGuideService', () => {
     assert.equal(collection.updateOneFilter, undefined)
   })
 
+  it('regenerates a version-current cache whose sections echo the legacy template', async () => {
+    const echoed: GuideSection[] = [
+      { kind: 'intro', paraphraseHint: 'Đổi đề bằng 1 câu.', thesisHint: 'Nêu lập trường rõ trong 1 câu.' },
+      {
+        kind: 'body',
+        title: 'Body 1',
+        topicSentence: 'ts',
+        ideas: [{ idea: 'i', explain: 'e', example: 'ex', effect: 'ef' }],
+        collocations: [],
+      },
+      {
+        kind: 'body',
+        title: 'Body 2',
+        topicSentence: 'ts',
+        ideas: [{ idea: 'i', explain: 'e', example: 'ex', effect: 'ef' }],
+        collocations: [],
+      },
+      { kind: 'conclusion', summary: 'Tóm 2 ý chính đã bàn.', restate: 'Khẳng định lại lập trường.' },
+      { kind: 'paraphrasing', chains: [['Noise levels rise sharply', 'Concentration becomes difficult', 'Readers lose focus']] },
+    ]
+    const questionId = new ObjectId()
+    const { service, collection } = makeService(async () =>
+      makeDoc({
+        _id: questionId,
+        writingGuide: {
+          generatedAt: new Date(),
+          // Current-stamp echo cache: the parse-path echo gate must treat it
+          // as stale so the next read regenerates instead of serving it.
+          sections: echoed,
+          version: GUIDE_SCHEMA_VERSION,
+        },
+      }),
+    )
+
+    // Generation throws here (no reachable OpenAI backend), proving the echo
+    // cache was neither served nor written back.
+    await assert.rejects(() => service.getOrGenerateGuide(questionId.toString()))
+    assert.equal(collection.updateOneFilter, undefined)
+  })
+
   it('treats a non-enum task casing as a cache miss that fails before any AI call', async () => {
     const threePart = VALID_SECTIONS.filter((section) => section.kind !== 'conclusion')
     const questionId = new ObjectId()

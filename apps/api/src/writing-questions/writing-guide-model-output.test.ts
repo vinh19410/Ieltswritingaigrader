@@ -251,6 +251,91 @@ describe('parseGeneratedWritingGuide', () => {
   })
 })
 
+const ECHOED_TASK2_CACHE = {
+  sections: [
+    {
+      kind: 'intro',
+      paraphraseHint: 'Đổi đề bằng 1 câu; có thể mở "It is widely acknowledged that...".',
+      thesisHint: 'Nêu lập trường rõ trong 1 câu.',
+    },
+    {
+      kind: 'body',
+      title: 'Body 1',
+      topicSentence: 'Nêu ý chính của đoạn bằng giọng formal.',
+      ideas: [{ idea: 'Nêu luận điểm chính bằng 1 cụm.', explain: 'Giải thích vì sao ý này đúng.', example: 'Gợi 1 ví dụ học thuật ngắn.', effect: 'Nêu hệ quả logic của ý.' }],
+    },
+    {
+      kind: 'body',
+      title: 'Body 2',
+      topicSentence: 'Nêu ý chính của đoạn bằng giọng formal.',
+      ideas: [{ idea: 'Nêu luận điểm chính bằng 1 cụm.', explain: 'Giải thích vì sao ý này đúng.', example: 'Gợi 1 ví dụ học thuật ngắn.', effect: 'Nêu hệ quả logic của ý.' }],
+    },
+    { kind: 'conclusion', summary: 'Tóm 2 ý chính đã bàn.', restate: 'Khẳng định lại lập trường.' },
+    { kind: 'paraphrasing', chains: [['Noise levels rise sharply', 'Concentration becomes difficult', 'Readers lose focus']] },
+  ],
+}
+
+describe('template_echo gate in the shared parse path', () => {
+  it('rejects a verbatim template echo with template_echo', () => {
+    const result = parseGeneratedWritingGuide('task2', JSON.stringify(ECHOED_TASK2_CACHE))
+    assert.equal(result.ok, false)
+    if (!result.ok) assert.deepEqual(result.issues, ['template_echo'])
+  })
+
+  it('invalidates an already-cached echo through the read-time freshness gate', () => {
+    // Cache shape stamped with the current version but echoing the old
+    // example: isCachedWritingGuideCurrent re-parses the sections through the
+    // same path, so the echo fails the gate and the caller regenerates.
+    assert.equal(isCachedWritingGuideCurrent('task2', ECHOED_TASK2_CACHE.sections), false)
+  })
+
+  it('rejects an echo of the CURRENT neutral example values too', () => {
+    const neutralEcho = JSON.parse(VALID_TASK2)
+    neutralEcho.sections[0] = {
+      kind: 'intro',
+      paraphraseHint: '(viết lại đề bài này thành 1 câu)',
+      thesisHint: '(nêu rõ quan điểm trước đề bài này trong 1 câu)',
+    }
+    neutralEcho.sections[4] = {
+      kind: 'paraphrasing',
+      chains: [['(restate key claim 1 of the prompt)', '(restate key claim 2 of the prompt)']],
+    }
+    const result = parseGeneratedWritingGuide('task2', JSON.stringify(neutralEcho))
+    assert.equal(result.ok, false)
+    if (!result.ok) assert.deepEqual(result.issues, ['template_echo'])
+  })
+
+  it('keeps a topic-specific Task 2 cache fresh', () => {
+    assert.equal(isCachedWritingGuideCurrent('task2', JSON.parse(VALID_TASK2).sections), true)
+  })
+
+  it('never applies the echo gate to Task 1 (anchors are Task 2 example prose)', () => {
+    const task1WithAnchorText = JSON.stringify({
+      sections: [
+        { kind: 't1-introduction', paraphraseHint: 'Paraphrase đề bằng một câu duy nhất.' },
+        { kind: 't1-overview', visualType: 'no-change', overviewHint: 'Hai xu hướng nổi bật nhất.' },
+        { kind: 't1-body', title: 'Body 1', dataGrouping: 'Noise levels rise sharply in the first half.', comparisonFocus: 'So sánh mức tăng.' },
+        { kind: 't1-body', title: 'Body 2', dataGrouping: 'Nhóm các danh mục giảm.', comparisonFocus: 'Concentration becomes difficult to measure.' },
+      ],
+    })
+    assert.equal(parseGeneratedWritingGuide('task1', task1WithAnchorText).ok, true)
+    assert.equal(isCachedWritingGuideCurrent('task1', JSON.parse(task1WithAnchorText).sections), true)
+  })
+
+  it('echo detection never throws on structurally-valid-but-hostile field types', () => {
+    // Reaches the echo gate only after zod passes, so this probes the gate
+    // with validated-shape sections carrying odd-but-typed values.
+    const hostile = isCachedWritingGuideCurrent('task2', [
+      { kind: 'intro', paraphraseHint: 'p'.repeat(300), thesisHint: 't' },
+      { kind: 'body', title: 'Body 1', topicSentence: 'ts', ideas: [{ idea: 'i', explain: 'e', example: 'ex', effect: 'ef' }] },
+      { kind: 'body', title: 'Body 2', topicSentence: 'ts', ideas: [{ idea: 'i', explain: 'e', example: 'ex', effect: 'ef' }] },
+      { kind: 'conclusion', summary: 's', restate: 'r' },
+      { kind: 'paraphrasing', chains: [['a', 'b']] },
+    ])
+    assert.equal(hostile, true)
+  })
+})
+
 describe('isCachedWritingGuideCurrent', () => {
   it('accepts a Task 2 cache carrying the full framework', () => {
     assert.equal(isCachedWritingGuideCurrent('task2', JSON.parse(VALID_TASK2).sections), true)

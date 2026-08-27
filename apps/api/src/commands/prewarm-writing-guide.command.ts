@@ -40,6 +40,12 @@ export class PrewarmWritingGuideCommand extends CommandRunner {
   }
 
   async run(_passedParams: string[], options: PrewarmWritingGuideOptions): Promise<void> {
+    // Local-only tool: a mis-wired .env pointing at the production cluster
+    // must not be sweepable with bulk AI writes. Same semantics as the
+    // learning-content prewarm guard.
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('prewarm-writing-guide is a local-only tool; refusing to run with NODE_ENV=production');
+    }
     const summary = await this.guideService.prewarmGuides(options.apply ?? false, options.task, {
       batchSize: options.batchSize,
       batchDelayMs: options.batchDelayMs,

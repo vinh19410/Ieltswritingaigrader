@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "Extract shared Task 2 template constants"
-status: pending
+status: completed
 priority: P1
 effort: "2h"
 dependencies: []
@@ -41,9 +41,9 @@ Cả doc-comment của module phải nói rõ mục đích kép: prompt render s
 4. Ghi chú ở comment `GUIDE_SCHEMA_VERSION` trong `packages/contracts/src/writing-question-contracts.ts`: bản vá này cố tình KHÔNG bump version vì read-time gate (Phase 2) chọn lọc invalidation; bump chỉ khi hợp lệ hóa hàng loạt.
 ## Success Criteria
 
-- [ ] Module constants tồn tại, builder tham chiếu hết (0 literal trùng lặp còn inline).
-- [ ] Test prompt-builder pass nguyên trạng.
-- [ ] `pnpm run typecheck` green.
+- [x] Module constants tồn tại, builder tham chiếu hết (0 literal trùng lặp còn inline).
+- [x] Test prompt-builder pass nguyên trạng.
+- [x] `pnpm run typecheck` green.
 
 ## Risk Assessment
 

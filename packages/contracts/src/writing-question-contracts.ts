@@ -58,6 +58,11 @@ export function getTaskLabel(task: WritingQuestionTask): string {
  * already carrying the current stamp are additionally re-parsed on read,
  * because a stamp alone does not prove the sections passed the current
  * framework.
+ *
+ * The template-echo patch deliberately does NOT bump this constant: the
+ * parse-path `template_echo` check invalidates only echoed caches lazily, so
+ * the healthy majority keeps its cache. Bump only for a deliberate
+ * mass-revalidation of every cached guide (token-cost decision).
  */
 export const GUIDE_SCHEMA_VERSION = '2026-08-16-v1'
 
