@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Anti-echo prompt + template_echo validator + repair"
-status: todo
+status: completed
 priority: P1
 effort: "6h"
 dependencies: [phase-01]
@@ -73,12 +73,12 @@ Mọi match đơn lẻ và chain 2-anchor phải PASS (FP guard bắt buộc có
 
 ## Success Criteria
 
-- [ ] Detector layering đúng: test chứng minh cached-echo (placeholder cũ) bị read-gate invalidate SAU khi prompt đã render neutral.
-- [ ] Verbatim echo không thể persist (test đỏ→xanh).
-- [ ] Single-coincidence match (1 chain hoặc 1 hint) không gây false reject (test có chủ đích).
-- [ ] Task 1 guide chứa anchor vẫn pass (task-gating test).
-- [ ] Detector không throw trên input dị hình (test).
-- [ ] Suite + typecheck green; admin GET/PATCH test fixtures không vỡ.
+- [x] Detector layering đúng: test chứng minh cached-echo (placeholder cũ) bị read-gate invalidate SAU khi prompt đã render neutral.
+- [x] Verbatim echo không thể persist (test đỏ→xanh).
+- [x] Single-coincidence match (1 chain hoặc 1 hint) không gây false reject (test có chủ đích).
+- [x] Task 1 guide chứa anchor vẫn pass (task-gating test).
+- [x] Detector không throw trên input dị hình (test).
+- [x] Suite + typecheck green; admin GET/PATCH test fixtures không vỡ.
 
 ## Risk Assessment
 

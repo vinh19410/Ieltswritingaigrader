@@ -1,7 +1,7 @@
 ---
 title: "writing-guide-template-echo-guard"
 description: "Chặn lỗi model echo template JSON trong writing guide Task 2: tách shared constants, trung hòa ví dụ trong system prompt, thêm template_echo validator vào parse path chia sẻ (tự vô hiệu cache echo khi đọc), và backfill các cache đang hỏng."
-status: pending
+status: in-progress
 priority: P1
 effort: "~10h + backfill chạy nền"
 tags: [ai-content-quality, writing-guide, task2]
@@ -33,8 +33,8 @@ Chọn phương án (advise-reviewed, go): **A+B kết hợp** — trung hòa v�
 
 | # | Phase | Status |
 |---|-------|--------|
-| 1 | [Phase 1: Extract shared Task 2 template constants](./phase-01-shared-template-constants.md) | Pending |
-| 2 | [Phase 2: Anti-echo prompt + template_echo validator + repair](./phase-02-echo-guard-prompt-and-validator.md) | Pending |
+| 1 | [Phase 1: Extract shared Task 2 template constants](./phase-01-shared-template-constants.md) | Completed |
+| 2 | [Phase 2: Anti-echo prompt + template_echo validator + repair](./phase-02-echo-guard-prompt-and-validator.md) | Completed |
 | 3 | [Phase 3: Measure prevalence & backfill](./phase-03-measure-and-backfill.md) | Pending |
 
 ## Key Decisions (advise-reviewed)
