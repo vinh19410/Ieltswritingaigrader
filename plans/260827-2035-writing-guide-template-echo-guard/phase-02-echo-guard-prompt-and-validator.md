@@ -25,6 +25,8 @@ Detection hoạt động ở **parse path chia sẻ** (`parseGeneratedWritingGui
 
 **Anchor lifecycle (red-team Critical #1):** sau Phase 2, prompt render từ `TASK2_TEMPLATE_EXAMPLE_VALUES` (giá trị trung tính mô tả vị trí), nhưng detector phải soi `TASK2_TEMPLATE_LEGACY_ECHO_ANCHORS` (placeholder + chain CŨ từ Phase 1) — vì cache echo hiện hữu (như `6a16a00148e1713b2ca3780c`) được sinh từ placeholder cũ. Nếu neutral values trở thành anchor set thay thế thì cache echo cũ không bao giờ bị invalidate → mục tiêu "tự hồi phục" sụp đổ trong khi test vẫn xanh. Bắt buộc có test: cache echo dạng 80c (placeholder cũ verbatim) phải FAIL detector sau khi prompt đã render neutral.
 
+**Bổ sung (code-review Important):** detector còn soi THÊM chính các neutral render values (derive từ `TASK2_TEMPLATE_EXAMPLE_VALUES`, không copy tay) với luật any-single-match — bracketed meta-descriptor không thể xuất hiện trong guide hợp lệ nên 1 match = echo chắc chắn. Không có lớp này, echo của ví dụ MỚI được cache và metric `template_echo` nhìn thấy 0%. Hai family độc lập: legacy giữ ngưỡng chống FP (3-anchor/≥2-hint/kết hợp), neutral dùng any-match.
+
 Thuật toán exact-match chuẩn hóa (normalize: trim, collapse whitespace, lowercase, bỏ dấu câu cuối) — **chỉ chạy khi `task === 'task2'`**, early-return pass cho task1 (anchor chain tiếng Anh kiểu "Noise levels rise sharply" là văn phong trend hợp lệ của Task 1):
 
 ```
