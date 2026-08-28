@@ -69,3 +69,13 @@ half of first-access generations exhaust both attempts and the generic catch-all
   real `image_url` part to a text-only model (400). Not triggered on the official DeepSeek host.
 - Render deploy remains suspended (separate operator decision, unrelated to this bug).
 - Prod verify after deploy: spot-check ≥5 Task 2 questions across template families.
+
+## Code-review resolution (2026-08-28)
+
+- Accepted by intent: the 340 generation-mode ceiling is shared by every
+  `generationMode: true` caller, including the grading-rewrite surface — same
+  model overshoot dynamics, IELTS has no official maximum, and behavior is
+  locked by the validator ceiling tests.
+- Fixed in follow-up: `adaptTask2SampleRepairs` one-idea variant now keeps the
+  measured word numbers instead of substituting a static line; controller
+  failure logs carry `questionId` on all by-id routes; stale comment reworded.

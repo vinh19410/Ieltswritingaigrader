@@ -16,9 +16,10 @@ export class WritingQuestionsController {
   ) {}
 
   /**
-   * One-line message-only logging used to hide generation root causes: the
-   * retry loop wraps the provider failure in `error.cause`, so both the stack
-   * and the cause chain must reach the log for the 503 to be diagnosable.
+   * Surface failures used to be logged as one bare message line, which hid
+   * generation root causes: the retry loop wraps the provider failure in
+   * `error.cause`, so both the stack and the cause chain must reach the log
+   * for the 503 to be diagnosable.
    */
   private logSurfaceFailure(scope: string, error: unknown): void {
     const message = error instanceof Error ? error.message : String(error);
@@ -65,7 +66,7 @@ export class WritingQuestionsController {
       return question;
     } catch (error) {
       if (error instanceof HttpException) throw error;
-      this.logSurfaceFailure('writing-questions', error);
+      this.logSurfaceFailure(`writing-questions questionId=${id}`, error);
       throw new HttpException('Service temporarily unavailable', HttpStatus.SERVICE_UNAVAILABLE);
     }
   }
@@ -80,7 +81,7 @@ export class WritingQuestionsController {
       return guide;
     } catch (error) {
       if (error instanceof HttpException) throw error;
-      this.logSurfaceFailure('writing-guide', error);
+      this.logSurfaceFailure(`writing-guide questionId=${id}`, error);
       throw new HttpException('Writing guide generation failed', HttpStatus.SERVICE_UNAVAILABLE);
     }
   }
@@ -95,7 +96,7 @@ export class WritingQuestionsController {
       return result;
     } catch (error) {
       if (error instanceof HttpException) throw error;
-      this.logSurfaceFailure('collocations', error);
+      this.logSurfaceFailure(`collocations questionId=${id}`, error);
       throw new HttpException('Collocation generation failed', HttpStatus.SERVICE_UNAVAILABLE);
     }
   }
