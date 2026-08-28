@@ -1,6 +1,6 @@
 ---
 title: "Phase 4: Verify, tests, docs & ops"
-status: todo
+status: in-progress
 priority: P2
 effort: "~2h"
 dependencies: [3]

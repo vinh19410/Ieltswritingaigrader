@@ -50,6 +50,19 @@ describe('IELTS writing framework rules', () => {
     assert.match(task2Repairs.join('\n'), /exactly 2 sentences/);
   });
 
+  it('quotes measured word overshoot in the repair instruction', () => {
+    const repairs = describeWritingStructureRepairs(['word_over_max(342 vs <=330)'], 'task2');
+
+    assert.match(repairs.join('\n'), /from 342 words to at most 330 words/);
+    assert.match(repairs.join('\n'), /trim examples, not whole ideas/i);
+  });
+
+  it('keeps static repair wording for plain issue codes', () => {
+    const repairs = describeWritingStructureRepairs(['word_over_max'], 'task2');
+
+    assert.match(repairs.join('\n'), /at most 300 words/);
+  });
+
   it('keeps generation constraints separate from descriptor-based coaching', () => {
     const generation = buildGenerationRules('task2', 'discussion');
     const coaching = buildFeedbackCoachingGuidance('task2', 'discussion');

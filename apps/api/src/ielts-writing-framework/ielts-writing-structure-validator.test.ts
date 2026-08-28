@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   countEnglishSentences,
+  formatWritingStructureIssue,
   validateWritingStructure,
   type WritingParagraph,
 } from './ielts-writing-structure-validator';
@@ -181,5 +182,47 @@ describe('IELTS writing structural validator', () => {
 
   it('counts abbreviations, decimals, initials, quotes, and CRLF conservatively', () => {
     assert.equal(countEnglishSentences('Dr. A. Smith reported 3.5%. E.g. costs fell. “Results improved!”\r\nThey stayed stable.'), 4);
+  });
+
+  it('gives Task 2 generation a 340-word ceiling while coaching keeps the official 300', () => {
+    const filler = Array.from({ length: 35 }, (_, index) => `w${index}`).join(' ');
+    const padded: WritingParagraph[] = task2Paragraphs.map((paragraph) =>
+      paragraph.role === 'conclusion'
+        ? { ...paragraph, content: `${paragraph.content} ${filler}` }
+        : paragraph,
+    );
+    const wordCount = validateWritingStructure({ task: 'task2', paragraphs: padded }).wordCount;
+    assert.ok(wordCount > 300 && wordCount <= 340, `fixture must land in the 301-340 band, got ${wordCount}`);
+
+    const generation = validateWritingStructure({ task: 'task2', paragraphs: padded, generationMode: true });
+    assert.ok(!generation.issues.some((issue) => issue.code === 'word_over_max'));
+
+    const coaching = validateWritingStructure({ task: 'task2', paragraphs: padded });
+    assert.ok(coaching.issues.some((issue) => issue.code === 'word_over_max'));
+  });
+
+  it('rejects Task 2 generation output beyond the 340-word repairable ceiling', () => {
+    const filler = Array.from({ length: 60 }, (_, index) => `w${index}`).join(' ');
+    const padded: WritingParagraph[] = task2Paragraphs.map((paragraph) =>
+      paragraph.role === 'conclusion'
+        ? { ...paragraph, content: `${paragraph.content} ${filler}` }
+        : paragraph,
+    );
+    const generation = validateWritingStructure({ task: 'task2', paragraphs: padded, generationMode: true });
+    const over = generation.issues.find((issue) => issue.code === 'word_over_max');
+    assert.ok(over, 'output past 340 words must still fail generation');
+    assert.equal(over?.expected, '<=340');
+    assert.equal(over?.actual, generation.wordCount);
+  });
+
+  it('serializes issues with measured deviation for the repair loop and logs', () => {
+    const formatted = formatWritingStructureIssue({ code: 'word_over_max', actual: 342, expected: '<=330' });
+    assert.equal(formatted, 'word_over_max(342 vs <=330)');
+
+    const body = formatWritingStructureIssue({ code: 'body_sentence_count', role: 'body1', actual: 2, expected: '4-7' });
+    assert.equal(body, 'body_sentence_count(body1: 2 vs 4-7)');
+
+    const bare = formatWritingStructureIssue({ code: 'role_mismatch', expected: 'introduction,body1,body2,conclusion' });
+    assert.equal(bare, 'role_mismatch(introduction,body1,body2,conclusion)');
   });
 });
