@@ -1,7 +1,7 @@
 ---
 title: "Task 1 body-paragraph comment data grounding"
 description: "Ép comment per-paragraph (body1/body2) của grading Task 1 phải neo vào số liệu thật của bài viết — phản hồi user 'Body paragraph thiếu số liệu' tại /submit/6a156b2648e1713b2ca370db."
-status: pending
+status: completed
 priority: P1
 effort: "2h"
 issue: 251
@@ -42,10 +42,10 @@ Plan này sửa **một bullet** trong `paragraphFeedbackGuidance` (Task 1 branc
 
 ## Success Criteria
 
-- [ ] Prompt chấm Task 1 yêu cầu comment body1/body2 nêu tên con số thật đoạn đó report (khi đoạn có số) và flag "thiếu số liệu" khi đoạn không có số
-- [ ] Comment có word-cap; never-invent-numbers bao phủ comment + rewrite; map/process không bị đòi số liệu; overview comment không đòi và không phê số liệu
-- [ ] Task 2 prompt vẫn KHÔNG chứa paragraphFeedback (test gating giữ nguyên hành vi)
-- [ ] Unit test `grading-prompt-builder.test.ts` assert rule mới có ở Task 1 / vắng ở Task 2; toàn bộ test + typecheck pass
+- [x] Prompt chấm Task 1 yêu cầu comment body1/body2 nêu tên con số thật đoạn đó report (khi đoạn có số) và flag "thiếu số liệu" khi đoạn không có số
+- [x] Comment có word-cap; never-invent-numbers bao phủ comment + rewrite; map/process không bị đòi số liệu; overview comment không đòi và không phê số liệu
+- [x] Task 2 prompt vẫn KHÔNG chứa paragraphFeedback (test gating giữ nguyên hành vi)
+- [x] Unit test `grading-prompt-builder.test.ts` assert rule mới có ở Task 1 / vắng ở Task 2; toàn bộ test + typecheck pass
 
 ## Open Questions
 
