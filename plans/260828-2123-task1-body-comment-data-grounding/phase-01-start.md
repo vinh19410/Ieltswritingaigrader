@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "Data-grounded body comments in Task 1 PF guidance"
-status: pending
+status: completed
 priority: P1
 effort: "2h"
 dependencies: []
@@ -66,10 +66,10 @@ Draft rule thay bullet dòng 388 (tiếng Anh, khớp ngôn ngữ prompt hiện 
 
 ## Success Criteria
 
-- [ ] `node --test` (hoặc `pnpm --filter @writebuddy/api test` scoped) pass cho `grading-prompt-builder.test.ts` — gồm assertion mới Task 1 có / Task 2 không
-- [ ] Toàn bộ test suite của API workspace pass (không test khác phụ thuộc text prompt cũ)
-- [ ] `pnpm run typecheck` pass
-- [ ] Task 2 gating tests (dòng 413-424) giữ nguyên pass không cần sửa assertion cũ
+- [x] `node --test` (hoặc `pnpm --filter @writebuddy/api test` scoped) pass cho `grading-prompt-builder.test.ts` — gồm assertion mới Task 1 có / Task 2 không
+- [x] Toàn bộ test suite của API workspace pass (không test khác phụ thuộc text prompt cũ)
+- [x] `pnpm run typecheck` pass
+- [x] Task 2 gating tests (dòng 413-424) giữ nguyên pass không cần sửa assertion cũ
 
 ## Risk Assessment
 
