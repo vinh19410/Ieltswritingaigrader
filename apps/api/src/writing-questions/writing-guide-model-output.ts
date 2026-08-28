@@ -1,6 +1,8 @@
 import { guideSectionSchema, type GuideSection } from '@writebuddy/contracts'
 import { checkGuideTeacherLanguage } from './writing-guide-language-check'
 import { checkGuideTextForForeignScript } from './writing-guide-script-check'
+import { detectTask2TemplateEcho } from './writing-guide-echo-detector'
+import { WRITING_GUIDE_ECHO_ISSUE_CODE } from './writing-guide-task2-template-example'
 
 type ParseResult =
   | { ok: true; sections: GuideSection[] }
@@ -17,6 +19,11 @@ type ParseResult =
  *     output into a versioned cache that survives until the next bump.
  *  4. zod per-kind structural errors — surface as the underlying issue codes.
  *  5. Task 2 role/parity — exactly intro + body×2 + conclusion + paraphrasing.
+ *  6. `template_echo` — Task 2 fields copy the prompt's old example JSON
+ *     placeholders (exact-match anchors). This layer is what makes echoed
+ *     guides unpersistable AND lazily invalidates already-cached echoes: the
+ *     read-time freshness gate re-parses cached sections through here, so an
+ *     echo cache fails the gate and regenerates without a version bump.
  *
  * Returns `{ ok: false, issues }` rather than throwing so the caller
  * (`runValidatedWritingGeneration`) can run one repair attempt.
@@ -64,6 +71,14 @@ export function parseGeneratedWritingGuide(
   }
   if (task === 'task1' && !hasTask1Framework(sectionResults)) {
     return { ok: false, issues: ['missing_sections'] }
+  }
+
+  // Template-echo gate sits after zod so the detector only ever sees
+  // validated string fields, and it is Task 2-only: the legacy anchors are
+  // Task 2 example prose, and Task 1 trend language can legitimately
+  // resemble them.
+  if (task === 'task2' && detectTask2TemplateEcho(sectionResults)) {
+    return { ok: false, issues: [WRITING_GUIDE_ECHO_ISSUE_CODE] }
   }
 
   return { ok: true, sections: sectionResults }

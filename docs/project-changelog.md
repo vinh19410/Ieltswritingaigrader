@@ -1,5 +1,15 @@
 # Project Changelog
 
+## 2026-08-28
+
+- Released **v0.0.56** to production (ships the develop window since v0.0.55): writing-guide Task 2 template-echo guard (issue #248 / PR #249) — details below.
+- Validation: workspace unit 1506/1506 fresh-run (api 1124, web 254, contracts 128), typecheck 5/5 (forced clean), pre-landing review 0 critical / 7 informational (all documented non-blocking trade-offs in `plans/260827-2035-writing-guide-template-echo-guard/`). Issue to close on the promote PR: #248. `packages/contracts` change is comment-only (no public response shape change); no DB migration.
+
+- **Writing-guide Task 2 template-echo guard** (issue #248 / PR #249): the Task 2 guide system prompt's example values are neutralized to position descriptors so the model can no longer copy them verbatim into generated guides — new `apps/api/src/writing-questions/writing-guide-task2-template-example.ts` splits `TASK2_TEMPLATE_EXAMPLE_VALUES` (render) from `TASK2_TEMPLATE_LEGACY_ECHO_ANCHORS` (detection of caches generated from the old placeholders). A Task 2-only `template_echo` detector (`apps/api/src/writing-questions/writing-guide-echo-detector.ts`) runs inside the shared parse path (`parseGeneratedWritingGuide`), so existing echoed caches self-invalidate at read time and lazy-regen — `GUIDE_SCHEMA_VERSION` deliberately stays `2026-08-16-v1` (no mass regen). Fresh generations that still echo get the shared repair instruction via the issue code `WRITING_GUIDE_ECHO_ISSUE_CODE`.
+- **prewarm:writing-guide local-only guard + prevalence baseline**: the CLI now refuses `NODE_ENV=production` (pinned by test, same idiom as `prewarm:learning-content`), and the dry-run baseline prevalence report is committed at `plans/reports/prevalence-echo-baseline-20260827-220126.json`.
+- **Post-deploy phase 3 stays open by design**: prevalence dry-run delta + `--apply` backfill, verification of the two user-reported feedback questions (`6a16a00148e1713b2ca3780c` / `6a16a00148e1713b2ca37804`), a 24–48h `template_echo` monitor on `ai_usage_logs`, and the `GUIDE_SCHEMA_VERSION` bump decision all stay with the user after API live.
+- Bump workspace version **0.0.55 → 0.0.56**.
+
 ## 2026-08-26
 
 - Released **v0.0.55** to production (ships the develop window since v0.0.54): admin feedback detail dialog + processed-status toggle at `/admin/feedback` (issue #245 / PR #246) — details below.

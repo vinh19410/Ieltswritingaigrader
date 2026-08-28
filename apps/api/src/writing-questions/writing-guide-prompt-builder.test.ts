@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { buildWritingGuideMessages } from './writing-guide-prompt-builder.js'
+import { TASK2_TEMPLATE_LEGACY_ECHO_ANCHORS } from './writing-guide-task2-template-example.js'
 
 const QUESTION = { task: 'task2', type: 'discussion', prompt: 'Discuss both views.' }
 
@@ -155,7 +156,7 @@ describe('buildWritingGuideMessages', () => {
     assert.ok(!system.includes('"explain": "<=25 words"'), 'explain few-shot must not be a bare word cap')
     assert.ok(!system.includes('"example": "<=25 words"'), 'example few-shot must not be a bare word cap')
     assert.ok(!system.includes('"effect": "<=20 words"'), 'effect few-shot must not be a bare word cap')
-    assert.ok(system.includes('Nêu luận điểm chính'), 'idea few-shot must be a Vietnamese hint')
+    assert.ok(system.includes('luận điểm 1 của đoạn'), 'idea few-shot must be a neutral Vietnamese position descriptor')
   })
 
   it('Task 1 few-shot checked fields are Vietnamese hints', () => {
@@ -193,10 +194,31 @@ describe('buildWritingGuideMessages', () => {
     assert.ok(system.includes('widely acknowledged'), 'must quote a formal academic opener example')
   })
 
-  it('Task 2 example paraphrasing chain uses an academic register', () => {
+  it('Task 2 example JSON is neutralized — no legacy placeholder prose renders', () => {
     const messages = buildWritingGuideMessages(QUESTION, [])
     const system = String(messages[0].content)
-    assert.ok(system.includes('Noise levels rise sharply'), 'example chain must use the academic phrasing')
-    assert.ok(!system.includes('People talk loudly'), 'old casual example must be gone')
+    for (const hint of TASK2_TEMPLATE_LEGACY_ECHO_ANCHORS.hintStrings) {
+      assert.ok(!system.includes(hint), `legacy hint must not render: ${hint}`)
+    }
+    for (const chain of TASK2_TEMPLATE_LEGACY_ECHO_ANCHORS.chainStrings) {
+      assert.ok(!system.includes(chain), `legacy chain step must not render: ${chain}`)
+    }
+    assert.ok(!system.includes('"X", "Y", "Z"'), 'generic 1-char chain must not render')
+    assert.ok(system.includes('(restate key claim 1 of the prompt)'), 'example chain must be a neutral position descriptor')
+  })
+
+  it('Task 2 system carries the topic-specificity anti-echo rule', () => {
+    const messages = buildWritingGuideMessages(QUESTION, [])
+    const system = String(messages[0].content)
+    assert.ok(/POSITION descriptor/i.test(system), 'must tell the model example values are position descriptors')
+    assert.ok(/never reuse/i.test(system), 'must forbid reusing example values')
+    assert.ok(/Derive paraphrasing\.chains from THIS prompt/i.test(system), 'must demand chains derived from the prompt')
+  })
+
+  it('template_echo repair demands a full topic-specific rewrite', () => {
+    const messages = buildWritingGuideMessages(QUESTION, ['template_echo'])
+    const system = String(messages[0].content)
+    assert.ok(/copied text from the JSON example/i.test(system), 'repair must name the copying')
+    assert.ok(/Rewrite EVERY teacher-hint field/i.test(system), 'repair must demand a full rewrite')
   })
 })
