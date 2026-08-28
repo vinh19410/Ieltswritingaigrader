@@ -80,7 +80,12 @@ export function validateWritingStructure(input: {
   const minimum = input.task === 'task1'
     ? (input.generationMode ? 145 : 150)
     : (input.generationMode ? 210 : 250);
-  const maximum = input.task === 'task1' ? null : 300;
+  // Mid-size generation models cannot count words precisely and routinely land
+  // 330-385 on a "250-300" instruction, with one repair trimming only ~30-50
+  // words; a 340 generation-mode ceiling keeps that overshoot repairable
+  // instead of systematically exhausting the retry loop. Coaching surfaces
+  // keep the official 300 cap.
+  const maximum = input.task === 'task1' ? null : (input.generationMode ? 340 : 300);
 
   if (wordCount < minimum) issues.push({ code: 'word_under_min', actual: wordCount, expected: `>=${minimum}` });
   if (maximum !== null && wordCount > maximum) {
@@ -120,4 +125,21 @@ export function validateWritingStructure(input: {
   }
 
   return { wordCount, issues };
+}
+
+/**
+ * Serialize an issue for the generation retry loop and usage logs. Keeps the
+ * measured deviation (actual/expected/role) so the repair prompt and the
+ * `ai_usage_logs.error` field show how far output missed the band, not just
+ * which band it missed.
+ */
+export function formatWritingStructureIssue(issue: WritingStructureIssue): string {
+  const measurement = issue.actual !== undefined && issue.expected !== undefined
+    ? `${issue.actual} vs ${issue.expected}`
+    : issue.actual ?? issue.expected;
+  if (issue.role !== undefined && measurement !== undefined) {
+    return `${issue.code}(${issue.role}: ${measurement})`;
+  }
+  if (measurement !== undefined) return `${issue.code}(${measurement})`;
+  return issue.code;
 }

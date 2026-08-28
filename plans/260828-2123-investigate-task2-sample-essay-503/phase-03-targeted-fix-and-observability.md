@@ -1,6 +1,6 @@
 ---
 title: "Phase 3: Targeted fix & observability"
-status: todo
+status: done
 priority: P1
 effort: "~3-4h"
 dependencies: [2]
@@ -36,16 +36,16 @@ Sửa đúng root cause đã xác nhận ở phase 2 theo bảng quyết định
 
 ## Todo
 
-- [ ] Fix root cause theo bảng quyết định (H1/H2/H3 đã chọn ở phase 2)
-- [ ] Controller logging: Logger + stack + cause chain
-- [ ] Unit test tái hiện root cause → pass sau fix (regression lock)
-- [ ] Sweep các catch-all khác trong writing-questions controller cùng pattern log-mù
+- [x] Fix root cause theo bảng quyết định (H1/H2/H3 đã chọn ở phase 2)
+- [x] Controller logging: Logger + stack + cause chain
+- [x] Unit test tái hiện root cause → pass sau fix (regression lock)
+- [x] Sweep các catch-all khác trong writing-questions controller cùng pattern log-mù
 
 ## Success Criteria
 
-- [ ] Reproduce path (phase 2) giờ generation thành công trên dev.
-- [ ] Log lỗi khi fail có stack + cause gốc đọc được ngay.
-- [ ] Contract response không đổi (diff schema = 0).
+- [x] Reproduce path (phase 2) giờ generation thành công trên dev.
+- [x] Log lỗi khi fail có stack + cause gốc đọc được ngay.
+- [x] Contract response không đổi (diff schema = 0).
 
 ## Risk Assessment
 
