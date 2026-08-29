@@ -385,7 +385,11 @@ Also provide paragraph-level feedback:
 - Use only these paragraph labels: ${paragraphLabels}
 - Do not invent paragraph labels such as body3; omit extra or ambiguous paragraphs rather than returning labels outside this list
 - quote: exact contiguous substring copied verbatim from that paragraph, no more than 30 words; if the first sentence is longer than 30 words, quote only its first complete phrase under 30 words
-- comment: Vietnamese feedback on what the paragraph does well and what it lacks
+- comment: Vietnamese feedback on what the paragraph does well and what it lacks, at most 60 words
+- body1/body2 comment data grounding (chart/graph/table visuals only): the comment MUST name at least one actual figure the paragraph reports (e.g. "54%", "3 million", "1980"), written exactly as the essay wrote it. If the visual is a chart/graph/table with numeric data but the paragraph reports no figures, say in Vietnamese that this missing data is the paragraph's main lack.
+- For map or process visuals, body comments discuss stages or spatial changes and must NOT demand figures.
+- The overview comment stays qualitative: never demand figures in the overview and never criticise the overview for containing figures.
+- Never invent numbers anywhere in a paragraphFeedback entry (comment or rewrite): only use figures present in the essay or the question data.
 - rewrite: improved English version of that paragraph at the target band level
 - Omit a paragraph label if you cannot confidently identify that paragraph's boundaries in the essay
 `
@@ -397,7 +401,7 @@ Also provide paragraph-level feedback:
     {
       "paragraph": "introduction",
       "quote": "<exact substring from that paragraph, max 30 words>",
-      "comment": "<Vietnamese paragraph feedback>",
+      "comment": "<Vietnamese paragraph feedback, max 60 words>",
       "rewrite": "<improved English paragraph>"
     }
   ],

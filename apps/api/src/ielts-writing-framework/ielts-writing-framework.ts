@@ -77,12 +77,20 @@ export function describeWritingStructureRepairs(
   task: IeltsWritingTask,
 ): string[] {
   const unique = [...new Set(issueCodes)];
-  return unique.map((code) => {
+  return unique.map((issue) => {
+    // Issues may arrive enriched as `code(detail)` with measured word/sentence
+    // counts; quoting the numbers lets the model correct by amount, while
+    // plain codes keep the static wording.
+    const code = issue.match(/^([a-z_]+)\(/u)?.[1] ?? issue;
     switch (code) {
       case 'word_under_min':
         return 'Expand content: Task 1 needs >=150 words; Task 2 needs 250-300 words. Add supported detail, not filler lists.';
-      case 'word_over_max':
-        return 'Shorten the Task 2 essay to at most 300 words while keeping two body ideas.';
+      case 'word_over_max': {
+        const overshoot = issue.match(/^word_over_max\((?:[a-z0-9]+: )?(\d+) vs <=(\d+)\)/u);
+        return overshoot
+          ? `Shorten the essay from ${overshoot[1]} words to at most ${overshoot[2]} words while keeping two body ideas; trim examples, not whole ideas.`
+          : 'Shorten the Task 2 essay to at most 300 words while keeping two body ideas.';
+      }
       case 'introduction_sentence_count':
         return task === 'task1'
           ? 'Rewrite the introduction so it contains exactly 1 sentence ending with . ! or ?'
