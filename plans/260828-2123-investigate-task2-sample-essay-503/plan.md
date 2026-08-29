@@ -1,7 +1,7 @@
 ---
 title: "investigate-task2-sample-essay-503"
 description: "Điều tra và sửa lỗi 503 'Sample essay generation failed' trên GET /writing-questions/:id/sample-essay — chỉ task2 bị, task1/guide/collocations bình thường; nghi phạm chính là path validate/sample-template task2 essay (d90ba43) cộng hiệu ứng dây chuyền từ template-echo guide gate (db4da57)."
-status: pending
+status: in-progress
 priority: P1
 effort: "~1.5d"
 tags: [bugfix, investigation, api, writing-questions, sample-essay, task2]
@@ -97,3 +97,7 @@ Kết luận từ ma trận: thời gian response 12–14s chứng tỏ API có 
 
 - Production VPS đang chạy image/commit nào, có chứa `db4da57` chưa? (cần check trên VPS — phase 1)
 - Render service bị suspend từ khi nào và chủ ý hay do billing/free-tier? (quyết định của operator — phase 4)
+
+## Execution note (2026-08-28)
+
+Root cause confirmed (see `../reports/sample-essay-503-evidence-20260828.md`): model overshoots the Task 2 word cap (`word_over_max`) and repair lacked measured counts — refined H1, not H2/H3. Fix shipped on branch `fix/task2-sample-essay-503`: generation-mode ceiling 340, enriched issue strings + quantitative repair guidance, controller Logger with stack+cause. Prod verify + Render/ops decisions remain (phase 4, operator-dependent).

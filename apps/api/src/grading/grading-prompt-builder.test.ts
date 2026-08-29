@@ -409,6 +409,10 @@ describe('buildGradingPrompt', () => {
       assert(system.includes('"paragraphFeedback": ['))
       // Rules bullet requiring entries present
       assert(system.includes('add one paragraphFeedback entry'))
+      // Body comment data grounding: figures anchored to what the paragraph reports
+      assert(system.includes('MUST name at least one actual figure'))
+      assert(system.includes('at most 60 words'))
+      assert(system.includes('missing data'))
     })
 
     it('omits the paragraphFeedback guidance, JSON template, and entry rule from task 2', () => {
@@ -417,6 +421,7 @@ describe('buildGradingPrompt', () => {
       assert(!system.includes('return at least 2 paragraphFeedback entries'))
       assert(!system.includes('"paragraphFeedback": ['))
       assert(!system.includes('add one paragraphFeedback entry'))
+      assert(!system.includes('MUST name at least one actual figure'))
     })
 
     it('explicitly bans paragraphFeedback in the task 2 rules', () => {

@@ -1,6 +1,6 @@
 ---
 title: "Phase 2: Confirm root cause with hard evidence"
-status: todo
+status: done
 priority: P1
 effort: "~2-3h"
 dependencies: [1]
@@ -34,16 +34,16 @@ Biến giả thuyết H1/H2/H3 (xem `plan.md`) thành kết luận có bằng ch
 
 ## Todo
 
-- [ ] Query `ai_usage_logs` → message lỗi thật + thời điểm bắt đầu fail
-- [ ] Local reproduce 2 ID trên dev DB → stack/cause đầy đủ
-- [ ] Prewarm sweep task2 trên dev → tỷ lệ fail theo loại đề
-- [ ] Kiểm tra DB state 2 câu hỏi (legacy essay, cache version)
-- [ ] Viết kết luận root cause 1 câu + bằng chứng vào `plans/reports/sample-essay-503-evidence-<timestamp>.md`
+- [x] Query `ai_usage_logs` → message lỗi thật + thời điểm bắt đầu fail
+- [x] Local reproduce 2 ID trên dev DB → stack/cause đầy đủ
+- [x] Prewarm sweep task2 trên dev → tỷ lệ fail theo loại đề
+- [x] Kiểm tra DB state 2 câu hỏi (legacy essay, cache version)
+- [x] Viết kết luận root cause 1 câu + bằng chứng vào `plans/reports/sample-essay-503-evidence-<timestamp>.md`
 
 ## Success Criteria
 
-- [ ] Root cause được phát biểu đúng 1 câu, kèm message lỗi thật và ít nhất 1 đường reproduce tái hiện được.
-- [ ] Biết lỗi bắt đầu từ thời điểm nào (map được sang deploy/commit).
+- [x] Root cause được phát biểu đúng 1 câu, kèm message lỗi thật và ít nhất 1 đường reproduce tái hiện được.
+- [x] Biết lỗi bắt đầu từ thời điểm nào (map được sang deploy/commit).
 
 ## Risk Assessment
 

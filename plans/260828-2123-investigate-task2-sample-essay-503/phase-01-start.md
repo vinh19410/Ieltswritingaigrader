@@ -1,6 +1,6 @@
 ---
 title: "Phase 1: Baseline triage & deployed-version verification"
-status: todo
+status: done
 priority: P1
 effort: "~1h"
 dependencies: []

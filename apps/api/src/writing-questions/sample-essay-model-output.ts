@@ -1,5 +1,6 @@
 import type { SampleEssaySection } from '@writebuddy/contracts';
 import {
+  formatWritingStructureIssue,
   validateWritingStructure,
   type WritingParagraph,
   type WritingParagraphRole,
@@ -57,7 +58,12 @@ export function parseGeneratedSampleEssay(
       content,
     }));
     const structure = validateWritingStructure({ task, paragraphs, generationMode: true });
-    if (structure.issues.length) return { ok: false, issues: structure.issues.map(({ code }) => code) };
+    if (structure.issues.length) {
+      // Enriched strings keep the measured deviation (word counts, sentence
+      // counts) so the repair prompt and usage logs show how far the essay
+      // missed the band, not just which band it missed.
+      return { ok: false, issues: structure.issues.map(formatWritingStructureIssue) };
+    }
     return { ok: true, sections };
   } catch (error) {
     return { ok: false, issues: [error instanceof Error ? error.message : 'invalid_sections'] };

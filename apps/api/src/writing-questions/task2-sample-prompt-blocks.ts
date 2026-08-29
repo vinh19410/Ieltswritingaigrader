@@ -52,7 +52,7 @@ export function adaptTask2SampleRepairs(repairs: string[], plan: Task2SampleTemp
   if (plan.ideasPerBody !== 1) return repairs;
   return repairs.map((line) => (
     line.includes('keeping two body ideas')
-      ? 'Shorten the Task 2 essay to at most 300 words while keeping one idea per body.'
+      ? line.replace('while keeping two body ideas', 'while keeping one idea per body')
       : line
   ));
 }
