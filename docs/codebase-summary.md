@@ -1,10 +1,10 @@
 # Codebase Summary
 
-Last updated: 2026-08-28
+Last updated: 2026-08-29
 
 ## Snapshot
 
-2026-08-28 official release **v0.0.56**: writing-guide Task 2 template-echo guard (issue #248 / PR #249) — Task 2 guide system-prompt example values render as neutral position descriptors (`TASK2_TEMPLATE_EXAMPLE_VALUES` in `apps/api/src/writing-questions/writing-guide-task2-template-example.ts`; legacy anchors kept separately as `TASK2_TEMPLATE_LEGACY_ECHO_ANCHORS` for cache detection), and the Task 2-only `template_echo` check (`apps/api/src/writing-questions/writing-guide-echo-detector.ts`) runs inside the shared parse path `parseGeneratedWritingGuide`, so echoed caches self-invalidate at read time and lazy-regen; `GUIDE_SCHEMA_VERSION` deliberately stays `2026-08-16-v1`. `prewarm:writing-guide` is now local-only (refuses `NODE_ENV=production`). Post-deploy phase 3 (prevalence backfill, `template_echo` monitor, schema-version bump decision) stays open with the user. Workspace version `0.0.56`.
+2026-08-29 official release **v0.0.58**: Task 1 body-paragraph comment data grounding (issue #251 / PR #253 — `paragraphFeedbackGuidance` Task 1 branch requires body1/body2 comments to anchor to actual essay figures, ~60-word cap, map/process carve-out, qualitative overview, never-invent-numbers across the entry; Task 2 gating unchanged) and Task 2 sample-essay 503 fix + observability (issue #252 / PR #254 — generation-mode Task 2 word ceiling 340 (coaching keeps 300), issues serialize measured deviation via `formatWritingStructureIssue`, repair instruction quotes the overshoot, controller logs the full `error.cause` chain via `logSurfaceFailure`; failure-mode runbook in `docs/deployment-guide.md`). Workspace version `0.0.58`.
 
 2026-08-18 official release **v0.0.50**: writing-guide English leak (`checkGuideTeacherLanguage` generate/PATCH only; student chrome labels VI; no `GUIDE_SCHEMA_VERSION` bump — issue #225 / PR #227); Task 1 visual inventory (`writing_questions.visualInventory`, luna via `OPENAI_MODEL_TASK1`, Flash G/C/E from inventory text, fail-closed missing image — issue #228 / PR #229); Task 2 sample templates + cohesion (`selectTask2SampleTemplate`, `IELTS_WRITING_FRAMEWORK_VERSION` = `2026-08-18-v1` lazy miss, no fleet prewarm — issue #226 / PR #230). Workspace version `0.0.50`.
 

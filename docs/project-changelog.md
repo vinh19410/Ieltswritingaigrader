@@ -1,5 +1,13 @@
 # Project Changelog
 
+## 2026-08-29
+
+- Released **v0.0.58** to production (ships the develop window since v0.0.56): Task 1 body-paragraph comment data grounding (issue #251 / PR #253, released to beta as v0.0.57) and the Task 2 sample-essay 503 root-cause fix + observability (issue #252 / PR #254) — details below.
+- Validation: workspace unit 1513/1513 (api 1131 incl. 7 new, web 254, contracts 128), `pnpm test:ci` green (deploy-workflow contract + turbo build/typecheck 8/8), pre-landing review 0 critical. Issues to close on the promote PR: #252, #255. No DB migration; no cache-version bump; grading-prompt change affects new generations only (existing cached grades/samples replay unchanged).
+- **Task 1 body-paragraph comment data grounding** (issue #251 / PR #253): the `paragraphFeedbackGuidance` Task 1 branch now requires body1/body2 comments to name at least one actual figure the paragraph reports (copied exactly as the essay wrote it), flags missing data as the paragraph's main lack when a chart/graph/table visual carries numbers but the paragraph reports none, caps comments at ~60 words (`finish_reason=length` rejects the whole response and the retry budget is only 2 attempts), carves out map/process visuals (stages/spatial, no figure demands), keeps the overview qualitative both ways, and extends never-invent-numbers to the whole paragraphFeedback entry (comment + rewrite). Gating pinned by tests: rules present in Task 1, absent in Task 2.
+- **Task 2 sample-essay 503 fix + observability** (issue #252 / PR #254): root cause was the model overshooting the 300-word ceiling on a "250-300" instruction — both generation attempts spent, generic 503 surfaced. Fix: generation-mode Task 2 word ceiling raised to 340 so a typical 330-385 overshoot stays repairable in one trim (coaching surfaces keep the official 300); validation issues now serialize with measured deviation (`word_over_max(342 vs <=340)`) via `formatWritingStructureIssue` so the repair prompt and `ai_usage_logs.error` show how far output missed the band; the repair instruction quotes measured overshoot ("from 342 words to at most 330; trim examples, not whole ideas"); and the writing-questions controller logs the full `error.cause` chain (`logSurfaceFailure`, up to 5 causes) instead of one bare message line. Failure-mode documented in `docs/deployment-guide.md` with the `ai_usage_logs` diagnosis query.
+- Bump workspace version **0.0.57 → 0.0.58**.
+
 ## 2026-08-28
 
 - Released **v0.0.56** to production (ships the develop window since v0.0.55): writing-guide Task 2 template-echo guard (issue #248 / PR #249) — details below.
