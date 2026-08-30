@@ -1,8 +1,10 @@
 # Codebase Summary
 
-Last updated: 2026-08-29
+Last updated: 2026-08-30
 
 ## Snapshot
+
+2026-08-30 official release **v0.0.59**: web-only graded-essay annotations empty-state fix (issue #257 / PR #260) — `AnnotatedEssaySection` (`grading-results-feedback-sections.tsx`) renders the neutral i18n message `grading.noErrorAnnotations` (vi + en) when the API ships zero inline error annotations instead of the `noMatchedAnnotations` warning banner; the legacy warning branch (annotations exist but none match the content) is preserved; no API contract, matching-logic, or schema change. Workspace version `0.0.59`.
 
 2026-08-29 official release **v0.0.58**: Task 1 body-paragraph comment data grounding (issue #251 / PR #253 — `paragraphFeedbackGuidance` Task 1 branch requires body1/body2 comments to anchor to actual essay figures, ~60-word cap, map/process carve-out, qualitative overview, never-invent-numbers across the entry; Task 2 gating unchanged) and Task 2 sample-essay 503 fix + observability (issue #252 / PR #254 — generation-mode Task 2 word ceiling 340 (coaching keeps 300), issues serialize measured deviation via `formatWritingStructureIssue`, repair instruction quotes the overshoot, controller logs the full `error.cause` chain via `logSurfaceFailure`; failure-mode runbook in `docs/deployment-guide.md`). Workspace version `0.0.58`.
 

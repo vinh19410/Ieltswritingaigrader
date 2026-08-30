@@ -50,10 +50,10 @@ Fix the results-page annotated-essay card so a graded essay with zero error anno
 
 ## Success Criteria
 
-- [ ] Red test recorded before the fix (issue reproduced deterministically)
-- [ ] New test green after fix; full web test suite green
-- [ ] Typecheck passes
-- [ ] No unrelated file touched
+- [x] Red test recorded before the fix (issue reproduced deterministically)
+- [x] New test green after fix; full web test suite green
+- [x] Typecheck passes
+- [x] No unrelated file touched
 
 ## Risk Assessment
 

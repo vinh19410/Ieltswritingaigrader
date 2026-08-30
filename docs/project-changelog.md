@@ -1,5 +1,12 @@
 # Project Changelog
 
+## 2026-08-30
+
+- Released **v0.0.59** to production (ships the develop window since v0.0.58): neutral no-annotations empty state for the graded-essay card (issue #257 / PR #260) — details below.
+- Validation: workspace unit 1519/1519 (api 1131, web 258 incl. 4 new, contracts 128), `pnpm test:ci` green (deploy-workflow contract + turbo build/typecheck 8/8), pre-landing review 0 critical / 5 informational (test-only locale-coverage gaps + pre-existing dead code — non-blocking). Browser retest on develop@f85f5f9: clean essay shows the neutral message, real-error essay keeps badge + inline highlights (`plans/reports/ui-retest-20260830-issue-257.md`). Web display layer only; no API contract change; no DB migration.
+- **Neutral no-annotations empty state** (issue #257 / PR #260): prod v0.0.58 showed the misleading warning banner `grading.noMatchedAnnotations` ("Chưa khớp được chú thích inline trong bài") on clean essays — `AnnotatedEssaySection` rendered it whenever `matchedCount === 0`, but `matchedCount` is also 0 when the API ships `errors: []` (clean essay, or server-side quote alignment dropped every paraphrased quote — root cause verified in `alignGrammarErrorsToEssay`). Fix: the card now branches on `model.items.length === 0` and renders a neutral muted message from the new i18n key `grading.noErrorAnnotations` (vi + en, no warning icon, no banner); the legacy warning branch (`items > 0 && matchedCount === 0`) is preserved for pre-alignment results; matching behavior untouched. 4 new component tests pin all three branches plus real-locale-file integrity for both locales.
+- Bump workspace version **0.0.58 → 0.0.59**.
+
 ## 2026-08-29
 
 - Released **v0.0.58** to production (ships the develop window since v0.0.56): Task 1 body-paragraph comment data grounding (issue #251 / PR #253, released to beta as v0.0.57) and the Task 2 sample-essay 503 root-cause fix + observability (issue #252 / PR #254) — details below.
