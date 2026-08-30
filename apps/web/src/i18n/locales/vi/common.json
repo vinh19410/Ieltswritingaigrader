@@ -196,6 +196,7 @@
     "questionSummary": "Tóm tắt đề bài",
     "inlineErrors": "Lỗi inline",
     "noMatchedAnnotations": "Chưa khớp được chú thích inline trong bài.",
+    "noErrorAnnotations": "Chưa có chú thích nào cho bài viết này.",
     "notFoundInEssay": "Không tìm thấy trong bài",
     "correction": "Gợi ý sửa",
     "deviceGuard": {

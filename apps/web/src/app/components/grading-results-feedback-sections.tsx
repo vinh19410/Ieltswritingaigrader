@@ -104,7 +104,17 @@ export function AnnotatedEssaySection({
         </div>
       </CardHeader>
       <CardContent className="space-y-3 border-t pt-4">
-        {model.matchedCount === 0 && (
+        {/*
+          An empty errors array (clean essay, or server-side quote alignment
+          dropped every paraphrased quote) also yields matchedCount === 0, so
+          the mismatch warning must be gated on annotations actually existing.
+        */}
+        {model.items.length === 0 && (
+          <p className="rounded-md border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+            {t("grading.noErrorAnnotations")}
+          </p>
+        )}
+        {model.items.length > 0 && model.matchedCount === 0 && (
           <p className="rounded-md border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
             {t("grading.noMatchedAnnotations")}
           </p>
