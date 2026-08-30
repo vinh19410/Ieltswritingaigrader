@@ -196,6 +196,7 @@
     "questionSummary": "Question Summary",
     "inlineErrors": "Inline Errors",
     "noMatchedAnnotations": "No inline annotations were matched in the essay.",
+    "noErrorAnnotations": "No inline annotations are available for this essay.",
     "notFoundInEssay": "Not found in essay",
     "correction": "Correction",
     "deviceGuard": {
