@@ -130,6 +130,13 @@ LEARNING_CONTENT_MODEL=...
 # LEARNING_CONTENT_API_KEY=...
 CLERK_SECRET_KEY=...
 CLERK_PUBLISHABLE_KEY=...
+# Clerk user.created webhook signing secret (Dashboard -> Configure -> Webhooks
+# -> Signing Secret, whsec_...). Unset = POST /clerk-webhook fails closed (401).
+CLERK_WEBHOOK_SECRET=...
+# CÙNG Discord incoming-webhook URL với GitHub secret DISCORD_WEBHOOK_URL
+# (Discord webhook gắn với channel — cùng URL = cùng kênh nhận thông báo deploy).
+# Gửi thông báo [NEW USER] khi có người dùng đăng ký. Unset = bỏ qua gửi, im lặng.
+DISCORD_WEBHOOK_URL=...
 # Comma-separated Clerk user ids for Admin Ops Console (/admin).
 # Empty or missing = fail-closed (no admins). Restart API after change.
 ADMIN_USER_IDS=
@@ -154,6 +161,20 @@ R2_PUBLIC_URL=...
 ```
 
 Before promoting a release that depends on grading auto-email, confirm `/opt/writebuddy/.env` already has a valid https `WEB_APP_ORIGIN`. Before promoting a release that ships the YouPass watermark/R2 feature, confirm the R2 vars above are set AND run the `remove-youpass-watermarks-batch.ts` backfill against production before the first scheduled/manual crawl on the new release (mandatory — see deployment-guide.md).
+
+## Env-Only Recreate (pin image)
+
+The deploy pipeline passes `WRITEBUDDY_API_IMAGE` as a per-command override and never persists it to `/opt/writebuddy/.env` (which keeps `latest`). A bare `docker compose up -d api` therefore interpolates the stale local `latest` and can silently recreate from an old image (missing routes) or downgrade production. For env-only changes (e.g. adding `CLERK_WEBHOOK_SECRET` / `DISCORD_WEBHOOK_URL`), always pin the running image:
+
+```bash
+cd /opt/writebuddy
+CUR=$(docker inspect -f '{{.Config.Image}}' "$(docker compose ps -q api)")
+WRITEBUDDY_API_IMAGE="$CUR" docker compose up -d api
+```
+
+## Clerk Webhook (New-User Discord Notification)
+
+Setup steps for the `user.created` → Discord notification endpoint (`CLERK_WEBHOOK_SECRET` + `DISCORD_WEBHOOK_URL` above): see the "Clerk Webhook (New-User Discord Notification)" section in [deployment-guide.md](./deployment-guide.md) — create the Clerk endpoint (`user.created` only), set both keys in `/opt/writebuddy/.env`, recreate with the pinned-image command above, verify unsigned POST → 401, then send a Clerk test event and confirm the `[NEW USER]` message in the deploy channel.
 
 ## One-Time Vocabulary Cache Migration
 
