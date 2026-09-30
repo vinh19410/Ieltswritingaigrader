@@ -6,6 +6,7 @@ import { verifyWebhook } from '@clerk/backend/webhooks';
 import {
   ClerkWebhookController,
   buildNewUserMessage,
+  createClerkWebhookVerifier,
   sanitizeNewUserField,
 } from './clerk-webhook.controller';
 import type { ClerkWebhookVerifier } from './clerk-webhook.controller';
@@ -107,9 +108,9 @@ describe('ClerkWebhookController', () => {
     assert.deepEqual(result, { received: true });
     assert.equal(calls.length, 1);
     assert.match(calls[0], /^\[NEW USER\] WriteBuddy co nguoi dung moi dang ky/);
-    assert.match(calls[0], /Email: minh@example\.com/);
-    assert.match(calls[0], /Name: Minh Nguyen/);
-    assert.match(calls[0], /Clerk ID: user_2abcDEF/);
+    assert.match(calls[0], /Email: `minh@example\.com`/);
+    assert.match(calls[0], /Name: `Minh Nguyen`/);
+    assert.match(calls[0], /Clerk ID: `user_2abcDEF`/);
   });
 
   it('returns { received: true } without sending when the payload fails the schema, and never logs the payload', async () => {
@@ -136,13 +137,45 @@ describe('ClerkWebhookController', () => {
       verifyWebhook(request, { signingSecret: secret });
     const { controller, calls } = createController(realVerifier);
     const body = JSON.stringify({ type: 'user.created', data: VALID_USER });
+    // Mirror a realistic Express header set, not just the three svix headers.
     const result = await controller.handleClerkWebhook({
-      headers: signSvix(secret, body),
+      headers: {
+        host: 'api.writebuddy.io.vn',
+        'content-type': 'application/json',
+        'content-length': String(body.length),
+        connection: 'keep-alive',
+        ...signSvix(secret, body),
+      },
       rawBody: Buffer.from(body),
     } as never);
     assert.deepEqual(result, { received: true });
     assert.equal(calls.length, 1);
-    assert.match(calls[0], /Clerk ID: user_2abcDEF/);
+    assert.match(calls[0], /Clerk ID: `user_2abcDEF`/);
+  });
+
+  it('integration: a request missing svix headers is rejected by the real verifier (401)', async () => {
+    const secret = `whsec_${Buffer.from('integration-test-signing-secret').toString('base64')}`;
+    const realVerifier: ClerkWebhookVerifier = (request) =>
+      verifyWebhook(request, { signingSecret: secret });
+    const { controller, calls } = createController(realVerifier);
+    const body = JSON.stringify({ type: 'user.created', data: VALID_USER });
+    await assert.rejects(
+      () =>
+        controller.handleClerkWebhook({
+          headers: { host: 'api.writebuddy.io.vn', 'content-type': 'application/json' },
+          rawBody: Buffer.from(body),
+        } as never),
+      UnauthorizedException,
+    );
+    assert.equal(calls.length, 0);
+  });
+
+  it('createClerkWebhookVerifier with an empty secret always throws (fail closed, bootable)', async () => {
+    const verifier = createClerkWebhookVerifier('');
+    await assert.rejects(
+      () => verifier(new Request('http://clerk.local/clerk-webhook', { method: 'POST' })),
+      /CLERK_WEBHOOK_SECRET/,
+    );
   });
 
   it('integration: a tampered body is rejected by the real verifier (401)', async () => {
@@ -167,24 +200,24 @@ describe('ClerkWebhookController', () => {
 describe('buildNewUserMessage', () => {
   it('prefers the primary email, falls back to the first email, then "khong ro"', () => {
     const withPrimary = buildNewUserMessage(VALID_USER);
-    assert.match(withPrimary, /Email: minh@example\.com/);
+    assert.match(withPrimary, /Email: `minh@example\.com`/);
 
     const secondaryOnly = buildNewUserMessage({
       ...VALID_USER,
       email_addresses: [...VALID_USER.email_addresses].reverse(),
       primary_email_address_id: null,
     });
-    assert.match(secondaryOnly, /Email: minh\.work@example\.com/);
+    assert.match(secondaryOnly, /Email: `minh\.work@example\.com`/);
 
     const noEmail = buildNewUserMessage({ ...VALID_USER, email_addresses: [] });
-    assert.match(noEmail, /Email: khong ro/);
+    assert.match(noEmail, /Email: `khong ro`/);
   });
 
   it('prefers first+last name, then username, then "khong ro"', () => {
-    assert.match(buildNewUserMessage(VALID_USER), /Name: Minh Nguyen/);
+    assert.match(buildNewUserMessage(VALID_USER), /Name: `Minh Nguyen`/);
     assert.match(
       buildNewUserMessage({ ...VALID_USER, first_name: null, last_name: null }),
-      /Name: khong ro/,
+      /Name: `khong ro`/,
     );
     assert.match(
       buildNewUserMessage({
@@ -193,8 +226,22 @@ describe('buildNewUserMessage', () => {
         last_name: null,
         username: 'minhnguyen',
       }),
-      /Name: minhnguyen/,
+      /Name: `minhnguyen`/,
     );
+  });
+
+  it('renders the creation timestamp from epoch seconds as ISO', () => {
+    assert.match(buildNewUserMessage(VALID_USER), /Created: 2025-10-09T08:53:20\.000Z/);
+  });
+
+  it('renders user-derived values inside inline code so Discord cannot render markdown', () => {
+    const message = buildNewUserMessage({
+      ...VALID_USER,
+      first_name: '[URGENT](https://phish.example)',
+      last_name: null,
+    });
+    assert.match(message, /Name: `\[URGENT\]\(https:\/\/phish\.example\)`/);
+    assert.doesNotMatch(message, /Name: \[URGENT\]/);
   });
 });
 
@@ -204,6 +251,11 @@ describe('sanitizeNewUserField', () => {
     assert.equal(sanitized.includes('\n'), false);
     assert.equal(sanitized.split(' ').length > 1, true);
     assert.equal(sanitized.startsWith('Minh'), true);
+  });
+
+  it('strips backticks so a hostile field cannot break out of inline code', () => {
+    const sanitized = sanitizeNewUserField('Minh` + injected + `');
+    assert.equal(sanitized.includes('`'), false);
   });
 
   it('truncates to 64 characters', () => {

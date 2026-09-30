@@ -32,11 +32,16 @@ export function toWebRequest(req: RawBodyRequest<ExpressRequest>): Request {
   });
 }
 
-/** Collapse newlines/tabs (a hostile profile field must not spoof extra lines) and truncate. */
+/**
+ * Collapse newlines/tabs (a hostile profile field must not spoof extra lines),
+ * strip backticks (values are rendered inside inline code in the message), and
+ * truncate.
+ */
 export function sanitizeNewUserField(value: string | null | undefined): string {
   if (!value) return '';
   return value
     .replace(/[\r\n\t]+/g, ' ')
+    .replace(/`/g, "'")
     .trim()
     .slice(0, NEW_USER_FIELD_MAX_LENGTH);
 }
@@ -52,11 +57,13 @@ export function buildNewUserMessage(user: ClerkUserCreated): string {
   );
   const name = fullName || sanitizeNewUserField(user.username) || 'khong ro';
 
+  // User-derived values render inside inline code so Discord cannot render
+  // markdown (links, formatting) from a hostile profile field.
   const lines = [
     '[NEW USER] WriteBuddy co nguoi dung moi dang ky',
-    `Email: ${email}`,
-    `Name: ${name}`,
-    `Clerk ID: ${sanitizeNewUserField(user.id) || 'khong ro'}`,
+    `Email: \`${email}\``,
+    `Name: \`${name}\``,
+    `Clerk ID: \`${sanitizeNewUserField(user.id) || 'khong ro'}\``,
     `Created: ${new Date(user.created_at * 1000).toISOString()}`,
   ];
   return lines.join('\n').slice(0, NEW_USER_MESSAGE_MAX_LENGTH);

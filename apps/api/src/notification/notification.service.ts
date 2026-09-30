@@ -134,6 +134,8 @@ export class NotificationService {
         signal: AbortSignal.timeout(5_000),
       });
       if (!res.ok) {
+        // Release the connection back to the pool instead of leaking it on early return.
+        await res.body?.cancel().catch(() => undefined);
         this.logger.error(`Discord notification failed (status=${res.status})`);
         return;
       }
