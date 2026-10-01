@@ -14,7 +14,9 @@ async function bootstrap() {
     });
   }
 
-  const app = await NestFactory.create(AppModule);
+  // rawBody keeps the verbatim request body on req.rawBody for Svix signature
+  // verification (Clerk webhook); @Body() consumers are unaffected.
+  const app = await NestFactory.create(AppModule, { rawBody: true });
 
   const corsOrigin = process.env.CORS_ORIGIN;
   // wildcard + credentials is rejected by browsers; require explicit origins in prod

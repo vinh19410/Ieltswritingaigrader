@@ -112,6 +112,41 @@ export class NotificationService {
   }
 
   /**
+   * Sends a plain-text ops notification to the Discord incoming webhook (the
+   * same channel as deploy notifications). Best-effort: never throws. Unset
+   * URL skips with an info log; non-2xx and network failures log an error
+   * (status code only — never the URL); success logs one info line. Mentions
+   * are suppressed via `allowed_mentions` so hostile message content cannot
+   * ping the ops channel.
+   */
+  async sendDiscordMessage(content: string): Promise<void> {
+    const webhookUrl = this.configService.get<string>('discord.webhookUrl', '');
+    if (!webhookUrl) {
+      this.logger.log('Discord notification skipped (DISCORD_WEBHOOK_URL unset)');
+      return;
+    }
+
+    try {
+      const res = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (!res.ok) {
+        // Release the connection back to the pool instead of leaking it on early return.
+        await res.body?.cancel().catch(() => undefined);
+        this.logger.error(`Discord notification failed (status=${res.status})`);
+        return;
+      }
+      this.logger.log('Discord notification sent');
+    } catch (err) {
+      // Error name only: fetch's message can echo the webhook URL (e.g. "Failed to parse URL from ..."), which embeds the token.
+      this.logger.error(`Discord notification failed (${(err as Error).name})`);
+    }
+  }
+
+  /**
    * Sends the grading report email with a CTA linking to the durable in-app result. No PDF is
    * attached or linked. Unlike the other notification methods above, this awaits and rethrows on
    * failure so the caller can decide how to handle it instead of silently reporting success.

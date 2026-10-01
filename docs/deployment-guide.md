@@ -1,6 +1,6 @@
 # Deployment Guide
 
-Last updated: 2026-08-18
+Last updated: 2026-09-30
 
 ## Current Reality
 
@@ -71,7 +71,7 @@ Required GitHub Actions secrets:
 | `VPS_HOST` | VPS IP or DNS name |
 | `VPS_USER` | SSH user that can run Docker commands |
 | `VPS_SSH_KEY` | Private SSH key for that user |
-| `DISCORD_WEBHOOK_URL` | Optional Discord incoming webhook URL for API deploy success/failure notifications |
+| `DISCORD_WEBHOOK_URL` | Optional Discord incoming webhook URL for API deploy success/failure notifications; also set on the VPS as an API runtime value so new-user registration notifications reach the same channel (see "Clerk webhook" below) |
 
 The publish job uses Docker Hub token auth and fails fast if `DOCKERHUB_USERNAME` or `DOCKERHUB_TOKEN` is missing. The manual deploy checks that VPS Compose uses the expected repository before pulling the requested immutable SHA. Add `environment: production` only after confirming the GitHub production environment already exists and contains the Docker Hub variable/secret plus the VPS SSH secrets.
 
@@ -120,6 +120,12 @@ SAMPLE_ESSAY_IMAGE_HOSTS=
 R2_PUBLIC_URL=
 CLERK_SECRET_KEY=...
 CLERK_PUBLISHABLE_KEY=...
+# Clerk user.created webhook signing secret (Dashboard -> Configure -> Webhooks
+# -> Signing Secret, whsec_...). Unset = POST /clerk-webhook fails closed (401).
+CLERK_WEBHOOK_SECRET=...
+# Same Discord incoming-webhook URL as the CI secret DISCORD_WEBHOOK_URL;
+# pushes [NEW USER] notifications to the deploy channel. Unset = skipped silently.
+DISCORD_WEBHOOK_URL=...
 # Comma-separated Clerk user ids for Admin Ops Console (/admin).
 # Empty or missing = fail-closed (no admins). Restart API after change.
 # Local monorepo: put this in apps/api/.env (Nest cwd) and/or repo root .env.
@@ -136,6 +142,29 @@ WEB_APP_ORIGIN=https://app.writebuddy.vn
 ```
 
 During live cutovers, preserve the full existing runtime env set rather than rebuilding from a short list. This avoids silently dropping values such as `CORS_ORIGIN`, `SENTRY_DSN`, `WEB_APP_ORIGIN`, throttle/quota flags, payment/email keys, or future operator-managed config. Verify `WEB_APP_ORIGIN` is present and https before promoting a release that relies on grading auto-email. `REDIS_URL` is no longer required; payment SSE and leaderboard cache are process-local.
+
+## Clerk Webhook (New-User Discord Notification)
+
+`POST /clerk-webhook` verifies Clerk `user.created` events (Svix signature, fail-closed 401) and pushes a plain-text `[NEW USER]` message to the Discord channel that already receives deploy notifications. Two additional runtime keys (see the env block above):
+
+- `CLERK_WEBHOOK_SECRET` — signing secret from Clerk Dashboard → Configure → Webhooks → endpoint → Signing Secret (`whsec_...`). Unset = the endpoint rejects every event with 401 while the API still boots.
+- `DISCORD_WEBHOOK_URL` — the SAME incoming-webhook URL as the GitHub Actions secret `DISCORD_WEBHOOK_URL` (Discord incoming webhooks are channel-bound, so identical URL = identical channel). Unset = sends are skipped silently, mirroring the CI notify skip.
+
+Operator setup (after a release deploy ships the endpoint to the VPS):
+
+1. Clerk Dashboard → Configure → Webhooks → Add Endpoint → URL `https://api.writebuddy.io.vn/clerk-webhook` → select ONLY the `user.created` event → Create.
+2. Copy the endpoint Signing Secret (`whsec_...`) from the new endpoint page.
+3. Append `CLERK_WEBHOOK_SECRET` and `DISCORD_WEBHOOK_URL` to `/opt/writebuddy/.env` (keep `chmod 600`).
+4. Recreate the API with the currently-running image pinned. A bare `docker compose up -d api` interpolates `WRITEBUDDY_API_IMAGE` from the server `.env` (`latest`, already local) and can silently recreate from a stale image:
+   ```bash
+   cd /opt/writebuddy
+   CUR=$(docker inspect -f '{{.Config.Image}}' "$(docker compose ps -q api)")
+   WRITEBUDDY_API_IMAGE="$CUR" docker compose up -d api
+   ```
+5. Fail-closed check: `curl -i -X POST https://api.writebuddy.io.vn/clerk-webhook -H 'Content-Type: application/json' -d '{}'` must return 401 (404 means the running image predates the endpoint — re-pin step 4).
+6. Clerk Dashboard → the endpoint → Send test event → `user.created`. Confirm the `[NEW USER]` message lands in the SAME channel that receives deploy notifications, and `docker compose logs api --tail 50` shows the send line.
+
+Rollback: remove the two keys from the VPS `env_file`, recreate with the pinned-image command above (the endpoint then fails closed), and delete the Clerk Dashboard endpoint. Nothing is persisted by this feature.
 
 For private Docker Hub repositories, or to reduce Docker Hub pull-limit risk, log in on the VPS once with a Docker Hub token that can read the image:
 

@@ -1,8 +1,10 @@
 # Codebase Summary
 
-Last updated: 2026-08-30
+Last updated: 2026-10-01
 
 ## Snapshot
+
+2026-10-01 official release **v0.0.60**: Discord new-user notification (issue #262 / PR #263) — new public `POST /clerk-webhook` (`apps/api/src/notification/clerk-webhook.controller.ts`, registered in `NotificationModule`) verifies the Clerk Svix signature fail-closed (`verifyWebhook` with explicit `CLERK_WEBHOOK_SECRET`; `rawBody: true` in `main.ts`) and, for `user.created` only, best-effort sends a sanitized `[NEW USER]` message via `NotificationService.sendDiscordMessage` to `DISCORD_WEBHOOK_URL` (same channel as deploy notifications; `discord-config.ts`). `created_at` is epoch ms (`formatClerkTimestamp`); Discord failure logs carry status/error name only. No contracts or DB change. Workspace version `0.0.60`.
 
 2026-08-30 official release **v0.0.59**: web-only graded-essay annotations empty-state fix (issue #257 / PR #260) — `AnnotatedEssaySection` (`grading-results-feedback-sections.tsx`) renders the neutral i18n message `grading.noErrorAnnotations` (vi + en) when the API ships zero inline error annotations instead of the `noMatchedAnnotations` warning banner; the legacy warning branch (annotations exist but none match the content) is preserved; no API contract, matching-logic, or schema change. Workspace version `0.0.59`.
 
