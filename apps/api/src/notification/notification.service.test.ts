@@ -281,6 +281,28 @@ describe('NotificationService.sendDiscordMessage', () => {
 
     assert.equal(fetchMock.mock.callCount(), 1);
     assert.equal(errorCalls.length, 1);
-    assert.match(JSON.stringify(errorCalls[0]), /network down/);
+    assert.match(JSON.stringify(errorCalls[0]), /Error/);
+  });
+
+  it('never logs the webhook token when fetch rejects with a message echoing the URL', async () => {
+    const { service, errorCalls } = createServiceWithDiscordUrl('discord.com/api/webhooks/1/SECRETTOKEN');
+    const fetchMock = mock.method(
+      globalThis,
+      'fetch',
+      async () => {
+        throw new TypeError('Failed to parse URL from discord.com/api/webhooks/1/SECRETTOKEN');
+      },
+    );
+
+    try {
+      await service.sendDiscordMessage('[NEW USER] test');
+    } finally {
+      fetchMock.mock.restore();
+    }
+
+    assert.equal(errorCalls.length, 1);
+    const logged = JSON.stringify(errorCalls[0]);
+    assert.match(logged, /TypeError/);
+    assert.doesNotMatch(logged, /SECRETTOKEN|discord\.com/);
   });
 });

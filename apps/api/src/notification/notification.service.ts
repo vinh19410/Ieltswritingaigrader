@@ -141,7 +141,8 @@ export class NotificationService {
       }
       this.logger.log('Discord notification sent');
     } catch (err) {
-      this.logger.error(`Discord notification failed (${(err as Error).name}: ${(err as Error).message})`);
+      // Error name only: fetch's message can echo the webhook URL (e.g. "Failed to parse URL from ..."), which embeds the token.
+      this.logger.error(`Discord notification failed (${(err as Error).name})`);
     }
   }
 

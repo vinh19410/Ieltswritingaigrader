@@ -21,7 +21,8 @@ const VALID_USER = {
     { id: 'email-2', email_address: 'minh.work@example.com' },
   ],
   primary_email_address_id: 'email-1',
-  created_at: 1760000000,
+  // Clerk sends epoch milliseconds.
+  created_at: 1760000000000,
 };
 
 function createFakeService() {
@@ -230,8 +231,15 @@ describe('buildNewUserMessage', () => {
     );
   });
 
-  it('renders the creation timestamp from epoch seconds as ISO', () => {
+  it('renders the creation timestamp from epoch milliseconds as ISO', () => {
     assert.match(buildNewUserMessage(VALID_USER), /Created: 2025-10-09T08:53:20\.000Z/);
+  });
+
+  it('renders "khong ro" instead of throwing when created_at is out of Date range', () => {
+    assert.match(
+      buildNewUserMessage({ ...VALID_USER, created_at: Number.MAX_SAFE_INTEGER }),
+      /Created: khong ro/,
+    );
   });
 
   it('renders user-derived values inside inline code so Discord cannot render markdown', () => {

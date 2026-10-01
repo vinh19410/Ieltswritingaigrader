@@ -1,5 +1,14 @@
 # Project Changelog
 
+## 2026-10-01
+
+- Released **v0.0.60** to production (ships the develop window since v0.0.59): Discord notification on new Clerk user registrations (issue #262 / PR #263) — details below.
+- Validation: workspace unit 1539/1539 (api 1153 incl. 22 new, web 258, contracts 128), `pnpm test:ci` green (deploy-workflow contract + turbo build/typecheck 8/8), pre-landing review: 2 critical found and fixed in this release (below), informational items documented non-blocking. No DB migration; no API contract change in `packages/contracts`.
+- **Discord new-user notification** (issue #262 / PR #263): new public endpoint `POST /clerk-webhook` (`apps/api/src/notification/clerk-webhook.controller.ts`) receives Clerk `user.created` events, verifies the Svix signature fail-closed via `verifyWebhook` (`@clerk/backend/webhooks`, explicit `CLERK_WEBHOOK_SECRET`; missing/invalid signature or unset secret → 401), and best-effort POSTs a plain-text `[NEW USER]` message (email, name, Clerk ID, created time) to `DISCORD_WEBHOOK_URL` — the same channel as deploy notifications. `rawBody: true` enabled in `main.ts` for signature verification. User fields are sanitized (newline collapse, backtick strip, 64-char cap) and rendered in inline code; `allowed_mentions: { parse: [] }` blocks pings. Discord failures never fail the webhook response (5s timeout, status-only error logs). Other event types return 200 no-op.
+- **Pre-landing fixes**: `Created` line now treats Clerk `created_at` as epoch milliseconds (was multiplied by 1000 → year 54383) and falls back to `khong ro` instead of throwing on out-of-range values (a throw would 500 and trigger Svix retries); Discord fetch-failure logs now record the error name only, so a misconfigured scheme-less webhook URL can no longer leak its token via `Failed to parse URL from …`. Test fixture switched to milliseconds; regression tests pin both.
+- **Operator steps after API deploy**: set `CLERK_WEBHOOK_SECRET` + `DISCORD_WEBHOOK_URL` in the VPS API env, recreate the pinned API container, register `https://api.writebuddy.io.vn/clerk-webhook` (event `user.created`) in Clerk Dashboard, then verify with "Send test event" — see `docs/docker-hub-vps-deploy-runbook.md`.
+- Bump workspace version **0.0.59 → 0.0.60**.
+
 ## 2026-08-30
 
 - Released **v0.0.59** to production (ships the develop window since v0.0.58): neutral no-annotations empty state for the graded-essay card (issue #257 / PR #260) — details below.

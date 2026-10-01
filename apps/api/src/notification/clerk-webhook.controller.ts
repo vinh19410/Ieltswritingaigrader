@@ -64,9 +64,18 @@ export function buildNewUserMessage(user: ClerkUserCreated): string {
     `Email: \`${email}\``,
     `Name: \`${name}\``,
     `Clerk ID: \`${sanitizeNewUserField(user.id) || 'khong ro'}\``,
-    `Created: ${new Date(user.created_at * 1000).toISOString()}`,
+    `Created: ${formatClerkTimestamp(user.created_at)}`,
   ];
   return lines.join('\n').slice(0, NEW_USER_MESSAGE_MAX_LENGTH);
+}
+
+/**
+ * Clerk timestamps are epoch milliseconds. An out-of-range value must not make
+ * `toISOString()` throw (that would 500 and trigger endless Svix retries).
+ */
+export function formatClerkTimestamp(epochMs: number): string {
+  const date = new Date(epochMs);
+  return Number.isNaN(date.getTime()) ? 'khong ro' : date.toISOString();
 }
 
 @Controller('clerk-webhook')
