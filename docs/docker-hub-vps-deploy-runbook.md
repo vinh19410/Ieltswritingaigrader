@@ -1,6 +1,6 @@
 # Docker Hub VPS Deploy Runbook
 
-Last updated: 2026-08-18
+Last updated: 2026-10-05
 
 ## Overview
 
@@ -140,6 +140,9 @@ DISCORD_WEBHOOK_URL=...
 # Comma-separated Clerk user ids for Admin Ops Console (/admin).
 # Empty or missing = fail-closed (no admins). Restart API after change.
 ADMIN_USER_IDS=
+# Comma-separated Clerk user ids for the content-editor role (/admin/questions only).
+# Empty or missing = fail-closed (no content editors). Restart API after change.
+CONTENT_EDITOR_USER_IDS=
 SEPAY_BANK_CODE=...
 SEPAY_ACCOUNT_NUMBER=...
 SEPAY_API_TOKEN=...

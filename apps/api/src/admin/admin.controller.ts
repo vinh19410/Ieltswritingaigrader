@@ -2,10 +2,12 @@ import {
   BadRequestException,
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Param,
   Patch,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -24,6 +26,8 @@ import {
 } from '@writebuddy/contracts';
 import { AuthGuard } from '../auth/auth.guard';
 import { AdminGuard } from '../auth/admin.guard';
+import { RequireAdminRoles } from '../auth/require-admin-roles.decorator';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { FeedbackService } from '../feedback/feedback.service';
 import { AdminUsersService } from './admin-users.service';
 
@@ -35,9 +39,19 @@ export class AdminController {
     private readonly adminUsersService: AdminUsersService,
   ) {}
 
+  /**
+   * Role lookup for the web console. Open to content editors so the client
+   * can gate sections before routing; AdminGuard has already resolved and
+   * attached `adminRole` by the time this handler runs. Fail closed instead
+   * of defaulting to a role if the guard ever stops attaching it.
+   */
   @Get('me')
-  me(): AdminMeResponse {
-    return { ok: true };
+  @RequireAdminRoles('admin', 'content-editor')
+  me(@Req() request: AuthenticatedRequest): AdminMeResponse {
+    if (!request.adminRole) {
+      throw new ForbiddenException('Admin access required');
+    }
+    return { ok: true, role: request.adminRole };
   }
 
   @Get('feedback')

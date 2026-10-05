@@ -1,7 +1,13 @@
 import type { ComponentType } from "react";
 import { ArrowLeft, BarChart3, FileText, Inbox, Users } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { isAdminNavItemActive, type AdminNavItem } from "../admin-nav";
+import {
+  ADMIN_NAV_ITEMS,
+  adminNavItemsForRole,
+  isAdminNavItemActive,
+  type AdminNavItem,
+} from "../admin-nav";
+import { useAdminRole } from "../admin-role-context";
 import { WriteBuddyIcon } from "./writebuddy-logo";
 import {
   Sidebar,
@@ -19,18 +25,18 @@ import {
   useSidebar,
 } from "./ui/sidebar";
 
-const NAV: (AdminNavItem & {
-  icon: ComponentType<{ className?: string }>;
-})[] = [
-  { to: "/admin", label: "Usage / Cost", icon: BarChart3, exact: true },
-  { to: "/admin/feedback", label: "Feedback inbox", icon: Inbox, exact: false },
-  { to: "/admin/users", label: "Users", icon: Users, exact: false },
-  { to: "/admin/questions", label: "Questions", icon: FileText, exact: false },
-];
+const ICON_BY_TO: Record<AdminNavItem["to"], ComponentType<{ className?: string }>> = {
+  "/admin": BarChart3,
+  "/admin/feedback": Inbox,
+  "/admin/users": Users,
+  "/admin/questions": FileText,
+};
 
 export function AdminSidebarMenu() {
   const { isMobile, setOpenMobile } = useSidebar();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const role = useAdminRole();
+  const visibleNav = adminNavItemsForRole(role, ADMIN_NAV_ITEMS);
 
   const closeMobileDrawer = () => {
     if (isMobile) setOpenMobile(false);
@@ -57,8 +63,8 @@ export function AdminSidebarMenu() {
           <SidebarGroupLabel>Console</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {NAV.map((item) => {
-                const Icon = item.icon;
+              {visibleNav.map((item) => {
+                const Icon = ICON_BY_TO[item.to];
                 const active = isAdminNavItemActive(pathname, item);
 
                 return (

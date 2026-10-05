@@ -42,6 +42,7 @@ import {
 } from '@writebuddy/contracts';
 import { AuthGuard } from '../auth/auth.guard';
 import { AdminGuard } from '../auth/admin.guard';
+import { RequireAdminRoles } from '../auth/require-admin-roles.decorator';
 import { UserId } from '../auth/user-id.decorator';
 import {
   ConcurrentCrawlError,
@@ -70,6 +71,7 @@ const UPLOAD_IMAGE_LIMITS = {
 
 @Controller('admin/questions')
 @UseGuards(AuthGuard, AdminGuard)
+@RequireAdminRoles('admin', 'content-editor')
 export class AdminWritingQuestionsController {
   private readonly logger = new Logger(AdminWritingQuestionsController.name);
 

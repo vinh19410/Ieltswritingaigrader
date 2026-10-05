@@ -1,6 +1,6 @@
 # Codebase Summary
 
-Last updated: 2026-10-01
+Last updated: 2026-10-05
 
 ## Snapshot
 
@@ -48,7 +48,7 @@ cleanup: `apps/api/src/scripts/purge-grading-pdf-artifacts.ts` (dry-run default)
 
 2026-07-23 official release **v0.0.28**: Admin Ops Console + IELTS writing framework + rewrite collocation hard-gate. Workspace version is `0.0.28` (root `package.json`). Validation recorded in [project-changelog](./project-changelog.md): 390/390 unit tests, deploy-workflow validator, build/typecheck 8/8.
 
-- **Admin Ops Console:** fail-closed Clerk allowlist via `ADMIN_USER_IDS` + `AdminGuard` after `AuthGuard`; web shell at `/admin` (Usage/Cost + Feedback inbox + Users) gated by `GET /admin/me` only — no browser-side allowlist. Student nav stays free of admin links. Owners: `apps/api/src/auth/admin.guard.ts`, `apps/api/src/admin/`, `apps/api/src/ai-usage-log/ai-usage-stats.controller.ts`, `apps/web/src/routes/admin*`, `apps/web/src/app/admin-shell.tsx`, `apps/web/src/app/components/admin-gate.tsx`. Enable path: operator env (see [deployment-guide](./deployment-guide.md)).
+- **Admin Ops Console:** fail-closed Clerk allowlists via `ADMIN_USER_IDS` (full console) + `CONTENT_EDITOR_USER_IDS` (content-editor: `/admin/questions*` only) resolved by the role-aware `AdminGuard` after `AuthGuard` (`@RequireAdminRoles` metadata, default `['admin']`; a user in both lists is `admin`); web shell at `/admin` gated by `GET /admin/me` which now returns `role` — `AdminGate` redirects content editors to `/admin/questions` outside their section (UX-only; the API guard is the boundary). Student nav stays free of admin links. Owners: `apps/api/src/auth/admin.guard.ts`, `apps/api/src/admin/`, `apps/api/src/ai-usage-log/ai-usage-stats.controller.ts`, `apps/web/src/routes/admin*`, `apps/web/src/app/admin-shell.tsx`, `apps/web/src/app/components/admin-gate.tsx`. Enable path: operator env (see [deployment-guide](./deployment-guide.md)). 2026-10-05 (release v0.0.62): role scoping added.
 - **IELTS writing framework:** canonical Task 1/2 generation rules and structural validation cover lazy sample generation, optional prewarm, and fresh rewrites; grading feedback uses matching coaching without replacing official descriptors. Public sample GETs lazily generate on first access when the compiled framework version's entry is missing or source-hash-stale (deduped, anchored to cached guide + collocations; legacy fallback, else 503); entries are keyed by framework version with no activation pointer. Standard Task 1 rewrites attach published visuals only when saved task/type/prompt/URL/content digest still matches. Eval harness dispatches grading/rewrite/sample surfaces with semantic regression gates. Owners: `apps/api/src/ielts-writing-framework/`, sample generation/prewarm in `apps/api/src/writing-questions/sample-essay-framework.service.ts` + `apps/api/src/commands/prewarm-sample-essay-framework.command.ts`.
 - **Rewrite collocation hard-gate:** framework generation persists only when exactly 10 essay-matched collocations pass alignment; partial lists are rejected so cache cannot permanently miss and re-bill. Verified at `grading-generated-rewrite-response.ts`, `grading-rewrite-cache.ts`, `submission-rewrite-cache.ts`, and `packages/contracts/src/improved-essay-collocation-alignment.ts`.
 
@@ -108,8 +108,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/api/src/admin/admin-writing-questions.controller.ts` + `admin-writing-questions.service.ts` + `admin-question-learning-content.service.ts` | Admin writing-question write path: list includes `submissionCount`; `GET\|PATCH /admin/questions/:id/{writing-guide,collocations,sample-essay}` are zero-AI; `POST /admin/questions/:id/generate-*` pays for draft/published caches (`?force=true` force-regenerate). Public `WritingQuestionsService` stays read-only |
 | `apps/api/src/submissions/submission-query-helpers.ts` | Shared essay list/detail queries used by student `SubmissionsService` and admin user history |
 | `apps/api/src/ai-usage-log/` | AI usage logging + admin `GET /admin/usage-stats` |
-| `apps/api/src/auth/admin.guard.ts` | Fail-closed allowlist guard over `ADMIN_USER_IDS` |
-| `apps/api/src/auth/admin-user-ids.ts` | CSV parser for admin Clerk user ids |
+| `apps/api/src/auth/admin.guard.ts` | Role-aware fail-closed guard over `ADMIN_USER_IDS` + `CONTENT_EDITOR_USER_IDS` |
+| `apps/api/src/auth/admin-user-ids.ts` | CSV parser for admin/content-editor Clerk user ids |
 | `packages/contracts/src/shared-submission-contracts.ts` | Shared submission/share-comment Zod contracts and token helpers |
 | `packages/contracts/src/feedback-contracts.ts` | Product-feedback request/response Zod contracts |
 | `apps/web/src/app/components/global-feedback-fab.tsx` | Mini extended Góp ý FAB + feedback dialog (hidden during active Full Test) |

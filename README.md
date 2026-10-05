@@ -82,6 +82,8 @@ The API workspace includes an internal CLI for importing local writing-question 
 
 Admins publish, hide, edit, and soft-delete questions from the `/admin/questions` console (status lifecycle `draft` → `published` → `archived`); the importer only ever creates `draft` records. On `/admin/questions/$questionId`, admins can generate or regenerate the three cached learning surfaces (writing guide, collocations, sample essay) before publish — list rows show G/C/E badges and publishing a draft that is missing a surface asks for a soft confirm. Public lazy generation for published questions is unchanged.
 
+The console has two roles, both fail-closed Clerk CSV allowlists in API env (changes need an API restart): `ADMIN_USER_IDS` grants the full console (usage/cost, feedback inbox, users, questions), while `CONTENT_EDITOR_USER_IDS` grants the content-editor role — `/admin/questions` only, for question research and the crawl/publish pipeline. A user in both lists is an admin. The web console resolves the role from `GET /admin/me` and redirects content editors outside their section; the API `AdminGuard` remains the security boundary.
+
 Set local env values without committing sensitive values:
 
 ```bash
