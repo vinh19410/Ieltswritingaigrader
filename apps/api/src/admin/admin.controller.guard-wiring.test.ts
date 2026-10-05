@@ -1,15 +1,26 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { ForbiddenException } from '@nestjs/common';
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { RequestMethod } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard';
 import { AdminGuard } from '../auth/admin.guard';
+import { ADMIN_ROLES_METADATA } from '../auth/require-admin-roles.decorator';
 import { AdminController } from './admin.controller';
 import { FeedbackController } from '../feedback/feedback.controller';
 
 const HANDLER_NAMES = [
   'me',
+  'listFeedback',
+  'setFeedbackStatus',
+  'listUsers',
+  'getUser',
+  'listUserSubmissions',
+  'getUserSubmission',
+] as const;
+
+const ADMIN_ONLY_HANDLERS = [
   'listFeedback',
   'setFeedbackStatus',
   'listUsers',
@@ -35,6 +46,56 @@ describe('AdminController guard wiring', () => {
       const handlerGuards = Reflect.getMetadata(GUARDS_METADATA, handler as object);
       assert.equal(handlerGuards, undefined, `${name} must not redefine guard metadata`);
     }
+  });
+
+  it('opens GET me to both admin roles via handler-level role metadata', () => {
+    const handler = AdminController.prototype.me;
+    const roles = Reflect.getMetadata(
+      ADMIN_ROLES_METADATA,
+      handler as object,
+    ) as string[] | undefined;
+
+    assert.deepEqual(roles, ['admin', 'content-editor']);
+  });
+
+  it('keeps feedback/users handlers on the admin-only default (no role metadata)', () => {
+    for (const name of ADMIN_ONLY_HANDLERS) {
+      const handler = AdminController.prototype[
+        name as keyof typeof AdminController.prototype
+      ];
+      const roles = Reflect.getMetadata(ADMIN_ROLES_METADATA, handler as object);
+      assert.equal(
+        roles,
+        undefined,
+        `${name} must inherit the class-level admin-only default`,
+      );
+    }
+  });
+
+  it('returns the resolved admin role from the authenticated request', () => {
+    const controller = new AdminController(
+      {} as never,
+      {} as never,
+    );
+    assert.deepEqual(
+      controller.me({ adminRole: 'content-editor' } as never),
+      { ok: true, role: 'content-editor' },
+    );
+    assert.deepEqual(controller.me({ adminRole: 'admin' } as never), {
+      ok: true,
+      role: 'admin',
+    });
+  });
+
+  it('fails closed when adminRole is missing instead of defaulting to admin', () => {
+    const controller = new AdminController(
+      {} as never,
+      {} as never,
+    );
+    assert.throws(
+      () => controller.me({} as never),
+      (err: unknown) => err instanceof ForbiddenException,
+    );
   });
 
   it('exposes the feedback status write path as PATCH feedback/:id/status', () => {

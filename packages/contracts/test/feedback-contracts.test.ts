@@ -148,9 +148,24 @@ describe('feedback contracts', () => {
     assert.equal(parsed.items[0]?.type, 'bug')
   })
 
-  it('parses admin me response', () => {
-    assert.deepEqual(adminMeResponseSchema.parse({ ok: true }), { ok: true })
-    assert.equal(adminMeResponseSchema.safeParse({ ok: false }).success, false)
+  it('parses admin me response with required role', () => {
+    assert.deepEqual(adminMeResponseSchema.parse({ ok: true, role: 'admin' }), {
+      ok: true,
+      role: 'admin',
+    })
+    assert.deepEqual(
+      adminMeResponseSchema.parse({ ok: true, role: 'content-editor' }),
+      { ok: true, role: 'content-editor' },
+    )
+    assert.equal(adminMeResponseSchema.safeParse({ ok: false, role: 'admin' }).success, false)
+  })
+
+  it('rejects admin me response with missing or unknown role', () => {
+    assert.equal(adminMeResponseSchema.safeParse({ ok: true }).success, false)
+    assert.equal(
+      adminMeResponseSchema.safeParse({ ok: true, role: 'superadmin' }).success,
+      false,
+    )
   })
 
   it('accepts optional screen and opaque exercise ids', () => {

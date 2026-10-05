@@ -77,7 +77,7 @@ Last updated: 2026-07-28
 | FR14 | Full Test warns on browser compliance violations and force-submits after the third violation | Implemented as client-side enforcement |
 | FR15 | Grading results show deterministic word-count warnings and optional holistic strengths | Implemented |
 | FR16 | After each grade, the API auto-emails a report with a deep link to the saved submission (no PDF) | Implemented; requires `WEB_APP_ORIGIN` https; gated by `emailGradingPdf` (default true) |
-| FR17 | Allowlisted operators can open Admin Ops Console for usage/cost stats, feedback inbox, and users directory | Implemented; fail-closed `ADMIN_USER_IDS` + `AdminGuard`; separate `/admin` shell |
+| FR17 | Allowlisted operators can open Admin Ops Console for usage/cost stats, feedback inbox, and users directory | Implemented; fail-closed `ADMIN_USER_IDS` + role-aware `AdminGuard`; separate `/admin` shell. A second role, content-editor (`CONTENT_EDITOR_USER_IDS`), gets `/admin/questions` only for question research/pipeline work and cannot see usage/feedback/users |
 | FR18 | Public sample-essay reads serve the framework-versioned cache and lazily generate on first access; operator prewarm is optional and outside the deploy job | Implemented; no activation pointer (removed v0.0.41); see deployment sample-framework rollout |
 | FR19 | Fresh improved-essay rewrites enforce framework structure and exactly 10 essay-matched collocations | Implemented; partial collocation lists rejected before cache persist |
 
