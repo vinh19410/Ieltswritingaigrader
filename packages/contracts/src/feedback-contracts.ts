@@ -98,7 +98,11 @@ export const adminFeedbackListResponseSchema = z.object({
 })
 export type AdminFeedbackListResponse = z.infer<typeof adminFeedbackListResponseSchema>
 
+export const adminRoleSchema = z.enum(['admin', 'content-editor'])
+export type AdminRole = z.infer<typeof adminRoleSchema>
+
 export const adminMeResponseSchema = z.object({
   ok: z.literal(true),
+  role: adminRoleSchema,
 })
 export type AdminMeResponse = z.infer<typeof adminMeResponseSchema>

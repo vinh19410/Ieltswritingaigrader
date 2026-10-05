@@ -655,6 +655,9 @@ export async function fetchAdminMe(options: FetchOptions = {}): Promise<AdminMeR
     signal: options.signal,
   })
   if (!res.ok) throw new ApiHttpError(res.status, `Admin me failed: ${res.status}`)
+  // Deliberately NOT schema-parsed: during web/API deploy skew an older API
+  // returns no `role`, and rejecting that response would lock admins out.
+  // resolveAdminRole treats a missing role as admin for this reason.
   return res.json()
 }
 
