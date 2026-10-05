@@ -1,6 +1,6 @@
 # System Architecture
 
-Last updated: 2026-08-18
+Last updated: 2026-10-05
 
 ## Overview
 
