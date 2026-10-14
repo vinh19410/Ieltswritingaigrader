@@ -82,7 +82,7 @@ The API workspace includes an internal CLI for importing local writing-question 
 
 Admins publish, hide, edit, and soft-delete questions from the `/admin/questions` console (status lifecycle `draft` → `published` → `archived`); the importer only ever creates `draft` records. On `/admin/questions/$questionId`, admins can generate or regenerate the three cached learning surfaces (writing guide, collocations, sample essay) before publish — list rows show G/C/E badges and publishing a draft that is missing a surface asks for a soft confirm. Public lazy generation for published questions is unchanged.
 
-The console has two roles, both fail-closed Clerk CSV allowlists in API env (changes need an API restart): `ADMIN_USER_IDS` grants the full console (usage/cost, feedback inbox, users, questions), while `CONTENT_EDITOR_USER_IDS` grants the content-editor role — `/admin/questions` only, for question research and the crawl/publish pipeline. A user in both lists is an admin. The web console resolves the role from `GET /admin/me` and redirects content editors outside their section; the API `AdminGuard` remains the security boundary.
+The console has two roles, both fail-closed Clerk CSV allowlists in API env (changes need an API restart): `ADMIN_USER_IDS` grants the full console (usage/cost, feedback inbox, users, questions), while `CONTENT_EDITOR_USER_IDS` grants the content-editor role — `/admin/questions` only, for question research and the publish pipeline. A user in both lists is an admin. The web console resolves the role from `GET /admin/me` and redirects content editors outside their section; the API `AdminGuard` remains the security boundary.
 
 Set local env values without committing sensitive values:
 
@@ -157,7 +157,7 @@ docs/                    # Project docs
 - Tracking progress is API-backed; drills and pricing remain static demo content.
 - Root Playwright E2E scripts exist, but no E2E specs are written yet and there is still no root lint script.
 - The API has a Docker Hub/VPS deploy path, but production secrets, Docker Hub auth, and web hosting are still operator-managed.
-- A manual CLI command (`crawl:writing-questions`) and the `/admin/questions` "Quét thủ công" button crawl YouPass Task 1/2 on-demand and upsert new/changed questions as `draft` for admin review; both share the same crawl service, guarded by an in-process mutex that rejects overlapping runs. The pipeline never auto-publishes or auto-archives, and there is still no public sample-answer exposure.
+- A manual CLI command (`crawl:writing-questions`, operator-side) crawls YouPass Task 1/2 on-demand and upserts new/changed questions as `draft` for admin review; the admin questions UI has no crawl trigger (the manual-scan button was removed on 2026-10-14). The pipeline never auto-publishes or auto-archives, and there is still no public sample-answer exposure.
 
 ## Docs
 
