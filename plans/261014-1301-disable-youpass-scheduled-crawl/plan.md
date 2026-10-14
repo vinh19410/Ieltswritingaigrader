@@ -1,11 +1,11 @@
 ---
 title: "Disable YouPass scheduled crawl job"
 description: "Stop the weekly in-process cron that crawls YouPass into draft questions; keep CLI and admin manual scan working."
-status: pending
+status: completed
 priority: P2
 effort: 0.5h
 issue: 273
-branch: develop
+branch: feat/273-disable-youpass-scheduled-crawl
 tags: [api, scheduler, docs]
 blockedBy: []
 blocks: []
@@ -54,14 +54,14 @@ the implementation for a clean revert.
 
 | # | Phase | Status |
 |---|-------|--------|
-| 1 | [Remove scheduler + update docs](./phase-01-remove-youpass-cron-and-update-docs.md) | Pending |
-| 2 | [Verify suites + post-deploy check](./phase-02-verify-and-post-deploy-check.md) | Pending |
+| 1 | [Remove scheduler + update docs](./phase-01-remove-youpass-cron-and-update-docs.md) | Completed |
+| 2 | [Verify suites + post-deploy check](./phase-02-verify-and-post-deploy-check.md) | Completed |
 
 ## Key files
 
 - Delete: `apps/api/src/scheduler/crawl-writing-questions.scheduler.ts`
 - Modify: `apps/api/src/scheduler/scheduler.module.ts`
-- Modify: `docs/deployment-guide.md`, `README.md`
+- Modify: `docs/deployment-guide.md`, `docs/docker-hub-vps-deploy-runbook.md`, `README.md`, `apps/api/src/writing-question-crawler/writing-question-crawler.module.ts`, `apps/api/src/writing-question-crawler/crawl-writing-questions.service.ts`
 
 ## Acceptance criteria
 
@@ -72,5 +72,44 @@ the implementation for a clean revert.
 
 ## Unresolved questions
 
-- Is the job being turned off permanently (deletion as planned), or does the user want an env toggle to
-  re-enable it without a deploy?
+- None (permanent deletion locked via Non-goals; re-enabling is a `git revert` + deploy).
+
+## Validation Log
+
+### Session — 2026-10-14
+
+#### Verification Results
+- **Tier:** Light (Fact Checker)
+- **Claims checked:** 8
+- **Verified:** 8 | **Failed:** 0 | **Unverified:** 0
+
+1. `apps/api/src/scheduler/crawl-writing-questions.scheduler.ts:19-25` (`@Cron('0 3 * * 1')`, `source: 'youpass-scheduled'`) — VERIFIED
+2. `apps/api/src/scheduler/scheduler.module.ts:4,7,10-11` (`WritingQuestionCrawlerModule`, `CrawlWritingQuestionsScheduler`) — VERIFIED
+3. `apps/api/src/admin/admin.module.ts:5,22` (`AdminModule` imports `WritingQuestionCrawlerModule` independently) — VERIFIED
+4. `apps/api/src/commands/commands.module.ts:13,25` (`CommandsModule` imports `WritingQuestionCrawlerModule` independently) — VERIFIED
+5. `apps/api/src/scheduler/expire-orders.scheduler.ts:7,12` and `apps/api/src/scheduler/subscription-lifecycle.scheduler.ts:9,19,30,63` remain in `SchedulerModule` — VERIFIED
+6. `docs/deployment-guide.md:286-298` ("Scheduled Crawl (Writing Questions)" + Scheduler owner link at line 295) — VERIFIED
+7. `README.md:160` (weekly in-process `@Cron` job description) — VERIFIED
+8. Zero test references to `CrawlWritingQuestionsScheduler` or `weeklyCrawl` — VERIFIED
+
+### Whole-Plan Consistency Sweep
+- Files reread: `plan.md`, `phase-01-remove-youpass-cron-and-update-docs.md`, `phase-02-verify-and-post-deploy-check.md`
+- Decision deltas checked: 2 (permanent deletion confirmed; secondary doc/comment references included in Phase 1)
+- Reconciled stale references: 2
+- Unresolved contradictions: 0
+
+## Red Team Review
+
+### Session — 2026-10-14
+**Findings:** 1 (1 accepted, 0 rejected)
+**Severity breakdown:** 0 Critical, 0 High, 1 Medium
+
+| # | Finding | Severity | Disposition | Applied To |
+|---|---------|----------|-------------|------------|
+| 1 | Residual "scheduled/weekly cron" claims in `docs/deployment-guide.md:317,331`, `docs/docker-hub-vps-deploy-runbook.md:166`, and crawler module/service comments (`writing-question-crawler.module.ts:1-2`, `crawl-writing-questions.service.ts:65,77`) | Medium | Accept | Phase 1 |
+
+### Whole-Plan Consistency Sweep
+- Files reread: `plan.md`, `phase-01-remove-youpass-cron-and-update-docs.md`, `phase-02-verify-and-post-deploy-check.md`
+- Decision deltas checked: 1
+- Reconciled stale references: 1
+- Unresolved contradictions: 0

@@ -1,5 +1,5 @@
-// Provides `CrawlWritingQuestionsService` for both the weekly `@Cron`
-// scheduler and the manual CLI command. `DatabaseModule` is `@Global` (see
+// Provides `CrawlWritingQuestionsService` for both the admin manual scan
+// endpoint and the manual CLI command. `DatabaseModule` is `@Global` (see
 // database.module.ts) so `MONGO_CLIENT` and `ConfigService` are already
 // injectable app-wide; the explicit import here just documents the
 // dependency and matches how `CommandsModule` imports it.

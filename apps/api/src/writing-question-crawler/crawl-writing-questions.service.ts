@@ -62,7 +62,7 @@ export interface RunCrawlOptions {
 }
 
 // Thrown when a run is already in progress. Distinct type so callers (admin
-// controller, cron scheduler) can tell "skipped, another run is active" apart
+// controller, in-process callers) can tell "skipped, another run is active" apart
 // from a real crawl/import failure.
 export class ConcurrentCrawlError extends Error {
   constructor() {
@@ -74,8 +74,8 @@ export class ConcurrentCrawlError extends Error {
 @Injectable()
 export class CrawlWritingQuestionsService {
   private readonly logger = new Logger(CrawlWritingQuestionsService.name);
-  // In-process mutex: blocks concurrent callers within THIS process (cron +
-  // manual admin trigger + any in-process caller). It does NOT block a
+  // In-process mutex: blocks concurrent callers within THIS process (manual
+  // admin trigger + any in-process caller). It does NOT block a
   // separate `crawl-writing-questions` CLI process running against the same
   // DB — that cross-process race is accepted risk, backstopped by the unique
   // `contentHash` index (see plan Unresolved questions).
