@@ -43,6 +43,7 @@ export const submissionDetailSchema = z.object({
   submittedAt: z.string(),
   gradingResult: gradingResponseSchema.omit({ essay: true }).nullable(),
   gradedAt: z.string().nullable(),
+  questionImageUrl: z.string().nullable().optional(),
 })
 
 export type SubmissionDetail = z.infer<typeof submissionDetailSchema>

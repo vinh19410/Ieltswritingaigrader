@@ -1,4 +1,5 @@
 import type { AdminWritingQuestionResponse, AdminWritingQuestionsListResponse, WritingQuestionStatus } from "@writebuddy/contracts";
+import { AdminQuestionImageThumbnail } from "./admin-question-image-thumbnail";
 import { AdminQuestionRowActions } from "./admin-question-row-actions";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -84,6 +85,7 @@ export function AdminQuestionsTable({
                 <TableHead className="w-10">
                   <Checkbox checked={allSelected} onCheckedChange={(v) => onToggleSelectAll(Boolean(v))} />
                 </TableHead>
+                <TableHead className="w-20">Ảnh</TableHead>
                 <TableHead>Title</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>AI</TableHead>
@@ -102,6 +104,9 @@ export function AdminQuestionsTable({
                       checked={selectedIds.has(question.id)}
                       onCheckedChange={(v) => onToggleSelected(question.id, Boolean(v))}
                     />
+                  </TableCell>
+                  <TableCell>
+                    <AdminQuestionImageThumbnail url={question.imageUrl} alt={question.title} />
                   </TableCell>
                   <TableCell>
                     <div className="font-medium">{question.title}</div>

@@ -1,9 +1,10 @@
-import { useRef, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import { type Control, type FieldPath, type FieldValues } from "react-hook-form";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { essayTypeSchema, writingQuestionTaskSchema } from "@writebuddy/contracts";
+import { ZoomableImageDialog } from "./essay-submission/zoomable-image-dialog";
 import { Button } from "./ui/button";
 import {
   FormControl,
@@ -175,10 +176,13 @@ export function QuestionImagePreview({
   canUpload?: boolean;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [zoomOpen, setZoomOpen] = useState(false);
   const hasActions = Boolean(onCopyUrl || onUploadFile || (questionId && onRemoveWatermark));
   if (!showImage && !hasActions) return null;
 
-  const displayUrl = showImage && previewVersion ? `${url}?v=${previewVersion}` : url;
+  const trimmedUrl = url.trim();
+  const isSafeHttpUrl = /^https?:\/\/.+/i.test(trimmedUrl);
+  const displayUrl = showImage && previewVersion ? `${trimmedUrl}?v=${previewVersion}` : trimmedUrl;
   const actionsDisabled = isUploading || isRemovingWatermark || removeWatermarkDisabled;
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -199,14 +203,41 @@ export function QuestionImagePreview({
       {showImage && (
         <div className="overflow-hidden rounded-md border">
           {failed ? (
-            <p className="p-3 text-xs text-muted-foreground">Ảnh không tải được</p>
+            <div className="flex flex-wrap items-center gap-2 p-3 text-xs text-muted-foreground">
+              <span>Ảnh không tải được</span>
+              {isSafeHttpUrl && (
+                <a
+                  href={trimmedUrl}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="underline hover:text-foreground"
+                >
+                  Mở ảnh trong tab mới
+                </a>
+              )}
+            </div>
           ) : (
-            <img
-              src={displayUrl}
-              alt="Xem trước ảnh câu hỏi"
-              className="max-h-48 w-full object-contain"
-              onError={onError}
-            />
+            <>
+              <button
+                type="button"
+                aria-label="Phóng to ảnh câu hỏi"
+                onClick={() => setZoomOpen(true)}
+                className="block w-full cursor-zoom-in"
+              >
+                <img
+                  src={displayUrl}
+                  alt="Xem trước ảnh câu hỏi"
+                  className="max-h-48 w-full object-contain"
+                  onError={onError}
+                />
+              </button>
+              <ZoomableImageDialog
+                open={zoomOpen}
+                onOpenChange={setZoomOpen}
+                src={displayUrl}
+                alt="Xem trước ảnh câu hỏi"
+              />
+            </>
           )}
         </div>
       )}

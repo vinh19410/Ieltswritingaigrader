@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "Admin submission detail question image"
-status: pending
+status: completed
 priority: P2
 effort: "1h"
 dependencies: []
@@ -28,9 +28,12 @@ dependencies: []
 3. Tests in `admin-users.service.test.ts` (`listSubmissions / getSubmission` block; extend the fake db with a `writing_questions` collection):
    - essay with `questionId` → question has `imageUrl` → returned;
    - essay with `questionId` → question missing → `null`;
+   - essay with non-ObjectId `questionId` (e.g. `"custom"`) → `null` without querying `writing_questions`;
    - essay without `questionId` → `null`.
+   <!-- Updated: Red Team Session 1 - test non-ObjectId questionId and build contracts before verification -->
 4. Web: in `AdminSubmissionDetailView` pass `imageUrl: submission.questionImageUrl ?? undefined` in the `question` prop. `QuestionSummarySection` (`grading-results-feedback-sections.tsx`) already renders `question.imageUrl`; no change there.
 
 ## Verification
+- `pnpm --filter @writebuddy/contracts build`
 - `pnpm --filter @writebuddy/api test`
 - `pnpm run typecheck`
