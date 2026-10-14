@@ -120,8 +120,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/routes/admin/users.tsx` | Admin users layout (`Outlet`) |
 | `apps/web/src/routes/admin/users.index.tsx` | Admin users directory (search/sort + latest overall band) |
 | `apps/web/src/routes/admin/users.$userId.index.tsx` | Admin user profile header + submission history (read-only) |
-| `apps/web/src/routes/admin/users.$userId.submissions.$submissionId.tsx` | Admin read-only submission detail (no share/export/rewrite) |
-| `apps/web/src/routes/admin/questions.tsx` + `apps/web/src/routes/admin/questions.$questionId.tsx` + `apps/web/src/app/components/admin-questions-*.tsx` | Admin writing-question list (G/C/E badges + `submissionCount`) and dedicated edit page `/admin/questions/$questionId` (create stays in the Dialog) |
+| `apps/web/src/routes/admin/users.$userId.submissions.$submissionId.tsx` | Admin read-only submission detail (no share/export/rewrite; renders `questionImageUrl` when present) |
+| `apps/web/src/routes/admin/questions.tsx` + `apps/web/src/routes/admin/questions.$questionId.tsx` + `apps/web/src/app/components/admin-questions-*.tsx` | Admin writing-question list (`AdminQuestionImageThumbnail`, G/C/E badges + `submissionCount`) and dedicated edit page `/admin/questions/$questionId` (click-to-zoom preview + fallback link; create stays in the Dialog) |
 | `apps/web/src/router.tsx` | TanStack Router instance and router type registration |
 | `apps/web/src/routeTree.gen.ts` | Generated TanStack file route tree; do not hand-edit |
 | `apps/web/src/routes/` | File-based section routes for Questions, Submit, Results, Progress, Drills, Plans, and fullscreen Full Test routes |

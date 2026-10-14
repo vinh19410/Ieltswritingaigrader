@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createClerkClient } from '@clerk/backend';
-import type { Db } from 'mongodb';
+import { ObjectId, type Db } from 'mongodb';
 import type {
   AdminUserDetail,
   AdminUserListItem,
@@ -141,7 +141,22 @@ export class AdminUsersService {
     userId: string,
     submissionId: string,
   ): Promise<SubmissionDetail> {
-    return getSubmissionForUser(this.db, userId, submissionId);
+    const detail = await getSubmissionForUser(this.db, userId, submissionId);
+    const rawQuestionId = detail.essay.questionId;
+    if (typeof rawQuestionId !== 'string' || !ObjectId.isValid(rawQuestionId)) {
+      return { ...detail, questionImageUrl: null };
+    }
+    const question = await this.db
+      .collection<{ _id: ObjectId; imageUrl?: unknown }>('writing_questions')
+      .findOne(
+        { _id: new ObjectId(rawQuestionId) },
+        { projection: { imageUrl: 1 } },
+      );
+    const questionImageUrl =
+      typeof question?.imageUrl === 'string' && question.imageUrl.length > 0
+        ? question.imageUrl
+        : null;
+    return { ...detail, questionImageUrl };
   }
 
   private async listClerkFirst(
