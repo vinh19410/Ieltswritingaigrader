@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "API newest-first sort + index"
-status: pending
+status: done
 priority: P2
 effort: "1h"
 dependencies: []

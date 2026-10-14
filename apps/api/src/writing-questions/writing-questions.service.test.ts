@@ -28,6 +28,7 @@ describe('WritingQuestionsService', () => {
     });
     assert.equal(collection.skipValue, 3);
     assert.equal(collection.limitValue, 12);
+    assert.deepEqual(collection.sortValue, { createdAt: -1, _id: -1 });
     assert.equal(result.total, 1);
     assert.equal(result.items[0]?.title, 'Published prompt');
   });
@@ -37,6 +38,7 @@ function createCollectionStub() {
   return {
     countFilter: undefined as unknown,
     findFilter: undefined as unknown,
+    sortValue: undefined as unknown,
     limitValue: undefined as unknown,
     skipValue: undefined as unknown,
     countDocuments(filter: unknown) {
@@ -46,24 +48,29 @@ function createCollectionStub() {
     find(filter: unknown) {
       this.findFilter = filter;
       return {
-        skip: (offset: number) => {
-          this.skipValue = offset;
+        sort: (spec: unknown) => {
+          this.sortValue = spec;
           return {
-            limit: (limit: number) => {
-              this.limitValue = limit;
+            skip: (offset: number) => {
+              this.skipValue = offset;
               return {
-                toArray: () =>
-                  Promise.resolve([
-                    {
-                      _id: 'question-1',
-                      prompt: 'Discuss both views.',
-                      status: 'published',
-                      tags: ['public'],
-                      task: 'task2',
-                      title: 'Published prompt',
-                      type: 'discussion',
-                    },
-                  ]),
+                limit: (limit: number) => {
+                  this.limitValue = limit;
+                  return {
+                    toArray: () =>
+                      Promise.resolve([
+                        {
+                          _id: 'question-1',
+                          prompt: 'Discuss both views.',
+                          status: 'published',
+                          tags: ['public'],
+                          task: 'task2',
+                          title: 'Published prompt',
+                          type: 'discussion',
+                        },
+                      ]),
+                  };
+                },
               };
             },
           };

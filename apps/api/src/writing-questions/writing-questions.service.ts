@@ -57,8 +57,15 @@ export class WritingQuestionsService {
       tags: 1,
     };
 
+    // Newest first for the public /questions list. Importer batches share one
+    // createdAt, so _id desc supplies the total order stable pagination needs.
     const [docs, total] = await Promise.all([
-      collection.find(filter, { projection }).skip(offset).limit(limit).toArray(),
+      collection
+        .find(filter, { projection })
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(offset)
+        .limit(limit)
+        .toArray(),
       collection.countDocuments(filter),
     ]);
 
