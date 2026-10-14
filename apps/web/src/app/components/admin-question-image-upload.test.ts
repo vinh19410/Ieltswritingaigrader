@@ -109,4 +109,22 @@ describe("QuestionImagePreview markup", () => {
     assert.match(markup, /Xóa watermark/);
     assert.match(markup, /disabled/);
   });
+
+  it("wraps the preview image in a click-to-zoom button when loaded", () => {
+    const markup = renderPreview();
+    assert.match(markup, /<button[^>]*type="button"[^>]*aria-label="Phóng to ảnh câu hỏi"/);
+    assert.match(markup, /cursor-zoom-in/);
+    assert.match(markup, /<img[^>]*src="https:\/\/r2\.example\.com\/writing-questions\/a\.png"/);
+  });
+
+  it("renders new-tab fallback link with noreferrer noopener when image fails to load", () => {
+    const markup = renderPreview({ failed: true });
+    assert.match(markup, /Ảnh không tải được/);
+    assert.match(markup, /Mở ảnh trong tab mới/);
+    assert.match(
+      markup,
+      /<a[^>]*href="https:\/\/r2\.example\.com\/writing-questions\/a\.png"[^>]*target="_blank"[^>]*rel="noreferrer noopener"/,
+    );
+    assert.doesNotMatch(markup, /<img/);
+  });
 });

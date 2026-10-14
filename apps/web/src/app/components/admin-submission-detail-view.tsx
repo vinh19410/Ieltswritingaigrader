@@ -28,6 +28,7 @@ export function AdminSubmissionDetailView({ userId, submission }: AdminSubmissio
             type: submission.essay.type,
             title: "Saved submission",
             prompt: submission.essay.question,
+            imageUrl: submission.questionImageUrl ?? undefined,
           }}
           essayContent={submission.essay.content}
           readOnly

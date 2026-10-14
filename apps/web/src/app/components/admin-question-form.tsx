@@ -166,7 +166,7 @@ export function AdminQuestionForm({
   const isInitializingRef = useRef(false);
   const form = useForm<QuestionFormValues>({
     resolver: zodResolver(questionFormSchema),
-    defaultValues: EMPTY_QUESTION_FORM_VALUES,
+    defaultValues: mode === "edit" && question ? toFormValues(question) : EMPTY_QUESTION_FORM_VALUES,
   });
   const questionId = question?.id;
 
@@ -210,8 +210,12 @@ export function AdminQuestionForm({
   }, [watchedTask]);
 
   const imageUrl = form.watch("imageUrl") ?? "";
-  const showPreview = /^https?:\/\/.+/i.test(imageUrl);
+  const showPreview = /^https?:\/\/.+/i.test(imageUrl.trim());
   const busy = isSubmitting || isRemovingWatermark || isUploadingImage;
+
+  useEffect(() => {
+    setImagePreviewFailed(false);
+  }, [imageUrl, previewVersion]);
 
   function handleTaskChange(nextTask: string) {
     if (mode === "edit" && question && nextTask !== question.task) {
@@ -258,6 +262,7 @@ export function AdminQuestionForm({
       // despite a client-perceived failure (e.g. a proxy timeout) and reused
       // the same R2 key, this forces a refetch of the same URL instead of
       // silently keeping a stale cached image.
+      setImagePreviewFailed(false);
       setPreviewVersion(Date.now());
     }
   }

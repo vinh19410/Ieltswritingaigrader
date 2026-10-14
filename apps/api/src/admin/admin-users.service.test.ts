@@ -33,6 +33,7 @@ function makeService(opts: {
   subscriptions?: Array<Record<string, unknown>>;
   grades?: Array<Record<string, unknown>>;
   essays?: Array<Record<string, unknown>>;
+  questions?: Array<Record<string, unknown>>;
   clerkQueryImpl?: (params: Record<string, unknown>) => {
     data: FakeClerkUser[];
     totalCount: number;
@@ -43,7 +44,7 @@ function makeService(opts: {
   const grades = opts.grades ?? [];
   const clerkUsers = opts.clerkUsers ?? [];
   const essays = opts.essays ?? [];
-
+  const questions = opts.questions ?? [];
   const db = {
     collection(name: string) {
       if (name === 'essays') {
@@ -206,6 +207,19 @@ function makeService(opts: {
                 ];
               },
             };
+          },
+        };
+      }
+      if (name === 'writing_questions') {
+        return {
+          async findOne(filter: { _id: ObjectId }) {
+            return (
+              questions.find(
+                (q) =>
+                  q._id instanceof ObjectId &&
+                  q._id.equals(filter._id),
+              ) ?? null
+            );
           },
         };
       }
@@ -545,12 +559,53 @@ describe('AdminUsersService', () => {
       assert.equal(result.items[0]?.id, essayId.toHexString());
     });
 
-    it('returns submission detail for the owning user', async () => {
+    it('returns submission detail for the owning user with null questionImageUrl when essay has no questionId', async () => {
       const service = makeService({ essays: [targetEssay] });
       const detail = await service.getSubmission('user_target', essayId.toHexString());
       assert.equal(detail.id, essayId.toHexString());
+      assert.equal(detail.questionImageUrl, null);
     });
 
+    it('resolves questionImageUrl from writing_questions when essay.questionId is a valid ObjectId', async () => {
+      const questionId = new ObjectId();
+      const service = makeService({
+        essays: [{ ...targetEssay, questionId: questionId.toHexString() }],
+        questions: [
+          {
+            _id: questionId,
+            imageUrl: 'https://cms.writebuddy.io.vn/writing-questions/chart.png',
+          },
+        ],
+      });
+      const detail = await service.getSubmission('user_target', essayId.toHexString());
+      assert.equal(
+        detail.questionImageUrl,
+        'https://cms.writebuddy.io.vn/writing-questions/chart.png',
+      );
+    });
+
+    it('returns null questionImageUrl when essay.questionId does not match a question or is not a valid ObjectId', async () => {
+      const missingQuestionId = new ObjectId();
+      const serviceMissing = makeService({
+        essays: [{ ...targetEssay, questionId: missingQuestionId.toHexString() }],
+        questions: [],
+      });
+      const missingDetail = await serviceMissing.getSubmission(
+        'user_target',
+        essayId.toHexString(),
+      );
+      assert.equal(missingDetail.questionImageUrl, null);
+
+      const serviceCustom = makeService({
+        essays: [{ ...targetEssay, questionId: 'custom' }],
+        questions: [],
+      });
+      const customDetail = await serviceCustom.getSubmission(
+        'user_target',
+        essayId.toHexString(),
+      );
+      assert.equal(customDetail.questionImageUrl, null);
+    });
     it('throws NotFound when submission belongs to a different user', async () => {
       const service = makeService({ essays: [targetEssay] });
       await assert.rejects(
