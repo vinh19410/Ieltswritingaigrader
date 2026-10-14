@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { ApiHttpError, fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, fetchSubmissionShareState, fetchSharedSubmission, fetchSharedComments, fetchAdminUser, fetchAdminUserSubmissions, fetchAdminUserSubmissionDetail, fetchAdminQuestions, fetchAdminQuestion, fetchAdminQuestionWritingGuide, fetchAdminQuestionCollocations, fetchAdminQuestionSampleEssay, getAdminCrawlStatus, type FetchOptions, type FetchWritingQuestionsParams } from "./api-client";
+import { ApiHttpError, fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, fetchSubmissionShareState, fetchSharedSubmission, fetchSharedComments, fetchAdminUser, fetchAdminUserSubmissions, fetchAdminUserSubmissionDetail, fetchAdminQuestions, fetchAdminQuestion, fetchAdminQuestionWritingGuide, fetchAdminQuestionCollocations, fetchAdminQuestionSampleEssay, type FetchOptions, type FetchWritingQuestionsParams } from "./api-client";
 import type { LeaderboardTab, LeaderboardPeriod, LeaderboardTask, AdminWritingQuestionsListQuery } from "@writebuddy/contracts";
 
 function shouldFetchWritingGuide(questionId: string | null | undefined) {
@@ -207,16 +207,6 @@ export function adminQuestionQueryOptions(id: string) {
     queryFn: ({ signal }) => fetchAdminQuestion(id, { signal }),
     retry: false,
     staleTime: 30 * 1000,
-  });
-}
-
-/** Polls ~4s while a crawl (cron or manual) is running; stops polling once idle. */
-export function adminCrawlStatusQueryOptions() {
-  return queryOptions({
-    queryKey: ["admin", "crawl-status"],
-    queryFn: ({ signal }) => getAdminCrawlStatus({ signal }),
-    retry: false,
-    refetchInterval: (query) => (query.state.data?.running ? 4000 : false),
   });
 }
 
