@@ -19,7 +19,7 @@ Confirm the real page shows newest Task 1 / Task 2 questions first and paging st
 1. Ensure local Mongo points at the dev DB (README "Dev Database"); start `pnpm run dev` (web 9000, API 9001), reusing an existing dev server if one runs.
 2. Query the API directly and confirm order against the DB:
    `curl -s 'http://localhost:9001/writing-questions?task=task1&limit=5'` and the same for `task2`; compare first ids with the newest published docs by `createdAt` (mongosh: `db.writing_questions.find({status:'published',task:'task1'},{title:1,createdAt:1}).sort({createdAt:-1,_id:-1}).limit(5)`).
-3. Open `http://localhost:9000/questions`: Task 1 tab, Task 2 tab, one type filter, then page 2. Check first card = newest, page 2 has no repeats from page 1.
+3. Open `http://localhost:9000/questions`: Task 1 tab, Task 2 tab, one type filter, then page 2. Check first card = newest, page 2 has no repeats from page 1. Hard-refresh the page first (react-query caches question lists for 5 minutes), otherwise a stale cache can make the fix look inactive.
 4. Optional: publish a new question via `/admin/questions` and confirm it appears at the top of its task tab.
 
 ## Verification
