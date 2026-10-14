@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Verify on /questions"
-status: pending
+status: done
 priority: P2
 effort: "30m"
 dependencies: [1]
@@ -23,5 +23,6 @@ Confirm the real page shows newest Task 1 / Task 2 questions first and paging st
 4. Optional: publish a new question via `/admin/questions` and confirm it appears at the top of its task tab.
 
 ## Verification
-- API order matches mongosh order for both tasks.
-- UI first card matches the newest published question per tab; no duplicate cards across page 1/2.
+- API order matches mongosh order for both tasks. ✅ 2026-10-14: local API (worktree build) vs `mongosh` `sort({createdAt:-1,_id:-1})` — first 5 ids identical for task1 (total 329) and task2 (total 490).
+- Paging: limit 20, offset 0 vs offset 20 — zero overlap for both tasks.
+- Visual pass on `http://localhost:9000/questions` (hard-refresh, tabs, type filter) was not browser-driven locally; the web renders the API array order directly (no client-side sort, code-verified) — treat the visual pass as operator QA on the beta deploy.
