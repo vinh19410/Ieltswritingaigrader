@@ -1,7 +1,7 @@
 ---
 title: "Remove admin manual crawl UI section"
 description: "Remove the 'Quét thủ công' button and crawl-status banner from /admin/questions; keep backend crawl endpoints and CLI intact."
-status: in-progress
+status: completed
 priority: P2
 effort: 0.5h
 issue: 
