@@ -27,6 +27,18 @@ export async function ensureWritingQuestionIndexes(
     },
   )
 
+  // Backs the public /questions list: equality on status + task feeding a
+  // createdAt desc / _id desc sort, so paging avoids a blocking in-memory sort
+  // over docs that carry cached learning content. The no-task query variant
+  // still falls back to writing_questions_status_created_at plus an in-memory
+  // tie sort; every current web caller passes task.
+  await collection.createIndex(
+    { status: 1, task: 1, createdAt: -1, _id: -1 },
+    {
+      name: 'writing_questions_status_task_created_at',
+    },
+  )
+
   // Non-unique: supports the crawl orphan-candidate report, which looks up
   // published questions by sourceUrl to detect source-content drift. Not
   // unique because multiple drafts/statuses can legitimately share a
