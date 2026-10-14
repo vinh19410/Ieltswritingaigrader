@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Verify suites + post-deploy check"
-status: pending
+status: completed
 priority: P2
 effort: "0.25h"
 dependencies: [1]
