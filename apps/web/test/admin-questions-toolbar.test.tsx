@@ -25,9 +25,9 @@ describe("AdminQuestionsToolbar", () => {
   it("renders the surviving filter controls and add button", () => {
     const markup = renderToolbar();
     assert.match(markup, /id="admin-questions-search"/);
-    assert.match(markup, /Search/);
-    assert.match(markup, /Task/);
-    assert.match(markup, /Status/);
+    assert.match(markup, />Search<\/label>/);
+    assert.match(markup, />Task<\/label>/);
+    assert.match(markup, />Status<\/label>/);
     assert.match(markup, /Add question/);
   });
 
