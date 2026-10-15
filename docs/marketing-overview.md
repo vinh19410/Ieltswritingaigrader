@@ -155,6 +155,7 @@ Not yet determined. Strategy prioritizes organic/free channels first, paid ads a
 | Logo | TBD — needs design |
 | Brand colors | Derived from current prototype (neutral palette, needs brand accent) |
 | Fonts | Using system defaults, needs brand font selection |
+| Mascot | Official (2026-10-15): "Mèo Cam", a chubby orange-tabby examiner cat with indigo glasses, an indigo collar with a W tag and a red pen; 10 poses + 5 lip-sync mouths as SVG/transparent PNG in `assets/brand/mascot/meo-cam/`. See [mascot-guide.md](mascot-guide.md). Replaces the pencil "Buddy" draft and the template parrot. |
 | Brand guidelines | TBD |
 | Social media profiles | Not created |
 | Marketing collaterals | None |
