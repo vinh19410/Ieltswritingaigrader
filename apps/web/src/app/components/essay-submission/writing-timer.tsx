@@ -52,6 +52,7 @@ export function WritingTimer({ taskType, resetKey, onTimeUp }: WritingTimerProps
 
   const isExpired = remainingSeconds === 0;
   const isWarning = remainingSeconds <= WARNING_THRESHOLD_SECONDS && !isExpired;
+  const statusText = isExpired ? t("timer.expired") : isWarning ? t("timer.finalFiveMinutes") : t("timer.taskTime");
 
   return (
     <div
@@ -60,7 +61,14 @@ export function WritingTimer({ taskType, resetKey, onTimeUp }: WritingTimerProps
         isWarning && "bg-destructive/10 text-destructive motion-safe:animate-pulse",
         isExpired && "bg-destructive/10 text-destructive",
       )}
-      aria-live="polite"
+      // role=timer is implicitly aria-live=off, so screen readers aren't spammed every second;
+      // the status label below announces the warning/expired transitions instead.
+      role="timer"
+      aria-label={`${statusText}: ${formatTime(remainingSeconds)}`}
+      data-testid="writing-timer"
+      data-remaining-seconds={remainingSeconds}
+      data-duration-seconds={durationSeconds}
+      data-agent-state={isExpired ? "expired" : isWarning ? "warning" : "running"}
     >
       <span
         className={cn(
@@ -75,8 +83,9 @@ export function WritingTimer({ taskType, resetKey, onTimeUp }: WritingTimerProps
           "min-w-0 truncate text-xs font-medium",
           !isWarning && !isExpired && "text-muted-foreground",
         )}
+        aria-live="polite"
       >
-        {isExpired ? t("timer.expired") : isWarning ? t("timer.finalFiveMinutes") : t("timer.taskTime")}
+        {statusText}
       </span>
     </div>
   );

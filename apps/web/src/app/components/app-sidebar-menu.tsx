@@ -66,6 +66,7 @@ export function AppSidebarMenu({
 
   const displayRemaining = quotaInfo?.remaining ?? quotaData?.remaining ?? dailyLimit;
   const displayTotal = quotaInfo?.total ?? quotaData?.total ?? dailyLimit;
+  const currentBand = trackingData?.overallBand ?? settings?.currentBand;
 
   const handleNavigate = (value: AppSection) => {
     onNavigate(value);
@@ -73,7 +74,12 @@ export function AppSidebarMenu({
   };
 
   return (
-    <Sidebar collapsible="icon" className="border-sidebar-border">
+    <Sidebar
+      collapsible="icon"
+      className="border-sidebar-border"
+      data-testid="app-sidebar"
+      data-agent-state={isCollapsed ? "collapsed" : "expanded"}
+    >
       <SidebarHeader className="gap-3 p-4">
         <div className="flex items-center gap-3">
           <WriteBuddyIcon size={40} />
@@ -88,34 +94,41 @@ export function AppSidebarMenu({
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>{t('sidebar.workspace')}</SidebarGroupLabel>
+          <SidebarGroupLabel id="app-sidebar-nav-label">{t('sidebar.workspace')}</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
-              {navigationItems.map((item) => {
-                const Icon = item.icon;
+            <nav aria-labelledby="app-sidebar-nav-label" data-testid="app-sidebar-nav">
+              <SidebarMenu>
+                {navigationItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeSection === item.value;
 
-                return (
-                  <SidebarMenuItem key={item.value}>
-                    <SidebarMenuButton
-                      type="button"
-                      size="lg"
-                      tooltip={t(`items.${item.value}.label`)}
-                      isActive={activeSection === item.value}
-                      onClick={() => handleNavigate(item.value)}
-                      className="h-12 cursor-pointer rounded-lg px-3"
-                    >
-                      <Icon className="size-4 shrink-0" />
-                      <span className="flex min-w-0 flex-col items-start leading-tight group-data-[collapsible=icon]:hidden">
-                        <span className="truncate">{t(`items.${item.value}.label`)}</span>
-                        <span className="truncate text-xs font-normal text-sidebar-foreground/60">
-                          {t(`items.${item.value}.desc`)}
+                  return (
+                    <SidebarMenuItem key={item.value}>
+                      <SidebarMenuButton
+                        type="button"
+                        size="lg"
+                        tooltip={t(`items.${item.value}.label`)}
+                        isActive={isActive}
+                        aria-current={isActive ? "page" : undefined}
+                        aria-label={t(`items.${item.value}.label`)}
+                        data-testid="nav-item"
+                        data-nav-value={item.value}
+                        onClick={() => handleNavigate(item.value)}
+                        className="h-12 cursor-pointer rounded-lg px-3"
+                      >
+                        <Icon className="size-4 shrink-0" aria-hidden="true" />
+                        <span className="flex min-w-0 flex-col items-start leading-tight group-data-[collapsible=icon]:hidden">
+                          <span className="truncate">{t(`items.${item.value}.label`)}</span>
+                          <span className="truncate text-xs font-normal text-sidebar-foreground/60">
+                            {t(`items.${item.value}.desc`)}
+                          </span>
                         </span>
-                      </span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </nav>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
@@ -124,34 +137,45 @@ export function AppSidebarMenu({
         {!paywallDisabled && !hasActiveSub && (
           <Link
             to="/plans"
+            aria-label={t('sidebar.upgradePro')}
+            data-testid="sidebar-upgrade-link"
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 px-3 py-2.5 text-sm font-medium text-white transition-all hover:from-blue-700 hover:to-purple-700 group-data-[collapsible=icon]:p-2"
           >
-            <Crown className="size-4 shrink-0" />
+            <Crown className="size-4 shrink-0" aria-hidden="true" />
             <span className="group-data-[collapsible=icon]:hidden">{t('sidebar.upgradePro')}</span>
-            <Sparkles className="size-3.5 shrink-0 group-data-[collapsible=icon]:hidden" />
+            <Sparkles className="size-3.5 shrink-0 group-data-[collapsible=icon]:hidden" aria-hidden="true" />
           </Link>
         )}
 
         <AccountMenu />
 
-        <div className="space-y-1.5 rounded-lg bg-sidebar-accent/50 p-2.5 text-xs group-data-[collapsible=icon]:hidden">
-          {(trackingData?.overallBand != null || settings?.currentBand != null) && (
-            <div className="flex items-center justify-between">
-              <span className="text-sidebar-foreground/70">{t('sidebar.currentBand')}</span>
-              <span className="font-semibold text-sidebar-foreground">
-                {(trackingData?.overallBand ?? settings?.currentBand)!.toFixed(1)}
-              </span>
+        <dl className="space-y-1.5 rounded-lg bg-sidebar-accent/50 p-2.5 text-xs group-data-[collapsible=icon]:hidden">
+          {currentBand != null && (
+            <div
+              className="flex items-center justify-between"
+              data-testid="sidebar-current-band"
+              data-band={currentBand.toFixed(1)}
+            >
+              <dt className="text-sidebar-foreground/70">{t('sidebar.currentBand')}</dt>
+              <dd className="font-semibold text-sidebar-foreground">
+                {currentBand.toFixed(1)}
+              </dd>
             </div>
           )}
           {!paywallDisabled && !hasActiveSub && (
-            <div className="flex items-center justify-between">
-              <span className="text-sidebar-foreground/70">{t('sidebar.essaysRemaining')}</span>
-              <span className="font-semibold text-sidebar-foreground">
+            <div
+              className="flex items-center justify-between"
+              data-testid="sidebar-quota"
+              data-remaining={displayRemaining}
+              data-total={displayTotal}
+            >
+              <dt className="text-sidebar-foreground/70">{t('sidebar.essaysRemaining')}</dt>
+              <dd className="font-semibold text-sidebar-foreground">
                 {displayRemaining} / {displayTotal}
-              </span>
+              </dd>
             </div>
           )}
-        </div>
+        </dl>
       </SidebarFooter>
 
       <SidebarRail />

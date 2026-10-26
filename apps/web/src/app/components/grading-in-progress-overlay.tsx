@@ -39,16 +39,30 @@ export function GradingInProgressOverlay({
   const phaseText = isOverdue
     ? t("gradingPhases.overdue")
     : t(`gradingPhases.${currentPhase}`);
+  const roundedProgress = Math.round(progress);
 
   return (
-    <div className={cn(getGradingInProgressOverlayPositionClass(fullPage), className)}>
+    <div
+      className={cn(getGradingInProgressOverlayPositionClass(fullPage), className)}
+      data-testid="grading-overlay"
+      data-agent-state={isOverdue ? "overdue" : "grading"}
+      data-grading-phase={currentPhase}
+      data-progress={roundedProgress}
+    >
       <div
         aria-live="polite"
         role="status"
         className="flex w-full max-w-sm flex-col items-center gap-3 px-6 text-center"
       >
-        <p className="text-sm font-medium text-foreground">{phaseText}</p>
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-primary/20">
+        <p className="text-sm font-medium text-foreground" id="grading-overlay-phase">{phaseText}</p>
+        <div
+          className="h-1.5 w-full overflow-hidden rounded-full bg-primary/20"
+          role="progressbar"
+          aria-labelledby="grading-overlay-phase"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={roundedProgress}
+        >
           <div
             className={cn(
               "h-full bg-primary",

@@ -107,6 +107,7 @@ export function QuestionSelection({
     error,
     questions: displayQuestions,
     fallbackQuestions,
+    total,
     showPagination,
     currentPage,
     totalPages,
@@ -116,33 +117,50 @@ export function QuestionSelection({
   };
 
   return (
-    <section className="mx-auto w-full max-w-5xl space-y-6">
+    <section
+      className="mx-auto w-full max-w-5xl space-y-6"
+      aria-labelledby="question-selection-title"
+      data-testid="question-selection"
+      data-active-tab={activeTab}
+    >
       <div className="space-y-3">
         <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
-          <ListChecks className="size-4 text-primary" />
+          <ListChecks className="size-4 text-primary" aria-hidden="true" />
           {t(`${activeSection}.badge`)}
         </div>
         <div className="max-w-3xl space-y-2">
-          <h2 className="text-2xl font-bold md:text-3xl">{t(`${activeSection}.title`)}</h2>
+          <h2 id="question-selection-title" className="text-2xl font-bold md:text-3xl">{t(`${activeSection}.title`)}</h2>
           <p className="text-muted-foreground">{t(`${activeSection}.subtitle`)}</p>
         </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={handleTabChange}>
-        <TabsList className="grid h-auto w-full grid-cols-4 gap-1 p-1">
+        <TabsList className="grid h-auto w-full grid-cols-4 gap-1 p-1" data-testid="question-tabs">
           {QUESTION_TASK_TABS.map((tab) => (
             <TabsTrigger
               key={tab.value}
               value={tab.value}
+              data-testid="question-tab"
+              data-tab-value={tab.value}
               className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base"
             >
               {tab.label}
             </TabsTrigger>
           ))}
-          <TabsTrigger value="full-test" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">
+          <TabsTrigger
+            value="full-test"
+            data-testid="question-tab"
+            data-tab-value="full-test"
+            className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base"
+          >
             {t("fullTest.tab")}
           </TabsTrigger>
-          <TabsTrigger value="custom" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">
+          <TabsTrigger
+            value="custom"
+            data-testid="question-tab"
+            data-tab-value="custom"
+            className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base"
+          >
             {t("customQuestion.tab")}
           </TabsTrigger>
         </TabsList>
@@ -153,11 +171,11 @@ export function QuestionSelection({
           </TabsContent>
         ))}
 
-        <TabsContent value="full-test" className="mt-4 space-y-4">
+        <TabsContent value="full-test" className="mt-4 space-y-4" data-testid="full-test-panel">
           <FullTestSetup onStart={onStartFullTest} />
         </TabsContent>
 
-        <TabsContent value="custom" className="mt-4">
+        <TabsContent value="custom" className="mt-4" data-testid="custom-question-panel">
           <CustomQuestionSetup
             key={isCustomRevision ? "revision" : "fresh"}
             onSubmit={onSubmitCustomEssay}
@@ -173,38 +191,49 @@ export function QuestionSelection({
 }
 
 function QuestionTabContent({
-  types, activeType, onFilter, loading, error, questions, fallbackQuestions,
+  types, activeType, onFilter, loading, error, questions, fallbackQuestions, total,
   showPagination, currentPage, totalPages, onPrev, onNext, onSelect,
 }: {
   types: string[]; activeType: string | null; onFilter: (t: string | null) => void;
   loading: boolean; error: string | null;
-  questions: WritingQuestion[]; fallbackQuestions: WritingQuestion[];
+  questions: WritingQuestion[]; fallbackQuestions: WritingQuestion[]; total: number;
   showPagination: boolean; currentPage: number; totalPages: number;
   onPrev: () => void; onNext: () => void; onSelect: (q: WritingQuestion) => void;
 }) {
+  // Exposed so agents can wait for a settled list instead of guessing from spinners.
+  const listState = loading ? "loading" : error ? "error" : questions.length === 0 ? "empty" : "ready";
+
   return (
     <>
       <QuestionTypeFilter types={types} activeType={activeType} onFilter={onFilter} />
-      {loading && <LoadingState />}
-      {error && (
-        <>
-          <ErrorState message={error} />
-          <QuestionGrid questions={fallbackQuestions} onSelect={onSelect} />
-        </>
-      )}
-      {!loading && !error && (
-        <>
-          <QuestionGrid questions={questions} onSelect={onSelect} />
-          {showPagination && (
-            <PaginationControls
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPrev={onPrev}
-              onNext={onNext}
-            />
-          )}
-        </>
-      )}
+      <div
+        className="space-y-4"
+        data-testid="question-list"
+        data-agent-state={listState}
+        data-total={error ? fallbackQuestions.length : total}
+        aria-busy={loading}
+      >
+        {loading && <LoadingState />}
+        {error && (
+          <>
+            <ErrorState message={error} />
+            <QuestionGrid questions={fallbackQuestions} onSelect={onSelect} />
+          </>
+        )}
+        {!loading && !error && (
+          <>
+            <QuestionGrid questions={questions} onSelect={onSelect} />
+            {showPagination && (
+              <PaginationControls
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPrev={onPrev}
+                onNext={onNext}
+              />
+            )}
+          </>
+        )}
+      </div>
     </>
   );
 }
@@ -212,10 +241,13 @@ function QuestionTabContent({
 function QuestionTypeFilter({ types, activeType, onFilter }: { types: string[]; activeType: string | null; onFilter: (t: string | null) => void }) {
   const { t } = useTranslation('common');
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2" role="group" data-testid="question-type-filters">
       <button
         type="button"
         onClick={() => onFilter(null)}
+        aria-pressed={!activeType}
+        data-testid="question-type-filter"
+        data-filter-value="all"
         className={`rounded-full border px-3 py-1 text-sm transition ${!activeType ? "border-primary bg-primary text-primary-foreground" : "hover:border-primary"}`}
       >
         {t('questions.all')}
@@ -225,6 +257,9 @@ function QuestionTypeFilter({ types, activeType, onFilter }: { types: string[]; 
           key={type}
           type="button"
           onClick={() => onFilter(type)}
+          aria-pressed={activeType === type}
+          data-testid="question-type-filter"
+          data-filter-value={type}
           className={`rounded-full border px-3 py-1 text-sm transition ${activeType === type ? "border-primary bg-primary text-primary-foreground" : "hover:border-primary"}`}
         >
           {getTypeLabel(type)}
@@ -240,6 +275,10 @@ function WritingCard({ question, onSelect }: { question: WritingQuestion; onSele
     <button
       type="button"
       onClick={() => onSelect(question)}
+      data-testid="question-card"
+      data-question-id={question.id}
+      data-question-task={question.task}
+      data-question-type={question.type}
       className="group flex flex-col justify-between rounded-lg border bg-card p-5 text-left shadow-sm transition hover:border-primary hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       <span className="min-w-0 space-y-3 overflow-hidden">
@@ -256,13 +295,13 @@ function WritingCard({ question, onSelect }: { question: WritingQuestion; onSele
           />
         )}
         <span className="block min-w-0">
-          <span className="block text-lg font-semibold line-clamp-2">{question.title}</span>
+          <span className="block text-lg font-semibold line-clamp-2" data-testid="question-card-title">{question.title}</span>
         </span>
       </span>
       <span className="mt-4 flex items-center gap-2 text-sm font-medium text-primary">
-        <FileText className="size-4" />
+        <FileText className="size-4" aria-hidden="true" />
         {t('questions.selectQuestion')}
-        <ArrowRight className="size-4 transition group-hover:translate-x-1" />
+        <ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden="true" />
       </span>
     </button>
   );
@@ -271,38 +310,46 @@ function WritingCard({ question, onSelect }: { question: WritingQuestion; onSele
 export function QuestionGrid({ questions, onSelect }: { questions: WritingQuestion[]; onSelect: (q: WritingQuestion) => void }) {
   const { t } = useTranslation('common');
   if (questions.length === 0) {
-    return <p className="py-8 text-center text-muted-foreground">{t('questions.noResults')}</p>;
+    return <p className="py-8 text-center text-muted-foreground" data-testid="question-list-empty">{t('questions.noResults')}</p>;
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-4 lg:grid-cols-3" data-testid="question-grid">
       {questions.map((question) => (
-        <WritingCard key={question.id} question={question} onSelect={onSelect} />
+        <li key={question.id} className="flex">
+          <WritingCard question={question} onSelect={onSelect} />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
 function PaginationControls({ currentPage, totalPages, onPrev, onNext }: { currentPage: number; totalPages: number; onPrev: () => void; onNext: () => void }) {
   const { t } = useTranslation('common');
   return (
-    <div className="flex items-center justify-center gap-4 pt-2">
-      <button type="button" onClick={onPrev} disabled={currentPage <= 1} className="rounded-md border px-4 py-2 text-sm disabled:opacity-40">
+    <nav
+      className="flex items-center justify-center gap-4 pt-2"
+      aria-label={t('pagination.page', { current: currentPage, total: totalPages })}
+      data-testid="question-pagination"
+      data-current-page={currentPage}
+      data-total-pages={totalPages}
+    >
+      <button type="button" onClick={onPrev} disabled={currentPage <= 1} data-testid="pagination-prev" className="rounded-md border px-4 py-2 text-sm disabled:opacity-40">
         {t('pagination.previous')}
       </button>
-      <span className="text-sm text-muted-foreground">{t('pagination.page', { current: currentPage, total: totalPages })}</span>
-      <button type="button" onClick={onNext} disabled={currentPage >= totalPages} className="rounded-md border px-4 py-2 text-sm disabled:opacity-40">
+      <span className="text-sm text-muted-foreground" aria-live="polite">{t('pagination.page', { current: currentPage, total: totalPages })}</span>
+      <button type="button" onClick={onNext} disabled={currentPage >= totalPages} data-testid="pagination-next" className="rounded-md border px-4 py-2 text-sm disabled:opacity-40">
         {t('pagination.next')}
       </button>
-    </div>
+    </nav>
   );
 }
 
 function LoadingState() {
   const { t } = useTranslation('common');
   return (
-    <div className="flex items-center justify-center py-12">
-      <Loader2 className="size-6 animate-spin text-primary" />
+    <div className="flex items-center justify-center py-12" role="status" data-testid="question-list-loading">
+      <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
       <span className="ml-2 text-muted-foreground">{t('questions.loading')}</span>
     </div>
   );
@@ -310,8 +357,12 @@ function LoadingState() {
 
 function ErrorState({ message }: { message: string }) {
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-destructive/50 bg-destructive/5 p-4 text-sm text-destructive">
-      <AlertCircle className="size-4 shrink-0" />
+    <div
+      className="flex items-center gap-2 rounded-lg border border-destructive/50 bg-destructive/5 p-4 text-sm text-destructive"
+      role="alert"
+      data-testid="question-list-error"
+    >
+      <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
       {message}
     </div>
   );
