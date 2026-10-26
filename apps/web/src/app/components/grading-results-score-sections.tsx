@@ -41,7 +41,12 @@ function CriteriaBar({
   const barColor = CRITERION_STYLES[criterion].solidBarClass;
 
   return (
-    <div className="flex items-center gap-4">
+    <div
+      className="flex items-center gap-4"
+      data-testid="criterion-score"
+      data-criterion={criterion}
+      data-band={band.toFixed(1)}
+    >
       <div
         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white ${barColor}`}
         aria-hidden="true"
@@ -53,7 +58,7 @@ function CriteriaBar({
           <span className="truncate text-sm font-medium">{label}</span>
           <span className="shrink-0 text-sm font-bold tabular-nums">{band.toFixed(1)}</span>
         </div>
-        <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted/50">
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted/50" aria-hidden="true">
           <div
             className={`h-full rounded-full transition-all duration-700 ease-out ${barColor}`}
             style={{ width: `${percentage}%` }}
@@ -93,11 +98,11 @@ function SuggestionItemRow({ item }: { item: SuggestionItem | string }) {
       <div className="rounded-md border bg-muted/30 px-3 py-2 text-xs space-y-1">
         <p>
           <span className="font-medium text-muted-foreground">Gốc: </span>
-          <span className="line-through text-orange-600 dark:text-orange-400">"{item.problem}"</span>
+          <del className="line-through text-orange-600 dark:text-orange-400">"{item.problem}"</del>
         </p>
         <p>
           <span className="font-medium text-muted-foreground">Cải thiện: </span>
-          <span className="italic text-green-700 dark:text-green-400">"{item.fix}"</span>
+          <ins className="italic no-underline text-green-700 dark:text-green-400">"{item.fix}"</ins>
         </p>
       </div>
     </li>
@@ -120,7 +125,7 @@ function ScoreDetail({
   const { t } = useTranslation("common");
 
   return (
-    <Card>
+    <Card data-testid="criterion-detail" data-criterion={criterion} data-band={score.band.toFixed(1)}>
       <CardHeader className="pb-4">
         <div className="flex items-center gap-3">
           <div
@@ -129,7 +134,10 @@ function ScoreDetail({
           >
             {score.band.toFixed(1)}
           </div>
-          <CardTitle className="text-lg">{title}</CardTitle>
+          <CardTitle className="text-lg">
+            {title}
+            <span className="sr-only">{`: ${score.band.toFixed(1)}`}</span>
+          </CardTitle>
         </div>
       </CardHeader>
       <CardContent className="space-y-5 border-t pt-4">
@@ -145,9 +153,9 @@ function ScoreDetail({
 
         {/* Strengths */}
         {score.strengths.length > 0 && (
-          <div className="space-y-1">
+          <div className="space-y-1" data-testid="criterion-strengths">
             <div className="flex items-center gap-2 text-sm font-medium text-green-600">
-              <CheckCircle2 className="h-4 w-4" />
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               {t("grading.strengths")}
             </div>
             <ul className="ml-6 space-y-2">
@@ -162,15 +170,16 @@ function ScoreDetail({
         <ScoreList
           items={score.weaknesses}
           label={t("grading.improvements")}
-          icon={<AlertCircle className="h-4 w-4" />}
+          icon={<AlertCircle className="h-4 w-4" aria-hidden="true" />}
           className="text-orange-600"
+          testId="criterion-weaknesses"
         />
 
         {/* Suggestions */}
         {score.suggestions.length > 0 && (
-          <div className="space-y-1">
+          <div className="space-y-1" data-testid="criterion-suggestions">
             <div className="flex items-center gap-2 text-sm font-medium text-blue-600">
-              <TrendingUp className="h-4 w-4" />
+              <TrendingUp className="h-4 w-4" aria-hidden="true" />
               {t("grading.suggestions")}
             </div>
             <ul className="ml-6 space-y-3">
@@ -191,16 +200,18 @@ function ScoreList({
   label,
   icon,
   className,
+  testId,
 }: {
   items: string[];
   label: string;
   icon: ReactNode;
   className: string;
+  testId?: string;
 }) {
   if (items.length === 0) return null;
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-1" data-testid={testId}>
       <div className={`flex items-center gap-2 text-sm font-medium ${className}`}>
         {icon}
         {label}
@@ -226,11 +237,22 @@ export function OverallBandSection({ result }: { result: GradingResult }) {
   const { t } = useTranslation(["common", "submission"]);
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-12 lg:col-span-2">
+    <section
+      className="grid grid-cols-1 gap-4 md:grid-cols-12 lg:col-span-2"
+      aria-label={t("common:grading.overall")}
+      data-testid="score-overview"
+    >
       <Card className="flex flex-col items-center justify-center gap-1 md:col-span-4">
-        <CardContent className="flex flex-col items-center gap-1 pt-6">
+        <CardContent
+          className="flex flex-col items-center gap-1 pt-6"
+          data-testid="overall-band"
+          data-band={result.overallBand.toFixed(1)}
+        >
           <RadialScoreDisplay score={result.overallBand} size={180} />
-          <span className="mt-1 text-base font-semibold">{t("common:grading.overall")}</span>
+          <span className="mt-1 text-base font-semibold">
+            {t("common:grading.overall")}
+            <span className="sr-only">{`: ${result.overallBand.toFixed(1)}`}</span>
+          </span>
           <span className="text-sm text-muted-foreground">
             {getBandLabel(result.overallBand, t)}
           </span>
@@ -243,7 +265,7 @@ export function OverallBandSection({ result }: { result: GradingResult }) {
         </CardContent>
       </Card>
       <Card className="md:col-span-8">
-        <CardContent className="flex h-full flex-col justify-center gap-5 pt-6">
+        <CardContent className="flex h-full flex-col justify-center gap-5 pt-6" data-testid="criteria-scores">
           <CriteriaBar
             shortCode="TR"
             criterion="taskResponse"
@@ -270,7 +292,7 @@ export function OverallBandSection({ result }: { result: GradingResult }) {
           />
         </CardContent>
       </Card>
-    </div>
+    </section>
   );
 }
 
@@ -282,6 +304,13 @@ interface CriteriaTabsSectionProps {
   onTabChange: (value: CriterionTabValue) => void;
   onSelectError: (item: EssayAnnotationItem) => void;
 }
+
+const CRITERION_TABS: Array<{ value: CriterionTabValue; criterion: InlineErrorCriterion; labelKey: string }> = [
+  { value: "taskResponse", criterion: "taskResponse", labelKey: "grading.criteria.taskResponse" },
+  { value: "coherence", criterion: "coherenceCohesion", labelKey: "grading.criteria.coherenceCohesion" },
+  { value: "lexical", criterion: "lexicalResource", labelKey: "grading.criteria.lexicalResource" },
+  { value: "grammar", criterion: "grammaticalRange", labelKey: "grading.criteria.grammaticalRange" },
+];
 
 export function CriteriaTabsSection({
   result,
@@ -296,73 +325,45 @@ export function CriteriaTabsSection({
     return inlineErrorItems.filter((i) => i.criterion === criterion).length;
   }
 
-  function TabLabel({ labelKey, criterion }: { labelKey: string; criterion: InlineErrorCriterion }) {
-    const count = errorCountForCriterion(criterion);
-    return (
-      <span className="flex items-center gap-1.5">
-        {t(labelKey)}
-        {count > 0 && (
-          <Badge variant="secondary" className="h-4 min-w-4 px-1 text-[10px] leading-none">
-            {count}
-          </Badge>
-        )}
-      </span>
-    );
-  }
-
   return (
-    <section className="space-y-4">
+    <section className="space-y-4" data-testid="criteria-tabs" data-active-tab={activeTab}>
       <Tabs value={activeTab} onValueChange={(value) => onTabChange(value as CriterionTabValue)} className="w-full">
         <TabsList className="grid h-auto w-full grid-cols-2 gap-1.5 xl:grid-cols-4">
-          <TabsTrigger value="taskResponse" className={`whitespace-normal px-2 py-2.5 text-xs sm:text-sm ${CRITERION_STYLES.taskResponse.tabTriggerClass}`}>
-            <TabLabel labelKey="grading.criteria.taskResponse" criterion="taskResponse" />
-          </TabsTrigger>
-          <TabsTrigger value="coherence" className={`whitespace-normal px-2 py-2.5 text-xs sm:text-sm ${CRITERION_STYLES.coherenceCohesion.tabTriggerClass}`}>
-            <TabLabel labelKey="grading.criteria.coherenceCohesion" criterion="coherenceCohesion" />
-          </TabsTrigger>
-          <TabsTrigger value="lexical" className={`whitespace-normal px-2 py-2.5 text-xs sm:text-sm ${CRITERION_STYLES.lexicalResource.tabTriggerClass}`}>
-            <TabLabel labelKey="grading.criteria.lexicalResource" criterion="lexicalResource" />
-          </TabsTrigger>
-          <TabsTrigger value="grammar" className={`whitespace-normal px-2 py-2.5 text-xs sm:text-sm ${CRITERION_STYLES.grammaticalRange.tabTriggerClass}`}>
-            <TabLabel labelKey="grading.criteria.grammaticalRange" criterion="grammaticalRange" />
-          </TabsTrigger>
+          {CRITERION_TABS.map((tab) => {
+            const count = errorCountForCriterion(tab.criterion);
+            return (
+              <TabsTrigger
+                key={tab.value}
+                value={tab.value}
+                data-testid="criterion-tab"
+                data-criterion-tab={tab.value}
+                data-criterion={tab.criterion}
+                data-error-count={count}
+                className={`whitespace-normal px-2 py-2.5 text-xs sm:text-sm ${CRITERION_STYLES[tab.criterion].tabTriggerClass}`}
+              >
+                <span className="flex items-center gap-1.5">
+                  {t(tab.labelKey)}
+                  {count > 0 && (
+                    <Badge variant="secondary" className="h-4 min-w-4 px-1 text-[10px] leading-none">
+                      {count}
+                    </Badge>
+                  )}
+                </span>
+              </TabsTrigger>
+            );
+          })}
         </TabsList>
-        <TabsContent value="taskResponse" className="mt-5">
-          <ScoreDetail
-            title={t("grading.criteria.taskResponse")}
-            score={result.taskResponse}
-            criterion="taskResponse"
-            inlineErrorItems={inlineErrorItems}
-            onSelectError={onSelectError}
-          />
-        </TabsContent>
-        <TabsContent value="coherence" className="mt-5">
-          <ScoreDetail
-            title={t("grading.criteria.coherenceCohesion")}
-            score={result.coherenceCohesion}
-            criterion="coherenceCohesion"
-            inlineErrorItems={inlineErrorItems}
-            onSelectError={onSelectError}
-          />
-        </TabsContent>
-        <TabsContent value="lexical" className="mt-5">
-          <ScoreDetail
-            title={t("grading.criteria.lexicalResource")}
-            score={result.lexicalResource}
-            criterion="lexicalResource"
-            inlineErrorItems={inlineErrorItems}
-            onSelectError={onSelectError}
-          />
-        </TabsContent>
-        <TabsContent value="grammar" className="mt-5">
-          <ScoreDetail
-            title={t("grading.criteria.grammaticalRange")}
-            score={result.grammaticalRange}
-            criterion="grammaticalRange"
-            inlineErrorItems={inlineErrorItems}
-            onSelectError={onSelectError}
-          />
-        </TabsContent>
+        {CRITERION_TABS.map((tab) => (
+          <TabsContent key={tab.value} value={tab.value} className="mt-5">
+            <ScoreDetail
+              title={t(tab.labelKey)}
+              score={result[tab.criterion]}
+              criterion={tab.criterion}
+              inlineErrorItems={inlineErrorItems}
+              onSelectError={onSelectError}
+            />
+          </TabsContent>
+        ))}
       </Tabs>
     </section>
   );
