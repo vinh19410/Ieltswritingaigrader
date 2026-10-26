@@ -153,7 +153,17 @@ export function GradingResults({
     );
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-4 md:space-y-5">
+    <div
+      className="mx-auto w-full max-w-7xl space-y-4 md:space-y-5"
+      data-testid="grading-results"
+      data-agent-state="ready"
+      data-variant={variant}
+      data-submission-id={result.submissionId ?? undefined}
+      data-overall-band={result.overallBand.toFixed(1)}
+      data-task={question?.task}
+      data-active-criterion-tab={activeCriterionTab}
+      data-error-count={inlineErrorItems.length}
+    >
       {!isEmbedded && (
         <GradingResultsStickyHeader
           result={result}

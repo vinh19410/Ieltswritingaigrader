@@ -66,6 +66,11 @@ type BuildEssayPayloadOptions = {
   allowIncomplete: boolean;
 };
 
+/** Minimum words before the grade button enables. Mirrored in `data-min-words` for agents. */
+const MIN_SUBMIT_WORDS = 50;
+
+type SubmitDisabledReason = "grading" | "sample-mode" | "missing-question" | "below-min-words";
+
 function cloneSections(sections: EssaySection[]): EssaySection[] {
   return sections.map((section) => ({ ...section }));
 }
@@ -289,6 +294,25 @@ export function EssaySubmission({
     0
   );
 
+  // A single, ordered reason makes the disabled state explainable to agents (and tests)
+  // instead of forcing them to infer it from a greyed-out button.
+  const submitDisabledReason: SubmitDisabledReason | null = isGrading
+    ? "grading"
+    : isSampleMode
+      ? "sample-mode"
+      : !question.trim()
+        ? "missing-question"
+        : totalWords < MIN_SUBMIT_WORDS
+          ? "below-min-words"
+          : null;
+  const editorState = isGrading
+    ? "grading"
+    : isFetchingSample
+      ? "loading-sample"
+      : isSampleMode
+        ? "sample"
+        : "editing";
+
   const displayQuestion = selectedQuestion ?? (question
     ? { id: "custom", task: taskType, type: essayType, title: "Custom", prompt: question }
     : null);
@@ -307,16 +331,20 @@ export function EssaySubmission({
     >
       {!hideWritingTimer && (
         <AlertDialog open={timeUpDialogOpen} onOpenChange={handleTimeUpDialogOpenChange}>
-          <AlertDialogContent>
+          <AlertDialogContent data-testid="time-up-dialog">
             <AlertDialogHeader>
               <AlertDialogTitle>{t('timeUpDialog.title')}</AlertDialogTitle>
               <AlertDialogDescription>{t('timeUpDialog.description')}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel onClick={handleContinueWriting}>
+              <AlertDialogCancel onClick={handleContinueWriting} data-testid="time-up-continue">
                 {t('timeUpDialog.continueWriting')}
               </AlertDialogCancel>
-              <AlertDialogAction onClick={handleSubmitExpiredDraft} disabled={isGrading || isSampleMode}>
+              <AlertDialogAction
+                onClick={handleSubmitExpiredDraft}
+                disabled={isGrading || isSampleMode}
+                data-testid="time-up-submit"
+              >
                 {t('timeUpDialog.submitNow')}
               </AlertDialogAction>
             </AlertDialogFooter>
@@ -329,9 +357,13 @@ export function EssaySubmission({
       {layout.showGuide && (
         <>
           <ResizablePanel id="guide" defaultSize={layout.guideDefaultSize} minSize={15}>
-            <aside className="flex h-full w-full flex-col border-r bg-muted/20">
+            <aside
+              className="flex h-full w-full flex-col border-r bg-muted/20"
+              aria-labelledby="essay-guide-title"
+              data-testid="writing-guide-panel"
+            >
               <div className="flex h-12 items-center border-b px-4">
-                <h2 className="text-sm font-semibold">{t('guide.title')}</h2>
+                <h2 id="essay-guide-title" className="text-sm font-semibold">{t('guide.title')}</h2>
               </div>
               <div className="h-[calc(100%-3rem)]">
                 <WritingGuidePanel question={displayQuestion as WritingQuestion | null} />
@@ -343,13 +375,21 @@ export function EssaySubmission({
       )}
 
       <ResizablePanel id="editor" defaultSize={layout.editorDefaultSize} minSize={40}>
-        <main className="flex h-full min-w-0 flex-col">
-          <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
+        <main
+          className="flex h-full min-w-0 flex-col"
+          data-testid="essay-editor"
+          data-agent-state={editorState}
+          data-question-id={selectedQuestion?.id ?? "manual"}
+          data-task={taskType}
+          data-essay-type={essayType}
+          aria-busy={isGrading}
+        >
+          <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-b px-4 py-2" data-testid="essay-toolbar">
             <div className="flex min-w-0 flex-wrap items-center gap-3">
               {!hasPreselectedQuestion && (
                 <div className="flex items-center gap-2">
                   <Select value={taskType} onValueChange={handleTaskTypeChange} disabled={isGrading}>
-                    <SelectTrigger className="h-8 w-[140px] text-xs">
+                    <SelectTrigger className="h-8 w-[140px] text-xs" aria-label="Task" data-testid="essay-task-select">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -360,7 +400,7 @@ export function EssaySubmission({
 
                   {taskType === "task2" && (
                     <Select value={essayType} onValueChange={(value) => setEssayType(value as EssayType)} disabled={isGrading}>
-                      <SelectTrigger className="h-8 w-[160px] text-xs">
+                      <SelectTrigger className="h-8 w-[160px] text-xs" aria-label="Essay type" data-testid="essay-type-select">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -390,12 +430,14 @@ export function EssaySubmission({
                     checked={isSampleMode}
                     disabled={isFetchingSample || isGrading}
                     onCheckedChange={handleSampleToggle}
+                    aria-busy={isFetchingSample}
+                    data-testid="sample-mode-switch"
                   />
                   <label
                     htmlFor="sample-mode"
                     className="flex cursor-pointer select-none items-center gap-1.5 text-xs text-muted-foreground"
                   >
-                    {isFetchingSample && <Loader2 className="size-3 shrink-0 animate-spin" />}
+                    {isFetchingSample && <Loader2 className="size-3 shrink-0 animate-spin" aria-hidden="true" />}
                     <span className="truncate">{isFetchingSample ? t('sampleLoading') : t('sampleMode')}</span>
                   </label>
                 </div>
@@ -410,7 +452,13 @@ export function EssaySubmission({
                   onTimeUp={handleTimeUp}
                 />
               )}
-              <span className="text-xs text-muted-foreground">
+              <span
+                id="essay-word-count"
+                className="text-xs text-muted-foreground"
+                data-testid="essay-word-count"
+                data-word-count={totalWords}
+                data-min-words={MIN_SUBMIT_WORDS}
+              >
                 {t('wordCountShort', { count: totalWords })}
               </span>
             </div>
@@ -428,12 +476,16 @@ export function EssaySubmission({
             {!hideSubmitButton && (
               <div className="flex items-center justify-between pt-4 pb-2">
                 <Button
+                  type="button"
                   onClick={handleSubmit}
-                  disabled={isGrading || isSampleMode || totalWords < 50 || !question.trim()}
+                  disabled={submitDisabledReason !== null}
+                  aria-describedby="essay-word-count"
+                  data-testid="essay-submit-button"
+                  data-disabled-reason={submitDisabledReason ?? undefined}
                   className="gap-2"
                   size="lg"
                 >
-                  {isGrading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                  {isGrading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Sparkles className="size-4" aria-hidden="true" />}
                   {isGrading ? t('gradingInProgress') : t('grade')}
                 </Button>
               </div>
@@ -446,9 +498,13 @@ export function EssaySubmission({
         <>
           <ResizableHandle withHandle />
           <ResizablePanel id="collocations" defaultSize={layout.collocationDefaultSize} minSize={15}>
-            <aside className="flex h-full w-full flex-col border-l bg-muted/20">
+            <aside
+              className="flex h-full w-full flex-col border-l bg-muted/20"
+              aria-labelledby="essay-collocations-title"
+              data-testid="collocations-panel"
+            >
               <div className="flex h-12 items-center border-b px-4">
-                <h2 className="text-sm font-semibold">Collocations</h2>
+                <h2 id="essay-collocations-title" className="text-sm font-semibold">Collocations</h2>
               </div>
               <div className="h-[calc(100%-3rem)]">
                 <CollocationSuggestionsPanel question={displayQuestion as WritingQuestion | null} />

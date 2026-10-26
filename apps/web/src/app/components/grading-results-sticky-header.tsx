@@ -43,7 +43,11 @@ export function GradingResultsStickyHeader({
   const { t } = useTranslation("common");
 
   return (
-    <header className="z-30 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 shadow-sm md:sticky md:top-0">
+    <header
+      className="z-30 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 shadow-sm md:sticky md:top-0"
+      data-testid="results-header"
+      data-overall-band={result.overallBand.toFixed(1)}
+    >
       <div className="flex min-w-0 items-center gap-3">
         <div
           className={cn(
@@ -55,8 +59,9 @@ export function GradingResultsStickyHeader({
           {result.overallBand.toFixed(1)}
         </div>
         <div className="min-w-0">
-          <h1 className="truncate text-base font-semibold leading-snug">
+          <h1 className="truncate text-base font-semibold leading-snug" data-testid="results-title">
             {question?.title ?? t("grading.resultsTitle")}
+            <span className="sr-only">{` — ${t("grading.overall")}: ${result.overallBand.toFixed(1)}`}</span>
           </h1>
           {question && (
             <div className="mt-0.5 flex flex-wrap gap-1.5">
@@ -73,22 +78,24 @@ export function GradingResultsStickyHeader({
 
       {/* Defense-in-depth: guard the action cluster on readOnly even though callers already gate submissionId. */}
       {!readOnly && (onNewEssay || onReviseEssay || submissionId) && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2" role="group" data-testid="results-actions">
           {submissionId ? (
-            <ShareSubmissionDialog
-              submissionId={submissionId}
-              triggerVariant="outline"
-              triggerClassName="w-auto sm:flex-none"
-            />
+            <span data-testid="results-share" className="contents">
+              <ShareSubmissionDialog
+                submissionId={submissionId}
+                triggerVariant="outline"
+                triggerClassName="w-auto sm:flex-none"
+              />
+            </span>
           ) : null}
           {onReviseEssay ? (
-            <Button type="button" onClick={onReviseEssay} variant="outline" size="sm">
+            <Button type="button" onClick={onReviseEssay} variant="outline" size="sm" data-testid="results-revise-button">
               <PencilLine aria-hidden="true" className="mr-1.5 h-4 w-4" />
               {t("grading.reviseEssay")}
             </Button>
           ) : null}
           {onNewEssay ? (
-            <Button type="button" onClick={onNewEssay} variant="default" size="sm">
+            <Button type="button" onClick={onNewEssay} variant="default" size="sm" data-testid="results-new-essay-button">
               <FilePlus2 aria-hidden="true" className="mr-1.5 h-4 w-4" />
               {t("grading.newEssay")}
             </Button>
