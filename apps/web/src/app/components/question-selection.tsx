@@ -279,7 +279,7 @@ function WritingCard({ question, onSelect }: { question: WritingQuestion; onSele
       data-question-id={question.id}
       data-question-task={question.task}
       data-question-type={question.type}
-      className="group flex flex-col justify-between rounded-lg border bg-card p-5 text-left shadow-sm transition hover:border-primary hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="group flex w-full flex-col justify-between rounded-lg border bg-card p-5 text-left shadow-sm transition hover:border-primary hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       <span className="min-w-0 space-y-3 overflow-hidden">
         <span className="flex flex-wrap items-center gap-2">
