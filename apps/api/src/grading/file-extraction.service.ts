@@ -9,9 +9,10 @@ import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
 import path from 'node:path';
 import mammoth from 'mammoth';
+import { resolveSharedOpenAiModel } from './grading-openai-runtime';
 
 const MAX_EXTRACTED_CONTENT_CHARS = 8000;
-// OPENAI_MODEL is a reasoning model (gpt-5.6-luna): reasoning tokens count against
+// OPENAI_MODEL is a reasoning model (gpt-6-luna): reasoning tokens count against
 // this budget on top of the transcribed essay text, so it carries headroom over 4096.
 const OPENAI_EXTRACTION_MAX_COMPLETION_TOKENS = 8000;
 const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.heic']);
@@ -41,7 +42,7 @@ export class FileExtractionService {
     }
 
     const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
-    this.model = this.configService.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
+    this.model = resolveSharedOpenAiModel(this.configService);
     this.openai = new OpenAI({ apiKey, baseURL, timeout: 13_000 });
   }
 

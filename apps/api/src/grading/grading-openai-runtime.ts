@@ -9,8 +9,8 @@ export const GRADING_OPENAI_TIMEOUT_MS = 120_000;
 export const GRADING_OPENAI_MAX_RETRIES = 1;
 export const GRADING_OPENAI_MAX_ATTEMPTS = 2;
 
-export const GRADING_DEFAULT_MODEL = 'gpt-4o-mini';
-export const VISION_DEFAULT_MODEL = 'gpt-5.6-luna';
+export const GRADING_DEFAULT_MODEL = 'gpt-6-luna';
+export const VISION_DEFAULT_MODEL = 'gpt-6-luna';
 export const OFFICIAL_OPENAI_BASE_URL = 'https://api.openai.com/v1';
 
 export type VisionOpenAiRuntime = {
@@ -25,6 +25,14 @@ export type GradingModelConfigReader = {
 };
 
 /**
+ * Resolve the shared OPENAI_MODEL across grading, onboarding, and file extraction.
+ * Trims surrounding whitespace so blank env vars fall back to GRADING_DEFAULT_MODEL.
+ */
+export function resolveSharedOpenAiModel(config: GradingModelConfigReader): string {
+  return config.get<string>('OPENAI_MODEL')?.trim() || GRADING_DEFAULT_MODEL;
+}
+
+/**
  * Resolve the chat model for a grading request.
  *
  * Task 1 may be pointed at a stronger model through OPENAI_MODEL_TASK1 without a code
@@ -32,7 +40,7 @@ export type GradingModelConfigReader = {
  * uses OPENAI_MODEL so the override cannot change Task 2 grading by accident.
  */
 export function resolveModelForTask(task: string, config: GradingModelConfigReader): string {
-  const sharedModel = config.get<string>('OPENAI_MODEL')?.trim() || GRADING_DEFAULT_MODEL;
+  const sharedModel = resolveSharedOpenAiModel(config);
   if (task !== 'task1') {
     return sharedModel;
   }

@@ -34,7 +34,7 @@ import {
   type QuestionVisualContentResolver,
 } from './question-visual-content-identity';
 
-// gpt-5.6-luna is a reasoning model: its internal reasoning tokens count against
+// gpt-6-luna is a reasoning model: its internal reasoning tokens count against
 // max_completion_tokens. With the two added Task 2 blocks (logic-chain + sentence
 // table) the visible output is also longer, so a tighter budget risks
 // finish_reason=length, which the validator rejects. Headroom over the previous 8000.

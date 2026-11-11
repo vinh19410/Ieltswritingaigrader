@@ -6,6 +6,7 @@ import {
   GRADING_OPENAI_MAX_RETRIES,
   GRADING_OPENAI_TIMEOUT_MS,
   resolveModelForTask,
+  resolveSharedOpenAiModel,
   resolveVisionRuntime,
   VISION_DEFAULT_MODEL,
   OFFICIAL_OPENAI_BASE_URL,
@@ -24,6 +25,27 @@ describe('grading OpenAI runtime budget', () => {
     assert.equal(GRADING_OPENAI_TIMEOUT_MS, 120_000);
     assert.equal(GRADING_OPENAI_MAX_RETRIES, 1);
     assert.equal(GRADING_OPENAI_MAX_ATTEMPTS, 2);
+  });
+});
+
+describe('resolveSharedOpenAiModel', () => {
+  it('returns the configured OPENAI_MODEL trimmed of surrounding whitespace', () => {
+    const config = createConfig({ OPENAI_MODEL: '  custom-shared-model  ' });
+
+    assert.equal(resolveSharedOpenAiModel(config), 'custom-shared-model');
+  });
+
+  it('falls back to gpt-6-luna when OPENAI_MODEL is unset', () => {
+    const config = createConfig({});
+
+    assert.equal(GRADING_DEFAULT_MODEL, 'gpt-6-luna');
+    assert.equal(resolveSharedOpenAiModel(config), 'gpt-6-luna');
+  });
+
+  it('falls back to gpt-6-luna when OPENAI_MODEL contains only whitespace', () => {
+    const config = createConfig({ OPENAI_MODEL: '   ' });
+
+    assert.equal(resolveSharedOpenAiModel(config), 'gpt-6-luna');
   });
 });
 
@@ -55,6 +77,7 @@ describe('resolveModelForTask', () => {
   it('falls back to the built-in default when nothing is configured', () => {
     const config = createConfig({});
 
+    assert.equal(GRADING_DEFAULT_MODEL, 'gpt-6-luna');
     assert.equal(resolveModelForTask('task1', config), GRADING_DEFAULT_MODEL);
     assert.equal(resolveModelForTask('task2', config), GRADING_DEFAULT_MODEL);
   });
@@ -71,11 +94,11 @@ describe('resolveVisionRuntime', () => {
     const runtime = resolveVisionRuntime(createConfig({
       OPENAI_API_KEY: 'sk-openai',
       OPENAI_BASE_URL: 'https://llm.wokushop.com/v1',
-      OPENAI_MODEL: 'gpt-5.6-luna',
+      OPENAI_MODEL: 'gpt-6-luna',
     }));
 
     assert.equal(runtime.apiKey, 'sk-openai');
-    assert.equal(runtime.model, 'gpt-5.6-luna');
+    assert.equal(runtime.model, 'gpt-6-luna');
     assert.equal(runtime.baseURL, OFFICIAL_OPENAI_BASE_URL);
   });
 
@@ -93,6 +116,7 @@ describe('resolveVisionRuntime', () => {
 
   it('defaults the model to luna when OPENAI_MODEL is unset', () => {
     const runtime = resolveVisionRuntime(createConfig({ OPENAI_API_KEY: 'sk-openai' }));
+    assert.equal(VISION_DEFAULT_MODEL, 'gpt-6-luna');
     assert.equal(runtime.model, VISION_DEFAULT_MODEL);
   });
 

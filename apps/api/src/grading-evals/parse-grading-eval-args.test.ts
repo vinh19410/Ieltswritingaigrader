@@ -62,6 +62,12 @@ describe('parseGradingEvalArgs', () => {
     assert.equal(args.maxAttempts, 3)
   })
 
+  it('defaults modelNames to gpt-6-luna when CLI and env model overrides are omitted', () => {
+    const args = parseGradingEvalArgs(['--input', 'cases.json'], {})
+
+    assert.deepEqual(args.modelNames, ['gpt-6-luna'])
+  })
+
   it('rejects unknown flags', () => {
     assert.throws(
       () => parseGradingEvalArgs(['--input', 'cases.json', '--modles', 'typo']),
