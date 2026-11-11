@@ -1,5 +1,10 @@
 # Project Changelog
 
+## 2026-11-11
+
+- Bump workspace version **0.0.65 → 0.0.66** (beta to `develop`).
+- **Switch `OPENAI_MODEL` grading runtime defaults and pricing to `gpt-6-luna`** (issue #281): `GRADING_DEFAULT_MODEL` and `VISION_DEFAULT_MODEL` in `apps/api/src/grading/grading-openai-runtime.ts` now both default to `gpt-6-luna`. Shared helper `resolveSharedOpenAiModel` trims `OPENAI_MODEL` and falls back to `gpt-6-luna` across `GradingService`, `OnboardingService`, `FileExtractionService`, and `parseGradingEvalArgs`. `apps/api/.env.example` sets `OPENAI_MODEL=gpt-6-luna` (with `gpt-5.6-luna` / `gpt-4o-mini` rollback note). `MODEL_PRICING` adds `'gpt-6-luna': { input: 0.10, output: 0.50 }` per OpenAI GPT-6 Luna published rates while preserving `'gpt-5.6-luna'` (`$0.20 / $1.20`) so historical `ai_usage_logs` keep accurate cost attribution. Learning surfaces (`LEARNING_CONTENT_MODEL`, default `deepseek-v4-flash`) and watermark removal (`gpt-image-2`) remain unchanged.
+
 ## 2026-10-01
 
 - Released **v0.0.60** to production (ships the develop window since v0.0.59): Discord notification on new Clerk user registrations (issue #262 / PR #263) — details below.

@@ -6,6 +6,7 @@ import { MONGO_DB } from '../database/database.constants';
 import { UserSettingsService } from '../user-settings/user-settings.service';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 import { entryTestResponseSchema, type EntryTestResponse, type OnboardingStatus } from '@writebuddy/contracts';
+import { resolveSharedOpenAiModel } from '../grading/grading-openai-runtime';
 import { buildEntryTestPrompt } from './entry-test-prompt-builder';
 
 @Injectable()
@@ -25,7 +26,7 @@ export class OnboardingService {
       throw new Error('OPENAI_API_KEY environment variable is required');
     }
     const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
-    this.model = this.configService.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
+    this.model = resolveSharedOpenAiModel(this.configService);
     this.openai = new OpenAI({ apiKey, baseURL, timeout: 25_000 });
   }
 
@@ -85,7 +86,7 @@ export class OnboardingService {
           { role: 'user', content: user },
         ],
         response_format: { type: 'json_object' },
-        // OPENAI_MODEL is a reasoning model (gpt-5.6-luna): reasoning tokens count
+        // OPENAI_MODEL is a reasoning model (gpt-6-luna): reasoning tokens count
         // against this budget, so headroom over the pre-reasoning 512 avoids empty output.
         max_completion_tokens: 6000,
       });
