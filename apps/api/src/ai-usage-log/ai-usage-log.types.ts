@@ -8,7 +8,8 @@ export type AiUsageType =
   | 'collocation_suggestions'
   | 'sample_essay'
   | 'grading_rewrite'
-  | 'task1_visual_inventory';
+  | 'task1_visual_inventory'
+  | 'extraction';
 
 export type AiAttemptKind = 'initial' | 'repair';
 export type AiValidationOutcome = 'valid' | 'invalid' | 'provider_error';

@@ -7,6 +7,7 @@ import { MONGO_DB } from '../database/database.constants'
 import {
   createGradingOpenAiClient,
   resolveModelForTask,
+  resolveOpenAiCredentials,
 } from '../grading/grading-openai-runtime'
 import {
   resolveQuestionVisualContentIdentity,
@@ -56,14 +57,8 @@ export class Task1VisualInventoryService {
     private readonly configService: ConfigService,
     private readonly aiUsageLogService: AiUsageLogService,
   ) {
-    const apiKey = this.configService.get<string>('OPENAI_API_KEY')
-    if (!apiKey) {
-      throw new Error('OPENAI_API_KEY environment variable is required')
-    }
-    this.openai = createGradingOpenAiClient({
-      apiKey,
-      baseURL: this.configService.get<string>('OPENAI_BASE_URL'),
-    })
+    const { apiKey, baseURL } = resolveOpenAiCredentials(this.configService)
+    this.openai = createGradingOpenAiClient({ apiKey, baseURL })
     this.model = resolveModelForTask('task1', this.configService)
   }
 

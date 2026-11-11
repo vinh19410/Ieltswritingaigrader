@@ -6,7 +6,11 @@ import { MONGO_DB } from '../database/database.constants';
 import { UserSettingsService } from '../user-settings/user-settings.service';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 import { entryTestResponseSchema, type EntryTestResponse, type OnboardingStatus } from '@writebuddy/contracts';
-import { resolveSharedOpenAiModel } from '../grading/grading-openai-runtime';
+import {
+  OFFICIAL_OPENAI_BASE_URL,
+  resolveOpenAiCredentials,
+  resolveSharedOpenAiModel,
+} from '../grading/grading-openai-runtime';
 import { buildEntryTestPrompt } from './entry-test-prompt-builder';
 
 @Injectable()
@@ -21,13 +25,13 @@ export class OnboardingService {
     private readonly userSettingsService: UserSettingsService,
     private readonly aiUsageLogService: AiUsageLogService,
   ) {
-    const apiKey = this.configService.get<string>('OPENAI_API_KEY');
-    if (!apiKey) {
-      throw new Error('OPENAI_API_KEY environment variable is required');
-    }
-    const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
+    const { apiKey, baseURL } = resolveOpenAiCredentials(this.configService);
     this.model = resolveSharedOpenAiModel(this.configService);
-    this.openai = new OpenAI({ apiKey, baseURL, timeout: 25_000 });
+    this.openai = new OpenAI({
+      apiKey,
+      baseURL: baseURL ?? OFFICIAL_OPENAI_BASE_URL,
+      timeout: 25_000,
+    });
   }
 
   async getStatus(userId: string): Promise<OnboardingStatus> {
