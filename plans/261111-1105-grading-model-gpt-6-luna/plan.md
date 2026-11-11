@@ -1,7 +1,7 @@
 ---
 title: "Switch OPENAI_MODEL grading runtime defaults and pricing to gpt-6-luna"
 description: "Synchronize grading, vision rewrite, onboarding, file extraction, eval CLI fallbacks, .env.example, and AI usage cost pricing to gpt-6-luna."
-status: in_progress
+status: completed
 priority: P2
 effort: 0.5h
 issue: 281
@@ -39,8 +39,8 @@ Switch the `OPENAI_MODEL`-backed surfaces in `@writebuddy/api` from the split `g
 
 | Phase | Name | Status |
 |-------|------|--------|
-| 1 | [Runtime defaults, fallbacks, and .env.example](./phase-01-runtime-and-fallbacks.md) | In Progress |
-| 2 | [Model pricing, release metadata, and beta ship](./phase-02-model-pricing-and-ship.md) | In Progress |
+| 1 | [Runtime defaults, fallbacks, and .env.example](./phase-01-runtime-and-fallbacks.md) | Completed |
+| 2 | [Model pricing, release metadata, and beta ship](./phase-02-model-pricing-and-ship.md) | Completed |
 
 ## Acceptance Criteria
 
