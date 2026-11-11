@@ -1,7 +1,7 @@
 ---
 title: "Log OpenAI token usage in FileExtractionService"
 description: "Record prompt/completion/total tokens, latency, model, user attribution, and sanitized success/error status in AiUsageLogService for FileExtractionService image OCR and PDF extraction calls."
-status: in-progress
+status: completed
 priority: P2
 effort: 1h
 issue: 283
