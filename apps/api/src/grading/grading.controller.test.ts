@@ -1,6 +1,10 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
-import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
+import {
+  BadRequestException,
+  PayloadTooLargeException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { describe, it } from 'node:test';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { GradingController } from './grading.controller';
@@ -46,10 +50,12 @@ describe('GradingController file submissions', () => {
 
   it('grades extracted file content through the existing grading service', async () => {
     const context = createControllerContext({ extractedText: 'Extracted essay text.' });
+    const file = createMulterFile();
 
-    const response = await context.controller.submitFileGrading(createMulterFile(), validBody(), 'user-1', context.request);
+    const response = await context.controller.submitFileGrading(file, validBody(), 'user-1', context.request);
 
     assert.equal(response.status, 'completed');
+    assert.deepEqual(context.extraction.extractTextCalls, [{ file, userId: 'user-1' }]);
     assert.deepEqual(context.grading.gradeEssayCalls[0], {
       request: {
         essay: {
@@ -62,6 +68,22 @@ describe('GradingController file submissions', () => {
       userId: 'user-1',
     });
     assert.deepEqual(context.quota.releaseSlotsCalls, []);
+  });
+
+  it('releases quota and forwards userId when file extraction rejects', async () => {
+    const context = createControllerContext();
+    Reflect.set(context.extraction, 'extractText', async (file: Express.Multer.File, userId?: string) => {
+      context.extraction.extractTextCalls.push({ file, userId });
+      throw new UnprocessableEntityException('No text could be extracted');
+    });
+
+    await assert.rejects(
+      () => context.controller.submitFileGrading(createMulterFile(), validBody(), 'user-1', context.request),
+      UnprocessableEntityException,
+    );
+
+    assert.deepEqual(context.extraction.extractTextCalls[0].userId, 'user-1');
+    assert.equal(context.quota.releaseSlotsCalls.length, 1);
   });
 
   it('auto-sends the report after a single file grade produced a submission', async () => {
@@ -436,7 +458,9 @@ function createControllerContext({
     },
   };
   const extraction = {
-    async extractText() {
+    extractTextCalls: [] as Array<{ file: Express.Multer.File; userId: string | undefined }>,
+    async extractText(file: Express.Multer.File, userId?: string) {
+      this.extractTextCalls.push({ file, userId });
       return extractedText;
     },
   };
