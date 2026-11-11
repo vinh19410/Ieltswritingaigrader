@@ -13,6 +13,11 @@ export const GRADING_DEFAULT_MODEL = 'gpt-6-luna';
 export const VISION_DEFAULT_MODEL = 'gpt-6-luna';
 export const OFFICIAL_OPENAI_BASE_URL = 'https://api.openai.com/v1';
 
+export type OpenAiCredentials = {
+  apiKey: string;
+  baseURL: string | undefined;
+};
+
 export type VisionOpenAiRuntime = {
   model: string;
   apiKey: string;
@@ -52,6 +57,26 @@ function trimConfig(config: GradingModelConfigReader, key: string): string | und
   return value ? value : undefined;
 }
 
+function resolveRequiredOpenAiApiKey(config: GradingModelConfigReader): string {
+  const apiKey = trimConfig(config, 'OPENAI_API_KEY');
+  if (!apiKey) {
+    throw new Error('OPENAI_API_KEY environment variable is required');
+  }
+  return apiKey;
+}
+
+/**
+ * Resolve and normalize OPENAI_API_KEY and OPENAI_BASE_URL for OpenAI client constructors.
+ * Trims surrounding whitespace on both values, fails closed at boot when OPENAI_API_KEY is
+ * missing or whitespace-only, and normalizes blank OPENAI_BASE_URL to undefined.
+ */
+export function resolveOpenAiCredentials(config: GradingModelConfigReader): OpenAiCredentials {
+  return {
+    apiKey: resolveRequiredOpenAiApiKey(config),
+    baseURL: trimConfig(config, 'OPENAI_BASE_URL'),
+  };
+}
+
 /**
  * Task 1 verified_visual rewrites only (grading, extract, and inventory keep
  * their own clients). Official OpenAI only: never inherit OPENAI_BASE_URL
@@ -59,12 +84,8 @@ function trimConfig(config: GradingModelConfigReader, key: string): string | und
  * OPENAI_VISION_BASE_URL when needed.
  */
 export function resolveVisionRuntime(config: GradingModelConfigReader): VisionOpenAiRuntime {
-  const apiKey = trimConfig(config, 'OPENAI_API_KEY');
-  if (!apiKey) {
-    throw new Error('OPENAI_API_KEY environment variable is required');
-  }
   return {
-    apiKey,
+    apiKey: resolveRequiredOpenAiApiKey(config),
     model:
       trimConfig(config, 'OPENAI_MODEL_TASK1')
       || trimConfig(config, 'OPENAI_MODEL')
@@ -79,7 +100,9 @@ export function resolveVisionRuntime(config: GradingModelConfigReader): VisionOp
 export function createGradingOpenAiClient(options: { apiKey: string; baseURL?: string }): OpenAI {
   return new OpenAI({
     apiKey: options.apiKey,
-    baseURL: options.baseURL,
+    // Explicit fallback prevents OpenAI SDK default parameter from bypassing
+    // ConfigService via raw process.env.OPENAI_BASE_URL when baseURL is undefined.
+    baseURL: options.baseURL?.trim() || OFFICIAL_OPENAI_BASE_URL,
     timeout: GRADING_OPENAI_TIMEOUT_MS,
     maxRetries: GRADING_OPENAI_MAX_RETRIES,
   });
