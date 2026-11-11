@@ -17,6 +17,7 @@ import {
   createGradingOpenAiClient,
   GRADING_OPENAI_MAX_ATTEMPTS,
   resolveModelForTask,
+  resolveOpenAiCredentials,
 } from './grading-openai-runtime';
 import {
   applyErrorCriterionDerivation,
@@ -52,11 +53,7 @@ export class GradingService {
     private readonly aiUsageLogService: AiUsageLogService,
     private readonly eventEmitter: EventEmitter2,
   ) {
-    const apiKey = this.configService.get<string>('OPENAI_API_KEY');
-    if (!apiKey) {
-      throw new Error('OPENAI_API_KEY environment variable is required');
-    }
-    const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
+    const { apiKey, baseURL } = resolveOpenAiCredentials(this.configService);
     this.openai = createGradingOpenAiClient({ apiKey, baseURL });
   }
 

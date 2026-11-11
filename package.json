@@ -1,7 +1,7 @@
 {
   "name": "writebuddy",
   "private": true,
-  "version": "0.0.67",
+  "version": "0.0.68",
   "packageManager": "pnpm@11.2.2",
   "type": "module",
   "engines": {

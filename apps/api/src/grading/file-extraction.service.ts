@@ -17,7 +17,11 @@ import {
   readExtractionUsageTokens,
   ZERO_EXTRACTION_TOKENS,
 } from './file-extraction-usage';
-import { resolveSharedOpenAiModel } from './grading-openai-runtime';
+import {
+  OFFICIAL_OPENAI_BASE_URL,
+  resolveOpenAiCredentials,
+  resolveSharedOpenAiModel,
+} from './grading-openai-runtime';
 
 const MAX_EXTRACTED_CONTENT_CHARS = 8000;
 // OPENAI_MODEL is a reasoning model (gpt-6-luna): reasoning tokens count against
@@ -47,14 +51,13 @@ export class FileExtractionService {
     private readonly configService: ConfigService,
     private readonly aiUsageLogService: AiUsageLogService,
   ) {
-    const apiKey = this.configService.get<string>('OPENAI_API_KEY');
-    if (!apiKey) {
-      throw new Error('OPENAI_API_KEY environment variable is required');
-    }
-
-    const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
+    const { apiKey, baseURL } = resolveOpenAiCredentials(this.configService);
     this.model = resolveSharedOpenAiModel(this.configService);
-    this.openai = new OpenAI({ apiKey, baseURL, timeout: 13_000 });
+    this.openai = new OpenAI({
+      apiKey,
+      baseURL: baseURL ?? OFFICIAL_OPENAI_BASE_URL,
+      timeout: 13_000,
+    });
   }
 
   async extractText(file: Express.Multer.File, userId?: string | null): Promise<string> {
