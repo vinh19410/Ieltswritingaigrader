@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   createGradingOpenAiClient,
   GRADING_DEFAULT_MODEL,
+  GRADING_MAX_COMPLETION_TOKENS,
   GRADING_OPENAI_MAX_ATTEMPTS,
   GRADING_OPENAI_MAX_RETRIES,
   GRADING_OPENAI_TIMEOUT_MS,
@@ -27,6 +28,7 @@ describe('grading OpenAI runtime budget', () => {
     assert.equal(GRADING_OPENAI_TIMEOUT_MS, 120_000);
     assert.equal(GRADING_OPENAI_MAX_RETRIES, 1);
     assert.equal(GRADING_OPENAI_MAX_ATTEMPTS, 2);
+    assert.equal(GRADING_MAX_COMPLETION_TOKENS, 12000);
   });
 });
 

@@ -15,6 +15,7 @@ import { buildGradingPrompt } from './grading-prompt-builder';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 import {
   createGradingOpenAiClient,
+  GRADING_MAX_COMPLETION_TOKENS,
   GRADING_OPENAI_MAX_ATTEMPTS,
   resolveModelForTask,
   resolveOpenAiCredentials,
@@ -34,12 +35,6 @@ import {
   resolveQuestionVisualContentIdentity,
   type QuestionVisualContentResolver,
 } from './question-visual-content-identity';
-
-// gpt-6-luna is a reasoning model: its internal reasoning tokens count against
-// max_completion_tokens. With the two added Task 2 blocks (logic-chain + sentence
-// table) the visible output is also longer, so a tighter budget risks
-// finish_reason=length, which the validator rejects. Headroom over the previous 8000.
-const GRADING_MAX_COMPLETION_TOKENS = 12000;
 
 @Injectable()
 export class GradingService {

@@ -8,6 +8,7 @@ import { alignGrammarErrorsToEssay } from '@writebuddy/contracts';
 import { GradingService } from './grading.service';
 import { SubmissionsService } from '../submissions/submissions.service';
 import {
+  GRADING_MAX_COMPLETION_TOKENS,
   GRADING_OPENAI_MAX_ATTEMPTS,
   GRADING_OPENAI_MAX_RETRIES,
   GRADING_OPENAI_TIMEOUT_MS,
@@ -97,6 +98,22 @@ describe('grading result persistence', () => {
 
     assert.equal(openai.timeout, GRADING_OPENAI_TIMEOUT_MS);
     assert.equal(openai.maxRetries, GRADING_OPENAI_MAX_RETRIES);
+  });
+
+  it('sends GRADING_MAX_COMPLETION_TOKENS on grading completion requests', async () => {
+    const requests: Array<Record<string, unknown>> = [];
+    const service = new GradingService(
+      createMemoryDb(new ObjectId()) as never,
+      createConfigService() as never,
+      createUsageLogger() as never,
+      createEventEmitter() as never,
+    );
+    Reflect.set(service, 'openai', createOpenAiClient(aiGradingResponse, requests));
+
+    await service.gradeEssay(essayRequest, 'user-1');
+
+    assert.equal(requests[0]?.max_completion_tokens, GRADING_MAX_COMPLETION_TOKENS);
+    assert.equal(requests[0]?.max_completion_tokens, 12000);
   });
 
   it('does not retry a timed-out grading request past the gateway budget', async () => {
@@ -736,23 +753,29 @@ function createEventEmitter() {
   };
 }
 
-function createOpenAiClient(responseBody: unknown) {
+function createOpenAiClient(
+  responseBody: unknown,
+  requests: Array<Record<string, unknown>> = [],
+) {
   return {
     chat: {
       completions: {
-        create: async () => ({
-          choices: [
-            {
-              finish_reason: 'stop',
-              message: { content: JSON.stringify(responseBody) },
+        create: async (request: Record<string, unknown>) => {
+          requests.push(request);
+          return {
+            choices: [
+              {
+                finish_reason: 'stop',
+                message: { content: JSON.stringify(responseBody) },
+              },
+            ],
+            usage: {
+              prompt_tokens: 100,
+              completion_tokens: 200,
+              total_tokens: 300,
             },
-          ],
-          usage: {
-            prompt_tokens: 100,
-            completion_tokens: 200,
-            total_tokens: 300,
-          },
-        }),
+          };
+        },
       },
     },
   };

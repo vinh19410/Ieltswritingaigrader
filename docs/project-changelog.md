@@ -2,6 +2,11 @@
 
 ## 2026-11-11
 
+- Bump workspace version **0.0.68 → 0.0.69** (beta to `develop`).
+- **Align `GRADING_EVAL_MAX_COMPLETION_TOKENS` with production `12000` budget** (issue #285): `GRADING_EVAL_MAX_COMPLETION_TOKENS` in `apps/api/src/grading-evals/call-grading-model.ts` now matches production `GRADING_MAX_COMPLETION_TOKENS = 12000` (exported from dependency-free `apps/api/src/grading/grading-openai-runtime.ts` and consumed by `GradingService`) so offline `gpt-6-luna` evaluations with Task 2 `logicAnalysis` and `sentenceCorrections` blocks no longer hit artificial `finish_reason=length` truncations. Unit tests pin two-sided outbound `max_completion_tokens: 12000` requests, `generationConfigHash` propagation, and single-match plain base-10 integer literal formatting required by `stamp-writing-framework-baseline.ts`. `docs/deployment-guide.md` documents that prior `8000`-token baselines fail closed at `gate:writing-framework` and must be re-stamped from updated `origin/develop` (`baseline:writing-framework`) alongside a fresh candidate run (`eval:writing-framework --baseline-runs`) on a subsequent commit/tree. Validation: workspace unit 1608/1608 (api 1205, web 274, contracts 129), `pnpm run test:ci` green.
+
+## 2026-11-11 (v0.0.68)
+
 - Bump workspace version **0.0.67 → 0.0.68** (beta to `develop`).
 - **Trim `OPENAI_API_KEY` and normalize blank `OPENAI_BASE_URL` in API service constructors** (issue #284): extracted shared `resolveOpenAiCredentials(config)` in `apps/api/src/grading/grading-openai-runtime.ts` (sharing internal `resolveRequiredOpenAiApiKey` with `resolveVisionRuntime` so `resolveVisionRuntime` never reads `OPENAI_BASE_URL`) and wired `GradingService`, `FileExtractionService`, `OnboardingService`, and `Task1VisualInventoryService` constructors to trim surrounding whitespace on `OPENAI_API_KEY` / `OPENAI_BASE_URL`, fail closed at NestJS boot when `OPENAI_API_KEY` is missing or whitespace-only, normalize blank `OPENAI_BASE_URL` to `undefined`, and coalesce `OFFICIAL_OPENAI_BASE_URL` on client construction so `OpenAI` never bypasses `ConfigService` via ambient `process.env.OPENAI_BASE_URL`. Added `src/onboarding/*.test.ts` to `apps/api/package.json` `"test"` script plus 18 unit tests covering helper and constructor credential boundaries.
 

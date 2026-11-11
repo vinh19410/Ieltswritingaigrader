@@ -9,6 +9,12 @@ export const GRADING_OPENAI_TIMEOUT_MS = 120_000;
 export const GRADING_OPENAI_MAX_RETRIES = 1;
 export const GRADING_OPENAI_MAX_ATTEMPTS = 2;
 
+// gpt-6-luna is a reasoning model: its internal reasoning tokens count against
+// max_completion_tokens. With the two added Task 2 blocks (logic-chain + sentence
+// table) the visible output is also longer, so a tighter budget risks
+// finish_reason=length, which the validator rejects. Headroom over the previous 8000.
+export const GRADING_MAX_COMPLETION_TOKENS = 12000;
+
 export const GRADING_DEFAULT_MODEL = 'gpt-6-luna';
 export const VISION_DEFAULT_MODEL = 'gpt-6-luna';
 export const OFFICIAL_OPENAI_BASE_URL = 'https://api.openai.com/v1';
