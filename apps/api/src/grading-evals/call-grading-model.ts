@@ -6,7 +6,10 @@ import { createHash } from 'node:crypto'
 import { IELTS_WRITING_FRAMEWORK_VERSION } from '../ielts-writing-framework/ielts-writing-framework'
 import { createEvalConfigHash } from './eval-artifact-identity'
 
-export const GRADING_EVAL_MAX_COMPLETION_TOKENS = 8000
+// Locked to production GRADING_MAX_COMPLETION_TOKENS (12000) in grading-openai-runtime.ts.
+// Must stay a plain base-10 integer literal because stamp-writing-framework-baseline.ts
+// extracts it from git show via regex.
+export const GRADING_EVAL_MAX_COMPLETION_TOKENS = 12000
 
 export interface CallGradingModelOptions {
   evalCase: GradingEvalCase
