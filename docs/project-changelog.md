@@ -1,5 +1,16 @@
 # Project Changelog
 
+## 2026-11-12 (v0.0.70 — official promotion)
+
+- Released **v0.0.70** to production (ships the develop window since v0.0.65). Chi tiết đầy đủ từng feature nằm ở các beta entry 2026-11-11 bên dưới; tóm tắt:
+  - **Switch `OPENAI_MODEL` grading runtime defaults + pricing sang `gpt-6-luna`** (issue #281 / PR #282): `GRADING_DEFAULT_MODEL`/`VISION_DEFAULT_MODEL` = `gpt-6-luna`, `resolveSharedOpenAiModel` fallback thống nhất, `MODEL_PRICING` thêm `gpt-6-luna` ($0.10/$0.50) giữ nguyên `gpt-5.6-luna` cho cost attribution lịch sử.
+  - **Log OpenAI token usage trong `FileExtractionService`** (issue #283 / PR #286): image OCR + PDF extraction ghi row `type: 'extraction'` vào `ai_usage_logs` qua fire-and-forget `AiUsageLogService.logUsage`, error payload sanitize qua `formatExtractionProviderError` (redact URL/`sk-`/`Bearer`/`data:` URI), 422 empty-response vẫn giữ billed tokens.
+  - **Trim `OPENAI_API_KEY` + normalize blank `OPENAI_BASE_URL` fail-closed ở boot** (issue #284 / PR #288): shared `resolveOpenAiCredentials` throw khi key thiếu/whitespace cho 4 service, client ép `baseURL ?? OFFICIAL_OPENAI_BASE_URL` để không bao giờ đọc ambient `process.env.OPENAI_BASE_URL`.
+  - **Align `GRADING_EVAL_MAX_COMPLETION_TOKENS` = 12000 với production budget** (issue #285 / PR #287): eval offline không còn bị cắt `finish_reason=length`; `generationConfigHash` đổi chủ ý, quy trình re-baseline đã ghi trong `docs/deployment-guide.md`.
+- Validation: workspace unit **1608/1608** (api 1205, web 274, contracts 129, `node:test`), `pnpm test:ci` green (deploy-workflow contract + turbo build/typecheck **8/8**). Pre-landing promotion review (fresh-context): **0 critical / 6 informational** — DOCX empty-extract bị mask 422→500 trên code cũ đi ngang diff, eval test đọc source bằng regex phụ thuộc cwd, e2e mock hardcode `localhost:9000/9001`, docs mascot trỏ `assets/brand/mascot/` trong khi thư mục bị gitignore (assets lưu ngoài repo), `.zcodeignore` benign — tất cả non-blocking. Issues đóng trên promote PR: #281, #283, #284, #285. Không DB migration (`ai_usage_logs` không có `$jsonSchema` validator, index stats có sẵn); không đổi `packages/contracts`; `apps/web/src` không đổi trong cửa sổ.
+- Kèm cửa sổ: full-test E2E suite (`tests/e2e/full-test.spec.ts` + `helpers/full-test-mock-routes.ts`), docs mascot Mèo Cam (`docs/mascot-guide.md`), rewrite `AGENTS.md` + ignore `.agentkit/`/`.omp/` (`f432bc0`). Merge `origin/main` vào `develop` (`9f7a989`) không đổi tree — `main` chỉ tách lịch sử qua merge commit PR #280.
+- Bump workspace version **0.0.69 → 0.0.70** (official promotion to `main`).
+
 ## 2026-11-11
 
 - Bump workspace version **0.0.68 → 0.0.69** (beta to `develop`).
