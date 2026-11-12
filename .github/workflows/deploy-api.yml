@@ -10,6 +10,7 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'turbo.json'
+      - '.github/workflows/deploy-api.yml'
   workflow_dispatch:
     inputs:
       release_sha:
@@ -31,7 +32,7 @@ env:
 
 jobs:
   build_and_push:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 30
     if: ${{ github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip ci]') }}
     permissions:
@@ -114,7 +115,7 @@ jobs:
 
   deploy_production:
     name: Deploy production
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 15
     needs:
       - build_and_push
@@ -281,7 +282,7 @@ jobs:
 
   notify_discord:
     name: Notify Discord
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64]
     needs:
       - build_and_push
       - deploy_production
@@ -300,6 +301,12 @@ jobs:
       - name: Skip when Discord webhook is not configured
         if: ${{ env.DISCORD_WEBHOOK_URL == '' }}
         run: echo "DISCORD_WEBHOOK_URL secret is not configured; skipping Discord notification."
+
+      - name: Set up Node.js
+        if: ${{ env.DISCORD_WEBHOOK_URL != '' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
       - name: Send Discord deployment notification
         if: ${{ env.DISCORD_WEBHOOK_URL != '' }}
@@ -346,12 +353,13 @@ jobs:
           Actor: ${GITHUB_ACTOR}
           Run: ${RUN_URL}"
 
-          node - "$message" <<'NODE' > discord-payload.json
+          payload_file="${RUNNER_TEMP:-/tmp}/discord-payload.json"
+          node - "$message" <<'NODE' > "$payload_file"
           const payload = { content: process.argv[2] };
           process.stdout.write(JSON.stringify(payload));
           NODE
 
           curl -fsS \
             -H "Content-Type: application/json" \
-            --data @discord-payload.json \
+            --data @"$payload_file" \
             "$DISCORD_WEBHOOK_URL"
