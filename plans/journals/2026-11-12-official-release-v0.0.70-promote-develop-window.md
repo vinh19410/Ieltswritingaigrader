@@ -33,9 +33,7 @@ Version bump workspace `0.0.69 → 0.0.70` trong root `package.json`; chỉ root
 2. Test runner là `node:test` (spec reporter): tổng kết là `ℹ pass N`, không có vitest `Test Files` — đừng tìm nhịp output sai khi soát log CI.
 
 ## Next steps
-Theo dõi lần chạy đầu của `deploy-api.yml` trên `main` sau merge PR promotion; xác nhận health check production VPS trước khi đóng release.
+Theo dõi lần chạy đầu của `deploy-api.yml` trên `main` sau merge PR promotion; xác nhận health check production VPS trước khi đóng release. **Lần chạy đầu #107 fail trước khi job start vì billing GitHub Actions** (payments/spending limit) — production chưa nhận v0.0.70; cần sửa Billing & plans rồi `gh run rerun 43149922462 --failed`.
 
 > Historical work record — not durable authority. Prefer docs/specs/ADRs for current decisions.
 
-Status: DONE
-Summary: Ship v0.0.70 promote `develop` → `main` gồm 4 feature (#281/#283/#284/#285), E2E full-test suite và hygiene AGENTS.md/.gitignore; verify 1608/1608 unit + turbo 8/8, merge `9f7a989` tree không đổi, bump 0.0.70, `deploy-api.yml` kích hoạt deploy production.
