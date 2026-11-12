@@ -115,3 +115,4 @@ dump/
 .zcode/
 .agentkit/
 .omp/
+.video_agent/
