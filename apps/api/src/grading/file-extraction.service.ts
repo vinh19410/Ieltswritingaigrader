@@ -9,9 +9,22 @@ import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
 import path from 'node:path';
 import mammoth from 'mammoth';
+import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
+import {
+  classifyExtractionProviderFailure,
+  type ExtractionTokenCounts,
+  type ExtractionUsageOutcome,
+  readExtractionUsageTokens,
+  ZERO_EXTRACTION_TOKENS,
+} from './file-extraction-usage';
+import {
+  OFFICIAL_OPENAI_BASE_URL,
+  resolveOpenAiCredentials,
+  resolveSharedOpenAiModel,
+} from './grading-openai-runtime';
 
 const MAX_EXTRACTED_CONTENT_CHARS = 8000;
-// OPENAI_MODEL is a reasoning model (gpt-5.6-luna): reasoning tokens count against
+// OPENAI_MODEL is a reasoning model (gpt-6-luna): reasoning tokens count against
 // this budget on top of the transcribed essay text, so it carries headroom over 4096.
 const OPENAI_EXTRACTION_MAX_COMPLETION_TOKENS = 8000;
 const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.heic']);
@@ -34,26 +47,29 @@ export class FileExtractionService {
   private readonly model: string;
   private readonly logger = new Logger(FileExtractionService.name);
 
-  constructor(private readonly configService: ConfigService) {
-    const apiKey = this.configService.get<string>('OPENAI_API_KEY');
-    if (!apiKey) {
-      throw new Error('OPENAI_API_KEY environment variable is required');
-    }
-
-    const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
-    this.model = this.configService.get<string>('OPENAI_MODEL', 'gpt-4o-mini');
-    this.openai = new OpenAI({ apiKey, baseURL, timeout: 13_000 });
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly aiUsageLogService: AiUsageLogService,
+  ) {
+    const { apiKey, baseURL } = resolveOpenAiCredentials(this.configService);
+    this.model = resolveSharedOpenAiModel(this.configService);
+    this.openai = new OpenAI({
+      apiKey,
+      baseURL: baseURL ?? OFFICIAL_OPENAI_BASE_URL,
+      timeout: 13_000,
+    });
   }
 
-  async extractText(file: Express.Multer.File): Promise<string> {
+  async extractText(file: Express.Multer.File, userId?: string | null): Promise<string> {
     const extension = path.extname(file.originalname).toLowerCase();
+    const resolvedUserId = typeof userId === 'string' && userId.trim() ? userId.trim() : 'system';
 
     if (IMAGE_EXTENSIONS.has(extension)) {
-      return this.extractWithOpenAi(file, this.buildImageContent(file, extension));
+      return this.extractWithOpenAi(file, this.buildImageContent(file, extension), resolvedUserId);
     }
 
     if (extension === '.pdf') {
-      return this.extractWithOpenAi(file, this.buildPdfContent(file));
+      return this.extractWithOpenAi(file, this.buildPdfContent(file), resolvedUserId);
     }
 
     if (extension === '.docx') {
@@ -66,11 +82,13 @@ export class FileExtractionService {
   private async extractWithOpenAi(
     file: Express.Multer.File,
     content: OpenAiExtractionContentPart[],
+    userId: string,
   ): Promise<string> {
-    let extracted = '';
+    const startTime = Date.now();
+    let response: OpenAI.Chat.Completions.ChatCompletion;
 
     try {
-      const response = await this.openai.chat.completions.create({
+      response = await this.openai.chat.completions.create({
         model: this.model,
         messages: [
           {
@@ -81,13 +99,51 @@ export class FileExtractionService {
         ],
         max_completion_tokens: OPENAI_EXTRACTION_MAX_COMPLETION_TOKENS,
       });
-      extracted = response.choices[0]?.message?.content ?? '';
     } catch (err) {
+      this.logExtraction(
+        userId,
+        Date.now() - startTime,
+        ZERO_EXTRACTION_TOKENS,
+        classifyExtractionProviderFailure(err),
+      );
       this.logger.error(`OpenAI file extraction failed: ${this.describeFileForLogs(file)}`, err);
       throw new InternalServerErrorException('Failed to extract text from file');
     }
 
-    return this.normalizeExtractedText(extracted);
+    const latencyMs = Date.now() - startTime;
+    const tokens = readExtractionUsageTokens(response.usage);
+    const extracted = response.choices[0]?.message?.content ?? '';
+
+    let normalized: string;
+    try {
+      normalized = this.normalizeExtractedText(extracted);
+    } catch (err) {
+      this.logExtraction(userId, latencyMs, tokens, {
+        success: false,
+        error: 'No text could be extracted',
+        failureCode: 'empty_response',
+      });
+      throw err;
+    }
+
+    this.logExtraction(userId, latencyMs, tokens, { success: true });
+    return normalized;
+  }
+
+  private logExtraction(
+    userId: string,
+    latencyMs: number,
+    tokens: ExtractionTokenCounts,
+    outcome: ExtractionUsageOutcome,
+  ): void {
+    this.aiUsageLogService.logUsage({
+      userId,
+      type: 'extraction',
+      model: this.model,
+      latencyMs,
+      ...tokens,
+      ...outcome,
+    });
   }
 
   private buildImageContent(file: Express.Multer.File, extension: string): OpenAiExtractionContentPart[] {

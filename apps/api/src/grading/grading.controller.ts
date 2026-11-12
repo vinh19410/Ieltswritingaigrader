@@ -175,7 +175,7 @@ export class GradingController {
     }
 
     try {
-      const content = await this.fileExtractionService.extractText(file);
+      const content = await this.fileExtractionService.extractText(file, userId);
       const essayParsed = fileEssaySubmissionSchema.safeParse({ ...parsed.data, content });
       if (!essayParsed.success) {
         throw new BadRequestException({

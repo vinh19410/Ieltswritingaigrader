@@ -15,8 +15,10 @@ import { buildGradingPrompt } from './grading-prompt-builder';
 import { AiUsageLogService } from '../ai-usage-log/ai-usage-log.service';
 import {
   createGradingOpenAiClient,
+  GRADING_MAX_COMPLETION_TOKENS,
   GRADING_OPENAI_MAX_ATTEMPTS,
   resolveModelForTask,
+  resolveOpenAiCredentials,
 } from './grading-openai-runtime';
 import {
   applyErrorCriterionDerivation,
@@ -34,12 +36,6 @@ import {
   type QuestionVisualContentResolver,
 } from './question-visual-content-identity';
 
-// gpt-5.6-luna is a reasoning model: its internal reasoning tokens count against
-// max_completion_tokens. With the two added Task 2 blocks (logic-chain + sentence
-// table) the visible output is also longer, so a tighter budget risks
-// finish_reason=length, which the validator rejects. Headroom over the previous 8000.
-const GRADING_MAX_COMPLETION_TOKENS = 12000;
-
 @Injectable()
 export class GradingService {
   private readonly openai: OpenAI;
@@ -52,11 +48,7 @@ export class GradingService {
     private readonly aiUsageLogService: AiUsageLogService,
     private readonly eventEmitter: EventEmitter2,
   ) {
-    const apiKey = this.configService.get<string>('OPENAI_API_KEY');
-    if (!apiKey) {
-      throw new Error('OPENAI_API_KEY environment variable is required');
-    }
-    const baseURL = this.configService.get<string>('OPENAI_BASE_URL');
+    const { apiKey, baseURL } = resolveOpenAiCredentials(this.configService);
     this.openai = createGradingOpenAiClient({ apiKey, baseURL });
   }
 

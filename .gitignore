@@ -113,3 +113,5 @@ dump/
 # ak plan migrate tombstones (local plan-store import markers)
 *.agentkit-migrated
 .zcode/
+.agentkit/
+.omp/

@@ -62,6 +62,26 @@ describe('parseGradingEvalArgs', () => {
     assert.equal(args.maxAttempts, 3)
   })
 
+  it('defaults modelNames to gpt-6-luna when CLI and env model overrides are omitted', () => {
+    const args = parseGradingEvalArgs(['--input', 'cases.json'], {})
+
+    assert.deepEqual(args.modelNames, ['gpt-6-luna'])
+  })
+
+  it('falls back to gpt-6-luna when OPENAI_MODEL or OPENAI_EVAL_MODELS contains only whitespace', () => {
+    assert.deepEqual(
+      parseGradingEvalArgs(['--input', 'cases.json'], { OPENAI_MODEL: '   ' }).modelNames,
+      ['gpt-6-luna'],
+    )
+    assert.deepEqual(
+      parseGradingEvalArgs(['--input', 'cases.json'], {
+        OPENAI_EVAL_MODELS: '   ',
+        OPENAI_MODEL: '  gpt-5.6-luna  ',
+      }).modelNames,
+      ['gpt-5.6-luna'],
+    )
+  })
+
   it('rejects unknown flags', () => {
     assert.throws(
       () => parseGradingEvalArgs(['--input', 'cases.json', '--modles', 'typo']),

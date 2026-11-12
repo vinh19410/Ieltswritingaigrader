@@ -903,3 +903,63 @@ function createSequencedOpenAiClient(responseBodies: unknown[]) {
     },
   };
 }
+
+function createEnvConfig(values: Record<string, string | undefined>) {
+  return {
+    get<T = string>(key: string): T | undefined {
+      return values[key] as T | undefined;
+    },
+  };
+}
+
+describe('GradingService constructor credentials', () => {
+  function constructGradingService(values: Record<string, string | undefined>) {
+    return new GradingService(
+      createMemoryDb(new ObjectId()) as never,
+      createEnvConfig(values) as never,
+      createUsageLogger() as never,
+      createEventEmitter() as never,
+    );
+  }
+
+  it('throws at boot when OPENAI_API_KEY is missing, empty, or whitespace-only', () => {
+    for (const rawKey of [undefined, '', '   ']) {
+      assert.throws(
+        () => constructGradingService({ OPENAI_API_KEY: rawKey }),
+        /OPENAI_API_KEY environment variable is required/,
+      );
+    }
+  });
+
+  it('trims padded OPENAI_API_KEY and OPENAI_BASE_URL while preserving client budget', () => {
+    const service = constructGradingService({
+      OPENAI_API_KEY: '  sk-test-key  ',
+      OPENAI_BASE_URL: '  https://gateway.example.com/v1  ',
+    });
+
+    assert.equal(service['openai'].apiKey, 'sk-test-key');
+    assert.equal(service['openai'].baseURL, 'https://gateway.example.com/v1');
+    assert.equal(service['openai'].timeout, 120_000);
+    assert.equal(service['openai'].maxRetries, 1);
+  });
+
+  it('resolves unset, empty, and whitespace-only OPENAI_BASE_URL to official OpenAI even when ambient process.env.OPENAI_BASE_URL is set', () => {
+    const previousBaseUrl = process.env.OPENAI_BASE_URL;
+    process.env.OPENAI_BASE_URL = 'https://ambient-proxy.example.com/v1';
+    try {
+      for (const rawBaseUrl of [undefined, '', '   ']) {
+        const service = constructGradingService({
+          OPENAI_API_KEY: 'sk-test-key',
+          OPENAI_BASE_URL: rawBaseUrl,
+        });
+        assert.equal(service['openai'].baseURL, 'https://api.openai.com/v1');
+      }
+    } finally {
+      if (previousBaseUrl === undefined) {
+        delete process.env.OPENAI_BASE_URL;
+      } else {
+        process.env.OPENAI_BASE_URL = previousBaseUrl;
+      }
+    }
+  });
+});

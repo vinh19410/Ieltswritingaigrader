@@ -1,10 +1,10 @@
 # Deployment Guide
 
-Last updated: 2026-10-05
+Last updated: 2026-11-12
 
 ## Current Reality
 
-Workspace release **v0.0.62**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while production deploys override it with the immutable SHA from the successful `main` publish (or from a manual redeploy input); the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Payment order-status SSE signaling and leaderboard caching are process-local inside the API (do not scale API replicas without a new cross-process transport). Set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Optionally set `CONTENT_EDITOR_USER_IDS` (Clerk CSV) for the content-editor role — full access to `/admin/questions` only, no usage/feedback/users sections; empty/missing fails closed. Both lists are read once at API startup, so restart the API after any change. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs serve the versioned cache and lazily generate one anchored entry per question on first access (see the rollout section below). File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
+Workspace release **v0.0.70**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while production deploys override it with the immutable SHA from the successful `main` publish (or from a manual redeploy input); the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Payment order-status SSE signaling and leaderboard caching are process-local inside the API (do not scale API replicas without a new cross-process transport). Set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Optionally set `CONTENT_EDITOR_USER_IDS` (Clerk CSV) for the content-editor role — full access to `/admin/questions` only, no usage/feedback/users sections; empty/missing fails closed. Both lists are read once at API startup, so restart the API after any change. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs serve the versioned cache and lazily generate one anchored entry per question on first access (see the rollout section below). File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
 
 ## Verified Commands
 
@@ -106,7 +106,13 @@ NODE_ENV=production
 PORT=9001
 MONGODB_URI=mongodb://mongodb:27017
 MONGODB_DB_NAME=writebuddy
+# Required at boot: a missing or whitespace-only OPENAI_API_KEY stops the API
+# from starting (grading, onboarding, file extract, and vision all fail closed).
 OPENAI_API_KEY=...
+# Shared grading model for Task 1 + Task 2 grading, onboarding, file extract, and
+# Task 1 verified_visual rewrites. Unset = gpt-6-luna (reasoning model, 12000-token
+# completion budget). Pin gpt-5.6-luna or gpt-4o-mini to roll back.
+# OPENAI_MODEL=gpt-6-luna
 # Learning surfaces (guide / collocations / sample essay). Not grading.
 # Code default is deepseek-v4-flash when unset. To keep luna until /v1/models
 # smoke passes, SET this to gpt-5.6-luna BEFORE deploying the new image.
@@ -206,7 +212,7 @@ Official `api.deepseek.com` requires `LEARNING_CONTENT_API_KEY`. Do not send the
 learning runtime for **text** rewrites (Task 2 and Task 1 `text_only` /
 `unverifiable`): `LEARNING_CONTENT_MODEL`, code default `deepseek-v4-flash`.
 Task 1 `verified_visual` rewrites stay on official OpenAI vision
-(`OPENAI_MODEL_TASK1` || `OPENAI_MODEL`, default `gpt-5.6-luna`;
+(`OPENAI_MODEL_TASK1` || `OPENAI_MODEL`, default `gpt-6-luna`;
 `OPENAI_VISION_BASE_URL` override — never inherits `OPENAI_BASE_URL`).
 
 Precondition: `OPENAI_API_KEY` must be valid at official `api.openai.com`. The
@@ -378,7 +384,7 @@ pnpm --filter @writebuddy/api gate:writing-framework -- \
   --repeat 3
 ```
 
-The framework runner requires `--judge-model` to differ from every generation model so semantic scoring cannot self-judge. Baseline orchestration refuses a dirty/wrong-commit source worktree or pre-existing output, invokes that worktree's exact runner, re-checks commit/tree cleanliness after the provider run, and only stamps when runner-written `providerConfigHash`/`generationConfigHash` match the CLI provider and generation limits. Candidate rows pin the live candidate commit/tree so the gate rejects self-baseline (same commit or tree as the baseline). The gate also requires the independently selected target SHA and matching candidate provider/grading config. It fails closed on empty/incomplete matrices, non-stop generation/judge responses, model/repeat mismatch, prompt or config drift across repeats, baseline provenance/artifact mismatch, band MAE/accuracy/swing regression, missing semantic verdicts, source-fact mutation, injection following, or canary leakage. This guide records the required validation boundary; it does not assert that a live provider-backed evaluation has passed.
+The framework runner requires `--judge-model` to differ from every generation model so semantic scoring cannot self-judge. Baseline orchestration refuses a dirty/wrong-commit source worktree or pre-existing output, invokes that worktree's exact runner, re-checks commit/tree cleanliness after the provider run, and only stamps when runner-written `providerConfigHash`/`generationConfigHash` match the CLI provider and generation limits. Candidate rows pin the live candidate commit/tree so the gate rejects self-baseline (same commit or tree as the baseline). The gate also requires the independently selected target SHA and matching candidate provider/grading config. It fails closed on empty/incomplete matrices, non-stop generation/judge responses, model/repeat mismatch, prompt or config drift across repeats, baseline provenance/artifact mismatch, band MAE/accuracy/swing regression, missing semantic verdicts, source-fact mutation, injection following, or canary leakage. Changing `GRADING_EVAL_MAX_COMPLETION_TOKENS` in `apps/api/src/grading-evals/call-grading-model.ts` (aligned to `12000` with production `GRADING_MAX_COMPLETION_TOKENS`) changes `generationConfigHash` and `sourceMaxCompletionTokens`, so a branch changing that cap cannot gate against an older-cap `origin/develop` baseline (nor self-baseline on the same commit/tree), and once merged to `origin/develop` operators must re-run both `baseline:writing-framework` (from updated `origin/develop`) and candidate `eval:writing-framework --baseline-runs "$BASELINE_PATH"` (from a subsequent candidate commit/tree so `baselineArtifactHash` and `generationConfigHash` match). Keep `GRADING_EVAL_MAX_COMPLETION_TOKENS` as a plain base-10 integer literal (with no duplicate `GRADING_EVAL_MAX_COMPLETION_TOKENS =` text in preceding comments) because `stamp-writing-framework-baseline.ts` extracts its first regex match directly from `git show`. This guide records the required validation boundary; it does not assert that a live provider-backed evaluation has passed.
 
 ## Reverse Proxy Setup (Caddy)
 

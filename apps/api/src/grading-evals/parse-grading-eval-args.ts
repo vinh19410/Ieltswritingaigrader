@@ -1,4 +1,5 @@
 import { resolve } from 'node:path'
+import { resolveSharedOpenAiModel } from '../grading/grading-openai-runtime'
 import { normalizeProviderBaseUrl } from './eval-artifact-identity'
 
 export class GradingEvalUsageError extends Error {
@@ -74,7 +75,12 @@ export function parseGradingEvalArgs(
   const inputPath = getString(parsed, 'input')
   if (!inputPath) throw new GradingEvalUsageError('Missing required --input <file>')
 
-  const modelNames = splitCsv(getString(parsed, 'models') ?? env.OPENAI_EVAL_MODELS ?? env.OPENAI_MODEL ?? 'gpt-4o-mini')
+  const cliModels = getString(parsed, 'models')
+  const envEvalModels = env.OPENAI_EVAL_MODELS?.trim() || undefined
+  const sharedModel = resolveSharedOpenAiModel({
+    get: <T = string>(key: string) => env[key] as T | undefined,
+  })
+  const modelNames = splitCsv(cliModels ?? envEvalModels ?? sharedModel)
   if (modelNames.length === 0) throw new GradingEvalUsageError('At least one model is required')
 
   return {
