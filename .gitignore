@@ -116,3 +116,4 @@ dump/
 .agentkit/
 .omp/
 .video_agent/
+actions-runner/
