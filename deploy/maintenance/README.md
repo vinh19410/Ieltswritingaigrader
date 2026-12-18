@@ -12,7 +12,9 @@ deploy/maintenance/
 ├── public/
 │   └── maintenance.html            # Generated static HTML fallback (do not edit manually)
 ├── scripts/
-│   └── build-html.mjs              # Generates & sync-checks public/maintenance.html from src/template.js
+│   ├── build-html.mjs              # Generates & sync-checks public/maintenance.html from src/template.js
+│   ├── vps-maintenance-ops.sh      # Local CI runner wrapper for SSH/SCP VPS maintenance actions
+│   └── vps-remote-maintenance.sh   # Remote VPS script executed over SSH (preflight, stage, status, enable, disable)
 ├── src/
 │   ├── config.js                   # Env/KV config resolution, defaults, login-path matcher, Retry-After
 │   ├── http-headers.js             # Anti-cache/security headers, CORS helpers, JSON/HTML negotiation, CSP builder
@@ -23,6 +25,8 @@ deploy/maintenance/
 │   └── worker.js                   # Cloudflare Worker entrypoint (handleMaintenanceRequest)
 └── tests/
     ├── template.test.mjs           # EDGE-16..EDGE-19: XSS/CSP/static sync/Caddyfile tests
+    ├── vps-remote.test.mjs         # Remote VPS script edge-case & fail-closed tests
+    ├── vps-workflow.test.mjs       # VPS maintenance workflow, ops wrapper & remote script tests
     └── worker.test.mjs             # EDGE-01..EDGE-15: Worker routing, KV, CORS, bypass & header tests
 ```
 
@@ -105,10 +109,10 @@ npm run build
 # Verify public/maintenance.html matches src/template.js byte-for-byte
 npm run check:sync
 
-# Run Worker + Template test suites (14 tests)
+# Run all automated test suites in deploy/maintenance (worker, template & VPS workflow)
 npm test
 
-# Run both sync check and tests (required before deploy)
+# Run both sync check and all automated test suites in deploy/maintenance (required before deploy)
 npm run verify
 ```
 
@@ -201,6 +205,26 @@ sudo touch /var/www/maintenance/maintenance.flag
 # Disable maintenance
 sudo rm -f /var/www/maintenance/maintenance.flag
 ```
+
+### Operating via GitHub Actions (`.github/workflows/vps-maintenance.yml`)
+
+Once `.github/workflows/vps-maintenance.yml` is merged to `main`, operators can also run VPS maintenance checks and toggles manually (`workflow_dispatch`) on `[self-hosted, Linux, X64]` using existing repo secrets (`VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, and optional `DISCORD_WEBHOOK_URL`):
+
+- **Optional input `vps_maintenance_dir`** (default `/var/www/maintenance`): absolute maintenance asset/flag directory on the VPS used across `preflight`, `stage`, `status`, `enable`, and `disable`.
+- `preflight` (empty `confirm_phrase`) — *READ-ONLY*: checks `user`/`sudo`, Caddy version, sanitized `/etc/caddy/Caddyfile` summary, `caddy validate` on live Caddyfile & `Caddyfile.maintenance.example`, and `/health`.
+- `stage` (`confirm_phrase: STAGE`) — *T-24h safe*: uploads `maintenance.html` and `Caddyfile.maintenance.example` to `vps_maintenance_dir` (default `/var/www/maintenance`) with SHA-256 verification and `caddy validate`; never overwrites live `/etc/caddy/Caddyfile` or creates `maintenance.flag`.
+- `status` (empty `confirm_phrase`) — *READ-ONLY*: inspects `maintenance.flag`, `caddy`, `/health`, and `/_maintenance/status`.
+- `enable` (`confirm_phrase: ENABLE_MAINTENANCE`) — *T-0*: fail-closed unless `maintenance.html` is staged in `vps_maintenance_dir` and `caddy adapt` confirms the live `/etc/caddy/Caddyfile` effective config references both `maintenance.flag` and `vps_maintenance_dir`, then creates `maintenance.flag`.
+- `disable` (`confirm_phrase: DISABLE_MAINTENANCE`) — *T+0 / Rollback*: removes `maintenance.flag` from `vps_maintenance_dir` and re-checks `/health` and `/_maintenance/status`.
+
+> **Safety boundary:** CI intentionally never overwrites live `/etc/caddy/Caddyfile`. Run `preflight` first, then integrate the `api.writebuddy.io.vn` maintenance block into `/etc/caddy/Caddyfile`.
+
+Quick CLI example:
+```bash
+gh workflow run vps-maintenance.yml --ref main -f action=preflight
+```
+
+See [docs/cloudflare-migration-maintenance-runbook.md](../../docs/cloudflare-migration-maintenance-runbook.md) (Section 4) for the full runbook.
 
 ---
 

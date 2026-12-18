@@ -1,0 +1,197 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ACTION="${1:-}"; MAINT_DIR="${2:-}"; REMOTE_TMP="${3:-}"; HTML_SHA256="${4:-}"; CADDY_SHA256="${5:-}"
+CADDYFILE="${CADDYFILE:-/etc/caddy/Caddyfile}"
+HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:9001/health}"
+STATUS_URL="${STATUS_URL:-https://api.writebuddy.io.vn/_maintenance/status}"
+SYSTEMCTL_BIN="${SYSTEMCTL_BIN:-systemctl}"; CURL_BIN="${CURL_BIN:-curl}"
+
+cleanup() {
+  local rc=$?; trap - EXIT INT TERM HUP
+  if [[ -n "${REMOTE_TMP:-}" && "$REMOTE_TMP" =~ ^/tmp/wb-maint-[A-Za-z0-9._-]+$ && "$REMOTE_TMP" != *".."* ]]; then
+    rm -rf -- "$REMOTE_TMP"
+  fi
+  exit "$rc"
+}
+trap cleanup EXIT
+trap 'exit 143' INT TERM HUP
+
+die() { printf '[REMOTE-ERROR] %s\n' "$*" >&2; exit 1; }
+log() { printf '[REMOTE] %s\n' "$*"; }
+
+case "$ACTION" in
+  preflight|stage|status|enable|disable) ;;
+  *) die "Invalid remote action: '$ACTION'" ;;
+esac
+if [[ ! "$MAINT_DIR" =~ ^/[A-Za-z0-9/_-]+$ ]] || [[ "$MAINT_DIR" == "/" ]] || [[ "$MAINT_DIR" == *".."* ]] || [[ "$MAINT_DIR" == *"//"* ]]; then
+  die "Invalid maintenance directory: '$MAINT_DIR'"
+fi
+if [[ -n "$REMOTE_TMP" ]] && { [[ ! "$REMOTE_TMP" =~ ^/tmp/wb-maint-[A-Za-z0-9._-]+$ ]] || [[ "$REMOTE_TMP" == *".."* ]]; }; then
+  die "Invalid remote temp directory: '$REMOTE_TMP'"
+fi
+
+resolve_caddy_bin() {
+  [[ -n "${CADDY_BIN:-}" ]] && { printf '%s' "$CADDY_BIN"; return 0; }
+  local c
+  if c="$(command -v caddy 2>/dev/null)"; then printf '%s' "$c"; return 0; fi
+  for c in /usr/bin/caddy /usr/local/bin/caddy /usr/sbin/caddy; do [[ -x "$c" ]] && { printf '%s' "$c"; return 0; }; done
+  return 1
+}
+CADDY_BIN="$(resolve_caddy_bin || true)"
+has_caddy() { [[ -n "$CADDY_BIN" ]] && { [[ -x "$CADDY_BIN" ]] || command -v "$CADDY_BIN" >/dev/null 2>&1; }; }
+has_sudo_nopass() { command -v sudo >/dev/null 2>&1 && sudo -n true >/dev/null 2>&1; }
+flag_state() { [[ -f "$MAINT_DIR/maintenance.flag" ]] && printf 'ENABLED' || printf 'DISABLED'; }
+
+run_priv() {
+  if [[ "$(id -u)" -eq 0 ]]; then "$@"
+  elif has_sudo_nopass; then sudo -n "$@"
+  else die "Insufficient privileges for user '$(whoami)'; require root or passwordless sudo for: $*"; fi
+}
+write_maint_dir() {
+  if [[ -d "$MAINT_DIR" && -w "$MAINT_DIR" ]]; then "$@"
+  elif [[ ! -e "$MAINT_DIR" && -w "$(dirname "$MAINT_DIR")" ]]; then "$@"
+  else run_priv "$@"; fi
+}
+read_caddyfile() {
+  if [[ -r "$CADDYFILE" ]] || { [[ "$(id -u)" -eq 0 ]] && [[ -f "$CADDYFILE" ]]; }; then cat "$CADDYFILE"
+  elif has_sudo_nopass && sudo -n test -r "$CADDYFILE" 2>/dev/null; then sudo -n cat "$CADDYFILE"
+  else return 1; fi
+}
+adapt_caddyfile() {
+  has_caddy || return 1
+  local out=""
+  if out="$("$CADDY_BIN" adapt --adapter caddyfile --config "$CADDYFILE" 2>/dev/null)" && [[ -n "$out" ]]; then
+    printf '%s' "$out"; return 0
+  fi
+  if [[ "$(id -u)" -ne 0 ]] && has_sudo_nopass \
+    && out="$(run_priv "$CADDY_BIN" adapt --adapter caddyfile --config "$CADDYFILE" 2>/dev/null)" && [[ -n "$out" ]]; then
+    printf '%s' "$out"; return 0
+  fi
+  return 1
+}
+file_sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum -- "$1" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 -- "$1" | awk '{print $1}'
+  else die "Neither sha256sum nor shasum is installed on VPS."; fi
+}
+verify_sha256() {
+  local file_path="$1" expected="$2" label="$3" actual
+  [[ -f "$file_path" ]] || die "Uploaded file missing: $label ($file_path)"
+  [[ -n "$expected" ]] || die "Expected SHA-256 missing for $label"
+  actual="$(file_sha256 "$file_path")"
+  [[ "$actual" == "$expected" ]] || die "SHA-256 mismatch for $label: expected=$expected actual=$actual"
+  log "SHA-256 verified for $label ($actual)"
+}
+install_atomic() {
+  local src="$1" name="$2" tmp="$MAINT_DIR/.${2}.tmp.$$"
+  write_maint_dir cp -- "$src" "$tmp"
+  write_maint_dir chmod 0644 -- "$tmp"
+  write_maint_dir mv -f -- "$tmp" "$MAINT_DIR/$name"
+}
+
+check_caddy_service() {
+  if ! command -v "$SYSTEMCTL_BIN" >/dev/null 2>&1; then log "caddy service: systemctl unavailable"; return 0; fi
+  local state=""
+  if state="$("$SYSTEMCTL_BIN" is-active caddy 2>/dev/null)"; then log "caddy service: $state"
+  elif has_sudo_nopass && state="$(sudo -n "$SYSTEMCTL_BIN" is-active caddy 2>/dev/null)"; then log "caddy service: $state"
+  else log "caddy service: ${state:-unknown (check sudo or service state)}"; fi
+}
+probe_url() {
+  local label="$1" url="$2" out=""; shift 2
+  if ! command -v "$CURL_BIN" >/dev/null 2>&1; then log "probe $label: curl unavailable"; return 0; fi
+  if out="$("$CURL_BIN" -sS --max-time 5 ${@+"$@"} -w ' [HTTP %{http_code}]' "$url" 2>&1)"; then
+    log "probe $label: $(printf '%s' "$out" | tr '\r\n' ' ' | cut -c1-240)"
+    if [[ "$label" == "local-caddy" && "$out" != *'"maintenance":true'* ]]; then
+      log 'WARN: local Caddy probe did not return "maintenance":true (verify Caddy reload).'
+    fi
+  elif [[ "$label" == "local-caddy" ]]; then
+    log "WARN: local Caddy probe unreachable (${out:-curl error}); verify Caddy service and reload."
+  else
+    log "probe $label: unreachable (${out:-curl error})"
+  fi
+}
+
+do_preflight() {
+  log "User: $(whoami) | $(id)"
+  if [[ "$(id -u)" -eq 0 ]]; then log "Privilege mode: root"
+  elif has_sudo_nopass; then log "Privilege mode: sudo-nopass"
+  else log "Privilege mode: no-sudo"; fi
+  has_caddy && log "Caddy version ($CADDY_BIN): $("$CADDY_BIN" version 2>&1 || true)" || log "Caddy version: not found"
+  check_caddy_service
+  [[ -d "$MAINT_DIR" ]] && log "Maintenance dir: $(ls -ld "$MAINT_DIR")" || log "Maintenance dir: $MAINT_DIR does not exist yet"
+  log "maintenance.flag: $(flag_state)"
+
+  local caddy_content="" stripped="" total_lines has_flag has_trusted sanitized
+  if caddy_content="$(read_caddyfile)"; then
+    total_lines="$(printf '%s\n' "$caddy_content" | wc -l | awk '{print $1}')"
+    stripped="$(printf '%s\n' "$caddy_content" | sed 's/#.*$//')"
+    has_flag="no"; [[ "$stripped" == *"maintenance.flag"* ]] && has_flag="yes"
+    has_trusted="no"; [[ "$stripped" == *"trusted_proxies"* ]] && has_trusted="yes"
+    log "Caddyfile ($CADDYFILE): lines=$total_lines maintenance.flag=$has_flag trusted_proxies=$has_trusted"
+    sanitized="$(printf '%s\n' "$caddy_content" | sed -E 's#(://)[^/@[:space:]]+@#\1***@#g' | { grep -Eiv 'basic_?auth|authorization|token|secret|password|api_key|bearer' || true; })"
+    printf '%s\n' "$sanitized" | { grep -E '^[[:space:]]*([^#[:space:]][^#]*\{[[:space:]]*$|reverse_proxy[[:space:]])' || true; } | sed 's/^/[CADDY] /'
+    if has_caddy; then
+      if "$CADDY_BIN" validate --config "$CADDYFILE" >/dev/null 2>&1; then log "Live Caddyfile validation: PASS"
+      elif [[ "$(id -u)" -ne 0 ]] && has_sudo_nopass && run_priv "$CADDY_BIN" validate --config "$CADDYFILE" >/dev/null 2>&1; then log "Live Caddyfile validation: PASS (via sudo)"
+      else log "Live Caddyfile validation: WARN/FAILED"; fi
+    fi
+  else log "Caddyfile ($CADDYFILE): unreadable by $(whoami)"; fi
+
+  local staged_caddy="$REMOTE_TMP/Caddyfile.maintenance.example"
+  verify_sha256 "$staged_caddy" "$CADDY_SHA256" "Caddyfile.maintenance.example"
+  has_caddy || die "caddy binary not found for validation"
+  "$CADDY_BIN" validate --adapter caddyfile --config "$staged_caddy"
+  log "Example Caddyfile validation: PASS"
+  probe_url "api-health" "$HEALTH_URL"
+}
+
+do_stage() {
+  verify_sha256 "$REMOTE_TMP/maintenance.html" "$HTML_SHA256" "maintenance.html"
+  verify_sha256 "$REMOTE_TMP/Caddyfile.maintenance.example" "$CADDY_SHA256" "Caddyfile.maintenance.example"
+  has_caddy || die "caddy binary not found for validation"
+  "$CADDY_BIN" validate --adapter caddyfile --config "$REMOTE_TMP/Caddyfile.maintenance.example"
+  write_maint_dir mkdir -p -m 0755 -- "$MAINT_DIR"
+  write_maint_dir chmod 0755 -- "$MAINT_DIR"
+  install_atomic "$REMOTE_TMP/maintenance.html" "maintenance.html"
+  install_atomic "$REMOTE_TMP/Caddyfile.maintenance.example" "Caddyfile.maintenance.example"
+  log "Staged assets in $MAINT_DIR (Caddyfile untouched). maintenance.flag: $(flag_state)"
+}
+
+do_status() {
+  log "maintenance.flag: $(flag_state)"
+  [[ -f "$MAINT_DIR/maintenance.html" ]] && log "maintenance.html: PRESENT ($MAINT_DIR/maintenance.html)" || log "maintenance.html: MISSING ($MAINT_DIR/maintenance.html)"
+  check_caddy_service; probe_url "api-health" "$HEALTH_URL"; probe_url "maintenance-status" "$STATUS_URL"
+}
+
+do_enable() {
+  [[ -f "$MAINT_DIR/maintenance.html" ]] || die "Cannot enable maintenance: missing $MAINT_DIR/maintenance.html (run stage first)."
+  local adapted="" flag="$MAINT_DIR/maintenance.flag"
+  adapted="$(adapt_caddyfile)" || die "Cannot enable maintenance: failed to adapt $CADDYFILE (unreadable, invalid, or caddy unavailable)."
+  [[ -n "$adapted" ]] || die "Cannot enable maintenance: caddy adapt returned empty configuration."
+  [[ "$adapted" == *"maintenance.flag"* ]] || die "Cannot enable maintenance: effective Caddy config does not reference maintenance.flag."
+  [[ "$adapted" == *"$MAINT_DIR"* ]] || die "Cannot enable maintenance: effective Caddy config does not reference $MAINT_DIR."
+  if [[ -f "$flag" ]]; then
+    log "maintenance.flag already exists (idempotent)"
+    [[ "$(stat -c %a "$flag" 2>/dev/null || true)" == "644" ]] || chmod 0644 -- "$flag" 2>/dev/null || run_priv chmod 0644 -- "$flag"
+  else
+    write_maint_dir touch -- "$flag"
+    write_maint_dir chmod 0644 -- "$flag"
+  fi
+  [[ -f "$flag" ]] || die "Failed to verify $flag after creation."
+  log "maintenance.flag: $(flag_state)"
+  check_caddy_service
+  probe_url "local-caddy" "$STATUS_URL" --resolve api.writebuddy.io.vn:443:127.0.0.1
+  probe_url "maintenance-status" "$STATUS_URL"
+}
+
+do_disable() {
+  write_maint_dir rm -f -- "$MAINT_DIR/maintenance.flag"
+  [[ ! -e "$MAINT_DIR/maintenance.flag" ]] || die "Failed to remove $MAINT_DIR/maintenance.flag."
+  log "maintenance.flag: $(flag_state)"
+  check_caddy_service; probe_url "api-health" "$HEALTH_URL"; probe_url "maintenance-status" "$STATUS_URL"
+}
+
+case "$ACTION" in
+  preflight) do_preflight ;; stage) do_stage ;; status) do_status ;; enable) do_enable ;; disable) do_disable ;;
+esac
