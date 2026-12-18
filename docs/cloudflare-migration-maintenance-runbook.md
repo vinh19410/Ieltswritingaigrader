@@ -221,7 +221,9 @@ Ngoài thao tác SSH trực tiếp, operator có thể vận hành bước chu�
 - **Điều kiện tiên quyết:** File `.github/workflows/vps-maintenance.yml` phải được merge lên nhánh mặc định **`main`** thì mới kích hoạt được trên GitHub Actions UI hoặc qua `gh workflow run`.
 
 > [!IMPORTANT]
-> **Bảo vệ cấu hình Caddy live:** CI cố tình **không** tự ghi đè `/etc/caddy/Caddyfile` đang chạy trên VPS để tránh làm sập dịch vụ. Hãy luôn chạy `preflight` trước để đọc cấu hình Caddy hiện tại, sau đó mới tích hợp block bảo trì `api.writebuddy.io.vn` vào `/etc/caddy/Caddyfile`.
+> **Quy trình vận hành chuẩn & Bảo vệ cấu hình Caddy live:**
+> Thực hiện theo thứ tự: `preflight` → `stage` (`STAGE`) → `apply-caddy` (`APPLY_CADDY`) → `enable` (`ENABLE_MAINTENANCE`) → `disable` (`DISABLE_MAINTENANCE`).
+> Action `apply-caddy` yêu cầu đã chạy `stage` trước (`maintenance.html` tồn tại trong `vps_maintenance_dir`), tự động tạo bản sao lưu `/etc/caddy/Caddyfile.bak.<YYYYMMDD-HHMMSS>.<pid>`, chỉ thay thế block `api.writebuddy.io.vn` (giữ nguyên `:80` và các block khác, thay đúng `vps_maintenance_dir`), chạy `caddy validate` + `caddy adapt` rồi mới reload Caddy; nếu reload lỗi sẽ tự động rollback từ file backup. Action này hỗ trợ chạy lại idempotent và không tạo, không xóa hay tác động tới `maintenance.flag` (giữ nguyên trạng thái hiện có).
 
 ### Các `action` được hỗ trợ
 
@@ -229,6 +231,7 @@ Ngoài thao tác SSH trực tiếp, operator có thể vận hành bước chu�
 | --- | --- | --- |
 | `preflight` | *(để trống)* | **READ-ONLY:** kiểm tra quyền `user`/`sudo`, phiên bản Caddy, tóm tắt `/etc/caddy/Caddyfile` (tự động lọc bỏ dòng chứa bí mật), chạy `caddy validate` trên Caddyfile đang chạy và `Caddyfile.maintenance.example`, kiểm tra `/health`. |
 | `stage` | `STAGE` | **T-24h an toàn:** đẩy `maintenance.html` và `Caddyfile.maintenance.example` lên `vps_maintenance_dir` (mặc định `/var/www/maintenance`, có kiểm tra SHA-256) và `caddy validate`; **tuyệt đối không** ghi đè `/etc/caddy/Caddyfile` live và **không** tạo `maintenance.flag`. |
+| `apply-caddy` | `APPLY_CADDY` | **T-24h tích hợp Caddy:** yêu cầu đã chạy `stage` (`maintenance.html` tồn tại), backup `/etc/caddy/Caddyfile.bak.<YYYYMMDD-HHMMSS>.<pid>`, chỉ thay block `api.writebuddy.io.vn` (giữ nguyên `:80` và block khác, thay đúng `vps_maintenance_dir`), chạy `caddy validate` + `caddy adapt` và reload Caddy (tự động rollback nếu reload lỗi); idempotent và không tạo, không xóa hay tác động tới `maintenance.flag` (giữ nguyên trạng thái hiện có). |
 | `status` | *(để trống)* | **READ-ONLY:** kiểm tra trạng thái `maintenance.flag`, `caddy`, `/health` và `/_maintenance/status`. |
 | `enable` | `ENABLE_MAINTENANCE` | **T-0:** fail-closed trừ khi `maintenance.html` đã sẵn sàng trong `vps_maintenance_dir` và `caddy adapt` xác nhận cấu hình `/etc/caddy/Caddyfile` đang chạy tham chiếu cả `maintenance.flag` lẫn `vps_maintenance_dir`; sau đó mới tạo `maintenance.flag`. |
 | `disable` | `DISABLE_MAINTENANCE` | **T+0 / Rollback:** xóa `maintenance.flag` trong `vps_maintenance_dir`, kiểm tra lại `/health` và `/_maintenance/status`. |

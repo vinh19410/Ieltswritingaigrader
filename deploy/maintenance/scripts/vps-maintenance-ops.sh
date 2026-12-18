@@ -38,6 +38,9 @@ case "$ACTION" in
   stage)
     [[ "$CONFIRM_PHRASE" == "STAGE" ]] || die "Action 'stage' requires CONFIRM_PHRASE=STAGE."
     ;;
+  apply-caddy)
+    [[ "$CONFIRM_PHRASE" == "APPLY_CADDY" ]] || die "Action 'apply-caddy' requires CONFIRM_PHRASE=APPLY_CADDY."
+    ;;
   enable)
     [[ "$CONFIRM_PHRASE" == "ENABLE_MAINTENANCE" ]] || die "Action 'enable' requires CONFIRM_PHRASE=ENABLE_MAINTENANCE."
     ;;
@@ -45,7 +48,7 @@ case "$ACTION" in
     [[ "$CONFIRM_PHRASE" == "DISABLE_MAINTENANCE" ]] || die "Action 'disable' requires CONFIRM_PHRASE=DISABLE_MAINTENANCE."
     ;;
   *)
-    die "Invalid ACTION '${ACTION}'. Allowed: preflight, stage, status, enable, disable."
+    die "Invalid ACTION '${ACTION}'. Allowed: preflight, stage, apply-caddy, status, enable, disable."
     ;;
 esac
 
@@ -77,11 +80,13 @@ REMOTE_SCRIPT="$SCRIPT_DIR/vps-remote-maintenance.sh"
 
 HTML_SHA256=""
 CADDY_SHA256=""
+if [[ "$ACTION" == "preflight" || "$ACTION" == "stage" || "$ACTION" == "apply-caddy" ]]; then
+  [[ -f "$CADDY_FILE" ]] || die "Missing Caddyfile example: $CADDY_FILE"
+  CADDY_SHA256="$(compute_sha256 "$CADDY_FILE")"
+fi
 if [[ "$ACTION" == "preflight" || "$ACTION" == "stage" ]]; then
   [[ -f "$HTML_FILE" ]] || die "Missing maintenance HTML asset: $HTML_FILE"
-  [[ -f "$CADDY_FILE" ]] || die "Missing Caddyfile example: $CADDY_FILE"
   HTML_SHA256="$(compute_sha256 "$HTML_FILE")"
-  CADDY_SHA256="$(compute_sha256 "$CADDY_FILE")"
 fi
 
 KEY_FILE=""
@@ -118,7 +123,7 @@ SSH_OPTS=(
   -i "$KEY_FILE"
 )
 
-if [[ "$ACTION" == "preflight" || "$ACTION" == "stage" ]]; then
+if [[ "$ACTION" == "preflight" || "$ACTION" == "stage" || "$ACTION" == "apply-caddy" ]]; then
   log "Creating remote staging directory on ${VPS_HOST}"
   REMOTE_TMP="$("$SSH_BIN" "${SSH_OPTS[@]}" "$VPS_USER@$VPS_HOST" "mktemp -d /tmp/wb-maint-XXXXXX")"
   if [[ ! "$REMOTE_TMP" =~ ^/tmp/wb-maint-[A-Za-z0-9._-]+$ ]] || [[ "$REMOTE_TMP" == *".."* ]]; then
@@ -128,6 +133,9 @@ if [[ "$ACTION" == "preflight" || "$ACTION" == "stage" ]]; then
 
   if [[ "$ACTION" == "preflight" ]]; then
     log "Uploading Caddyfile.maintenance.example for read-only validation"
+    "$SCP_BIN" "${SSH_OPTS[@]}" "$CADDY_FILE" "$VPS_USER@$VPS_HOST:$REMOTE_TMP/Caddyfile.maintenance.example"
+  elif [[ "$ACTION" == "apply-caddy" ]]; then
+    log "Uploading Caddyfile.maintenance.example for apply-caddy"
     "$SCP_BIN" "${SSH_OPTS[@]}" "$CADDY_FILE" "$VPS_USER@$VPS_HOST:$REMOTE_TMP/Caddyfile.maintenance.example"
   else
     log "Uploading maintenance.html and Caddyfile.maintenance.example for staging"
