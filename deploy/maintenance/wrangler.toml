@@ -1,0 +1,34 @@
+name = "writebuddy-maintenance"
+main = "src/worker.js"
+compatibility_date = "2026-05-05"
+
+[vars]
+MAINTENANCE_MODE = "false"
+MAINTENANCE_SCOPE = "all"
+APP_NAME = "WriteBuddy"
+DEFAULT_LANG = "vi"
+MAINTENANCE_STEP = "2"
+ESTIMATED_END_TIME = ""
+MESSAGE_VI = ""
+MESSAGE_EN = ""
+SUPPORT_EMAIL = ""
+STATUS_URL = ""
+LOGIN_URL = "/sign-in"
+API_HOSTS = "api.writebuddy.io.vn"
+CORS_ALLOW_ORIGINS = "https://writebuddy.io.vn,https://app.writebuddy.vn"
+BYPASS_IPS = ""
+
+# Set BYPASS_SECRET securely via CLI (never commit secrets in wrangler.toml):
+#   wrangler secret put BYPASS_SECRET
+
+# Optional KV namespace for instant maintenance toggles without redeployment:
+# [[kv_namespaces]]
+# binding = "MAINTENANCE_KV"
+# id = "<your-kv-namespace-id>"
+
+# Optional Worker routes for Cloudflare cutover:
+# routes = [
+#   { pattern = "writebuddy.io.vn/*", zone_name = "writebuddy.io.vn" },
+#   { pattern = "api.writebuddy.io.vn/*", zone_name = "writebuddy.io.vn" },
+#   { pattern = "app.writebuddy.vn/*", zone_name = "writebuddy.vn" }
+# ]

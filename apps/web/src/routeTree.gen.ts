@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as FullscreenRouteImport } from './routes/_fullscreen'
 import { Route as AuthRouteImport } from './routes/_auth'
@@ -59,6 +60,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MaintenanceRoute = MaintenanceRouteImport.update({
+  id: '/maintenance',
+  path: '/maintenance',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -232,6 +238,7 @@ const AdminUsersUserIdSubmissionsSubmissionIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/maintenance': typeof MaintenanceRoute
   '/onboarding': typeof OnboardingRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -266,6 +273,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/maintenance': typeof MaintenanceRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/leaderboard': typeof AppLeaderboardRoute
@@ -300,6 +308,7 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/_fullscreen': typeof FullscreenRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
+  '/maintenance': typeof MaintenanceRoute
   '/onboarding': typeof OnboardingRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -337,6 +346,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/maintenance'
     | '/onboarding'
     | '/privacy'
     | '/terms'
@@ -371,6 +381,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/maintenance'
     | '/privacy'
     | '/terms'
     | '/leaderboard'
@@ -404,6 +415,7 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/_fullscreen'
     | '/admin'
+    | '/maintenance'
     | '/onboarding'
     | '/privacy'
     | '/terms'
@@ -443,6 +455,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRouteWithChildren
   FullscreenRoute: typeof FullscreenRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
+  MaintenanceRoute: typeof MaintenanceRoute
   OnboardingRoute: typeof OnboardingRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
@@ -470,6 +483,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/maintenance': {
+      id: '/maintenance'
+      path: '/maintenance'
+      fullPath: '/maintenance'
+      preLoaderRoute: typeof MaintenanceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -859,6 +879,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRouteWithChildren,
   FullscreenRoute: FullscreenRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
+  MaintenanceRoute: MaintenanceRoute,
   OnboardingRoute: OnboardingRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,

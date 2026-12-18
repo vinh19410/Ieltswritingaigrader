@@ -1,0 +1,142 @@
+# WriteBuddy VPS (116.118.9.81) — Caddy v2 Maintenance Mode Configuration (Caddy v2.0+ compatible)
+#
+# Toggle maintenance instantaneously without redeploying apps/web:
+#   Enable:  sudo touch /var/www/maintenance/maintenance.flag
+#   Disable: sudo rm -f /var/www/maintenance/maintenance.flag
+#
+# Prerequisites:
+#   sudo mkdir -p /var/www/maintenance
+#   sudo cp deploy/maintenance/public/maintenance.html /var/www/maintenance/maintenance.html
+#   sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+#
+# NOTE on Ops IP bypass behind Cloudflare Proxy (orange cloud):
+#   - Direct VPS / DNS-only (grey cloud): `not remote_ip 127.0.0.1 ::1 <OPS_IP>` works directly.
+#   - Behind Cloudflare Proxy (orange cloud): `remote_ip` sees Cloudflare Edge IPs, NOT the Ops IP.
+#     Configure global `servers { trusted_proxies static <cloudflare-cidrs> }` and use `not client_ip`
+#     instead of `not remote_ip`.
+
+api.writebuddy.io.vn {
+  @allowed_origin {
+    header_regexp origin Origin ^https://(writebuddy\.io\.vn|app\.writebuddy\.vn)$
+  }
+
+  @flag_exists {
+    file {
+      root /var/www/maintenance
+      try_files maintenance.flag
+    }
+  }
+
+  @preflight {
+    method OPTIONS
+  }
+
+  # Maintenance matcher (hoisted at site level for full Caddy v2.0-2.8+ compatibility)
+  @maintenance_active {
+    file {
+      root /var/www/maintenance
+      try_files maintenance.flag
+    }
+    not remote_ip 127.0.0.1 ::1
+  }
+
+  # Always-available maintenance status probe
+  handle /_maintenance/status {
+    header Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    header Pragma "no-cache"
+    header Expires "0"
+    header X-Content-Type-Options "nosniff"
+    header Vary "Origin"
+    header @allowed_origin Access-Control-Allow-Origin "{http.request.header.Origin}"
+    header @allowed_origin Access-Control-Allow-Credentials "true"
+    header @allowed_origin Access-Control-Expose-Headers "X-WriteBuddy-Maintenance, Retry-After"
+    header Content-Type "application/json; charset=utf-8"
+
+    handle @flag_exists {
+      respond `{"maintenance":true,"estimatedEndTime":null,"step":2,"totalSteps":4,"serverTime":null}` 200
+    }
+    handle {
+      respond `{"maintenance":false,"estimatedEndTime":null,"step":4,"totalSteps":4,"serverTime":null}` 200
+    }
+  }
+
+  handle @maintenance_active {
+    header Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    header Pragma "no-cache"
+    header Expires "0"
+    header X-Robots-Tag "noindex, nofollow"
+    header X-Content-Type-Options "nosniff"
+    header X-Frame-Options "DENY"
+    header Referrer-Policy "no-referrer"
+    header Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    header Vary "Accept, Origin"
+    header @allowed_origin Access-Control-Allow-Origin "{http.request.header.Origin}"
+    header @allowed_origin Access-Control-Allow-Credentials "true"
+    header @allowed_origin Access-Control-Expose-Headers "X-WriteBuddy-Maintenance, Retry-After"
+
+    handle @preflight {
+      header @allowed_origin Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+      header @allowed_origin Access-Control-Allow-Headers "Content-Type, Authorization, X-Maintenance-Bypass, ngrok-skip-browser-warning"
+      respond "" 204
+    }
+
+    handle {
+      header X-WriteBuddy-Maintenance "1"
+      header Retry-After "300"
+      header Content-Type "application/json; charset=utf-8"
+      respond `{"maintenance":true,"status":"maintenance","code":"SERVICE_UNAVAILABLE","message":"Hệ thống WriteBuddy đang nâng cấp hạ tầng sang Cloudflare để cải thiện tốc độ và độ ổn định. Toàn bộ bài viết và dữ liệu của bạn vẫn an toàn. Vui lòng thử lại sau ít phút.","messageEn":"WriteBuddy is migrating infrastructure to Cloudflare for better speed and reliability. Your essays and data remain completely safe. Please try again in a few minutes.","estimatedEndTime":null,"retryAfter":300,"step":2,"totalSteps":4}` 503
+    }
+  }
+
+  # Normal API proxy to NestJS on VPS
+  handle {
+    reverse_proxy 127.0.0.1:9001
+  }
+}
+
+# Optional: Static HTML 503 fallback if Caddy also serves a web hostname directly
+# writebuddy.io.vn {
+#   @web_flag_exists {
+#     file {
+#       root /var/www/maintenance
+#       try_files maintenance.flag
+#     }
+#   }
+#   @web_maint {
+#     file {
+#       root /var/www/maintenance
+#       try_files maintenance.flag
+#     }
+#     not remote_ip 127.0.0.1 ::1
+#   }
+#   handle /_maintenance/status {
+#     header Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+#     header Pragma "no-cache"
+#     header Expires "0"
+#     header X-Content-Type-Options "nosniff"
+#     header Content-Type "application/json; charset=utf-8"
+#     handle @web_flag_exists {
+#       respond `{"maintenance":true,"estimatedEndTime":null,"step":2,"totalSteps":4,"serverTime":null}` 200
+#     }
+#     handle {
+#       respond `{"maintenance":false,"estimatedEndTime":null,"step":4,"totalSteps":4,"serverTime":null}` 200
+#     }
+#   }
+#   handle @web_maint {
+#     root * /var/www/maintenance
+#     rewrite * /maintenance.html
+#     header X-WriteBuddy-Maintenance "1"
+#     header Retry-After "300"
+#     header Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+#     header Pragma "no-cache"
+#     header Expires "0"
+#     header X-Robots-Tag "noindex, nofollow"
+#     header X-Content-Type-Options "nosniff"
+#     header X-Frame-Options "DENY"
+#     header Referrer-Policy "no-referrer"
+#     header Permissions-Policy "camera=(), microphone=(), geolocation=()"
+#     file_server {
+#       status 503
+#     }
+#   }
+# }

@@ -1,6 +1,7 @@
 import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackItem, AdminFeedbackListResponse, FeedbackStatus, AdminUsersListResponse, AdminUserDetail, UsageStatsResponse, AdminWritingQuestionsListQuery, AdminWritingQuestionResponse, AdminWritingQuestionsListResponse, AdminWritingQuestionCreate, AdminWritingQuestionUpdate, AdminQuestionUploadImageResponse, WritingQuestionStatus, AdminWritingGuidePatch, AdminWritingGuideSurfaceResponse, AdminCollocationsPatch, AdminCollocationsSurfaceResponse, AdminSampleEssayPatch, AdminSampleEssaySurfaceResponse } from '@writebuddy/contracts'
 import { PRICING_TIERS } from '@writebuddy/contracts'
 import { buildSignInRedirectHref } from './auth-sign-in-redirect'
+import { useMaintenanceStore, type RuntimeMaintenancePayload } from './maintenance-store'
 
 const API_BASE_URL = import.meta.env?.VITE_API_URL ?? 'http://localhost:9001'
 
@@ -28,6 +29,47 @@ function handleUnauthorized(res: Response): void {
   }
 }
 
+export async function detectMaintenanceResponse(
+  res: Response,
+): Promise<RuntimeMaintenancePayload | null> {
+  if (res.status !== 503) return null
+
+  const hasHeader = res.headers.get('X-WriteBuddy-Maintenance') === '1'
+  const contentType = res.headers.get('content-type') ?? ''
+  let body: Record<string, unknown> | null = null
+
+  if (hasHeader || contentType.toLowerCase().includes('json')) {
+    try {
+      const parsed: unknown = await res.clone().json()
+      if (parsed && typeof parsed === 'object') {
+        body = parsed as Record<string, unknown>
+      }
+    } catch {
+      body = null
+    }
+  }
+
+  const hasBodyFlag = Boolean(body && body.maintenance === true)
+  if (!hasHeader && !hasBodyFlag) return null
+
+  const retryHeader = res.headers.get('Retry-After')
+  const parsedRetryHeader = retryHeader ? Number.parseInt(retryHeader, 10) : Number.NaN
+  const retryAfterSeconds =
+    typeof body?.retryAfter === 'number'
+      ? body.retryAfter
+      : Number.isFinite(parsedRetryHeader) && parsedRetryHeader > 0
+        ? parsedRetryHeader
+        : null
+
+  return {
+    estimatedEndTime: typeof body?.estimatedEndTime === 'string' ? body.estimatedEndTime : null,
+    step: typeof body?.step === 'number' ? body.step : null,
+    messageVi: typeof body?.message === 'string' ? body.message : null,
+    messageEn: typeof body?.messageEn === 'string' ? body.messageEn : null,
+    retryAfterSeconds,
+  }
+}
+
 async function authFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const merged = {
     ...init,
@@ -35,6 +77,12 @@ async function authFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   }
   const res = await fetch(input, merged)
   handleUnauthorized(res)
+  if (res.status === 503) {
+    const maintenance = await detectMaintenanceResponse(res)
+    if (maintenance) {
+      useMaintenanceStore.getState().activateRuntimeMaintenance(maintenance)
+    }
+  }
   return res
 }
 

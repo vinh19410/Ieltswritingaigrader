@@ -41,8 +41,9 @@ if (fbPixelId) {
     document.head.appendChild(t);
   }
   f.fbq('init', fbPixelId);
-  // Skip automatic PageView on /shared/* so capability tokens never hit FB.
-  if (!window.location.pathname.startsWith('/shared/')) {
+  // Skip automatic PageView on /shared/* or when maintenance_bypass is present so tokens never hit FB.
+  const hasBypassParam = new URLSearchParams(window.location.search).has('maintenance_bypass');
+  if (!window.location.pathname.startsWith('/shared/') && !hasBypassParam) {
     f.fbq('track', 'PageView');
   }
 }
