@@ -216,7 +216,7 @@ npx wrangler deploy
 
 Ngoài thao tác SSH trực tiếp, operator có thể vận hành bước chuẩn bị và bật/tắt `maintenance.flag` trên VPS thông qua workflow `.github/workflows/vps-maintenance.yml`.
 
-- **Cơ chế & Runner:** Chỉ chạy thủ công (`workflow_dispatch`) trên runner `[self-hosted, Linux, X64]`, tận dụng trực tiếp các secret sẵn có của repo (`VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, và tùy chọn `DISCORD_WEBHOOK_URL`) — **không** cần cấu hình thêm secret mới.
+- **Cơ chế & Runner:** Chỉ chạy thủ công (`workflow_dispatch`) trên runner `ubuntu-latest`, tận dụng trực tiếp các secret sẵn có của repo (`VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, và tùy chọn `DISCORD_WEBHOOK_URL`) — **không** cần cấu hình thêm secret mới.
 - **Input tùy chọn `vps_maintenance_dir`** (mặc định `/var/www/maintenance`): đường dẫn tuyệt đối tới thư mục chứa `maintenance.html` và `maintenance.flag` trên VPS.
 - **Điều kiện tiên quyết:** File `.github/workflows/vps-maintenance.yml` phải được merge lên nhánh mặc định **`main`** thì mới kích hoạt được trên GitHub Actions UI hoặc qua `gh workflow run`.
 

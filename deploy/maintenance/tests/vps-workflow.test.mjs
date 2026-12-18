@@ -94,7 +94,7 @@ describe('VPS Maintenance GitHub Actions workflow & ops script', () => {
     assert.match(yml, /^name:\s*VPS Maintenance Ops$/m)
     assert.match(yml, /^on:\n\s{2}workflow_dispatch:/m)
     assert.doesNotMatch(yml, /^on:[\s\S]*?\n\s{2}(push|pull_request):/m)
-    assert.match(yml, /runs-on:\s*\[self-hosted,\s*Linux,\s*X64\]/)
+    assert.match(yml, /runs-on:\s*ubuntu-latest/)
     assert.match(yml, /permissions:\n\s{2}contents:\s*read/)
     assert.match(yml, /group:\s*vps-maintenance-ops/)
     assert.match(yml, /cancel-in-progress:\s*false/)

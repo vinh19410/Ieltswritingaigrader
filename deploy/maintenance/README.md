@@ -208,7 +208,7 @@ sudo rm -f /var/www/maintenance/maintenance.flag
 
 ### Operating via GitHub Actions (`.github/workflows/vps-maintenance.yml`)
 
-Once `.github/workflows/vps-maintenance.yml` is merged to `main`, operators can also run VPS maintenance checks and toggles manually (`workflow_dispatch`) on `[self-hosted, Linux, X64]` using existing repo secrets (`VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, and optional `DISCORD_WEBHOOK_URL`):
+Once `.github/workflows/vps-maintenance.yml` is merged to `main`, operators can also run VPS maintenance checks and toggles manually (`workflow_dispatch`) on `ubuntu-latest` using existing repo secrets (`VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, and optional `DISCORD_WEBHOOK_URL`):
 
 - **Optional input `vps_maintenance_dir`** (default `/var/www/maintenance`): absolute maintenance asset/flag directory on the VPS used across `preflight`, `stage`, `status`, `enable`, and `disable`.
 - `preflight` (empty `confirm_phrase`) — *READ-ONLY*: checks `user`/`sudo`, Caddy version, sanitized `/etc/caddy/Caddyfile` summary, `caddy validate` on live Caddyfile & `Caddyfile.maintenance.example`, and `/health`.
