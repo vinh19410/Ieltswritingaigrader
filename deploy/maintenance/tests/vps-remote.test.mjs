@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { after, describe, it } from 'node:test'
@@ -188,6 +188,7 @@ describe('vps-remote-maintenance.sh apply-caddy action', () => {
     return tmp
   }
   const listBackups = (dir) => readdirSync(dir).filter((f) => f.startsWith('Caddyfile.bak.'))
+  const listCaddyTemps = (dir) => readdirSync(dir).filter((f) => f.startsWith('.Caddyfile.'))
 
   it('fails closed when maintenance.html is missing without touching Caddyfile or creating backup', () => {
     const sb = createRemoteSandbox(); sandboxes.push(sb.root)
@@ -215,6 +216,12 @@ describe('vps-remote-maintenance.sh apply-caddy action', () => {
       'api.writebuddy.io.vn {\n  reverse_proxy 127.0.0.1:9001\n}\napi.writebuddy.io.vn {\n  reverse_proxy 127.0.0.1:9002\n}\n',
       // Multi-host site header must be rejected
       'api.writebuddy.io.vn, other.example.com {\n  reverse_proxy 127.0.0.1:9001\n}\n',
+      // Multi-line comma multi-host site header must be rejected
+      'other.example.com,\napi.writebuddy.io.vn {\n  reverse_proxy 127.0.0.1:9001\n}\n',
+      // Multi-line comma header with intervening comment must be rejected
+      'other.example.com,\n# comment\napi.writebuddy.io.vn {\n  reverse_proxy 127.0.0.1:9001\n}\n',
+      // Space-less site header must be rejected
+      'api.writebuddy.io.vn{\n  reverse_proxy 127.0.0.1:9001\n}\n',
       // Unbalanced braces
       ':80 {\n  respond "ok" 200\napi.writebuddy.io.vn {\n  reverse_proxy 127.0.0.1:9001\n}\n',
     ]
@@ -328,6 +335,7 @@ echo "active"
       '',
     ].join('\n')
     writeFileSync(sb.caddyfile, orig, 'utf8')
+    chmodSync(sb.caddyfile, 0o644)
 
     // First apply-caddy (under strict umask 0077)
     const tmp1 = stageExampleTmp()
@@ -368,7 +376,142 @@ echo "active"
     assert.doesNotMatch(apply2.stdout, /WARN: local Caddy probe did not return "maintenance":true/)
     assert.equal(readFileSync(sb.caddyfile, 'utf8'), afterApply1)
     assert.deepEqual(listBackups(sb.root), backupsAfter1, 'idempotent re-run must not create a second backup')
+    assert.match(backupsAfter1[0], /^Caddyfile\.bak\.\d{8}-\d{6}\.\d+$/)
+    assert.deepEqual(listCaddyTemps(sb.root), [])
     const reloadCalls = readFileSync(systemctlLog, 'utf8').trim().split('\n').filter((l) => l === 'reload caddy')
     assert.equal(reloadCalls.length, 1, 'idempotent re-run must not reload caddy again')
+  })
+
+  it('rejects symlink CADDYFILE fail-closed while preserving symlink and target untouched', () => {
+    const sb = createRemoteSandbox(); sandboxes.push(sb.root)
+    mkdirSync(sb.maintDir, { recursive: true })
+    copyFileSync(HTML_PATH, join(sb.maintDir, 'maintenance.html'))
+    const targetPath = join(sb.root, 'Caddyfile.real')
+    const orig = 'api.writebuddy.io.vn {\n  reverse_proxy 127.0.0.1:9001\n}\n'
+    writeFileSync(targetPath, orig, 'utf8')
+    symlinkSync(targetPath, sb.caddyfile)
+    const tmp = stageExampleTmp()
+
+    const res = sb.runRemote(['apply-caddy', sb.maintDir, tmp, '', sha256(CADDY_EXAMPLE_PATH)])
+    assert.notEqual(res.status, 0)
+    assert.match(res.stderr, /is a symlink/)
+    assert.equal(lstatSync(sb.caddyfile).isSymbolicLink(), true)
+    assert.equal(readFileSync(targetPath, 'utf8'), orig)
+    assert.deepEqual(listBackups(sb.root), [])
+    assert.equal(existsSync(tmp), false)
+  })
+
+  it('preserves 0640 mode across both successful apply-caddy and rollback', () => {
+    const sb = createRemoteSandbox({
+      systemctlBody: `#!/usr/bin/env bash
+set -eu
+if [[ "\${1:-}" == "reload" && "\${2:-}" == "caddy" ]]; then
+  [[ "\${MOCK_FAIL_RELOAD:-0}" == "1" ]] && exit 1
+  exit 0
+fi
+echo "active"
+`,
+    })
+    sandboxes.push(sb.root)
+    mkdirSync(sb.maintDir, { recursive: true })
+    copyFileSync(HTML_PATH, join(sb.maintDir, 'maintenance.html'))
+    const orig = ':80 {\n  respond "ok" 200\n}\napi.writebuddy.io.vn {\n  reverse_proxy 127.0.0.1:9001\n}\n'
+    writeFileSync(sb.caddyfile, orig, 'utf8')
+    chmodSync(sb.caddyfile, 0o640)
+
+    // Rollback case preserves 0640 and warns when rollback reload also fails
+    const tmpFail = stageExampleTmp()
+    const failRes = sb.runRemote(
+      ['apply-caddy', sb.maintDir, tmpFail, '', sha256(CADDY_EXAMPLE_PATH)],
+      { MOCK_FAIL_RELOAD: '1' },
+      'umask 0077;',
+    )
+    assert.notEqual(failRes.status, 0)
+    assert.match(failRes.stderr, /WARN: rollback caddy reload FAILED/)
+    assert.equal(readFileSync(sb.caddyfile, 'utf8'), orig)
+    assert.equal(statSync(sb.caddyfile).mode & 0o777, 0o640)
+    assert.deepEqual(listCaddyTemps(sb.root), [])
+    assert.equal(existsSync(tmpFail), false)
+
+    // Success case preserves 0640 even under strict umask 0077
+    const tmpOk = stageExampleTmp()
+    const okRes = sb.runRemote(
+      ['apply-caddy', sb.maintDir, tmpOk, '', sha256(CADDY_EXAMPLE_PATH)],
+      { MOCK_FAIL_RELOAD: '0' },
+      'umask 0077;',
+    )
+    assert.equal(okRes.status, 0, okRes.stderr)
+    assert.equal(statSync(sb.caddyfile).mode & 0o777, 0o640)
+    assert.deepEqual(listCaddyTemps(sb.root), [])
+    assert.equal(existsSync(tmpOk), false)
+  })
+
+  it('rolls back byte-for-byte with preserved 0640 mode when post-write caddy validate fails', () => {
+    const sb = createRemoteSandbox({
+      caddyBody: `#!/usr/bin/env bash
+set -eu
+[[ "$1" == "version" ]] && { echo "v2.8.4 h1:mock"; exit 0; }
+cmd="$1"; shift; cfg=""
+while [[ $# -gt 0 ]]; do [[ "$1" == "--config" ]] && cfg="$2"; shift; done
+[[ -n "$cfg" && -r "$cfg" && -s "$cfg" ]] || { echo "unreadable config" >&2; exit 1; }
+if [[ "$cmd" == "validate" ]]; then
+  if [[ "$cfg" == "\${FAIL_LIVE_CFG}" ]]; then
+    echo "post-write live validation failed" >&2
+    exit 1
+  fi
+  echo "Valid configuration"
+elif [[ "$cmd" == "adapt" ]]; then
+  sed 's/#.*$//' "$cfg"
+else
+  exit 1
+fi
+`,
+    })
+    sandboxes.push(sb.root)
+    mkdirSync(sb.maintDir, { recursive: true })
+    copyFileSync(HTML_PATH, join(sb.maintDir, 'maintenance.html'))
+    const orig = ':80 {\n  respond "health" 200\n}\napi.writebuddy.io.vn {\n  reverse_proxy 127.0.0.1:9001\n}\n'
+    writeFileSync(sb.caddyfile, orig, 'utf8')
+    chmodSync(sb.caddyfile, 0o640)
+    const tmp = stageExampleTmp()
+
+    const res = sb.runRemote(
+      ['apply-caddy', sb.maintDir, tmp, '', sha256(CADDY_EXAMPLE_PATH)],
+      { FAIL_LIVE_CFG: sb.caddyfile },
+    )
+    assert.notEqual(res.status, 0)
+    assert.match(res.stderr, /post-write caddy validate failed; rolled back .* \(caddy reload OK\)/)
+    assert.equal(readFileSync(sb.caddyfile, 'utf8'), orig)
+    assert.equal(statSync(sb.caddyfile).mode & 0o777, 0o640)
+    assert.deepEqual(listCaddyTemps(sb.root), [])
+    assert.equal(existsSync(tmp), false)
+  })
+
+  it('reports CRITICAL: rollback FAILED and leaves no leftover .Caddyfile.* temps when rollback cannot restore backup', () => {
+    const sb = createRemoteSandbox({
+      systemctlBody: `#!/usr/bin/env bash
+set -eu
+if [[ "\${1:-}" == "reload" && "\${2:-}" == "caddy" ]]; then
+  rm -f "\${CADDY_DIR}"/Caddyfile.bak.*
+  exit 1
+fi
+echo "active"
+`,
+    })
+    sandboxes.push(sb.root)
+    mkdirSync(sb.maintDir, { recursive: true })
+    copyFileSync(HTML_PATH, join(sb.maintDir, 'maintenance.html'))
+    const orig = 'api.writebuddy.io.vn {\n  reverse_proxy 127.0.0.1:9001\n}\n'
+    writeFileSync(sb.caddyfile, orig, 'utf8')
+    const tmp = stageExampleTmp()
+
+    const res = sb.runRemote(
+      ['apply-caddy', sb.maintDir, tmp, '', sha256(CADDY_EXAMPLE_PATH)],
+      { CADDY_DIR: sb.root },
+    )
+    assert.notEqual(res.status, 0)
+    assert.match(res.stderr, /CRITICAL: rollback FAILED/)
+    assert.deepEqual(listCaddyTemps(sb.root), [], 'must not leave .Caddyfile.tmp.* or .Caddyfile.rollback.* behind')
+    assert.equal(existsSync(tmp), false)
   })
 })

@@ -14,7 +14,7 @@ deploy/maintenance/
 ├── scripts/
 │   ├── build-html.mjs              # Generates & sync-checks public/maintenance.html from src/template.js
 │   ├── vps-maintenance-ops.sh      # Local CI runner wrapper for SSH/SCP VPS maintenance actions
-│   └── vps-remote-maintenance.sh   # Remote VPS script executed over SSH (preflight, stage, status, enable, disable)
+│   └── vps-remote-maintenance.sh   # Remote VPS script executed over SSH (preflight, stage, apply-caddy, status, enable, disable)
 ├── src/
 │   ├── config.js                   # Env/KV config resolution, defaults, login-path matcher, Retry-After
 │   ├── http-headers.js             # Anti-cache/security headers, CORS helpers, JSON/HTML negotiation, CSP builder
@@ -213,7 +213,7 @@ Once `.github/workflows/vps-maintenance.yml` is merged to `main`, operators can 
 - **Optional input `vps_maintenance_dir`** (default `/var/www/maintenance`): absolute maintenance asset/flag directory on the VPS used across `preflight`, `stage`, `apply-caddy`, `status`, `enable`, and `disable`.
 - `preflight` (empty `confirm_phrase`) — *READ-ONLY*: checks `user`/`sudo`, Caddy version, sanitized `/etc/caddy/Caddyfile` summary, `caddy validate` on live Caddyfile & `Caddyfile.maintenance.example`, and `/health`.
 - `stage` (`confirm_phrase: STAGE`) — *T-24h safe*: uploads `maintenance.html` and `Caddyfile.maintenance.example` to `vps_maintenance_dir` (default `/var/www/maintenance`) with SHA-256 verification and `caddy validate`; never overwrites live `/etc/caddy/Caddyfile` or creates `maintenance.flag`.
-- `apply-caddy` (`confirm_phrase: APPLY_CADDY` / `CONFIRM_PHRASE=APPLY_CADDY`) — *T-24h Caddy integration*: requires `stage` to have run first (`maintenance.html` must exist in `vps_maintenance_dir`), creates a timestamped backup at `/etc/caddy/Caddyfile.bak.<YYYYMMDD-HHMMSS>`, replaces only the `api.writebuddy.io.vn` site block (preserving `:80` and all other blocks, substituting the exact `vps_maintenance_dir`), runs `caddy validate` + `caddy adapt`, and reloads Caddy; automatically rolls back from the backup file if reload fails, supports idempotent re-runs, and never creates or touches `maintenance.flag`.
+- `apply-caddy` (`confirm_phrase: APPLY_CADDY` / `CONFIRM_PHRASE=APPLY_CADDY`) — *T-24h Caddy integration*: requires `stage` to have run first (`maintenance.html` must exist in `vps_maintenance_dir`), fails closed if `/etc/caddy/Caddyfile` is a symlink, creates a timestamped backup at `/etc/caddy/Caddyfile.bak.<YYYYMMDD-HHMMSS>.<pid>`, preserves the original `Caddyfile` permissions/mode, replaces only the `api.writebuddy.io.vn` site block (preserving `:80` and all other blocks, substituting the exact `vps_maintenance_dir`), runs `caddy validate` + `caddy adapt`, and reloads Caddy; automatically rolls back from the backup file if reload fails, supports idempotent re-runs, and never creates or touches `maintenance.flag`.
 - `status` (empty `confirm_phrase`) — *READ-ONLY*: inspects `maintenance.flag`, `caddy`, `/health`, and `/_maintenance/status`.
 - `enable` (`confirm_phrase: ENABLE_MAINTENANCE`) — *T-0*: fail-closed unless `maintenance.html` is staged in `vps_maintenance_dir` and `caddy adapt` confirms the live `/etc/caddy/Caddyfile` effective config references both `maintenance.flag` and `vps_maintenance_dir`, then creates `maintenance.flag`.
 - `disable` (`confirm_phrase: DISABLE_MAINTENANCE`) — *T+0 / Rollback*: removes `maintenance.flag` from `vps_maintenance_dir` and re-checks `/health` and `/_maintenance/status`.

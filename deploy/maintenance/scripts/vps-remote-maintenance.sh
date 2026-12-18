@@ -6,9 +6,17 @@ CADDYFILE="${CADDYFILE:-/etc/caddy/Caddyfile}"
 HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:9001/health}"
 STATUS_URL="${STATUS_URL:-https://api.writebuddy.io.vn/_maintenance/status}"
 SYSTEMCTL_BIN="${SYSTEMCTL_BIN:-systemctl}"; CURL_BIN="${CURL_BIN:-curl}"
+ACTIVE_CADDY_TMP=""
 
 cleanup() {
   local rc=$?; trap - EXIT INT TERM HUP
+  if [[ -n "${ACTIVE_CADDY_TMP:-}" ]]; then
+    if declare -F write_caddy_dir >/dev/null 2>&1; then
+      ( write_caddy_dir rm -f -- "$ACTIVE_CADDY_TMP" ) >/dev/null 2>&1 || true
+    else
+      rm -f -- "$ACTIVE_CADDY_TMP" >/dev/null 2>&1 || true
+    fi
+  fi
   if [[ -n "${REMOTE_TMP:-}" && "$REMOTE_TMP" =~ ^/tmp/wb-maint-[A-Za-z0-9._-]+$ && "$REMOTE_TMP" != *".."* ]]; then
     rm -rf -- "$REMOTE_TMP"
   fi
@@ -108,6 +116,8 @@ caddy_site_block_awk() {
       in_block = 0
       matches = 0
       bad = 0
+      aborted = 0
+      prev_top_code = ""
       blk_n = 0
       if (mode == "replace") {
         while ((getline bl < block_file) > 0) {
@@ -116,6 +126,7 @@ caddy_site_block_awk() {
         close(block_file)
         if (blk_n == 0) {
           print "replacement block file is empty" > "/dev/stderr"
+          aborted = 1
           exit 2
         }
       }
@@ -148,10 +159,10 @@ caddy_site_block_awk() {
             in_bt = 0
           }
         } else {
-          if (ch == "#") {
+          if (ch == "#" && (i == 1 || substr(line, i - 1, 1) ~ /[ \t]/)) {
             break
           }
-          if (in_block && closed_block && ch !~ /[[:space:]]/) {
+          if (in_block && closed_block && ch !~ /[ \t]/) {
             bad = 1
           }
           code = code ch
@@ -174,11 +185,17 @@ caddy_site_block_awk() {
       }
 
       trimmed = code
-      sub(/^[[:space:]]+/, "", trimmed)
-      sub(/[[:space:]]+$/, "", trimmed)
+      sub(/^[ \t]+/, "", trimmed)
+      sub(/[ \t]+$/, "", trimmed)
 
       if (!in_block) {
-        if (start_depth == 0 && !start_in_dq && !start_in_bt && trimmed ~ /^(https:\/\/)?api\.writebuddy\.io\.vn[[:space:]]*\{$/) {
+        if (start_depth == 0 && !start_in_dq && !start_in_bt && trimmed ~ /^(https:\/\/)?api\.writebuddy\.io\.vn[ \t]+\{$/) {
+          if (prev_top_code ~ /[,\\]$/) {
+            print "multi-line multi-host site header is not supported" > "/dev/stderr"
+            bad = 1
+            aborted = 1
+            exit 2
+          }
           matches++
           in_block = 1
           if (mode == "extract") {
@@ -188,17 +205,17 @@ caddy_site_block_awk() {
               print blk[k]
             }
           }
-          if (depth == 0 && !in_dq && !in_bt) {
-            in_block = 0
-          }
         } else if (mode == "replace") {
           print raw
         }
       } else {
         if (mode == "extract") {
           out_line = line
-          if (!start_in_dq && !start_in_bt && out_line ~ /^[[:space:]]*root[[:space:]]+\/var\/www\/maintenance([[:space:]]|#|$)/) {
-            sub(/\/var\/www\/maintenance/, maint_dir, out_line)
+          if (!start_in_dq && !start_in_bt && out_line ~ /^[ \t]*root[ \t]+\/var\/www\/maintenance([ \t]|#|$)/) {
+            idx = index(out_line, "/var/www/maintenance")
+            if (idx > 0) {
+              out_line = substr(out_line, 1, idx - 1) maint_dir substr(out_line, idx + length("/var/www/maintenance"))
+            }
           }
           print out_line
         }
@@ -206,8 +223,17 @@ caddy_site_block_awk() {
           in_block = 0
         }
       }
+
+      if (start_depth == 0 && !start_in_dq && !start_in_bt && trimmed != "") {
+        prev_top_code = trimmed
+      } else if (start_depth > 0 && depth == 0 && !in_dq && !in_bt) {
+        prev_top_code = ""
+      }
     }
     END {
+      if (aborted) {
+        exit 2
+      }
       if (bad || depth != 0 || in_dq || in_bt || in_block) {
         print "unbalanced braces or unclosed string literal in Caddyfile" > "/dev/stderr"
         exit 2
@@ -308,6 +334,10 @@ do_stage() {
 }
 
 do_apply_caddy() {
+  [[ ! -L "$CADDYFILE" ]] || die "Cannot apply Caddyfile: $CADDYFILE is a symlink (refusing to replace symlink)."
+  if [[ "$(id -u)" -ne 0 && ! -e "$CADDYFILE" ]] && has_sudo_nopass && sudo -n test -L "$CADDYFILE" 2>/dev/null; then
+    die "Cannot apply Caddyfile: $CADDYFILE is a symlink (refusing to replace symlink)."
+  fi
   [[ -f "$MAINT_DIR/maintenance.html" ]] || die "Cannot apply Caddyfile: missing $MAINT_DIR/maintenance.html (run stage first)."
   [[ -n "$REMOTE_TMP" ]] || die "Cannot apply Caddyfile: REMOTE_TMP is required."
   local staged_caddy="$REMOTE_TMP/Caddyfile.maintenance.example"
@@ -348,21 +378,39 @@ do_apply_caddy() {
     return 0
   fi
 
-  local backup_file="${CADDYFILE}.bak.$(date -u +%Y%m%d-%H%M%S)"
+  local backup_file="${CADDYFILE}.bak.$(date -u +%Y%m%d-%H%M%S).$$"
+  [[ ! -e "$backup_file" ]] || die "Backup file already exists: $backup_file"
+  if [[ "$(id -u)" -ne 0 ]] && has_sudo_nopass && sudo -n test -e "$backup_file" 2>/dev/null; then
+    die "Backup file already exists: $backup_file"
+  fi
   write_caddy_dir cp -p -- "$CADDYFILE" "$backup_file"
   write_caddy_dir test -f "$backup_file" \
     || die "Cannot apply Caddyfile: backup verification failed ($backup_file missing)."
   write_caddy_dir cmp -s -- "$CADDYFILE" "$backup_file" \
     || die "Cannot apply Caddyfile: backup verification failed ($backup_file differs from $CADDYFILE)."
+  write_caddy_dir cmp -s -- "$orig_copy" "$backup_file" \
+    || die "Live $CADDYFILE changed concurrently during apply-caddy; aborting safely."
   log "Backup created: $backup_file"
 
   local caddy_dir tmp_live
   caddy_dir="$(dirname "$CADDYFILE")"
   tmp_live="${caddy_dir}/.Caddyfile.tmp.$$"
-  if ! { write_caddy_dir cp -- "$candidate" "$tmp_live" && write_caddy_dir chmod 0644 -- "$tmp_live" && write_caddy_dir mv -f -- "$tmp_live" "$CADDYFILE"; }; then
-    write_caddy_dir rm -f -- "$tmp_live" >/dev/null 2>&1 || true
+  ACTIVE_CADDY_TMP="$tmp_live"
+  if ! ( write_caddy_dir cp -- "$candidate" "$tmp_live" \
+    && { write_caddy_dir chmod --reference="$backup_file" -- "$tmp_live" 2>/dev/null || write_caddy_dir chmod 0644 -- "$tmp_live"; } ); then
+    ( write_caddy_dir rm -f -- "$tmp_live" ) >/dev/null 2>&1 || true
+    ACTIVE_CADDY_TMP=""
+    die "Cannot apply Caddyfile: failed preparing temporary file $tmp_live (backup preserved at $backup_file)."
+  fi
+  if [[ "$(id -u)" -eq 0 ]]; then
+    chown --reference="$backup_file" -- "$tmp_live" 2>/dev/null || true
+  fi
+  if ! ( write_caddy_dir mv -f -- "$tmp_live" "$CADDYFILE" ); then
+    ( write_caddy_dir rm -f -- "$tmp_live" ) >/dev/null 2>&1 || true
+    ACTIVE_CADDY_TMP=""
     die "Cannot apply Caddyfile: failed atomic replace of $CADDYFILE (backup preserved at $backup_file)."
   fi
+  ACTIVE_CADDY_TMP=""
 
   local validate_ok=0 reload_ok=0
   if validate_caddy_config "$CADDYFILE"; then
@@ -376,11 +424,21 @@ do_apply_caddy() {
     local reason="systemctl reload caddy failed"
     [[ "$validate_ok" -ne 1 ]] && reason="post-write caddy validate failed"
     local rb_tmp="${caddy_dir}/.Caddyfile.rollback.$$"
-    write_caddy_dir cp -- "$backup_file" "$rb_tmp" || true
-    write_caddy_dir chmod 0644 -- "$rb_tmp" || true
-    write_caddy_dir mv -f -- "$rb_tmp" "$CADDYFILE" || true
-    reload_caddy >/dev/null 2>&1 || true
-    die "${reason}; rolled back $CADDYFILE from $backup_file"
+    ACTIVE_CADDY_TMP="$rb_tmp"
+    if ( write_caddy_dir cp -p -- "$backup_file" "$rb_tmp" \
+      && write_caddy_dir mv -f -- "$rb_tmp" "$CADDYFILE" \
+      && write_caddy_dir cmp -s -- "$CADDYFILE" "$backup_file" ); then
+      ACTIVE_CADDY_TMP=""
+      if reload_caddy >/dev/null 2>&1; then
+        die "${reason}; rolled back $CADDYFILE from $backup_file (caddy reload OK)"
+      else
+        die "${reason}; rolled back $CADDYFILE from $backup_file (WARN: rollback caddy reload FAILED — inspect caddy service)"
+      fi
+    else
+      ( write_caddy_dir rm -f -- "$rb_tmp" ) >/dev/null 2>&1 || true
+      ACTIVE_CADDY_TMP=""
+      die "${reason}; CRITICAL: rollback FAILED — manual intervention required (backup at $backup_file)"
+    fi
   fi
 
   log "Applied Caddyfile successfully ($CADDYFILE); backup: $backup_file"
