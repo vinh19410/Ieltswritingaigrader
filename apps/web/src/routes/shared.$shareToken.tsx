@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { GradingResult } from "../app/app-flow-store";
 import { AuthTokenProvider } from "../app/auth-token-provider";
 import { GradingResults } from "../app/components/GradingResults";
+import { MaintenanceGate } from "../app/components/maintenance-gate";
 import { ResultsBackButton } from "../app/components/results-back-button";
 import { SharedCommentsSection } from "../app/components/shared-comments-section";
 import { sharedSubmissionQueryOptions } from "../app/server-state-query-options";
@@ -16,6 +17,14 @@ export const Route = createFileRoute("/shared/$shareToken")({
 });
 
 function SharedSubmissionPage() {
+  return (
+    <MaintenanceGate>
+      <SharedSubmissionInner />
+    </MaintenanceGate>
+  );
+}
+
+function SharedSubmissionInner() {
   const { shareToken } = Route.useParams();
   const { isLoaded, isSignedIn } = useAuth();
   const navigate = useNavigate();

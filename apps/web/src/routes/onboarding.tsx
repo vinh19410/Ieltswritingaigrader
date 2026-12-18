@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { WriteBuddyIcon } from "../app/components/writebuddy-logo";
 import { AuthTokenProvider } from "../app/auth-token-provider";
+import { MaintenanceGate } from "../app/components/maintenance-gate";
 import { onboardingStatusQueryOptions } from "../app/server-state-query-options";
 import { useEffect } from "react";
 
@@ -12,9 +13,11 @@ export const Route = createFileRoute("/onboarding")({
 
 function OnboardingLayout() {
   return (
-    <AuthTokenProvider>
-      <OnboardingLayoutInner />
-    </AuthTokenProvider>
+    <MaintenanceGate>
+      <AuthTokenProvider>
+        <OnboardingLayoutInner />
+      </AuthTokenProvider>
+    </MaintenanceGate>
   );
 }
 
