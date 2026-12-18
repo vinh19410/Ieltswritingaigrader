@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { after, describe, it } from 'node:test'
@@ -77,6 +77,7 @@ fi
     env: {
       PATH: `${binDir}:${process.env.PATH}`,
       SSH_BIN: join(binDir, 'mock-ssh'), SCP_BIN: join(binDir, 'mock-scp'),
+      CADDY_BIN: join(binDir, 'caddy'), SYSTEMCTL_BIN: join(binDir, 'systemctl'), CURL_BIN: join(binDir, 'curl'),
       CADDYFILE: caddyfile, VPS_HOST: '116.118.9.81', VPS_USER: 'deploy',
       VPS_SSH_KEY: '-----BEGIN OPENSSH PRIVATE KEY-----\r\nMOCKKEYDATA\r\n-----END OPENSSH PRIVATE KEY-----\r\n',
       VPS_MAINTENANCE_DIR: maintDir, ...env,
@@ -101,7 +102,9 @@ describe('VPS Maintenance GitHub Actions workflow & ops script', () => {
     const beforeSteps = yml.split(/\n\s{4}steps:\n/)[0]
     assert.doesNotMatch(beforeSteps, /DISCORD_WEBHOOK_URL/, 'DISCORD_WEBHOOK_URL must not be exposed at job level')
     assert.equal((yml.match(/secrets\.DISCORD_WEBHOOK_URL/g) || []).length, 1)
-    assert.match(yml, /if:\s*always\(\) && \(inputs\.action == 'stage' \|\| inputs\.action == 'enable' \|\| inputs\.action == 'disable' \|\| job\.status != 'success'\)/)
+    assert.match(yml, /options:\n\s+- preflight\n\s+- stage\n\s+- apply-caddy\n\s+- status\n\s+- enable\n\s+- disable/)
+    assert.match(yml, /description:\s*'Required for mutating actions: STAGE, APPLY_CADDY, ENABLE_MAINTENANCE, or DISABLE_MAINTENANCE'/)
+    assert.match(yml, /if:\s*always\(\) && \(inputs\.action == 'stage' \|\| inputs\.action == 'apply-caddy' \|\| inputs\.action == 'enable' \|\| inputs\.action == 'disable' \|\| job\.status != 'success'\)/)
     assert.match(yml, /if \[ -z "\$\{DISCORD_WEBHOOK_URL:-\}" \]; then[\s\S]*?exit 0/)
     const runBodies = extractRunBodies(yml)
     assert.ok(runBodies.length >= 2)
@@ -124,7 +127,11 @@ describe('VPS Maintenance GitHub Actions workflow & ops script', () => {
     const sb = createSandbox(); sandboxes.push(sb.root)
     const badCases = [
       { ACTION: 'reload' }, { ACTION: 'stage', CONFIRM_PHRASE: '' },
-      { ACTION: 'stage', CONFIRM_PHRASE: 'ENABLE_MAINTENANCE' }, { ACTION: 'enable', CONFIRM_PHRASE: 'STAGE' },
+      { ACTION: 'stage', CONFIRM_PHRASE: 'ENABLE_MAINTENANCE' },
+      { ACTION: 'apply-caddy', CONFIRM_PHRASE: '' },
+      { ACTION: 'apply-caddy', CONFIRM_PHRASE: 'STAGE' },
+      { ACTION: 'apply-caddy', CONFIRM_PHRASE: 'ENABLE_MAINTENANCE' },
+      { ACTION: 'enable', CONFIRM_PHRASE: 'STAGE' },
       { ACTION: 'disable', CONFIRM_PHRASE: '' }, { ACTION: 'preflight', VPS_MAINTENANCE_DIR: '../etc' },
       { ACTION: 'preflight', VPS_MAINTENANCE_DIR: '/var/www/../etc' }, { ACTION: 'preflight', VPS_MAINTENANCE_DIR: '/' },
       { ACTION: 'preflight', VPS_MAINTENANCE_DIR: '/var/www//maint' }, { ACTION: 'preflight', VPS_MAINTENANCE_DIR: '/var/www\n/evil' },
@@ -138,12 +145,19 @@ describe('VPS Maintenance GitHub Actions workflow & ops script', () => {
 
   it('executes full lifecycle under OpenSSH bash -c semantics, preserves empty $3, and cleans all temp dirs', () => {
     const sb = createSandbox(); sandboxes.push(sb.root)
-    writeFileSync(sb.caddyfile, [
-      'api.writebuddy.io.vn {', `  root * ${sb.maintDir}`,
+    const initialCaddy = [
+      ':80 {',
+      '  respond "plain-http-ok" 200',
+      '}',
+      '',
+      'api.writebuddy.io.vn {',
       '  basic_auth /secret { admin $2a$14$SUPERSECRET }',
       '  reverse_proxy https://admin:p4ss123@127.0.0.1:9001',
-      '  # trusted_proxies static 1.2.3.4', '  try_files maintenance.flag', '}',
-    ].join('\n'), 'utf8')
+      '  # trusted_proxies static 1.2.3.4',
+      '}',
+      '',
+    ].join('\n')
+    writeFileSync(sb.caddyfile, initialCaddy, 'utf8')
 
     const pre = sb.runOps({ ACTION: 'preflight' })
     assert.equal(pre.status, 0, pre.stderr)
@@ -164,8 +178,19 @@ describe('VPS Maintenance GitHub Actions workflow & ops script', () => {
     assert.equal(statSync(join(sb.maintDir, 'maintenance.html')).mode & 0o777, 0o644)
     assert.equal(existsSync(join(sb.maintDir, 'maintenance.flag')), false)
 
+    const applyCaddy = sb.runOps({ ACTION: 'apply-caddy', CONFIRM_PHRASE: 'APPLY_CADDY' })
+    assert.equal(applyCaddy.status, 0, applyCaddy.stderr)
+    const appliedCaddy = readFileSync(sb.caddyfile, 'utf8')
+    assert.match(appliedCaddy, /:80 \{\n  respond "plain-http-ok" 200\n\}/, 'apply-caddy must preserve :80 block')
+    assert.ok(appliedCaddy.includes(`root ${sb.maintDir}`), 'apply-caddy must substitute custom VPS_MAINTENANCE_DIR')
+    assert.ok(appliedCaddy.includes('try_files maintenance.flag'))
+    assert.equal(existsSync(join(sb.maintDir, 'maintenance.flag')), false, 'apply-caddy must not enable maintenance.flag')
+    const backups = readdirSync(sb.root).filter((f) => f.startsWith('Caddyfile.bak.'))
+    assert.equal(backups.length, 1)
+    assert.equal(readFileSync(join(sb.root, backups[0]), 'utf8'), initialCaddy)
+
     const createdTmps = readFileSync(sb.tmpLog, 'utf8').trim().split('\n').filter(Boolean)
-    assert.ok(createdTmps.length >= 4)
+    assert.ok(createdTmps.length >= 5)
     for (const dir of createdTmps) assert.equal(existsSync(dir), false, `Leftover temp dir: ${dir}`)
 
     assert.equal(sb.runOps({ ACTION: 'status' }).status, 0)
@@ -179,6 +204,11 @@ describe('VPS Maintenance GitHub Actions workflow & ops script', () => {
       assert.match(line, /MODE=600 CR=0/); assert.match(line, /IdentitiesOnly=yes/); assert.match(line, /ServerAliveCountMax=3/)
       assert.equal(existsSync(line.match(/KEY=(\S+)/)[1]), false)
     }
+    const caddySha = sha256(CADDY_EXAMPLE_PATH)
+    assert.ok(
+      logLines.some((l) => new RegExp(`CMD=bash -s -- 'apply-caddy' '${sb.maintDir}' '/tmp/wb-maint-[^']+' '' '${caddySha}'$`).test(l)),
+      'apply-caddy must invoke remote script with empty HTML_SHA256 and valid CADDY_SHA256',
+    )
     for (const action of ['status', 'enable', 'disable']) {
       assert.ok(logLines.some((l) => l.endsWith(`CMD=bash -s -- '${action}' '${sb.maintDir}' '' '' ''`)))
     }
