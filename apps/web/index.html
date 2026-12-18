@@ -24,9 +24,13 @@
         (function () {
           var path = window.location.pathname || '';
           if (path.indexOf('/shared/') === 0) return;
+          var params = new URLSearchParams(window.location.search || '');
+          params.delete('maintenance_bypass');
+          var qs = params.toString();
+          var cleanSearch = qs ? '?' + qs : '';
           gtag('event', 'page_view', {
-            page_path: path + (window.location.search || ''),
-            page_location: window.location.origin + path + (window.location.search || ''),
+            page_path: path + cleanSearch,
+            page_location: window.location.origin + path + cleanSearch,
             page_title: document.title,
           });
         })();

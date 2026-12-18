@@ -1,0 +1,54 @@
+{
+  "meta": {
+    "title": "Scheduled Maintenance — WriteBuddy",
+    "titleRestored": "Service Restored — WriteBuddy"
+  },
+  "lang": {
+    "groupLabel": "Select display language"
+  },
+  "status": {
+    "maintenance": "Scheduled Maintenance",
+    "restored": "Service Restored"
+  },
+  "hero": {
+    "headline": "We're upgrading to Cloudflare",
+    "body": "WriteBuddy sign-in is temporarily paused while we migrate our infrastructure from our origin server to Cloudflare for faster essay grading and higher reliability. All your IELTS essays, scores, and account data remain completely safe."
+  },
+  "eta": {
+    "label": "Estimated time remaining",
+    "finishAt": "Estimated completion at {{eta}} (local time)",
+    "noEtaTitle": "Infrastructure upgrade in progress",
+    "noEtaDesc": "Our engineering team is completing the migration and will reopen sign-in as soon as possible.",
+    "overrunTitle": "Finalizing the last steps",
+    "overrunDesc": "The migration is taking a few extra minutes to verify data integrity. Please check back shortly."
+  },
+  "stepper": {
+    "ariaLabel": "Migration progress",
+    "activeBadge": "In progress",
+    "completedLabel": "Completed",
+    "upcomingLabel": "Upcoming",
+    "steps": {
+      "1": "Login paused",
+      "2": "Migrating to Cloudflare",
+      "3": "System verification",
+      "4": "Restoring service"
+    }
+  },
+  "action": {
+    "check": "Check Status",
+    "checking": "Checking status...",
+    "signIn": "Sign in now",
+    "goHome": "Back to home"
+  },
+  "state": {
+    "stillMaintenance": "Checked at {{time}} — Maintenance is still in progress.",
+    "networkFallback": "Checked at {{time}} — Infrastructure migration is still underway, please try again shortly.",
+    "restoredTitle": "Upgrade complete!",
+    "restoredBody": "WriteBuddy is now live on Cloudflare. You can sign in again now."
+  },
+  "footer": {
+    "supportPrefix": "Need help?",
+    "supportLink": "Contact support",
+    "httpBadge": "HTTP 503"
+  }
+}

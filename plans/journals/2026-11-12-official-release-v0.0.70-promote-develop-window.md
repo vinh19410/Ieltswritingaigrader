@@ -33,7 +33,7 @@ Version bump workspace `0.0.69 → 0.0.70` trong root `package.json`; chỉ root
 2. Test runner là `node:test` (spec reporter): tổng kết là `ℹ pass N`, không có vitest `Test Files` — đừng tìm nhịp output sai khi soát log CI.
 
 ## Next steps
-Theo dõi lần chạy đầu của `deploy-api.yml` trên `main` sau merge PR promotion; xác nhận health check production VPS trước khi đóng release. **Lần chạy đầu #107 fail trước khi job start vì billing GitHub Actions** (payments/spending limit) — production chưa nhận v0.0.70; cần sửa Billing & plans rồi `gh run rerun 43149922462 --failed`.
+Theo dõi lần chạy đầu của `deploy-api.yml` trên `main` sau merge PR promotion; xác nhận health check production VPS trước khi đóng release. Lần chạy đầu #107 fail trước khi job start vì billing GitHub-hosted; đã chuyển workflow sang `[self-hosted, Linux, X64]` (PR #290). Lần chạy #108 trên self-hosted **fail ở `Log in to Docker Hub` vì máy runner chưa có Docker** (`pnpm run test:ci` full suite đã pass trên runner) — production chưa nhận v0.0.70; cần cài Docker Engine + buildx trên máy runner, `usermod -aG docker <runner-user>`, restart runner service (`svc.sh stop`/`start`; `appleboy/ssh-action` ở `deploy_production` là container action nên cũng cần Docker), rồi `gh run rerun 43153164885 --failed`.
 
 > Historical work record — not durable authority. Prefer docs/specs/ADRs for current decisions.
 

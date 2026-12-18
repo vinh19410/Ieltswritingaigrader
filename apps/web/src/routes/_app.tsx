@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { AppShell } from "../app/app-shell";
 import { AuthTokenProvider } from "../app/auth-token-provider";
+import { MaintenanceGate } from "../app/components/maintenance-gate";
 import { OnboardingGuard } from "../app/components/onboarding-guard";
 import { ProductDeviceGuard } from "../app/components/product-device-guard";
 
@@ -11,6 +12,14 @@ export const Route = createFileRoute("/_app")({
 });
 
 function AppLayout() {
+  return (
+    <MaintenanceGate>
+      <AppLayoutInner />
+    </MaintenanceGate>
+  );
+}
+
+function AppLayoutInner() {
   const { isSignedIn, isLoaded } = useAuth();
   const navigate = useNavigate();
 

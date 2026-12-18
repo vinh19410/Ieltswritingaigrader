@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/
 import { ArrowLeft } from "lucide-react";
 import { AuthTokenProvider } from "../app/auth-token-provider";
 import { GlobalFeedbackFab } from "../app/components/global-feedback-fab";
+import { MaintenanceGate } from "../app/components/maintenance-gate";
 import { ProductDeviceGuard } from "../app/components/product-device-guard";
 import { WriteBuddyIcon } from "../app/components/writebuddy-logo";
 import { useAppFlowStore } from "../app/app-flow-store";
@@ -12,6 +13,14 @@ export const Route = createFileRoute("/_fullscreen")({
 });
 
 function FullscreenLayout() {
+  return (
+    <MaintenanceGate>
+      <FullscreenLayoutInner />
+    </MaintenanceGate>
+  );
+}
+
+function FullscreenLayoutInner() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const hasFullTestQuestions = useAppFlowStore(

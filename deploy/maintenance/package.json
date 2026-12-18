@@ -1,0 +1,12 @@
+{
+  "name": "writebuddy-maintenance",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-html.mjs",
+    "check:sync": "node scripts/build-html.mjs --check",
+    "test": "node --test tests/*.test.mjs",
+    "verify": "npm run check:sync && npm test"
+  }
+}
