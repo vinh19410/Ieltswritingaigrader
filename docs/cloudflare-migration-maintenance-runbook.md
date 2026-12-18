@@ -40,7 +40,7 @@ Thực hiện trước giờ bảo trì ít nhất 24h; toàn bộ hệ thống 
 cd deploy/maintenance
 npm run verify
 ```
-Đảm bảo `check:sync` và toàn bộ 14 unit tests đều PASS.
+Đảm bảo `check:sync` và toàn bộ bộ test tự động trong `deploy/maintenance` (worker, template & VPS workflow) đều PASS.
 
 #### Bước 2: Deploy `apps/web` ở trạng thái bình thường (`VITE_MAINTENANCE_MODE=false`)
 Kiểm tra `apps/web/.env` (tham chiếu `apps/web/.env.example`) đảm bảo `VITE_MAINTENANCE_MODE=false`, sau đó build & deploy `apps/web` như bình thường.
@@ -209,3 +209,32 @@ npx wrangler deploy
    curl -fsS https://api.writebuddy.io.vn/health
    ```
    Nếu `apps/web` đã build với `VITE_MAINTENANCE_MODE=true`, redeploy lại `apps/web` với `VITE_MAINTENANCE_MODE=false`.
+
+---
+
+## 4. Vận Hành Bảo Trì VPS Qua GitHub Actions (`.github/workflows/vps-maintenance.yml`)
+
+Ngoài thao tác SSH trực tiếp, operator có thể vận hành bước chuẩn bị và bật/tắt `maintenance.flag` trên VPS thông qua workflow `.github/workflows/vps-maintenance.yml`.
+
+- **Cơ chế & Runner:** Chỉ chạy thủ công (`workflow_dispatch`) trên runner `[self-hosted, Linux, X64]`, tận dụng trực tiếp các secret sẵn có của repo (`VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, và tùy chọn `DISCORD_WEBHOOK_URL`) — **không** cần cấu hình thêm secret mới.
+- **Input tùy chọn `vps_maintenance_dir`** (mặc định `/var/www/maintenance`): đường dẫn tuyệt đối tới thư mục chứa `maintenance.html` và `maintenance.flag` trên VPS.
+- **Điều kiện tiên quyết:** File `.github/workflows/vps-maintenance.yml` phải được merge lên nhánh mặc định **`main`** thì mới kích hoạt được trên GitHub Actions UI hoặc qua `gh workflow run`.
+
+> [!IMPORTANT]
+> **Bảo vệ cấu hình Caddy live:** CI cố tình **không** tự ghi đè `/etc/caddy/Caddyfile` đang chạy trên VPS để tránh làm sập dịch vụ. Hãy luôn chạy `preflight` trước để đọc cấu hình Caddy hiện tại, sau đó mới tích hợp block bảo trì `api.writebuddy.io.vn` vào `/etc/caddy/Caddyfile`.
+
+### Các `action` được hỗ trợ
+
+| `action` | `confirm_phrase` | Phạm vi & hành vi |
+| --- | --- | --- |
+| `preflight` | *(để trống)* | **READ-ONLY:** kiểm tra quyền `user`/`sudo`, phiên bản Caddy, tóm tắt `/etc/caddy/Caddyfile` (tự động lọc bỏ dòng chứa bí mật), chạy `caddy validate` trên Caddyfile đang chạy và `Caddyfile.maintenance.example`, kiểm tra `/health`. |
+| `stage` | `STAGE` | **T-24h an toàn:** đẩy `maintenance.html` và `Caddyfile.maintenance.example` lên `vps_maintenance_dir` (mặc định `/var/www/maintenance`, có kiểm tra SHA-256) và `caddy validate`; **tuyệt đối không** ghi đè `/etc/caddy/Caddyfile` live và **không** tạo `maintenance.flag`. |
+| `status` | *(để trống)* | **READ-ONLY:** kiểm tra trạng thái `maintenance.flag`, `caddy`, `/health` và `/_maintenance/status`. |
+| `enable` | `ENABLE_MAINTENANCE` | **T-0:** fail-closed trừ khi `maintenance.html` đã sẵn sàng trong `vps_maintenance_dir` và `caddy adapt` xác nhận cấu hình `/etc/caddy/Caddyfile` đang chạy tham chiếu cả `maintenance.flag` lẫn `vps_maintenance_dir`; sau đó mới tạo `maintenance.flag`. |
+| `disable` | `DISABLE_MAINTENANCE` | **T+0 / Rollback:** xóa `maintenance.flag` trong `vps_maintenance_dir`, kiểm tra lại `/health` và `/_maintenance/status`. |
+
+### Chạy nhanh qua GitHub CLI
+
+```bash
+gh workflow run vps-maintenance.yml --ref main -f action=preflight
+```
