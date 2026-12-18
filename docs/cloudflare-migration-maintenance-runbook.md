@@ -14,6 +14,7 @@ Cơ chế bảo trì hoạt động phối hợp qua **2 lớp**:
 
 1. **Lớp Edge / Gateway (`deploy/maintenance`)**:
    - **Cloudflare Worker (`deploy/maintenance/src/worker.js`, `src/http-headers.js`)**: Chặn request tại edge theo `scope` (`"login"` hoặc `"all"`). Tự động trả HTML song ngữ (VI/EN) cho trình duyệt hoặc JSON `503` cho `api.writebuddy.io.vn`, `/api/*`, `Accept: application/json`, `Sec-Fetch-Dest: empty` và các method khác `GET`/`HEAD`. Luôn mở endpoint `GET`/`HEAD /_maintenance/status` (`200`, `no-store`). Các request `OPTIONS` preflight từ `BYPASS_IPS` hoặc tới route ngoài `LOGIN_PATHS` (khi `MAINTENANCE_SCOPE="login"`) được pass-through thẳng tới origin.
+   - **Ranh giới Worker Route (`originFetch`) vs Workers Static Assets:** `worker.js` pass-through bằng `originFetch(request)` (`fetch(request)`). Cơ chế này hoạt động chuẩn cho hostname có origin server như `api.writebuddy.io.vn/*` (trỏ tới VPS Caddy). Ngược lại, `writebuddy.io.vn` đang gắn Custom Domain trên **Cloudflare Workers Static Assets** (`apps/web/wrangler.toml`, `name = "writebuddy"`): một Worker Route riêng trên cùng hostname sẽ không tự gọi sang Worker `writebuddy` qua `fetch(request)` thông thường (hoặc có thể bị Custom Domain ưu tiên bỏ qua). Vì vậy, frontend Static Assets dùng `VITE_MAINTENANCE_MODE` (hoặc cần cấu hình **Service Binding** sang Worker `writebuddy` nếu muốn `deploy/maintenance` chặn trực tiếp ở Edge).
    - **Caddy Fallback trên VPS (`deploy/maintenance/Caddyfile.maintenance.example`)**: Dùng matcher cấp site block tương thích **Caddy v2.0+**. Khi tồn tại file cờ `/var/www/maintenance/maintenance.flag`, Caddy trả ngay `503` JSON kèm header `X-WriteBuddy-Maintenance: 1` cho `api.writebuddy.io.vn` (khối tùy chọn `writebuddy.io.vn` cũng đã có sẵn `handle /_maintenance/status` và đầy đủ security headers). Lưu ý: `not remote_ip` chỉ khớp IP thật của Ops khi VPS nhận traffic trực tiếp (DNS-only / grey cloud); nếu bật **Cloudflare Proxy (orange cloud)**, phải cấu hình `servers { trusted_proxies static <cloudflare-cidrs> }` và chuyển sang `not client_ip`.
 2. **Lớp Client SPA (`apps/web`)**:
    - **Build-time Gate (`MaintenanceGate` + `apps/web/src/app/maintenance-config.ts`)**: Khóa route khi build với `VITE_MAINTENANCE_MODE=true`. Có route xem trước `/maintenance` (`apps/web/src/routes/maintenance.tsx`).
@@ -65,7 +66,7 @@ cd deploy/maintenance
 npx wrangler deploy
 npx wrangler secret put BYPASS_SECRET
 ```
-Nếu chưa bật `routes` trong `wrangler.toml`, chuẩn bị sẵn phần `routes` cho `writebuddy.io.vn/*`, `api.writebuddy.io.vn/*`, `app.writebuddy.vn/*` để kích hoạt khi cutover.
+Nếu chưa bật `routes` trong `wrangler.toml`, chuẩn bị sẵn route cho các hostname có origin server (như `api.writebuddy.io.vn/*` trỏ về VPS Caddy) để kích hoạt khi cutover. Với `writebuddy.io.vn` (đang chạy bằng Cloudflare Workers Static Assets Custom Domain trên Worker `writebuddy` trong `apps/web/wrangler.toml`), không dùng Worker Route `originFetch` thuần túy mà dùng `VITE_MAINTENANCE_MODE` (hoặc cấu hình Service Binding sang `writebuddy` nếu muốn chặn trực tiếp ở Edge).
 
 ---
 
@@ -79,7 +80,12 @@ cd deploy/maintenance
 npx wrangler kv key put --binding=MAINTENANCE_KV "maintenance_config" \
   '{"maintenanceMode":true,"scope":"login","step":1,"estimatedEndTime":"2026-12-18T10:00:00Z"}'
 ```
-*(Chờ ~60s để KV lan truyền. Các đường dẫn trong `DEFAULT_LOGIN_PATHS` như `/sign-in`, `/sign-up`, `/sso-callback`, `/login`, `/signin`, `/register`, `/forgot-password`, `/auth/*`, `/oauth/*`, `/api/auth/*` sẽ trả `503`.)*
+*(Chờ ~60s để KV lan truyền. Các đường dẫn trong `DEFAULT_LOGIN_PATHS` như `/sign-in`, `/sign-up`, `/sso-callback`, `/login`, `/signin`, `/register`, `/forgot-password`, `/auth/*`, `/oauth/*`, `/api/auth/*` sẽ trả `503` khi có HTTP request đi thẳng qua Edge.)*
+
+> [!WARNING]
+> **Giới hạn của `MAINTENANCE_SCOPE="login"` với SPA client-side:**
+> Khi `apps/web` vẫn chạy `VITE_MAINTENANCE_MODE=false`, Worker `scope: "login"` chỉ chặn các HTTP request đi thẳng tới `/sign-in`, `/sign-up`, `/sso-callback`, `/api/auth/*`... Trong khi đó, nút đăng nhập trên trang chủ `/` dùng TanStack Router `<Link to="/sign-in">` (`apps/web/src/app/components/landing-page.tsx`, điều hướng phía client không tạo HTTP Edge request) và form email/password (`apps/web/src/app/components/auth/custom-sign-in-form.tsx`) gọi thẳng Clerk API (`signIn.create`).
+> Nếu cần **khóa đăng nhập tuyệt đối ở T-15m** mà vẫn giữ trang chủ `/` mở, hãy dùng **Cách 2** (build & deploy lại `apps/web` với `VITE_MAINTENANCE_MODE=true`) hoặc chuyển Worker KV sang `scope: "all"`.
 
 **Cách 2 — Nếu chưa gắn Worker route cho Web:**
 Build & deploy lại `apps/web` với `VITE_MAINTENANCE_MODE=true`, `VITE_MAINTENANCE_STEP=1`, `VITE_MAINTENANCE_END_TIME="2026-12-18T10:00:00Z"`, và `VITE_MAINTENANCE_BYPASS_KEY="<key>"` (nếu cần Ops bypass ở tầng build-time).
@@ -173,7 +179,16 @@ cd deploy/maintenance
 npx wrangler kv key put --binding=MAINTENANCE_KV "maintenance_config" \
   '{"maintenanceMode":false,"scope":"all","step":4,"estimatedEndTime":null}'
 ```
-Nếu KV bị trễ hoặc lỗi, tắt trực tiếp trong `deploy/maintenance/wrangler.toml` (`MAINTENANCE_MODE = "false"`) và chạy `npx wrangler deploy`.
+Nếu KV bị trễ hoặc kẹt JSON cũ `{"maintenanceMode": true}` (không ném lỗi), việc chỉ sửa `MAINTENANCE_MODE = "false"` trong `deploy/maintenance/wrangler.toml` rồi `npx wrangler deploy` **sẽ vẫn trả `503`** vì `resolveConfig()` (`deploy/maintenance/src/config.js`) luôn overlay `MAINTENANCE_KV` lên trên biến môi trường `wrangler.toml`. Để rollback khẩn cấp chắc chắn có hiệu lực, phải **xóa key `maintenance_config` trong KV HOẶC comment/gỡ `[[kv_namespaces]]` trong `deploy/maintenance/wrangler.toml`** trước khi deploy:
+```bash
+cd deploy/maintenance
+# Cách 1: Xóa key trong KV
+npx wrangler kv key delete --binding=MAINTENANCE_KV maintenance_config
+
+# Cách 2: Comment/gỡ block [[kv_namespaces]] trong deploy/maintenance/wrangler.toml,
+# đặt MAINTENANCE_MODE = "false", rồi deploy lại Worker:
+npx wrangler deploy
+```
 
 ### Tình huống B: Quay về VPS `116.118.9.81` an toàn
 1. **Giữ hoặc bật lại thông báo bảo trì** trong lúc chuyển DNS/route về VPS để tránh request lỗi lọt vào hệ thống chưa sẵn sàng.

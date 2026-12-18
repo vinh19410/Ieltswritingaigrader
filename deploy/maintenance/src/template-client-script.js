@@ -8,7 +8,7 @@ export const I18N_DICTIONARY = {
     statusMaint: 'Đang bảo trì hệ thống',
     statusRestored: 'Hệ thống đã hoạt động trở lại',
     headline: 'Hệ thống đang được nâng cấp lên Cloudflare',
-    body: 'Phiên đăng nhập đang tạm dừng trong lúc chúng tôi chuyển hạ tầng từ máy chủ hiện tại sang Cloudflare để cải thiện tốc độ và độ ổn định. Toàn bộ bài viết và dữ liệu của bạn vẫn an toàn tuyệt đối.',
+    body: 'Phiên đăng nhập WriteBuddy đang tạm dừng trong lúc chúng tôi chuyển hạ tầng từ máy chủ hiện tại sang Cloudflare để cải thiện tốc độ chấm bài và độ ổn định. Toàn bộ bài viết IELTS, điểm chấm và tài khoản của bạn vẫn an toàn tuyệt đối.',
     etaLabel: 'Thời gian dự kiến còn lại',
     etaFinishAt: 'Dự kiến hoàn tất lúc {eta} (giờ địa phương)',
     noEtaTitle: 'Đang tiến hành nâng cấp hạ tầng',
@@ -17,6 +17,8 @@ export const I18N_DICTIONARY = {
     overrunDesc: 'Quá trình chuyển đổi mất thêm ít phút so với dự kiến để đảm bảo dữ liệu an toàn. Vui lòng kiểm tra lại sau giây lát.',
     stepperLabel: 'Tiến độ chuyển đổi hạ tầng',
     activeBadge: 'Đang thực hiện',
+    completedLabel: 'Hoàn thành',
+    upcomingLabel: 'Sắp tới',
     steps: ['Tạm khóa đăng nhập', 'Chuyển dữ liệu lên Cloudflare', 'Kiểm tra hệ thống', 'Mở lại dịch vụ'],
     check: 'Kiểm tra lại trạng thái',
     checking: 'Đang kiểm tra...',
@@ -37,7 +39,7 @@ export const I18N_DICTIONARY = {
     statusMaint: 'Scheduled Maintenance',
     statusRestored: 'Service Restored',
     headline: "We're upgrading to Cloudflare",
-    body: 'Sign-in is temporarily paused while we migrate our infrastructure from our origin server to Cloudflare for better speed and reliability. Your essays and account data remain completely safe.',
+    body: 'WriteBuddy sign-in is temporarily paused while we migrate our infrastructure from our origin server to Cloudflare for faster essay grading and higher reliability. All your IELTS essays, scores, and account data remain completely safe.',
     etaLabel: 'Estimated time remaining',
     etaFinishAt: 'Estimated completion at {eta} (local time)',
     noEtaTitle: 'Infrastructure upgrade in progress',
@@ -46,6 +48,8 @@ export const I18N_DICTIONARY = {
     overrunDesc: 'The migration is taking a few extra minutes to verify data integrity. Please check back shortly.',
     stepperLabel: 'Migration progress',
     activeBadge: 'In progress',
+    completedLabel: 'Completed',
+    upcomingLabel: 'Upcoming',
     steps: ['Login paused', 'Migrating to Cloudflare', 'System verification', 'Restoring service'],
     check: 'Check Status',
     checking: 'Checking status...',
@@ -94,12 +98,18 @@ function formatEtaDate(iso){
 function formatNow(){
   try{return new Intl.DateTimeFormat(lang==='vi'?'vi-VN':'en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date());}catch(_e){return new Date().toTimeString().slice(0,8);}
 }
+function syncRestoredText(){
+  var d=I18N[lang],ok=state==='restored';
+  setElText('restored-title',ok?d.restoredTitle:'');
+  setElText('restored-body',ok?fmt(d.restoredBody,{brand:CFG.appName}):'');
+}
 function updateSteps(){
-  var restored=state==='restored';
+  var restored=state==='restored',d=I18N[lang];
   for(var i=0;i<stepEls.length;i++){
     var num=i+1;var st=restored||num<activeStep?'completed':(num===activeStep?'active':'upcoming');
     stepEls[i].setAttribute('data-step-state',st);
     if(st==='active')stepEls[i].setAttribute('aria-current','step');else stepEls[i].removeAttribute('aria-current');
+    setElText('step-sr-'+num,st==='completed'?d.completedLabel:(st==='upcoming'?d.upcomingLabel:''));
   }
 }
 function updateEta(){
@@ -128,12 +138,12 @@ function applyLang(next){
   setElText('hero-body',customBody||d.body);
   setElText('eta-label',d.etaLabel);setElText('eta-no-title',d.noEtaTitle);setElText('eta-no-desc',d.noEtaDesc);
   setElText('eta-over-title',d.overrunTitle);setElText('eta-over-desc',d.overrunDesc);
-  var stList=document.getElementById('stepper-list');if(stList)stList.setAttribute('aria-label',d.stepperLabel);
+  var stNav=document.getElementById('stepper-nav');if(stNav)stNav.setAttribute('aria-label',d.stepperLabel);
   for(var j=0;j<4;j++){setElText('step-label-'+(j+1),d.steps[j]);var b=document.getElementById('step-badge-'+(j+1));if(b)b.textContent=d.activeBadge;}
   if(checkLabel)checkLabel.textContent=state==='checking'?d.checking:d.check;
-  setElText('restored-title',d.restoredTitle);setElText('restored-body',fmt(d.restoredBody,{brand:CFG.appName}));
+  syncRestoredText();
   setElText('signin-label',d.signIn);setElText('support-prefix',d.supportPrefix);setElText('support-link',d.supportLink);
-  updateEta();
+  updateSteps();updateEta();
 }
 function setUiState(next,msg){
   state=next;if(card)card.setAttribute('data-state',next);
@@ -143,7 +153,7 @@ function setUiState(next,msg){
   if(statusText)statusText.textContent=next==='restored'?d.statusRestored:d.statusMaint;
   document.title=fmt(next==='restored'?d.titleRestored:d.title,{brand:CFG.appName});
   if(feedbackRegion){feedbackRegion.textContent='';if(msg){var p=document.createElement('p');p.className='feedback-text';p.textContent=msg;feedbackRegion.appendChild(p);}}
-  updateSteps();updateEta();
+  syncRestoredText();updateSteps();updateEta();
 }
 for(var k=0;k<langBtns.length;k++){
   langBtns[k].addEventListener('click',function(ev){
@@ -178,6 +188,6 @@ if(checkBtn){
       });
   });
 }
-updateSteps();applyLang(lang);
+applyLang(lang);
 })();`
 }

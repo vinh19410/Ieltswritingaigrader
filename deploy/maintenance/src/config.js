@@ -17,9 +17,9 @@ export const DEFAULT_API_HOSTS = ['api.writebuddy.io.vn']
 export const DEFAULT_CORS_ORIGINS = ['https://writebuddy.io.vn', 'https://app.writebuddy.vn']
 
 export const DEFAULT_MESSAGE_VI =
-  'Hệ thống WriteBuddy đang nâng cấp hạ tầng sang Cloudflare để cải thiện tốc độ và độ ổn định. Toàn bộ bài viết và dữ liệu của bạn vẫn an toàn. Vui lòng thử lại sau ít phút.'
+  'Phiên đăng nhập WriteBuddy đang tạm dừng trong lúc chúng tôi chuyển hạ tầng từ máy chủ hiện tại sang Cloudflare để cải thiện tốc độ chấm bài và độ ổn định. Toàn bộ bài viết IELTS, điểm chấm và tài khoản của bạn vẫn an toàn tuyệt đối.'
 export const DEFAULT_MESSAGE_EN =
-  'WriteBuddy is migrating infrastructure to Cloudflare for better speed and reliability. Your essays and data remain completely safe. Please try again in a few minutes.'
+  'WriteBuddy sign-in is temporarily paused while we migrate our infrastructure from our origin server to Cloudflare for faster essay grading and higher reliability. All your IELTS essays, scores, and account data remain completely safe.'
 
 export const DEFAULT_CONFIG = Object.freeze({
   maintenanceMode: false,

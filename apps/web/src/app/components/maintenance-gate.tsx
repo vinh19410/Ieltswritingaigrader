@@ -38,8 +38,8 @@ export function MaintenanceGate({
 
   useEffect(() => {
     if (bypassOverride !== undefined || bypassState.action === 'none') return
-    applyMaintenanceBypassEffect(envConfig, bypassState.action, bypassRuntimeOverride)
-  }, [bypassOverride, bypassRuntimeOverride, bypassState.action, envConfig])
+    applyMaintenanceBypassEffect({ bypassKey: envConfig.bypassKey }, bypassState.action, bypassRuntimeOverride)
+  }, [bypassOverride, bypassRuntimeOverride, bypassState.action, envConfig.bypassKey])
 
   const bypassActive = bypassOverride !== undefined ? bypassOverride : bypassState.active
   if (bypassActive || (!envConfig.enabled && !runtimeActive)) {

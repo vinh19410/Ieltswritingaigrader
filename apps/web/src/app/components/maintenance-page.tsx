@@ -163,7 +163,7 @@ export function MaintenancePage({
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3">
-            <button type="button" disabled={isChecking} aria-busy={isChecking} onClick={() => void handleCheckStatus()} className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#4F46E5] px-6 text-[15px] font-semibold text-white transition-colors hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5] disabled:cursor-wait disabled:opacity-80 sm:w-auto sm:min-w-[240px] dark:bg-[#6366F1] dark:hover:bg-[#818CF8]">
+            <button type="button" disabled={isChecking} aria-busy={isChecking} onClick={() => void handleCheckStatus()} className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#4F46E5] px-6 text-[15px] font-semibold text-white transition-colors hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5] disabled:cursor-wait disabled:opacity-80 sm:w-auto sm:min-w-[240px] dark:bg-[#818CF8] dark:text-[#0B1120] dark:hover:bg-[#A5B4FC]">
               {isChecking ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <RefreshCw className="size-4" aria-hidden="true" />}
               {isChecking ? t('action.checking') : t('action.check')}
             </button>
@@ -178,9 +178,9 @@ export function MaintenancePage({
         {hasSupport && (
           <div className="flex flex-wrap items-center gap-1.5">
             <span>{t('footer.supportPrefix')}</span>
-            {supportEmail && <a href={`mailto:${supportEmail}`} className="font-medium text-[#4F46E5] underline-offset-2 hover:underline dark:text-[#818CF8]">{supportEmail}</a>}
+            {supportEmail && <a href={`mailto:${supportEmail}`} className="rounded-sm font-medium text-[#4F46E5] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5] dark:text-[#818CF8] dark:focus-visible:outline-[#818CF8]">{supportEmail}</a>}
             {supportEmail && supportUrl && <span aria-hidden="true">·</span>}
-            {supportUrl && <a href={supportUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-[#4F46E5] underline-offset-2 hover:underline dark:text-[#818CF8]">{t('footer.supportLink')}</a>}
+            {supportUrl && <a href={supportUrl} target="_blank" rel="noopener noreferrer" className="rounded-sm font-medium text-[#4F46E5] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5] dark:text-[#818CF8] dark:focus-visible:outline-[#818CF8]">{t('footer.supportLink')}</a>}
           </div>
         )}
         <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 font-mono text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-400">{t('footer.httpBadge')}</span>

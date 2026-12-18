@@ -16,7 +16,7 @@ deploy/maintenance/
 ├── src/
 │   ├── config.js                   # Env/KV config resolution, defaults, login-path matcher, Retry-After
 │   ├── http-headers.js             # Anti-cache/security headers, CORS helpers, JSON/HTML negotiation, CSP builder
-│   ├── security.js                 # Constant-time secret compare, HMAC bypass cookie token, CSP nonce, sanitizers
+│   ├── security.js                 # Constant-time secret compare, domain-separated SHA-256 bypass cookie token, CSP nonce, sanitizers
 │   ├── template.js                 # Bilingual HTML renderer (renderMaintenanceHtml)
 │   ├── template-styles.js          # Inline CSS for self-contained offline/CSP-strict maintenance page
 │   ├── template-client-script.js   # Client-side countdown, VI/EN toggle, and status polling script
@@ -35,6 +35,7 @@ deploy/maintenance/
      - Returns `503` with `X-WriteBuddy-Maintenance: 1` and `Retry-After` (HTML for browser navigations, JSON for `api.writebuddy.io.vn`, `/api/*`, `Sec-Fetch-Dest: empty`, `Accept: application/json`, or non-`GET`/`HEAD` requests).
      - Serves `GET`/`HEAD /_maintenance/status` with HTTP `200` and `Cache-Control: no-store, no-cache, must-revalidate, max-age=0`.
      - **CORS `OPTIONS` preflight behavior**: In `src/worker.js`, `BYPASS_IPS` (`CF-Connecting-IP`) and out-of-scope routes when `MAINTENANCE_SCOPE="login"` (routes outside `LOGIN_PATHS`) are passed through directly to origin **before** `OPTIONS` preflight interception; only in-scope blocked routes return `204` preflight responses from the Worker.
+   - **Worker Route (`originFetch`) vs Workers Static Assets boundary**: `worker.js` passes non-blocked requests through using `originFetch(request)` (`fetch(request)`). This works for origin-backed hostnames such as `api.writebuddy.io.vn/*` (pointing to VPS Caddy), whereas `writebuddy.io.vn` is attached as a Custom Domain on Cloudflare Workers Static Assets (`apps/web/wrangler.toml`, `name = "writebuddy"`). A separate Worker Route on `writebuddy.io.vn` using standard `fetch(request)` will not automatically invoke the `writebuddy` Worker (or may be bypassed by Custom Domain precedence). Use `VITE_MAINTENANCE_MODE` on the Workers Static Assets frontend, or configure a **Service Binding** to the `writebuddy` Worker if you want `deploy/maintenance` to intercept and proxy to it at the Edge.
 
 2. **Web SPA Layer (`apps/web`)**:
    - **Build-time gate** (`apps/web/src/app/maintenance-config.ts`, `apps/web/src/app/components/maintenance-gate.tsx`): Reads `VITE_MAINTENANCE_*` variables from Vite env (`apps/web/.env.example`). Also exposes a preview route at `/maintenance` (`apps/web/src/routes/maintenance.tsx`).
@@ -214,6 +215,6 @@ sudo rm -f /var/www/maintenance/maintenance.flag
      -H "X-Maintenance-Bypass: <BYPASS_SECRET>"
    ```
 3. **By Query Parameter (`?maintenance_bypass=`) — for Browser / Web**:
-   - **Cloudflare Worker**: Visiting `https://writebuddy.io.vn/?maintenance_bypass=<BYPASS_SECRET>` validates the secret with constant-time comparison, sets `Set-Cookie: wb_maintenance_bypass=<derived_hmac_token>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=3600`, and returns `302` to the clean URL without the query parameter. An invalid key returns `503`.
+   - **Cloudflare Worker**: Visiting `https://writebuddy.io.vn/?maintenance_bypass=<BYPASS_SECRET>` validates the secret with constant-time comparison, derives a domain-separated SHA-256 token (`SHA-256("wb-maintenance-bypass-v1:" + secret)`), sets `Set-Cookie: wb_maintenance_bypass=<derived_sha256_token>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=3600`, and returns `302` to the clean URL without the query parameter. An invalid key returns `503`.
    - **`apps/web` build-time gate** (`resolveMaintenanceBypass` in `apps/web/src/app/maintenance-config.ts`): Visiting `?maintenance_bypass=<VITE_MAINTENANCE_BYPASS_KEY>` saves the key to `sessionStorage` (`wb_maintenance_bypass`) and strips the query parameter via `history.replaceState`. Pass `?maintenance_bypass=clear` to remove it. Note that `maintenance_bypass` is stripped/filtered from GA4 (`apps/web/index.html`) and Facebook Pixel (`apps/web/src/main.tsx`) so bypass tokens do not leak to analytics.
    - **Trust boundary warning:** `VITE_MAINTENANCE_BYPASS_KEY` is embedded in plaintext in the public frontend JS bundle. **NEVER reuse the Cloudflare Worker `BYPASS_SECRET` value** for `VITE_MAINTENANCE_BYPASS_KEY`.

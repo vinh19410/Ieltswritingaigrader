@@ -36,7 +36,8 @@ function renderHeroSvg() {
   <circle cx="286" cy="64" r="42" class="svg-cloud-halo"/>
   <path d="M262 82 H310 C318.8 82 326 74.8 326 66 C326 57.7 319.7 50.9 311.6 50.1 C308.8 40.2 299.7 33 289 33 C277.3 33 267.6 41.5 265.7 52.6 C257.9 53.7 252 60.4 252 68.5 C252 76 256.5 82 262 82 Z" class="svg-cloud-body"/>
   <path d="M289 48 L299 52.5 V60.5 C299 67.2 294.7 72.8 289 75 C283.3 72.8 279 67.2 279 60.5 V52.5 L289 48 Z" class="svg-cloud-core"/>
-  <path d="M289 55.5 L285.5 62.5 H289 L288 68.5 L293 60.5 H289.2 L289 55.5 Z" class="svg-core-mark"/>
+  <path d="M289 55.5 L285.5 62.5 H289 L288 68.5 L293 60.5 H289.2 L289 55.5 Z" class="svg-core-mark svg-core-bolt"/>
+  <path d="M284.5 61.5 L287.5 64.5 L294 58" class="svg-core-check"/>
 </svg>`
 }
 
@@ -46,6 +47,7 @@ function renderStepperItems(activeStep, dict) {
       const n = idx + 1
       const state = n < activeStep ? 'completed' : n === activeStep ? 'active' : 'upcoming'
       const currentAttr = state === 'active' ? ' aria-current="step"' : ''
+      const srState = state === 'completed' ? dict.completedLabel : state === 'upcoming' ? dict.upcomingLabel : ''
       return `<li class="step-item" data-step-state="${state}"${currentAttr}>
         <span class="step-node" aria-hidden="true">
           <span class="step-num">${n}</span>
@@ -54,6 +56,7 @@ function renderStepperItems(activeStep, dict) {
         <div>
           <span id="step-label-${n}" class="step-label">${escapeHtml(label)}</span>
           <span id="step-badge-${n}" class="step-active-badge">${escapeHtml(dict.activeBadge)}</span>
+          <span id="step-sr-${n}" class="sr-only">${escapeHtml(srState)}</span>
         </div>
       </li>`
     })
@@ -124,7 +127,7 @@ export function renderMaintenanceHtml(rawConfig = {}, options = {}) {
   <section id="eta-card" class="eta-card" data-eta-mode="${etaMode}" aria-label="${escapeHtml(dict.etaLabel)}">
     <div class="eta-pane eta-pane-countdown">
       <p id="eta-label" class="eta-label">${escapeHtml(dict.etaLabel)}</p>
-      <p id="eta-digits" class="eta-digits">-- : -- : --</p>
+      <p id="eta-digits" class="eta-digits" aria-live="off">-- : -- : --</p>
       <p id="eta-finish" class="eta-sub"></p>
     </div>
     <div class="eta-pane eta-pane-no-eta">
@@ -136,13 +139,15 @@ export function renderMaintenanceHtml(rawConfig = {}, options = {}) {
       <p id="eta-over-desc" class="eta-sub">${escapeHtml(dict.overrunDesc)}</p>
     </div>
   </section>
-  <ol id="stepper-list" class="stepper" aria-label="${escapeHtml(dict.stepperLabel)}">
-    ${renderStepperItems(step, dict)}
-  </ol>
+  <nav id="stepper-nav" aria-label="${escapeHtml(dict.stepperLabel)}">
+    <ol id="stepper-list" class="stepper">
+      ${renderStepperItems(step, dict)}
+    </ol>
+  </nav>
   <div class="action-area">
     <div class="restored-box" role="status" aria-live="polite" aria-atomic="true">
-      <p id="restored-title" class="restored-title">${escapeHtml(dict.restoredTitle)}</p>
-      <p id="restored-body">${escapeHtml(dict.restoredBody.replace('{brand}', appName))}</p>
+      <p id="restored-title" class="restored-title"></p>
+      <p id="restored-body"></p>
     </div>
     <a id="signin-cta" class="btn-signin" href="${escapeHtml(loginUrl)}">
       <span id="signin-label">${escapeHtml(dict.signIn)}</span>

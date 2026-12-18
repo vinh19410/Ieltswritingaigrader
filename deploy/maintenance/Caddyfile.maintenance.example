@@ -1,4 +1,9 @@
-# WriteBuddy VPS (116.118.9.81) — Caddy v2 Maintenance Mode Configuration (Caddy v2.0+ compatible)
+# WriteBuddy VPS (116.118.9.81) — Caddy v2 Maintenance Mode Configuration
+#
+# Minimum Caddy version notes:
+#   - Active `api.writebuddy.io.vn` block below: compatible with Caddy v2.0+.
+#   - Optional Cloudflare-proxied Ops IP bypass (`trusted_proxies` + `client_ip`): requires Caddy v2.5.1+.
+#   - Optional static HTML 503 block (`file_server { status 503 }`): requires Caddy v2.4+.
 #
 # Toggle maintenance instantaneously without redeploying apps/web:
 #   Enable:  sudo touch /var/www/maintenance/maintenance.flag
@@ -10,8 +15,8 @@
 #   sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 #
 # NOTE on Ops IP bypass behind Cloudflare Proxy (orange cloud):
-#   - Direct VPS / DNS-only (grey cloud): `not remote_ip 127.0.0.1 ::1 <OPS_IP>` works directly.
-#   - Behind Cloudflare Proxy (orange cloud): `remote_ip` sees Cloudflare Edge IPs, NOT the Ops IP.
+#   - Direct VPS / DNS-only (grey cloud): `not remote_ip 127.0.0.1 ::1 <OPS_IP>` works directly (Caddy v2.0+).
+#   - Behind Cloudflare Proxy (orange cloud, Caddy v2.5.1+): `remote_ip` sees Cloudflare Edge IPs, NOT the Ops IP.
 #     Configure global `servers { trusted_proxies static <cloudflare-cidrs> }` and use `not client_ip`
 #     instead of `not remote_ip`.
 
@@ -84,7 +89,7 @@ api.writebuddy.io.vn {
       header X-WriteBuddy-Maintenance "1"
       header Retry-After "300"
       header Content-Type "application/json; charset=utf-8"
-      respond `{"maintenance":true,"status":"maintenance","code":"SERVICE_UNAVAILABLE","message":"Hệ thống WriteBuddy đang nâng cấp hạ tầng sang Cloudflare để cải thiện tốc độ và độ ổn định. Toàn bộ bài viết và dữ liệu của bạn vẫn an toàn. Vui lòng thử lại sau ít phút.","messageEn":"WriteBuddy is migrating infrastructure to Cloudflare for better speed and reliability. Your essays and data remain completely safe. Please try again in a few minutes.","estimatedEndTime":null,"retryAfter":300,"step":2,"totalSteps":4}` 503
+      respond `{"maintenance":true,"status":"maintenance","code":"SERVICE_UNAVAILABLE","message":"Phiên đăng nhập WriteBuddy đang tạm dừng trong lúc chúng tôi chuyển hạ tầng từ máy chủ hiện tại sang Cloudflare để cải thiện tốc độ chấm bài và độ ổn định. Toàn bộ bài viết IELTS, điểm chấm và tài khoản của bạn vẫn an toàn tuyệt đối.","messageEn":"WriteBuddy sign-in is temporarily paused while we migrate our infrastructure from our origin server to Cloudflare for faster essay grading and higher reliability. All your IELTS essays, scores, and account data remain completely safe.","estimatedEndTime":null,"retryAfter":300,"step":2,"totalSteps":4}` 503
     }
   }
 
@@ -94,7 +99,7 @@ api.writebuddy.io.vn {
   }
 }
 
-# Optional: Static HTML 503 fallback if Caddy also serves a web hostname directly
+# Optional: Static HTML 503 fallback if Caddy also serves a web hostname directly (requires Caddy v2.4+ for `file_server { status 503 }`)
 # writebuddy.io.vn {
 #   @web_flag_exists {
 #     file {

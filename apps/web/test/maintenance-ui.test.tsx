@@ -47,6 +47,10 @@ describe('Maintenance UI & route wiring', () => {
     const viHtml = await renderPage('vi', { endTimeIso: '2026-12-18T09:05:09Z', step: 2, initialNowMs: now })
 
     assert.match(viHtml, /#6366F1/)
+    assert.match(viHtml, /dark:bg-\[#818CF8\] dark:text-\[#0B1120\] dark:hover:bg-\[#A5B4FC\]/)
+    assert.match(viHtml, /<nav aria-label="Tiến độ chuyển đổi hạ tầng"[^>]*><ol class="/)
+    assert.doesNotMatch(viHtml, /<ol[^>]*aria-label=/)
+    assert.match(viHtml, /sm:hidden absolute left-\[13px\] top-8 bottom-1 w-0\.5/)
     assert.match(viHtml, /viewBox="0 0 360 128"/)
     assert.match(viHtml, /Hệ thống đang được nâng cấp lên Cloudflare/)
     assert.match(viHtml, /data-eta-mode="countdown"/)
@@ -67,6 +71,8 @@ describe('Maintenance UI & route wiring', () => {
     assert.match(enHtml, /data-eta-mode="no-eta"/)
     assert.match(enHtml, /mailto:help@writebuddy\.io\.vn/)
     assert.match(enHtml, /https:\/\/status\.writebuddy\.io\.vn/)
+    assert.match(enHtml, /href="mailto:help@writebuddy\.io\.vn" class="[^"]*focus-visible:outline-2[^"]*dark:focus-visible:outline-\[#818CF8\]/)
+    assert.match(enHtml, /href="https:\/\/status\.writebuddy\.io\.vn"[^>]*class="[^"]*focus-visible:outline-2[^"]*dark:focus-visible:outline-\[#818CF8\]/)
 
     const overrunHtml = await renderPage('vi', { endTimeIso: '2026-12-18T07:55:00Z', initialNowMs: now })
     assert.match(overrunHtml, /data-eta-mode="overrun"/)
@@ -154,5 +160,8 @@ describe('Maintenance UI & route wiring', () => {
 
     const mainTsx = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8')
     assert.match(mainTsx, /has\(['"]maintenance_bypass['"]\)/)
+
+    const gateTsx = readFileSync(new URL('../src/app/components/maintenance-gate.tsx', import.meta.url), 'utf8')
+    assert.match(gateTsx, /\[bypassOverride,\s*bypassRuntimeOverride,\s*bypassState\.action,\s*envConfig\.bypassKey\]/)
   })
 })

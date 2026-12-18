@@ -33,14 +33,10 @@ describe('Cloudflare Maintenance Worker (EDGE-01..EDGE-15 + P1-03 + P3-02)', () 
     }
   })
 
-  it('EDGE-04: ignores bypassSecret inside KV', async () => {
-    const kv = { get: async () => JSON.stringify({ maintenanceMode: true, bypassSecret: 'hacked' }) }
-    const res = await run(
-      'https://writebuddy.io.vn/sign-in',
-      { MAINTENANCE_MODE: 'false', MAINTENANCE_KV: kv },
-      { headers: { 'X-Maintenance-Bypass': 'hacked' } },
-    )
-    assert.equal(res.status, 503)
+  it('EDGE-04: ignores bypassSecret and bypassIps inside KV', async () => {
+    const kv = { get: async () => JSON.stringify({ maintenanceMode: true, bypassSecret: 'hacked', bypassIps: ['203.0.113.99'] }) }
+    assert.equal((await run('https://writebuddy.io.vn/sign-in', { MAINTENANCE_MODE: 'false', MAINTENANCE_KV: kv }, { headers: { 'X-Maintenance-Bypass': 'hacked' } })).status, 503)
+    assert.equal((await run('https://writebuddy.io.vn/sign-in', { MAINTENANCE_MODE: 'false', MAINTENANCE_KV: kv }, { headers: { 'CF-Connecting-IP': '203.0.113.99' } })).status, 503)
   })
 
   it('EDGE-05: enforces login scope with percent-decoding and path boundaries', async () => {
@@ -77,6 +73,8 @@ describe('Cloudflare Maintenance Worker (EDGE-01..EDGE-15 + P1-03 + P3-02)', () 
       ['https://api.writebuddy.io.vn/health', undefined],
       ['https://writebuddy.io.vn/sign-in', { method: 'POST' }],
       ['https://writebuddy.io.vn/api/auth/session', undefined],
+      ['https://writebuddy.io.vn/sign-in', { headers: { 'X-Requested-With': 'XMLHttpRequest' } }],
+      ['https://writebuddy.io.vn/sign-in', { headers: { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Mode': 'cors' } }],
     ]
     for (const [url, init] of jsonChecks) {
       const res = await run(url, env, init)

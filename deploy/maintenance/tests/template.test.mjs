@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { buildStaticMaintenanceHtml } from '../scripts/build-html.mjs'
+import { DEFAULT_MESSAGE_EN, DEFAULT_MESSAGE_VI } from '../src/config.js'
 import { sanitizeRelativeLoginUrl } from '../src/security.js'
+import { I18N_DICTIONARY } from '../src/template-client-script.js'
 import { DEFAULT_TEMPLATE_CONFIG, renderMaintenanceHtml } from '../src/template.js'
 
 describe('Maintenance HTML Template & Caddyfile (EDGE-16..EDGE-19 + P1-02 + P2-02 + P3-01)', () => {
@@ -91,5 +93,43 @@ describe('Maintenance HTML Template & Caddyfile (EDGE-16..EDGE-19 + P1-02 + P2-0
     }
     assert.match(caddy, /^\s{2}@flag_exists \{/m)
     assert.match(caddy, /^\s{2}@preflight \{/m)
+    assert.match(caddy, /v2\.4\+/)
+    assert.match(caddy, /v2\.5\.1\+/)
+  })
+
+  it('R1-P2 & R1-P3: syncs VI/EN body copy with apps/web i18n and enforces Edge a11y + restored Hero SVG + hover CSS', () => {
+    const webVi = JSON.parse(readFileSync(new URL('../../../apps/web/src/i18n/locales/vi/maintenance.json', import.meta.url), 'utf8'))
+    const webEn = JSON.parse(readFileSync(new URL('../../../apps/web/src/i18n/locales/en/maintenance.json', import.meta.url), 'utf8'))
+
+    assert.equal(DEFAULT_MESSAGE_VI, webVi.hero.body)
+    assert.equal(DEFAULT_MESSAGE_EN, webEn.hero.body)
+    assert.equal(I18N_DICTIONARY.vi.body, webVi.hero.body)
+    assert.equal(I18N_DICTIONARY.en.body, webEn.hero.body)
+
+    const viHtml = renderMaintenanceHtml({ defaultLang: 'vi', step: 2 })
+    assert.ok(viHtml.includes(webVi.hero.body))
+    assert.match(viHtml, /<p id="eta-digits" class="eta-digits" aria-live="off">/)
+    assert.match(viHtml, /<nav id="stepper-nav" aria-label="Tiến độ chuyển đổi hạ tầng">\s*<ol id="stepper-list" class="stepper">/)
+    assert.doesNotMatch(viHtml, /<ol[^>]*aria-label=/)
+    assert.match(viHtml, /\.sr-only\s*\{[^}]*clip-path:\s*inset\(50%\)/)
+    assert.match(viHtml, /<span id="step-sr-1" class="sr-only">Hoàn thành<\/span>/)
+    assert.match(viHtml, /<span id="step-sr-2" class="sr-only"><\/span>/)
+    assert.match(viHtml, /<span id="step-sr-3" class="sr-only">Sắp tới<\/span>/)
+    assert.match(viHtml, /<div class="restored-box" role="status" aria-live="polite" aria-atomic="true">\s*<p id="restored-title" class="restored-title"><\/p>\s*<p id="restored-body"><\/p>\s*<\/div>/)
+    assert.doesNotMatch(viHtml, /\.restored-box\s*\{\s*display:\s*none/)
+    assert.match(viHtml, /class="svg-core-mark svg-core-bolt"/)
+    assert.match(viHtml, /class="svg-core-check"/)
+    assert.match(viHtml, /\[data-state="restored"\] \.svg-core-bolt\s*\{\s*display:\s*none;?\s*\}/)
+    assert.match(viHtml, /\[data-state="restored"\] \.svg-core-check\s*\{\s*display:\s*inline;?\s*\}/)
+    assert.match(viHtml, /\[data-state="restored"\] \.svg-cloud-halo\s*\{\s*fill:\s*var\(--status-ok-bg\);\s*animation:\s*none;?\s*\}/)
+    assert.match(viHtml, /\[data-state="restored"\] \.svg-cloud-core,\s*\[data-state="restored"\] \.svg-led-amber,\s*\[data-state="restored"\] \.svg-packet\s*\{\s*fill:\s*var\(--status-ok-solid\);\s*animation:\s*none;?\s*\}/)
+    assert.match(viHtml, /\[data-state="restored"\] \.svg-flow-line,\s*\[data-state="restored"\] \.svg-arrow,\s*\[data-state="restored"\] \.svg-cloud-body\s*\{\s*stroke:\s*var\(--status-ok-solid\);\s*animation:\s*none;?\s*\}/)
+    assert.match(viHtml, /\.btn-signin:hover\s*\{\s*background:\s*var\(--status-ok-hover\);?\s*\}/)
+
+    const enHtml = renderMaintenanceHtml({ defaultLang: 'en', step: 2 })
+    assert.ok(enHtml.includes(webEn.hero.body))
+    assert.match(enHtml, /<nav id="stepper-nav" aria-label="Migration progress">/)
+    assert.match(enHtml, /<span id="step-sr-1" class="sr-only">Completed<\/span>/)
+    assert.match(enHtml, /<span id="step-sr-3" class="sr-only">Upcoming<\/span>/)
   })
 })
