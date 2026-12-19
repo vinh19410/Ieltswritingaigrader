@@ -76,16 +76,18 @@ export class SubscriptionService {
   }
 
   async toggleAutoRenew(userId: string, autoRenew: boolean): Promise<void> {
+    const now = new Date();
     await this.db.collection('subscriptions').updateOne(
-      { userId, status: 'active' },
-      { $set: { autoRenew, updatedAt: new Date() } },
+      { userId, status: 'active', endDate: { $gt: now } },
+      { $set: { autoRenew, updatedAt: now } },
     );
   }
 
   async cancel(userId: string): Promise<void> {
+    const now = new Date();
     await this.db.collection('subscriptions').updateOne(
-      { userId, status: 'active' },
-      { $set: { status: 'cancelled', autoRenew: false, updatedAt: new Date() } },
+      { userId, status: 'active', endDate: { $gt: now } },
+      { $set: { status: 'cancelled', autoRenew: false, updatedAt: now } },
     );
   }
 

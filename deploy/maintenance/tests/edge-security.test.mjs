@@ -58,23 +58,14 @@ describe('Edge Gateway Security, Unified CORS, Rate Limit & Backend Routing', ()
     assert.doesNotMatch(JSON.stringify(headers), /x-d1-bookmark/i)
   })
 
-  it('enforces API_RATE_LIMITER & AUTH_STRICT_LIMITER only when bound and exempts webhooks/health/internal', async () => {
+  it('scopes API vs STRICT rate limiters by route/method, exempts webhooks/OPTIONS, and fails open on limiter error', async () => {
     const apiKeys = []
     const strictKeys = []
+    let apiSuccess = false
     const env = {
       MAINTENANCE_MODE: 'false',
-      API_RATE_LIMITER: {
-        async limit({ key }) {
-          apiKeys.push(key)
-          return { success: false }
-        },
-      },
-      AUTH_STRICT_LIMITER: {
-        async limit({ key }) {
-          strictKeys.push(key)
-          return { success: false }
-        },
-      },
+      API_RATE_LIMITER: { async limit({ key }) { apiKeys.push(key); return { success: apiSuccess } } },
+      AUTH_STRICT_LIMITER: { async limit({ key }) { strictKeys.push(key); return { success: false } } },
     }
 
     // General endpoint hits API_RATE_LIMITER -> 429 + Retry-After + CORS
@@ -90,39 +81,68 @@ describe('Edge Gateway Security, Unified CORS, Rate Limit & Backend Routing', ()
     assert.equal(limitedApi.headers.get('Access-Control-Allow-Origin'), 'https://writebuddy.io.vn')
     assert.deepEqual(apiKeys, ['api:198.51.100.1'])
 
-    // Strict routes hit AUTH_STRICT_LIMITER -> 429
-    for (const path of ['/email-leads', '/shared-submissions/abc123/comments', '/telemetry/wait-events']) {
+    // POST /telemetry/wait-event & GET comments/email-leads use API_RATE_LIMITER (not strict 15/60s)
+    apiSuccess = true
+    for (const [method, path] of [
+      ['POST', '/telemetry/wait-event'],
+      ['GET', '/shared-submissions/tok/comments'],
+      ['GET', '/email-leads'],
+    ]) {
       const res = await handleMaintenanceRequest(
-        new Request(`https://api.writebuddy.io.vn${path}`, {
-          method: 'POST',
-          headers: { 'CF-Connecting-IP': '198.51.100.2' },
-        }),
+        new Request(`https://api.writebuddy.io.vn${path}`, { method, headers: { 'CF-Connecting-IP': '198.51.100.3' } }),
         env,
         ORIGIN_OK,
       )
-      assert.equal(res.status, 429, `Expected 429 for ${path}`)
+      assert.equal(res.status, 200, `Expected API_RATE_LIMITER (200) for ${method} ${path}`)
     }
-    assert.equal(strictKeys.length, 3)
+    assert.equal(apiKeys.length, 4)
+    assert.equal(strictKeys.length, 0)
 
-    // Exempt paths bypass rate limiters completely
-    const exemptPaths = [
-      '/health',
-      '/version',
-      '/_maintenance/status',
-      '/payment/webhook/sepay',
-      '/clerk-webhook',
-      '/internal/jobs',
-    ]
-    for (const path of exemptPaths) {
+    // Strict write routes hit AUTH_STRICT_LIMITER -> 429
+    for (const [method, path] of [
+      ['POST', '/email-leads'],
+      ['POST', '/shared-submissions/tok/comments'],
+      ['PATCH', '/shared-submissions/tok/comments/c1'],
+      ['DELETE', '/shared-submissions/tok/comments/c1'],
+    ]) {
       const res = await handleMaintenanceRequest(
-        new Request(`https://api.writebuddy.io.vn${path}`, { method: path.includes('webhook') ? 'POST' : 'GET' }),
+        new Request(`https://api.writebuddy.io.vn${path}`, { method, headers: { 'CF-Connecting-IP': '198.51.100.2' } }),
         env,
         ORIGIN_OK,
       )
-      assert.equal(res.status, 200, `Expected 200 exempt for ${path}`)
+      assert.equal(res.status, 429, `Expected 429 strict for ${method} ${path}`)
     }
-    assert.equal(apiKeys.length, 1)
-    assert.equal(strictKeys.length, 3)
+    assert.equal(strictKeys.length, 4)
+
+    // OPTIONS preflight & exempt paths bypass both limiters completely
+    apiSuccess = false
+    const bypassCases = [
+      ['OPTIONS', '/shared-submissions/tok/comments'],
+      ['OPTIONS', '/quota'],
+      ['GET', '/health'],
+      ['GET', '/version'],
+      ['GET', '/_maintenance/status'],
+      ['POST', '/payment/webhook/sepay'],
+      ['POST', '/clerk-webhook'],
+      ['GET', '/internal/jobs'],
+    ]
+    for (const [method, path] of bypassCases) {
+      const res = await handleMaintenanceRequest(new Request(`https://api.writebuddy.io.vn${path}`, { method }), env, ORIGIN_OK)
+      assert.equal(res.status, 200, `Expected 200 bypass for ${method} ${path}`)
+    }
+    assert.equal(apiKeys.length, 4)
+    assert.equal(strictKeys.length, 4)
+
+    // Runtime binding throw fails open (returns origin 200 instead of 500/1101)
+    const throwingEnv = {
+      MAINTENANCE_MODE: 'false',
+      API_RATE_LIMITER: { async limit() { throw new Error('rate-limiter-down') } },
+      AUTH_STRICT_LIMITER: { async limit() { throw new Error('strict-limiter-down') } },
+    }
+    for (const [method, path] of [['GET', '/quota'], ['POST', '/email-leads']]) {
+      const res = await handleMaintenanceRequest(new Request(`https://api.writebuddy.io.vn${path}`, { method }), throwingEnv, ORIGIN_OK)
+      assert.equal(res.status, 200, `Expected fail-open 200 for ${method} ${path}`)
+    }
   })
 
   it('routes to HONO_API.fetch when ACTIVE_BACKEND=hono (env or KV) without reading/mutating request.body', async () => {

@@ -137,4 +137,44 @@ describe('SubscriptionService & QuotaController pure-read lazy expiry', () => {
     const fallbackCtrl = makeController(null, { clerkId: 'u3', tier: 'student' });
     assert.equal((await fallbackCtrl.getQuota('u3')).total, 50);
   });
+
+  it('toggleAutoRenew and cancel filter endDate > now and do not mutate expired records', async () => {
+    const docs = [
+      { userId: 'expired_user', status: 'active', autoRenew: true, endDate: new Date(Date.now() - 60_000) },
+      { userId: 'active_user', status: 'active', autoRenew: true, endDate: new Date(Date.now() + 60_000) },
+    ];
+    const filters: Array<Record<string, unknown>> = [];
+    const db = {
+      collection(name: string) {
+        assert.equal(name, 'subscriptions');
+        return {
+          async updateOne(filter: Record<string, unknown>, update: { $set: Record<string, unknown> }) {
+            filters.push(filter);
+            const gt = (filter.endDate as { $gt?: Date } | undefined)?.$gt;
+            const match = docs.find(
+              (d) => d.userId === filter.userId && d.status === filter.status && (!gt || d.endDate > gt),
+            );
+            if (match) Object.assign(match, update.$set);
+          },
+        };
+      },
+    };
+    const service = new SubscriptionService(db as never);
+
+    await service.toggleAutoRenew('expired_user', false);
+    await service.cancel('expired_user');
+    assert.equal(docs[0].status, 'active');
+    assert.equal(docs[0].autoRenew, true);
+
+    await service.toggleAutoRenew('active_user', false);
+    assert.equal(docs[1].autoRenew, false);
+    await service.cancel('active_user');
+    assert.equal(docs[1].status, 'cancelled');
+
+    assert.equal(filters.length, 4);
+    for (const f of filters) {
+      const gt = (f.endDate as { $gt?: unknown } | undefined)?.$gt;
+      assert.ok(gt instanceof Date, 'Expected endDate: { $gt: Date } filter');
+    }
+  });
 });

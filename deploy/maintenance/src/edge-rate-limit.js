@@ -10,6 +10,7 @@ const EXEMPT_EXACT_PATHS = new Set([
 ])
 
 const SHARED_COMMENTS_RE = /^\/shared-submissions\/[^/]+\/comments(\/|$)/
+const STRICT_COMMENT_METHODS = new Set(['POST', 'PATCH', 'DELETE'])
 const DEFAULT_RETRY_AFTER_SEC = 60
 
 export function isRateLimitExemptPath(pathname) {
@@ -18,11 +19,16 @@ export function isRateLimitExemptPath(pathname) {
   return path === '/internal' || path.startsWith('/internal/')
 }
 
-export function isStrictRateLimitPath(pathname) {
+export function isStrictRateLimitPath(pathname, method = 'GET') {
   const path = normalizePath(pathname)
-  if (path === '/email-leads' || path.startsWith('/email-leads/')) return true
-  if (path === '/telemetry/wait-events' || path.startsWith('/telemetry/wait-events/')) return true
-  return SHARED_COMMENTS_RE.test(path)
+  const upperMethod = String(method || '').toUpperCase()
+  if (path === '/email-leads' || path.startsWith('/email-leads/')) {
+    return upperMethod === 'POST'
+  }
+  if (SHARED_COMMENTS_RE.test(path)) {
+    return STRICT_COMMENT_METHODS.has(upperMethod)
+  }
+  return false
 }
 
 function hasLimiter(binding) {
@@ -35,10 +41,11 @@ function resolveClientKey(request, scope) {
 }
 
 export async function checkEdgeRateLimit(request, url, env, config) {
-  if (request.method.toUpperCase() === 'OPTIONS') return null
+  const method = request.method.toUpperCase()
+  if (method === 'OPTIONS') return null
   if (isRateLimitExemptPath(url.pathname)) return null
 
-  const strict = isStrictRateLimitPath(url.pathname)
+  const strict = isStrictRateLimitPath(url.pathname, method)
   let limiter = null
   let scope = 'api'
 
@@ -52,7 +59,13 @@ export async function checkEdgeRateLimit(request, url, env, config) {
 
   if (!limiter) return null
 
-  const outcome = await limiter.limit({ key: resolveClientKey(request, scope) })
+  let outcome
+  try {
+    outcome = await limiter.limit({ key: resolveClientKey(request, scope) })
+  } catch (err) {
+    console.warn('Edge rate limiter failure (fail-open):', err instanceof Error ? err.message : String(err))
+    return null
+  }
   if (outcome?.success !== false) return null
 
   return new Response(
