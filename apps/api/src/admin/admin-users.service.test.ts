@@ -303,7 +303,7 @@ describe('AdminUsersService', () => {
           userId: 'user_alice',
           tier: 'premium',
           status: 'active',
-          endDate: new Date('2026-08-01T00:00:00.000Z'),
+          endDate: new Date('2099-08-01T00:00:00.000Z'),
         },
       ],
       grades: [
@@ -340,6 +340,28 @@ describe('AdminUsersService', () => {
     assert.ok(b);
     assert.equal(b.plan.tier, 'free');
     assert.equal(b.plan.status, null);
+  });
+
+  it('applies lazy expiry in loadPlans when subscription endDate <= now', async () => {
+    const expiredEnd = new Date('2026-08-01T00:00:00.000Z');
+    const service = makeService({
+      clerkUsers: [alice],
+      subscriptions: [
+        {
+          userId: 'user_alice',
+          tier: 'premium',
+          status: 'active',
+          endDate: expiredEnd,
+        },
+      ],
+    });
+
+    const user = await service.getUser('user_alice');
+    assert.deepEqual(user.plan, {
+      tier: 'free',
+      status: 'expired',
+      endDate: expiredEnd.toISOString(),
+    });
   });
 
   it('never-graded users show null overallBand/lastGradedAt', async () => {

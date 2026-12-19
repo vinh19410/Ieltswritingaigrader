@@ -1,3 +1,4 @@
+import { maybeBlockLegacyWebhook } from './block-legacy-webhook.js'
 import {
   DEFAULT_MESSAGE_EN,
   DEFAULT_MESSAGE_VI,
@@ -6,6 +7,7 @@ import {
   normalizePath,
   resolveConfig,
 } from './config.js'
+import { checkEdgeRateLimit } from './edge-rate-limit.js'
 import { baseHeaders, buildCspHeader, getCorsHeaders, wantsJsonResponse } from './http-headers.js'
 import {
   deriveBypassCookieToken,
@@ -118,20 +120,38 @@ function buildMaintenance503(request, url, config) {
   })
 }
 
+async function dispatchToBackend(request, url, env, config, originFetch) {
+  const rateLimited = await checkEdgeRateLimit(request, url, env, config)
+  if (rateLimited) return rateLimited
+
+  if (config.activeBackend === 'hono' && env.HONO_API && typeof env.HONO_API.fetch === 'function') {
+    return env.HONO_API.fetch(request)
+  }
+
+  return originFetch(request)
+}
+
 export async function handleMaintenanceRequest(request, env = {}, originFetch = fetch) {
   const url = new URL(request.url)
   const method = request.method.toUpperCase()
   const config = await resolveConfig(env)
 
+  const legacyBlocked = maybeBlockLegacyWebhook(request, url, config)
+  if (legacyBlocked) return legacyBlocked
+
   if (normalizePath(url.pathname) === '/_maintenance/status' && (method === 'GET' || method === 'HEAD')) {
     return buildStatusResponse(request, config)
   }
-  if (!config.maintenanceMode) return originFetch(request)
+  if (!config.maintenanceMode) {
+    return dispatchToBackend(request, url, env, config, originFetch)
+  }
 
   // Allowlist Ops IPs (CF-Connecting-IP only) and out-of-scope login routes BEFORE CORS preflight interception
-  if (isBypassIpAllowed(request, config)) return originFetch(request)
+  if (isBypassIpAllowed(request, config)) {
+    return dispatchToBackend(request, url, env, config, originFetch)
+  }
   if (config.scope === 'login' && !matchesLoginPaths(url.pathname, config.loginPaths)) {
-    return originFetch(request)
+    return dispatchToBackend(request, url, env, config, originFetch)
   }
 
   if (method === 'OPTIONS') {
@@ -143,7 +163,9 @@ export async function handleMaintenanceRequest(request, env = {}, originFetch = 
 
   const bypass = await checkTokenBypass(request, url, config)
   if (bypass.action === 'redirect') return bypass.response
-  if (bypass.action === 'allow') return originFetch(request)
+  if (bypass.action === 'allow') {
+    return dispatchToBackend(request, url, env, config, originFetch)
+  }
   if (bypass.action === 'deny') return buildMaintenance503(request, url, config)
 
   return buildMaintenance503(request, url, config)

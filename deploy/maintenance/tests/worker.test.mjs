@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { computeRetryAfter } from '../src/config.js'
+import { CORS_EXPOSE_HEADERS } from '../src/http-headers.js'
 import { handleMaintenanceRequest } from '../src/worker.js'
 
 const ORIGIN_OK = async (req) => new Response(`origin:${req.method}:${new URL(req.url).pathname}`, { status: 200 })
@@ -120,7 +121,7 @@ describe('Cloudflare Maintenance Worker (EDGE-01..EDGE-15 + P1-03 + P3-02)', () 
     assert.equal(allowedPre.status, 204)
     assert.equal(allowedPre.headers.get('Access-Control-Allow-Origin'), 'https://writebuddy.io.vn')
     assert.equal(allowedPre.headers.get('Access-Control-Allow-Credentials'), 'true')
-    assert.equal(allowedPre.headers.get('Access-Control-Expose-Headers'), 'X-WriteBuddy-Maintenance, Retry-After')
+    assert.equal(allowedPre.headers.get('Access-Control-Expose-Headers'), CORS_EXPOSE_HEADERS)
 
     const deniedPre = await run('https://api.writebuddy.io.vn/quota', env, {
       method: 'OPTIONS',
@@ -133,7 +134,7 @@ describe('Cloudflare Maintenance Worker (EDGE-01..EDGE-15 + P1-03 + P3-02)', () 
       headers: { Origin: 'https://app.writebuddy.vn' },
     })
     assert.equal(apiRes.status, 503)
-    assert.equal(apiRes.headers.get('Access-Control-Expose-Headers'), 'X-WriteBuddy-Maintenance, Retry-After')
+    assert.equal(apiRes.headers.get('Access-Control-Expose-Headers'), CORS_EXPOSE_HEADERS)
 
     // P1-03: OPTIONS to non-login endpoint when scope=login passes through to origin
     const loginScopePre = await run(
