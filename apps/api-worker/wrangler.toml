@@ -1,0 +1,15 @@
+name = "writebuddy-api-worker"
+main = "src/index.ts"
+compatibility_date = "2026-08-04"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+APP_VERSION = "0.0.1"
+GIT_SHA = "local"
+BUILD_AT = "1970-01-01T00:00:00.000Z"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "writebuddy-db-staging"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "../../packages/db-d1/drizzle"
