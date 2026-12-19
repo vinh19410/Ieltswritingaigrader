@@ -13,7 +13,7 @@ import {
 } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { Observable, of } from 'rxjs';
-import { timingSafeEqual } from 'crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { AuthGuard } from '../auth/auth.guard';
 import { UserId } from '../auth/user-id.decorator';
 import { PaymentService } from './payment.service';
@@ -35,7 +35,7 @@ export class PaymentController {
     private readonly eventService: PaymentEventService,
     private readonly configService: ConfigService,
   ) {
-    this.webhookKey = this.configService.get<string>('payment.sepay.webhookKey', '');
+    this.webhookKey = (this.configService.get<string>('payment.sepay.webhookKey', '') ?? '').trim();
   }
 
   @UseGuards(AuthGuard)
@@ -82,15 +82,21 @@ export class PaymentController {
   @SkipThrottle()
   @Post('webhook/sepay')
   async handleSepayWebhook(
-    @Headers('authorization') auth: string,
+    @Headers('authorization') auth: string | undefined,
     @Body() body: unknown,
   ) {
-    const expected = Buffer.from(`Apikey ${this.webhookKey}`);
-    const received = Buffer.from(auth ?? '');
-    if (
-      expected.length !== received.length ||
-      !timingSafeEqual(expected, received)
-    ) {
+    if (this.webhookKey.length === 0) {
+      throw new UnauthorizedException();
+    }
+
+    const expectedDigest = createHash('sha256')
+      .update(`Apikey ${this.webhookKey}`, 'utf8')
+      .digest();
+    const receivedDigest = createHash('sha256')
+      .update(typeof auth === 'string' ? auth : '', 'utf8')
+      .digest();
+
+    if (!timingSafeEqual(expectedDigest, receivedDigest)) {
       throw new UnauthorizedException();
     }
 

@@ -28,6 +28,7 @@ import {
   hasEssaysForUser,
   isClerkNotFoundError,
 } from './admin-user-profile-helpers';
+import { resolveEffectiveSubscriptionRecord } from '../subscription/subscription-effective';
 
 const FREE_PLAN = { tier: 'free', status: null, endDate: null } as const;
 /** Cap Clerk search ids before intersecting with Mongo-sort universe. */
@@ -373,9 +374,10 @@ export class AdminUsersService {
           : row.endDate
             ? new Date(row.endDate).toISOString()
             : null;
+      const effective = resolveEffectiveSubscriptionRecord(row);
       map.set(row.userId, {
-        tier: row.tier && row.tier.length > 0 ? row.tier : 'free',
-        status: row.status ?? null,
+        tier: effective.effectiveTier,
+        status: effective.effectiveStatus,
         endDate,
       });
     }

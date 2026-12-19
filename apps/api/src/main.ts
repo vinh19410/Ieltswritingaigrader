@@ -26,7 +26,13 @@ async function bootstrap() {
   app.enableCors({
     origin,
     credentials: true,
-    exposedHeaders: ['X-RateLimit-Remaining', 'X-RateLimit-Reset'],
+    exposedHeaders: [
+      'X-RateLimit-Remaining',
+      'X-RateLimit-Reset',
+      'X-RateLimit-Limit',
+      'X-WriteBuddy-Maintenance',
+      'Retry-After',
+    ],
   });
 
   app.useGlobalFilters(new GlobalExceptionFilter(), new ZodExceptionFilter());

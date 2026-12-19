@@ -2,25 +2,23 @@ import {
   Injectable,
   Inject,
   Logger,
-  OnModuleInit,
 } from '@nestjs/common';
 import { Db } from 'mongodb';
 import { MONGO_DB } from '../database/database.constants';
 import type { TierId } from '@writebuddy/contracts';
-import type { OrderPeriod, SubscriptionResponse, TransactionResponse } from '@writebuddy/contracts';
+import type {
+  OrderPeriod,
+  SubscriptionResponse,
+  SubscriptionStatus,
+  TransactionResponse,
+} from '@writebuddy/contracts';
+import { resolveEffectiveSubscriptionRecord } from './subscription-effective';
 
 @Injectable()
-export class SubscriptionService implements OnModuleInit {
+export class SubscriptionService {
   private readonly logger = new Logger(SubscriptionService.name);
 
   constructor(@Inject(MONGO_DB) private readonly db: Db) {}
-
-  async onModuleInit() {
-    const fixed = await this.reconcileTierMismatch();
-    if (fixed > 0) {
-      this.logger.warn(`Reconciled ${fixed} tier mismatches on startup`);
-    }
-  }
 
   async activate(userId: string, tier: TierId, period: OrderPeriod) {
     const subs = this.db.collection('subscriptions');
@@ -62,27 +60,34 @@ export class SubscriptionService implements OnModuleInit {
   async getSubscription(userId: string): Promise<SubscriptionResponse | null> {
     const sub = await this.db.collection('subscriptions').findOne({ userId });
     if (!sub) return null;
-    return {
+    const { effectiveTier, effectiveStatus } = resolveEffectiveSubscriptionRecord({
       tier: sub.tier,
+      status: sub.status,
+      endDate: sub.endDate,
+    });
+    return {
+      tier: effectiveTier,
       period: sub.period,
       startDate: sub.startDate.toISOString(),
       endDate: sub.endDate.toISOString(),
       autoRenew: sub.autoRenew,
-      status: sub.status,
+      status: (effectiveStatus ?? sub.status) as SubscriptionStatus,
     };
   }
 
   async toggleAutoRenew(userId: string, autoRenew: boolean): Promise<void> {
+    const now = new Date();
     await this.db.collection('subscriptions').updateOne(
-      { userId, status: 'active' },
-      { $set: { autoRenew, updatedAt: new Date() } },
+      { userId, status: 'active', endDate: { $gt: now } },
+      { $set: { autoRenew, updatedAt: now } },
     );
   }
 
   async cancel(userId: string): Promise<void> {
+    const now = new Date();
     await this.db.collection('subscriptions').updateOne(
-      { userId, status: 'active' },
-      { $set: { status: 'cancelled', autoRenew: false, updatedAt: new Date() } },
+      { userId, status: 'active', endDate: { $gt: now } },
+      { $set: { status: 'cancelled', autoRenew: false, updatedAt: now } },
     );
   }
 

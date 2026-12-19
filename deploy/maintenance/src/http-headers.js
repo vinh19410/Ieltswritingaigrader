@@ -2,6 +2,12 @@ import { normalizePath } from './config.js'
 
 export const NO_STORE = 'no-store, no-cache, must-revalidate, max-age=0'
 
+export const CORS_EXPOSE_HEADERS =
+  'X-RateLimit-Remaining, X-RateLimit-Reset, X-RateLimit-Limit, X-WriteBuddy-Maintenance, Retry-After'
+
+export const CORS_ALLOW_HEADERS =
+  'Authorization, Content-Type, Idempotency-Key, X-Maintenance-Bypass, ngrok-skip-browser-warning'
+
 export function baseHeaders(extra = {}) {
   return {
     'Cache-Control': NO_STORE,
@@ -23,12 +29,11 @@ export function getCorsHeaders(request, config, isPreflight = false) {
   const headers = {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Credentials': 'true',
-    'Access-Control-Expose-Headers': 'X-WriteBuddy-Maintenance, Retry-After',
+    'Access-Control-Expose-Headers': CORS_EXPOSE_HEADERS,
   }
   if (isPreflight) {
     headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, PATCH, DELETE, OPTIONS'
-    headers['Access-Control-Allow-Headers'] =
-      'Content-Type, Authorization, X-Maintenance-Bypass, ngrok-skip-browser-warning'
+    headers['Access-Control-Allow-Headers'] = CORS_ALLOW_HEADERS
   }
   return headers
 }
