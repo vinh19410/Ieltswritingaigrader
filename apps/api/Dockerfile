@@ -6,10 +6,14 @@ WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
 COPY packages/contracts/package.json packages/contracts/
+COPY packages/domain/package.json packages/domain/
 RUN pnpm install --frozen-lockfile
 
 COPY packages/contracts/ packages/contracts/
 RUN pnpm --filter @writebuddy/contracts build
+
+COPY packages/domain/ packages/domain/
+RUN pnpm --filter @writebuddy/domain build
 
 COPY apps/api/ apps/api/
 RUN pnpm --filter @writebuddy/api build
@@ -30,6 +34,10 @@ RUN rm -rf /app/pruned/src \
   /app/pruned/node_modules/.pnpm/@writebuddy+contracts@*/node_modules/@writebuddy/contracts/src \
   /app/pruned/node_modules/.pnpm/@writebuddy+contracts@*/node_modules/@writebuddy/contracts/.turbo \
   /app/pruned/node_modules/.pnpm/@writebuddy+contracts@*/node_modules/@writebuddy/contracts/tsconfig.json \
+  /app/pruned/node_modules/.pnpm/@writebuddy+domain@*/node_modules/@writebuddy/domain/src \
+  /app/pruned/node_modules/.pnpm/@writebuddy+domain@*/node_modules/@writebuddy/domain/test \
+  /app/pruned/node_modules/.pnpm/@writebuddy+domain@*/node_modules/@writebuddy/domain/.turbo \
+  /app/pruned/node_modules/.pnpm/@writebuddy+domain@*/node_modules/@writebuddy/domain/tsconfig.json \
   /app/pruned/node_modules/.pnpm/typescript@* \
   /app/pruned/node_modules/.pnpm/prettier@* \
   /app/pruned/node_modules/.pnpm/@types+* && \

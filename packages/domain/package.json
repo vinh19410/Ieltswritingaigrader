@@ -1,0 +1,64 @@
+{
+  "name": "@writebuddy/domain",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.js"
+    },
+    "./crypto": {
+      "types": "./dist/crypto/sha256-hex.d.ts",
+      "import": "./dist/crypto/sha256-hex.js",
+      "require": "./dist/crypto/sha256-hex.js"
+    },
+    "./ielts-writing-framework": {
+      "types": "./dist/ielts-writing-framework/index.d.ts",
+      "import": "./dist/ielts-writing-framework/index.js",
+      "require": "./dist/ielts-writing-framework/index.js"
+    },
+    "./grading": {
+      "types": "./dist/grading/index.d.ts",
+      "import": "./dist/grading/index.js",
+      "require": "./dist/grading/index.js"
+    },
+    "./writing-questions": {
+      "types": "./dist/writing-questions/index.d.ts",
+      "import": "./dist/writing-questions/index.js",
+      "require": "./dist/writing-questions/index.js"
+    },
+    "./subscription": {
+      "types": "./dist/subscription/index.d.ts",
+      "import": "./dist/subscription/index.js",
+      "require": "./dist/subscription/index.js"
+    },
+    "./shared": {
+      "types": "./dist/shared/index.d.ts",
+      "import": "./dist/shared/index.js",
+      "require": "./dist/shared/index.js"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "crypto": ["./dist/crypto/sha256-hex.d.ts"],
+      "ielts-writing-framework": ["./dist/ielts-writing-framework/index.d.ts"],
+      "grading": ["./dist/grading/index.d.ts"],
+      "writing-questions": ["./dist/writing-questions/index.d.ts"],
+      "subscription": ["./dist/subscription/index.d.ts"],
+      "shared": ["./dist/shared/index.d.ts"]
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --import tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@writebuddy/contracts": "workspace:*",
+    "zod": "^4.4.3"
+  }
+}
