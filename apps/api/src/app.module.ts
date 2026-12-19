@@ -35,6 +35,20 @@ const apiEnvFilePaths = [
   join(__dirname, '..', '..', '..', '.env'), // monorepo root .env fallback
 ];
 
+export function isCronJobsEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return env.ENABLE_CRON_JOBS === 'true';
+}
+
+export function buildCronModuleImports(
+  env: Record<string, string | undefined> = process.env,
+) {
+  return isCronJobsEnabled(env)
+    ? [ScheduleModule.forRoot(), SchedulerModule]
+    : [];
+}
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: apiEnvFilePaths }),
@@ -55,13 +69,12 @@ const apiEnvFilePaths = [
     TrackingModule,
     OnboardingModule,
     QuotaModule,
-    ScheduleModule.forRoot(),
     ThrottleConfigModule,
     LeaderboardModule,
     PaymentModule,
     SubscriptionModule,
     NotificationModule,
-    SchedulerModule,
+    ...buildCronModuleImports(process.env),
     VocabularyModule,
     EmailLeadsModule,
     SharedSubmissionsModule,

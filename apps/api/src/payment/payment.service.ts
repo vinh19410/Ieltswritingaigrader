@@ -9,7 +9,12 @@ import { ConfigService } from '@nestjs/config';
 import { Db, ObjectId } from 'mongodb';
 import { MONGO_DB } from '../database/database.constants';
 import { PRICING_TIERS, type TierId } from '@writebuddy/contracts';
-import type { OrderPeriod, CreateOrderResponse, OrderStatusResponse } from '@writebuddy/contracts';
+import type {
+  OrderPeriod,
+  OrderStatus,
+  CreateOrderResponse,
+  OrderStatusResponse,
+} from '@writebuddy/contracts';
 import type { SepayWebhookPayload } from './dto/sepay-webhook.schema';
 import { PaymentEventService } from './payment-event.service';
 import { SubscriptionService } from '../subscription/subscription.service';
@@ -80,7 +85,10 @@ export class PaymentService {
     }
 
     return {
-      status: order.status,
+      status: this.resolveEffectiveOrderStatus({
+        status: order.status,
+        expiresAt: order.expiresAt,
+      }),
       completedAt: order.completedAt?.toISOString(),
     };
   }
@@ -89,7 +97,34 @@ export class PaymentService {
     const order = await this.db.collection('orders').findOne({
       _id: new ObjectId(orderId),
     });
-    return order?.status ?? 'expired';
+    if (!order) return 'expired';
+    return this.resolveEffectiveOrderStatus({
+      status: order.status,
+      expiresAt: order.expiresAt,
+    });
+  }
+
+  private resolveEffectiveOrderStatus(
+    order: { status?: unknown; expiresAt?: unknown },
+    now: Date = new Date(),
+  ): OrderStatus {
+    const status = typeof order.status === 'string' ? order.status : 'expired';
+    if (status === 'pending') {
+      const expiresAt =
+        order.expiresAt instanceof Date
+          ? order.expiresAt
+          : typeof order.expiresAt === 'string'
+            ? new Date(order.expiresAt)
+            : null;
+      if (
+        expiresAt !== null &&
+        Number.isFinite(expiresAt.getTime()) &&
+        expiresAt.getTime() <= now.getTime()
+      ) {
+        return 'expired';
+      }
+    }
+    return status as OrderStatus;
   }
 
   async cancelOrder(userId: string, orderId: string): Promise<void> {

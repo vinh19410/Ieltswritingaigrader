@@ -24,6 +24,7 @@ export const DEFAULT_MESSAGE_EN =
 export const DEFAULT_CONFIG = Object.freeze({
   maintenanceMode: false,
   scope: 'all',
+  activeBackend: 'vps',
   appName: 'WriteBuddy',
   defaultLang: 'vi',
   estimatedEndTime: null,
@@ -83,6 +84,12 @@ function parseString(value, fallback, maxLen = 500) {
   return trimmed.length > maxLen ? trimmed.slice(0, maxLen) : trimmed
 }
 
+function parseActiveBackend(value, fallback) {
+  if (typeof value !== 'string') return fallback
+  const norm = value.trim().toLowerCase()
+  return norm === 'vps' || norm === 'hono' ? norm : fallback
+}
+
 export function normalizePath(rawPath) {
   let decoded = String(rawPath || '/')
   try {
@@ -123,10 +130,14 @@ function applyOverlay(base, overlay, allowSecrets) {
   if (!overlay || typeof overlay !== 'object') return base
   const scopeRaw = typeof overlay.scope === 'string' ? overlay.scope.trim().toLowerCase() : ''
   const langRaw = typeof overlay.defaultLang === 'string' ? overlay.defaultLang.trim().toLowerCase() : ''
+  const backendRaw =
+    overlay.activeBackend !== undefined ? overlay.activeBackend : overlay.ACTIVE_BACKEND
   return {
     ...base,
     maintenanceMode: parseBool(overlay.maintenanceMode, base.maintenanceMode),
     scope: scopeRaw === 'login' || scopeRaw === 'all' ? scopeRaw : base.scope,
+    activeBackend:
+      backendRaw !== undefined ? parseActiveBackend(backendRaw, base.activeBackend) : base.activeBackend,
     appName: parseString(overlay.appName, base.appName, 80) || base.appName,
     defaultLang: langRaw === 'en' || langRaw === 'vi' ? langRaw : base.defaultLang,
     estimatedEndTime:
@@ -159,6 +170,7 @@ export async function resolveConfig(env = {}) {
     {
       maintenanceMode: env.MAINTENANCE_MODE,
       scope: env.MAINTENANCE_SCOPE,
+      activeBackend: env.ACTIVE_BACKEND,
       appName: env.APP_NAME,
       defaultLang: env.DEFAULT_LANG,
       estimatedEndTime: env.ESTIMATED_END_TIME,

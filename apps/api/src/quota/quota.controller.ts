@@ -5,6 +5,7 @@ import { AuthGuard } from '../auth/auth.guard';
 import { UserId } from '../auth/user-id.decorator';
 import { QuotaService } from './quota.service';
 import { ThrottleConfigService } from '../throttle-config/throttle-config.service';
+import { resolveEffectiveSubscriptionRecord } from '../subscription/subscription-effective';
 
 @Controller('quota')
 export class QuotaController {
@@ -17,8 +18,18 @@ export class QuotaController {
   @Get()
   @UseGuards(AuthGuard)
   async getQuota(@UserId() userId: string) {
-    const user = await this.db.collection('users').findOne({ clerkId: userId });
-    const tier = (user?.tier as string) ?? 'free';
+    const sub = await this.db.collection('subscriptions').findOne({ userId });
+    let tier: string;
+    if (sub) {
+      tier = resolveEffectiveSubscriptionRecord({
+        tier: sub.tier,
+        status: sub.status,
+        endDate: sub.endDate,
+      }).effectiveTier;
+    } else {
+      const user = await this.db.collection('users').findOne({ clerkId: userId });
+      tier = (user?.tier as string) ?? 'free';
+    }
 
     if (tier === 'premium' || tier === 'student') {
       const config = await this.throttleConfigService.getConfig();

@@ -5,6 +5,7 @@ compatibility_date = "2026-05-05"
 [vars]
 MAINTENANCE_MODE = "false"
 MAINTENANCE_SCOPE = "all"
+ACTIVE_BACKEND = "vps"
 APP_NAME = "WriteBuddy"
 DEFAULT_LANG = "vi"
 MAINTENANCE_STEP = "2"
@@ -25,6 +26,22 @@ BYPASS_IPS = ""
 # [[kv_namespaces]]
 # binding = "MAINTENANCE_KV"
 # id = "<your-kv-namespace-id>"
+
+# Edge rate limiting bindings (exempt: /health, /version, /_maintenance/status, /payment/webhook/sepay, /clerk-webhook, /internal/*):
+[[ratelimits]]
+name = "API_RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "AUTH_STRICT_LIMITER"
+namespace_id = "1002"
+simple = { limit = 15, period = 60 }
+
+# Optional Service Binding for Hono API Worker (enable prior to Phase 03 cutover with ACTIVE_BACKEND = "hono"):
+# [[services]]
+# binding = "HONO_API"
+# service = "writebuddy-api-worker"
 
 # Optional Worker routes for Cloudflare cutover:
 # NOTE: originFetch (`fetch(request)`) Worker Routes apply to hostnames backed by an origin server
