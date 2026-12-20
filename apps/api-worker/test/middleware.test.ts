@@ -1,0 +1,122 @@
+import { env } from 'cloudflare:test';
+import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { createClerkAuthMiddleware } from '../src/middleware/clerk-auth';
+import { resolveD1ReadMode } from '../src/middleware/d1-mode';
+import { errorHandler } from '../src/middleware/error-handler';
+import { createOptionalAuthMiddleware } from '../src/middleware/optional-auth';
+import type { AppEnv } from '../src/types';
+
+describe('Core middleware (d1-mode, clerk-auth, optional-auth, error-handler)', () => {
+  it('enforces first-unconstrained ONLY on the 3 public read groups and first-primary elsewhere', () => {
+    expect(resolveD1ReadMode('GET', '/writing-questions')).toBe('first-unconstrained');
+    expect(resolveD1ReadMode('GET', '/writing-questions/123/writing-guide')).toBe('first-unconstrained');
+    expect(resolveD1ReadMode('GET', '/leaderboard')).toBe('first-unconstrained');
+    expect(resolveD1ReadMode('POST', '/vocabulary/lookup')).toBe('first-unconstrained');
+
+    expect(resolveD1ReadMode('GET', '/health')).toBe('first-primary');
+    expect(resolveD1ReadMode('POST', '/email-leads')).toBe('first-primary');
+    expect(resolveD1ReadMode('POST', '/writing-questions')).toBe('first-primary');
+    expect(resolveD1ReadMode('GET', '/subscription')).toBe('first-primary');
+    expect(resolveD1ReadMode('POST', '/payment/webhook/sepay')).toBe('first-primary');
+  });
+
+  it('validates Bearer tokens in clerk-auth and falls back to null in optional-auth', async () => {
+    const testApp = new Hono<AppEnv>();
+    const verifyClerkToken = async (token: string) => {
+      if (token === 'valid-tok') return { sub: 'user_123' };
+      if (token === 'no-sub-tok') return { sub: '' };
+      throw new Error('bad signature');
+    };
+
+    testApp.get('/protected', createClerkAuthMiddleware({ verifyClerkToken }), (c) =>
+      c.json({ userId: c.get('userId') }),
+    );
+    testApp.get('/optional', createOptionalAuthMiddleware({ verifyClerkToken }), (c) =>
+      c.json({ userId: c.get('userId') }),
+    );
+    testApp.onError(errorHandler);
+
+    const noHeader = await testApp.request('/protected', undefined, env);
+    expect(noHeader.status).toBe(401);
+
+    const badTok = await testApp.request(
+      '/protected',
+      { headers: { authorization: 'Bearer invalid' } },
+      env,
+    );
+    expect(badTok.status).toBe(401);
+
+    const noSub = await testApp.request(
+      '/protected',
+      { headers: { authorization: 'Bearer no-sub-tok' } },
+      env,
+    );
+    expect(noSub.status).toBe(401);
+
+    const ok = await testApp.request(
+      '/protected',
+      { headers: { authorization: 'Bearer valid-tok' } },
+      env,
+    );
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ userId: 'user_123' });
+
+    const optAnon = await testApp.request('/optional', undefined, env);
+    expect(await optAnon.json()).toEqual({ userId: null });
+
+    const optBad = await testApp.request(
+      '/optional',
+      { headers: { authorization: 'Bearer invalid' } },
+      env,
+    );
+    expect(await optBad.json()).toEqual({ userId: null });
+
+    const optOk = await testApp.request(
+      '/optional',
+      { headers: { authorization: 'Bearer valid-tok' } },
+      env,
+    );
+    expect(await optOk.json()).toEqual({ userId: 'user_123' });
+  });
+
+  it('formats HTTPException, ZodError, and unexpected 500 errors consistently', async () => {
+    const testApp = new Hono<AppEnv>();
+    testApp.get('/http', () => {
+      throw new HTTPException(404, { message: 'Missing item' });
+    });
+    testApp.get('/zod', () => {
+      z.object({ count: z.number() }).parse({ count: 'nope' });
+      return new Response('ok');
+    });
+    testApp.get('/boom', () => {
+      throw new Error('secret stack detail');
+    });
+    testApp.onError(errorHandler);
+
+    const r1 = await testApp.request('/http', undefined, env);
+    expect(r1.status).toBe(404);
+    expect(await r1.json()).toEqual({
+      statusCode: 404,
+      message: 'Missing item',
+      error: 'Not Found',
+    });
+
+    const r2 = await testApp.request('/zod', undefined, env);
+    expect(r2.status).toBe(400);
+    expect(await r2.json()).toMatchObject({
+      statusCode: 400,
+      error: 'Bad Request',
+    });
+
+    const r3 = await testApp.request('/boom', undefined, env);
+    expect(r3.status).toBe(500);
+    expect(await r3.json()).toEqual({
+      statusCode: 500,
+      message: 'Internal server error',
+      error: 'Internal Server Error',
+    });
+  });
+});

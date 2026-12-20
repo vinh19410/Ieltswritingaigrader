@@ -37,28 +37,28 @@ function makeQuestionRows(count: number) {
 }
 
 describe('batchInsertD1', () => {
-  it('infers columnCount from getTableColumns(table) when omitted (12 cols -> 7 rows/stmt)', async () => {
+  it('infers columnCount from getTableColumns(table) when omitted (14 cols -> 6 rows/stmt)', async () => {
     const { db, chunkSizes, batchSizes } = createMockDb();
     const rows = makeQuestionRows(50);
 
     const stats = await batchInsertD1(db, writingQuestions, rows);
 
-    assert.equal(stats.statementsExecuted, 8);
+    assert.equal(stats.statementsExecuted, 9);
     assert.equal(stats.batchesExecuted, 1);
-    assert.deepEqual(chunkSizes, [7, 7, 7, 7, 7, 7, 7, 1]);
-    assert.deepEqual(batchSizes, [8]);
+    assert.deepEqual(chunkSizes, [6, 6, 6, 6, 6, 6, 6, 6, 2]);
+    assert.deepEqual(batchSizes, [9]);
   });
 
-  it('guards against under-counted columnCount (passing 2 on 12-col table still chunks at 7 rows/stmt)', async () => {
+  it('guards against under-counted columnCount (passing 2 on 14-col table still chunks at 6 rows/stmt)', async () => {
     const { db, chunkSizes, batchSizes } = createMockDb();
     const rows = makeQuestionRows(50);
 
     const stats = await batchInsertD1(db, writingQuestions, rows, 2);
 
-    assert.equal(stats.statementsExecuted, 8);
+    assert.equal(stats.statementsExecuted, 9);
     assert.equal(stats.batchesExecuted, 1);
-    assert.deepEqual(chunkSizes, [7, 7, 7, 7, 7, 7, 7, 1]);
-    assert.deepEqual(batchSizes, [8]);
+    assert.deepEqual(chunkSizes, [6, 6, 6, 6, 6, 6, 6, 6, 2]);
+    assert.deepEqual(batchSizes, [9]);
   });
 
   it('respects a larger caller-supplied columnCount', async () => {
