@@ -16,6 +16,12 @@ import type { ChatCompletionResult, WorkerDeps } from '../types';
 
 export type SurfaceType = 'writing_guide' | 'collocations' | 'sample_essay';
 
+export interface SurfaceGenerateOptions {
+  allowUnpublished?: boolean;
+  force?: boolean;
+  operatorUserId?: string;
+}
+
 export interface SurfaceRow {
   questionId: string;
   surfaceType: string;
@@ -56,6 +62,7 @@ export async function upsertSurfaceRow(
     payloadJson: string;
   },
   expectedPrevious?: { sourceHash: string; generatedAt: string } | null,
+  forceOverwrite = false,
 ): Promise<void> {
   const writeDb = createD1Client(env.DB, 'first-primary');
   const target = [
@@ -63,6 +70,21 @@ export async function upsertSurfaceRow(
     writingQuestionSurfaces.surfaceType,
     writingQuestionSurfaces.version,
   ];
+
+  if (forceOverwrite) {
+    await writeDb
+      .insert(writingQuestionSurfaces)
+      .values(row)
+      .onConflictDoUpdate({
+        target,
+        set: {
+          sourceHash: row.sourceHash,
+          generatedAt: row.generatedAt,
+          payloadJson: row.payloadJson,
+        },
+      });
+    return;
+  }
 
   if (expectedPrevious == null) {
     await writeDb

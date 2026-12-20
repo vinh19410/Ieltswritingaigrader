@@ -1,12 +1,14 @@
 import type { PaymentSessionDO } from './durable-objects/payment-session-do';
 import type { EventsQueueMessage } from './queues/queue-types';
 import type { GradingWorkflowParams } from './workflows/grading-types';
+import type { RemoveWatermarkWorkflowParams } from './workflows/remove-watermark-workflow';
 
 export interface WorkerEnv {
   DB: D1Database;
   LEADERBOARD_KV: KVNamespace;
   R2_BUCKET?: R2Bucket;
   GRADING_WORKFLOW?: Workflow<GradingWorkflowParams>;
+  REMOVE_WATERMARK_WORKFLOW?: Workflow<RemoveWatermarkWorkflowParams>;
   PAYMENT_SESSION_DO?: DurableObjectNamespace<PaymentSessionDO>;
   EVENTS_QUEUE?: Queue<EventsQueueMessage>;
   APP_VERSION?: string;
@@ -39,4 +41,9 @@ export interface WorkerEnv {
   RESEND_API_KEY?: string;
   RESEND_FROM_EMAIL?: string;
   DISCORD_WEBHOOK_URL?: string;
+  ADMIN_USER_IDS?: string;
+  CONTENT_EDITOR_USER_IDS?: string;
+  GITHUB_WORKFLOW_DISPATCH_TOKEN?: string;
+  GITHUB_REPO?: string;
+  GITHUB_WORKFLOW_REF?: string;
 }
