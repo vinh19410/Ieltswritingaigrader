@@ -18,6 +18,17 @@ export function extractOrderCode(content: string): string | null {
   return match ? match[0] : null;
 }
 
+function safeToUtcIso24(parsed: Date, fallbackNow: Date): string {
+  if (Number.isNaN(parsed.getTime())) {
+    return toUtcIso24(fallbackNow);
+  }
+  try {
+    return toUtcIso24(parsed);
+  } catch {
+    return toUtcIso24(fallbackNow);
+  }
+}
+
 /**
  * Normalizes SePay `transactionDate` (typically Vietnam UTC+7 `"YYYY-MM-DD HH:mm:ss"`)
  * into a canonical 24-char UTC ISO-8601 string (`...sssZ`) satisfying D1 CHECK constraints.
@@ -36,17 +47,11 @@ export function parseSepayTransactionDateToUtc24(
     const [, year, month, day, hour, minute, second, frac] = vnMatch;
     const ms = (frac ?? '000').padEnd(3, '0');
     const parsed = new Date(`${year}-${month}-${day}T${hour}:${minute}:${second}.${ms}+07:00`);
-    if (!Number.isNaN(parsed.getTime())) {
-      return toUtcIso24(parsed);
-    }
-    return toUtcIso24(fallbackNow);
+    return safeToUtcIso24(parsed, fallbackNow);
   }
 
   if (HAS_EXPLICIT_TZ_RE.test(trimmed)) {
-    const parsed = new Date(trimmed);
-    if (!Number.isNaN(parsed.getTime())) {
-      return toUtcIso24(parsed);
-    }
+    return safeToUtcIso24(new Date(trimmed), fallbackNow);
   }
 
   return toUtcIso24(fallbackNow);

@@ -3,6 +3,7 @@ import type { WorkerEnv } from '../env';
 
 const HEARTBEAT_INTERVAL_MS = 25_000;
 const ALARM_TTL_MS = 16 * 60_000;
+const PAID_CLEANUP_TTL_MS = 5 * 60_000;
 const PAID_STORAGE_KEY = 'paid';
 
 const SSE_HEADERS: Record<string, string> = {
@@ -84,21 +85,25 @@ export class PaymentSessionDO extends DurableObject<WorkerEnv> {
 
   /**
    * RPC invoked by SePay webhook after atomic `db.batch()` commits.
-   * Persists a short paid flag, pushes `payment_confirmed` to all open SSE
-   * streams, closes streams, and clears timers/alarm.
+   * Persists a short paid flag, schedules 5-minute storage cleanup alarm,
+   * pushes `payment_confirmed` to all open SSE streams, and closes streams.
    */
   async markPaid(): Promise<void> {
     await this.ctx.storage.put(PAID_STORAGE_KEY, true);
-    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.setAlarm(Date.now() + PAID_CLEANUP_TTL_MS);
     this.broadcastAndClose('payment_confirmed');
   }
 
   /**
-   * UX-only 16-minute timeout alarm (Binding Ruling #3).
-   * Emits `expired`, closes all SSE streams, clears timers, and wipes DO storage.
+   * UX-only alarm (Binding Ruling #3):
+   * - Unpaid 16m timeout: emits `expired`, closes SSE streams, wipes DO storage.
+   * - Paid 5m cleanup: wipes DO storage silently without emitting `expired`.
    */
   async alarm(): Promise<void> {
-    this.broadcastAndClose('expired');
+    const paid = (await this.ctx.storage.get<boolean>(PAID_STORAGE_KEY)) === true;
+    if (!paid) {
+      this.broadcastAndClose('expired');
+    }
     await this.ctx.storage.deleteAll();
   }
 

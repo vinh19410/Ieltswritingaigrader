@@ -1,13 +1,7 @@
-import { and, eq, inArray, ne, sql } from 'drizzle-orm';
-import {
-  orders,
-  subscriptions,
-  toUtcIso24,
-  transactions,
-  users,
-  type WriteBuddyD1Db,
-} from '@writebuddy/db-d1';
+import { and, eq, ne } from 'drizzle-orm';
+import { toUtcIso24, transactions, type WriteBuddyD1Db } from '@writebuddy/db-d1';
 import type { WorkerEnv } from '../env';
+import { enqueueOpsAlert } from './sepay-helpers';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -20,10 +14,76 @@ export interface ActivatableOrder {
   period: string;
 }
 
+export type ActivationOutcome =
+  | 'activated'
+  | 'already_activated'
+  | 'order_already_completed';
+
+const UPSERT_SUBSCRIPTION_SQL = `
+INSERT INTO subscriptions (
+  id, user_id, tier, period, status, start_date, end_date, auto_renew, updated_at
+)
+SELECT ?1, ?2, ?3, ?4, 'active', ?5, ?6, 1, ?5
+WHERE EXISTS (SELECT 1 FROM transactions WHERE sepay_id = ?7 AND status != 'activated')
+  AND EXISTS (SELECT 1 FROM orders WHERE id = ?8 AND status IN ('pending', 'expired', 'cancelled'))
+ON CONFLICT(user_id) DO UPDATE SET
+  tier = excluded.tier,
+  period = excluded.period,
+  status = 'active',
+  auto_renew = 1,
+  start_date = CASE
+    WHEN subscriptions.status = 'active' AND subscriptions.end_date > excluded.updated_at
+    THEN subscriptions.start_date
+    ELSE excluded.start_date
+  END,
+  end_date = CASE
+    WHEN subscriptions.status = 'active' AND subscriptions.end_date > excluded.updated_at
+    THEN strftime('%Y-%m-%dT%H:%M:%fZ', subscriptions.end_date, ?9)
+    ELSE excluded.end_date
+  END,
+  updated_at = excluded.updated_at`.trim();
+
+const UPSERT_USER_SQL = `
+INSERT INTO users (id, clerk_id, tier, created_at, updated_at)
+SELECT ?1, ?2, ?3, ?4, ?4
+WHERE EXISTS (SELECT 1 FROM transactions WHERE sepay_id = ?5 AND status != 'activated')
+  AND EXISTS (SELECT 1 FROM orders WHERE id = ?6 AND status IN ('pending', 'expired', 'cancelled'))
+ON CONFLICT(clerk_id) DO UPDATE SET
+  tier = excluded.tier,
+  updated_at = excluded.updated_at`.trim();
+
+const ACTIVATE_TRANSACTION_SQL = `
+UPDATE transactions
+SET status = 'activated', order_id = ?1, user_id = ?2, order_code = ?3, updated_at = ?4
+WHERE sepay_id = ?5
+  AND status != 'activated'
+  AND EXISTS (SELECT 1 FROM orders WHERE id = ?1 AND status IN ('pending', 'expired', 'cancelled'))
+RETURNING id`.trim();
+
+const COMPLETE_ORDER_SQL = `
+UPDATE orders
+SET status = 'completed', completed_at = ?1
+WHERE id = ?2
+  AND status IN ('pending', 'expired', 'cancelled')
+  AND EXISTS (
+    SELECT 1 FROM transactions
+    WHERE sepay_id = ?3 AND status = 'activated' AND order_id = ?2
+  )
+RETURNING id`.trim();
+
+type D1ClientCarrier = WriteBuddyD1Db & { $client?: D1Database };
+
+function requireD1Client(db: WriteBuddyD1Db): D1Database {
+  const client = (db as D1ClientCarrier).$client;
+  if (!client || typeof client.prepare !== 'function' || typeof client.batch !== 'function') {
+    throw new Error('Expected Drizzle D1 client with $client D1Database session');
+  }
+  return client;
+}
+
 /**
- * Pre-reads `subscriptions` for +30d/+365d stacking (active && end_date > now),
- * then executes all 4 activation mutations in 1 atomic `db.batch()`, followed by
- * best-effort DO `markPaid()` and `payment.receipt` queue dispatch.
+ * Executes all 4 guarded activation statements in 1 atomic D1 `batch()` without
+ * any JS pre-read of `subscriptions` (eliminates double-credit & lost-update races).
  */
 export async function activateOrderAtomically(
   db: WriteBuddyD1Db,
@@ -32,87 +92,69 @@ export async function activateOrderAtomically(
   order: ActivatableOrder,
   now: Date,
   nowIso: string,
-): Promise<void> {
+): Promise<ActivationOutcome> {
   const periodDays = order.period === 'yearly' ? 365 : 30;
-  const periodMs = periodDays * DAY_MS;
-  const freshEndDate = toUtcIso24(new Date(now.getTime() + periodMs));
+  const freshEndDate = toUtcIso24(new Date(now.getTime() + periodDays * DAY_MS));
+  const periodModifier = `+${periodDays} days`;
 
-  const existingSubRows = await db
-    .select({ status: subscriptions.status, endDate: subscriptions.endDate })
-    .from(subscriptions)
-    .where(eq(subscriptions.userId, order.userId))
-    .limit(1);
-
-  const existingSub = existingSubRows[0];
-  const stackedEndDate =
-    existingSub && existingSub.status === 'active' && existingSub.endDate > nowIso
-      ? toUtcIso24(new Date(new Date(existingSub.endDate).getTime() + periodMs))
-      : freshEndDate;
-
-  await db.batch([
-    db
-      .update(transactions)
-      .set({
-        status: 'activated',
-        orderId: order.id,
-        userId: order.userId,
-        orderCode: order.orderCode,
-        updatedAt: nowIso,
-      })
-      .where(and(eq(transactions.sepayId, sepayId), ne(transactions.status, 'activated'))),
-    db
-      .update(orders)
-      .set({ status: 'completed', completedAt: nowIso })
-      .where(
-        and(
-          eq(orders.id, order.id),
-          inArray(orders.status, ['pending', 'expired', 'cancelled']),
-        ),
+  const client = requireD1Client(db);
+  const results = await client.batch<{ id: string }>([
+    client
+      .prepare(UPSERT_SUBSCRIPTION_SQL)
+      .bind(
+        crypto.randomUUID(),
+        order.userId,
+        order.tier,
+        order.period,
+        nowIso,
+        freshEndDate,
+        sepayId,
+        order.id,
+        periodModifier,
       ),
-    db
-      .insert(subscriptions)
-      .values({
-        id: crypto.randomUUID(),
-        userId: order.userId,
-        tier: order.tier,
-        period: order.period,
-        status: 'active',
-        startDate: nowIso,
-        endDate: freshEndDate,
-        autoRenew: 1,
-        updatedAt: nowIso,
-      })
-      .onConflictDoUpdate({
-        target: subscriptions.userId,
-        set: {
-          tier: order.tier,
-          period: order.period,
-          status: 'active',
-          autoRenew: 1,
-          startDate: sql`CASE WHEN ${subscriptions.status} = 'active' AND ${subscriptions.endDate} > ${nowIso} THEN ${subscriptions.startDate} ELSE ${nowIso} END`,
-          endDate: sql`CASE WHEN ${subscriptions.status} = 'active' AND ${subscriptions.endDate} > ${nowIso} THEN ${stackedEndDate} ELSE ${freshEndDate} END`,
-          updatedAt: nowIso,
-        },
-      }),
-    db
-      .insert(users)
-      .values({
-        id: crypto.randomUUID(),
-        clerkId: order.userId,
-        tier: order.tier,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      })
-      .onConflictDoUpdate({
-        target: users.clerkId,
-        set: {
-          tier: order.tier,
-          updatedAt: nowIso,
-        },
-      }),
+    client
+      .prepare(UPSERT_USER_SQL)
+      .bind(crypto.randomUUID(), order.userId, order.tier, nowIso, sepayId, order.id),
+    client
+      .prepare(ACTIVATE_TRANSACTION_SQL)
+      .bind(order.id, order.userId, order.orderCode, nowIso, sepayId),
+    client.prepare(COMPLETE_ORDER_SQL).bind(nowIso, order.id, sepayId),
   ]);
 
-  await notifyPostCommit(env, order);
+  const updatedOrders = results[3]?.results ?? [];
+  if (updatedOrders.length > 0) {
+    await notifyPostCommit(env, order);
+    return 'activated';
+  }
+
+  const txnRows = await db
+    .select({ status: transactions.status })
+    .from(transactions)
+    .where(eq(transactions.sepayId, sepayId))
+    .limit(1);
+
+  if (txnRows[0]?.status === 'activated') {
+    return 'already_activated';
+  }
+
+  await db
+    .update(transactions)
+    .set({
+      status: 'manual_review',
+      orderId: order.id,
+      userId: order.userId,
+      orderCode: order.orderCode,
+      updatedAt: nowIso,
+    })
+    .where(and(eq(transactions.sepayId, sepayId), ne(transactions.status, 'activated')));
+
+  await enqueueOpsAlert(env, {
+    level: 'error',
+    title: 'SePay duplicate payment on concurrently completed order',
+    details: `sepayId=${sepayId} orderId=${order.id} orderCode=${order.orderCode}`,
+  });
+
+  return 'order_already_completed';
 }
 
 async function notifyPostCommit(env: WorkerEnv, order: ActivatableOrder): Promise<void> {

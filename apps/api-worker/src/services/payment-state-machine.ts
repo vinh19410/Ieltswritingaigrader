@@ -11,23 +11,42 @@ import {
 
 const GRACE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-async function markTransactionStatus(
+interface NonActivatedDecision {
+  status: 'unmatched' | 'manual_review';
+  level: 'warning' | 'error';
+  title: string;
+  details: string;
+  orderId?: string | null;
+  userId?: string | null;
+  orderCode?: string | null;
+}
+
+async function markAndAlert(
   db: WriteBuddyD1Db,
+  env: WorkerEnv,
   sepayId: string,
-  status: 'unmatched' | 'manual_review',
   nowIso: string,
-  meta: { orderId?: string | null; userId?: string | null; orderCode?: string | null } = {},
+  decision: NonActivatedDecision,
 ): Promise<void> {
-  await db
+  const updated = await db
     .update(transactions)
     .set({
-      status,
-      orderId: meta.orderId ?? null,
-      userId: meta.userId ?? null,
-      orderCode: meta.orderCode ?? null,
+      status: decision.status,
+      orderId: decision.orderId ?? null,
+      userId: decision.userId ?? null,
+      orderCode: decision.orderCode ?? null,
       updatedAt: nowIso,
     })
-    .where(and(eq(transactions.sepayId, sepayId), ne(transactions.status, 'activated')));
+    .where(and(eq(transactions.sepayId, sepayId), ne(transactions.status, 'activated')))
+    .returning({ id: transactions.id });
+
+  if (updated.length > 0) {
+    await enqueueOpsAlert(env, {
+      level: decision.level,
+      title: decision.title,
+      details: decision.details,
+    });
+  }
 }
 
 /**
@@ -80,8 +99,8 @@ export async function processSepayWebhook(
   }
 
   if (!orderCode) {
-    await markTransactionStatus(db, sepayId, 'unmatched', nowIso);
-    await enqueueOpsAlert(env, {
+    await markAndAlert(db, env, sepayId, nowIso, {
+      status: 'unmatched',
       level: 'warning',
       title: 'SePay unmatched transfer (missing order code)',
       details: `sepayId=${sepayId} amount=${payload.transferAmount}`,
@@ -100,29 +119,27 @@ export async function processSepayWebhook(
       : order.amount !== payload.transferAmount
         ? 'amount_mismatch'
         : 'outside_24h_grace';
-    await markTransactionStatus(db, sepayId, 'unmatched', nowIso, {
-      orderId: order?.id ?? null,
-      userId: order?.userId ?? null,
-      orderCode,
-    });
-    await enqueueOpsAlert(env, {
+    await markAndAlert(db, env, sepayId, nowIso, {
+      status: 'unmatched',
       level: 'warning',
       title: `SePay unmatched transfer (${reason})`,
       details: `sepayId=${sepayId} orderCode=${orderCode} amount=${payload.transferAmount}`,
+      orderId: order?.id ?? null,
+      userId: order?.userId ?? null,
+      orderCode,
     });
     return { success: true };
   }
 
   if (order.status === 'completed') {
-    await markTransactionStatus(db, sepayId, 'manual_review', nowIso, {
-      orderId: order.id,
-      userId: order.userId,
-      orderCode,
-    });
-    await enqueueOpsAlert(env, {
+    await markAndAlert(db, env, sepayId, nowIso, {
+      status: 'manual_review',
       level: 'error',
       title: 'SePay duplicate payment on completed order',
       details: `sepayId=${sepayId} orderId=${order.id} orderCode=${orderCode}`,
+      orderId: order.id,
+      userId: order.userId,
+      orderCode,
     });
     return { success: true };
   }
@@ -142,38 +159,37 @@ export async function processSepayWebhook(
       .limit(1);
 
     if (competingCompleted.length > 0) {
-      await markTransactionStatus(db, sepayId, 'manual_review', nowIso, {
+      await markAndAlert(db, env, sepayId, nowIso, {
+        status: 'manual_review',
+        level: 'error',
+        title: 'SePay payment on cancelled order with competing completed order in 24h',
+        details: `sepayId=${sepayId} orderId=${order.id} competingOrderId=${competingCompleted[0]?.id}`,
         orderId: order.id,
         userId: order.userId,
         orderCode,
       });
-      await enqueueOpsAlert(env, {
-        level: 'error',
-        title: 'SePay payment on cancelled order with competing completed order in 24h',
-        details: `sepayId=${sepayId} orderId=${order.id} competingOrderId=${competingCompleted[0]?.id}`,
-      });
       return { success: true };
     }
+  } else if (order.status !== 'pending' && order.status !== 'expired') {
+    await markAndAlert(db, env, sepayId, nowIso, {
+      status: 'manual_review',
+      level: 'error',
+      title: `SePay unexpected order status (${order.status})`,
+      details: `sepayId=${sepayId} orderId=${order.id}`,
+      orderId: order.id,
+      userId: order.userId,
+      orderCode,
+    });
+    return { success: true };
+  }
 
+  const outcome = await activateOrderAtomically(db, env, sepayId, order, now, nowIso);
+  if (outcome === 'activated' && order.status === 'cancelled') {
     await enqueueOpsAlert(env, {
       level: 'warning',
       title: 'SePay activating cancelled order within 24h grace',
       details: `sepayId=${sepayId} orderId=${order.id} orderCode=${orderCode}`,
     });
-  } else if (order.status !== 'pending' && order.status !== 'expired') {
-    await markTransactionStatus(db, sepayId, 'manual_review', nowIso, {
-      orderId: order.id,
-      userId: order.userId,
-      orderCode,
-    });
-    await enqueueOpsAlert(env, {
-      level: 'error',
-      title: `SePay unexpected order status (${order.status})`,
-      details: `sepayId=${sepayId} orderId=${order.id}`,
-    });
-    return { success: true };
   }
-
-  await activateOrderAtomically(db, env, sepayId, order, now, nowIso);
   return { success: true };
 }
