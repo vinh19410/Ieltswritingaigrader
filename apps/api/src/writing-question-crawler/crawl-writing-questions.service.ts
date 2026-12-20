@@ -4,9 +4,19 @@
 // (append-only, native driver — no dedicated schema module). Never publishes
 // or archives anything; that stays an admin decision.
 
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { MongoClient } from 'mongodb';
+import {
+  createInternalApiClient,
+  resolveInternalApiConfig,
+  type InternalApiClient,
+} from '../commands/internal-api-client';
+import {
+  createInternalWritingQuestionRepository,
+  createPresignedYoupassImagePipeline,
+} from '../commands/internal-api-repository';
 import { MONGO_CLIENT } from '../database/database.constants';
 import {
   createWritingQuestionRepository,
@@ -30,7 +40,10 @@ import {
   type CrawlRunSummary,
   type ImageStats,
 } from './crawl-run-summary';
-import { findOrphanCandidates } from './find-orphan-candidates';
+import {
+  findOrphanCandidates,
+  findOrphanCandidatesViaInternalApi,
+} from './find-orphan-candidates';
 import { enrichWithR2Images } from './enrich-with-r2-images';
 import { guardImageFailureRate } from './guard-image-failure-rate';
 import {
@@ -82,16 +95,11 @@ export class CrawlWritingQuestionsService {
   private running = false;
 
   constructor(
-    @Inject(MONGO_CLIENT) private readonly client: MongoClient,
+    @Optional() @Inject(MONGO_CLIENT) private readonly client: MongoClient | undefined,
     private readonly configService: ConfigService,
-    // Optional + defaulted (not just `@Optional()`) so direct `new
-    // CrawlWritingQuestionsService(client, configService)` construction —
-    // every existing unit test does this, bypassing Nest DI entirely — still
-    // gets a working (if R2-unconfigured) factory. Real app wiring always
-    // supplies this via the module's IMAGE_PIPELINE_FACTORY provider.
+    @Optional()
     @Inject(IMAGE_PIPELINE_FACTORY)
-    private readonly imagePipelineFactory: ImagePipelineFactory = () =>
-      createImagePipeline(resolveImagePipelineConfig((key) => configService.get<string>(key))),
+    private readonly imagePipelineFactory?: ImagePipelineFactory,
   ) {}
 
   get isRunning(): boolean {
@@ -99,6 +107,7 @@ export class CrawlWritingQuestionsService {
   }
 
   async getLastRun(): Promise<CrawlRunSummary | null> {
+    if (!this.client) return null;
     const importConfig = this.buildImportConfig();
     const doc = await this.client
       .db(importConfig.dbName)
@@ -110,34 +119,40 @@ export class CrawlWritingQuestionsService {
     return doc ?? null;
   }
 
+  private resolveInternalApiClient(triggeredBy?: string): InternalApiClient | null {
+    const cfg = resolveInternalApiConfig(
+      (key) => this.configService.get<string>(key),
+      `service:crawl-writing-questions:${triggeredBy ?? 'system'}`,
+    );
+    return cfg ? createInternalApiClient(cfg) : null;
+  }
+
+  private resolveImagePipelineFactory(internalClient: InternalApiClient | null): ImagePipelineFactory {
+    if (this.imagePipelineFactory) return this.imagePipelineFactory;
+    if (internalClient) {
+      return () => {
+        const r2PublicUrl = this.configService.get<string>('R2_PUBLIC_URL') ?? '';
+        return createPresignedYoupassImagePipeline(internalClient, r2PublicUrl);
+      };
+    }
+    return () =>
+      createImagePipeline(resolveImagePipelineConfig((key) => this.configService.get<string>(key)));
+  }
+
   async runCrawl(options: RunCrawlOptions): Promise<CrawlRunSummary> {
-    // Reject BEFORE the try/finally: a concurrency reject must never write a
-    // `failed` crawl_runs record and must never touch (or release) the mutex
-    // held by the run that is actually in progress.
     if (this.running) {
       throw new ConcurrentCrawlError();
     }
-    // `this.running = true` immediately followed by `try {` — everything that
-    // can throw, including `buildImportConfig()` (which calls
-    // `configService.getOrThrow` and can throw on missing config), MUST live
-    // inside the try. If any of it runs outside the try after `running` is
-    // set, a throw skips `finally` and the mutex stays stuck `true` forever
-    // (every future run gets rejected as "already in progress").
     this.running = true;
     try {
       const startedAt = new Date();
-      const importConfig = this.buildImportConfig();
-      // Populated once enrichWithR2Images runs; stays undefined if the crawl
-      // fails before reaching the image step (or if it never runs at all,
-      // e.g. no YouPass images this run) so both the success and failed
-      // summaries can carry whatever image stats were actually gathered.
+      const internalClient = this.resolveInternalApiClient(options.triggeredBy);
+      const idempotencyKey = `crawl-${options.source}-${startedAt.getTime()}-${randomUUID().slice(0, 8)}`;
+      const importConfig = internalClient ? null : this.buildImportConfig();
       let imageStats: ImageStats | undefined;
 
       let summary: CrawlRunSummary;
       try {
-        // Crawl the two tasks sequentially (not concurrently): each task already
-        // paginates with a delay, and a single request stream keeps us polite to
-        // the source, matching the weekly-cadence locked decision.
         const task1Records = await crawlYoupass(youpassTask1Config);
         const task2Records = await crawlYoupass(youpassTask2Config);
         const perTask: CrawlRunPerTaskSummary[] = [
@@ -148,31 +163,28 @@ export class CrawlWritingQuestionsService {
 
         this.guardEmptyCrawl(records);
 
-        // Watermark-removal + R2 upload: mutates YouPass-hosted `imageUrl`s
-        // in place (sets `sourceImageUrl` to the original YouPass URL) so
-        // the importer core hashes/persists the R2-migrated record with a
-        // stable contentHash (see create-writing-question-content-hash.ts).
-        // Per-record failures fall back to keeping the YouPass URL; a
-        // systemic failure rate aborts the whole run before the upsert.
-        imageStats = await enrichWithR2Images(records, this.imagePipelineFactory);
+        imageStats = await enrichWithR2Images(
+          records,
+          this.resolveImagePipelineFactory(internalClient),
+        );
         guardImageFailureRate(imageStats);
 
-        const repository = createWritingQuestionRepository(this.client, importConfig);
+        const repository = internalClient
+          ? createInternalWritingQuestionRepository(internalClient)
+          : createWritingQuestionRepository(this.requireMongoClient(), importConfig!);
+
         const result = await runWritingQuestionImportRecords({
           apply: options.apply,
           maxInvalidRate: MAX_INVALID_RATE,
-          // ImporterRecord is a plain object of known string keys; the importer
-          // core accepts arbitrary raw records (it normalizes/validates them).
           rawRecords: records as unknown as Record<string, unknown>[],
           repository,
           sourceName: options.source,
         });
 
-        const orphanCandidates = await findOrphanCandidates(
-          this.client,
-          importConfig,
-          result.records,
-        );
+        const orphanCandidates = internalClient
+          ? await findOrphanCandidatesViaInternalApi(internalClient, result.records)
+          : await findOrphanCandidates(this.requireMongoClient(), importConfig!, result.records);
+
         summary = buildSummary({
           startedAt,
           result,
@@ -184,10 +196,6 @@ export class CrawlWritingQuestionsService {
           imageStats,
         });
       } catch (error) {
-        // The crawl/import itself failed. Log the real error FIRST, then make a
-        // best-effort attempt to record the failed run — a secondary crawl_runs
-        // write failure (e.g. the same DB outage that caused the crawl to fail)
-        // must not replace or mask the original error.
         const message = (error as Error).message;
         this.logger.error(`Crawl run failed: ${message}`);
         const failedSummary = buildSummary({
@@ -199,24 +207,26 @@ export class CrawlWritingQuestionsService {
           triggeredBy: options.triggeredBy,
           imageStats,
         });
-        await this.tryWriteRun(importConfig.dbName, failedSummary);
+        await this.tryWriteRun(internalClient, importConfig?.dbName, failedSummary, idempotencyKey);
         throw error;
       }
 
-      // Import succeeded and drafts are persisted. Run tracking is best-effort:
-      // a crawl_runs write failure here must NOT reclassify a successful run as
-      // failed — record it as a warning and still return the success summary.
-      await this.tryWriteRun(importConfig.dbName, summary);
+      await this.tryWriteRun(internalClient, importConfig?.dbName, summary, idempotencyKey);
       this.logger.log(
         `Crawl run succeeded: read=${summary.read} inserted=${summary.inserted} ` +
           `updated=${summary.updated} orphanCandidates=${summary.orphanCandidates.length}`,
       );
       return summary;
     } finally {
-      // Always release, including when the crawl/import throws (rethrown
-      // above) — otherwise a single failure would strand every later run.
       this.running = false;
     }
+  }
+
+  private requireMongoClient(): MongoClient {
+    if (!this.client) {
+      throw new Error('MongoClient is required when INTERNAL_API_BASE_URL is not configured');
+    }
+    return this.client;
   }
 
   private guardEmptyCrawl(records: ImporterRecord[]): void {
@@ -238,16 +248,51 @@ export class CrawlWritingQuestionsService {
     };
   }
 
-  private async writeRun(dbName: string, summary: CrawlRunSummary): Promise<void> {
-    await this.client.db(dbName).collection(CRAWL_RUNS_COLLECTION).insertOne(summary);
+  private async writeRun(
+    internalClient: InternalApiClient | null,
+    dbName: string | undefined,
+    summary: CrawlRunSummary,
+    idempotencyKey: string,
+  ): Promise<void> {
+    if (internalClient) {
+      await internalClient.createCrawlRun(
+        {
+          status: summary.status,
+          stats: {
+            source: summary.source,
+            read: summary.read,
+            valid: summary.valid,
+            invalid: summary.invalid,
+            inserted: summary.inserted,
+            updated: summary.updated,
+            orphanCandidatesCount: summary.orphanCandidates.length,
+            ...(summary.perTask ? { perTask: summary.perTask } : {}),
+            ...(summary.triggeredBy ? { triggeredBy: summary.triggeredBy } : {}),
+            ...(summary.error ? { error: summary.error } : {}),
+            ...(summary.imageStats ? { imageStats: summary.imageStats } : {}),
+          },
+          orphanCandidates: summary.orphanCandidates,
+          startedAt: summary.startedAt.toISOString(),
+          finishedAt: summary.finishedAt.toISOString(),
+        },
+        idempotencyKey,
+      );
+      return;
+    }
+    await this.requireMongoClient()
+      .db(dbName!)
+      .collection(CRAWL_RUNS_COLLECTION)
+      .insertOne(summary);
   }
 
-  // Best-effort run tracking: never let a crawl_runs write failure mask the
-  // original crawl error (failed path) or reclassify a successful run (success
-  // path). Log and swallow secondary persistence failures.
-  private async tryWriteRun(dbName: string, summary: CrawlRunSummary): Promise<void> {
+  private async tryWriteRun(
+    internalClient: InternalApiClient | null,
+    dbName: string | undefined,
+    summary: CrawlRunSummary,
+    idempotencyKey: string,
+  ): Promise<void> {
     try {
-      await this.writeRun(dbName, summary);
+      await this.writeRun(internalClient, dbName, summary, idempotencyKey);
     } catch (error) {
       this.logger.error(
         `Failed to persist crawl_runs (status=${summary.status}): ${(error as Error).message}`,
