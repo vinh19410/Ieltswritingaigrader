@@ -17,3 +17,22 @@ migrations_dir = "../../packages/db-d1/drizzle"
 [[kv_namespaces]]
 binding = "LEADERBOARD_KV"
 id = "00000000000000000000000000000000"
+
+[[durable_objects.bindings]]
+name = "PAYMENT_SESSION_DO"
+class_name = "PaymentSessionDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PaymentSessionDO"]
+
+[[queues.producers]]
+binding = "EVENTS_QUEUE"
+queue = "writebuddy-events-staging"
+
+[[queues.consumers]]
+queue = "writebuddy-events-staging"
+max_batch_size = 20
+max_batch_timeout = 5
+max_retries = 5
+dead_letter_queue = "writebuddy-events-dlq-staging"
