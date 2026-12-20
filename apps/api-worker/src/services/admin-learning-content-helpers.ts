@@ -59,8 +59,12 @@ export function computeQuestionSampleSourceHash(
 ): string {
   const task = question.task as IeltsWritingTask;
   const inventory = parseVisualInventoryJson(question.visualInventoryJson);
-  const guideRow = pickLatestSurface(surfaces, 'writing_guide', GUIDE_SCHEMA_VERSION);
-  const collRow = pickLatestSurface(surfaces, 'collocations', COLLOCATION_PROMPT_VERSION);
+  const guideRow = surfaces.find(
+    (s) => s.surfaceType === 'writing_guide' && s.version === GUIDE_SCHEMA_VERSION,
+  );
+  const collRow = surfaces.find(
+    (s) => s.surfaceType === 'collocations' && s.version === COLLOCATION_PROMPT_VERSION,
+  );
 
   return computeSampleSourceHash(
     question,

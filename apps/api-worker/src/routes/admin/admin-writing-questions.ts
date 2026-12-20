@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import {
   adminWritingQuestionCreateSchema,
@@ -13,7 +14,10 @@ import {
   getAdminCrawlStatus,
   triggerAdminCrawlDispatch,
 } from '../../services/admin-crawl-run-mapper';
-import { uploadAdminQuestionImageToR2 } from '../../services/admin-r2-upload';
+import {
+  ADMIN_UPLOAD_IMAGE_MAX_BYTES,
+  uploadAdminQuestionImageToR2,
+} from '../../services/admin-r2-upload';
 import {
   bulkSetAdminQuestionStatus,
   createAdminQuestion,
@@ -51,7 +55,19 @@ export function createAdminWritingQuestionsRoutes(deps?: WorkerDeps): Hono<AppEn
     return c.json(result.body, result.status);
   });
 
-  router.post('/admin/questions/upload-image', auth, adminOrEditor, async (c) => {
+  const uploadImageBodyLimit = bodyLimit({
+    maxSize: ADMIN_UPLOAD_IMAGE_MAX_BYTES + 64 * 1024,
+    onError: () => {
+      throw new HTTPException(413, { message: 'File phải nhỏ hơn 10MB' });
+    },
+  });
+
+  router.post(
+    '/admin/questions/upload-image',
+    auth,
+    adminOrEditor,
+    uploadImageBodyLimit,
+    async (c) => {
     let formData: FormData;
     try {
       formData = await c.req.formData();
@@ -70,7 +86,8 @@ export function createAdminWritingQuestionsRoutes(deps?: WorkerDeps): Hono<AppEn
       questionId: typeof questionIdRaw === 'string' ? questionIdRaw : undefined,
     });
     return c.json(result, 200);
-  });
+    },
+  );
 
   router.patch('/admin/questions/bulk-status', auth, adminOrEditor, async (c) => {
     const body = adminWritingQuestionsBulkStatusSchema.parse(await parseJsonBody(c));

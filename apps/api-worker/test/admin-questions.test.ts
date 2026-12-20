@@ -42,6 +42,8 @@ describe('Admin Writing Questions, R2 Upload, Crawl Status & Learning Surfaces',
     expect(crawlBody.lastRun.orphanCandidates).toBeUndefined();
     expect(crawlBody.lastRun.error).toContain('[redacted]');
     expect(crawlBody.lastRun.error).not.toContain('youpass.vn');
+    expect(crawlBody.lastRun.error).not.toContain('user:pass');
+    expect(crawlBody.lastRun.error).not.toContain('mongodb+srv://');
     expect(crawlBody.lastRun.error!.length).toBeLessThanOrEqual(201);
 
     // POST /admin/questions/crawl -> 503 unset, 409 when running <30m
@@ -66,14 +68,40 @@ describe('Admin Writing Questions, R2 Upload, Crawl Status & Learning Surfaces',
     expect(created).toMatchObject({ status: 'draft', difficulty: 'medium' });
     expect((await app.fetch(new Request('http://localhost/admin/questions', { method: 'POST', headers: EDITOR_HEADERS, body: createBody }), adminEnv)).status).toBe(409);
 
+    const created2 = (await (
+      await app.fetch(
+        new Request('http://localhost/admin/questions', {
+          method: 'POST', headers: EDITOR_HEADERS,
+          body: JSON.stringify({
+            task: 'task2', type: 'discussion', title: 'Urban Transit',
+            prompt: 'Public transit should be free in large cities.',
+          }),
+        }),
+        adminEnv,
+      )
+    ).json()) as { id: string };
+    const created3 = (await (
+      await app.fetch(
+        new Request('http://localhost/admin/questions', {
+          method: 'POST', headers: EDITOR_HEADERS,
+          body: JSON.stringify({
+            task: 'task1', type: 'bar chart', title: 'Energy Output',
+            prompt: 'Summarize the bar chart of renewable energy output.',
+          }),
+        }),
+        adminEnv,
+      )
+    ).json()) as { id: string };
+
     const bulkRes = await app.fetch(
       new Request('http://localhost/admin/questions/bulk-status', {
-        method: 'PATCH', headers: EDITOR_HEADERS, body: JSON.stringify({ ids: [created.id], status: 'published' }),
+        method: 'PATCH', headers: EDITOR_HEADERS,
+        body: JSON.stringify({ ids: [created.id, created2.id, created3.id], status: 'published' }),
       }),
       adminEnv,
     );
     expect(bulkRes.status).toBe(200);
-    expect(await bulkRes.json()).toEqual({ matchedCount: 1 });
+    expect(await bulkRes.json()).toEqual({ matchedCount: 3 });
   });
 
   it('uploads image via R2_BUCKET.put() enforcing <=10MB (413) and magic-bytes/MIME allowlist', async () => {

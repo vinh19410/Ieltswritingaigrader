@@ -1,4 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
+import { HTTPException } from 'hono/http-exception';
 import type { UsageStatEntry, UsageStatsResponse } from '@writebuddy/contracts';
 import { toUtcIso24, type WriteBuddyD1Db } from '@writebuddy/db-d1';
 import { computeCost } from '@writebuddy/domain';
@@ -18,6 +19,18 @@ export interface AdminUsageStatsParams {
   model?: string;
 }
 
+export function parseUsageStatsDateParam(
+  raw: string | undefined,
+  field: 'from' | 'to',
+): string | undefined {
+  if (!raw) return undefined;
+  try {
+    return toUtcIso24(new Date(raw));
+  } catch {
+    throw new HTTPException(400, { message: `Invalid "${field}" date format` });
+  }
+}
+
 /**
  * Translates legacy MongoDB `ai_usage_logs` `.aggregate()` #6 to D1 SQL.
  * Groups by UTC calendar day (`substr(created_at, 1, 10)`) and `model`,
@@ -29,12 +42,12 @@ export async function getAdminUsageStats(
 ): Promise<UsageStatsResponse> {
   const predicates: SQL[] = [];
 
-  if (params.from) {
-    const fromIso = toUtcIso24(new Date(params.from));
+  const fromIso = parseUsageStatsDateParam(params.from, 'from');
+  if (fromIso) {
     predicates.push(sql`created_at >= ${fromIso}`);
   }
-  if (params.to) {
-    const toIso = toUtcIso24(new Date(params.to));
+  const toIso = parseUsageStatsDateParam(params.to, 'to');
+  if (toIso) {
     predicates.push(sql`created_at <= ${toIso}`);
   }
   if (params.model) {

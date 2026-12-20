@@ -17,6 +17,7 @@ import {
   type EditedWatermarkImageResult,
   type LoadedWatermarkQuestion,
 } from '../services/remove-watermark-core';
+import { validateWatermarkSourceUrl } from '../services/remove-watermark-io';
 import { findQuestionRowById } from '../services/writing-questions-service';
 import type { WorkerDeps } from '../types';
 import type { WorkflowStepLike } from './grading-types';
@@ -50,9 +51,7 @@ export async function runLoadWatermarkQuestionStep(
   if (!sourceUrl) {
     throw new HTTPException(400, { message: 'Câu hỏi không có ảnh để xử lý' });
   }
-  if (!sourceUrl.startsWith('http://') && !sourceUrl.startsWith('https://')) {
-    throw new HTTPException(400, { message: 'URL ảnh không hợp lệ' });
-  }
+  const validatedSourceUrl = validateWatermarkSourceUrl(sourceUrl, env);
 
   const r2PublicUrlPrefix = (env.R2_PUBLIC_URL ?? '').trim().replace(/\/+$/, '');
   const reusesExistingR2Key =
@@ -65,7 +64,7 @@ export async function runLoadWatermarkQuestionStep(
       ? candidate
       : `${R2_KEY_PREFIX}/manual/${questionId}.png`;
   } else {
-    const assetId = parseYoupassAssetId(sourceUrl);
+    const assetId = parseYoupassAssetId(validatedSourceUrl);
     r2Key = assetId
       ? `${R2_KEY_PREFIX}/${assetId}.png`
       : `${R2_KEY_PREFIX}/manual/${questionId}.png`;
@@ -74,7 +73,7 @@ export async function runLoadWatermarkQuestionStep(
   const shouldSelfHealSource = !meta.sourceImageUrl && !reusesExistingR2Key;
   return {
     questionId,
-    sourceUrl,
+    sourceUrl: validatedSourceUrl,
     r2Key,
     shouldSelfHealSource,
     originalImageUrl: currentImageUrl,
