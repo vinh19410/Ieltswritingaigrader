@@ -20,15 +20,32 @@ export interface ChatCompletionInput {
   baseURL?: string;
 }
 
+export interface ChatCompletionUsage {
+  promptTokens?: number;
+  completionTokens?: number;
+  totalTokens?: number;
+}
+
 export interface ChatCompletionResult {
   content: string;
   finishReason?: string | null;
+  usage?: ChatCompletionUsage;
+}
+
+export interface ClerkUserProfile {
+  displayName: string;
+  avatarUrl: string | null;
 }
 
 export type ClerkTokenVerifier = (
   token: string,
   env: WorkerEnv,
 ) => Promise<{ sub?: string | null } | null>;
+
+export type ClerkUserProfileResolver = (
+  userId: string,
+  env: WorkerEnv,
+) => Promise<ClerkUserProfile>;
 
 export type ChatCompleter = (
   input: ChatCompletionInput,
@@ -37,6 +54,7 @@ export type ChatCompleter = (
 
 export interface WorkerDeps {
   verifyClerkToken?: ClerkTokenVerifier;
+  getClerkUserProfile?: ClerkUserProfileResolver;
   completeChat?: ChatCompleter;
   now?: () => Date;
 }
