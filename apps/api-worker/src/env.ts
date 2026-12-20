@@ -40,6 +40,8 @@ export interface WorkerEnv {
   R2_ACCESS_KEY_ID?: string;
   R2_SECRET_ACCESS_KEY?: string;
   WEB_APP_ORIGIN?: string;
+  CORS_ORIGIN?: string;
+  LOCAL_DEV_MODE?: string;
   SEPAY_WEBHOOK_KEY?: string;
   SEPAY_BANK_CODE?: string;
   SEPAY_ACCOUNT_NUMBER?: string;

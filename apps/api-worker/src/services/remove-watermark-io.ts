@@ -2,6 +2,7 @@ import { HTTPException } from 'hono/http-exception';
 import { validateConfiguredMultimodalSource } from '@writebuddy/domain';
 import type { WorkerEnv } from '../env';
 import type { FetchFn } from '../types';
+import { extractLocalMediaR2Key, readBoundedStream } from '../utils/local-dev';
 
 export const REMOVE_WATERMARK_MAX_BYTES = 8 * 1024 * 1024; // 8 MB
 export const REMOVE_WATERMARK_MAX_REDIRECTS = 3;
@@ -105,8 +106,11 @@ function buildWatermarkSourcePolicy(
 
 export function validateWatermarkSourceUrl(
   sourceUrl: string,
-  env: Pick<WorkerEnv, 'SAMPLE_ESSAY_IMAGE_HOSTS' | 'R2_PUBLIC_URL'>,
+  env: Pick<WorkerEnv, 'SAMPLE_ESSAY_IMAGE_HOSTS' | 'R2_PUBLIC_URL' | 'LOCAL_DEV_MODE'>,
 ): string {
+  if (extractLocalMediaR2Key(sourceUrl, env)) {
+    return new URL(sourceUrl).toString();
+  }
   const checked = validateConfiguredMultimodalSource(sourceUrl, buildWatermarkSourcePolicy(env));
   if (!checked.ok) {
     throw new HTTPException(400, { message: `URL ảnh không hợp lệ: ${checked.reason}` });
@@ -119,6 +123,22 @@ export async function downloadBoundedSourceImage(
   env: OpenAiOnlyEnv,
   fetchImpl: FetchFn = fetch,
 ): Promise<Uint8Array<ArrayBuffer>> {
+  const localKey = extractLocalMediaR2Key(sourceUrl, env);
+  if (localKey && env.R2_BUCKET) {
+    const obj = await env.R2_BUCKET.get(localKey);
+    if (!obj) {
+      throw new HTTPException(502, { message: 'Tải ảnh gốc thất bại (không tìm thấy trên R2 local)' });
+    }
+    if (obj.size > REMOVE_WATERMARK_MAX_BYTES) {
+      await cancelSafely(obj.body);
+      throw new HTTPException(413, { message: 'Ảnh gốc vượt quá giới hạn 8 MB' });
+    }
+    const bytes = await readBoundedStream(obj.body, REMOVE_WATERMARK_MAX_BYTES);
+    if (bytes === 'too_large') throw new HTTPException(413, { message: 'Ảnh gốc vượt quá giới hạn 8 MB' });
+    if (bytes.byteLength === 0) throw new HTTPException(400, { message: 'Ảnh gốc rỗng' });
+    return bytes;
+  }
+
   const policy = buildWatermarkSourcePolicy(env);
   let currentUrl = validateWatermarkSourceUrl(sourceUrl, env);
   const controller = new AbortController();
@@ -158,32 +178,11 @@ export async function downloadBoundedSourceImage(
         throw new HTTPException(413, { message: 'Ảnh gốc vượt quá giới hạn 8 MB' });
       }
 
-      const reader = response.body.getReader();
-      const chunks: Uint8Array[] = [];
-      let total = 0;
-      try {
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          if (!value || value.byteLength === 0) continue;
-          total += value.byteLength;
-          if (total > REMOVE_WATERMARK_MAX_BYTES) {
-            await reader.cancel();
-            throw new HTTPException(413, { message: 'Ảnh gốc vượt quá giới hạn 8 MB' });
-          }
-          chunks.push(value);
-        }
-      } finally {
-        reader.releaseLock();
+      const merged = await readBoundedStream(response.body, REMOVE_WATERMARK_MAX_BYTES);
+      if (merged === 'too_large') {
+        throw new HTTPException(413, { message: 'Ảnh gốc vượt quá giới hạn 8 MB' });
       }
-
-      if (total === 0) throw new HTTPException(400, { message: 'Ảnh gốc rỗng' });
-      const merged = new Uint8Array(new ArrayBuffer(total));
-      let offset = 0;
-      for (const chunk of chunks) {
-        merged.set(chunk, offset);
-        offset += chunk.byteLength;
-      }
+      if (merged.byteLength === 0) throw new HTTPException(400, { message: 'Ảnh gốc rỗng' });
       return merged;
     }
     throw new HTTPException(400, { message: 'Quá số lần chuyển hướng URL ảnh' });

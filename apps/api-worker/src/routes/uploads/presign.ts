@@ -14,7 +14,9 @@ import {
 } from '../../extraction/r2-presigner';
 import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
 import type { AppEnv, WorkerDeps } from '../../types';
+import { isLocalDevRequest, signLocalUploadParams } from '../../utils/local-dev';
 import { parseJsonBody, requireUserId } from '../user/request-helpers';
+import { registerLocalPutRoute } from './local-put';
 
 export function createUploadPresignRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
@@ -25,9 +27,10 @@ export function createUploadPresignRoutes(deps?: WorkerDeps): Hono<AppEnv> {
     const rawBody = await parseJsonBody(c);
     const parsed = uploadPresignRequestSchema.parse(rawBody);
     const now = deps?.now ? deps.now() : new Date();
+    let objectKey: string;
 
     try {
-      const objectKey = buildGradingUploadKey(userId, parsed.contentType, parsed.filename);
+      objectKey = buildGradingUploadKey(userId, parsed.contentType, parsed.filename);
       const presigned = await createR2PresignedPutUrl(
         {
           objectKey,
@@ -43,6 +46,32 @@ export function createUploadPresignRoutes(deps?: WorkerDeps): Hono<AppEnv> {
       return c.json(uploadPresignResponseSchema.parse(presigned), 200);
     } catch (err) {
       if (err instanceof R2PresignConfigError) {
+        if (isLocalDevRequest(c.env, c.req.url) && c.env.R2_BUCKET) {
+          const expiresEpochMs = now.getTime() + DEFAULT_PRESIGN_EXPIRES_SECONDS * 1000;
+          const sig = await signLocalUploadParams(
+            {
+              objectKey: objectKey!,
+              contentType: parsed.contentType,
+              sizeBytes: parsed.sizeBytes,
+              expiresEpochMs,
+            },
+            c.env,
+          );
+          const localUrl = new URL('/uploads/local-put', new URL(c.req.url).origin);
+          localUrl.searchParams.set('key', objectKey!);
+          localUrl.searchParams.set('contentType', parsed.contentType);
+          localUrl.searchParams.set('sizeBytes', String(parsed.sizeBytes));
+          localUrl.searchParams.set('expires', String(expiresEpochMs));
+          localUrl.searchParams.set('sig', sig);
+          return c.json(
+            uploadPresignResponseSchema.parse({
+              uploadUrl: localUrl.toString(),
+              objectKey: objectKey!,
+              expiresAt: new Date(expiresEpochMs).toISOString(),
+            }),
+            200,
+          );
+        }
         throw new HTTPException(503, { message: 'Direct upload presign is not configured' });
       }
       if (err instanceof R2PresignKeyError) {
@@ -51,6 +80,8 @@ export function createUploadPresignRoutes(deps?: WorkerDeps): Hono<AppEnv> {
       throw err;
     }
   });
+
+  registerLocalPutRoute(router, deps);
 
   return router;
 }

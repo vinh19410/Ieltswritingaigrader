@@ -185,7 +185,7 @@ export async function installFullTestMocks(page: Page, options?: { submitDelayMs
     if (url.pathname === '/onboarding/status') return json({ completed: true, targetBand: 7.0 });
     if (url.pathname === '/quota') return json({ remaining: 5, total: 5, resetAt: new Date(now + 86400000).toISOString() });
     if (url.pathname === '/user-settings') return json({ targetBand: 7.0, emailNotifications: true });
-    if (url.pathname === '/subscriptions/current') return json({ tier: 'free', status: 'active' });
+    if (url.pathname === '/subscription') return json({ tier: 'free', status: 'active' });
     if (url.pathname === '/admin/me') return json({ isAdmin: false, role: null });
     if (url.pathname === '/writing-questions') {
       const task = url.searchParams.get('task');

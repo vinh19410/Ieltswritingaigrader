@@ -4,10 +4,16 @@ import {
   type ConfiguredMultimodalSourcePolicyOptions,
 } from '@writebuddy/domain';
 import type { FetchFn } from '../types';
+import { extractLocalMediaR2Key } from '../utils/local-dev';
 
 export const MAX_VISUAL_BYTES = 5 * 1024 * 1024; // 5 MB
 export const MAX_VISUAL_REDIRECTS = 3;
 const VISUAL_FETCH_TIMEOUT_MS = 5_000;
+
+export interface LocalDevR2Options {
+  enabled: boolean;
+  bucket?: R2Bucket;
+}
 
 export interface VisualHashIdentity {
   contentHash: string;
@@ -72,7 +78,28 @@ export async function resolveVisualHashStream(
   imageUrl: string,
   policy: ConfiguredMultimodalSourcePolicyOptions,
   fetchImpl: FetchFn = fetch,
+  localDevR2?: LocalDevR2Options,
 ): Promise<VisualHashIdentity | undefined> {
+  if (localDevR2?.enabled && localDevR2.bucket) {
+    const localKey = extractLocalMediaR2Key(imageUrl, {
+      LOCAL_DEV_MODE: 'true',
+      R2_PUBLIC_URL: policy.r2PublicUrl,
+    });
+    if (localKey) {
+      const obj = await localDevR2.bucket.get(localKey);
+      if (!obj) return undefined;
+      const contentType =
+        obj.httpMetadata?.contentType?.split(';', 1)[0]?.trim().toLowerCase() ?? '';
+      if (!contentType.startsWith('image/') || obj.size > MAX_VISUAL_BYTES) {
+        await cancelBodySafely(obj.body);
+        return undefined;
+      }
+      const hashed = await hashBoundedStream(obj.body, MAX_VISUAL_BYTES);
+      if (!hashed) return undefined;
+      return { contentHash: hashed.contentHash, url: imageUrl, contentType, byteLength: hashed.byteLength };
+    }
+  }
+
   const initial = validateConfiguredMultimodalSource(imageUrl, policy);
   if (!initial.ok) return undefined;
 

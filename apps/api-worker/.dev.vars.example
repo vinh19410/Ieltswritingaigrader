@@ -1,0 +1,60 @@
+# Local development environment for @writebuddy/api-worker
+# Copy to .dev.vars (gitignored) and fill in your local credentials.
+# NEVER add LOCAL_DEV_MODE to wrangler.toml or staging/production deployments.
+
+LOCAL_DEV_MODE=true
+CORS_ORIGIN=http://localhost:9000,http://127.0.0.1:9000,http://localhost:5173
+WEB_APP_ORIGIN=http://localhost:9000
+R2_PUBLIC_URL=http://localhost:9001/media
+
+# Clerk Authentication
+CLERK_SECRET_KEY=sk_test_replace_me
+CLERK_AUTHORIZED_PARTIES=http://localhost:9000,http://127.0.0.1:9000,http://localhost:5173
+CLERK_WEBHOOK_SECRET=whsec_replace_me
+
+# Admin / Content Editor RBAC (comma-separated Clerk user IDs; empty = fail-closed)
+ADMIN_USER_IDS=
+CONTENT_EDITOR_USER_IDS=
+
+# OpenAI / Grading & Learning Surfaces
+OPENAI_API_KEY=sk-replace-me
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_MODEL=gpt-6-luna
+OPENAI_MODEL_TASK1=gpt-6-luna
+OPENAI_VISION_MODEL=gpt-6-luna
+OPENAI_VISION_API_KEY=
+OPENAI_VISION_BASE_URL=
+LEARNING_CONTENT_API_KEY=
+LEARNING_CONTENT_MODEL=
+LEARNING_CONTENT_BASE_URL=
+
+# SePay Payment Webhook (local testing)
+SEPAY_WEBHOOK_KEY=local-sepay-dev-secret
+SEPAY_BANK_CODE=MBBank
+SEPAY_ACCOUNT_NUMBER=0000000000
+
+# Internal Service API (/internal/*)
+INTERNAL_SERVICE_TOKEN=local-internal-service-token
+
+# --- Optional Production / Staging Overrides (leave unset in local dev) ---
+# R2 S3 Presign credentials (only needed to test real SigV4 R2 presigning instead of local-put)
+# R2_ACCOUNT_ID=
+# R2_BUCKET_NAME=
+# R2_ACCESS_KEY_ID=
+# R2_SECRET_ACCESS_KEY=
+# SAMPLE_ESSAY_IMAGE_HOSTS=
+# DAILY_GRADING_LIMIT=3
+#
+# Notifications (Resend & Discord)
+# RESEND_API_KEY=
+# RESEND_FROM_EMAIL=noreply@writebuddy.io.vn
+# DISCORD_WEBHOOK_URL=
+#
+# GitHub Workflow Dispatch & Cloudflare Access
+# GITHUB_WORKFLOW_DISPATCH_TOKEN=
+# GITHUB_REPO=
+# GITHUB_WORKFLOW_REF=
+# CF_ACCESS_AUD=
+# CF_ACCESS_TEAM_DOMAIN=
+# CF_ACCESS_CLIENT_ID=
+# CF_ACCESS_CLIENT_SECRET=

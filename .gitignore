@@ -46,6 +46,9 @@ yarn.lock
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+.wrangler/
+.dev.vars
+!.dev.vars.example
 
 # vercel
 .vercel
