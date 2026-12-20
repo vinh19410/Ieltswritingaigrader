@@ -1,0 +1,10 @@
+{
+  "name": "@writebuddy/etl-mongo-to-d1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "etl": "tsx cli.ts"
+  }
+}
