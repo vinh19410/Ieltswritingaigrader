@@ -18,6 +18,15 @@ migrations_dir = "../../packages/db-d1/drizzle"
 binding = "LEADERBOARD_KV"
 id = "00000000000000000000000000000000"
 
+[[r2_buckets]]
+binding = "R2_BUCKET"
+bucket_name = "writebuddy-media-staging"
+
+[[workflows]]
+name = "grading-workflow"
+binding = "GRADING_WORKFLOW"
+class_name = "GradingWorkflow"
+
 [[durable_objects.bindings]]
 name = "PAYMENT_SESSION_DO"
 class_name = "PaymentSessionDO"

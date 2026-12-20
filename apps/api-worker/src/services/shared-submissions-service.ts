@@ -183,5 +183,13 @@ export async function getSharedSubmission(
     gradingResult: mapGradingPayload(gradingRows[0], rewriteRows[0]),
   };
 
-  return sharedSubmissionSchema.parse(payload);
+  const parsed = sharedSubmissionSchema.safeParse(payload);
+  if (!parsed.success) {
+    console.error(
+      '[shared-submissions] Stored payload failed schema validation:',
+      parsed.error.issues[0]?.message ?? 'unknown',
+    );
+    throw new HTTPException(500, { message: 'Stored shared submission is invalid' });
+  }
+  return parsed.data;
 }
