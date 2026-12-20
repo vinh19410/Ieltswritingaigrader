@@ -300,7 +300,7 @@
     "essayPlaceholder": "Type your full essay here…",
     "essayUploadLabel": "Essay file (image / PDF / DOCX)",
     "essayUploadHint": "Upload essay file",
-    "essayUploadAccept": "JPG, PNG, WEBP, HEIC, PDF, DOCX — max 10 MB",
+    "essayUploadAccept": "JPG, PNG, WEBP, PDF, DOCX — max 10 MB",
     "essayUploadTooBig": "File must be under 10 MB.",
     "essayUploadUnsupported": "Please upload an image, PDF, or DOCX file.",
     "essayUploadRemove": "Remove essay file",

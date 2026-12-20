@@ -1,7 +1,13 @@
 import { HTTPException } from 'hono/http-exception';
+import { UPLOAD_PRESIGN_MAX_BYTES } from '@writebuddy/contracts';
 import OpenAI, { toFile } from 'openai';
 import type { WorkerEnv } from '../env';
 import type { WorkerDeps } from '../types';
+import {
+  encodeBytesToDataUrl,
+  isLocalDevEnabled,
+  readBoundedStream,
+} from '../utils/local-dev';
 import { DOCX_MAX_EXTRACTED_CHARS } from './docx-stream-extractor';
 import {
   createR2PresignedGetUrl,
@@ -71,10 +77,20 @@ async function extractImageViaPresignedGet(
     presignedGetUrl = signed.url;
   } catch (err) {
     if (err instanceof R2PresignConfigError) {
-      throw new HTTPException(503, { message: 'R2 presign credentials are not configured' });
+      if (!isLocalDevEnabled(env)) {
+        throw new HTTPException(503, { message: 'R2 presign credentials are not configured' });
+      }
+      const { obj } = await getValidatedR2Upload(input, env);
+      const bytes = await readBoundedStream(obj.body, UPLOAD_PRESIGN_MAX_BYTES);
+      if (bytes === 'too_large') {
+        throw new HTTPException(413, { message: 'File must be under 10 MB' });
+      }
+      presignedGetUrl = encodeBytesToDataUrl(bytes, input.contentType);
+    } else if (err instanceof R2PresignKeyError) {
+      throw new HTTPException(400, { message: err.message });
+    } else {
+      throw err;
     }
-    if (err instanceof R2PresignKeyError) throw new HTTPException(400, { message: err.message });
-    throw err;
   }
 
   if (deps?.extractViaOpenAiFileBridge) {

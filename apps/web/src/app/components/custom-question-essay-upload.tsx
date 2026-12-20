@@ -1,12 +1,14 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { UPLOAD_PRESIGN_ALLOWED_MIME_TYPES } from "@writebuddy/contracts";
 import { FileImage, FileText, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "./ui/button";
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+const ACCEPTED_MIME_TYPES = new Set<string>(UPLOAD_PRESIGN_ALLOWED_MIME_TYPES);
 const ACCEPTED_DOCUMENT_EXTENSIONS = new Set([".pdf", ".docx"]);
-const ACCEPTED_IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".heic"]);
+const ACCEPTED_IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 
 interface CustomQuestionEssayUploadProps {
   value: File | null;
@@ -50,7 +52,7 @@ export function CustomQuestionEssayUpload({ value, onChange, disabled = false }:
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*,.pdf,.docx"
+        accept=".pdf,.docx,.png,.jpg,.jpeg,.webp"
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
@@ -99,7 +101,8 @@ export function CustomQuestionEssayUpload({ value, onChange, disabled = false }:
 }
 
 function isAcceptedEssayFile(file: File): boolean {
-  if (file.type.startsWith("image/")) return true;
+  const mime = file.type.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  if (ACCEPTED_MIME_TYPES.has(mime)) return true;
   const extension = getLowercaseExtension(file.name);
   return ACCEPTED_IMAGE_EXTENSIONS.has(extension) || ACCEPTED_DOCUMENT_EXTENSIONS.has(extension);
 }

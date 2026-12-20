@@ -6,6 +6,7 @@ import { normalizeWritingQuestionType } from '@writebuddy/domain';
 import type { WorkerEnv } from '../env';
 import { resolveVisualHashStream } from '../extraction/visual-hash-stream';
 import type { WorkerDeps } from '../types';
+import { isLocalDevEnabled } from '../utils/local-dev';
 
 function normalizePromptText(value: string): string {
   return value.trim().replaceAll(/\s+/g, ' ');
@@ -67,6 +68,7 @@ export async function resolveTask1VisualIdentity(
           r2PublicUrl: env.R2_PUBLIC_URL,
         },
         deps?.fetchFn,
+        { enabled: isLocalDevEnabled(env), bucket: env.R2_BUCKET },
       );
 
   if (!visual) return undefined;
