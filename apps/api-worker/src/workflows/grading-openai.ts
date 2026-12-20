@@ -11,6 +11,7 @@ import {
   parseValidatedGradingResponse,
 } from '@writebuddy/domain';
 import type { WorkerEnv } from '../env';
+import { extractBinaryViaOpenAi } from '../extraction/openai-file-bridge';
 import type { WorkerDeps } from '../types';
 import { countEssayWords } from './grading-id';
 import {
@@ -27,6 +28,8 @@ import type {
 } from './grading-types';
 
 const GRADING_MAX_COMPLETION_TOKENS = 12_000;
+const TASK2_PARTIAL_ERROR_MESSAGE =
+  'Task 2 grading failed. Please retry Task 2 from the results screen.';
 
 function resolveGradingModel(task: EssaySubmission['task'], env: OpenAiOnlyEnv): string {
   const shared = env.OPENAI_MODEL?.trim() || DEFAULT_GRADING_MODEL;
@@ -107,12 +110,16 @@ async function runSingleGradingOpenAi(
 }
 
 /**
- * Step 2 (`call-openai`): ZERO D1 calls by construction (`env` omits `DB`).
+ * Step 2 (`call-openai`): ZERO D1 calls by construction (`env` omits `DB`), `retries: 0`.
+ * Handles pending PDF/image OpenAI extraction, single grading, rewrite, and parallel `full_test`.
  */
 export async function runCallOpenAiStep(
   loaded: LoadedGradingInput,
   env: OpenAiOnlyEnv,
-  deps?: Pick<WorkerDeps, 'fetchFn' | 'gradeWithOpenAi' | 'rewriteWithOpenAi'>,
+  deps?: Pick<
+    WorkerDeps,
+    'fetchFn' | 'gradeWithOpenAi' | 'rewriteWithOpenAi' | 'extractViaOpenAiFileBridge'
+  >,
 ): Promise<OpenAiStepOutput> {
   if (loaded.kind === 'rewrite') {
     if (loaded.cachedRewrite) {
@@ -123,30 +130,47 @@ export async function runCallOpenAiStep(
   }
 
   if (loaded.kind !== 'full_test') {
-    const graded = await runSingleGradingOpenAi(loaded.essay, env, deps);
-    return { kind: loaded.kind, graded };
+    const extractedEssayContent = loaded.pendingFileExtraction
+      ? await extractBinaryViaOpenAi(loaded.pendingFileExtraction, env, deps)
+      : undefined;
+    const essayForGrading = extractedEssayContent
+      ? { ...loaded.essay, content: extractedEssayContent }
+      : loaded.essay;
+    const graded = await runSingleGradingOpenAi(essayForGrading, env, deps);
+    return {
+      kind: loaded.kind,
+      graded,
+      ...(extractedEssayContent ? { extractedEssayContent } : {}),
+    };
   }
 
   const hasTask1 = loaded.task1.content.trim().length > 0;
   const hasTask2 = loaded.task2.content.trim().length > 0;
 
-  const task1Graded = hasTask1 ? await runSingleGradingOpenAi(loaded.task1, env, deps) : null;
-  if (!hasTask2) {
-    return { kind: 'full_test', task1Graded, task2Graded: null };
+  const [task1Settlement, task2Settlement] = await Promise.allSettled([
+    hasTask1 ? runSingleGradingOpenAi(loaded.task1, env, deps) : Promise.resolve(null),
+    hasTask2 ? runSingleGradingOpenAi(loaded.task2, env, deps) : Promise.resolve(null),
+  ]);
+
+  if (task1Settlement.status === 'rejected') {
+    throw task1Settlement.reason;
   }
 
-  try {
-    const task2Graded = await runSingleGradingOpenAi(loaded.task2, env, deps);
-    return { kind: 'full_test', task1Graded, task2Graded };
-  } catch (err) {
-    if (task1Graded) {
-      return {
-        kind: 'full_test',
-        task1Graded,
-        task2Graded: null,
-        task2Error: 'Task 2 grading failed. Please retry Task 2 from the results screen.',
-      };
-    }
-    throw err;
+  const task1Graded = task1Settlement.value;
+  if (task2Settlement.status === 'fulfilled') {
+    return { kind: 'full_test', task1Graded, task2Graded: task2Settlement.value };
   }
+
+  if (task1Graded) {
+    const reason = task2Settlement.reason;
+    return {
+      kind: 'full_test',
+      task1Graded,
+      task2Graded: null,
+      task2Error: TASK2_PARTIAL_ERROR_MESSAGE,
+      task2FailureMessage: reason instanceof Error ? reason.message : String(reason),
+    };
+  }
+
+  throw task2Settlement.reason;
 }

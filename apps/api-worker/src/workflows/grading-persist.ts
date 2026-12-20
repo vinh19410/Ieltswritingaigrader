@@ -11,8 +11,10 @@ import type { WorkerEnv } from '../env';
 import type { WorkerDeps } from '../types';
 import {
   buildEssayAndResultStatements,
+  buildPartialTask2RefundStatements,
   buildRewritePersistStatements,
 } from './grading-persist-builders';
+import { DEFAULT_GRADING_MODEL } from './grading-rewrite-openai';
 import type {
   GradingWorkflowParams,
   LoadedGradingInput,
@@ -37,11 +39,14 @@ export async function runPersistResultStep(
     (loaded.kind === 'single' || loaded.kind === 'from_file')
     && (aiOut.kind === 'single' || aiOut.kind === 'from_file')
   ) {
+    const essayToPersist = aiOut.extractedEssayContent
+      ? { ...loaded.essay, content: aiOut.extractedEssayContent }
+      : loaded.essay;
     const coreStmts = buildEssayAndResultStatements(db, {
       userId: params.userId,
       jobIdKey: params.jobId,
       essayId: loaded.essayId,
-      essay: loaded.essay,
+      essay: essayToPersist,
       questionSourceHash: loaded.questionSourceHash,
       graded: aiOut.graded,
       nowIso,
@@ -113,6 +118,7 @@ export async function runPersistResultStep(
     );
   }
 
+  const isPartialTask2Failure = Boolean(aiOut.task2Error && loaded.task2EssayId);
   const task1SubId = aiOut.task1Graded ? (loaded.task1EssayId ?? null) : null;
   const task2SubId = aiOut.task2Graded ? (loaded.task2EssayId ?? null) : null;
   const metaJson = JSON.stringify({
@@ -137,9 +143,30 @@ export async function runPersistResultStep(
         target: fullTestSessions.id,
         set: { task1SubmissionId: task1SubId, task2SubmissionId: task2SubId, metaJson },
       }),
+  );
+
+  if (isPartialTask2Failure) {
+    batchStmts.push(
+      ...buildPartialTask2RefundStatements(db, {
+        userId: params.userId,
+        jobId: params.jobId,
+        model: env.OPENAI_MODEL?.trim() || DEFAULT_GRADING_MODEL,
+        errorMessage: aiOut.task2FailureMessage || aiOut.task2Error || 'Task 2 grading failed',
+        nowIso,
+      }),
+    );
+  }
+
+  // Must run AFTER partial quota refund so `EXISTS (... quota_released = 0)` fires at most once.
+  batchStmts.push(
     db
       .update(gradingJobs)
-      .set({ status: 'completed', essayId: loaded.sessionId, updatedAt: nowIso })
+      .set({
+        status: 'completed',
+        essayId: loaded.sessionId,
+        ...(isPartialTask2Failure ? { quotaReleased: 1 } : {}),
+        updatedAt: nowIso,
+      })
       .where(and(eq(gradingJobs.id, params.jobId), eq(gradingJobs.userId, params.userId))),
   );
 
@@ -148,7 +175,7 @@ export async function runPersistResultStep(
   const deepLinkSubmissionId = task2SubId ?? task1SubId ?? undefined;
   const t1Band = aiOut.task1Graded ? aiOut.task1Graded.overallBand : 0;
   const t2Band = aiOut.task2Graded ? aiOut.task2Graded.overallBand : aiOut.task2Error ? null : 0;
-  const combinedBand = t2Band !== null ? fullTestOverallBand(t1Band, t2Band) : t1Band;
+  const combinedBand = t2Band !== null ? fullTestOverallBand(t1Band, t2Band) : undefined;
 
   return {
     essayId: loaded.sessionId,
@@ -157,7 +184,7 @@ export async function runPersistResultStep(
           mode: 'full-test' as const,
           sendKey: loaded.sessionId,
           deepLinkSubmissionId,
-          overallBand: combinedBand,
+          ...(combinedBand !== undefined ? { overallBand: combinedBand } : {}),
           breakdown: buildGradingReportEmailBreakdown({
             mode: 'full-test',
             task1Band: t1Band,

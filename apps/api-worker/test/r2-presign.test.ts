@@ -1,6 +1,13 @@
 import { env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import type { WorkerEnv } from '../src/env';
+import {
+  createR2PresignedGetUrl,
+  R2PresignConfigError,
+  R2PresignKeyError,
+  sanitizeUserIdSegment,
+  validateSafeObjectKey,
+} from '../src/extraction/r2-presigner';
 import { createApp } from '../src/index';
 
 const AUTH_HEADERS = {
@@ -15,7 +22,7 @@ const R2_CREDS: Partial<WorkerEnv> = {
   R2_SECRET_ACCESS_KEY: 'test-secret-key',
 };
 
-describe('POST /uploads/presign (aws4fetch R2 SigV4)', () => {
+describe('POST /uploads/presign & R2 SigV4 helpers (aws4fetch)', () => {
   it('fails closed 503 when R2 credentials are missing and rejects invalid MIME/size', async () => {
     const app = createApp({ verifyClerkToken: async () => ({ sub: 'user_p1' }) });
 
@@ -50,7 +57,7 @@ describe('POST /uploads/presign (aws4fetch R2 SigV4)', () => {
     expect(badMime.status).toBe(400);
   });
 
-  it('signs Content-Type and Content-Length with X-Amz-Expires=300 and safe user prefix', async () => {
+  it('signs PUT with Content-Type, Content-Length, X-Amz-Expires=300 and safe user prefix', async () => {
     const app = createApp({ verifyClerkToken: async () => ({ sub: 'user_p1' }) });
 
     const ok = await app.fetch(
@@ -73,5 +80,44 @@ describe('POST /uploads/presign (aws4fetch R2 SigV4)', () => {
     expect(signedHeaders).toContain('content-type');
     expect(signedHeaders).toContain('content-length');
     expect(signedHeaders).toContain('host');
+  });
+
+  it('signs GET with X-Amz-Expires=180 and fails closed when creds or keys are invalid', async () => {
+    const signed = await createR2PresignedGetUrl(
+      { objectKey: 'tmp/grading-uploads/user_p1/photo.png' },
+      R2_CREDS as WorkerEnv,
+    );
+    expect(signed.objectKey).toBe('tmp/grading-uploads/user_p1/photo.png');
+    const parsed = new URL(signed.url);
+    expect(parsed.hostname).toBe('acc123456.r2.cloudflarestorage.com');
+    expect(parsed.pathname).toBe('/writebuddy-media-staging/tmp/grading-uploads/user_p1/photo.png');
+    expect(parsed.searchParams.get('X-Amz-Expires')).toBe('180');
+    expect(parsed.searchParams.get('X-Amz-Algorithm')).toBe('AWS4-HMAC-SHA256');
+    expect(parsed.searchParams.get('X-Amz-Signature')).toMatch(/^[a-f0-9]{64}$/u);
+
+    await expect(
+      createR2PresignedGetUrl({ objectKey: 'tmp/grading-uploads/user_p1/photo.png' }, {} as WorkerEnv),
+    ).rejects.toBeInstanceOf(R2PresignConfigError);
+
+    await expect(
+      createR2PresignedGetUrl({ objectKey: '../escape.png' }, R2_CREDS as WorkerEnv),
+    ).rejects.toBeInstanceOf(R2PresignKeyError);
+  });
+
+  it('validates safe object keys and sanitizes userId segments against traversal', () => {
+    expect(validateSafeObjectKey('tmp/grading-uploads/user_1/file.png')).toBe(
+      'tmp/grading-uploads/user_1/file.png',
+    );
+    expect(() => validateSafeObjectKey('/leading/slash.png')).toThrow(R2PresignKeyError);
+    expect(() => validateSafeObjectKey('tmp/../secret.png')).toThrow(R2PresignKeyError);
+    expect(() => validateSafeObjectKey('tmp/a..b/file.png')).toThrow(R2PresignKeyError);
+    expect(() => validateSafeObjectKey('tmp/dir/')).toThrow(R2PresignKeyError);
+    expect(() => validateSafeObjectKey('tmp\\win\\file.png')).toThrow(R2PresignKeyError);
+
+    expect(sanitizeUserIdSegment('user_2abc-XYZ.1')).toBe('user_2abc-XYZ.1');
+    expect(() => sanitizeUserIdSegment('')).toThrow(R2PresignKeyError);
+    expect(() => sanitizeUserIdSegment('../admin')).toThrow(R2PresignKeyError);
+    expect(() => sanitizeUserIdSegment('user/sub')).toThrow(R2PresignKeyError);
+    expect(() => sanitizeUserIdSegment('user with space')).toThrow(R2PresignKeyError);
   });
 });

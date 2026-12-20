@@ -3,6 +3,7 @@ import { Unzip, UnzipInflate, UnzipPassThrough } from 'fflate';
 export const DOCX_MAX_COMPRESSED_BYTES = 10_485_760; // 10 MB
 export const DOCX_MAX_DECOMPRESSED_BYTES = 2 * 1024 * 1024; // 2 MB
 export const DOCX_MAX_EXTRACTED_CHARS = 8_000;
+export const DOCX_UNZIP_SUBCHUNK_BYTES = 1024;
 
 const DOCUMENT_XML_PATH = 'word/document.xml';
 
@@ -56,10 +57,7 @@ function extractPlainTextFromDocumentXml(xml: string): string {
     .replace(/<w:(?:br|cr)\b[^>]*\/?>/gi, '\n')
     .replace(/<w:tab\b[^>]*\/?>/gi, '\t');
 
-  const withoutTags = withBreaks.replace(/<[^>]+>/g, '');
-  const decoded = decodeXmlEntities(withoutTags);
-
-  return decoded
+  return decodeXmlEntities(withBreaks.replace(/<[^>]+>/g, ''))
     .replace(/\r\n?/g, '\n')
     .split('\n')
     .map((line) => line.replace(/[ \t]+/g, ' ').trim())
@@ -68,25 +66,28 @@ function extractPlainTextFromDocumentXml(xml: string): string {
     .trim();
 }
 
+export interface ExtractDocxOptions {
+  maxCompressedBytes?: number;
+  maxDecompressedBytes?: number;
+  maxChars?: number;
+  onDecompressedChunk?: (chunkBytes: number, totalDecompressedBytes: number) => void;
+}
+
 /**
- * Streams a DOCX archive through `fflate.Unzip` (`UnzipInflate` + `UnzipPassThrough`),
- * inflating ONLY `word/document.xml` (ignoring `word/media/*` and all other entries).
- * Aborts immediately with `DocxSizeLimitError` (413) if compressed input > 10 MB or
- * decompressed bytes > 2 MB — preventing ZIP-bomb OOM in 128 MB Workers.
+ * Streams a DOCX archive through `fflate.Unzip` in 1024-byte sub-chunks so even a
+ * forged-header DEFLATE bomb (max ~1032:1) inflates at most ~1 MB per push before
+ * aborting with 413 `DocxSizeLimitError` and cancelling the upstream reader.
  */
 export async function extractDocxFromStream(
   stream: ReadableStream<Uint8Array>,
-  options: {
-    maxCompressedBytes?: number;
-    maxDecompressedBytes?: number;
-    maxChars?: number;
-  } = {},
+  options: ExtractDocxOptions = {},
 ): Promise<string> {
   const maxCompressed = options.maxCompressedBytes ?? DOCX_MAX_COMPRESSED_BYTES;
   const maxDecompressed = options.maxDecompressedBytes ?? DOCX_MAX_DECOMPRESSED_BYTES;
   const maxChars = options.maxChars ?? DOCX_MAX_EXTRACTED_CHARS;
 
   let foundDocumentXml = false;
+  let finishedDocumentXml = false;
   let decompressedBytes = 0;
   let compressedBytes = 0;
   let abortError: Error | null = null;
@@ -94,11 +95,7 @@ export async function extractDocxFromStream(
   const xmlParts: string[] = [];
 
   const unzip = new Unzip((file) => {
-    if (abortError) return;
-    if (file.name !== DOCUMENT_XML_PATH) {
-      // Ignore word/media/* and all non-document entries without calling file.start().
-      return;
-    }
+    if (abortError || file.name !== DOCUMENT_XML_PATH) return;
     foundDocumentXml = true;
 
     if (typeof file.originalSize === 'number' && file.originalSize > maxDecompressed) {
@@ -117,6 +114,7 @@ export async function extractDocxFromStream(
       }
 
       decompressedBytes += chunk.byteLength;
+      options.onDecompressedChunk?.(chunk.byteLength, decompressedBytes);
       if (decompressedBytes > maxDecompressed) {
         abortError = new DocxSizeLimitError(
           `DOCX decompressed stream exceeded ${maxDecompressed} bytes`,
@@ -131,6 +129,7 @@ export async function extractDocxFromStream(
         const trailing = decoder.decode();
         if (trailing) xmlParts.push(trailing);
       }
+      if (final) finishedDocumentXml = true;
     };
 
     file.start();
@@ -148,26 +147,24 @@ export async function extractDocxFromStream(
 
       compressedBytes += value.byteLength;
       if (compressedBytes > maxCompressed) {
-        abortError = new DocxSizeLimitError(
-          `DOCX compressed size exceeded ${maxCompressed} bytes`,
-        );
+        abortError = new DocxSizeLimitError(`DOCX compressed size exceeded ${maxCompressed} bytes`);
         await reader.cancel();
         throw abortError;
       }
 
-      try {
-        unzip.push(value, false);
-      } catch (err) {
-        await reader.cancel();
-        if (abortError) throw abortError;
-        throw new DocxExtractionError(
-          err instanceof Error ? err.message : 'Invalid DOCX archive',
-        );
-      }
-
-      if (abortError) {
-        await reader.cancel();
-        throw abortError;
+      for (let off = 0; off < value.byteLength; off += DOCX_UNZIP_SUBCHUNK_BYTES) {
+        const subchunk = value.subarray(off, Math.min(off + DOCX_UNZIP_SUBCHUNK_BYTES, value.byteLength));
+        try {
+          unzip.push(subchunk, false);
+        } catch (err) {
+          await reader.cancel();
+          if (abortError) throw abortError;
+          throw new DocxExtractionError(err instanceof Error ? err.message : 'Invalid DOCX archive');
+        }
+        if (abortError) {
+          await reader.cancel();
+          throw abortError;
+        }
       }
     }
 
@@ -175,11 +172,8 @@ export async function extractDocxFromStream(
       unzip.push(new Uint8Array(0), true);
     } catch (err) {
       if (abortError) throw abortError;
-      throw new DocxExtractionError(
-        err instanceof Error ? err.message : 'Invalid DOCX archive',
-      );
+      throw new DocxExtractionError(err instanceof Error ? err.message : 'Invalid DOCX archive');
     }
-
     if (abortError) throw abortError;
   } finally {
     reader.releaseLock();
@@ -188,11 +182,13 @@ export async function extractDocxFromStream(
   if (!foundDocumentXml) {
     throw new DocxExtractionError('DOCX archive does not contain word/document.xml');
   }
+  if (!finishedDocumentXml) {
+    throw new DocxExtractionError('Corrupted or truncated DOCX archive');
+  }
 
   const text = extractPlainTextFromDocumentXml(xmlParts.join('')).slice(0, maxChars).trim();
   if (!text) {
     throw new DocxExtractionError('No text could be extracted');
   }
-
   return text;
 }

@@ -77,12 +77,16 @@ export interface RewriteLlmCallResult {
   usage: TokenUsageSummary;
 }
 
-export interface OpenAiFileExtractInput {
+export interface PendingFileExtraction {
   userId: string;
   r2UploadKey: string;
   filename: string;
   contentType: UploadPresignContentType;
-  body: ReadableStream<Uint8Array>;
+}
+
+export interface OpenAiFileExtractInput extends PendingFileExtraction {
+  body?: ReadableStream<Uint8Array>;
+  presignedGetUrl?: string;
 }
 
 export interface LoadedSingleInput {
@@ -90,6 +94,7 @@ export interface LoadedSingleInput {
   essayId: string;
   essay: EssaySubmission;
   questionSourceHash?: string;
+  pendingFileExtraction?: PendingFileExtraction;
 }
 
 export interface LoadedFullTestInput {
@@ -128,12 +133,17 @@ export interface SingleGradedPayload {
 }
 
 export type OpenAiStepOutput =
-  | { kind: 'single' | 'from_file'; graded: SingleGradedPayload }
+  | {
+      kind: 'single' | 'from_file';
+      graded: SingleGradedPayload;
+      extractedEssayContent?: string;
+    }
   | {
       kind: 'full_test';
       task1Graded: SingleGradedPayload | null;
       task2Graded: SingleGradedPayload | null;
       task2Error?: string;
+      task2FailureMessage?: string;
     }
   | {
       kind: 'rewrite';
