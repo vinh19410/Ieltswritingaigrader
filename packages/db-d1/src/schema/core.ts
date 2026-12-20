@@ -35,12 +35,15 @@ export const userSettings = sqliteTable(
   {
     userId: text('user_id').primaryKey(),
     targetBand: real('target_band'),
-    emailGradingPdf: integer('email_grading_pdf').notNull().default(0),
+    currentBand: real('current_band'),
+    emailGradingPdf: integer('email_grading_pdf').notNull().default(1),
+    onboardingCompleted: integer('onboarding_completed').notNull().default(0),
     onboardingJson: text('onboarding_json'),
     updatedAt: text('updated_at').notNull(),
   },
   () => [
     check('chk_user_settings_email_pdf_bool', sql.raw('email_grading_pdf IN (0, 1)')),
+    check('chk_user_settings_onboarding_completed_bool', sql.raw('onboarding_completed IN (0, 1)')),
     check('chk_user_settings_updated_at_utc24', utc24('updated_at')),
   ],
 );

@@ -53,25 +53,27 @@ describe('Gate 0 D1 POC on workerd', () => {
     ).rejects.toThrow();
   });
 
-  it('3. batchInsertD1 inserts 50 rows into 12-column table under D1 100-param ceiling', async () => {
+  it('3. batchInsertD1 inserts 50 rows into 14-column table under D1 100-param ceiling', async () => {
     const db = createD1Client(env.DB, 'first-primary');
     const rows = Array.from({ length: 50 }, (_, i) => ({
       id: `wq_${String(i).padStart(3, '0')}`,
       contentHash: `hash_${i}`,
       task: i % 2 === 0 ? 'task1' : 'task2',
+      type: i % 2 === 0 ? 'bar chart' : 'opinion',
       status: 'published',
       title: `Question ${i}`,
       promptText: `Prompt body ${i}`,
       sourceUrl: `https://example.com/q/${i}`,
       sourceImageUrl: null,
+      tagsJson: '[]',
       visualInventoryJson: null,
       metaJson: null,
       createdAt: NOW,
       updatedAt: NOW,
     }));
 
-    const stats = await batchInsertD1(db, writingQuestions, rows, 12);
-    expect(stats).toEqual({ statementsExecuted: 8, batchesExecuted: 1 });
+    const stats = await batchInsertD1(db, writingQuestions, rows, 14);
+    expect(stats).toEqual({ statementsExecuted: 9, batchesExecuted: 1 });
 
     const readDb = createD1Client(env.DB, 'first-unconstrained');
     const [{ count }] = await readDb.select({ count: sql<number>`count(*)` }).from(writingQuestions);
