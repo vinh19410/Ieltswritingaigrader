@@ -251,6 +251,13 @@ curl --max-time 8 http://116.118.9.81:9001/health # expected to fail externally
 
 For file grading, run a separate multipart request against `POST /grading/from-file`; `/health` only confirms the server boots and MongoDB responds.
 
+## Cloudflare Workers + D1 API Deployment Path (`apps/api-worker`)
+
+`apps/api-worker` implements the clean-slate Hono v4 + Cloudflare D1 API replacement (`0` Container, `0` Cron Triggers). The legacy `apps/api` (Docker Hub + VPS `116.118.9.81`) continues serving production until the Cloudflare cutover and remains on **standby for 14 days** afterward for instant `ACTIVE_BACKEND = "vps"` rollback.
+
+- Worker setup, bindings, env/secrets, route groups, and `scripts/etl-mongo-to-d1/cli.ts` reference: [`apps/api-worker/README.md`](../apps/api-worker/README.md)
+- Pre-cutover gates, questions-only ETL (`writing_questions` + R2 images), `ACTIVE_BACKEND` switch/rollback, and Day-2 operations: [`docs/cloudflare-migration-maintenance-runbook.md`](./cloudflare-migration-maintenance-runbook.md)
+
 ## Vocabulary Cache Migration Before Strict Contract Deploy
 
 The vocabulary API expects `phonetic` and canonical `/.../` values. The deploy workflow does **not** run migration dry-run or vocabulary smoke; operators must finish any required cache migration via the [one-time vocabulary cache migration procedure](./docker-hub-vps-deploy-runbook.md#one-time-vocabulary-cache-migration) before relying on strict phonetic contract behavior in production. Typical sequence: **pause auto-deploy** (clear `PRODUCTION_MONGODB_DB_NAME` or avoid `main` pushes during the window), stop/verify writers, stop the API, snapshot `vocabulary_cache`, pull the exact SHA image, derive and confirm the DB name from the Compose API service env, run dry-run → apply → dry-run verification, then redeploy via `workflow_dispatch` or restore auto-deploy. The migration never calls OpenAI and is resumable after CAS conflict/interruption.
@@ -314,6 +321,22 @@ pnpm --filter @writebuddy/api crawl:writing-questions -- --source cli-manual
 pnpm --filter @writebuddy/api crawl:writing-questions -- --source cli-manual --apply
 pnpm --filter @writebuddy/api crawl:writing-questions -- --source cli-manual --apply --output ./crawl-summary.json
 ```
+
+### HTTP `/internal/*` Mode (Hono + D1 Target)
+
+When targeting `apps/api-worker` (instead of direct MongoDB writes), use the standalone HTTP crawler CLI [`apps/api/src/commands/run-crawl-youpass-cli.ts`](../apps/api/src/commands/run-crawl-youpass-cli.ts) via `pnpm --filter @writebuddy/api run crawl:youpass-internal`:
+
+```bash
+INTERNAL_API_BASE_URL=https://api.writebuddy.io.vn \
+INTERNAL_SERVICE_TOKEN=<token> \
+R2_PUBLIC_URL=https://media.writebuddy.io.vn \
+CRAWL_APPLY=true \
+pnpm --filter @writebuddy/api run crawl:youpass-internal
+```
+
+- **Required env:** `INTERNAL_API_BASE_URL`, `INTERNAL_SERVICE_TOKEN` (parsed by `resolveInternalApiConfig` in `apps/api/src/commands/internal-api-client.ts`). Set `R2_PUBLIC_URL` when processing YouPass images.
+- **Optional env:** `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (if `/internal/*` sits behind Cloudflare Access), `INTERNAL_ACTOR`, `CRAWL_APPLY` (defaults to `true`; `false`/`0`/`no` for dry-run), `CRAWL_SOURCE` (default `youpass`), `CRAWL_TRIGGERED_BY`, `CRAWL_IDEMPOTENCY_KEY`.
+- The crawler calls `/internal/uploads/presign`, `/internal/writing-questions/lookup-hashes`, `/internal/writing-questions/batch-upsert`, `/internal/writing-questions/orphan-candidates`, and `/internal/crawl-runs`. Owner commits `.github/workflows/crawl-youpass.yml` from `plans/261219-1531-backend-api-hono-d1-rewrite/artifacts/crawl-youpass.yml` to run this mode via `workflow_dispatch`.
 
 Dry-run exits 0 and prints the summary without writing to Mongo; `--apply` performs the upsert and exits non-zero if the crawl/import fails (guard trip, network error, DB error) — the failure is also recorded in `crawl_runs` before the process exits. `--output <file>` dumps the run summary as JSON for audit alongside the console output. Running it twice in a row is safe: the second run should show `inserted=0` with only `updated` changing for content that actually drifted.
 
