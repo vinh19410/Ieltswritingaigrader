@@ -6,6 +6,14 @@ import { createHealthVersionRoutes } from './routes/public/health-version';
 import { createLeaderboardRoutes } from './routes/public/leaderboard';
 import { createVocabularyRoutes } from './routes/public/vocabulary';
 import { createWritingQuestionsRoutes } from './routes/public/writing-questions';
+import { createFeedbackRoutes } from './routes/user/feedback';
+import { createOnboardingRoutes } from './routes/user/onboarding';
+import { createQuotaRoutes } from './routes/user/quota';
+import { createSharedSubmissionsRoutes } from './routes/user/shared-submissions';
+import { createSubmissionsRoutes } from './routes/user/submissions';
+import { createTelemetryRoutes } from './routes/user/telemetry';
+import { createTrackingRoutes } from './routes/user/tracking';
+import { createUserSettingsRoutes } from './routes/user/user-settings';
 import type { AppEnv, WorkerDeps } from './types';
 
 export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
@@ -13,11 +21,22 @@ export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
 
   instance.use('*', d1ModeMiddleware);
 
+  // Public & read routes (Phase 01a)
   instance.route('/', createHealthVersionRoutes());
   instance.route('/', createWritingQuestionsRoutes(deps));
   instance.route('/', createLeaderboardRoutes(deps));
   instance.route('/', createVocabularyRoutes());
   instance.route('/', createEmailLeadsRoutes(deps));
+
+  // Authenticated User CRUD routes (Phase 01b, all first-primary)
+  instance.route('/', createQuotaRoutes(deps));
+  instance.route('/', createUserSettingsRoutes(deps));
+  instance.route('/', createOnboardingRoutes(deps));
+  instance.route('/', createSubmissionsRoutes(deps));
+  instance.route('/', createSharedSubmissionsRoutes(deps));
+  instance.route('/', createFeedbackRoutes(deps));
+  instance.route('/', createTrackingRoutes(deps));
+  instance.route('/', createTelemetryRoutes(deps));
 
   instance.onError(errorHandler);
 
