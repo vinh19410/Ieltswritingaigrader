@@ -11,7 +11,7 @@ import type { EssaySubmission, LogicAnalysisItem, SentenceCorrection } from '@wr
 import { extractOriginalBandsFromGrading } from '@writebuddy/domain';
 import { getReplayableRewriteCache } from '@writebuddy/domain/shared';
 import type { WorkerEnv } from '../env';
-import { extractTextFromR2Upload } from '../extraction/openai-file-bridge';
+import { prepareR2UploadForGrading } from '../extraction/openai-file-bridge';
 import { safeParseJsonObject } from '../services/grading-payload-mapper';
 import type { WorkerDeps } from '../types';
 import { randomHex24 } from './grading-id';
@@ -19,14 +19,14 @@ import type { GradingWorkflowParams, LoadedGradingInput } from './grading-types'
 import { resolveTask1VisualIdentity } from './grading-visual-identity';
 
 /**
- * Step 1 (`load-input`): transitions `grading_jobs.status = 'running'` on `first-primary`,
- * extracts R2 uploads if `from_file`, resolves Task 1 visual hash without base64,
- * and checks rewrite cache for `rewrite` jobs.
+ * Step 1 (`load-input`): transitions `grading_jobs.status = 'running'` on `first-primary`.
+ * For `from_file`: validates R2 ownership + `head()` (404/413/MIME), extracts DOCX locally (0 OpenAI calls),
+ * and defers PDF/image OpenAI extraction to Step 2 (`call-openai`, `retries: 0`).
  */
 export async function runLoadInputStep(
   params: GradingWorkflowParams,
   env: WorkerEnv,
-  deps?: Pick<WorkerDeps, 'fetchFn' | 'extractViaOpenAiFileBridge' | 'resolveVisualHash' | 'now'>,
+  deps?: Pick<WorkerDeps, 'fetchFn' | 'resolveVisualHash' | 'now'>,
 ): Promise<LoadedGradingInput> {
   const db = createD1Client(env.DB, 'first-primary');
   const nowIso = toUtcIso24(deps?.now ? deps.now() : new Date());
@@ -49,7 +49,7 @@ export async function runLoadInputStep(
 
   if (params.kind === 'from_file') {
     if (!params.fileMeta) throw new Error('MISSING_FILE_META');
-    const extracted = await extractTextFromR2Upload(
+    const prepared = await prepareR2UploadForGrading(
       {
         userId: params.userId,
         r2UploadKey: params.fileMeta.r2UploadKey,
@@ -57,10 +57,9 @@ export async function runLoadInputStep(
         contentType: params.fileMeta.contentType,
       },
       env,
-      deps,
     );
     const essay: EssaySubmission = {
-      content: extracted,
+      content: prepared.extractedText ?? '',
       question: params.fileMeta.question,
       task: params.fileMeta.task,
       type: params.fileMeta.type,
@@ -72,6 +71,16 @@ export async function runLoadInputStep(
       essayId: randomHex24(),
       essay,
       ...(visual ? { questionSourceHash: visual.hash } : {}),
+      ...(prepared.extractedText === undefined
+        ? {
+            pendingFileExtraction: {
+              userId: params.userId,
+              r2UploadKey: prepared.safeKey,
+              filename: params.fileMeta.filename,
+              contentType: params.fileMeta.contentType,
+            },
+          }
+        : {}),
     };
   }
 

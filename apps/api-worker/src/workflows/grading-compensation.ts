@@ -1,15 +1,9 @@
-import { sql } from 'drizzle-orm';
-import { aiUsageLogs, createD1Client, toUtcIso24 } from '@writebuddy/db-d1';
+import { and, eq, ne } from 'drizzle-orm';
+import { aiUsageLogs, createD1Client, gradingJobs, toUtcIso24 } from '@writebuddy/db-d1';
 import type { WorkerEnv } from '../env';
 import { releaseSlots } from '../services/quota-atomic';
 import type { WorkerDeps } from '../types';
 import type { GradingWorkflowParams } from './grading-types';
-
-interface ClaimedFailedJobRow {
-  user_id: string;
-  quota_date_key: string;
-  quota_cost: number;
-}
 
 export interface CompensationOutcome {
   released: boolean;
@@ -18,21 +12,22 @@ export interface CompensationOutcome {
 
 /**
  * Compensates a failed `GradingWorkflow` or failed workflow launch:
- * 1. Best-effort delete of any temporary R2 upload key.
+ * 1. Best-effort delete of any temporary R2 upload key (`r2UploadKey` or `fileMeta.r2UploadKey`).
  * 2. Best-effort failed `ai_usage_logs` audit row.
- * 3. Atomic `UPDATE grading_jobs SET status = 'failed', error_code = ?1,
- *    quota_released = 1, updated_at = ?2 WHERE id = ?3 AND quota_released = 0
- *    RETURNING user_id, quota_date_key, quota_cost` -> calls `releaseSlots` AT MOST ONCE.
+ * 3. Atomic `UPDATE grading_jobs SET status = 'failed', error_code = ?, quota_released = 1,
+ *    updated_at = ? WHERE id = ? AND quota_released = 0 AND status != 'completed' RETURNING ...`
+ *    -> calls `releaseSlots` AT MOST ONCE and never overwrites a completed job.
  */
 export async function compensateFailedGradingJob(
-  params: Pick<GradingWorkflowParams, 'jobId' | 'userId' | 'kind' | 'r2UploadKey'>,
+  params: Pick<GradingWorkflowParams, 'jobId' | 'userId' | 'kind' | 'r2UploadKey' | 'fileMeta'>,
   errorCode: string,
   errorMessage: string,
   env: WorkerEnv,
   deps?: Pick<WorkerDeps, 'now'>,
 ): Promise<CompensationOutcome> {
-  if (params.r2UploadKey && env.R2_BUCKET) {
-    await env.R2_BUCKET.delete(params.r2UploadKey).catch(() => undefined);
+  const uploadKey = params.r2UploadKey ?? params.fileMeta?.r2UploadKey;
+  if (uploadKey && env.R2_BUCKET) {
+    await env.R2_BUCKET.delete(uploadKey).catch(() => undefined);
   }
 
   const db = createD1Client(env.DB, 'first-primary');
@@ -60,24 +55,35 @@ export async function compensateFailedGradingJob(
     );
   }
 
-  const claimed = await db.all<ClaimedFailedJobRow>(
-    sql`UPDATE grading_jobs
-        SET status = 'failed',
-            error_code = ${safeErrorCode},
-            quota_released = 1,
-            updated_at = ${nowIso}
-        WHERE id = ${params.jobId} AND quota_released = 0
-        RETURNING user_id, quota_date_key, quota_cost`,
-  );
+  const claimed = await db
+    .update(gradingJobs)
+    .set({
+      status: 'failed',
+      errorCode: safeErrorCode,
+      quotaReleased: 1,
+      updatedAt: nowIso,
+    })
+    .where(
+      and(
+        eq(gradingJobs.id, params.jobId),
+        eq(gradingJobs.quotaReleased, 0),
+        ne(gradingJobs.status, 'completed'),
+      ),
+    )
+    .returning({
+      userId: gradingJobs.userId,
+      quotaDateKey: gradingJobs.quotaDateKey,
+      quotaCost: gradingJobs.quotaCost,
+    });
 
   const row = claimed[0];
   if (!row) {
     return { released: false, releasedSlots: 0 };
   }
 
-  const cost = Number(row.quota_cost) || 0;
+  const cost = Number(row.quotaCost) || 0;
   if (cost > 0) {
-    await releaseSlots(db, row.user_id, row.quota_date_key, cost);
+    await releaseSlots(db, row.userId, row.quotaDateKey, cost);
     return { released: true, releasedSlots: cost };
   }
 

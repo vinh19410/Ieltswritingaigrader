@@ -46,7 +46,7 @@ export interface EnqueueGradingJobOptions {
 export async function enqueueGradingJob(c: Context<AppEnv>, opts: EnqueueGradingJobOptions) {
   const { userId, kind, quotaCost, r2UploadKey, buildParams, deps } = opts;
   const rawKey = requireIdempotencyKey(c);
-  const scopedKey = `${userId}:${rawKey}`;
+  const scopedKey = `${userId}:${kind}:${rawKey}`;
   const db = c.get('db');
   const now = deps?.now ? deps.now() : new Date();
   const nowIso = toUtcIso24(now);

@@ -14,10 +14,11 @@ export async function runPostActionsStep(
   persisted: PersistedWorkflowSummary,
   env: WorkerEnv,
 ): Promise<void> {
-  if (params.r2UploadKey && env.R2_BUCKET) {
-    await env.R2_BUCKET.delete(params.r2UploadKey).catch((err) => {
+  const uploadKey = params.r2UploadKey ?? params.fileMeta?.r2UploadKey;
+  if (uploadKey && env.R2_BUCKET) {
+    await env.R2_BUCKET.delete(uploadKey).catch((err) => {
       console.warn(
-        `[grading-workflow] Best-effort R2 delete failed for ${params.r2UploadKey}:`,
+        `[grading-workflow] Best-effort R2 delete failed for ${uploadKey}:`,
         err instanceof Error ? err.message : String(err),
       );
     });

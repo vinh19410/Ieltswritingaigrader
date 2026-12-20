@@ -1,7 +1,9 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createD1Client } from '@writebuddy/db-d1';
 import type { WorkerEnv } from '../src/env';
 import { createApp } from '../src/index';
+import { getQuotaForUser } from '../src/services/quota-atomic';
 import type { GradingWorkflowParams } from '../src/workflows/grading-types';
 import { executeGradingWorkflow } from '../src/workflows/grading-workflow';
 import {
@@ -12,24 +14,25 @@ import {
   SAMPLE_ESSAY_TEXT,
 } from './grading-test-helpers';
 
-const AUTH = { Authorization: 'Bearer tok_rw1', 'Content-Type': 'application/json' };
+const AUTH_U1 = { Authorization: 'Bearer tok_rw1', 'Content-Type': 'application/json' };
+const AUTH_U2 = { Authorization: 'Bearer tok_rw2', 'Content-Type': 'application/json' };
 
-describe('POST /grading/:submissionId/rewrite + cache replay', () => {
+describe('POST /grading/:submissionId/rewrite + cache replay & ownership', () => {
   beforeEach(async () => {
     await clearGradingTables(env.DB);
   });
 
-  it('verifies ownership, costs 0 quota, persists grading_rewrites, and replays cache on 2nd call', async () => {
+  it('verifies ownership (404 cross-user on real submission), costs 0 quota, and replays cache', async () => {
     const launched: GradingWorkflowParams[] = [];
     const app = createApp({
-      verifyClerkToken: async () => ({ sub: 'user_rw1' }),
+      verifyClerkToken: async (tok) => ({ sub: tok === 'tok_rw2' ? 'user_other' : 'user_rw1' }),
       createGradingWorkflow: async ({ params }) => { launched.push(params); },
     });
 
     const missingRes = await app.fetch(
       new Request('http://localhost/grading/000000000000000000000001/rewrite', {
         method: 'POST',
-        headers: { ...AUTH, 'Idempotency-Key': 'rw-404' },
+        headers: { ...AUTH_U1, 'Idempotency-Key': 'rw-404' },
       }),
       env as WorkerEnv,
     );
@@ -38,7 +41,7 @@ describe('POST /grading/:submissionId/rewrite + cache replay', () => {
     await app.fetch(
       new Request('http://localhost/grading', {
         method: 'POST',
-        headers: { ...AUTH, 'Idempotency-Key': 'rw-seed' },
+        headers: { ...AUTH_U1, 'Idempotency-Key': 'rw-seed' },
         body: JSON.stringify({
           essay: { content: SAMPLE_ESSAY_TEXT, question: 'Online education.', task: 'task2', type: 'opinion' },
         }),
@@ -54,15 +57,30 @@ describe('POST /grading/:submissionId/rewrite + cache replay', () => {
     });
     const submissionId = seedOut.essayId!;
 
+    // Cross-user attempt against a REAL submission owned by user_rw1 must return 404.
+    const crossUserRes = await app.fetch(
+      new Request(`http://localhost/grading/${submissionId}/rewrite`, {
+        method: 'POST',
+        headers: { ...AUTH_U2, 'Idempotency-Key': 'rw-cross-user' },
+      }),
+      env as WorkerEnv,
+    );
+    expect(crossUserRes.status).toBe(404);
+
+    const db = createD1Client(env.DB, 'first-primary');
+    const quotaBeforeRewrite = await getQuotaForUser(db, 'user_rw1');
+    expect(quotaBeforeRewrite.remaining).toBe(2);
+
     const rwRes = await app.fetch(
       new Request(`http://localhost/grading/${submissionId}/rewrite`, {
         method: 'POST',
-        headers: { ...AUTH, 'Idempotency-Key': 'rw-run-1' },
+        headers: { ...AUTH_U1, 'Idempotency-Key': 'rw-run-1' },
       }),
       env as WorkerEnv,
     );
     expect(rwRes.status).toBe(202);
     const { jobId } = (await rwRes.json()) as { jobId: string };
+    expect((await getQuotaForUser(db, 'user_rw1')).remaining).toBe(quotaBeforeRewrite.remaining);
 
     let rewriteCalls = 0;
     const rwOut = await executeGradingWorkflow(launched[1]!, env as WorkerEnv, createMockStepRunner().step, {
@@ -77,6 +95,7 @@ describe('POST /grading/:submissionId/rewrite + cache replay', () => {
     });
     expect(rwOut.status).toBe('completed');
     expect(rewriteCalls).toBe(1);
+    expect((await getQuotaForUser(db, 'user_rw1')).remaining).toBe(quotaBeforeRewrite.remaining);
 
     const poll = await app.fetch(
       new Request(`http://localhost/grading/jobs/${jobId}`, { headers: { Authorization: 'Bearer tok_rw1' } }),
@@ -86,11 +105,11 @@ describe('POST /grading/:submissionId/rewrite + cache replay', () => {
     expect(polled.result.topicCollocations).toHaveLength(10);
     expect(polled.result.fullEssayRewrite).toContain('higher education');
 
-    // Second rewrite job hits cache (0 OpenAI calls).
+    // Second rewrite job hits cache (0 OpenAI calls) and still costs 0 quota.
     await app.fetch(
       new Request(`http://localhost/grading/${submissionId}/rewrite`, {
         method: 'POST',
-        headers: { ...AUTH, 'Idempotency-Key': 'rw-run-2' },
+        headers: { ...AUTH_U1, 'Idempotency-Key': 'rw-run-2' },
       }),
       env as WorkerEnv,
     );
@@ -101,5 +120,6 @@ describe('POST /grading/:submissionId/rewrite + cache replay', () => {
       },
     });
     expect(rewriteCalls).toBe(1);
+    expect((await getQuotaForUser(db, 'user_rw1')).remaining).toBe(quotaBeforeRewrite.remaining);
   });
 });

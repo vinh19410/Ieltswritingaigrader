@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { EssaySubmission, GradingRewriteResponse } from '@writebuddy/contracts';
 import {
   aiUsageLogs,
@@ -6,6 +6,7 @@ import {
   gradingJobs,
   gradingResults,
   gradingRewrites,
+  userDailyQuotas,
   type WriteBuddyD1Db,
 } from '@writebuddy/db-d1';
 import { buildWordCountWarning } from '@writebuddy/domain';
@@ -22,10 +23,7 @@ export interface EssayResultStmtInput {
   nowIso: string;
 }
 
-export function buildEssayAndResultStatements(
-  db: WriteBuddyD1Db,
-  opts: EssayResultStmtInput,
-) {
+export function buildEssayAndResultStatements(db: WriteBuddyD1Db, opts: EssayResultStmtInput) {
   const { userId, jobIdKey, essayId, essay, questionSourceHash, graded, nowIso } = opts;
   const wordCountWarning = buildWordCountWarning(essay.task, graded.wordCount);
   const errorSummaryJson = buildErrorSummaryJson(graded.validated.errors);
@@ -157,4 +155,34 @@ export function buildRewritePersistStatements(
       .set({ status: 'completed', essayId: submissionId, updatedAt: nowIso })
       .where(and(eq(gradingJobs.id, jobId), eq(gradingJobs.userId, userId))),
   ];
+}
+
+export function buildPartialTask2RefundStatements(
+  db: WriteBuddyD1Db,
+  opts: { userId: string; jobId: string; model: string; errorMessage: string; nowIso: string },
+) {
+  const safeErr = opts.errorMessage.trim().slice(0, 500) || 'Task 2 grading failed';
+  return [
+    db.insert(aiUsageLogs).values({
+      id: crypto.randomUUID(),
+      userId: opts.userId,
+      type: 'grading',
+      referenceId: `${opts.jobId}:task2`,
+      model: opts.model,
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+      error: `TASK2_PARTIAL_FAILED: ${safeErr}`,
+      createdAt: opts.nowIso,
+    }),
+    db
+      .update(userDailyQuotas)
+      .set({ count: sql`MAX(0, ${userDailyQuotas.count} - 1)` })
+      .where(
+        and(
+          eq(userDailyQuotas.userId, opts.userId),
+          sql`EXISTS (SELECT 1 FROM grading_jobs WHERE id = ${opts.jobId} AND user_id = ${opts.userId} AND quota_released = 0 AND grading_jobs.quota_date_key = ${userDailyQuotas.date})`,
+        ),
+      ),
+  ] as const;
 }
