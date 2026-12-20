@@ -31,6 +31,7 @@ export async function verifyClerkBearerToken(
 
   const secretKey = env.CLERK_SECRET_KEY?.trim();
   if (!secretKey) {
+    console.error('[clerk-auth] CLERK_SECRET_KEY is not configured');
     throw new Error('CLERK_SECRET_KEY is not configured');
   }
 

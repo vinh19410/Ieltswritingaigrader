@@ -145,4 +145,14 @@ describe('Leaderboard SQL & LEADERBOARD_KV on workerd', () => {
     expect(cachedRes.total).toBe(1);
     expect(cachedRes.currentUser).toMatchObject({ rank: 1, userId: 'u_new_t1', value: 9 });
   });
+
+  it('uses idx_grading_results_graded_user range scan without IS NULL OR for weekly queries', async () => {
+    const plan = await env.DB.prepare(
+      'EXPLAIN QUERY PLAN SELECT user_id, overall_band FROM grading_results WHERE graded_at >= ?',
+    )
+      .bind('2026-12-13T12:00:00.000Z')
+      .all<{ detail: string }>();
+    const details = plan.results.map((r) => r.detail).join(' | ');
+    expect(details).toContain('SEARCH grading_results USING INDEX idx_grading_results_graded_user');
+  });
 });

@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:test';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createClerkAuthMiddleware } from '../src/middleware/clerk-auth';
 import { resolveD1ReadMode } from '../src/middleware/d1-mode';
@@ -118,5 +118,33 @@ describe('Core middleware (d1-mode, clerk-auth, optional-auth, error-handler)', 
       message: 'Internal server error',
       error: 'Internal Server Error',
     });
+  });
+
+  it('fails closed (401) in real verifyClerkBearerToken when CLERK_SECRET_KEY is missing or JWT is malformed', async () => {
+    const testApp = new Hono<AppEnv>();
+    testApp.get('/protected', createClerkAuthMiddleware(), (c) =>
+      c.json({ userId: c.get('userId') }),
+    );
+    testApp.onError(errorHandler);
+
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const missingKeyRes = await testApp.request(
+        '/protected',
+        { headers: { authorization: 'Bearer header.payload.sig' } },
+        { ...env, CLERK_SECRET_KEY: '' },
+      );
+      expect(missingKeyRes.status).toBe(401);
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('CLERK_SECRET_KEY'));
+
+      const malformedJwtRes = await testApp.request(
+        '/protected',
+        { headers: { authorization: 'Bearer not-a-valid-jwt' } },
+        { ...env, CLERK_SECRET_KEY: 'sk_test_dummy_secret_key' },
+      );
+      expect(malformedJwtRes.status).toBe(401);
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });

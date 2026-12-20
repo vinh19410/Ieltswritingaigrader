@@ -58,28 +58,34 @@ export async function upsertSurfaceRow(
   expectedPrevious?: { sourceHash: string; generatedAt: string } | null,
 ): Promise<void> {
   const writeDb = createD1Client(env.DB, 'first-primary');
+  const target = [
+    writingQuestionSurfaces.questionId,
+    writingQuestionSurfaces.surfaceType,
+    writingQuestionSurfaces.version,
+  ];
+
+  if (expectedPrevious == null) {
+    await writeDb
+      .insert(writingQuestionSurfaces)
+      .values(row)
+      .onConflictDoNothing({ target });
+    return;
+  }
+
   await writeDb
     .insert(writingQuestionSurfaces)
     .values(row)
     .onConflictDoUpdate({
-      target: [
-        writingQuestionSurfaces.questionId,
-        writingQuestionSurfaces.surfaceType,
-        writingQuestionSurfaces.version,
-      ],
+      target,
       set: {
         sourceHash: row.sourceHash,
         generatedAt: row.generatedAt,
         payloadJson: row.payloadJson,
       },
-      ...(expectedPrevious
-        ? {
-            setWhere: and(
-              eq(writingQuestionSurfaces.sourceHash, expectedPrevious.sourceHash),
-              eq(writingQuestionSurfaces.generatedAt, expectedPrevious.generatedAt),
-            ),
-          }
-        : {}),
+      setWhere: and(
+        eq(writingQuestionSurfaces.sourceHash, expectedPrevious.sourceHash),
+        eq(writingQuestionSurfaces.generatedAt, expectedPrevious.generatedAt),
+      ),
     });
 }
 

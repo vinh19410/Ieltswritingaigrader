@@ -6,7 +6,7 @@ import {
   type WritingQuestionsListResponse,
 } from '@writebuddy/contracts';
 import { writingQuestions, type WriteBuddyD1Db } from '@writebuddy/db-d1';
-import type { Task1VisualInventory } from '@writebuddy/domain';
+export { parseVisualInventoryJson } from './surface-task1-guard';
 
 const PUBLIC_STATUS = 'published';
 const ALLOWED_TASKS = new Set(['task1', 'task2']);
@@ -29,19 +29,6 @@ function parseTagsJson(raw: string): string[] {
     return parsed.filter((item): item is string => typeof item === 'string');
   } catch {
     return [];
-  }
-}
-
-export function parseVisualInventoryJson(raw: string | null): Task1VisualInventory | undefined {
-  if (!raw) return undefined;
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed === 'object' && parsed !== null) {
-      return parsed as Task1VisualInventory;
-    }
-    return undefined;
-  } catch {
-    return undefined;
   }
 }
 

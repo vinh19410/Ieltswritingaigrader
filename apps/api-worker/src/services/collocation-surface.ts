@@ -5,7 +5,6 @@ import {
 } from '@writebuddy/contracts';
 import { toUtcIso24, type WriteBuddyD1Db } from '@writebuddy/db-d1';
 import {
-  hasMatchingTask1VisualStamp,
   normalizeWritingQuestionType,
   serializeUntrustedWritingData,
   serializeVisualInventoryForPrompt,
@@ -19,8 +18,11 @@ import {
   upsertSurfaceRow,
 } from './learning-content-ai';
 import {
+  isTask1SurfaceStampCurrent,
+  requireTask1VisualInventory,
+} from './surface-task1-guard';
+import {
   findPublishedQuestionRow,
-  parseVisualInventoryJson,
   type WritingQuestionRow,
 } from './writing-questions-service';
 
@@ -99,22 +101,15 @@ export async function getOrGenerateCollocations(
 ): Promise<CollocationSuggestionsResponse | null> {
   const question = await findPublishedQuestionRow(readDb, questionId);
   if (!question) return null;
+  if (question.task !== 'task1' && question.task !== 'task2') {
+    throw new Error(`Unsupported writing task "${question.task}"`);
+  }
 
-  const inventory = parseVisualInventoryJson(question.visualInventoryJson);
+  const inventory = requireTask1VisualInventory(question);
   const cached = await readSurfaceRow(readDb, questionId, 'collocations', COLLOCATION_PROMPT_VERSION);
 
   if (cached) {
-    const visualStampOk =
-      question.task !== 'task1' ||
-      !inventory ||
-      hasMatchingTask1VisualStamp(
-        {
-          task: question.task,
-          imageUrl: question.sourceImageUrl ?? undefined,
-          visualInventory: inventory,
-        },
-        cached.sourceHash,
-      );
+    const visualStampOk = isTask1SurfaceStampCurrent(question, inventory, cached.sourceHash);
     if (visualStampOk) {
       try {
         const raw: unknown = JSON.parse(cached.payloadJson);
