@@ -120,7 +120,9 @@ export async function checkMaintenanceRecovery(
   if (res.status === 503 || hasMaintHeader || body?.maintenance === true) {
     return { status: 'still_maintenance', payload }
   }
-  if (!res.ok || body?.ok !== true || body?.mongo !== 'connected') {
+  const isLegacyHealthy = body?.ok === true && body?.mongo === 'connected'
+  const isWorkerHealthy = body?.status === 'ok' && body?.db === 'd1'
+  if (!res.ok || (!isLegacyHealthy && !isWorkerHealthy)) {
     return { status: 'still_maintenance', payload }
   }
 

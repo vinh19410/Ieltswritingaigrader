@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { createOrder, cancelOrder, getOrderStatus, getAuthHeaders, getOrderStreamUrl } from "../../app/api-client";
+import { watchCheckoutOrder } from "../../app/checkout-order-stream";
 import { CheckoutQrDisplay } from "../../app/components/checkout-qr-display";
 import { CheckoutCountdownTimer } from "../../app/components/checkout-countdown-timer";
 import { CheckoutSuccessView } from "../../app/components/checkout-success-view";
@@ -54,67 +55,24 @@ function CheckoutPage() {
   }, [tier, period, orderKey]);
 
   useEffect(() => {
-    if (!order || state !== "qr_displayed") return;
+    if (!order) return;
 
     const controller = new AbortController();
-    let pollInterval: ReturnType<typeof setInterval> | null = null;
-
-    async function connectStream() {
-      try {
-        const headers = await getAuthHeaders();
-        const res = await fetch(getOrderStreamUrl(order!.orderId), {
-          headers,
-          signal: controller.signal,
-        });
-
-        const reader = res.body!.getReader();
-        const decoder = new TextDecoder();
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          const text = decoder.decode(value);
-          const lines = text.split("\n").filter((l) => l.startsWith("data: "));
-          for (const line of lines) {
-            const raw = line.slice(6).trim();
-            if (!raw) continue;
-            try {
-              const data = JSON.parse(raw);
-              if (data.event === "payment_confirmed") {
-                setState("confirmed");
-                return;
-              }
-              if (data.event === "expired") {
-                setState("expired");
-                return;
-              }
-            } catch { /* ignore parse errors */ }
-          }
-        }
-      } catch {
-        // SSE failed — fall back to polling
-        pollInterval = setInterval(async () => {
-          try {
-            const status = await getOrderStatus(order!.orderId);
-            if (status.status === "completed") {
-              setState("confirmed");
-              if (pollInterval) clearInterval(pollInterval);
-            } else if (status.status === "expired" || status.status === "cancelled") {
-              setState("expired");
-              if (pollInterval) clearInterval(pollInterval);
-            }
-          } catch { /* ignore poll errors */ }
-        }, 5000);
-      }
-    }
-
-    connectStream();
+    void watchCheckoutOrder({
+      orderId: order.orderId,
+      expiresAt: order.expiresAt,
+      streamUrl: getOrderStreamUrl(order.orderId),
+      getAuthHeaders,
+      getOrderStatus,
+      onConfirmed: () => setState("confirmed"),
+      onExpired: () => setState((prev) => (prev === "confirmed" ? prev : "expired")),
+      signal: controller.signal,
+    });
 
     return () => {
       controller.abort();
-      if (pollInterval) clearInterval(pollInterval);
     };
-  }, [order, state]);
+  }, [order]);
 
   const handleCancel = useCallback(async () => {
     if (!order) return;
@@ -125,7 +83,7 @@ function CheckoutPage() {
   }, [order, navigate]);
 
   const handleExpired = useCallback(() => {
-    setState("expired");
+    setState((prev) => (prev === "confirmed" ? prev : "expired"));
   }, []);
 
   if (state === "confirmed") {
@@ -172,6 +130,9 @@ function CheckoutPage() {
       {state === "expired" && (
         <div className="text-center space-y-3">
           <p className="text-destructive font-medium">Đơn hàng đã hết hạn</p>
+          <p className="text-xs text-muted-foreground">
+            Nếu bạn vừa chuyển khoản sát giờ hết hạn, hệ thống vẫn tự động kiểm tra giao dịch trong vài phút tới.
+          </p>
           <Button onClick={() => { setState("loading"); setOrder(null); setOrderKey((k) => k + 1); }}>
             Tạo đơn mới
           </Button>

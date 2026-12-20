@@ -1,7 +1,13 @@
 import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackItem, AdminFeedbackListResponse, FeedbackStatus, AdminUsersListResponse, AdminUserDetail, UsageStatsResponse, AdminWritingQuestionsListQuery, AdminWritingQuestionResponse, AdminWritingQuestionsListResponse, AdminWritingQuestionCreate, AdminWritingQuestionUpdate, AdminQuestionUploadImageResponse, WritingQuestionStatus, AdminWritingGuidePatch, AdminWritingGuideSurfaceResponse, AdminCollocationsPatch, AdminCollocationsSurfaceResponse, AdminSampleEssayPatch, AdminSampleEssaySurfaceResponse } from '@writebuddy/contracts'
-import { PRICING_TIERS } from '@writebuddy/contracts'
 import { buildSignInRedirectHref } from './auth-sign-in-redirect'
+import {
+  QuotaExceededError,
+  submitAndPollJob,
+  unwrapGradingResult,
+  type QuotaInfo,
+} from './grading-job-poller'
 import { useMaintenanceStore, type RuntimeMaintenancePayload } from './maintenance-store'
+import { submitFileGradingWithPresign } from './r2-presigned-upload'
 
 const API_BASE_URL = import.meta.env?.VITE_API_URL ?? 'http://localhost:9001'
 
@@ -189,11 +195,7 @@ export async function fetchSampleEssay(questionId: string, options: FetchOptions
   return res.json()
 }
 
-export interface QuotaInfo {
-  remaining: number
-  resetAt: string
-  total: number
-}
+export { QuotaExceededError, type QuotaInfo }
 
 export interface GradingWithQuota {
   data: GradingResponse | FileGradingResponse
@@ -216,109 +218,48 @@ export async function fetchQuota(options: FetchOptions = {}): Promise<QuotaInfo>
 }
 
 export async function submitForGrading(essay: EssaySubmission): Promise<GradingWithQuota> {
-  const authHeaders = await getAuthHeaders()
-  const res = await authFetch(`${API_BASE_URL}/grading`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeaders },
+  const result = await submitAndPollJob<GradingResponse>({
+    apiBaseUrl: API_BASE_URL,
+    submitPath: '/grading',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ essay }),
+    getAuthHeaders,
+    fetchImpl: authFetch,
+    extractSyncResult: unwrapGradingResult,
+    extractJobResult: unwrapGradingResult,
+    fallbackErrorPrefix: 'Grading failed',
   })
-  if (!res.ok) {
-    if (res.status === 429) {
-      const err = await res.json().catch(() => ({}))
-      const quotaErr = err as { code?: string; remaining?: number; resetAt?: string }
-      if (quotaErr.code === 'QUOTA_EXCEEDED' || quotaErr.code === 'DAILY_LIMIT_REACHED') {
-        const error = new QuotaExceededError(quotaErr.resetAt ?? '')
-        throw error
-      }
-    }
-    const err = await res.json().catch(() => ({}))
-    throw new Error((err as { message?: string }).message ?? `Grading failed: ${res.status}`)
-  }
-
-  const body = await res.json()
-  const quota = parseQuotaHeaders(res)
-  return { data: body.result, quota }
+  return { data: result.data, quota: result.quota }
 }
 
 export async function submitForGradingWithFile(
   essay: Omit<EssaySubmission, 'content'>,
   file: File,
 ): Promise<GradingWithQuota> {
-  const authHeaders = await getAuthHeaders()
-  const formData = new FormData()
-  formData.append('file', file)
-  formData.append('question', essay.question)
-  formData.append('task', essay.task)
-  formData.append('type', essay.type)
-  if (essay.questionId) formData.append('questionId', essay.questionId)
-
-  const res = await authFetch(`${API_BASE_URL}/grading/from-file`, {
-    method: 'POST',
-    headers: authHeaders,
-    body: formData,
+  return submitFileGradingWithPresign({
+    apiBaseUrl: API_BASE_URL,
+    essay,
+    file,
+    getAuthHeaders,
+    authFetchImpl: authFetch,
+    directFetchImpl: fetch,
   })
-  if (!res.ok) {
-    if (res.status === 429) {
-      const err = await res.json().catch(() => ({}))
-      const quotaErr = err as { code?: string; remaining?: number; resetAt?: string }
-      if (quotaErr.code === 'QUOTA_EXCEEDED' || quotaErr.code === 'DAILY_LIMIT_REACHED') {
-        throw new QuotaExceededError(quotaErr.resetAt ?? '')
-      }
-    }
-    const err = await res.json().catch(() => ({}))
-    throw new Error((err as { message?: string }).message ?? `File grading failed: ${res.status}`)
-  }
-
-  const body = await res.json()
-  const quota = parseQuotaHeaders(res)
-  return { data: body.result, quota }
 }
 
 export async function submitFullTestForGrading(
   task1: EssaySubmission,
   task2: EssaySubmission,
 ): Promise<FullTestGradingWithQuota> {
-  const authHeaders = await getAuthHeaders()
-  const res = await authFetch(`${API_BASE_URL}/grading/full-test`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeaders },
+  const result = await submitAndPollJob<FullTestGradingSubmitResponse>({
+    apiBaseUrl: API_BASE_URL,
+    submitPath: '/grading/full-test',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ essays: { task1, task2 } }),
+    getAuthHeaders,
+    fetchImpl: authFetch,
+    fallbackErrorPrefix: 'Full test grading failed',
   })
-  if (!res.ok) {
-    if (res.status === 429) {
-      const err = await res.json().catch(() => ({}))
-      const quotaErr = err as { code?: string; resetAt?: string }
-      if (quotaErr.code === 'QUOTA_EXCEEDED' || quotaErr.code === 'DAILY_LIMIT_REACHED') {
-        throw new QuotaExceededError(quotaErr.resetAt ?? '')
-      }
-    }
-    const err = await res.json().catch(() => ({}))
-    throw new Error((err as { message?: string }).message ?? `Full test grading failed: ${res.status}`)
-  }
-
-  const body = await res.json()
-  const quota = parseQuotaHeaders(res)
-  return { data: body as FullTestGradingSubmitResponse, quota }
-}
-
-export class QuotaExceededError extends Error {
-  public resetAt: string
-  constructor(resetAt: string) {
-    super('Đã hết lượt chấm hôm nay')
-    this.name = 'QuotaExceededError'
-    this.resetAt = resetAt
-  }
-}
-
-function parseQuotaHeaders(res: Response): QuotaInfo | null {
-  const remaining = res.headers.get('X-RateLimit-Remaining')
-  const resetAt = res.headers.get('X-RateLimit-Reset')
-  if (remaining === null) return null
-  return {
-    remaining: parseInt(remaining, 10),
-    resetAt: resetAt ?? '',
-    total: PRICING_TIERS.free.dailyGradingLimit,
-  }
+  return { data: result.data, quota: result.quota }
 }
 
 export async function fetchSubmissions(
@@ -665,12 +606,14 @@ export async function fetchCollocations(questionId: string, options: FetchOption
 // Grading rewrite API
 
 export async function generateFullEssayRewrite(submissionId: string): Promise<GradingRewriteResponse> {
-  const res = await authFetch(`${API_BASE_URL}/grading/${encodeURIComponent(submissionId)}/rewrite`, {
-    method: 'POST',
-    headers: await getAuthHeaders(),
+  const result = await submitAndPollJob<GradingRewriteResponse>({
+    apiBaseUrl: API_BASE_URL,
+    submitPath: `/grading/${encodeURIComponent(submissionId)}/rewrite`,
+    getAuthHeaders,
+    fetchImpl: authFetch,
+    fallbackErrorPrefix: 'Failed to generate rewrite',
   })
-  if (!res.ok) throw new Error(`Failed to generate rewrite: ${res.status}`)
-  return res.json()
+  return result.data
 }
 
 // Product feedback API
