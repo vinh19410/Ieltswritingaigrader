@@ -1,6 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { MANAGED_CHUNK_RE } from './sql-statements.ts';
+import { buildWranglerFileArgs, resolveWranglerBin } from './wrangler-cli.ts';
+
+export { buildWranglerFileArgs, resolveWranglerBin };
 
 export type CommandExecutor = (cmd: string, args: string[]) => Promise<void> | void;
 
@@ -12,6 +16,7 @@ export interface LoadD1Options {
   dryRun?: boolean;
   wranglerBin?: string;
   wranglerConfig?: string;
+  wranglerEnv?: string;
   executor?: CommandExecutor;
 }
 
@@ -27,30 +32,12 @@ function compareBinary(a: string, b: string): number {
 
 export function listOrderedSqlChunks(sqlDir: string): string[] {
   return readdirSync(sqlDir)
-    .filter((entry) => entry.endsWith('.sql'))
+    .filter((entry) => MANAGED_CHUNK_RE.test(entry))
     .sort(compareBinary);
 }
 
 function defaultWranglerExecutor(cmd: string, args: string[]): void {
   execFileSync(cmd, args, { stdio: 'inherit' });
-}
-
-export function buildWranglerFileArgs(
-  database: string,
-  filePath: string,
-  remote: boolean,
-  wranglerConfig?: string,
-): string[] {
-  const args = [
-    'd1',
-    'execute',
-    database,
-    remote ? '--remote' : '--local',
-    '--yes',
-    `--file=${filePath}`,
-  ];
-  if (wranglerConfig) args.push('--config', wranglerConfig);
-  return args;
 }
 
 export async function loadSqlChunksToD1(options: LoadD1Options): Promise<LoadD1Result> {
@@ -59,7 +46,7 @@ export async function loadSqlChunksToD1(options: LoadD1Options): Promise<LoadD1R
   }
   const files = listOrderedSqlChunks(options.sqlDir);
   if (files.length === 0) {
-    throw new Error(`No .sql files found in ${options.sqlDir}`);
+    throw new Error(`No managed .sql chunks found in ${options.sqlDir}`);
   }
 
   let startIndex = 0;
@@ -75,7 +62,7 @@ export async function loadSqlChunksToD1(options: LoadD1Options): Promise<LoadD1R
 
   const skipped = files.slice(0, startIndex);
   const toExecute = files.slice(startIndex);
-  const bin = options.wranglerBin ?? 'wrangler';
+  const bin = resolveWranglerBin(options.wranglerBin);
   const executor = options.executor ?? defaultWranglerExecutor;
   const executed: string[] = [];
 
@@ -86,6 +73,7 @@ export async function loadSqlChunksToD1(options: LoadD1Options): Promise<LoadD1R
       filePath,
       options.remote,
       options.wranglerConfig,
+      options.wranglerEnv,
     );
     if (!options.dryRun) {
       await executor(bin, args);

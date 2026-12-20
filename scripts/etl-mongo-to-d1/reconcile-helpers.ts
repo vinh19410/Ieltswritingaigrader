@@ -8,6 +8,7 @@ import type {
   ReconcileBucketMismatch,
 } from './types.ts';
 import { canonicalizeJsonString } from './utf8-nfc-escape.ts';
+import { buildWranglerCommandArgs, resolveWranglerBin } from './wrangler-cli.ts';
 
 export const BUCKET_SIZE = 1000;
 
@@ -47,24 +48,28 @@ export function createWranglerReconcileTarget(
     remote?: boolean;
     wranglerBin?: string;
     wranglerConfig?: string;
+    wranglerEnv?: string;
     executor?: WranglerJsonExecutor;
   },
 ): ReconcileTarget {
   const remote = options?.remote ?? true;
-  const bin = options?.wranglerBin ?? 'wrangler';
+  const bin = resolveWranglerBin(options?.wranglerBin);
   const execFn: WranglerJsonExecutor =
     options?.executor ??
     ((cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
 
   return {
     async query<T extends Record<string, unknown>>(sql: string): Promise<T[]> {
-      const args = [
-        'd1', 'execute', database, remote ? '--remote' : '--local', '--json', '--command', sql,
-      ];
-      if (options?.wranglerConfig) args.push('--config', options.wranglerConfig);
+      const args = buildWranglerCommandArgs(
+        database,
+        sql,
+        remote,
+        options?.wranglerConfig,
+        options?.wranglerEnv,
+      );
       const stdout = (await execFn(bin, args)).trim();
       const parsed = parseWranglerJsonOutput<T>(stdout);
-      if (parsed.length === 0 || parsed[0]?.success === false) {
+      if (parsed.length === 0 || parsed[0]?.success !== true) {
         throw new Error(`Wrangler D1 query failed: ${stdout.slice(0, 300)}`);
       }
       return parsed[0]?.results ?? [];

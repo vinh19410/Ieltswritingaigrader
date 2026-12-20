@@ -1,5 +1,8 @@
 import { closeSync, createReadStream, openSync, readFileSync, readSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
+import { fileURLToPath } from 'node:url';
 import type { MongoQuestionDoc } from './types.ts';
 import { isPlainRecord } from './utf8-nfc-escape.ts';
 
@@ -58,6 +61,28 @@ interface DynamicMongoClient {
   close(): Promise<void>;
 }
 
+export type MongoClientConstructor = new (
+  uri: string,
+  opts?: Record<string, unknown>,
+) => DynamicMongoClient;
+
+export async function loadMongoClientConstructor(): Promise<MongoClientConstructor> {
+  const moduleName = 'mongodb';
+  try {
+    const mod = (await import(moduleName)) as { MongoClient?: MongoClientConstructor };
+    if (typeof mod.MongoClient === 'function') return mod.MongoClient;
+  } catch {
+    // Fallback to apps/api workspace dependency under pnpm strict resolution
+  }
+  const apiPkgPath = resolve(dirname(fileURLToPath(import.meta.url)), '../../apps/api/package.json');
+  const requireFromApi = createRequire(apiPkgPath);
+  const mod = requireFromApi('mongodb') as { MongoClient?: MongoClientConstructor };
+  if (typeof mod.MongoClient !== 'function') {
+    throw new Error('Failed to resolve MongoClient constructor from mongodb package');
+  }
+  return mod.MongoClient;
+}
+
 export async function readQuestionsFromMongo(
   mongoUri: string,
   dbName: string,
@@ -66,11 +91,8 @@ export async function readQuestionsFromMongo(
   if (!mongoUri.trim()) throw new Error('mongoUri is required');
   if (!dbName.trim()) throw new Error('dbName is required');
 
-  const moduleName = 'mongodb';
-  const mod = (await import(moduleName)) as {
-    MongoClient: new (uri: string, opts?: Record<string, unknown>) => DynamicMongoClient;
-  };
-  const client = new mod.MongoClient(mongoUri, { readPreference: 'secondaryPreferred' });
+  const MongoClient = await loadMongoClientConstructor();
+  const client = new MongoClient(mongoUri, { readPreference: 'secondaryPreferred' });
   await client.connect();
   try {
     const rawDocs = await client
