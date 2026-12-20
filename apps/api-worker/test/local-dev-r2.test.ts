@@ -1,6 +1,13 @@
 import { createHash } from 'node:crypto';
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  essayTypeSchema,
+  UPLOAD_PRESIGN_MAX_BYTES,
+  vocabularyResultSchema,
+} from '@writebuddy/contracts';
+import { createD1Client, vocabularyCache, writingQuestions } from '@writebuddy/db-d1';
+import seedLocalSql from '../scripts/seed-local-d1.sql?raw';
 import type { WorkerEnv } from '../src/env';
 import { extractBinaryViaOpenAi } from '../src/extraction/openai-file-bridge';
 import { resolveVisualHashStream } from '../src/extraction/visual-hash-stream';
@@ -9,6 +16,7 @@ import {
   downloadBoundedSourceImage,
   validateWatermarkSourceUrl,
 } from '../src/services/remove-watermark-io';
+import { requireTask1VisualInventory } from '../src/services/surface-task1-guard';
 import type { GradingWorkflowParams } from '../src/workflows/grading-types';
 import { executeGradingWorkflow } from '../src/workflows/grading-workflow';
 import {
@@ -148,6 +156,23 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
       (await app.fetch(new Request(uploadUrl, { method: 'PUT', headers: { 'Content-Type': 'image/png' }, body: PNG_BYTES.slice(0, 4) }), testEnv)).status,
     ).toBe(400);
 
+    // Reject payload exceeding UPLOAD_PRESIGN_MAX_BYTES (413)
+    expect(
+      (
+        await app.fetch(
+          new Request(uploadUrl, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'image/png',
+              'Content-Length': String(UPLOAD_PRESIGN_MAX_BYTES + 1),
+            },
+            body: PNG_BYTES,
+          }),
+          testEnv,
+        )
+      ).status,
+    ).toBe(413);
+
     // Reject non-loopback host even with LOCAL_DEV_MODE=true (404)
     const remoteUrl = new URL(uploadUrl);
     remoteUrl.protocol = 'https:';
@@ -245,6 +270,12 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
       (await app.fetch(new Request('http://localhost:9001/media/writing-questions/%2e%2e/tmp/grading-uploads/user_1/private.png'), testEnv)).status,
     ).toBe(404);
     expect(
+      (await app.fetch(new Request('http://localhost:9001/media/writing-questions//chart1.png'), testEnv)).status,
+    ).toBe(404);
+    expect(
+      (await app.fetch(new Request('http://localhost:9001/media/writing-questions/%252e%252e/tmp/grading-uploads/user_1/private.png'), testEnv)).status,
+    ).toBe(404);
+    expect(
       (await app.fetch(new Request('https://api.writebuddy.io.vn/media/writing-questions/manual/chart1.png'), testEnv)).status,
     ).toBe(404);
   });
@@ -276,6 +307,11 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
     const downloaded = await downloadBoundedSourceImage(mediaUrl, testEnv, forbiddenFetch);
     expect(downloaded).toEqual(PNG_BYTES);
 
+    // Missing R2_BUCKET binding in local dev fails fast with 503 (never falls through to fetchImpl)
+    await expect(
+      downloadBoundedSourceImage(mediaUrl, { ...testEnv, R2_BUCKET: undefined }, forbiddenFetch),
+    ).rejects.toMatchObject({ status: 503 });
+
     // Missing R2 key -> 502; tmp/* key rejected -> 400
     await expect(
       downloadBoundedSourceImage('http://localhost:9001/media/writing-questions/manual/missing.png', testEnv, forbiddenFetch),
@@ -283,5 +319,37 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
     expect(() =>
       validateWatermarkSourceUrl('http://localhost:9001/media/tmp/grading-uploads/user_1/a.png', testEnv),
     ).toThrow();
+  });
+
+  it('validates all seeded rows in scripts/seed-local-d1.sql against essayTypeSchema, requireTask1VisualInventory, and vocabularyResultSchema', async () => {
+    const statements = seedLocalSql
+      .split('\n')
+      .filter((line) => !line.trimStart().startsWith('--'))
+      .join('\n')
+      .split(/;\s*(?:\n|$)/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    for (const stmt of statements) {
+      await env.DB.prepare(stmt).run();
+    }
+
+    const db = createD1Client(env.DB, 'first-primary');
+    const questions = await db.select().from(writingQuestions);
+    expect(questions.length).toBeGreaterThanOrEqual(4);
+    for (const q of questions) {
+      expect(essayTypeSchema.safeParse(q.type).success).toBe(true);
+      if (q.task === 'task1') {
+        const inv = requireTask1VisualInventory(q);
+        expect(inv).toBeDefined();
+      }
+    }
+
+    const vocabRows = await db.select().from(vocabularyCache);
+    expect(vocabRows.length).toBeGreaterThanOrEqual(5);
+    for (const v of vocabRows) {
+      const parsed = vocabularyResultSchema.safeParse(JSON.parse(v.payloadJson));
+      expect(parsed.success).toBe(true);
+    }
   });
 });

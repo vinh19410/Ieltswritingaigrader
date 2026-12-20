@@ -1,8 +1,13 @@
 import { env, runDurableObjectAlarm } from 'cloudflare:test';
+import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createD1Client, orders } from '@writebuddy/db-d1';
 import type { WorkerEnv } from '../src/env';
 import { createApp } from '../src/index';
+import { corsMiddleware } from '../src/middleware/cors';
+import { errorHandler } from '../src/middleware/error-handler';
+import type { AppEnv } from '../src/types';
 import { clearPaymentTables } from './payment-test-helpers';
 import { authHeaders, makeUserTestDeps } from './user-test-helpers';
 
@@ -125,7 +130,7 @@ describe('CORS middleware (P0-1)', () => {
     assertNoCorsHeaders(nonLoopbackFailClosed);
   });
 
-  it('attaches CORS + Expose-Headers + Vary: Origin on 200, 401, and 404 responses', async () => {
+  it('attaches CORS + Expose-Headers + Vary: Origin on 200, 401, 404, 429, and 500 responses', async () => {
     const app = createApp();
     const expectedExpose =
       'X-RateLimit-Remaining, X-RateLimit-Reset, X-RateLimit-Limit, X-WriteBuddy-Maintenance, Retry-After';
@@ -161,6 +166,41 @@ describe('CORS middleware (P0-1)', () => {
     expect(notFoundRes.status).toBe(404);
     expect(notFoundRes.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9000');
     expect(notFoundRes.headers.get('Vary')).toContain('Origin');
+
+    const statusApp = new Hono<AppEnv>();
+    statusApp.use('*', corsMiddleware);
+    statusApp.get('/rate-limited', (c) => {
+      c.header('Retry-After', '60');
+      throw new HTTPException(429, { message: 'Too Many Requests' });
+    });
+    statusApp.get('/boom', () => {
+      throw new Error('unexpected internal failure');
+    });
+    statusApp.onError(errorHandler);
+
+    const rateLimitedRes = await statusApp.fetch(
+      new Request('http://localhost:9001/rate-limited', {
+        headers: { Origin: 'http://localhost:9000' },
+      }),
+      env as WorkerEnv,
+    );
+    expect(rateLimitedRes.status).toBe(429);
+    expect(rateLimitedRes.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9000');
+    expect(rateLimitedRes.headers.get('Access-Control-Allow-Credentials')).toBe('true');
+    expect(rateLimitedRes.headers.get('Access-Control-Expose-Headers')).toBe(expectedExpose);
+    expect(rateLimitedRes.headers.get('Vary')).toContain('Origin');
+
+    const err500Res = await statusApp.fetch(
+      new Request('http://localhost:9001/boom', {
+        headers: { Origin: 'http://localhost:9000' },
+      }),
+      env as WorkerEnv,
+    );
+    expect(err500Res.status).toBe(500);
+    expect(err500Res.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9000');
+    expect(err500Res.headers.get('Access-Control-Allow-Credentials')).toBe('true');
+    expect(err500Res.headers.get('Access-Control-Expose-Headers')).toBe(expectedExpose);
+    expect(err500Res.headers.get('Vary')).toContain('Origin');
   });
 
   it('clones immutable headers safely on GET /payment/orders/:id/stream (PAYMENT_SESSION_DO) and preserves SSE', async () => {
@@ -207,6 +247,20 @@ describe('CORS middleware (P0-1)', () => {
       INTERNAL_SERVICE_TOKEN: INTERNAL_TOKEN,
       CORS_ORIGIN: 'http://localhost:9000',
     } as WorkerEnv;
+
+    const optRootRes = await app.fetch(
+      new Request('http://localhost:9001/internal', {
+        method: 'OPTIONS',
+        headers: {
+          Origin: 'http://localhost:9000',
+          Authorization: `Bearer ${INTERNAL_TOKEN}`,
+          'x-actor': 'test-actor',
+        },
+      }),
+      testEnv,
+    );
+    expect(optRootRes.status).toBe(405);
+    assertNoCorsHeaders(optRootRes);
 
     const optRes = await app.fetch(
       new Request('http://localhost:9001/internal/crawl-runs', {
