@@ -1,5 +1,5 @@
 import { Command, CommandRunner, Option } from 'nest-commander';
-import { Inject } from '@nestjs/common';
+import { Inject, Optional } from '@nestjs/common';
 import { MongoClient } from 'mongodb';
 import { ConfigService } from '@nestjs/config';
 import { MONGO_CLIENT } from '../database/database.constants';
@@ -10,6 +10,8 @@ import type {
   WritingQuestionImportIssue,
   WritingQuestionImportSummary,
 } from '../writing-question-importer/writing-question-import-schema';
+import { createInternalApiClient, resolveInternalApiConfig } from './internal-api-client';
+import { createInternalWritingQuestionRepository } from './internal-api-repository';
 
 interface ImportOptions {
   input: string;
@@ -21,13 +23,46 @@ interface ImportOptions {
 @Command({ name: 'import', description: 'Import writing questions from JSON file' })
 export class ImportWritingQuestionsCommand extends CommandRunner {
   constructor(
-    @Inject(MONGO_CLIENT) private readonly client: MongoClient,
+    @Optional() @Inject(MONGO_CLIENT) private readonly client: MongoClient | undefined,
     private readonly configService: ConfigService,
   ) {
     super();
   }
 
   async run(_passedParams: string[], options: ImportOptions): Promise<void> {
+    const internalConfig = resolveInternalApiConfig(
+      (key) => this.configService.get<string>(key) ?? process.env[key],
+      'cli:import-writing-questions',
+    );
+
+    if (internalConfig) {
+      const apiClient = createInternalApiClient(internalConfig);
+      const repository = createInternalWritingQuestionRepository(apiClient);
+      const config: WritingQuestionImportConfig = {
+        appName: 'ielts-writing-question-importer',
+        collectionName: options.collection ?? 'writing_questions',
+        dbName: 'd1-internal-api',
+        mongoUri: '',
+        serverSelectionTimeoutMs: 10000,
+      };
+      const result = await runWritingQuestionImport({
+        apply: options.apply ?? false,
+        config,
+        inputPath: options.input,
+        repository,
+        sourceName: options.source ?? 'cli-import',
+      });
+      this.printSummary(result.summary, config.dbName, config.collectionName);
+      this.printIssues(result.issues);
+      return;
+    }
+
+    if (!this.client) {
+      throw new Error(
+        'MongoClient is unavailable and INTERNAL_API_BASE_URL / INTERNAL_SERVICE_TOKEN are not configured',
+      );
+    }
+
     const config: WritingQuestionImportConfig = {
       appName: 'ielts-writing-question-importer',
       collectionName: options.collection ?? 'writing_questions',

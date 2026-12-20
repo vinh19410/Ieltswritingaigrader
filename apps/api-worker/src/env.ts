@@ -3,6 +3,10 @@ import type { EventsQueueMessage } from './queues/queue-types';
 import type { GradingWorkflowParams } from './workflows/grading-types';
 import type { RemoveWatermarkWorkflowParams } from './workflows/remove-watermark-workflow';
 
+export interface RateLimiterBinding {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 export interface WorkerEnv {
   DB: D1Database;
   LEADERBOARD_KV: KVNamespace;
@@ -11,6 +15,7 @@ export interface WorkerEnv {
   REMOVE_WATERMARK_WORKFLOW?: Workflow<RemoveWatermarkWorkflowParams>;
   PAYMENT_SESSION_DO?: DurableObjectNamespace<PaymentSessionDO>;
   EVENTS_QUEUE?: Queue<EventsQueueMessage>;
+  INTERNAL_RATE_LIMITER?: RateLimiterBinding;
   APP_VERSION?: string;
   GIT_SHA?: string;
   BUILD_AT?: string;
@@ -46,4 +51,9 @@ export interface WorkerEnv {
   GITHUB_WORKFLOW_DISPATCH_TOKEN?: string;
   GITHUB_REPO?: string;
   GITHUB_WORKFLOW_REF?: string;
+  INTERNAL_SERVICE_TOKEN?: string;
+  CF_ACCESS_AUD?: string;
+  CF_ACCESS_TEAM_DOMAIN?: string;
+  CF_ACCESS_CLIENT_ID?: string;
+  CF_ACCESS_CLIENT_SECRET?: string;
 }

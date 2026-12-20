@@ -9,6 +9,7 @@ import { createGradingSubmitRoutes } from './routes/grading/grading-submit';
 import { createAdminCoreRoutes } from './routes/admin/admin-core';
 import { createAdminLearningContentRoutes } from './routes/admin/admin-learning-content';
 import { createAdminWritingQuestionsRoutes } from './routes/admin/admin-writing-questions';
+import { createInternalRoutes } from './routes/internal';
 import { createPaymentOrderRoutes } from './routes/payment/orders';
 import { createSepayWebhookRoutes } from './routes/payment/sepay-webhook';
 import { createSubscriptionRoutes } from './routes/payment/subscription';
@@ -70,6 +71,9 @@ export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
   instance.route('/', createAdminCoreRoutes(deps));
   instance.route('/', createAdminWritingQuestionsRoutes(deps));
   instance.route('/', createAdminLearningContentRoutes(deps));
+
+  // Internal Service API (Phase 02 P2-C, 0 CORS, first-primary)
+  instance.route('/internal', createInternalRoutes(deps));
 
   instance.onError(errorHandler);
 
