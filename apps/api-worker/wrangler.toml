@@ -13,3 +13,7 @@ binding = "DB"
 database_name = "writebuddy-db-staging"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "../../packages/db-d1/drizzle"
+
+[[kv_namespaces]]
+binding = "LEADERBOARD_KV"
+id = "00000000000000000000000000000000"

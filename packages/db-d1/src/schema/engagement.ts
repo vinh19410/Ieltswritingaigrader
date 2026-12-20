@@ -19,9 +19,15 @@ export const submissionShares = sqliteTable(
     shareToken: text('share_token').notNull().unique(),
     submissionId: text('submission_id').notNull().unique(),
     userId: text('user_id').notNull(),
+    status: text('status').notNull().default('active'),
     createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
   },
-  () => [check('chk_submission_shares_created_at_utc24', utc24('created_at'))],
+  () => [
+    check('chk_submission_shares_status', sql.raw("status IN ('active', 'disabled')")),
+    check('chk_submission_shares_created_at_utc24', utc24('created_at')),
+    check('chk_submission_shares_updated_at_utc24', utc24('updated_at')),
+  ],
 );
 
 export const shareComments = sqliteTable(
@@ -31,13 +37,19 @@ export const shareComments = sqliteTable(
     shareId: text('share_id')
       .notNull()
       .references(() => submissionShares.id),
-    authorName: text('author_name').notNull(),
+    commenterUserId: text('commenter_user_id').notNull(),
+    identityMode: text('identity_mode').notNull(),
+    displayName: text('display_name'),
+    avatarUrl: text('avatar_url'),
     content: text('content').notNull(),
     createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
   },
   (t) => [
     index('idx_share_comments_share_created').on(t.shareId, t.createdAt),
+    check('chk_share_comments_identity_mode', sql.raw("identity_mode IN ('public', 'anonymous')")),
     check('chk_share_comments_created_at_utc24', utc24('created_at')),
+    check('chk_share_comments_updated_at_utc24', utc24('updated_at')),
   ],
 );
 

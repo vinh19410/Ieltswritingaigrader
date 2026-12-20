@@ -28,10 +28,13 @@ CREATE INDEX `idx_user_daily_quotas_created_at` ON `user_daily_quotas` (`created
 CREATE TABLE `user_settings` (
 	`user_id` text PRIMARY KEY NOT NULL,
 	`target_band` real,
-	`email_grading_pdf` integer DEFAULT 0 NOT NULL,
+	`current_band` real,
+	`email_grading_pdf` integer DEFAULT 1 NOT NULL,
+	`onboarding_completed` integer DEFAULT 0 NOT NULL,
 	`onboarding_json` text,
 	`updated_at` text NOT NULL,
 	CONSTRAINT "chk_user_settings_email_pdf_bool" CHECK(email_grading_pdf IN (0, 1)),
+	CONSTRAINT "chk_user_settings_onboarding_completed_bool" CHECK(onboarding_completed IN (0, 1)),
 	CONSTRAINT "chk_user_settings_updated_at_utc24" CHECK(length(updated_at) = 24 AND updated_at LIKE '%Z')
 ) STRICT;
 --> statement-breakpoint
@@ -180,11 +183,13 @@ CREATE TABLE `writing_questions` (
 	`id` text PRIMARY KEY NOT NULL,
 	`content_hash` text NOT NULL,
 	`task` text NOT NULL,
+	`type` text DEFAULT '' NOT NULL,
 	`status` text NOT NULL,
 	`title` text NOT NULL,
 	`prompt_text` text NOT NULL,
 	`source_url` text,
 	`source_image_url` text,
+	`tags_json` text DEFAULT '[]' NOT NULL,
 	`visual_inventory_json` text,
 	`meta_json` text,
 	`created_at` text NOT NULL,
@@ -197,6 +202,7 @@ CREATE UNIQUE INDEX `writing_questions_content_hash_unique` ON `writing_question
 CREATE INDEX `idx_writing_questions_task_status` ON `writing_questions` (`task`,`status`);--> statement-breakpoint
 CREATE INDEX `idx_writing_questions_status_created` ON `writing_questions` (`status`,`created_at`);--> statement-breakpoint
 CREATE INDEX `idx_writing_questions_status_task_created_id` ON `writing_questions` (`status`,`task`,`created_at`,`id`);--> statement-breakpoint
+CREATE INDEX `idx_writing_questions_status_task_type_created_id` ON `writing_questions` (`status`,`task`,`type`,`created_at`,`id`);--> statement-breakpoint
 CREATE INDEX `idx_writing_questions_source_url` ON `writing_questions` (`source_url`);--> statement-breakpoint
 CREATE TABLE `orders` (
 	`id` text PRIMARY KEY NOT NULL,
@@ -291,11 +297,17 @@ CREATE INDEX `idx_feedback_created_at` ON `feedback` (`created_at`);--> statemen
 CREATE TABLE `share_comments` (
 	`id` text PRIMARY KEY NOT NULL,
 	`share_id` text NOT NULL,
-	`author_name` text NOT NULL,
+	`commenter_user_id` text NOT NULL,
+	`identity_mode` text NOT NULL,
+	`display_name` text,
+	`avatar_url` text,
 	`content` text NOT NULL,
 	`created_at` text NOT NULL,
+	`updated_at` text NOT NULL,
 	FOREIGN KEY (`share_id`) REFERENCES `submission_shares`(`id`) ON UPDATE no action ON DELETE no action,
-	CONSTRAINT "chk_share_comments_created_at_utc24" CHECK(length(created_at) = 24 AND created_at LIKE '%Z')
+	CONSTRAINT "chk_share_comments_identity_mode" CHECK(identity_mode IN ('public', 'anonymous')),
+	CONSTRAINT "chk_share_comments_created_at_utc24" CHECK(length(created_at) = 24 AND created_at LIKE '%Z'),
+	CONSTRAINT "chk_share_comments_updated_at_utc24" CHECK(length(updated_at) = 24 AND updated_at LIKE '%Z')
 ) STRICT;
 --> statement-breakpoint
 CREATE INDEX `idx_share_comments_share_created` ON `share_comments` (`share_id`,`created_at`);--> statement-breakpoint
@@ -304,8 +316,12 @@ CREATE TABLE `submission_shares` (
 	`share_token` text NOT NULL,
 	`submission_id` text NOT NULL,
 	`user_id` text NOT NULL,
+	`status` text DEFAULT 'active' NOT NULL,
 	`created_at` text NOT NULL,
-	CONSTRAINT "chk_submission_shares_created_at_utc24" CHECK(length(created_at) = 24 AND created_at LIKE '%Z')
+	`updated_at` text NOT NULL,
+	CONSTRAINT "chk_submission_shares_status" CHECK(status IN ('active', 'disabled')),
+	CONSTRAINT "chk_submission_shares_created_at_utc24" CHECK(length(created_at) = 24 AND created_at LIKE '%Z'),
+	CONSTRAINT "chk_submission_shares_updated_at_utc24" CHECK(length(updated_at) = 24 AND updated_at LIKE '%Z')
 ) STRICT;
 --> statement-breakpoint
 CREATE UNIQUE INDEX `submission_shares_share_token_unique` ON `submission_shares` (`share_token`);--> statement-breakpoint

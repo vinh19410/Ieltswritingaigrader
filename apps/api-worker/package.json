@@ -10,9 +10,14 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@clerk/backend": "^3.4.13",
+    "@writebuddy/contracts": "workspace:*",
     "@writebuddy/db-d1": "workspace:*",
+    "@writebuddy/domain": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.27"
+    "hono": "^4.13.27",
+    "openai": "^5.8.0",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.0",

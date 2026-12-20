@@ -1,45 +1,29 @@
 import { Hono } from 'hono';
-import type { WorkerEnv } from './env';
+import { d1ModeMiddleware } from './middleware/d1-mode';
+import { errorHandler } from './middleware/error-handler';
+import { createEmailLeadsRoutes } from './routes/public/email-leads';
+import { createHealthVersionRoutes } from './routes/public/health-version';
+import { createLeaderboardRoutes } from './routes/public/leaderboard';
+import { createVocabularyRoutes } from './routes/public/vocabulary';
+import { createWritingQuestionsRoutes } from './routes/public/writing-questions';
+import type { AppEnv, WorkerDeps } from './types';
 
-export const app = new Hono<{ Bindings: WorkerEnv }>();
+export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
+  const instance = new Hono<AppEnv>();
 
-app.get('/health', async (c) => {
-  try {
-    const db =
-      typeof (c.env.DB as D1Database & { withSession?: (m: string) => D1DatabaseSession }).withSession === 'function'
-        ? c.env.DB.withSession('first-primary')
-        : c.env.DB;
-    const row = await db.prepare('SELECT 1 AS ok').first<{ ok: number }>();
-    if (row?.ok !== 1) {
-      return c.json({ status: 'error', db: 'd1' }, 503);
-    }
-    return c.json({ status: 'ok', db: 'd1' }, 200);
-  } catch (err) {
-    console.error('D1 health probe failed:', err instanceof Error ? err.message : String(err));
-    return c.json({ status: 'error', db: 'd1' }, 503);
-  }
-});
+  instance.use('*', d1ModeMiddleware);
 
-app.get('/version', (c) => {
-  return c.json(
-    {
-      version: c.env.APP_VERSION || '0.0.0',
-      gitSha: c.env.GIT_SHA || 'unknown',
-      buildAt: c.env.BUILD_AT || 'unknown',
-    },
-    200,
-  );
-});
+  instance.route('/', createHealthVersionRoutes());
+  instance.route('/', createWritingQuestionsRoutes(deps));
+  instance.route('/', createLeaderboardRoutes(deps));
+  instance.route('/', createVocabularyRoutes());
+  instance.route('/', createEmailLeadsRoutes(deps));
 
-app.onError((err, c) => {
-  console.error('Unhandled worker error:', err instanceof Error ? err.message : String(err));
-  return c.json(
-    {
-      error: 'INTERNAL_SERVER_ERROR',
-      message: 'Internal server error',
-    },
-    500,
-  );
-});
+  instance.onError(errorHandler);
+
+  return instance;
+}
+
+export const app = createApp();
 
 export default app;

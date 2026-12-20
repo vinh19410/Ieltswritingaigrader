@@ -1,0 +1,42 @@
+import type { D1ReadMode, WriteBuddyD1Db } from '@writebuddy/db-d1';
+import type { DomainChatMessageParam } from '@writebuddy/domain';
+import type { WorkerEnv } from './env';
+
+export interface WorkerVariables {
+  db: WriteBuddyD1Db;
+  d1Mode: D1ReadMode;
+  userId: string | null;
+}
+
+export type AppEnv = {
+  Bindings: WorkerEnv;
+  Variables: WorkerVariables;
+};
+
+export interface ChatCompletionInput {
+  model: string;
+  messages: DomainChatMessageParam[];
+  maxTokens: number;
+  baseURL?: string;
+}
+
+export interface ChatCompletionResult {
+  content: string;
+  finishReason?: string | null;
+}
+
+export type ClerkTokenVerifier = (
+  token: string,
+  env: WorkerEnv,
+) => Promise<{ sub?: string | null } | null>;
+
+export type ChatCompleter = (
+  input: ChatCompletionInput,
+  env: WorkerEnv,
+) => Promise<ChatCompletionResult>;
+
+export interface WorkerDeps {
+  verifyClerkToken?: ClerkTokenVerifier;
+  completeChat?: ChatCompleter;
+  now?: () => Date;
+}
