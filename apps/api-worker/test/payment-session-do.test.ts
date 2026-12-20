@@ -1,4 +1,4 @@
-import { env, runDurableObjectAlarm } from 'cloudflare:test';
+import { env, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createD1Client, orders } from '@writebuddy/db-d1';
@@ -62,6 +62,24 @@ describe('PaymentSessionDO SSE stream, markPaid RPC & UX-only alarm() on workerd
     // Reconnecting after markPaid immediately receives payment_confirmed & closes cleanly
     const reconnect = await stub.fetch('https://payment-session.internal/stream');
     expect(await readFullSseStream(reconnect)).toBe('data: {"event":"payment_confirmed"}\n\n');
+
+    // Cleanup alarm runs after markPaid(), wipes DO storage, and NEVER emits expired
+    const alarmBefore = await runInDurableObject(stub, async (_inst, state) => ({
+      paid: await state.storage.get<boolean>('paid'),
+      alarm: await state.storage.getAlarm(),
+    }));
+    expect(alarmBefore.paid).toBe(true);
+    expect(alarmBefore.alarm).not.toBeNull();
+
+    const cleaned = await runDurableObjectAlarm(stub);
+    expect(cleaned).toBe(true);
+
+    const storageAfter = await runInDurableObject(stub, async (_inst, state) => ({
+      paid: await state.storage.get<boolean>('paid'),
+      keyCount: (await state.storage.list()).size,
+      alarm: await state.storage.getAlarm(),
+    }));
+    expect(storageAfter).toEqual({ paid: undefined, keyCount: 0, alarm: null });
   });
 
   it('emits expired on UX-only alarm(), closes stream, clears storage, and NEVER mutates D1', async () => {

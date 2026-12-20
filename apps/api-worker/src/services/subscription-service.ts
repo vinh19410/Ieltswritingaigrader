@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, lte } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, lte, sql } from 'drizzle-orm';
 import type {
   SubscriptionResponse,
   SubscriptionStatus,
@@ -113,7 +113,12 @@ export async function toggleSubscriptionAutoRenew(
     db
       .update(users)
       .set({ tier: 'free', updatedAt: nowIso })
-      .where(eq(users.clerkId, userId)),
+      .where(
+        and(
+          eq(users.clerkId, userId),
+          sql`NOT EXISTS (SELECT 1 FROM subscriptions WHERE user_id = ${userId} AND status IN ('active', 'cancelled') AND end_date > ${nowIso})`,
+        ),
+      ),
   ]);
 }
 
