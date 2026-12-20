@@ -76,7 +76,7 @@ Toàn bộ route được mount trong `createApp()` tại [`apps/api-worker/src/
 | --- | --- | --- |
 | **Public & Read** | `first-primary` (`/health`, `/version`, `/email-leads`), `first-unconstrained` (3 nhóm read) | `GET /health`, `GET /version`, `GET /writing-questions`, `GET /writing-questions/:id`, `GET /writing-questions/:id/{writing-guide,collocations,sample-essay}`, `GET /leaderboard`, `POST /vocabulary/lookup`, `POST /email-leads` |
 | **Authenticated User CRUD** | `first-primary` | `GET /quota`, `GET/PATCH /user-settings`, `GET /onboarding/status`, `POST /onboarding/{complete,skip,entry-test}`, `GET /submissions`, `GET /submissions/question/:questionId`, `GET /submissions/:id`, `GET/PUT /submissions/:submissionId/share`, `GET /shared-submissions/:shareToken`, `GET/POST/PATCH/DELETE /shared-submissions/:shareToken/comments*`, `POST /feedback`, `GET /tracking/progress`, `POST /telemetry/wait-event` |
-| **Payment, Subscription & Webhooks** | `first-primary` | `POST/GET /payment/orders`, `GET /payment/orders/:id`, `POST /payment/orders/:id/cancel`, `GET /payment/orders/:id/stream`, `GET/PATCH /subscription`, `POST /subscription/cancel`, `GET /subscription/transactions`, `POST /payment/webhook/sepay`, `POST /clerk-webhook` |
+| **Payment, Subscription & Webhooks** | `first-primary` | `POST /payment/orders`, `GET /payment/orders/:id`, `POST /payment/orders/:id/cancel`, `GET /payment/orders/:id/stream`, `GET/PATCH /subscription`, `POST /subscription/cancel`, `GET /subscription/transactions`, `POST /payment/webhook/sepay`, `POST /clerk-webhook` |
 | **Uploads & Async Grading** | `first-primary` | `POST /uploads/presign`, `POST /grading`, `POST /grading/from-file`, `POST /grading/full-test`, `POST /grading/:submissionId/rewrite`, `GET /grading/jobs/:id` |
 | **Admin** | `first-primary` | `GET /admin/me`, `GET/PATCH /admin/feedback*`, `GET /admin/users*`, `GET /admin/usage-stats`, CRUD & bulk-status `/admin/questions*`, `GET /admin/questions/crawl-status`, `POST /admin/questions/crawl`, `POST /admin/questions/:id/remove-watermark`, `GET /admin/questions/remove-watermark-jobs/:jobId`, `GET/PATCH/POST /admin/questions/:id/{writing-guide,collocations,sample-essay,generate-*}` |
 | **Internal (`/internal`)** | `first-primary` (0 CORS) | `POST /internal/writing-questions/:id/surfaces`, `POST /internal/uploads/presign`, `POST /internal/writing-questions/batch-upsert`, `POST /internal/writing-questions/lookup-hashes`, `POST /internal/writing-questions/orphan-candidates`, `POST /internal/crawl-runs` |
@@ -132,26 +132,30 @@ CLI `scripts/etl-mongo-to-d1/cli.ts` hỗ trợ 5 lệnh: `preflight`, `emit`, `
 
 ### Luồng chạy chuẩn
 
+> [!NOTE]
+> Ưu tiên chạy qua `pnpm exec tsx` (tương thích mọi phiên bản Node được hỗ trợ); nếu chạy trực tiếp `node scripts/etl-mongo-to-d1/cli.ts`, cần Node `>= 22.18` (hỗ trợ native TypeScript type-stripping).
+
 ```bash
 # 1. Preflight (có thể ghi file offload nếu truyền --offload-dir)
-node scripts/etl-mongo-to-d1/cli.ts preflight \
+pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts preflight \
   --input ./writing_questions.ndjson \
   --offload-dir ./etl-offload
 
-# 2. Emit SQL chunks
-node scripts/etl-mongo-to-d1/cli.ts emit \
+# 2. Emit SQL chunks (truyền --offload-dir nếu có payload vượt ngưỡng R2 offload)
+pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts emit \
   --input ./writing_questions.ndjson \
-  --out-dir ./etl-out
+  --out-dir ./etl-out \
+  --offload-dir ./etl-offload
 
 # 3. Load lên D1 remote
-node scripts/etl-mongo-to-d1/cli.ts load \
+pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts load \
   --out-dir ./etl-out \
   --database writebuddy-db-staging \
   --wrangler-config apps/api-worker/wrangler.toml \
   --remote
 
 # 4. Reconcile 3 tầng (read-only)
-node scripts/etl-mongo-to-d1/cli.ts reconcile \
+pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts reconcile \
   --input ./writing_questions.ndjson \
   --database writebuddy-db-staging \
   --wrangler-config apps/api-worker/wrangler.toml \

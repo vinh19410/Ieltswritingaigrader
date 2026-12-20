@@ -322,6 +322,8 @@ pnpm --filter @writebuddy/api crawl:writing-questions -- --source cli-manual --a
 pnpm --filter @writebuddy/api crawl:writing-questions -- --source cli-manual --apply --output ./crawl-summary.json
 ```
 
+Dry-run exits 0 and prints the summary without writing to Mongo; `--apply` performs the upsert and exits non-zero if the crawl/import fails (guard trip, network error, DB error) — the failure is also recorded in `crawl_runs` before the process exits. `--output <file>` dumps the run summary as JSON for audit alongside the console output. Running it twice in a row is safe: the second run should show `inserted=0` with only `updated` changing for content that actually drifted.
+
 ### HTTP `/internal/*` Mode (Hono + D1 Target)
 
 When targeting `apps/api-worker` (instead of direct MongoDB writes), use the standalone HTTP crawler CLI [`apps/api/src/commands/run-crawl-youpass-cli.ts`](../apps/api/src/commands/run-crawl-youpass-cli.ts) via `pnpm --filter @writebuddy/api run crawl:youpass-internal`:
@@ -336,9 +338,7 @@ pnpm --filter @writebuddy/api run crawl:youpass-internal
 
 - **Required env:** `INTERNAL_API_BASE_URL`, `INTERNAL_SERVICE_TOKEN` (parsed by `resolveInternalApiConfig` in `apps/api/src/commands/internal-api-client.ts`). Set `R2_PUBLIC_URL` when processing YouPass images.
 - **Optional env:** `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (if `/internal/*` sits behind Cloudflare Access), `INTERNAL_ACTOR`, `CRAWL_APPLY` (defaults to `true`; `false`/`0`/`no` for dry-run), `CRAWL_SOURCE` (default `youpass`), `CRAWL_TRIGGERED_BY`, `CRAWL_IDEMPOTENCY_KEY`.
-- The crawler calls `/internal/uploads/presign`, `/internal/writing-questions/lookup-hashes`, `/internal/writing-questions/batch-upsert`, `/internal/writing-questions/orphan-candidates`, and `/internal/crawl-runs`. Owner commits `.github/workflows/crawl-youpass.yml` from `plans/261219-1531-backend-api-hono-d1-rewrite/artifacts/crawl-youpass.yml` to run this mode via `workflow_dispatch`.
-
-Dry-run exits 0 and prints the summary without writing to Mongo; `--apply` performs the upsert and exits non-zero if the crawl/import fails (guard trip, network error, DB error) — the failure is also recorded in `crawl_runs` before the process exits. `--output <file>` dumps the run summary as JSON for audit alongside the console output. Running it twice in a row is safe: the second run should show `inserted=0` with only `updated` changing for content that actually drifted.
+- The crawler calls `/internal/uploads/presign`, `/internal/writing-questions/lookup-hashes`, `/internal/writing-questions/batch-upsert`, `/internal/writing-questions/orphan-candidates`, and `/internal/crawl-runs`. `plans/261219-1531-backend-api-hono-d1-rewrite/artifacts/crawl-youpass.yml` is an **untracked local artifact** on the Owner's workspace (not tracked in Git because `.github/workflows/*` requires `workflow` scope); the Owner copies/commits it directly from their local machine into `.github/workflows/crawl-youpass.yml` to run this mode via `workflow_dispatch`.
 
 ### YouPass Image Watermark Removal + R2 Storage
 
