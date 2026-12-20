@@ -70,9 +70,20 @@ describe('Phase 01a Public/Read Routes on workerd', () => {
       tags: ['charts'],
     });
 
+    const emptyLimitRes = await app.request('/writing-questions?limit=&offset=', undefined, spiedEnv);
+    expect(emptyLimitRes.status).toBe(200);
+    const emptyLimitBody = (await emptyLimitRes.json()) as { items: Array<{ id: string }>; total: number };
+    expect(emptyLimitBody.total).toBe(3);
+    expect(emptyLimitBody.items).toHaveLength(3);
+
     const draftRes = await app.request('/writing-questions/q_draft', undefined, spiedEnv);
     expect(draftRes.status).toBe(404);
-    expect(modes).toEqual(['first-unconstrained', 'first-unconstrained', 'first-unconstrained']);
+    expect(modes).toEqual([
+      'first-unconstrained',
+      'first-unconstrained',
+      'first-unconstrained',
+      'first-unconstrained',
+    ]);
   });
 
   it('generates 3 surfaces on miss (first-primary write), serves cache hit, and handles 404/503', async () => {
@@ -159,6 +170,7 @@ describe('Phase 01a Public/Read Routes on workerd', () => {
     });
 
     expect((await post('/vocabulary/lookup', { word: '', direction: 'bad' })).status).toBe(400);
+    expect((await post('/email-leads', { email: 'not-an-email', source: 'landing_page' })).status).toBe(400);
 
     const lead1 = await post('/email-leads', { email: 'Learner@Example.com', source: 'landing_page' });
     const lead2 = await post('/email-leads', { email: 'learner@example.com', source: 'landing_page' });
@@ -173,7 +185,7 @@ describe('Phase 01a Public/Read Routes on workerd', () => {
     expect(sources.map((s) => s.source).sort()).toEqual(['landing_page', 'post_grading']);
     expect(modes).toEqual([
       'first-unconstrained', 'first-unconstrained', 'first-unconstrained',
-      'first-primary', 'first-primary', 'first-primary',
+      'first-primary', 'first-primary', 'first-primary', 'first-primary',
     ]);
   });
 });

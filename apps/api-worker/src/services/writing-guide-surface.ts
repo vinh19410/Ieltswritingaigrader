@@ -6,7 +6,6 @@ import {
 import { toUtcIso24, type WriteBuddyD1Db } from '@writebuddy/db-d1';
 import {
   buildWritingGuideMessages,
-  hasMatchingTask1VisualStamp,
   isCachedWritingGuideCurrent,
   runValidatedWritingGeneration,
   serializeVisualInventoryForPrompt,
@@ -20,9 +19,10 @@ import {
   upsertSurfaceRow,
 } from './learning-content-ai';
 import {
-  findPublishedQuestionRow,
-  parseVisualInventoryJson,
-} from './writing-questions-service';
+  isTask1SurfaceStampCurrent,
+  requireTask1VisualInventory,
+} from './surface-task1-guard';
+import { findPublishedQuestionRow } from './writing-questions-service';
 
 const MAX_COMPLETION_TOKENS = 12_000;
 
@@ -46,23 +46,16 @@ export async function getOrGenerateWritingGuide(
 ): Promise<WritingGuideResponse | null> {
   const question = await findPublishedQuestionRow(readDb, questionId);
   if (!question) return null;
+  if (question.task !== 'task1' && question.task !== 'task2') {
+    throw new Error(`Unsupported writing task "${question.task}"`);
+  }
 
-  const inventory = parseVisualInventoryJson(question.visualInventoryJson);
+  const inventory = requireTask1VisualInventory(question);
   const cached = await readSurfaceRow(readDb, questionId, 'writing_guide', GUIDE_SCHEMA_VERSION);
 
   if (cached) {
     const cachedSections = extractCachedSections(cached.payloadJson);
-    const visualStampOk =
-      question.task !== 'task1' ||
-      !inventory ||
-      hasMatchingTask1VisualStamp(
-        {
-          task: question.task,
-          imageUrl: question.sourceImageUrl ?? undefined,
-          visualInventory: inventory,
-        },
-        cached.sourceHash,
-      );
+    const visualStampOk = isTask1SurfaceStampCurrent(question, inventory, cached.sourceHash);
 
     if (visualStampOk && isCachedWritingGuideCurrent(question.task, cachedSections)) {
       const parsed = writingGuideResponseSchema.safeParse({
@@ -73,10 +66,6 @@ export async function getOrGenerateWritingGuide(
       });
       if (parsed.success) return parsed.data;
     }
-  }
-
-  if (question.task !== 'task1' && question.task !== 'task2') {
-    throw new Error(`Unsupported writing task "${question.task}"`);
   }
 
   const visualInventoryText =

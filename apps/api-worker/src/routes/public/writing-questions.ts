@@ -9,9 +9,26 @@ import {
 } from '../../services/writing-questions-service';
 import type { AppEnv, WorkerDeps } from '../../types';
 
+function parseOptionalNumberQuery(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return undefined;
+  return Number(trimmed);
+}
+
 function logSurfaceFailure(scope: string, error: unknown): void {
   const message = error instanceof Error ? error.message : String(error);
-  console.error(`[${scope}] ${message}`);
+  const stack = error instanceof Error ? error.stack : undefined;
+  const causes: string[] = [];
+  let cause: unknown = error instanceof Error ? error.cause : undefined;
+  while (cause !== undefined && cause !== null && causes.length < 5) {
+    causes.push(cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause));
+    cause = cause instanceof Error ? cause.cause : undefined;
+  }
+  console.error(
+    `[${scope}] ${message}${causes.length > 0 ? ` | cause: ${causes.join(' <- ')}` : ''}`,
+    ...(stack ? [stack] : []),
+  );
 }
 
 export function createWritingQuestionsRoutes(deps?: WorkerDeps): Hono<AppEnv> {
@@ -27,8 +44,8 @@ export function createWritingQuestionsRoutes(deps?: WorkerDeps): Hono<AppEnv> {
       const result = await findPublishedQuestions(c.get('db'), {
         task,
         type,
-        limit: limitParam !== undefined ? Number(limitParam) : undefined,
-        offset: offsetParam !== undefined ? Number(offsetParam) : undefined,
+        limit: parseOptionalNumberQuery(limitParam),
+        offset: parseOptionalNumberQuery(offsetParam),
       });
       return c.json(result, 200);
     } catch (error) {

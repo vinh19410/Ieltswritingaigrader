@@ -41,18 +41,30 @@ export function getTaskFilterParam(task: LeaderboardTask): string | null {
   return task === 'all' ? null : task;
 }
 
+function buildGradingWhereClause(
+  sinceIso: string | null,
+  taskParam: string | null,
+  minOverallBand?: number,
+): SQL {
+  const predicates: SQL[] = [];
+  if (minOverallBand !== undefined) predicates.push(sql`overall_band >= ${minOverallBand}`);
+  if (sinceIso !== null) predicates.push(sql`graded_at >= ${sinceIso}`);
+  if (taskParam !== null) predicates.push(sql`task = ${taskParam}`);
+  return predicates.length === 0 ? sql`` : sql`WHERE ${sql.join(predicates, sql` AND `)}`;
+}
+
 function buildAggregatedCte(
   tab: LeaderboardTab,
   sinceIso: string | null,
   taskParam: string | null,
 ): SQL {
   if (tab === 'highest_band') {
+    const whereClause = buildGradingWhereClause(sinceIso, taskParam);
     return sql`
       aggregated AS (
         SELECT user_id, MAX(overall_band) AS metric, COUNT(*) AS total_submissions
         FROM grading_results
-        WHERE (${sinceIso} IS NULL OR graded_at >= ${sinceIso})
-          AND (${taskParam} IS NULL OR task = ${taskParam})
+        ${whereClause}
         GROUP BY user_id
         HAVING COUNT(*) >= 3
       )
@@ -60,6 +72,7 @@ function buildAggregatedCte(
   }
 
   if (tab === 'most_improved') {
+    const whereClause = buildGradingWhereClause(sinceIso, taskParam);
     return sql`
       ordered AS (
         SELECT
@@ -74,8 +87,7 @@ function buildAggregatedCte(
           ) AS last_band,
           COUNT(*) OVER (PARTITION BY user_id) AS total_submissions
         FROM grading_results
-        WHERE (${sinceIso} IS NULL OR graded_at >= ${sinceIso})
-          AND (${taskParam} IS NULL OR task = ${taskParam})
+        ${whereClause}
       ),
       aggregated AS (
         SELECT DISTINCT user_id, ROUND(last_band - first_band, 4) AS metric, total_submissions
@@ -85,13 +97,12 @@ function buildAggregatedCte(
     `;
   }
 
+  const whereClause = buildGradingWhereClause(sinceIso, taskParam, 4.0);
   return sql`
     aggregated AS (
       SELECT user_id, COUNT(*) AS metric, COUNT(*) AS total_submissions
       FROM grading_results
-      WHERE overall_band >= 4.0
-        AND (${sinceIso} IS NULL OR graded_at >= ${sinceIso})
-        AND (${taskParam} IS NULL OR task = ${taskParam})
+      ${whereClause}
       GROUP BY user_id
       HAVING COUNT(*) >= 3
     )

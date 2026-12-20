@@ -1,23 +1,18 @@
 import {
   GUIDE_SCHEMA_VERSION,
   sampleEssayResponseSchema,
-  type CollocationGroup,
-  type GuideSection,
   type SampleEssayResponse,
 } from '@writebuddy/contracts';
 import { toUtcIso24, type WriteBuddyD1Db } from '@writebuddy/db-d1';
 import {
   buildSampleEssayMessages,
   countVerbatimCollocationUsage,
-  createSampleSourceHash,
   IELTS_WRITING_FRAMEWORK_VERSION,
-  normalizeSampleEssaySections,
   parseGeneratedSampleEssay,
   runValidatedWritingGeneration,
   serializeVisualInventoryForPrompt,
   validateConfiguredMultimodalSource,
   type IeltsWritingTask,
-  type SampleEssayAnchors,
 } from '@writebuddy/domain';
 import type { WorkerEnv } from '../env';
 import type { WorkerDeps } from '../types';
@@ -28,45 +23,17 @@ import {
   upsertSurfaceRow,
 } from './learning-content-ai';
 import {
-  findPublishedQuestionRow,
-  parseVisualInventoryJson,
-} from './writing-questions-service';
+  buildSampleEssayAnchors,
+  computeSampleSourceHash,
+  ensureSampleEssayDependencies,
+  parseJsonSafe,
+  tryParseCachedSampleEssay,
+} from './sample-essay-anchors';
+import { requireTask1VisualInventory } from './surface-task1-guard';
+import { findPublishedQuestionRow } from './writing-questions-service';
 
 const MAX_COMPLETION_TOKENS = 8_000;
 const MIN_VERBATIM_COLLOCATIONS = 3;
-
-function parseJsonSafe(raw: string | undefined): unknown {
-  if (!raw) return undefined;
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return undefined;
-  }
-}
-
-function buildAnchors(guidePayload: unknown, collocationPayload: unknown): SampleEssayAnchors {
-  const guideSections =
-    typeof guidePayload === 'object' &&
-    guidePayload !== null &&
-    Array.isArray((guidePayload as { sections?: unknown }).sections)
-      ? ((guidePayload as { sections: GuideSection[] }).sections)
-      : undefined;
-
-  const collocationGroups =
-    typeof collocationPayload === 'object' &&
-    collocationPayload !== null &&
-    Array.isArray((collocationPayload as { groups?: unknown }).groups)
-      ? ((collocationPayload as { groups: CollocationGroup[] }).groups)
-      : undefined;
-
-  return {
-    guide: guideSections ? { sections: guideSections } : undefined,
-    collocations:
-      collocationGroups && collocationGroups.length > 0
-        ? { groups: collocationGroups }
-        : undefined,
-  };
-}
 
 export async function getOrGenerateSampleEssay(
   readDb: WriteBuddyD1Db,
@@ -81,48 +48,48 @@ export async function getOrGenerateSampleEssay(
   }
 
   const task: IeltsWritingTask = question.task;
-  const inventory = parseVisualInventoryJson(question.visualInventoryJson);
+  const inventory = requireTask1VisualInventory(question);
 
-  const [cachedSample, cachedGuide, cachedCollocations] = await Promise.all([
+  const [initialSample, initialGuide, initialCollocations] = await Promise.all([
     readSurfaceRow(readDb, questionId, 'sample_essay', IELTS_WRITING_FRAMEWORK_VERSION),
     readSurfaceRow(readDb, questionId, 'writing_guide', GUIDE_SCHEMA_VERSION),
     readSurfaceRow(readDb, questionId, 'collocations', COLLOCATION_PROMPT_VERSION),
   ]);
 
-  const guidePayload = parseJsonSafe(cachedGuide?.payloadJson);
-  const collocationPayload = parseJsonSafe(cachedCollocations?.payloadJson);
-  const sourceHash = createSampleSourceHash({
+  const initialSourceHash = computeSampleSourceHash(
+    question,
     task,
-    type: question.type,
-    prompt: question.promptText,
-    imageUrl: question.sourceImageUrl ?? undefined,
-    writingGuide: guidePayload,
-    collocationSuggestions: collocationPayload,
-    visualInventory: inventory,
-  });
+    parseJsonSafe(initialGuide?.payloadJson),
+    parseJsonSafe(initialCollocations?.payloadJson),
+    inventory,
+  );
+  const initialHit = tryParseCachedSampleEssay(task, questionId, initialSample, initialSourceHash);
+  if (initialHit) return initialHit;
 
-  if (cachedSample && cachedSample.sourceHash === sourceHash) {
-    const raw = parseJsonSafe(cachedSample.payloadJson);
-    const rawSections =
-      typeof raw === 'object' && raw !== null && Array.isArray((raw as { sections?: unknown }).sections)
-        ? (raw as { sections: unknown[] }).sections
-        : null;
-    if (rawSections) {
-      try {
-        const normalized = normalizeSampleEssaySections(task, rawSections);
-        const parsed = sampleEssayResponseSchema.safeParse({
-          questionId,
-          sections: normalized,
-          generatedAt: cachedSample.generatedAt,
-        });
-        if (parsed.success) return parsed.data;
-      } catch {
-        // Stale or malformed cached sections fall through to regeneration
-      }
-    }
-  }
+  const latest = await ensureSampleEssayDependencies(
+    readDb,
+    env,
+    question,
+    task,
+    inventory,
+    { sample: initialSample, guide: initialGuide, collocations: initialCollocations },
+    deps,
+  );
+  if (!latest) return null;
 
-  const anchors = buildAnchors(guidePayload, collocationPayload);
+  const guidePayload = parseJsonSafe(latest.guide?.payloadJson);
+  const collocationPayload = parseJsonSafe(latest.collocations?.payloadJson);
+  const sourceHash = computeSampleSourceHash(
+    question,
+    task,
+    guidePayload,
+    collocationPayload,
+    inventory,
+  );
+  const cachedAfterDeps = tryParseCachedSampleEssay(task, questionId, latest.sample, sourceHash);
+  if (cachedAfterDeps) return cachedAfterDeps;
+
+  const anchors = buildSampleEssayAnchors(guidePayload, collocationPayload);
   const phrases =
     anchors.collocations?.groups.flatMap((group) => group.items.map((item) => item.phrase)) ?? [];
   const visualInventoryText =
@@ -181,8 +148,8 @@ export async function getOrGenerateSampleEssay(
       generatedAt,
       payloadJson: JSON.stringify({ sections }),
     },
-    cachedSample
-      ? { sourceHash: cachedSample.sourceHash, generatedAt: cachedSample.generatedAt }
+    latest.sample
+      ? { sourceHash: latest.sample.sourceHash, generatedAt: latest.sample.generatedAt }
       : null,
   );
 
