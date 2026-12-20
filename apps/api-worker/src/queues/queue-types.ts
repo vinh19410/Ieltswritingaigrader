@@ -25,8 +25,19 @@ export interface TrackingRecomputeQueueMessage {
   userId: string;
 }
 
+export interface GradingCompletedQueueMessage {
+  type: 'grading.completed';
+  userId: string;
+  mode: 'single' | 'full-test';
+  sendKey: string;
+  deepLinkSubmissionId: string;
+  overallBand?: number;
+  breakdown?: Array<{ label: string; band: number }>;
+}
+
 export type EventsQueueMessage =
   | PaymentReceiptQueueMessage
   | DiscordWelcomeQueueMessage
   | OpsAlertQueueMessage
-  | TrackingRecomputeQueueMessage;
+  | TrackingRecomputeQueueMessage
+  | GradingCompletedQueueMessage;

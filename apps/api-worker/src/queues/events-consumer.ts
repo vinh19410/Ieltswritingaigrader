@@ -1,7 +1,12 @@
 import { createD1Client } from '@writebuddy/db-d1';
 import type { WorkerEnv } from '../env';
 import { sendDiscordWebhook } from '../services/discord-client';
+import {
+  buildTrackingStatsUpsert,
+  computeUserTrackingStats,
+} from '../services/tracking-stream';
 import type { WorkerDeps } from '../types';
+import { sendGradingCompletedEmail } from './grading-email-service';
 import { handlePaymentReceiptMessage } from './payment-receipt-handler';
 import type { EventsQueueMessage } from './queue-types';
 import { handleTrackingRecomputeBatch } from './tracking-handler';
@@ -55,6 +60,13 @@ export async function handleEventsQueueBatch(
           );
           msg.ack();
           break;
+        case 'grading.completed': {
+          const stats = await computeUserTrackingStats(db, body.userId, now);
+          await buildTrackingStatsUpsert(db, stats);
+          await sendGradingCompletedEmail(db, body, env, deps);
+          msg.ack();
+          break;
+        }
         default:
           console.warn('[events-consumer] Unknown message type; acking');
           msg.ack();

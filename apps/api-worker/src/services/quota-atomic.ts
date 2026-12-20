@@ -100,9 +100,10 @@ export async function reserveSlots(
   slotCount = 1,
   cap?: number,
   now: Date = new Date(),
+  freeDailyLimit: number = FREE_DAILY_GRADING_LIMIT,
 ): Promise<ReserveSlotsResult> {
   const { dateKey, resetAt } = getUtcQuotaWindow(now);
-  const effectiveCap = cap ?? (await resolveDailyCapForUser(db, userId, now));
+  const effectiveCap = cap ?? (await resolveDailyCapForUser(db, userId, now, freeDailyLimit));
   const safeTotal = Number.isFinite(effectiveCap) ? Math.max(0, Math.floor(effectiveCap)) : 0;
 
   if (!Number.isInteger(slotCount) || slotCount < 1 || safeTotal < 1 || slotCount > safeTotal) {
