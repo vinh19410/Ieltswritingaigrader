@@ -90,6 +90,18 @@ export async function findPublishedQuestions(
   });
 }
 
+export async function findQuestionRowById(
+  db: WriteBuddyD1Db,
+  id: string,
+): Promise<WritingQuestionRow | null> {
+  const rows = await db
+    .select()
+    .from(writingQuestions)
+    .where(eq(writingQuestions.id, id))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
 export async function findPublishedQuestionRow(
   db: WriteBuddyD1Db,
   id: string,

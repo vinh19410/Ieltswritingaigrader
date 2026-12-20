@@ -21,7 +21,11 @@ import {
   COLLOCATION_PROMPT_VERSION,
   getOrGenerateCollocations,
 } from './collocation-surface';
-import { readSurfaceRow, type SurfaceRow } from './learning-content-ai';
+import {
+  readSurfaceRow,
+  type SurfaceGenerateOptions,
+  type SurfaceRow,
+} from './learning-content-ai';
 import { isTask1SurfaceStampCurrent } from './surface-task1-guard';
 import { getOrGenerateWritingGuide } from './writing-guide-surface';
 import type { WritingQuestionRow } from './writing-questions-service';
@@ -121,10 +125,14 @@ export async function ensureSampleEssayDependencies(
   inventory: Task1VisualInventory | undefined,
   initial: SampleDependencyRows,
   deps?: WorkerDeps,
+  options?: SurfaceGenerateOptions,
 ): Promise<SampleDependencyRows | null> {
+  const depOptions = options?.allowUnpublished
+    ? { allowUnpublished: true, operatorUserId: options.operatorUserId }
+    : undefined;
   const [guideResult, collocationResult] = await Promise.allSettled([
-    getOrGenerateWritingGuide(readDb, env, question.id, deps),
-    getOrGenerateCollocations(readDb, env, question.id, deps),
+    getOrGenerateWritingGuide(readDb, env, question.id, deps, depOptions),
+    getOrGenerateCollocations(readDb, env, question.id, deps, depOptions),
   ]);
 
   if (guideResult.status === 'rejected') throw guideResult.reason;
