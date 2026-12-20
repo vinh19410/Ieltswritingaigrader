@@ -75,3 +75,31 @@ export function makePngBytes(extraPayloadBytes = 0): Uint8Array<ArrayBuffer> {
   }
   return bytes;
 }
+
+export function spyD1SqlQueries(baseEnv: WorkerEnv) {
+  const queries: string[] = [];
+  const wrap = (target: D1Database): D1Database =>
+    new Proxy(target, {
+      get(obj, prop, receiver) {
+        if (prop === 'withSession') {
+          const orig = obj.withSession?.bind(obj);
+          return (mode?: string) => wrap((orig ? orig(mode) : obj) as unknown as D1Database);
+        }
+        if (prop === 'prepare') {
+          return (sql: string) => {
+            queries.push(sql);
+            return obj.prepare(sql);
+          };
+        }
+        if (prop === 'exec') {
+          return (sql: string) => {
+            queries.push(sql);
+            return obj.exec(sql);
+          };
+        }
+        const val = Reflect.get(obj, prop, receiver);
+        return typeof val === 'function' ? val.bind(obj) : val;
+      },
+    });
+  return { queries, env: { ...baseEnv, DB: wrap(baseEnv.DB) } as WorkerEnv };
+}

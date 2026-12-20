@@ -93,22 +93,34 @@ async function cancelSafely(body: ReadableStream<Uint8Array> | null): Promise<vo
   }
 }
 
-export async function downloadBoundedSourceImage(
-  sourceUrl: string,
-  env: OpenAiOnlyEnv,
-  fetchImpl: FetchFn = fetch,
-): Promise<Uint8Array> {
-  const policy = {
+function buildWatermarkSourcePolicy(
+  env: Pick<WorkerEnv, 'SAMPLE_ESSAY_IMAGE_HOSTS' | 'R2_PUBLIC_URL'>,
+) {
+  return {
     configuredHosts: env.SAMPLE_ESSAY_IMAGE_HOSTS,
     defaultHosts: ['cms.youpass.vn'],
     r2PublicUrl: env.R2_PUBLIC_URL,
   };
-  const initial = validateConfiguredMultimodalSource(sourceUrl, policy);
-  if (!initial.ok) {
-    throw new HTTPException(400, { message: `URL ảnh không hợp lệ: ${initial.reason}` });
-  }
+}
 
-  let currentUrl = initial.url;
+export function validateWatermarkSourceUrl(
+  sourceUrl: string,
+  env: Pick<WorkerEnv, 'SAMPLE_ESSAY_IMAGE_HOSTS' | 'R2_PUBLIC_URL'>,
+): string {
+  const checked = validateConfiguredMultimodalSource(sourceUrl, buildWatermarkSourcePolicy(env));
+  if (!checked.ok) {
+    throw new HTTPException(400, { message: `URL ảnh không hợp lệ: ${checked.reason}` });
+  }
+  return checked.url;
+}
+
+export async function downloadBoundedSourceImage(
+  sourceUrl: string,
+  env: OpenAiOnlyEnv,
+  fetchImpl: FetchFn = fetch,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const policy = buildWatermarkSourcePolicy(env);
+  let currentUrl = validateWatermarkSourceUrl(sourceUrl, env);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT_MS);
 
@@ -121,7 +133,12 @@ export async function downloadBoundedSourceImage(
         if (!location || redirects === REMOVE_WATERMARK_MAX_REDIRECTS) {
           throw new HTTPException(400, { message: 'Quá số lần chuyển hướng URL ảnh' });
         }
-        const nextUrl = new URL(location, currentUrl).toString();
+        let nextUrl: string;
+        try {
+          nextUrl = new URL(location, currentUrl).toString();
+        } catch {
+          throw new HTTPException(400, { message: 'Redirect URL không hợp lệ' });
+        }
         const checked = validateConfiguredMultimodalSource(nextUrl, policy);
         if (!checked.ok) {
           throw new HTTPException(400, { message: `Redirect URL bị từ chối: ${checked.reason}` });
@@ -161,7 +178,7 @@ export async function downloadBoundedSourceImage(
       }
 
       if (total === 0) throw new HTTPException(400, { message: 'Ảnh gốc rỗng' });
-      const merged = new Uint8Array(total);
+      const merged = new Uint8Array(new ArrayBuffer(total));
       let offset = 0;
       for (const chunk of chunks) {
         merged.set(chunk, offset);

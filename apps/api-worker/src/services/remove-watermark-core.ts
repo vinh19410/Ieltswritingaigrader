@@ -90,9 +90,7 @@ export async function runRemoveWatermarkEditStep(
     form.set('size', 'auto');
     form.set('output_format', 'png');
     form.set('n', '1');
-    const safeBytes = new Uint8Array(originalBytes.byteLength);
-    safeBytes.set(originalBytes);
-    form.set('image', new Blob([safeBytes], { type: mime }), name);
+    form.set('image', new Blob([originalBytes], { type: mime }), name);
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), GPT_IMAGE_2_TIMEOUT_MS);
@@ -104,9 +102,26 @@ export async function runRemoveWatermarkEditStep(
         signal: controller.signal,
       });
       if (!res.ok) {
-        const errText = await res.text().catch(() => '');
+        let errorCode = 'unknown';
+        try {
+          const errJson = (await res.json()) as { error?: { code?: unknown; type?: unknown } };
+          const rawCode =
+            typeof errJson?.error?.code === 'string'
+              ? errJson.error.code
+              : typeof errJson?.error?.type === 'string'
+                ? errJson.error.type
+                : '';
+          if (/^[a-z0-9_]{1,64}$/i.test(rawCode)) {
+            errorCode = rawCode;
+          }
+        } catch {
+          // Non-JSON upstream error body; omit raw text to avoid leaking keys or proxy URLs.
+        }
+        console.error(
+          `[remove-watermark] OpenAI images.edit failed status=${res.status} code=${errorCode}`,
+        );
         throw new HTTPException(502, {
-          message: `OpenAI images.edit failed (${res.status}): ${errText.slice(0, 160)}`,
+          message: `OpenAI images.edit failed (HTTP ${res.status})`,
         });
       }
       const json = (await res.json()) as { data?: Array<{ b64_json?: string | null }> };

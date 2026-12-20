@@ -13,7 +13,10 @@ import {
   listFeedbackForAdmin,
   setFeedbackStatusForAdmin,
 } from '../../services/admin-feedback-service';
-import { getAdminUsageStats } from '../../services/admin-usage-stats';
+import {
+  getAdminUsageStats,
+  parseUsageStatsDateParam,
+} from '../../services/admin-usage-stats';
 import {
   getAdminUser,
   getAdminUserSubmission,
@@ -83,16 +86,9 @@ export function createAdminCoreRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   });
 
   router.get('/admin/usage-stats', auth, adminOnly, async (c) => {
-    const from = c.req.query('from');
-    const to = c.req.query('to');
+    const from = parseUsageStatsDateParam(c.req.query('from'), 'from');
+    const to = parseUsageStatsDateParam(c.req.query('to'), 'to');
     const rawModel = c.req.query('model');
-
-    if (from && Number.isNaN(Date.parse(from))) {
-      throw new HTTPException(400, { message: 'Invalid "from" date format' });
-    }
-    if (to && Number.isNaN(Date.parse(to))) {
-      throw new HTTPException(400, { message: 'Invalid "to" date format' });
-    }
 
     const modelValues = c.req.queries('model');
     if (modelValues && modelValues.length > 1) {

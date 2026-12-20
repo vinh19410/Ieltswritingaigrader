@@ -107,15 +107,25 @@ export async function updateAdminQuestion(
   if (body.sampleAnswer === null) delete meta.sampleAnswer;
   else if (typeof body.sampleAnswer === 'string') meta.sampleAnswer = body.sampleAnswer;
 
-  const nextContentHash = computeWritingQuestionContentHash({
-    task: nextTask,
-    type: nextType,
-    title: nextTitle,
-    prompt: nextPrompt,
-    imageUrl: nextImageUrl ?? undefined,
-    sourceImageUrl: meta.sourceImageUrl,
-    sourceUrl: nextSourceUrl ?? undefined,
-  });
+  const hashChanged =
+    nextTask !== existing.task ||
+    nextType !== existing.type ||
+    nextTitle !== existing.title ||
+    nextPrompt !== existing.promptText ||
+    (nextImageUrl ?? null) !== (existing.sourceImageUrl ?? null) ||
+    (nextSourceUrl ?? null) !== (existing.sourceUrl ?? null);
+
+  const nextContentHash = hashChanged
+    ? computeWritingQuestionContentHash({
+        task: nextTask,
+        type: nextType,
+        title: nextTitle,
+        prompt: nextPrompt,
+        imageUrl: nextImageUrl ?? undefined,
+        sourceImageUrl: meta.sourceImageUrl,
+        sourceUrl: nextSourceUrl ?? undefined,
+      })
+    : existing.contentHash;
 
   const essaySourceChanged =
     nextTask !== existing.task ||
