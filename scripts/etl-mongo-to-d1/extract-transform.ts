@@ -99,10 +99,13 @@ export function transformQuestionsDataset(
     const sourceUrl = optStr(doc.sourceUrl) ?? null;
     const imageUrl = optStr(doc.imageUrl);
     const docSourceImageUrl = optStr(doc.sourceImageUrl);
-    const sourceImageUrl = imageUrl ?? docSourceImageUrl ?? null;
-    if (sourceImageUrl && DATA_URI_RE.test(sourceImageUrl)) {
-      throw new Error(`data: URI is forbidden on source_image_url for ${id}`);
+    if (imageUrl && DATA_URI_RE.test(imageUrl)) {
+      throw new Error(`data: URI is forbidden on imageUrl for ${id}`);
     }
+    if (docSourceImageUrl && DATA_URI_RE.test(docSourceImageUrl)) {
+      throw new Error(`data: URI is forbidden on sourceImageUrl for ${id}`);
+    }
+    const sourceImageUrl = imageUrl ?? docSourceImageUrl ?? null;
 
     const contentHash =
       optStr(doc.contentHash) ??

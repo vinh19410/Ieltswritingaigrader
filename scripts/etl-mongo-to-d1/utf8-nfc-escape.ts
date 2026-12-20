@@ -63,7 +63,7 @@ export function extractObjectIdHex(rawId: unknown): string {
   if (!candidate || !OBJECT_ID_HEX_RE.test(candidate)) {
     throw new RangeError(`Invalid 24-char hex ObjectId: ${JSON.stringify(rawId)}`);
   }
-  return candidate;
+  return candidate.toLowerCase();
 }
 
 function unwrapExtendedJsonObject(obj: Record<string, unknown>): { matched: boolean; value: unknown } {
@@ -122,6 +122,10 @@ export function sanitizeJsonValue(value: unknown): unknown {
   return normalizeCleanText(String(value));
 }
 
+export function sqlEscape(value: string): string {
+  return `'${value.replace(/'/g, "''")}'`;
+}
+
 export function sqlLiteral(value: string | number | boolean | null | undefined): string {
   if (value === null || value === undefined) return 'NULL';
   if (typeof value === 'boolean') return value ? '1' : '0';
@@ -131,8 +135,7 @@ export function sqlLiteral(value: string | number | boolean | null | undefined):
     }
     return String(value);
   }
-  const clean = normalizeCleanText(value).replace(/'/g, "''");
-  return `'${clean}'`;
+  return sqlEscape(normalizeCleanText(value));
 }
 
 export function canonicalizeJson(value: unknown): unknown {
