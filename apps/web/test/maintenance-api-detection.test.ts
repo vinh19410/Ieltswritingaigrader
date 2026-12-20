@@ -85,6 +85,15 @@ describe('maintenance API detection & recovery', () => {
     const disFetch = async () => new Response(JSON.stringify({ ok: true, mongo: 'disconnected' }), { status: 200 })
     assert.equal((await checkMaintenanceRecovery({ apiBaseUrl: 'https://api.writebuddy.io.vn', fetchImpl: disFetch })).status, 'still_maintenance')
 
+    const d1OkFetch = async () => new Response(JSON.stringify({ status: 'ok', db: 'd1' }), { status: 200 })
+    assert.equal((await checkMaintenanceRecovery({ apiBaseUrl: 'https://api.writebuddy.io.vn', fetchImpl: d1OkFetch })).status, 'restored')
+
+    const d1Err200Fetch = async () => new Response(JSON.stringify({ status: 'error', db: 'd1' }), { status: 200 })
+    assert.equal((await checkMaintenanceRecovery({ apiBaseUrl: 'https://api.writebuddy.io.vn', fetchImpl: d1Err200Fetch })).status, 'still_maintenance')
+
+    const d1Err503Fetch = async () => new Response(JSON.stringify({ status: 'error', db: 'd1' }), { status: 503 })
+    assert.equal((await checkMaintenanceRecovery({ apiBaseUrl: 'https://api.writebuddy.io.vn', fetchImpl: d1Err503Fetch })).status, 'still_maintenance')
+
     const maintResult = await checkMaintenanceRecovery({
       apiBaseUrl: 'https://api.writebuddy.io.vn',
       fetchImpl: async () =>

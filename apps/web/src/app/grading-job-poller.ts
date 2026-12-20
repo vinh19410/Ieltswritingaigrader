@@ -1,0 +1,185 @@
+import {
+  PRICING_TIERS,
+  gradingJobAcceptedResponseSchema,
+  gradingJobPollResponseSchema,
+} from '@writebuddy/contracts'
+
+export const GRADING_POLL_BACKOFF_MS = [1_500, 3_000, 5_000] as const
+export const GRADING_POLL_DEFAULT_TIMEOUT_MS = 240_000
+export const GRADING_POLL_MAX_TRANSIENT_ERRORS = 3
+
+export interface QuotaInfo {
+  remaining: number
+  resetAt: string
+  total: number
+}
+
+export class QuotaExceededError extends Error {
+  public resetAt: string
+  constructor(resetAt: string) {
+    super('Đã hết lượt chấm hôm nay')
+    this.name = 'QuotaExceededError'
+    this.resetAt = resetAt
+  }
+}
+
+export function parseQuotaHeaders(res: Response): QuotaInfo | null {
+  const remaining = res.headers.get('X-RateLimit-Remaining')
+  if (remaining === null) return null
+  return {
+    remaining: Number.parseInt(remaining, 10),
+    resetAt: res.headers.get('X-RateLimit-Reset') ?? '',
+    total: PRICING_TIERS.free.dailyGradingLimit,
+  }
+}
+
+export interface SubmitAndPollJobOptions<T> {
+  apiBaseUrl: string
+  submitPath: string
+  body?: BodyInit | null
+  headers?: Record<string, string>
+  getAuthHeaders: () => Promise<Record<string, string>>
+  fetchImpl?: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+  extractSyncResult?: (body: unknown) => T
+  extractJobResult?: (result: unknown) => T
+  fallbackErrorPrefix?: string
+  idempotencyKey?: string
+  backoffMs?: readonly number[]
+  timeoutMs?: number
+  maxTransientErrors?: number
+  signal?: AbortSignal
+  now?: () => number
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
+}
+
+export interface SubmitAndPollJobResult<T> {
+  data: T
+  quota: QuotaInfo | null
+  jobId?: string
+}
+
+function defaultSleep(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) return Promise.reject(new DOMException('Aborted', 'AbortError'))
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(new DOMException('Aborted', 'AbortError'))
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
+function createIdempotencyKey(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') return globalThis.crypto.randomUUID()
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
+async function throwSubmitHttpError(res: Response, fallbackPrefix: string): Promise<never> {
+  const err = await res.json().catch(() => ({}))
+  if (res.status === 429) {
+    const quotaErr = err as { code?: string; resetAt?: string }
+    if (quotaErr.code === 'QUOTA_EXCEEDED' || quotaErr.code === 'DAILY_LIMIT_REACHED') {
+      throw new QuotaExceededError(quotaErr.resetAt ?? '')
+    }
+  }
+  const message = (err as { message?: string }).message
+  throw new Error(typeof message === 'string' && message.trim() ? message : `${fallbackPrefix}: ${res.status}`)
+}
+
+export function unwrapGradingResult<T>(payload: unknown): T {
+  if (payload && typeof payload === 'object' && 'result' in payload && (payload as { result?: unknown }).result !== undefined) {
+    return (payload as { result: T }).result
+  }
+  return payload as T
+}
+
+export async function submitAndPollJob<T>(
+  options: SubmitAndPollJobOptions<T>,
+): Promise<SubmitAndPollJobResult<T>> {
+  const {
+    apiBaseUrl,
+    submitPath,
+    body,
+    headers: extraHeaders,
+    getAuthHeaders,
+    fetchImpl = globalThis.fetch,
+    extractSyncResult = (raw) => raw as T,
+    extractJobResult = (raw) => raw as T,
+    fallbackErrorPrefix = 'Grading failed',
+    idempotencyKey = createIdempotencyKey(),
+    backoffMs = GRADING_POLL_BACKOFF_MS,
+    timeoutMs = GRADING_POLL_DEFAULT_TIMEOUT_MS,
+    maxTransientErrors = GRADING_POLL_MAX_TRANSIENT_ERRORS,
+    signal,
+    now = () => Date.now(),
+    sleep = defaultSleep,
+  } = options
+
+  const baseUrl = apiBaseUrl.replace(/\/+$/, '')
+  const submitRes = await fetchImpl(`${baseUrl}${submitPath}`, {
+    method: 'POST',
+    headers: { ...extraHeaders, ...(await getAuthHeaders()), 'Idempotency-Key': idempotencyKey },
+    body,
+    signal,
+  })
+  if (!submitRes.ok) await throwSubmitHttpError(submitRes, fallbackErrorPrefix)
+
+  let quota = parseQuotaHeaders(submitRes)
+  const submitBody: unknown = await submitRes.json()
+  if (submitRes.status !== 202) {
+    return { data: extractSyncResult(submitBody), quota }
+  }
+
+  const accepted = gradingJobAcceptedResponseSchema.parse(submitBody)
+  const jobUrl = `${baseUrl}/grading/jobs/${encodeURIComponent(accepted.jobId)}`
+  const deadline = now() + timeoutMs
+  let attempt = 0
+  let transientErrors = 0
+  let skipInitialDelay = accepted.status === 'completed' || accepted.status === 'failed'
+
+  while (true) {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+    if (now() >= deadline) throw new Error('Grading job timed out. Please try again.')
+
+    if (!skipInitialDelay) {
+      const delayMs = backoffMs[Math.min(attempt, backoffMs.length - 1)] ?? 5_000
+      attempt += 1
+      await sleep(delayMs, signal)
+    }
+    skipInitialDelay = false
+
+    let pollRes: Response
+    try {
+      pollRes = await fetchImpl(jobUrl, { method: 'GET', headers: await getAuthHeaders(), signal })
+    } catch (err) {
+      if (signal?.aborted) throw err
+      if (++transientErrors > maxTransientErrors) {
+        throw err instanceof Error ? err : new Error('Failed to poll grading job')
+      }
+      continue
+    }
+
+    if (pollRes.status >= 500 || pollRes.status === 408 || pollRes.status === 429) {
+      if (++transientErrors > maxTransientErrors) {
+        throw new Error(`Grading job poll failed: ${pollRes.status}`)
+      }
+      continue
+    }
+    if (!pollRes.ok) await throwSubmitHttpError(pollRes, 'Grading job poll failed')
+
+    transientErrors = 0
+    if (!quota) quota = parseQuotaHeaders(pollRes)
+    const pollBody = gradingJobPollResponseSchema.parse(await pollRes.json())
+
+    if (pollBody.status === 'completed') {
+      return { data: extractJobResult(pollBody.result), quota, jobId: accepted.jobId }
+    }
+    if (pollBody.status === 'failed') {
+      throw new Error(pollBody.errorMessage || pollBody.errorCode || `${fallbackErrorPrefix}: job failed`)
+    }
+  }
+}
