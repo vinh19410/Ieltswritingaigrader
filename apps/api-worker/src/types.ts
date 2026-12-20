@@ -1,6 +1,15 @@
 import type { D1ReadMode, WriteBuddyD1Db } from '@writebuddy/db-d1';
 import type { DomainChatMessageParam } from '@writebuddy/domain';
 import type { WorkerEnv } from './env';
+import type { VisualHashIdentity } from './extraction/visual-hash-stream';
+import type {
+  GradingLlmCallInput,
+  GradingLlmCallResult,
+  GradingWorkflowParams,
+  OpenAiFileExtractInput,
+  RewriteLlmCallInput,
+  RewriteLlmCallResult,
+} from './workflows/grading-types';
 
 export interface WorkerVariables {
   db: WriteBuddyD1Db;
@@ -74,5 +83,13 @@ export interface WorkerDeps {
   getClerkUserEmail?: ClerkUserEmailResolver;
   fetchFn?: FetchFn;
   completeChat?: ChatCompleter;
+  gradeWithOpenAi?: (input: GradingLlmCallInput, env: WorkerEnv) => Promise<GradingLlmCallResult>;
+  rewriteWithOpenAi?: (input: RewriteLlmCallInput, env: WorkerEnv) => Promise<RewriteLlmCallResult>;
+  extractViaOpenAiFileBridge?: (input: OpenAiFileExtractInput, env: WorkerEnv) => Promise<string>;
+  resolveVisualHash?: (imageUrl: string, env: WorkerEnv) => Promise<VisualHashIdentity | undefined>;
+  createGradingWorkflow?: (
+    options: { id: string; params: GradingWorkflowParams },
+    env: WorkerEnv,
+  ) => Promise<void>;
   now?: () => Date;
 }

@@ -4,6 +4,8 @@ import { d1ModeMiddleware } from './middleware/d1-mode';
 import { errorHandler } from './middleware/error-handler';
 import { handleEventsQueueBatch } from './queues/events-consumer';
 import type { EventsQueueMessage } from './queues/queue-types';
+import { createGradingJobRoutes } from './routes/grading/grading-jobs';
+import { createGradingSubmitRoutes } from './routes/grading/grading-submit';
 import { createPaymentOrderRoutes } from './routes/payment/orders';
 import { createSepayWebhookRoutes } from './routes/payment/sepay-webhook';
 import { createSubscriptionRoutes } from './routes/payment/subscription';
@@ -12,6 +14,7 @@ import { createHealthVersionRoutes } from './routes/public/health-version';
 import { createLeaderboardRoutes } from './routes/public/leaderboard';
 import { createVocabularyRoutes } from './routes/public/vocabulary';
 import { createWritingQuestionsRoutes } from './routes/public/writing-questions';
+import { createUploadPresignRoutes } from './routes/uploads/presign';
 import { createFeedbackRoutes } from './routes/user/feedback';
 import { createOnboardingRoutes } from './routes/user/onboarding';
 import { createQuotaRoutes } from './routes/user/quota';
@@ -24,6 +27,7 @@ import { createClerkWebhookRoutes } from './routes/webhooks/clerk-webhook';
 import type { AppEnv, WorkerDeps } from './types';
 
 export { PaymentSessionDO } from './durable-objects/payment-session-do';
+export { GradingWorkflow } from './workflows/grading-workflow';
 
 export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
   const instance = new Hono<AppEnv>();
@@ -52,6 +56,11 @@ export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
   instance.route('/', createSubscriptionRoutes(deps));
   instance.route('/', createSepayWebhookRoutes(deps));
   instance.route('/', createClerkWebhookRoutes(deps));
+
+  // Direct-to-R2 Uploads & Async Grading Workflows (Phase 02 P2-B1, all first-primary)
+  instance.route('/', createUploadPresignRoutes(deps));
+  instance.route('/', createGradingSubmitRoutes(deps));
+  instance.route('/', createGradingJobRoutes(deps));
 
   instance.onError(errorHandler);
 

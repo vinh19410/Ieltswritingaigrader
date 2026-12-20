@@ -7,7 +7,7 @@ import type { PaymentReceiptQueueMessage } from './queue-types';
 
 const DEFAULT_FROM_EMAIL = 'noreply@writebuddy.vn';
 
-async function resolveClerkEmailDefault(
+export async function resolveClerkEmailDefault(
   userId: string,
   env: WorkerEnv,
 ): Promise<string | null> {

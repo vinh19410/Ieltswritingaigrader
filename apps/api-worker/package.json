@@ -14,7 +14,9 @@
     "@writebuddy/contracts": "workspace:*",
     "@writebuddy/db-d1": "workspace:*",
     "@writebuddy/domain": "workspace:*",
+    "aws4fetch": "^1.0.20",
     "drizzle-orm": "^0.45.4",
+    "fflate": "^0.8.4",
     "hono": "^4.13.27",
     "openai": "^5.8.0",
     "zod": "^4.4.3"

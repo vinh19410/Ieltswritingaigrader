@@ -1,9 +1,12 @@
 import type { PaymentSessionDO } from './durable-objects/payment-session-do';
 import type { EventsQueueMessage } from './queues/queue-types';
+import type { GradingWorkflowParams } from './workflows/grading-types';
 
 export interface WorkerEnv {
   DB: D1Database;
   LEADERBOARD_KV: KVNamespace;
+  R2_BUCKET?: R2Bucket;
+  GRADING_WORKFLOW?: Workflow<GradingWorkflowParams>;
   PAYMENT_SESSION_DO?: DurableObjectNamespace<PaymentSessionDO>;
   EVENTS_QUEUE?: Queue<EventsQueueMessage>;
   APP_VERSION?: string;
@@ -19,8 +22,17 @@ export interface WorkerEnv {
   OPENAI_API_KEY?: string;
   OPENAI_BASE_URL?: string;
   OPENAI_MODEL?: string;
+  OPENAI_MODEL_TASK1?: string;
+  OPENAI_VISION_MODEL?: string;
+  OPENAI_VISION_API_KEY?: string;
+  OPENAI_VISION_BASE_URL?: string;
   SAMPLE_ESSAY_IMAGE_HOSTS?: string;
   R2_PUBLIC_URL?: string;
+  R2_ACCOUNT_ID?: string;
+  R2_BUCKET_NAME?: string;
+  R2_ACCESS_KEY_ID?: string;
+  R2_SECRET_ACCESS_KEY?: string;
+  WEB_APP_ORIGIN?: string;
   SEPAY_WEBHOOK_KEY?: string;
   SEPAY_BANK_CODE?: string;
   SEPAY_ACCOUNT_NUMBER?: string;

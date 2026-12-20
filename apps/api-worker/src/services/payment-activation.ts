@@ -137,22 +137,19 @@ export async function activateOrderAtomically(
     return 'already_activated';
   }
 
-  await db
+  const updated = await db
     .update(transactions)
-    .set({
-      status: 'manual_review',
-      orderId: order.id,
-      userId: order.userId,
-      orderCode: order.orderCode,
-      updatedAt: nowIso,
-    })
-    .where(and(eq(transactions.sepayId, sepayId), ne(transactions.status, 'activated')));
+    .set({ status: 'manual_review', orderId: order.id, userId: order.userId, orderCode: order.orderCode, updatedAt: nowIso })
+    .where(and(eq(transactions.sepayId, sepayId), ne(transactions.status, 'activated'), ne(transactions.status, 'manual_review')))
+    .returning({ id: transactions.id });
 
-  await enqueueOpsAlert(env, {
-    level: 'error',
-    title: 'SePay duplicate payment on concurrently completed order',
-    details: `sepayId=${sepayId} orderId=${order.id} orderCode=${order.orderCode}`,
-  });
+  if (updated.length > 0) {
+    await enqueueOpsAlert(env, {
+      level: 'error',
+      title: 'SePay duplicate payment on concurrently completed order',
+      details: `sepayId=${sepayId} orderId=${order.id} orderCode=${order.orderCode}`,
+    });
+  }
 
   return 'order_already_completed';
 }
