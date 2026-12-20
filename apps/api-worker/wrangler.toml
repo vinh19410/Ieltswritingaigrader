@@ -27,6 +27,11 @@ name = "grading-workflow"
 binding = "GRADING_WORKFLOW"
 class_name = "GradingWorkflow"
 
+[[workflows]]
+name = "remove-watermark-workflow"
+binding = "REMOVE_WATERMARK_WORKFLOW"
+class_name = "RemoveWatermarkWorkflow"
+
 [[durable_objects.bindings]]
 name = "PAYMENT_SESSION_DO"
 class_name = "PaymentSessionDO"

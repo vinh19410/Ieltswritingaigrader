@@ -21,6 +21,7 @@ import {
   completeLearningChat,
   readSurfaceRow,
   upsertSurfaceRow,
+  type SurfaceGenerateOptions,
 } from './learning-content-ai';
 import {
   buildSampleEssayAnchors,
@@ -30,7 +31,10 @@ import {
   tryParseCachedSampleEssay,
 } from './sample-essay-anchors';
 import { requireTask1VisualInventory } from './surface-task1-guard';
-import { findPublishedQuestionRow } from './writing-questions-service';
+import {
+  findPublishedQuestionRow,
+  findQuestionRowById,
+} from './writing-questions-service';
 
 const MAX_COMPLETION_TOKENS = 8_000;
 const MIN_VERBATIM_COLLOCATIONS = 3;
@@ -40,8 +44,11 @@ export async function getOrGenerateSampleEssay(
   env: WorkerEnv,
   questionId: string,
   deps?: WorkerDeps,
+  options?: SurfaceGenerateOptions,
 ): Promise<SampleEssayResponse | null> {
-  const question = await findPublishedQuestionRow(readDb, questionId);
+  const question = options?.allowUnpublished
+    ? await findQuestionRowById(readDb, questionId)
+    : await findPublishedQuestionRow(readDb, questionId);
   if (!question) return null;
   if (question.task !== 'task1' && question.task !== 'task2') {
     throw new Error(`Unsupported writing task "${question.task}"`);
@@ -63,7 +70,9 @@ export async function getOrGenerateSampleEssay(
     parseJsonSafe(initialCollocations?.payloadJson),
     inventory,
   );
-  const initialHit = tryParseCachedSampleEssay(task, questionId, initialSample, initialSourceHash);
+  const initialHit = !options?.force
+    ? tryParseCachedSampleEssay(task, questionId, initialSample, initialSourceHash)
+    : null;
   if (initialHit) return initialHit;
 
   const latest = await ensureSampleEssayDependencies(
@@ -74,6 +83,7 @@ export async function getOrGenerateSampleEssay(
     inventory,
     { sample: initialSample, guide: initialGuide, collocations: initialCollocations },
     deps,
+    options,
   );
   if (!latest) return null;
 
@@ -86,7 +96,9 @@ export async function getOrGenerateSampleEssay(
     collocationPayload,
     inventory,
   );
-  const cachedAfterDeps = tryParseCachedSampleEssay(task, questionId, latest.sample, sourceHash);
+  const cachedAfterDeps = !options?.force
+    ? tryParseCachedSampleEssay(task, questionId, latest.sample, sourceHash)
+    : null;
   if (cachedAfterDeps) return cachedAfterDeps;
 
   const anchors = buildSampleEssayAnchors(guidePayload, collocationPayload);
@@ -151,6 +163,7 @@ export async function getOrGenerateSampleEssay(
     latest.sample
       ? { sourceHash: latest.sample.sourceHash, generatedAt: latest.sample.generatedAt }
       : null,
+    Boolean(options?.force),
   );
 
   return sampleEssayResponseSchema.parse({

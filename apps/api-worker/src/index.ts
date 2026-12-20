@@ -6,6 +6,9 @@ import { handleEventsQueueBatch } from './queues/events-consumer';
 import type { EventsQueueMessage } from './queues/queue-types';
 import { createGradingJobRoutes } from './routes/grading/grading-jobs';
 import { createGradingSubmitRoutes } from './routes/grading/grading-submit';
+import { createAdminCoreRoutes } from './routes/admin/admin-core';
+import { createAdminLearningContentRoutes } from './routes/admin/admin-learning-content';
+import { createAdminWritingQuestionsRoutes } from './routes/admin/admin-writing-questions';
 import { createPaymentOrderRoutes } from './routes/payment/orders';
 import { createSepayWebhookRoutes } from './routes/payment/sepay-webhook';
 import { createSubscriptionRoutes } from './routes/payment/subscription';
@@ -28,6 +31,7 @@ import type { AppEnv, WorkerDeps } from './types';
 
 export { PaymentSessionDO } from './durable-objects/payment-session-do';
 export { GradingWorkflow } from './workflows/grading-workflow';
+export { RemoveWatermarkWorkflow } from './workflows/remove-watermark-workflow';
 
 export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
   const instance = new Hono<AppEnv>();
@@ -61,6 +65,11 @@ export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
   instance.route('/', createUploadPresignRoutes(deps));
   instance.route('/', createGradingSubmitRoutes(deps));
   instance.route('/', createGradingJobRoutes(deps));
+
+  // Admin Controllers & RemoveWatermarkWorkflow (Phase 02 P2-B2, all first-primary)
+  instance.route('/', createAdminCoreRoutes(deps));
+  instance.route('/', createAdminWritingQuestionsRoutes(deps));
+  instance.route('/', createAdminLearningContentRoutes(deps));
 
   instance.onError(errorHandler);
 

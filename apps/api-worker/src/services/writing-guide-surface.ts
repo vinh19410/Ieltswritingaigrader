@@ -17,12 +17,16 @@ import {
   completeLearningChat,
   readSurfaceRow,
   upsertSurfaceRow,
+  type SurfaceGenerateOptions,
 } from './learning-content-ai';
 import {
   isTask1SurfaceStampCurrent,
   requireTask1VisualInventory,
 } from './surface-task1-guard';
-import { findPublishedQuestionRow } from './writing-questions-service';
+import {
+  findPublishedQuestionRow,
+  findQuestionRowById,
+} from './writing-questions-service';
 
 const MAX_COMPLETION_TOKENS = 12_000;
 
@@ -43,8 +47,11 @@ export async function getOrGenerateWritingGuide(
   env: WorkerEnv,
   questionId: string,
   deps?: WorkerDeps,
+  options?: SurfaceGenerateOptions,
 ): Promise<WritingGuideResponse | null> {
-  const question = await findPublishedQuestionRow(readDb, questionId);
+  const question = options?.allowUnpublished
+    ? await findQuestionRowById(readDb, questionId)
+    : await findPublishedQuestionRow(readDb, questionId);
   if (!question) return null;
   if (question.task !== 'task1' && question.task !== 'task2') {
     throw new Error(`Unsupported writing task "${question.task}"`);
@@ -53,7 +60,7 @@ export async function getOrGenerateWritingGuide(
   const inventory = requireTask1VisualInventory(question);
   const cached = await readSurfaceRow(readDb, questionId, 'writing_guide', GUIDE_SCHEMA_VERSION);
 
-  if (cached) {
+  if (cached && !options?.force) {
     const cachedSections = extractCachedSections(cached.payloadJson);
     const visualStampOk = isTask1SurfaceStampCurrent(question, inventory, cached.sourceHash);
 
@@ -116,6 +123,7 @@ export async function getOrGenerateWritingGuide(
       payloadJson: JSON.stringify({ sections }),
     },
     cached ? { sourceHash: cached.sourceHash, generatedAt: cached.generatedAt } : null,
+    Boolean(options?.force),
   );
 
   return writingGuideResponseSchema.parse({

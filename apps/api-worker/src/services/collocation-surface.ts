@@ -16,6 +16,7 @@ import {
   completeLearningChat,
   readSurfaceRow,
   upsertSurfaceRow,
+  type SurfaceGenerateOptions,
 } from './learning-content-ai';
 import {
   isTask1SurfaceStampCurrent,
@@ -23,13 +24,14 @@ import {
 } from './surface-task1-guard';
 import {
   findPublishedQuestionRow,
+  findQuestionRowById,
   type WritingQuestionRow,
 } from './writing-questions-service';
 
 export const COLLOCATION_PROMPT_VERSION = '2026-08-15-v1';
 const MAX_COMPLETION_TOKENS = 6_000;
 
-function parseCollocationGroups(groups: unknown): CollocationGroup[] {
+export function parseCollocationGroups(groups: unknown): CollocationGroup[] {
   if (!Array.isArray(groups) || groups.length === 0) {
     throw new Error('Invalid AI response format: expected non-empty groups array');
   }
@@ -60,6 +62,14 @@ function parseCollocationGroups(groups: unknown): CollocationGroup[] {
     });
     return { category, items };
   });
+}
+
+export function toCurrentCollocationGroups(groups: unknown): CollocationGroup[] | null {
+  try {
+    return parseCollocationGroups(groups);
+  } catch {
+    return null;
+  }
 }
 
 function buildTask1Guidance(questionType: string): string {
@@ -98,8 +108,11 @@ export async function getOrGenerateCollocations(
   env: WorkerEnv,
   questionId: string,
   deps?: WorkerDeps,
+  options?: SurfaceGenerateOptions,
 ): Promise<CollocationSuggestionsResponse | null> {
-  const question = await findPublishedQuestionRow(readDb, questionId);
+  const question = options?.allowUnpublished
+    ? await findQuestionRowById(readDb, questionId)
+    : await findPublishedQuestionRow(readDb, questionId);
   if (!question) return null;
   if (question.task !== 'task1' && question.task !== 'task2') {
     throw new Error(`Unsupported writing task "${question.task}"`);
@@ -108,7 +121,7 @@ export async function getOrGenerateCollocations(
   const inventory = requireTask1VisualInventory(question);
   const cached = await readSurfaceRow(readDb, questionId, 'collocations', COLLOCATION_PROMPT_VERSION);
 
-  if (cached) {
+  if (cached && !options?.force) {
     const visualStampOk = isTask1SurfaceStampCurrent(question, inventory, cached.sourceHash);
     if (visualStampOk) {
       try {
@@ -165,6 +178,7 @@ export async function getOrGenerateCollocations(
       payloadJson: JSON.stringify({ groups }),
     },
     cached ? { sourceHash: cached.sourceHash, generatedAt: cached.generatedAt } : null,
+    Boolean(options?.force),
   );
 
   return collocationSuggestionsResponseSchema.parse({
