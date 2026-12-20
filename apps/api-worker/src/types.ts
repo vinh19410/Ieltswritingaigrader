@@ -1,7 +1,7 @@
 import type { AdminRole } from '@writebuddy/contracts';
 import type { D1ReadMode, WriteBuddyD1Db } from '@writebuddy/db-d1';
 import type { DomainChatMessageParam } from '@writebuddy/domain';
-import type { WorkerEnv } from './env';
+import type { RateLimiterBinding, WorkerEnv } from './env';
 import type { VisualHashIdentity } from './extraction/visual-hash-stream';
 import type { OpenAiOnlyEnv, RemoveWatermarkImageEditInput } from './services/remove-watermark-core';
 import type {
@@ -19,6 +19,8 @@ export interface WorkerVariables {
   d1Mode: D1ReadMode;
   userId: string | null;
   adminRole?: AdminRole;
+  internalActor?: string;
+  internalItemCount?: number;
 }
 
 export type AppEnv = {
@@ -102,6 +104,11 @@ export type ChatCompleter = (
   env: WorkerEnv,
 ) => Promise<ChatCompletionResult>;
 
+export type CfAccessJwtVerifier = (
+  jwt: string,
+  env: WorkerEnv,
+) => Promise<boolean>;
+
 export interface WorkerDeps {
   verifyClerkToken?: ClerkTokenVerifier;
   getClerkUserProfile?: ClerkUserProfileResolver;
@@ -130,5 +137,7 @@ export interface WorkerDeps {
     jobId: string,
     env: WorkerEnv,
   ) => Promise<unknown>;
+  internalRateLimiter?: RateLimiterBinding;
+  verifyCfAccessJwt?: CfAccessJwtVerifier;
   now?: () => Date;
 }

@@ -59,3 +59,28 @@ export async function findOrphanCandidates(
 
   return orphanCandidates;
 }
+
+export async function findOrphanCandidatesViaInternalApi(
+  client: {
+    findOrphanCandidates(
+      records: Array<{ sourceUrl: string; contentHash: string }>,
+    ): Promise<OrphanCandidate[]>;
+  },
+  hashedRecords: HashedWritingQuestionRecord[],
+): Promise<OrphanCandidate[]> {
+  const recordsWithSourceUrl = hashedRecords.filter(
+    (record): record is HashedWritingQuestionRecord & { sourceUrl: string } =>
+      Boolean(record.sourceUrl),
+  );
+
+  if (recordsWithSourceUrl.length === 0) {
+    return [];
+  }
+
+  return client.findOrphanCandidates(
+    recordsWithSourceUrl.map((record) => ({
+      sourceUrl: record.sourceUrl,
+      contentHash: record.contentHash,
+    })),
+  );
+}

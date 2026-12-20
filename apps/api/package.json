@@ -9,6 +9,7 @@
     "start:prod": "node dist/main.js",
     "crawl:youpass-task1": "nest start --entryFile cli -- crawl-youpass",
     "crawl:youpass-task2": "nest start --entryFile cli -- crawl-youpass-task2",
+    "crawl:youpass-internal": "tsx src/commands/run-crawl-youpass-cli.ts",
     "import:writing-questions": "nest start --entryFile cli -- import",
     "prewarm:sample-essay-framework": "nest start --entryFile cli -- prewarm-sample-essay-framework",
     "prewarm:writing-guide": "nest start --entryFile cli -- prewarm-writing-guide",
