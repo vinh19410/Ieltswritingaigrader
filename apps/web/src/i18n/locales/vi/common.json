@@ -300,7 +300,7 @@
     "essayPlaceholder": "Nhập toàn bộ bài viết của bạn tại đây…",
     "essayUploadLabel": "Bài viết (ảnh / PDF / DOCX)",
     "essayUploadHint": "Tải lên bài viết",
-    "essayUploadAccept": "JPG, PNG, WEBP, HEIC, PDF, DOCX — tối đa 10 MB",
+    "essayUploadAccept": "JPG, PNG, WEBP, PDF, DOCX — tối đa 10 MB",
     "essayUploadTooBig": "Tệp phải nhỏ hơn 10 MB.",
     "essayUploadUnsupported": "Vui lòng tải lên ảnh, PDF hoặc DOCX.",
     "essayUploadRemove": "Xoá tệp bài viết",

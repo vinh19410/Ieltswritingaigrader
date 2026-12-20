@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import type { WorkerEnv } from './env';
+import { corsMiddleware } from './middleware/cors';
 import { d1ModeMiddleware } from './middleware/d1-mode';
 import { errorHandler } from './middleware/error-handler';
 import { handleEventsQueueBatch } from './queues/events-consumer';
@@ -16,6 +17,7 @@ import { createSubscriptionRoutes } from './routes/payment/subscription';
 import { createEmailLeadsRoutes } from './routes/public/email-leads';
 import { createHealthVersionRoutes } from './routes/public/health-version';
 import { createLeaderboardRoutes } from './routes/public/leaderboard';
+import { createLocalMediaRoutes } from './routes/public/local-media';
 import { createVocabularyRoutes } from './routes/public/vocabulary';
 import { createWritingQuestionsRoutes } from './routes/public/writing-questions';
 import { createUploadPresignRoutes } from './routes/uploads/presign';
@@ -37,10 +39,12 @@ export { RemoveWatermarkWorkflow } from './workflows/remove-watermark-workflow';
 export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
   const instance = new Hono<AppEnv>();
 
+  instance.use('*', corsMiddleware);
   instance.use('*', d1ModeMiddleware);
 
   // Public & read routes (Phase 01a)
   instance.route('/', createHealthVersionRoutes());
+  instance.route('/', createLocalMediaRoutes());
   instance.route('/', createWritingQuestionsRoutes(deps));
   instance.route('/', createLeaderboardRoutes(deps));
   instance.route('/', createVocabularyRoutes());

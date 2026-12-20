@@ -50,7 +50,9 @@ Cloudflare Workers API runtime cho WriteBuddy, thay thế backend NestJS + Mongo
 | Auth (Clerk) | `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SECRET` | Secret | Xác thực JWT & webhook `/clerk-webhook` |
 | Auth (Clerk) | `CLERK_AUTHORIZED_PARTIES` | Var / Secret | Danh sách origin được phép |
 | Admin / Roles | `ADMIN_USER_IDS`, `CONTENT_EDITOR_USER_IDS` | Var / Secret | CSV Clerk user ID (empty = fail-closed) |
-| Quota & Origin | `DAILY_GRADING_LIMIT`, `WEB_APP_ORIGIN` | Var | `WEB_APP_ORIGIN` dùng cho deep-link email |
+| Quota & Origin | `DAILY_GRADING_LIMIT`, `WEB_APP_ORIGIN` | Var | `WEB_APP_ORIGIN` dùng cho deep-link email & fallback origin CORS |
+| CORS & Local Dev | `CORS_ORIGIN` | Var | CSV origin được phép (bỏ qua `*` khi dùng credentials) |
+| CORS & Local Dev | `LOCAL_DEV_MODE` | Var (local-only) | Chỉ dùng trong `.dev.vars` kèm loopback host; tuyệt đối không đặt trong `wrangler.toml`/staging/prod |
 | AI Grading & Vision | `OPENAI_API_KEY`, `OPENAI_VISION_API_KEY` | Secret | Key cho grading & Task 1 vision |
 | AI Grading & Vision | `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_MODEL_TASK1`, `OPENAI_VISION_MODEL`, `OPENAI_VISION_BASE_URL` | Var | Model & endpoint override |
 | AI Learning Surfaces | `LEARNING_CONTENT_API_KEY` | Secret | API key cho guide/collocations/sample/text-rewrite |
@@ -83,11 +85,62 @@ Toàn bộ route được mount trong `createApp()` tại [`apps/api-worker/src/
 
 ---
 
-## 4. Lệnh Phát Triển & Kiểm Thử
+## 4. Hướng Dẫn Chạy Localhost (`:9001` API + `:9000` Web)
+
+### Thiết lập lần đầu
 
 ```bash
-# Local dev (Wrangler)
+# 1. Tạo file biến môi trường local (đã gitignore, KHÔNG commit)
+cp apps/api-worker/.dev.vars.example apps/api-worker/.dev.vars
+
+# 2. Áp dụng migration D1 local & seed dữ liệu mẫu (idempotent, chạy lại an toàn)
+pnpm run db:local:setup
+
+# 3. Chạy đồng thời apps/web (http://localhost:9000) và apps/api-worker (http://localhost:9001)
+pnpm dev
+```
+
+> [!NOTE]
+> - `LOCAL_DEV_MODE=true` **chỉ** đặt trong `apps/api-worker/.dev.vars` (không thêm vào `wrangler.toml`). Khi bật kèm request loopback (`localhost` / `127.0.0.1` / `::1`), Worker cho phép fallback upload qua `PUT /uploads/local-put`, phục vụ ảnh đề bài qua `GET /media/writing-questions/*`, đọc R2 local trực tiếp cho visual-hash & remove-watermark, và mã hoá ảnh grading sang `data:` URL khi thiếu R2 S3 credentials.
+> - Để chạy thêm blog: `pnpm run dev:all`. Để chạy legacy NestJS API: `pnpm run dev:legacy`.
+
+### Tùy chọn: Nạp bộ đề `writing_questions.json` vào D1 local
+
+```bash
+pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts run \
+  --input ./writing_questions.json \
+  --out-dir ./etl-out \
+  --database DB \
+  --wrangler-config apps/api-worker/wrangler.toml \
+  --local
+```
+
+### Tùy chọn: Kiểm thử SePay Webhook local
+
+```bash
+curl -i -X POST http://localhost:9001/payment/webhook/sepay \
+  -H "Authorization: Apikey local-sepay-dev-secret" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id": 990001,
+    "gateway": "MBBank",
+    "transactionDate": "2026-12-20 12:00:00",
+    "accountNumber": "0000000000",
+    "content": "WBORDER1234",
+    "transferType": "in",
+    "transferAmount": 59000,
+    "referenceCode": "FT2635400001"
+  }'
+```
+
+### Lệnh Phát Triển & Kiểm Thử
+
+```bash
+# Local dev riêng api-worker (port 9001, D1/R2/KV local)
 pnpm --filter @writebuddy/api-worker dev
+
+# Setup D1 local (migrate + seed)
+pnpm run db:local:setup
 
 # Typecheck
 pnpm --filter @writebuddy/api-worker typecheck
