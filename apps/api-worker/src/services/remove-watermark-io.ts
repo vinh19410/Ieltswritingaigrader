@@ -124,7 +124,10 @@ export async function downloadBoundedSourceImage(
   fetchImpl: FetchFn = fetch,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const localKey = extractLocalMediaR2Key(sourceUrl, env);
-  if (localKey && env.R2_BUCKET) {
+  if (localKey) {
+    if (!env.R2_BUCKET) {
+      throw new HTTPException(503, { message: 'R2 storage binding is not configured' });
+    }
     const obj = await env.R2_BUCKET.get(localKey);
     if (!obj) {
       throw new HTTPException(502, { message: 'Tải ảnh gốc thất bại (không tìm thấy trên R2 local)' });
