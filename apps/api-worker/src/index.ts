@@ -1,6 +1,12 @@
 import { Hono } from 'hono';
+import type { WorkerEnv } from './env';
 import { d1ModeMiddleware } from './middleware/d1-mode';
 import { errorHandler } from './middleware/error-handler';
+import { handleEventsQueueBatch } from './queues/events-consumer';
+import type { EventsQueueMessage } from './queues/queue-types';
+import { createPaymentOrderRoutes } from './routes/payment/orders';
+import { createSepayWebhookRoutes } from './routes/payment/sepay-webhook';
+import { createSubscriptionRoutes } from './routes/payment/subscription';
 import { createEmailLeadsRoutes } from './routes/public/email-leads';
 import { createHealthVersionRoutes } from './routes/public/health-version';
 import { createLeaderboardRoutes } from './routes/public/leaderboard';
@@ -14,7 +20,10 @@ import { createSubmissionsRoutes } from './routes/user/submissions';
 import { createTelemetryRoutes } from './routes/user/telemetry';
 import { createTrackingRoutes } from './routes/user/tracking';
 import { createUserSettingsRoutes } from './routes/user/user-settings';
+import { createClerkWebhookRoutes } from './routes/webhooks/clerk-webhook';
 import type { AppEnv, WorkerDeps } from './types';
+
+export { PaymentSessionDO } from './durable-objects/payment-session-do';
 
 export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
   const instance = new Hono<AppEnv>();
@@ -38,6 +47,12 @@ export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
   instance.route('/', createTrackingRoutes(deps));
   instance.route('/', createTelemetryRoutes(deps));
 
+  // Payment, Subscription & Webhooks (Phase 01c, all first-primary)
+  instance.route('/', createPaymentOrderRoutes(deps));
+  instance.route('/', createSubscriptionRoutes(deps));
+  instance.route('/', createSepayWebhookRoutes(deps));
+  instance.route('/', createClerkWebhookRoutes(deps));
+
   instance.onError(errorHandler);
 
   return instance;
@@ -45,4 +60,11 @@ export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
 
 export const app = createApp();
 
-export default app;
+export default {
+  fetch(req, env, ctx) {
+    return app.fetch(req, env, ctx);
+  },
+  async queue(batch, env, _ctx) {
+    await handleEventsQueueBatch(batch, env);
+  },
+} satisfies ExportedHandler<WorkerEnv, EventsQueueMessage>;

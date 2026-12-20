@@ -47,6 +47,21 @@ export type ClerkUserProfileResolver = (
   env: WorkerEnv,
 ) => Promise<ClerkUserProfile>;
 
+export type ClerkWebhookVerifier = (
+  request: Request,
+  env: WorkerEnv,
+) => Promise<{ type: string; data: unknown }>;
+
+export type ClerkUserEmailResolver = (
+  userId: string,
+  env: WorkerEnv,
+) => Promise<string | null>;
+
+export type FetchFn = (
+  input: RequestInfo | URL,
+  init?: RequestInit,
+) => Promise<Response>;
+
 export type ChatCompleter = (
   input: ChatCompletionInput,
   env: WorkerEnv,
@@ -55,6 +70,9 @@ export type ChatCompleter = (
 export interface WorkerDeps {
   verifyClerkToken?: ClerkTokenVerifier;
   getClerkUserProfile?: ClerkUserProfileResolver;
+  verifyClerkWebhook?: ClerkWebhookVerifier;
+  getClerkUserEmail?: ClerkUserEmailResolver;
+  fetchFn?: FetchFn;
   completeChat?: ChatCompleter;
   now?: () => Date;
 }
