@@ -128,12 +128,13 @@ Trước khi mở lại hệ thống cho người dùng, kiểm tra toàn bộ l
 
 #### 1. Smoke test API qua `X-Maintenance-Bypass` (hoặc Ops IP)
 ```bash
-# Kiểm tra /health của API (bắt buộc ok: true và mongo: "connected")
+# Kiểm tra /health của API:
+# - Hono + D1 (mới): {"status":"ok","db":"d1"}
+# - VPS legacy (rollback): {"ok":true,...,"mongo":"connected",...}
 curl -fsS https://api.writebuddy.io.vn/health \
   -H "X-Maintenance-Bypass: <BYPASS_SECRET>"
-# Kỳ vọng: {"ok":true,...,"mongo":"connected",...}
 ```
-> Lưu ý: `checkMaintenanceRecovery()` trong `apps/web/src/app/maintenance-recovery.ts` chỉ xác nhận hệ thống đã khôi phục (`status: 'restored'`) khi `GET /health` trả HTTP `200`, `ok === true`, và `mongo === 'connected'`.
+> Lưu ý: `checkMaintenanceRecovery()` trong `apps/web/src/app/maintenance-recovery.ts` (từ PR #304 trên `develop`) chấp nhận cả hai định dạng `/health`: Hono+D1 (`status === 'ok'` & `db === 'd1'`) và VPS legacy (`ok === true` & `mongo === 'connected'`).
 
 #### 2. Smoke test Web qua `?maintenance_bypass=`
 Mở trình duyệt và truy cập:
@@ -160,7 +161,9 @@ curl -fsS https://api.writebuddy.io.vn/_maintenance/status
 # Kỳ vọng: {"maintenance":false,...}
 
 curl -fsS https://api.writebuddy.io.vn/health
-# Kỳ vọng: HTTP 200, {"ok":true,...,"mongo":"connected",...}
+# Kỳ vọng: HTTP 200
+# - Hono + D1: {"status":"ok","db":"d1"}
+# - VPS legacy: {"ok":true,...,"mongo":"connected",...}
 ```
 
 ---
@@ -241,3 +244,92 @@ Ngoài thao tác SSH trực tiếp, operator có thể vận hành bước chu�
 ```bash
 gh workflow run vps-maintenance.yml --ref main -f action=preflight
 ```
+
+---
+
+## 5. Lộ Trình Clean-Slate Cutover lên Hono v4 + Cloudflare D1 (`writing_questions` Only)
+
+Sau quyết định kiến trúc clean-slate (chỉ giữ lại dữ liệu `writing_questions` cùng ảnh R2 đi kèm, **bỏ qua 22 collection dữ liệu cũ** từ MongoDB), quá trình cutover từ VPS sang `apps/api-worker` (Hono v4 + Cloudflare D1, 0 Container, 0 Cron) thực hiện theo các cổng và bước sau.
+
+### 5.1. Cổng Tiền Điều Kiện (Pre-cutover Gates)
+
+1. **Provision tài nguyên Cloudflare thật (Staging & Prod):** Tạo D1 (`apac` primary), KV (`LEADERBOARD_KV`), R2 (`R2_BUCKET`), Queues (`writebuddy-events-*` & `writebuddy-events-dlq-*`), Durable Objects (`PaymentSessionDO`), Workflows (`GradingWorkflow`, `RemoveWatermarkWorkflow`), thay thế toàn bộ placeholder `00000000-...` trong `apps/api-worker/wrangler.toml` và nạp đầy đủ secrets qua `wrangler secret put` (đối chiếu [`apps/api-worker/README.md`](../apps/api-worker/README.md)).
+2. **Deploy `apps/web` Prod TRƯỚC khi cutover API:** Build và deploy `apps/web` từ nhánh `develop` (đã có PR #304: `/health` dual-backend, grading poller xử lý `200`/`202`, upload qua R2 presigned `PUT`, checkout 10m grace poll).
+3. **Xác nhận cổng `PF-2` (SePay Webhook):** SePay Dashboard trỏ đúng `POST https://api.writebuddy.io.vn/payment/webhook/sepay`. Route cũ `POST /sepay-payment` đã bị chặn trả `410 GONE` tại edge (`deploy/maintenance/src/block-legacy-webhook.js`).
+4. **Cập nhật workflow crawl bởi Owner:** `plans/261219-1531-backend-api-hono-d1-rewrite/artifacts/crawl-youpass.yml` là **artifact local untracked** trên workspace của Owner (không được track trong Git do `.github/workflows/*` yêu cầu quyền `workflow` scope); Owner copy/commit trực tiếp từ máy local vào `.github/workflows/crawl-youpass.yml`.
+5. **Kiểm tra Cloudflare WAF Rate Limits bổ trợ `deploy/maintenance/src/edge-rate-limit.js`:**
+   - Ngưỡng hiện có trong `deploy/maintenance/wrangler.toml` & `edge-rate-limit.js`:
+     - `API_RATE_LIMITER`: `60` req / `60s` cho route API thông thường.
+     - `AUTH_STRICT_LIMITER`: `15` req / `60s` cho `POST /email-leads*` và `POST|PATCH|DELETE /shared-submissions/:shareToken/comments*`.
+     - Miễn trừ rate limit tại edge: `/health`, `/version`, `/_maintenance/status`, `/payment/webhook/sepay`, `/clerk-webhook`, `/internal/*`.
+   - Cấu hình bổ sung Cloudflare WAF rate limiting rules cho:
+     - `POST /telemetry/wait-event`: `30` req/phút (30 rpm).
+     - Admin surface generation (`POST /admin/questions/:id/generate-*`): `2` req/phút (2 rpm).
+
+### 5.2. Quy Trình Clean-Slate Questions-Only ETL
+
+> [!IMPORTANT]
+> Diễn tập đủ **2 pass liên tiếp trên Staging** trước khi chạy trên Prod để xác nhận idempotency (giữ nguyên cấu hình `throttle_config` qua `ON CONFLICT(plan) DO NOTHING`) và đạt `0` mismatch ở cả 3 tầng đối soát. Ưu tiên dùng `pnpm exec tsx` (nếu chạy trực tiếp `node scripts/etl-mongo-to-d1/cli.ts`, cần Node `>= 22.18`).
+
+```bash
+# 1. Export duy nhất collection writing_questions từ MongoDB
+mongoexport --uri="$MONGODB_URI" --db="$MONGODB_DB_NAME" \
+  --collection=writing_questions --out=./writing_questions.ndjson
+
+# 2. Preflight (sinh file R2 offload nếu payload vượt ngưỡng)
+pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts preflight \
+  --input ./writing_questions.ndjson \
+  --offload-dir ./etl-offload
+
+# 3. Upload R2 offload (nếu thư mục ./etl-offload có file sinh ra)
+# (Upload các object trong ./etl-offload lên bucket R2 tương ứng)
+
+# 4. Emit SQL chunks (truyền --offload-dir nếu có payload vượt ngưỡng R2 offload)
+pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts emit \
+  --input ./writing_questions.ndjson \
+  --out-dir ./etl-out \
+  --offload-dir ./etl-offload
+
+# 5. Load lên D1 remote (Pass 1, và lặp lại Pass 2 để kiểm chứng idempotency)
+pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts load \
+  --out-dir ./etl-out \
+  --database <D1_DATABASE_NAME> \
+  --wrangler-config apps/api-worker/wrangler.toml \
+  --remote
+
+# 6. Reconcile 3 tầng (read-only, KHÔNG cần --offload-dir, kỳ vọng mismatchCount === 0)
+pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts reconcile \
+  --input ./writing_questions.ndjson \
+  --database <D1_DATABASE_NAME> \
+  --wrangler-config apps/api-worker/wrangler.toml \
+  --remote
+
+# 7. Lưu POST_ETL_BOOKMARK và snapshot D1 ngay sau khi reconcile đạt 0 mismatch
+# (time-travel info mặc định thao tác remote, không dùng cờ --remote)
+npx wrangler d1 time-travel info <D1_DATABASE_NAME> -c apps/api-worker/wrangler.toml
+npx wrangler d1 export <D1_DATABASE_NAME> -c apps/api-worker/wrangler.toml --remote --output=./d1-post-etl-backup.sql
+```
+
+### 5.3. Chuyển Mạch (`ACTIVE_BACKEND = "hono"`) & Rollback Tức Thì
+
+> [!WARNING]
+> Theo `deploy/maintenance/src/config.js`, key `maintenance_config` (`activeBackend` / `ACTIVE_BACKEND`) trong `MAINTENANCE_KV` **ghi đè** giá trị trong `wrangler.toml`. Khi cutover hoặc rollback, phải kiểm tra và xóa hoặc cập nhật đồng bộ `activeBackend` trong `MAINTENANCE_KV` để tránh cấu hình cũ giữ traffic sai backend.
+
+1. **Deploy `apps/api-worker`** lên môi trường đích (`wrangler deploy`).
+2. **Kích hoạt Service Binding & chuyển mạch trong `deploy/maintenance/wrangler.toml`** (`dispatchToBackend` trong `deploy/maintenance/src/worker.js`):
+   - Mở comment block `[[services]]` trỏ `binding = "HONO_API"` tới `service = "writebuddy-api-worker"`.
+   - Đổi `ACTIVE_BACKEND = "hono"` trong `[vars]` (và kiểm tra/cập nhật hoặc xóa `activeBackend` trong `MAINTENANCE_KV` key `maintenance_config`).
+   - Deploy `deploy/maintenance` (`npx wrangler deploy`), sau đó tắt cờ bảo trì và smoke test `GET /health` (`{"status":"ok","db":"d1"}`).
+3. **Rollback tức thì về VPS (`ACTIVE_BACKEND = "vps"`):**
+   - Giữ VPS `116.118.9.81` ở trạng thái **standby trong 14 ngày** sau cutover.
+   - Nếu có sự cố nghiêm trọng, đổi lại `ACTIVE_BACKEND = "vps"` trong `deploy/maintenance/wrangler.toml` (và cập nhật hoặc xóa `activeBackend` trong `MAINTENANCE_KV` key `maintenance_config`), rồi chạy `npx wrangler deploy` (traffic quay về `originFetch(request)` tới VPS Caddy ngay lập tức).
+
+### 5.4. Vận Hành Day-2 (0 Cron)
+
+- **Theo dõi `EVENTS_DLQ`:** Kiểm tra định kỳ queue `writebuddy-events-dlq-*` (`writebuddy-events-dlq-staging` / prod) trên Cloudflare Dashboard để xử lý các message sự kiện thất bại quá `max_retries = 5`.
+- **Dọn dẹp thủ công `telemetry_wait_events` theo batch `LIMIT 1000`:** Do kiến trúc không dùng Cron (`0` `scheduled()`), chạy xóa định kỳ theo lô nhỏ qua Wrangler D1 bằng cột `created_at` (ISO-8601 UTC 24 ký tự, bảng `telemetry_wait_events` trong `packages/db-d1/src/schema/ops.ts`):
+  ```bash
+  npx wrangler d1 execute <D1_DATABASE_NAME> -c apps/api-worker/wrangler.toml --remote --command \
+    "DELETE FROM telemetry_wait_events WHERE id IN (SELECT id FROM telemetry_wait_events WHERE created_at < '<CUTOFF_ISO_UTC>' ORDER BY created_at ASC LIMIT 1000);"
+  ```
+- **Backup & Time Travel D1:** Thực hiện `npx wrangler d1 export <D1_DATABASE_NAME> -c apps/api-worker/wrangler.toml --remote --output ./backup-d1-YYYYMMDD.sql` định kỳ và lưu bookmark mốc ổn định bằng `npx wrangler d1 time-travel info <D1_DATABASE_NAME> -c apps/api-worker/wrangler.toml` để có thể khôi phục tức thì khi cần.

@@ -1,0 +1,166 @@
+# `@writebuddy/api-worker` — Hono v4 + Cloudflare D1 API
+
+Cloudflare Workers API runtime cho WriteBuddy, thay thế backend NestJS + MongoDB trên VPS theo kiến trúc serverless thuần edge.
+
+---
+
+## 1. Tổng Quan Kiến Trúc
+
+- **Framework & Runtime:** Hono v4 (`hono`) chạy trên Cloudflare Workers (`nodejs_compat`, `compatibility_date = "2026-08-04"`).
+- **Cơ sở dữ liệu:** Cloudflare D1 (`@writebuddy/db-d1`, Drizzle ORM) với **28 bảng `STRICT`** (định nghĩa tại `packages/db-d1/src/schema/{core,payment,grading,ops,questions,engagement}.ts`), cấu hình primary region `apac` khi provision.
+- **Read Replication & Consistency (`apps/api-worker/src/middleware/d1-mode.ts`):**
+  - Mặc định **`first-primary`** trên toàn bộ route.
+  - Chỉ cho phép **`first-unconstrained`** trên đúng **3 nhóm public read**:
+    1. `GET /writing-questions` và `GET /writing-questions/*`
+    2. `GET /leaderboard`
+    3. `POST /vocabulary/lookup`
+  - **0** header `x-d1-bookmark` (không đọc, không phát ra response).
+- **Không Container, Không Cron:**
+  - **0** Cloudflare Container.
+  - **0** Cron Triggers và **0** `scheduled()` handler (`src/index.ts` chỉ export `fetch` và `queue`).
+  - Hết hạn subscription/order và ân hạn SePay 24h xử lý bằng **pure-read lazy expiry** ngay trong luồng đọc/ghi.
+
+---
+
+## 2. Bindings, Biến Môi Trường & Secrets
+
+Đối chiếu 1-1 với [`apps/api-worker/wrangler.toml`](./wrangler.toml) và [`apps/api-worker/src/env.ts`](./src/env.ts):
+
+> [!IMPORTANT]
+> Trong `apps/api-worker/wrangler.toml`, `database_id` (`00000000-0000-0000-0000-000000000000`) và `LEADERBOARD_KV` `id` (`00000000000000000000000000000000`) đang là **placeholder**. Phải thay bằng ID tài nguyên Cloudflare Staging/Prod thật trước khi deploy.
+
+### Cloudflare Bindings (`wrangler.toml` & `WorkerEnv`)
+
+| Binding | Loại | Cấu hình trong `wrangler.toml` (Staging template) |
+| --- | --- | --- |
+| `DB` | `D1Database` | `database_name = "writebuddy-db-staging"`, `migrations_dir = "../../packages/db-d1/drizzle"` |
+| `LEADERBOARD_KV` | `KVNamespace` | `id = "00000000000000000000000000000000"` (placeholder) |
+| `R2_BUCKET` | `R2Bucket` | `bucket_name = "writebuddy-media-staging"` |
+| `GRADING_WORKFLOW` | `Workflow<GradingWorkflowParams>` | `name = "grading-workflow"`, `class_name = "GradingWorkflow"` |
+| `REMOVE_WATERMARK_WORKFLOW` | `Workflow<RemoveWatermarkWorkflowParams>` | `name = "remove-watermark-workflow"`, `class_name = "RemoveWatermarkWorkflow"` |
+| `PAYMENT_SESSION_DO` | `DurableObjectNamespace<PaymentSessionDO>` | `class_name = "PaymentSessionDO"`, migration `v1` (`new_sqlite_classes`) |
+| `EVENTS_QUEUE` | `Queue<EventsQueueMessage>` | Producer + Consumer `writebuddy-events-staging`, `max_batch_size = 20`, `max_batch_timeout = 5`, `max_retries = 5`, `dead_letter_queue = "writebuddy-events-dlq-staging"` |
+| `INTERNAL_RATE_LIMITER` | `RateLimiterBinding` | `namespace_id = "1001"`, `simple = { limit = 60, period = 60 }` |
+
+### Environment Variables & Secrets (`WorkerEnv` trong `src/env.ts`)
+
+| Nhóm | Tên biến | Phân loại | Ghi chú |
+| --- | --- | --- | --- |
+| Build metadata | `APP_VERSION`, `GIT_SHA`, `BUILD_AT` | Var (`[vars]`) | Mặc định local: `0.0.1`, `local`, `1970-01-01T00:00:00.000Z` |
+| Auth (Clerk) | `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SECRET` | Secret | Xác thực JWT & webhook `/clerk-webhook` |
+| Auth (Clerk) | `CLERK_AUTHORIZED_PARTIES` | Var / Secret | Danh sách origin được phép |
+| Admin / Roles | `ADMIN_USER_IDS`, `CONTENT_EDITOR_USER_IDS` | Var / Secret | CSV Clerk user ID (empty = fail-closed) |
+| Quota & Origin | `DAILY_GRADING_LIMIT`, `WEB_APP_ORIGIN` | Var | `WEB_APP_ORIGIN` dùng cho deep-link email |
+| AI Grading & Vision | `OPENAI_API_KEY`, `OPENAI_VISION_API_KEY` | Secret | Key cho grading & Task 1 vision |
+| AI Grading & Vision | `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_MODEL_TASK1`, `OPENAI_VISION_MODEL`, `OPENAI_VISION_BASE_URL` | Var | Model & endpoint override |
+| AI Learning Surfaces | `LEARNING_CONTENT_API_KEY` | Secret | API key cho guide/collocations/sample/text-rewrite |
+| AI Learning Surfaces | `LEARNING_CONTENT_MODEL`, `LEARNING_CONTENT_BASE_URL` | Var | Model & base URL |
+| Media & R2 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Secret | Presigned URL (`aws4fetch`) |
+| Media & R2 | `R2_PUBLIC_URL`, `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `SAMPLE_ESSAY_IMAGE_HOSTS` | Var | Public base URL & allowlist ảnh Task 1 |
+| Payment (SePay) | `SEPAY_WEBHOOK_KEY` | Secret | Xác thực webhook `/payment/webhook/sepay` |
+| Payment (SePay) | `SEPAY_BANK_CODE`, `SEPAY_ACCOUNT_NUMBER` | Var | Thông tin tài khoản nhận thanh toán |
+| Notifications | `RESEND_API_KEY`, `DISCORD_WEBHOOK_URL` | Secret | Email & cảnh báo Discord |
+| Notifications | `RESEND_FROM_EMAIL` | Var | Địa chỉ người gửi Resend |
+| Internal & CI | `INTERNAL_SERVICE_TOKEN`, `GITHUB_WORKFLOW_DISPATCH_TOKEN` | Secret | Auth `/internal/*` & dispatch workflow |
+| Internal & CI | `GITHUB_REPO`, `GITHUB_WORKFLOW_REF` | Var | Repo & ref cho workflow dispatch |
+| Cloudflare Access | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | Secret | Service Token nếu `/internal/*` đứng sau Access |
+| Cloudflare Access | `CF_ACCESS_AUD`, `CF_ACCESS_TEAM_DOMAIN` | Var | Xác thực Access JWT |
+
+---
+
+## 3. Route Groups (`src/index.ts`)
+
+Toàn bộ route được mount trong `createApp()` tại [`apps/api-worker/src/index.ts`](./src/index.ts):
+
+| Nhóm | D1 Mode | Routes chính |
+| --- | --- | --- |
+| **Public & Read** | `first-primary` (`/health`, `/version`, `/email-leads`), `first-unconstrained` (3 nhóm read) | `GET /health`, `GET /version`, `GET /writing-questions`, `GET /writing-questions/:id`, `GET /writing-questions/:id/{writing-guide,collocations,sample-essay}`, `GET /leaderboard`, `POST /vocabulary/lookup`, `POST /email-leads` |
+| **Authenticated User CRUD** | `first-primary` | `GET /quota`, `GET/PATCH /user-settings`, `GET /onboarding/status`, `POST /onboarding/{complete,skip,entry-test}`, `GET /submissions`, `GET /submissions/question/:questionId`, `GET /submissions/:id`, `GET/PUT /submissions/:submissionId/share`, `GET /shared-submissions/:shareToken`, `GET/POST/PATCH/DELETE /shared-submissions/:shareToken/comments*`, `POST /feedback`, `GET /tracking/progress`, `POST /telemetry/wait-event` |
+| **Payment, Subscription & Webhooks** | `first-primary` | `POST /payment/orders`, `GET /payment/orders/:id`, `POST /payment/orders/:id/cancel`, `GET /payment/orders/:id/stream`, `GET/PATCH /subscription`, `POST /subscription/cancel`, `GET /subscription/transactions`, `POST /payment/webhook/sepay`, `POST /clerk-webhook` |
+| **Uploads & Async Grading** | `first-primary` | `POST /uploads/presign`, `POST /grading`, `POST /grading/from-file`, `POST /grading/full-test`, `POST /grading/:submissionId/rewrite`, `GET /grading/jobs/:id` |
+| **Admin** | `first-primary` | `GET /admin/me`, `GET/PATCH /admin/feedback*`, `GET /admin/users*`, `GET /admin/usage-stats`, CRUD & bulk-status `/admin/questions*`, `GET /admin/questions/crawl-status`, `POST /admin/questions/crawl`, `POST /admin/questions/:id/remove-watermark`, `GET /admin/questions/remove-watermark-jobs/:jobId`, `GET/PATCH/POST /admin/questions/:id/{writing-guide,collocations,sample-essay,generate-*}` |
+| **Internal (`/internal`)** | `first-primary` (0 CORS) | `POST /internal/writing-questions/:id/surfaces`, `POST /internal/uploads/presign`, `POST /internal/writing-questions/batch-upsert`, `POST /internal/writing-questions/lookup-hashes`, `POST /internal/writing-questions/orphan-candidates`, `POST /internal/crawl-runs` |
+
+---
+
+## 4. Lệnh Phát Triển & Kiểm Thử
+
+```bash
+# Local dev (Wrangler)
+pnpm --filter @writebuddy/api-worker dev
+
+# Typecheck
+pnpm --filter @writebuddy/api-worker typecheck
+
+# Unit & integration tests (@cloudflare/vitest-plugin chạy trên workerd)
+pnpm --filter @writebuddy/api-worker test
+
+# Build & bundle dry-run (wrangler deploy --dry-run --outdir dist)
+pnpm --filter @writebuddy/api-worker build
+
+# Toàn bộ CI check từ repo root
+pnpm run test:ci
+```
+
+---
+
+## 5. Hướng Dẫn Nhanh ETL Questions-Only (`scripts/etl-mongo-to-d1/cli.ts`)
+
+CLI `scripts/etl-mongo-to-d1/cli.ts` hỗ trợ 5 lệnh: `preflight`, `emit`, `load`, `reconcile`, `run`.
+
+### Các cờ CLI thực tế
+
+| Cờ | Mô tả |
+| --- | --- |
+| `--input <path>` | File JSON/NDJSON export từ MongoDB (không dùng chung với `--mongo-uri`) |
+| `--mongo-uri <uri>` | Kết nối trực tiếp MongoDB (bắt buộc kèm `--db`) |
+| `--db <name>` | Tên database MongoDB khi dùng `--mongo-uri` |
+| `--collection <name>` | Tên collection nguồn (mặc định: `writing_questions`) |
+| `--out-dir <dir>` | Thư mục chứa file SQL chunk sinh ra (mặc định: `./etl-out`) |
+| `--offload-dir <dir>` | Thư mục ghi file R2 offload khi payload vượt ngưỡng |
+| `--chunk-cap <bytes>` | Giới hạn byte mỗi chunk SQL (số nguyên dương) |
+| `--database <d1-db>` | Tên/ID D1 database cho `load` và `reconcile` |
+| `--remote` / `--local` | Chạy Wrangler trên D1 remote hoặc local (mặc định: `--local`) |
+| `--resume-from <chunk>` | Tiếp tục `load` từ chunk chỉ định |
+| `--dry-run` | Chạy `load` ở chế độ dry-run (không thực thi ghi D1) |
+| `--seed-iso <iso>` | Timestamp ISO cố định cho seed `throttle_config` |
+| `--bucket-size <n>` | Kích thước bucket khi đối soát 3 tầng (mặc định từ `BUCKET_SIZE`) |
+| `--sqlite-file <path>` | Đối soát trực tiếp với file SQLite local (read-only) |
+| `--wrangler-bin <path>` | Đường dẫn binary `wrangler` tùy chỉnh |
+| `--wrangler-config <path>` | Đường dẫn `wrangler.toml` cho Wrangler |
+| `--wrangler-env <env>` | Tên môi trường Wrangler (`--env`) |
+
+### Luồng chạy chuẩn
+
+> [!NOTE]
+> Ưu tiên chạy qua `pnpm exec tsx` (tương thích mọi phiên bản Node được hỗ trợ); nếu chạy trực tiếp `node scripts/etl-mongo-to-d1/cli.ts`, cần Node `>= 22.18` (hỗ trợ native TypeScript type-stripping).
+
+```bash
+# 1. Preflight (có thể ghi file offload nếu truyền --offload-dir)
+pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts preflight \
+  --input ./writing_questions.ndjson \
+  --offload-dir ./etl-offload
+
+# 2. Emit SQL chunks (truyền --offload-dir nếu có payload vượt ngưỡng R2 offload)
+pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts emit \
+  --input ./writing_questions.ndjson \
+  --out-dir ./etl-out \
+  --offload-dir ./etl-offload
+
+# 3. Load lên D1 remote
+pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts load \
+  --out-dir ./etl-out \
+  --database writebuddy-db-staging \
+  --wrangler-config apps/api-worker/wrangler.toml \
+  --remote
+
+# 4. Reconcile 3 tầng (read-only)
+pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts reconcile \
+  --input ./writing_questions.ndjson \
+  --database writebuddy-db-staging \
+  --wrangler-config apps/api-worker/wrangler.toml \
+  --remote
+```
+
+> [!NOTE]
+> `reconcile` là chế độ **read-only hoàn toàn** (`writeOffloadFiles: args.command !== 'reconcile'`): không ghi file offload và **không cần `--offload-dir`**. Ngược lại, `preflight` (và `emit`/`run`) sẽ ghi file offload nếu truyền `--offload-dir`.
