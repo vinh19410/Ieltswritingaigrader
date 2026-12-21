@@ -59,7 +59,7 @@ describe('CORS middleware (P0-1)', () => {
     expect(ok.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9000');
     expect(ok.headers.get('Access-Control-Allow-Credentials')).toBe('true');
     expect(ok.headers.get('Access-Control-Allow-Methods')).toBe(
-      'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+      'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS',
     );
     expect(ok.headers.get('Access-Control-Allow-Headers')).toContain('Idempotency-Key');
     expect(ok.headers.get('Access-Control-Allow-Headers')).toContain('ngrok-skip-browser-warning');
@@ -164,8 +164,32 @@ describe('CORS middleware (P0-1)', () => {
       env as WorkerEnv,
     );
     expect(notFoundRes.status).toBe(404);
+    expect(notFoundRes.headers.get('content-type')).toContain('application/json');
+    expect(await notFoundRes.json()).toEqual({
+      statusCode: 404,
+      message: 'Cannot GET /definitely-not-a-route',
+      error: 'Not Found',
+    });
     expect(notFoundRes.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9000');
+    expect(notFoundRes.headers.get('Access-Control-Allow-Credentials')).toBe('true');
+    expect(notFoundRes.headers.get('Access-Control-Expose-Headers')).toBe(expectedExpose);
     expect(notFoundRes.headers.get('Vary')).toContain('Origin');
+
+    const evilNotFoundRes = await app.fetch(
+      new Request('http://localhost:9001/definitely-not-a-route', {
+        headers: { Origin: 'https://evil.example' },
+      }),
+      env as WorkerEnv,
+    );
+    expect(evilNotFoundRes.status).toBe(404);
+    expect(evilNotFoundRes.headers.get('content-type')).toContain('application/json');
+    expect(await evilNotFoundRes.json()).toEqual({
+      statusCode: 404,
+      message: 'Cannot GET /definitely-not-a-route',
+      error: 'Not Found',
+    });
+    expect(evilNotFoundRes.headers.get('Vary')).toContain('Origin');
+    assertNoCorsHeaders(evilNotFoundRes);
 
     const statusApp = new Hono<AppEnv>();
     statusApp.use('*', corsMiddleware);
@@ -291,5 +315,37 @@ describe('CORS middleware (P0-1)', () => {
     );
     expect(postRes.status).toBe(200);
     assertNoCorsHeaders(postRes);
+
+    const unauthUnknownRes = await app.fetch(
+      new Request('http://localhost:9001/internal/definitely-not-a-route', {
+        method: 'GET',
+        headers: {
+          Origin: 'http://localhost:9000',
+        },
+      }),
+      testEnv,
+    );
+    expect(unauthUnknownRes.status).toBe(401);
+    assertNoCorsHeaders(unauthUnknownRes);
+
+    const authUnknownRes = await app.fetch(
+      new Request('http://localhost:9001/internal/definitely-not-a-route', {
+        method: 'GET',
+        headers: {
+          Origin: 'http://localhost:9000',
+          Authorization: `Bearer ${INTERNAL_TOKEN}`,
+          'x-actor': 'test-actor',
+        },
+      }),
+      testEnv,
+    );
+    expect(authUnknownRes.status).toBe(404);
+    expect(authUnknownRes.headers.get('content-type')).toContain('application/json');
+    expect(await authUnknownRes.json()).toEqual({
+      statusCode: 404,
+      message: 'Cannot GET /internal/definitely-not-a-route',
+      error: 'Not Found',
+    });
+    assertNoCorsHeaders(authUnknownRes);
   });
 });

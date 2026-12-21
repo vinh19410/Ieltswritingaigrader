@@ -9,7 +9,7 @@ const DEFAULT_LOOPBACK_ORIGINS = [
   'http://localhost:5173',
 ] as const;
 
-const ALLOW_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
+const ALLOW_METHODS = 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS';
 const ALLOW_HEADERS =
   'Authorization, Content-Type, Idempotency-Key, ngrok-skip-browser-warning, Accept';
 const EXPOSE_HEADERS =

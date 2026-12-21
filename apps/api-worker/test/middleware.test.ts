@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createClerkAuthMiddleware } from '../src/middleware/clerk-auth';
 import { resolveD1ReadMode } from '../src/middleware/d1-mode';
-import { errorHandler } from '../src/middleware/error-handler';
+import { errorHandler, notFoundHandler } from '../src/middleware/error-handler';
 import { createOptionalAuthMiddleware } from '../src/middleware/optional-auth';
 import type { AppEnv } from '../src/types';
 
@@ -146,5 +146,50 @@ describe('Core middleware (d1-mode, clerk-auth, optional-auth, error-handler)', 
     } finally {
       errorSpy.mockRestore();
     }
+  });
+
+  it('returns consistent JSON 404 from notFoundHandler and truncates paths longer than 200 chars', async () => {
+    const testApp = new Hono<AppEnv>();
+    testApp.notFound(notFoundHandler);
+    testApp.onError(errorHandler);
+
+    const getRes = await testApp.request('/unknown', undefined, env);
+    expect(getRes.status).toBe(404);
+    expect(getRes.headers.get('content-type')).toContain('application/json');
+    expect(await getRes.json()).toEqual({
+      statusCode: 404,
+      message: 'Cannot GET /unknown',
+      error: 'Not Found',
+    });
+
+    const postRes = await testApp.request('/missing/resource', { method: 'POST' }, env);
+    expect(postRes.status).toBe(404);
+    expect(postRes.headers.get('content-type')).toContain('application/json');
+    expect(await postRes.json()).toEqual({
+      statusCode: 404,
+      message: 'Cannot POST /missing/resource',
+      error: 'Not Found',
+    });
+
+    const exactLimitPath = `/${'a'.repeat(199)}`;
+    expect(exactLimitPath.length).toBe(200);
+    const exactRes = await testApp.request(exactLimitPath, undefined, env);
+    expect(exactRes.status).toBe(404);
+    expect(exactRes.headers.get('content-type')).toContain('application/json');
+    expect(await exactRes.json()).toEqual({
+      statusCode: 404,
+      message: `Cannot GET ${exactLimitPath}`,
+      error: 'Not Found',
+    });
+
+    const longPath = `/${'x'.repeat(250)}`;
+    const longRes = await testApp.request(longPath, undefined, env);
+    expect(longRes.status).toBe(404);
+    expect(longRes.headers.get('content-type')).toContain('application/json');
+    expect(await longRes.json()).toEqual({
+      statusCode: 404,
+      message: `Cannot GET ${longPath.slice(0, 200)}...`,
+      error: 'Not Found',
+    });
   });
 });

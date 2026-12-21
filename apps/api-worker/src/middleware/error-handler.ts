@@ -1,4 +1,4 @@
-import type { ErrorHandler } from 'hono';
+import type { ErrorHandler, NotFoundHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { ZodError } from 'zod';
 import type { AppEnv } from '../types';
@@ -74,5 +74,23 @@ export const errorHandler: ErrorHandler<AppEnv> = (err, c) => {
       error: 'Internal Server Error',
     },
     500,
+  );
+};
+
+const MAX_NOT_FOUND_PATH_LENGTH = 200;
+
+export const notFoundHandler: NotFoundHandler<AppEnv> = (c) => {
+  const rawPath = c.req.path;
+  const safePath =
+    rawPath.length > MAX_NOT_FOUND_PATH_LENGTH
+      ? `${rawPath.slice(0, MAX_NOT_FOUND_PATH_LENGTH)}...`
+      : rawPath;
+  return c.json(
+    {
+      statusCode: 404,
+      message: `Cannot ${c.req.method} ${safePath}`,
+      error: 'Not Found',
+    },
+    404,
   );
 };

@@ -51,7 +51,7 @@ Cloudflare Workers API runtime cho WriteBuddy, thay thế backend NestJS + Mongo
 | Auth (Clerk) | `CLERK_AUTHORIZED_PARTIES` | Var / Secret | Danh sách origin được phép |
 | Admin / Roles | `ADMIN_USER_IDS`, `CONTENT_EDITOR_USER_IDS` | Var / Secret | CSV Clerk user ID (empty = fail-closed) |
 | Quota & Origin | `DAILY_GRADING_LIMIT`, `WEB_APP_ORIGIN` | Var | `WEB_APP_ORIGIN` dùng cho deep-link email & fallback origin CORS |
-| CORS & Local Dev | `CORS_ORIGIN` | Var | CSV origin được phép (bỏ qua `*` khi dùng credentials) |
+| CORS & Local Dev | `CORS_ORIGIN` | Var | CSV origin được phép (bỏ qua `*` khi dùng credentials). **Bắt buộc** đặt `CORS_ORIGIN=https://writebuddy.io.vn` khi deploy Staging/Production (request non-loopback sẽ fail-closed nếu thiếu biến này) |
 | CORS & Local Dev | `LOCAL_DEV_MODE` | Var (local-only) | Chỉ dùng trong `.dev.vars` kèm loopback host; tuyệt đối không đặt trong `wrangler.toml`/staging/prod |
 | AI Grading & Vision | `OPENAI_API_KEY`, `OPENAI_VISION_API_KEY` | Secret | Key cho grading & Task 1 vision |
 | AI Grading & Vision | `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_MODEL_TASK1`, `OPENAI_VISION_MODEL`, `OPENAI_VISION_BASE_URL` | Var | Model & endpoint override |
