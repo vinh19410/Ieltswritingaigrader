@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type { WorkerEnv } from './env';
 import { corsMiddleware } from './middleware/cors';
 import { d1ModeMiddleware } from './middleware/d1-mode';
-import { errorHandler } from './middleware/error-handler';
+import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { handleEventsQueueBatch } from './queues/events-consumer';
 import type { EventsQueueMessage } from './queues/queue-types';
 import { createGradingJobRoutes } from './routes/grading/grading-jobs';
@@ -79,6 +79,7 @@ export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
   // Internal Service API (Phase 02 P2-C, 0 CORS, first-primary)
   instance.route('/internal', createInternalRoutes(deps));
 
+  instance.notFound(notFoundHandler);
   instance.onError(errorHandler);
 
   return instance;
