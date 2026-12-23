@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { useAppFlowStore } from "../../app/app-flow-store";
 import { EssaySubmission } from "../../app/components/EssaySubmission";
 import { getDefaultSections, type EssaySection } from "../../app/components/essay-submission/structured-essay-form";
-import { QuotaBlockedView } from "../../app/components/quota-blocked-view";
 import { usePaywallDisabled } from "../../app/hooks/use-paywall-disabled";
 import { quotaQueryOptions, writingQuestionQueryOptions } from "../../app/server-state-query-options";
 import { useGradingSubmission } from "../../app/use-grading-submission";
@@ -102,11 +101,9 @@ function CustomSubmitView() {
     }
   }, [customQuestion, navigate]);
 
-  if (!paywallDisabled && quotaQuery.isPending) return <SubmitPending />;
+  // First load only: a refetch after an error is pending again and must not unmount the editor.
+  if (!paywallDisabled && !quotaQuery.isFetched) return <SubmitPending />;
   if (!customQuestion) return <SubmitPending />;
-  if (!paywallDisabled && quotaQuery.data?.remaining === 0) {
-    return <QuotaBlockedView resetAt={quotaQuery.data.resetAt} />;
-  }
 
   return (
     <EssaySubmission
@@ -115,6 +112,7 @@ function CustomSubmitView() {
       onSubmit={submit}
       initialSections={revise ? getRevisionSections(customQuestion.task, revisionContent, revisionSections) : undefined}
       isRevision={revise}
+      quotaResetAt={!paywallDisabled && quotaQuery.data?.remaining === 0 ? quotaQuery.data.resetAt : undefined}
     />
   );
 }
@@ -154,10 +152,8 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
     }
   }, [cachedQuestion, revise, selectedQuestion, setSelectedQuestion]);
 
-  if (!paywallDisabled && quotaQuery.isPending) return <SubmitPending />;
-  if (!paywallDisabled && quotaQuery.data?.remaining === 0) {
-    return <QuotaBlockedView resetAt={quotaQuery.data.resetAt} />;
-  }
+  // First load only: a refetch after an error is pending again and must not unmount the editor.
+  if (!paywallDisabled && !quotaQuery.isFetched) return <SubmitPending />;
 
   return (
     <EssaySubmission
@@ -167,6 +163,7 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
       initialSections={revise ? getRevisionSections(selectedQuestion.task, revisionContent, revisionSections) : undefined}
       isRevision={revise}
       enableSampleMode={fullTestTask2Retry !== true}
+      quotaResetAt={!paywallDisabled && quotaQuery.data?.remaining === 0 ? quotaQuery.data.resetAt : undefined}
     />
   );
 }

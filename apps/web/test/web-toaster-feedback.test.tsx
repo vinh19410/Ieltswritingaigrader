@@ -4,20 +4,9 @@ import { join } from "node:path";
 import { afterEach, describe, it, mock } from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from "@tanstack/react-router";
-import i18next, { type i18n } from "i18next";
-import { I18nextProvider, initReactI18next } from "react-i18next";
+import { I18nextProvider } from "react-i18next";
 import { toast } from "sonner";
-import enCommon from "../src/i18n/locales/en/common.json" with { type: "json" };
 import enSubmission from "../src/i18n/locales/en/submission.json" with { type: "json" };
-import viCommon from "../src/i18n/locales/vi/common.json" with { type: "json" };
 import viSubmission from "../src/i18n/locales/vi/submission.json" with { type: "json" };
 import { EssaySubmitAction } from "../src/app/components/essay-submission/essay-submit-action.tsx";
 import { getGradingErrorMessageKey } from "../src/app/grading-error-message.ts";
@@ -28,41 +17,10 @@ import {
 } from "../src/app/grading-job-poller.ts";
 import { UploadFileRejectedError } from "../src/app/r2-presigned-upload.ts";
 import { useGradingSubmission } from "../src/app/use-grading-submission.ts";
-import { Route as RootRoute } from "../src/routes/__root.tsx";
+import { readRootTheme } from "../src/app/components/ui/sonner.tsx";
+import { createTestI18n, renderUnderRoot } from "./render-under-root.tsx";
 
 (globalThis as { React?: typeof React }).React = React;
-
-async function createTestI18n(lng: "vi" | "en"): Promise<i18n> {
-  const instance = i18next.createInstance().use(initReactI18next);
-  await instance.init({
-    lng,
-    defaultNS: "common",
-    resources: {
-      vi: { common: viCommon, submission: viSubmission },
-      en: { common: enCommon, submission: enSubmission },
-    },
-    interpolation: { escapeValue: false },
-  });
-  return instance;
-}
-
-/** Renders `Page` inside the app's real root layout; a fresh root per call avoids the router's tree cache. */
-async function renderUnderRoot(Page: () => React.ReactNode, instance: i18n): Promise<string> {
-  const root = createRootRoute({ component: RootRoute.options.component });
-  const page = createRoute({ getParentRoute: () => root, path: "/", component: Page });
-  const router = createRouter({
-    routeTree: root.addChildren([page]),
-    history: createMemoryHistory({ initialEntries: ["/"] }),
-  });
-  await router.load();
-  return renderToStaticMarkup(
-    <I18nextProvider i18n={instance}>
-      <QueryClientProvider client={new QueryClient()}>
-        <RouterProvider router={router as never} />
-      </QueryClientProvider>
-    </I18nextProvider>,
-  );
-}
 
 function listSourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -86,6 +44,14 @@ describe("app root Toaster", () => {
       .filter((path) => /<Toaster\b/.test(readFileSync(path, "utf8")))
       .map((path) => path.slice(srcDir.length + 1));
     assert.deepEqual(owners, ["routes/__root.tsx"]);
+  });
+
+  it("follows the app's own light or dark class", () => {
+    const rootWith = (...classes: string[]) =>
+      ({ classList: { contains: (name: string) => classes.includes(name) } }) as unknown as Element;
+    assert.equal(readRootTheme(rootWith("dark")), "dark");
+    assert.equal(readRootTheme(rootWith()), "light");
+    assert.equal(readRootTheme(rootWith("light")), "light");
   });
 });
 
@@ -151,7 +117,7 @@ describe("grading failure message", () => {
     ];
     const languages = [await createTestI18n("vi"), await createTestI18n("en")];
     for (const [error, key] of cases) {
-      assert.equal(getGradingErrorMessageKey(error), key);
+      assert.equal(getGradingErrorMessageKey(error, false), key);
       for (const instance of languages) assert.ok(instance.exists(key), `${instance.language} ${key}`);
     }
   });
@@ -174,18 +140,23 @@ describe("grading failure message", () => {
   });
 });
 
-describe("sample mode submit hint", () => {
-  async function renderAction(lng: "vi" | "en", isSampleMode: boolean): Promise<string> {
+describe("submit button hint", () => {
+  async function renderAction(lng: "vi" | "en", blockedReason: string | null, canSubmitDraft = true): Promise<string> {
     return renderToStaticMarkup(
       <I18nextProvider i18n={await createTestI18n(lng)}>
-        <EssaySubmitAction isGrading={false} isSampleMode={isSampleMode} canSubmitDraft onSubmit={() => undefined} />
+        <EssaySubmitAction
+          isGrading={false}
+          blockedReason={blockedReason}
+          canSubmitDraft={canSubmitDraft}
+          onSubmit={() => undefined}
+        />
       </I18nextProvider>,
     );
   }
 
   it("explains the locked button and links the text to it for screen readers", async () => {
     for (const [lng, copy] of [["vi", viSubmission], ["en", enSubmission]] as const) {
-      const html = await renderAction(lng, true);
+      const html = await renderAction(lng, copy.sampleModeSubmitHint);
       const describedBy = html.match(/<button[^>]*aria-describedby="([^"]+)"/)?.[1];
       assert.ok(describedBy);
       assert.match(html, /<button[^>]*\sdisabled=""/);
@@ -194,14 +165,17 @@ describe("sample mode submit hint", () => {
     }
   });
 
-  it("shows no hint and leaves the button enabled when sample mode is off", async () => {
-    const html = await renderAction("vi", false);
-    assert.doesNotMatch(html, /aria-describedby|\sdisabled=""/);
-    assert.ok(!html.includes(viSubmission.sampleModeSubmitHint));
+  it("shows no hint and leaves the button enabled when nothing blocks submitting", async () => {
+    assert.doesNotMatch(await renderAction("vi", null), /aria-describedby|\sdisabled=""/);
+  });
+
+  it("stays locked until the draft meets the requirements", async () => {
+    assert.match(await renderAction("vi", null, false), /<button[^>]*\sdisabled=""/);
   });
 
   it("is wired to the sample switch in the essay editor", () => {
     const source = readFileSync(join(import.meta.dirname, "../src/app/components/EssaySubmission.tsx"), "utf8");
-    assert.match(source, /<EssaySubmitAction[^>]*isSampleMode=\{isSampleMode\}/);
+    assert.match(source, /submitBlockedReason = isSampleMode \? t\('sampleModeSubmitHint'\)/);
+    assert.match(source, /<EssaySubmitAction[^>]*blockedReason=\{submitBlockedReason\}/);
   });
 });

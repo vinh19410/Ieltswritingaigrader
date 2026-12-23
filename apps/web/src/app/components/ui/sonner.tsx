@@ -9,6 +9,10 @@ function subscribeToRootClass(onChange: () => void) {
   return () => observer.disconnect();
 }
 
+export function readRootTheme(root: Pick<Element, "classList">): "light" | "dark" {
+  return root.classList.contains("dark") ? "dark" : "light";
+}
+
 /**
  * The app's colours switch on the `.dark` class (see styles/theme.css), not on
  * the OS preference, so toasts must follow the same signal to stay readable.
@@ -16,7 +20,7 @@ function subscribeToRootClass(onChange: () => void) {
 function useAppTheme(): "light" | "dark" {
   return useSyncExternalStore(
     subscribeToRootClass,
-    () => (document.documentElement.classList.contains("dark") ? "dark" : "light"),
+    () => readRootTheme(document.documentElement),
     () => "light",
   );
 }

@@ -36,11 +36,16 @@ import {
   type EssaySection,
 } from "./essay-submission/structured-essay-form";
 import { useAppFlowStore } from "../app-flow-store";
+import { isEssayTooLong, joinEssaySections } from "../essay-length";
+import { useOpenEditor } from "../open-draft";
+import { getSubmitBlockedReason } from "../submit-blocked-reason";
 import {
   collocationSuggestionsQueryOptions,
   isSampleEssayCacheFresh,
   sampleEssayQueryOptions,
 } from "../server-state-query-options";
+import { EssayLengthNotice } from "./essay-length-notice";
+import { QuotaBlockedView } from "./quota-blocked-view";
 import { Switch } from "./ui/switch";
 import { cn } from "./ui/utils";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "./ui/resizable";
@@ -60,6 +65,8 @@ interface EssaySubmissionProps {
   onSectionsChange?: (sections: EssaySection[]) => void;
   isRevision?: boolean;
   enableSampleMode?: boolean;
+  /** Set only when today's gradings are used up. Blocks submitting but never hides a draft. */
+  quotaResetAt?: string;
 }
 
 type BuildEssayPayloadOptions = {
@@ -96,9 +103,10 @@ export function EssaySubmission({
   onSectionsChange,
   isRevision = false,
   enableSampleMode = true,
+  quotaResetAt,
 }: EssaySubmissionProps) {
   useWaitTelemetry("grading", isGrading);
-  const { t } = useTranslation('submission');
+  const { t, i18n } = useTranslation('submission');
   const queryClient = useQueryClient();
   const setRevisionContent = useAppFlowStore((s) => s.setRevisionContent);
   const isLg = useMediaQuery("(min-width: 1024px)");
@@ -106,7 +114,7 @@ export function EssaySubmission({
   const [essayType, setEssayType] = useState<EssayType>((selectedQuestion?.type as EssayType | undefined) ?? "opinion");
   const [question, setQuestion] = useState<string>(selectedQuestion?.prompt ?? "");
   const [sections, setSections] = useState<EssaySection[]>(
-    getDefaultSections(selectedQuestion?.task ?? "task2")
+    () => (initialSections?.length ? initialSections : getDefaultSections(selectedQuestion?.task ?? "task2"))
   );
   const [isSampleMode, setIsSampleMode] = useState(false);
   const [isFetchingSample, setIsFetchingSample] = useState(false);
@@ -114,6 +122,11 @@ export function EssaySubmission({
   const [timeUpAcknowledged, setTimeUpAcknowledged] = useState(false);
   const userSectionsSnapshot = useRef<EssaySection[] | null>(null);
   const sampleRequestId = useRef(0);
+  const essayContent = joinEssaySections(sections);
+  useOpenEditor([essayContent]);
+  // Sticky: clearing the text to start over must not swap the editor for the quota screen.
+  const hasHadDraft = useRef(false);
+  if (essayContent) hasHadDraft.current = true;
 
   useEffect(() => {
     if (!selectedQuestion) return;
@@ -162,23 +175,27 @@ export function EssaySubmission({
   };
 
   const buildEssayPayload = ({ allowIncomplete }: BuildEssayPayloadOptions): EssaySubmissionPayload | null => {
-    const fullContent = sections.map((s) => s.content.trim()).join("\n\n");
     if (!question.trim()) return null;
-    if (!allowIncomplete && !fullContent.trim()) return null;
+    if (!allowIncomplete && !essayContent) return null;
 
-    const content = fullContent.trim() ? fullContent : "";
-    setRevisionContent(content, sections);
+    setRevisionContent(essayContent, sections);
 
     return {
       task: taskType,
       type: essayType,
-      content,
+      content: essayContent,
       question,
       ...(selectedQuestion && selectedQuestion.id !== "custom" && { questionId: selectedQuestion.id }),
     };
   };
 
+  const draftBlockedReason = isGrading
+    ? null
+    : getSubmitBlockedReason(t, i18n.language, { isTooLong: isEssayTooLong(essayContent), quotaResetAt });
+  const submitBlockedReason = isSampleMode ? t('sampleModeSubmitHint') : draftBlockedReason;
+
   const handleSubmit = () => {
+    if (submitBlockedReason !== null) return;
     const payload = buildEssayPayload({ allowIncomplete: false });
     if (!payload) return;
 
@@ -203,7 +220,7 @@ export function EssaySubmission({
   };
 
   const handleSubmitExpiredDraft = () => {
-    if (isSampleMode) return;
+    if (submitBlockedReason !== null) return;
 
     setTimeUpAcknowledged(true);
     setTimeUpDialogOpen(false);
@@ -300,6 +317,10 @@ export function EssaySubmission({
   });
   const timerResetKey = `${selectedQuestion?.id ?? "manual"}:${isRevision ? "revision" : "draft"}`;
 
+  if (quotaResetAt !== undefined && !isGrading && !hasHadDraft.current) {
+    return <QuotaBlockedView resetAt={quotaResetAt} />;
+  }
+
   return (
     <ResizablePanelGroup
       direction="horizontal"
@@ -310,13 +331,18 @@ export function EssaySubmission({
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>{t('timeUpDialog.title')}</AlertDialogTitle>
-              <AlertDialogDescription>{t('timeUpDialog.description')}</AlertDialogDescription>
+              <AlertDialogDescription>
+                {t('timeUpDialog.description')}
+                {submitBlockedReason !== null && (
+                  <span className="mt-2 block text-destructive">{submitBlockedReason}</span>
+                )}
+              </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel onClick={handleContinueWriting}>
                 {t('timeUpDialog.continueWriting')}
               </AlertDialogCancel>
-              <AlertDialogAction onClick={handleSubmitExpiredDraft} disabled={isGrading || isSampleMode}>
+              <AlertDialogAction onClick={handleSubmitExpiredDraft} disabled={isGrading || submitBlockedReason !== null}>
                 {t('timeUpDialog.submitNow')}
               </AlertDialogAction>
             </AlertDialogFooter>
@@ -410,6 +436,7 @@ export function EssaySubmission({
                   onTimeUp={handleTimeUp}
                 />
               )}
+              {!isSampleMode && <EssayLengthNotice content={essayContent} />}
               <span className="text-xs text-muted-foreground">
                 {t('wordCountShort', { count: totalWords })}
               </span>
@@ -428,7 +455,7 @@ export function EssaySubmission({
             {!hideSubmitButton && (
               <EssaySubmitAction
                 isGrading={isGrading}
-                isSampleMode={isSampleMode}
+                blockedReason={submitBlockedReason}
                 canSubmitDraft={totalWords >= 50 && Boolean(question.trim())}
                 onSubmit={handleSubmit}
               />

@@ -157,6 +157,7 @@
       "nextTask": "Next: Task 2",
       "backTask1": "Back to Task 1",
       "submitAll": "Submit Full Test",
+      "tooLongSubmitHint": "Over the {{limit, number}} character limit, spaces included: {{tasks}}. Shorten to submit.",
       "timeWarning": "Under 5 minutes left!"
     },
     "proctor": {
