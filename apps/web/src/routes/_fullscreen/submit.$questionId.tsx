@@ -3,6 +3,7 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, ErrorComponent, useNavigate } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { Suspense, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useAppFlowStore } from "../../app/app-flow-store";
 import { EssaySubmission } from "../../app/components/EssaySubmission";
@@ -30,12 +31,13 @@ function SubmitPending() {
 }
 
 function SubmitError({ error }: { error: Error }) {
+  const { t } = useTranslation("submission");
   const navigate = useNavigate();
 
   useEffect(() => {
-    toast.error("Question not found. Redirecting to questions.");
+    toast.error(t("toast.questionUnavailable"));
     void navigate({ to: "/questions" });
-  }, [navigate]);
+  }, [navigate, t]);
 
   return <ErrorComponent error={error} />;
 }

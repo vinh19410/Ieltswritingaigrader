@@ -28,8 +28,8 @@ export function UserSettingsForm() {
       queryClient.invalidateQueries({ queryKey: ['tracking', 'progress'] });
       toast.success(t('settings.toast.saved'));
     },
-    onError: (err) => {
-      toast.error(err instanceof Error ? err.message : t('settings.toast.error'));
+    onError: () => {
+      toast.error(t('settings.toast.error'));
     },
   });
 

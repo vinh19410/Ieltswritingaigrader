@@ -23,7 +23,14 @@
   },
   "toast": {
     "submitSuccess": "Nộp bài thành công!",
-    "submitError": "Nộp bài thất bại. Vui lòng thử lại."
+    "submitError": "Nộp bài thất bại. Vui lòng thử lại.",
+    "gradingFailed": "Chưa chấm được bài. Bài viết của bạn vẫn còn đây, hãy thử lại sau ít phút.",
+    "gradingStatusUnknown": "Chưa nhận được kết quả chấm. Bài viết của bạn vẫn còn đây. Hãy xem mục Lịch sử sau ít phút trước khi nộp lại.",
+    "fileUnreadable": "Không đọc được bài viết trong tệp này. Hãy chọn tệp khác hoặc dán bài viết vào ô nhập.",
+    "quotaExceeded": "Đã hết lượt chấm hôm nay",
+    "questionUnavailable": "Không mở được đề này. Đang quay lại danh sách đề.",
+    "copied": "Đã copy!",
+    "copyFailed": "Không thể copy"
   },
   "grade": "Chấm điểm",
   "gradingInProgress": "Bài viết đang được gửi đến giáo viên",
@@ -47,6 +54,7 @@
   "sampleMode": "Bài mẫu",
   "sampleLoading": "Đang tải bài mẫu...",
   "sampleFetchError": "Không tải được bài mẫu. Vui lòng thử lại.",
+  "sampleModeSubmitHint": "Tắt Bài mẫu để viết và nộp bài.",
   "timer": {
     "taskTime": "Đồng hồ làm bài",
     "finalFiveMinutes": "Còn 5 phút cuối",

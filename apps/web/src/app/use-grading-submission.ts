@@ -1,10 +1,12 @@
 import { useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { PRICING_TIERS } from "@writebuddy/contracts";
 import { QuotaExceededError, submitForGrading, submitForGradingWithFile } from "./api-client";
 import { useAppFlowStore, type EssaySubmissionPayload } from "./app-flow-store";
+import { GRADING_ERROR_TOAST_DURATION_MS, getGradingErrorMessageKey } from "./grading-error-message";
 
 interface UseGradingSubmissionOptions {
   isRevision?: boolean;
@@ -19,6 +21,7 @@ export function useGradingSubmission({
   isRevision = false,
   fullTestTask2Retry = false,
 }: UseGradingSubmissionOptions = {}) {
+  const { t } = useTranslation("submission");
   const navigate = useNavigate();
   const setGradingResult = useAppFlowStore((state) => state.setGradingResult);
   const setFullTestResult = useAppFlowStore((state) => state.setFullTestResult);
@@ -63,11 +66,12 @@ export function useGradingSubmission({
           total: PRICING_TIERS.free.dailyGradingLimit,
         });
         queryClient.invalidateQueries({ queryKey: ["quota"] });
-        toast.error("Đã hết lượt chấm hôm nay");
+        toast.error(t("toast.quotaExceeded"));
         return;
       }
 
-      toast.error(error instanceof Error ? error.message : "Grading failed. Please try again.");
+      console.error("[grading] submission failed", error);
+      toast.error(t(getGradingErrorMessageKey(error)), { duration: GRADING_ERROR_TOAST_DURATION_MS });
     },
   });
 
