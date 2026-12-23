@@ -310,6 +310,9 @@ npx wrangler d1 time-travel info <D1_DATABASE_NAME> -c apps/api-worker/wrangler.
 npx wrangler d1 export <D1_DATABASE_NAME> -c apps/api-worker/wrangler.toml --remote --output=./d1-post-etl-backup.sql
 ```
 
+> [!NOTE]
+> `source_hash` của `sample_essay` (phiên bản framework hiện hành) được ETL tính lại theo payload D1 mà Worker đọc, **chỉ khi** hash trong Mongo còn khớp doc gốc. Bài đã cũ và bài của phiên bản khác giữ nguyên hash Mongo, nên Worker vẫn coi là cache miss.
+
 ### 5.3. Chuyển Mạch (`ACTIVE_BACKEND = "hono"`) & Rollback Tức Thì
 
 > [!WARNING]
