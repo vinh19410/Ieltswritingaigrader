@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { CollocationGroup } from "@writebuddy/contracts";
 import { Badge } from "../ui/badge";
@@ -18,11 +19,12 @@ export function CollocationGroupsView({ groups }: { groups: CollocationGroup[] }
 }
 
 function CollocationGroupSection({ group }: { group: CollocationGroup }) {
+  const { t } = useTranslation("submission");
   const handleCopy = (phrase: string) => {
     navigator.clipboard
       .writeText(phrase)
-      .then(() => toast("Đã copy!"))
-      .catch(() => toast.error("Không thể copy"));
+      .then(() => toast(t("toast.copied")))
+      .catch(() => toast.error(t("toast.copyFailed")));
   };
 
   return (

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { PRICING_TIERS, type EssayType } from "@writebuddy/contracts";
 import { QuotaExceededError, submitFullTestForGrading } from "../api-client";
 import { useAppFlowStore, type EssaySubmissionPayload } from "../app-flow-store";
+import { GRADING_ERROR_TOAST_DURATION_MS, getGradingErrorMessageKey } from "../grading-error-message";
 import { GradingInProgressOverlay } from "./grading-in-progress-overlay";
 import { FullTestCountdownTimer } from "./full-test-countdown-timer";
 import { FullTestProctorWarningDialog } from "./full-test-proctor-warning-dialog";
@@ -93,7 +94,7 @@ export function FullTestSession() {
         setFullTestResult("task2", fullTestResponse.data.task2Result);
       } else {
         setFullTestTask2Error(fullTestResponse.data.task2Error);
-        toast.error(fullTestResponse.data.task2Error);
+        toast.error(t("fullTest.results.task2Failed"));
       }
       setFullTestSessionId(fullTestResponse.data.fullTestSessionId ?? null);
       queryClient.invalidateQueries({ queryKey: ["tracking", "progress"] });
@@ -105,9 +106,10 @@ export function FullTestSession() {
       queryClient.invalidateQueries({ queryKey: ["quota"] });
       if (error instanceof QuotaExceededError) {
         setQuotaInfo({ remaining: 0, resetAt: error.resetAt, total: PRICING_TIERS.free.dailyGradingLimit });
-        toast.error(error.message);
+        toast.error(t("submission:toast.quotaExceeded"));
       } else {
-        toast.error(error instanceof Error ? error.message : t("status.error"));
+        console.error("[grading] full test submission failed", error);
+        toast.error(t(getGradingErrorMessageKey(error)), { duration: GRADING_ERROR_TOAST_DURATION_MS });
       }
       setIsSubmitting(false);
     }

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Button } from "./ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,7 +12,7 @@ import {
   AlertDialogTitle,
 } from "./ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-import { Sparkles, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   getTaskLabel,
@@ -29,6 +28,7 @@ import { Badge } from "./ui/badge";
 import { WritingGuidePanel } from "./essay-submission/writing-guide-panel";
 import { CollocationSuggestionsPanel } from "./essay-submission/collocation-suggestions-panel";
 import { getEssaySubmissionLayout } from "./essay-submission/essay-submission-layout";
+import { EssaySubmitAction } from "./essay-submission/essay-submit-action";
 import { WritingTimer } from "./essay-submission/writing-timer";
 import {
   StructuredEssayForm,
@@ -426,17 +426,12 @@ export function EssaySubmission({
             />
             {isGrading && <GradingResultsSkeleton />}
             {!hideSubmitButton && (
-              <div className="flex items-center justify-between pt-4 pb-2">
-                <Button
-                  onClick={handleSubmit}
-                  disabled={isGrading || isSampleMode || totalWords < 50 || !question.trim()}
-                  className="gap-2"
-                  size="lg"
-                >
-                  {isGrading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-                  {isGrading ? t('gradingInProgress') : t('grade')}
-                </Button>
-              </div>
+              <EssaySubmitAction
+                isGrading={isGrading}
+                isSampleMode={isSampleMode}
+                canSubmitDraft={totalWords >= 50 && Boolean(question.trim())}
+                onSubmit={handleSubmit}
+              />
             )}
           </div>
         </main>

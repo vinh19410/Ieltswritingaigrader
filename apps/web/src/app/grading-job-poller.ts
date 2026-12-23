@@ -23,6 +23,25 @@ export class QuotaExceededError extends Error {
   }
 }
 
+/** The job reached the terminal `failed` state. `errorCode` is for branching and logs, never for display. */
+export class GradingJobFailedError extends Error {
+  readonly errorCode: string | null
+  constructor(message: string, errorCode: string | null) {
+    super(message)
+    this.name = 'GradingJobFailedError'
+    this.errorCode = errorCode
+  }
+}
+
+/** The job was accepted but we stopped hearing about it: it may still finish on the server. */
+export class GradingStatusUnknownError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message)
+    this.name = 'GradingStatusUnknownError'
+    this.cause = options?.cause
+  }
+}
+
 export function parseQuotaHeaders(res: Response): QuotaInfo | null {
   const remaining = res.headers.get('X-RateLimit-Remaining')
   if (remaining === null) return null
@@ -143,7 +162,7 @@ export async function submitAndPollJob<T>(
 
   while (true) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
-    if (now() >= deadline) throw new Error('Grading job timed out. Please try again.')
+    if (now() >= deadline) throw new GradingStatusUnknownError('Grading job timed out')
 
     if (!skipInitialDelay) {
       const delayMs = backoffMs[Math.min(attempt, backoffMs.length - 1)] ?? 5_000
@@ -158,14 +177,14 @@ export async function submitAndPollJob<T>(
     } catch (err) {
       if (signal?.aborted) throw err
       if (++transientErrors > maxTransientErrors) {
-        throw err instanceof Error ? err : new Error('Failed to poll grading job')
+        throw new GradingStatusUnknownError('Failed to poll grading job', { cause: err })
       }
       continue
     }
 
     if (pollRes.status >= 500 || pollRes.status === 408 || pollRes.status === 429) {
       if (++transientErrors > maxTransientErrors) {
-        throw new Error(`Grading job poll failed: ${pollRes.status}`)
+        throw new GradingStatusUnknownError(`Grading job poll failed: ${pollRes.status}`)
       }
       continue
     }
@@ -179,7 +198,10 @@ export async function submitAndPollJob<T>(
       return { data: extractJobResult(pollBody.result), quota, jobId: accepted.jobId }
     }
     if (pollBody.status === 'failed') {
-      throw new Error(pollBody.errorMessage || pollBody.errorCode || `${fallbackErrorPrefix}: job failed`)
+      throw new GradingJobFailedError(
+        pollBody.errorMessage || pollBody.errorCode || `${fallbackErrorPrefix}: job failed`,
+        pollBody.errorCode ?? null,
+      )
     }
   }
 }

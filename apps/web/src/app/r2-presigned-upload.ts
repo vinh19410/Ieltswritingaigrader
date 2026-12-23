@@ -15,6 +15,18 @@ import {
   type SubmitAndPollJobOptions,
 } from './grading-job-poller'
 
+export type UploadFileRejection = 'unsupported' | 'empty' | 'too-large'
+
+/** The chosen file can never be graded, so retrying it as-is is pointless. */
+export class UploadFileRejectedError extends Error {
+  readonly reason: UploadFileRejection
+  constructor(reason: UploadFileRejection, message: string) {
+    super(message)
+    this.name = 'UploadFileRejectedError'
+    this.reason = reason
+  }
+}
+
 const EXTENSION_TO_MIME: Record<string, UploadPresignContentType> = {
   '.pdf': 'application/pdf',
   '.png': 'image/png',
@@ -39,7 +51,10 @@ export function resolveUploadMimeType(file: Pick<File, 'name' | 'type'>): Upload
     if (mapped) return mapped
   }
 
-  throw new Error('Định dạng tệp không được hỗ trợ. Chỉ chấp nhận PDF, DOCX, PNG, JPEG hoặc WEBP.')
+  throw new UploadFileRejectedError(
+    'unsupported',
+    'Định dạng tệp không được hỗ trợ. Chỉ chấp nhận PDF, DOCX, PNG, JPEG hoặc WEBP.',
+  )
 }
 
 export interface SubmitFileWithPresignOptions {
@@ -75,10 +90,10 @@ export async function submitFileGradingWithPresign(
   } = options
 
   if (file.size <= 0) {
-    throw new Error('Tệp tải lên bị rỗng.')
+    throw new UploadFileRejectedError('empty', 'Tệp tải lên bị rỗng.')
   }
   if (file.size > UPLOAD_PRESIGN_MAX_BYTES) {
-    throw new Error('Kích thước tệp vượt quá giới hạn 10 MB.')
+    throw new UploadFileRejectedError('too-large', 'Kích thước tệp vượt quá giới hạn 10 MB.')
   }
 
   const contentType = resolveUploadMimeType(file)
