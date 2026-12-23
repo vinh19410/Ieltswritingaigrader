@@ -1,7 +1,12 @@
-import { and, eq, ne } from 'drizzle-orm';
-import { aiUsageLogs, createD1Client, gradingJobs, toUtcIso24 } from '@writebuddy/db-d1';
+import { and, eq, ne, sql } from 'drizzle-orm';
+import {
+  aiUsageLogs,
+  createD1Client,
+  gradingJobs,
+  toUtcIso24,
+  userDailyQuotas,
+} from '@writebuddy/db-d1';
 import type { WorkerEnv } from '../env';
-import { releaseSlots } from '../services/quota-atomic';
 import type { WorkerDeps } from '../types';
 import type { GradingWorkflowParams } from './grading-types';
 
@@ -14,9 +19,11 @@ export interface CompensationOutcome {
  * Compensates a failed `GradingWorkflow` or failed workflow launch:
  * 1. Best-effort delete of any temporary R2 upload key (`r2UploadKey` or `fileMeta.r2UploadKey`).
  * 2. Best-effort failed `ai_usage_logs` audit row.
- * 3. Atomic `UPDATE grading_jobs SET status = 'failed', error_code = ?, quota_released = 1,
- *    updated_at = ? WHERE id = ? AND quota_released = 0 AND status != 'completed' RETURNING ...`
- *    -> calls `releaseSlots` AT MOST ONCE and never overwrites a completed job.
+ * 3. One atomic `db.batch()` that refunds the reserved slots and marks the job
+ *    `failed` / `quota_released = 1`. Both writes commit together or not at all, so a retry
+ *    after a failed attempt still finds an unreleased job and refunds it.
+ *
+ * Safe to repeat: slots are refunded AT MOST ONCE, and a completed job is never overwritten.
  */
 export async function compensateFailedGradingJob(
   params: Pick<GradingWorkflowParams, 'jobId' | 'userId' | 'kind' | 'r2UploadKey' | 'fileMeta'>,
@@ -55,7 +62,26 @@ export async function compensateFailedGradingJob(
     );
   }
 
-  const claimed = await db
+  // The refund must run before the claim: it only applies while the job is still unreleased,
+  // using the same condition as the claim below.
+  const refundStmt = db
+    .update(userDailyQuotas)
+    .set({
+      count: sql`MAX(0, ${userDailyQuotas.count} - (SELECT quota_cost FROM grading_jobs WHERE id = ${params.jobId}))`,
+    })
+    .where(
+      sql`EXISTS (
+        SELECT 1 FROM grading_jobs
+        WHERE grading_jobs.id = ${params.jobId}
+          AND grading_jobs.quota_released = 0
+          AND grading_jobs.status != 'completed'
+          AND grading_jobs.quota_cost > 0
+          AND grading_jobs.user_id = ${userDailyQuotas.userId}
+          AND grading_jobs.quota_date_key = ${userDailyQuotas.date}
+      )`,
+    );
+
+  const claimStmt = db
     .update(gradingJobs)
     .set({
       status: 'failed',
@@ -70,22 +96,44 @@ export async function compensateFailedGradingJob(
         ne(gradingJobs.status, 'completed'),
       ),
     )
-    .returning({
-      userId: gradingJobs.userId,
-      quotaDateKey: gradingJobs.quotaDateKey,
-      quotaCost: gradingJobs.quotaCost,
-    });
+    .returning({ quotaCost: gradingJobs.quotaCost });
 
-  const row = claimed[0];
-  if (!row) {
-    return { released: false, releasedSlots: 0 };
+  const [, claimed] = await db.batch([refundStmt, claimStmt]);
+
+  const releasedSlots = claimed[0]?.quotaCost ?? 0;
+  return releasedSlots > 0
+    ? { released: true, releasedSlots }
+    : { released: false, releasedSlots: 0 };
+}
+
+const LAUNCH_COMPENSATION_ATTEMPTS = 3;
+const LAUNCH_COMPENSATION_RETRY_MS = 100;
+
+/**
+ * Compensation for a job whose workflow never started. There is no Workflow step to retry it,
+ * so it is retried here. Never throws: the caller still has to answer the learner with a 503.
+ */
+export async function compensateFailedLaunch(
+  params: Parameters<typeof compensateFailedGradingJob>[0],
+  errorMessage: string,
+  env: WorkerEnv,
+  deps?: Pick<WorkerDeps, 'now'>,
+): Promise<void> {
+  for (let attempt = 1; attempt <= LAUNCH_COMPENSATION_ATTEMPTS; attempt += 1) {
+    try {
+      await compensateFailedGradingJob(params, 'WORKFLOW_LAUNCH_FAILED', errorMessage, env, deps);
+      return;
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      if (attempt === LAUNCH_COMPENSATION_ATTEMPTS) {
+        console.error(
+          `[grading-compensation] Slots NOT refunded for job ${params.jobId} after ${attempt} attempts:`,
+          reason,
+        );
+        return;
+      }
+      console.warn(`[grading-compensation] Attempt ${attempt} failed for job ${params.jobId}:`, reason);
+      await new Promise((resolve) => setTimeout(resolve, LAUNCH_COMPENSATION_RETRY_MS * attempt));
+    }
   }
-
-  const cost = Number(row.quotaCost) || 0;
-  if (cost > 0) {
-    await releaseSlots(db, row.userId, row.quotaDateKey, cost);
-    return { released: true, releasedSlots: cost };
-  }
-
-  return { released: false, releasedSlots: 0 };
 }
