@@ -186,7 +186,7 @@ CLI `scripts/etl-mongo-to-d1/cli.ts` hỗ trợ 5 lệnh: `preflight`, `emit`, `
 ### Luồng chạy chuẩn
 
 > [!NOTE]
-> Ưu tiên chạy qua `pnpm exec tsx` (tương thích mọi phiên bản Node được hỗ trợ); nếu chạy trực tiếp `node scripts/etl-mongo-to-d1/cli.ts`, cần Node `>= 22.18` (hỗ trợ native TypeScript type-stripping).
+> Bắt buộc chạy qua `pnpm exec tsx`: Node không tự chạy được CLI này (lỗi `ERR_MODULE_NOT_FOUND`) vì mã nguồn `packages/domain` import nội bộ bằng đuôi `.js`. Trước khi `load`, và để chạy test ETL, xem cảnh báo và lệnh ở [runbook mục 5.2](../../docs/cloudflare-migration-maintenance-runbook.md#52-quy-trình-clean-slate-questions-only-etl).
 
 ```bash
 # 1. Preflight (có thể ghi file offload nếu truyền --offload-dir)

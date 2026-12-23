@@ -73,6 +73,9 @@ export function collectQuestionSurfaces(
     // The worker hashes D1 payloads, not Mongo sub-documents, so an essay that is
     // current in Mongo is re-stamped; a stale one keeps its hash and stays a miss.
     // Older framework versions are never read by the worker and are copied as is.
+    // Deliberate: a guide/collocation set of another version hashes as absent, so
+    // its essay is still served. Like the Mongo API, the worker checks the essay
+    // cache before generating either; a new current one then makes it a miss.
     const legacyHash = computeLegacySampleSourceHash(doc, row);
     const workerHash = computeWorkerSampleSourceHash(
       row,
