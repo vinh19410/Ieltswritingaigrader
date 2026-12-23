@@ -102,24 +102,33 @@ function unwrapExtendedJsonObject(obj: Record<string, unknown>): { matched: bool
   return { matched: false, value: obj };
 }
 
-export function sanitizeJsonValue(value: unknown): unknown {
+function convertJsonValue(value: unknown, mapText: (text: string) => string): unknown {
   if (value === null || value === undefined) return null;
-  if (typeof value === 'string') return normalizeCleanText(value);
+  if (typeof value === 'string') return mapText(value);
   if (typeof value === 'boolean') return value;
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
   if (value instanceof Date) return toUtcIso24Strict(value);
-  if (Array.isArray(value)) return value.map((item) => sanitizeJsonValue(item));
+  if (Array.isArray(value)) return value.map((item) => convertJsonValue(item, mapText));
   if (isPlainRecord(value)) {
     const unwrapped = unwrapExtendedJsonObject(value);
     if (unwrapped.matched) return unwrapped.value;
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value)) {
       if (v === undefined) continue;
-      out[normalizeCleanText(k)] = sanitizeJsonValue(v);
+      out[mapText(k)] = convertJsonValue(v, mapText);
     }
     return out;
   }
-  return normalizeCleanText(String(value));
+  return mapText(String(value));
+}
+
+export function sanitizeJsonValue(value: unknown): unknown {
+  return convertJsonValue(value, normalizeCleanText);
+}
+
+/** Unwraps Extended JSON and dates like sanitizeJsonValue but keeps text byte-identical to the source. */
+export function unwrapJsonValue(value: unknown): unknown {
+  return convertJsonValue(value, (text) => text);
 }
 
 export function sqlEscape(value: string): string {

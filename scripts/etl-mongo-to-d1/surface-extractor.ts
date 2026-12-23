@@ -1,3 +1,10 @@
+import {
+  computeLegacySampleSourceHash,
+  computeWorkerSampleSourceHash,
+  WORKER_COLLOCATIONS_VERSION,
+  WORKER_GUIDE_VERSION,
+  WORKER_SAMPLE_VERSION,
+} from './sample-source-hash.ts';
 import type {
   D1QuestionSurfaceRow,
   D1WritingQuestionRow,
@@ -12,6 +19,9 @@ import {
 
 const DEFAULT_GUIDE_VERSION = '2026-08-16-v1';
 const DEFAULT_COLLOCATIONS_VERSION = '2026-08-15-v1';
+
+const surfaceKey = (questionId: string, surfaceType: string, version: string): string =>
+  `${questionId}\0${surfaceType}\0${version}`;
 
 function compareBinary(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -29,7 +39,7 @@ export function collectQuestionSurfaces(
   surfaceMap: Map<string, D1QuestionSurfaceRow>,
 ): void {
   const put = (surface: D1QuestionSurfaceRow) => {
-    const key = `${surface.questionId}\0${surface.surfaceType}\0${surface.version}`;
+    const key = surfaceKey(surface.questionId, surface.surfaceType, surface.version);
     const prev = surfaceMap.get(key);
     if (!prev || surface.generatedAt >= prev.generatedAt) {
       surfaceMap.set(key, surface);
@@ -60,15 +70,28 @@ export function collectQuestionSurfaces(
 
   let emittedSampleEssay = false;
   if (isPlainRecord(doc.sampleEssayFrameworks)) {
+    // The worker hashes D1 payloads, not Mongo sub-documents, so an essay that is
+    // current in Mongo is re-stamped; a stale one keeps its hash and stays a miss.
+    // Older framework versions are never read by the worker and are copied as is.
+    // Deliberate: a guide/collocation set of another version hashes as absent, so
+    // its essay is still served. Like the Mongo API, the worker checks the essay
+    // cache before generating either; a new current one then makes it a miss.
+    const legacyHash = computeLegacySampleSourceHash(doc, row);
+    const workerHash = computeWorkerSampleSourceHash(
+      row,
+      surfaceMap.get(surfaceKey(row.id, 'writing_guide', WORKER_GUIDE_VERSION)),
+      surfaceMap.get(surfaceKey(row.id, 'collocations', WORKER_COLLOCATIONS_VERSION)),
+    );
     for (const key of Object.keys(doc.sampleEssayFrameworks).sort(compareBinary)) {
       const entry = doc.sampleEssayFrameworks[key];
       const version = normalizeCleanText(key).trim();
       if (!version || !isPlainRecord(entry) || !Array.isArray(entry.sections)) continue;
+      const isCurrent = version === WORKER_SAMPLE_VERSION && entry.sourceHash === legacyHash;
       put({
         questionId: row.id,
         surfaceType: 'sample_essay',
         version,
-        sourceHash: optStr(entry.sourceHash) ?? row.contentHash,
+        sourceHash: isCurrent ? workerHash : (optStr(entry.sourceHash) ?? row.contentHash),
         generatedAt: toUtcIso24Strict(entry.generatedAt, row.updatedAt),
         payloadJson: JSON.stringify({ sections: sanitizeJsonValue(entry.sections) }),
       });

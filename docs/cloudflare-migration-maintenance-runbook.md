@@ -269,7 +269,7 @@ Sau quyết định kiến trúc clean-slate (chỉ giữ lại dữ liệu `wri
 ### 5.2. Quy Trình Clean-Slate Questions-Only ETL
 
 > [!IMPORTANT]
-> Diễn tập đủ **2 pass liên tiếp trên Staging** trước khi chạy trên Prod để xác nhận idempotency (giữ nguyên cấu hình `throttle_config` qua `ON CONFLICT(plan) DO NOTHING`) và đạt `0` mismatch ở cả 3 tầng đối soát. Ưu tiên dùng `pnpm exec tsx` (nếu chạy trực tiếp `node scripts/etl-mongo-to-d1/cli.ts`, cần Node `>= 22.18`).
+> Diễn tập đủ **2 pass liên tiếp trên Staging** trước khi chạy trên Prod để xác nhận idempotency (giữ nguyên cấu hình `throttle_config` qua `ON CONFLICT(plan) DO NOTHING`) và đạt `0` mismatch ở cả 3 tầng đối soát. Bắt buộc chạy ETL qua `pnpm exec tsx`: Node không tự chạy được CLI này (lỗi `ERR_MODULE_NOT_FOUND`) vì mã nguồn `packages/domain` import nội bộ bằng đuôi `.js`.
 
 ```bash
 # 1. Export duy nhất collection writing_questions từ MongoDB
@@ -308,6 +308,24 @@ pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts reconcile \
 # (time-travel info mặc định thao tác remote, không dùng cờ --remote)
 npx wrangler d1 time-travel info <D1_DATABASE_NAME> -c apps/api-worker/wrangler.toml
 npx wrangler d1 export <D1_DATABASE_NAME> -c apps/api-worker/wrangler.toml --remote --output=./d1-post-etl-backup.sql
+```
+
+> [!NOTE]
+> `source_hash` của `sample_essay` (phiên bản framework hiện hành) được ETL tính lại theo payload D1 mà Worker đọc, **chỉ khi** hash trong Mongo còn khớp doc gốc. Bài đã cũ và bài của phiên bản khác giữ nguyên hash Mongo, nên Worker vẫn coi là cache miss.
+
+> [!WARNING]
+> File SQL đã `emit` trước PR #312 chứa `source_hash` cũ của `sample_essay`. `load` lại các file đó sẽ ghi đè 29 dòng đã sửa trên D1 `writebuddy` và làm bài mẫu thành cache miss trở lại. Phải `emit` lại bằng mã hiện tại trước khi `load`; không dùng lại `--out-dir` cũ.
+
+**Test ETL (chạy tay):** CI không chạy test hay typecheck của `scripts/etl-mongo-to-d1` vì thư mục này nằm ngoài workspace pnpm. Chạy các lệnh sau từ thư mục gốc của repo trước khi merge thay đổi ở ETL, hoặc thay đổi cách Worker tính hash bài mẫu:
+
+```bash
+# Bản cài mới: build các package mà test và typecheck cần (dist/ không có trong Git)
+pnpm install --frozen-lockfile
+pnpm exec turbo run build --filter=@writebuddy/contracts --filter=@writebuddy/domain --filter=@writebuddy/db-d1
+
+# Test và typecheck ETL
+pnpm exec tsx --test scripts/etl-mongo-to-d1/test/*.test.ts
+pnpm exec tsc -p scripts/etl-mongo-to-d1/tsconfig.json --noEmit
 ```
 
 ### 5.3. Chuyển Mạch (`ACTIVE_BACKEND = "hono"`) & Rollback Tức Thì
