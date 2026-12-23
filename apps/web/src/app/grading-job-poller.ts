@@ -33,7 +33,17 @@ export class GradingJobFailedError extends Error {
   }
 }
 
-/** The job was accepted but we stopped hearing about it: it may still finish on the server. */
+/** The server answered the request with an error status. */
+export class GradingRequestError extends Error {
+  readonly status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'GradingRequestError'
+    this.status = status
+  }
+}
+
+/** The server has, or may have, the essay but we did not get its result: it may still be graded. */
 export class GradingStatusUnknownError extends Error {
   constructor(message: string, options?: { cause?: unknown }) {
     super(message)
@@ -97,7 +107,7 @@ function createIdempotencyKey(): string {
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`
 }
 
-async function throwSubmitHttpError(res: Response, fallbackPrefix: string): Promise<never> {
+export async function throwSubmitHttpError(res: Response, fallbackPrefix: string): Promise<never> {
   const err = await res.json().catch(() => ({}))
   if (res.status === 429) {
     const quotaErr = err as { code?: string; resetAt?: string }
@@ -106,7 +116,31 @@ async function throwSubmitHttpError(res: Response, fallbackPrefix: string): Prom
     }
   }
   const message = (err as { message?: string }).message
-  throw new Error(typeof message === 'string' && message.trim() ? message : `${fallbackPrefix}: ${res.status}`)
+  throw new GradingRequestError(
+    typeof message === 'string' && message.trim() ? message : `${fallbackPrefix}: ${res.status}`,
+    res.status,
+  )
+}
+
+export function isAbortError(err: unknown): boolean {
+  return (err as { name?: unknown } | null)?.name === 'AbortError'
+}
+
+/**
+ * For errors raised once the essay may have reached the server. Definite outcomes pass
+ * through; anything else means we lost track of the job, not that grading failed.
+ */
+function toLostTrackError(err: unknown, message: string, signal?: AbortSignal): unknown {
+  if (isAbortError(err)) return err
+  if (signal?.aborted) return new DOMException('Aborted', 'AbortError')
+  if (
+    err instanceof GradingJobFailedError ||
+    err instanceof GradingStatusUnknownError ||
+    err instanceof QuotaExceededError
+  ) {
+    return err
+  }
+  return new GradingStatusUnknownError(message, { cause: err })
 }
 
 export function unwrapGradingResult<T>(payload: unknown): T {
@@ -126,10 +160,45 @@ export async function submitAndPollJob<T>(
     headers: extraHeaders,
     getAuthHeaders,
     fetchImpl = globalThis.fetch,
+    fallbackErrorPrefix = 'Grading failed',
+    idempotencyKey = createIdempotencyKey(),
+    signal,
+  } = options
+
+  const baseUrl = apiBaseUrl.replace(/\/+$/, '')
+  // Resolved first: a failure here means nothing was sent.
+  const authHeaders = await getAuthHeaders()
+  let submitRes: Response
+  try {
+    submitRes = await fetchImpl(`${baseUrl}${submitPath}`, {
+      method: 'POST',
+      headers: { ...extraHeaders, ...authHeaders, 'Idempotency-Key': idempotencyKey },
+      body,
+      signal,
+    })
+  } catch (err) {
+    throw toLostTrackError(err, 'No response to the grading request', signal)
+  }
+  if (!submitRes.ok) await throwSubmitHttpError(submitRes, fallbackErrorPrefix)
+
+  try {
+    return await readJobResult(submitRes, baseUrl, options)
+  } catch (err) {
+    throw toLostTrackError(err, 'Lost track of an accepted grading job', signal)
+  }
+}
+
+async function readJobResult<T>(
+  submitRes: Response,
+  baseUrl: string,
+  options: SubmitAndPollJobOptions<T>,
+): Promise<SubmitAndPollJobResult<T>> {
+  const {
+    getAuthHeaders,
+    fetchImpl = globalThis.fetch,
     extractSyncResult = (raw) => raw as T,
     extractJobResult = (raw) => raw as T,
     fallbackErrorPrefix = 'Grading failed',
-    idempotencyKey = createIdempotencyKey(),
     backoffMs = GRADING_POLL_BACKOFF_MS,
     timeoutMs = GRADING_POLL_DEFAULT_TIMEOUT_MS,
     maxTransientErrors = GRADING_POLL_MAX_TRANSIENT_ERRORS,
@@ -137,15 +206,6 @@ export async function submitAndPollJob<T>(
     now = () => Date.now(),
     sleep = defaultSleep,
   } = options
-
-  const baseUrl = apiBaseUrl.replace(/\/+$/, '')
-  const submitRes = await fetchImpl(`${baseUrl}${submitPath}`, {
-    method: 'POST',
-    headers: { ...extraHeaders, ...(await getAuthHeaders()), 'Idempotency-Key': idempotencyKey },
-    body,
-    signal,
-  })
-  if (!submitRes.ok) await throwSubmitHttpError(submitRes, fallbackErrorPrefix)
 
   let quota = parseQuotaHeaders(submitRes)
   const submitBody: unknown = await submitRes.json()

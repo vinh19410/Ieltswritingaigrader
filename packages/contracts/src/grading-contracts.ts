@@ -46,9 +46,11 @@ type _AllEssayTypesRouted = Exclude<
 const _essayTypesRouted: _AllEssayTypesRouted = true
 void _essayTypesRouted
 
+/** Longest typed essay the API accepts, counted like `string.length`. */
+export const ESSAY_CONTENT_MAX_LENGTH = 5000
 
 export const essaySubmissionSchema = z.object({
-  content: z.string().max(5000),
+  content: z.string().max(ESSAY_CONTENT_MAX_LENGTH),
   question: z.string().min(1).max(2000),
   task: z.enum(['task1', 'task2']),
   type: essayTypeSchema,

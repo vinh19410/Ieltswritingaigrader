@@ -13,7 +13,7 @@ import {
   resolveFreeDailyLimit,
 } from '../../services/quota-atomic';
 import type { AppEnv, WorkerDeps } from '../../types';
-import { compensateFailedGradingJob } from '../../workflows/grading-compensation';
+import { compensateFailedLaunch } from '../../workflows/grading-compensation';
 import type { GradingWorkflowParams } from '../../workflows/grading-types';
 
 const MAX_IDEMPOTENCY_KEY_LEN = 128;
@@ -140,7 +140,7 @@ export async function enqueueGradingJob(c: Context<AppEnv>, opts: EnqueueGrading
     }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    await compensateFailedGradingJob(params, 'WORKFLOW_LAUNCH_FAILED', msg, c.env, deps);
+    await compensateFailedLaunch(params, msg, c.env, deps);
     throw new HTTPException(503, { message: 'Grading workflow unavailable' });
   }
 

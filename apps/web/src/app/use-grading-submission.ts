@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { PRICING_TIERS } from "@writebuddy/contracts";
 import { QuotaExceededError, submitForGrading, submitForGradingWithFile } from "./api-client";
 import { useAppFlowStore, type EssaySubmissionPayload } from "./app-flow-store";
-import { GRADING_ERROR_TOAST_DURATION_MS, getGradingErrorMessageKey } from "./grading-error-message";
+import { showGradingErrorToast } from "./grading-error-message";
 
 interface UseGradingSubmissionOptions {
   isRevision?: boolean;
@@ -58,7 +58,7 @@ export function useGradingSubmission({
       invalidateProgressQueries();
       void navigate({ to: "/results" });
     },
-    onError: (error) => {
+    onError: (error, variables) => {
       if (error instanceof QuotaExceededError) {
         setQuotaInfo({
           remaining: 0,
@@ -70,8 +70,7 @@ export function useGradingSubmission({
         return;
       }
 
-      console.error("[grading] submission failed", error);
-      toast.error(t(getGradingErrorMessageKey(error)), { duration: GRADING_ERROR_TOAST_DURATION_MS });
+      showGradingErrorToast(t, error, variables.file ? [] : [variables.essay.content]);
     },
   });
 

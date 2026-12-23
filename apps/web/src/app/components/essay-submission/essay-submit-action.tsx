@@ -5,15 +5,16 @@ import { Button } from "../ui/button";
 
 interface EssaySubmitActionProps {
   isGrading: boolean;
-  isSampleMode: boolean;
-  /** Draft requirements (minimum words, a question) that have nothing to do with sample mode. */
+  /** Shown next to the locked button; null when nothing blocks a finished draft. */
+  blockedReason: string | null;
+  /** Draft requirements (minimum words, a question), which lock the button without a message. */
   canSubmitDraft: boolean;
   onSubmit: () => void;
 }
 
 export function EssaySubmitAction({
   isGrading,
-  isSampleMode,
+  blockedReason,
   canSubmitDraft,
   onSubmit,
 }: EssaySubmitActionProps) {
@@ -24,8 +25,8 @@ export function EssaySubmitAction({
     <div className="flex flex-wrap items-center gap-3 pt-4 pb-2">
       <Button
         onClick={onSubmit}
-        disabled={isGrading || isSampleMode || !canSubmitDraft}
-        aria-describedby={isSampleMode ? hintId : undefined}
+        disabled={isGrading || blockedReason !== null || !canSubmitDraft}
+        aria-describedby={blockedReason !== null ? hintId : undefined}
         className="gap-2"
         size="lg"
       >
@@ -35,7 +36,7 @@ export function EssaySubmitAction({
       {/* A disabled button is skipped by Tab, so the hint is also announced. The
           live region stays mounted: screen readers miss regions added with their text. */}
       <p id={hintId} role="status" className="text-sm text-muted-foreground">
-        {isSampleMode ? t("sampleModeSubmitHint") : null}
+        {blockedReason}
       </p>
     </div>
   );

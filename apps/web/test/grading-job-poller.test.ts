@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
   GRADING_POLL_BACKOFF_MS,
+  GradingJobFailedError,
+  GradingRequestError,
+  GradingStatusUnknownError,
   QuotaExceededError,
   submitAndPollJob,
   unwrapGradingResult,
@@ -181,5 +184,89 @@ describe('grading-job-poller', () => {
       })
       ep.check(asyncOut.data)
     }
+  })
+})
+
+describe('grading-job-poller: outcome the learner is told', () => {
+  const accepted = () => Response.json({ jobId: 'j1', status: 'queued' }, { status: 202 })
+  const run = (
+    respond: (method: string) => Response | Promise<Response>,
+    extra: Partial<Parameters<typeof submitAndPollJob>[0]> = {},
+  ) =>
+    submitAndPollJob({
+      apiBaseUrl: 'https://api.test',
+      submitPath: '/grading',
+      getAuthHeaders: async () => ({}),
+      sleep: async () => {},
+      fetchImpl: async (_url, init) => respond(init?.method ?? 'GET'),
+      ...extra,
+    })
+  const afterAccept = (poll: () => Response, extra?: Parameters<typeof run>[1]) =>
+    run((method) => (method === 'POST' ? accepted() : poll()), extra)
+
+  for (const status of [400, 401, 403, 404]) {
+    it(`treats ${status} while polling as unknown, because the job may still finish`, async () => {
+      await assert.rejects(afterAccept(() => Response.json({ message: 'no' }, { status })), (err: unknown) => {
+        assert.ok(err instanceof GradingStatusUnknownError)
+        assert.ok(err.cause instanceof GradingRequestError)
+        assert.equal(err.cause.status, status)
+        return true
+      })
+    })
+  }
+
+  it('treats an unreadable answer from an accepting server as unknown', async () => {
+    const unreadable: Array<Promise<unknown>> = [
+      afterAccept(() => new Response('<html>', { status: 200 })),
+      afterAccept(() => Response.json({ jobId: 'j1', status: 'surprise' })),
+      run(() => new Response('<html>', { status: 202 })),
+      run(() => Response.json({ status: 'queued' }, { status: 202 })),
+      run(() => new Response('<html>', { status: 200 })),
+      afterAccept(() => Response.json({ jobId: 'j1', status: 'completed', result: {} }), {
+        extractJobResult: () => { throw new Error('bad result') },
+      }),
+    ]
+    for (const attempt of unreadable) await assert.rejects(attempt, GradingStatusUnknownError)
+  })
+
+  it('treats a dropped submit request as unknown, because the essay may have arrived', async () => {
+    await assert.rejects(run(() => { throw new TypeError('Failed to fetch') }), GradingStatusUnknownError)
+  })
+
+  it('does not call it unknown when nothing was sent or the server refused', async () => {
+    let calls = 0
+    const signedOut = new Error('no session')
+    await assert.rejects(
+      run(() => { calls += 1; return accepted() }, { getAuthHeaders: async () => { throw signedOut } }),
+      signedOut,
+    )
+    assert.equal(calls, 0)
+    for (const status of [400, 413, 422, 500]) {
+      await assert.rejects(
+        run(() => Response.json({}, { status })),
+        (err: unknown) => err instanceof GradingRequestError && err.status === status,
+      )
+    }
+  })
+
+  it('still reports a failed job as failed', async () => {
+    await assert.rejects(
+      afterAccept(() => Response.json({ jobId: 'j1', status: 'failed', errorCode: 'X' })),
+      GradingJobFailedError,
+    )
+  })
+
+  it('reports a cancelled request as cancelled at every stage', async () => {
+    const isAbort = (err: unknown) => (err as Error).name === 'AbortError'
+    const duringSubmit = new AbortController()
+    await assert.rejects(
+      run(() => { duringSubmit.abort(); throw new TypeError('network') }, { signal: duringSubmit.signal }),
+      isAbort,
+    )
+    const duringPoll = new AbortController()
+    await assert.rejects(
+      afterAccept(() => { duringPoll.abort(); throw new TypeError('network') }, { signal: duringPoll.signal }),
+      isAbort,
+    )
   })
 })

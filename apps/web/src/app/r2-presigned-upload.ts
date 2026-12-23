@@ -8,8 +8,8 @@ import {
   type UploadPresignContentType,
 } from '@writebuddy/contracts'
 import {
-  QuotaExceededError,
   submitAndPollJob,
+  throwSubmitHttpError,
   unwrapGradingResult,
   type QuotaInfo,
   type SubmitAndPollJobOptions,
@@ -135,17 +135,7 @@ export async function submitFileGradingWithPresign(
     return { data: result.data, quota: result.quota }
   }
 
-  if (!presignRes.ok) {
-    const err = await presignRes.json().catch(() => ({}))
-    if (presignRes.status === 429) {
-      const quotaErr = err as { code?: string; resetAt?: string }
-      if (quotaErr.code === 'QUOTA_EXCEEDED' || quotaErr.code === 'DAILY_LIMIT_REACHED') {
-        throw new QuotaExceededError(quotaErr.resetAt ?? '')
-      }
-    }
-    const msg = (err as { message?: string }).message
-    throw new Error(typeof msg === 'string' && msg.trim() ? msg : `Upload presign failed: ${presignRes.status}`)
-  }
+  if (!presignRes.ok) await throwSubmitHttpError(presignRes, 'Upload presign failed')
 
   const presign = uploadPresignResponseSchema.parse(await presignRes.json())
 

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { UPLOAD_PRESIGN_MAX_BYTES } from '@writebuddy/contracts'
+import { GradingRequestError, QuotaExceededError } from '../src/app/grading-job-poller.ts'
 import {
   resolveUploadMimeType,
   submitFileGradingWithPresign,
@@ -166,5 +167,28 @@ describe('r2-presigned-upload', () => {
     )
     assert.equal(resolveUploadMimeType({ name: 'photo.jpg', type: '' }), 'image/jpeg')
     assert.throws(() => resolveUploadMimeType({ name: 'notes.txt', type: '' }))
+  })
+})
+
+describe('r2-presigned-upload: refused before upload', () => {
+  const submit = (respond: () => Response) =>
+    submitFileGradingWithPresign({
+      apiBaseUrl: 'https://api.writebuddy.io.vn',
+      essay: sampleEssay,
+      file: new File([new Uint8Array(8)], 'essay.pdf', { type: 'application/pdf' }),
+      getAuthHeaders: async () => ({}),
+      authFetchImpl: async () => respond(),
+      directFetchImpl: async () => assert.fail('nothing may be uploaded'),
+    })
+
+  it('keeps the status, so the learner is told the file was refused', async () => {
+    await assert.rejects(
+      submit(() => Response.json({ message: 'bad' }, { status: 422 })),
+      (err: unknown) => err instanceof GradingRequestError && err.status === 422,
+    )
+  })
+
+  it('keeps the quota error', async () => {
+    await assert.rejects(submit(() => Response.json({ code: 'QUOTA_EXCEEDED', resetAt: 'x' }, { status: 429 })), QuotaExceededError)
   })
 })

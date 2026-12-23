@@ -1,13 +1,12 @@
-import { useCallback, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Send } from "lucide-react";
-import { toast } from "sonner";
-import { PRICING_TIERS, type EssayType } from "@writebuddy/contracts";
-import { QuotaExceededError, submitFullTestForGrading } from "../api-client";
-import { useAppFlowStore, type EssaySubmissionPayload } from "../app-flow-store";
-import { GRADING_ERROR_TOAST_DURATION_MS, getGradingErrorMessageKey } from "../grading-error-message";
+import { ESSAY_CONTENT_MAX_LENGTH } from "@writebuddy/contracts";
+import { useAppFlowStore } from "../app-flow-store";
+import { isEssayTooLong } from "../essay-length";
+import { useOpenEditor } from "../open-draft";
+import { useFullTestSubmission, type FullTestProctorControls } from "../use-full-test-submission";
+import { EssayLengthNotice } from "./essay-length-notice";
 import { GradingInProgressOverlay } from "./grading-in-progress-overlay";
 import { FullTestCountdownTimer } from "./full-test-countdown-timer";
 import { FullTestProctorWarningDialog } from "./full-test-proctor-warning-dialog";
@@ -27,39 +26,21 @@ function countWords(text: string): number {
   return text.split(/\s+/).filter((word) => word.length > 0).length;
 }
 
-function toEssayPayload(question: WritingQuestion, content: string): EssaySubmissionPayload {
-  return {
-    task: question.task,
-    type: question.type as EssayType,
-    question: question.prompt,
-    questionId: question.id,
-    content: content.trim(),
-  };
-}
-
 export function FullTestSession() {
   const { t } = useTranslation("common");
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const submitHintId = useId();
   const task1Question = useAppFlowStore((state) => state.task1Question);
   const task2Question = useAppFlowStore((state) => state.task2Question);
   const fullTestTimerStartedAt = useAppFlowStore((state) => state.fullTestTimerStartedAt);
   const storedTask1Essay = useAppFlowStore((state) => state.task1EssayContent);
   const storedTask2Essay = useAppFlowStore((state) => state.task2EssayContent);
   const fullTestViolationCount = useAppFlowStore((state) => state.fullTestViolationCount);
-  const setFullTestResult = useAppFlowStore((state) => state.setFullTestResult);
-  const setFullTestSessionId = useAppFlowStore((state) => state.setFullTestSessionId);
-  const setFullTestTask2Error = useAppFlowStore((state) => state.setFullTestTask2Error);
   const setFullTestLiveEssay = useAppFlowStore((state) => state.setFullTestLiveEssay);
   const setFullTestViolationCount = useAppFlowStore((state) => state.setFullTestViolationCount);
-  const setQuotaInfo = useAppFlowStore((state) => state.setQuotaInfo);
   const [activeTask, setActiveTask] = useState<ActiveTask>("task1");
   const [task1Essay, setTask1Essay] = useState(() => storedTask1Essay ?? "");
   const [task2Essay, setTask2Essay] = useState(() => storedTask2Essay ?? "");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const didSubmitRef = useRef(false);
   const isLg = useMediaQuery("(min-width: 1024px)");
-  useWaitTelemetry("full-test", isSubmitting);
 
   const initialRemainingSeconds = (() => {
     if (!fullTestTimerStartedAt) return FULL_TEST_SECONDS;
@@ -67,63 +48,23 @@ export function FullTestSession() {
     return Math.min(FULL_TEST_SECONDS, Math.max(0, FULL_TEST_SECONDS - elapsedSeconds));
   })();
 
-  const task1EssayRef = useRef(task1Essay);
-  const task2EssayRef = useRef(task2Essay);
-  task1EssayRef.current = task1Essay;
-  task2EssayRef.current = task2Essay;
-
-  const proctorRef = useRef<{
-    beginTeardown: () => void;
-    cancelTeardown: () => void;
-  } | null>(null);
-
-  const submitFullTest = useCallback(async () => {
-    if (!task1Question || !task2Question || didSubmitRef.current) return;
-    didSubmitRef.current = true;
-    // Pause leave counting while submit is in-flight; re-arm if the request fails.
-    proctorRef.current?.beginTeardown();
-    setIsSubmitting(true);
-    try {
-      const fullTestResponse = await submitFullTestForGrading(
-        toEssayPayload(task1Question, task1EssayRef.current),
-        toEssayPayload(task2Question, task2EssayRef.current),
-      );
-      setFullTestResult("task1", fullTestResponse.data.task1Result);
-      if (fullTestResponse.quota) setQuotaInfo(fullTestResponse.quota);
-      if (fullTestResponse.data.status === "completed") {
-        setFullTestResult("task2", fullTestResponse.data.task2Result);
-      } else {
-        setFullTestTask2Error(fullTestResponse.data.task2Error);
-        toast.error(t("fullTest.results.task2Failed"));
-      }
-      setFullTestSessionId(fullTestResponse.data.fullTestSessionId ?? null);
-      queryClient.invalidateQueries({ queryKey: ["tracking", "progress"] });
-      queryClient.invalidateQueries({ queryKey: ["quota"] });
-      void navigate({ to: "/full-test/results" });
-    } catch (error) {
-      didSubmitRef.current = false;
-      proctorRef.current?.cancelTeardown();
-      queryClient.invalidateQueries({ queryKey: ["quota"] });
-      if (error instanceof QuotaExceededError) {
-        setQuotaInfo({ remaining: 0, resetAt: error.resetAt, total: PRICING_TIERS.free.dailyGradingLimit });
-        toast.error(t("submission:toast.quotaExceeded"));
-      } else {
-        console.error("[grading] full test submission failed", error);
-        toast.error(t(getGradingErrorMessageKey(error)), { duration: GRADING_ERROR_TOAST_DURATION_MS });
-      }
-      setIsSubmitting(false);
-    }
-  }, [
-    navigate,
-    queryClient,
-    setFullTestResult,
-    setFullTestSessionId,
-    setFullTestTask2Error,
-    setQuotaInfo,
-    t,
+  const proctorRef = useRef<FullTestProctorControls | null>(null);
+  const { submitFullTest, isSubmitting } = useFullTestSubmission({
     task1Question,
     task2Question,
-  ]);
+    readEssays: () => ({ task1: task1Essay, task2: task2Essay }),
+    proctorRef,
+  });
+  useWaitTelemetry("full-test", isSubmitting);
+
+  const sentTask1 = task1Essay.trim();
+  const sentTask2 = task2Essay.trim();
+  useOpenEditor([sentTask1, sentTask2]);
+  const tooLongTasks = [
+    ...(isEssayTooLong(sentTask1) ? [t("fullTest.setup.task1Label")] : []),
+    ...(isEssayTooLong(sentTask2) ? [t("fullTest.setup.task2Label")] : []),
+  ];
+  const isTooLong = tooLongTasks.length > 0;
 
   const proctor = useExamProctor({
     enabled: Boolean(task1Question && task2Question),
@@ -197,9 +138,12 @@ export function FullTestSession() {
                   readOnly={isSubmitting}
                   onChange={(event) => updateEssay(activeTask, event.target.value)}
                 />
-                <p className="text-right text-xs text-muted-foreground">
-                  {t("customQuestion.wordCount", { count: wordCount })}
-                </p>
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  <EssayLengthNotice content={activeEssay.trim()} />
+                  <p className="text-xs text-muted-foreground">
+                    {t("customQuestion.wordCount", { count: wordCount })}
+                  </p>
+                </div>
               </div>
             </ResizablePanel>
           </ResizablePanelGroup>
@@ -219,10 +163,24 @@ export function FullTestSession() {
               </Button>
             ))}
           </div>
-          <Button className="gap-2" size="lg" onClick={submitFullTest}>
-            <Send className="size-4" />
-            {t("fullTest.session.submitAll")}
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <p id={submitHintId} role="status" className="text-sm text-muted-foreground">
+              {isTooLong && t("fullTest.session.tooLongSubmitHint", {
+                tasks: tooLongTasks.join(", "),
+                limit: ESSAY_CONTENT_MAX_LENGTH,
+              })}
+            </p>
+            <Button
+              className="gap-2"
+              size="lg"
+              disabled={isTooLong}
+              aria-describedby={isTooLong ? submitHintId : undefined}
+              onClick={submitFullTest}
+            >
+              <Send className="size-4" />
+              {t("fullTest.session.submitAll")}
+            </Button>
+          </div>
         </div>
       )}
     </div>

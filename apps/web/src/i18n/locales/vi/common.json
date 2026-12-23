@@ -157,6 +157,7 @@
       "nextTask": "Tiếp theo: Task 2",
       "backTask1": "Quay lại Task 1",
       "submitAll": "Nộp bài Full Test",
+      "tooLongSubmitHint": "{{tasks}} vượt giới hạn {{limit, number}} ký tự, tính cả khoảng trắng. Hãy rút ngắn để nộp.",
       "timeWarning": "Còn dưới 5 phút!"
     },
     "proctor": {
