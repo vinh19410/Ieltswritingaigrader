@@ -1,9 +1,17 @@
-/** Mask capability tokens before third-party analytics sees the path. */
+/**
+ * Mask capability tokens before third-party analytics sees the path. A path inside a
+ * `returnUrl` has its slashes encoded, more than once if one `returnUrl` is inside another.
+ * The router ignores case in paths, so `/SHARED/<code>` opens a shared page too.
+ */
 export function maskSharedPathname(pathname: string): string {
-  return pathname.replace(
-    /\/(shared-submissions|shared)\/[^/?#\s]+/gu,
-    (_match, scope: "shared-submissions" | "shared") => `/${scope}/:shareToken`,
-  );
+  return pathname
+    .replace(/\/(shared-submissions|shared)\/[^/?#\s]+/giu, "/$1/:shareToken")
+    .replace(/(%(?:25)*2F(?:shared-submissions|shared)%(?:25)*2F)[^/?#&%\s]+/giu, "$1:shareToken");
+}
+
+/** Whether the address has a share code or the maintenance key. Keep in sync with index.html. */
+export function hasSecretInAddress(href: string): boolean {
+  return /(\/|%(25)*2F)shared(\/|%(25)*2F)|maintenance_bypass/iu.test(href);
 }
 
 export function maskSharedLocation(url: string, origin = typeof window !== "undefined" ? window.location.origin : ""): string {
@@ -31,13 +39,7 @@ export function maskSharedAnalyticsPath(shareToken: string): void {
       page_title: document.title,
     });
   }
-  const fbq = (window as unknown as { fbq?: (...args: unknown[]) => void }).fbq;
-  if (typeof fbq === "function") {
-    fbq("trackCustom", "SharedSubmissionView", {
-      page_path: maskedPath,
-      page_location: maskedLocation,
-    });
-  }
+  // Not to Facebook: its script adds the real address to every event.
 }
 
 /** One-time codes and nonces that auth links carry in their query or fragment. */
@@ -46,6 +48,8 @@ const AUTH_CODE_PARAM_PATTERN = /([?&#](?:ott|token|nonce)=)[^&#\s"']+/giu;
 type SentryLikeEvent = {
   request?: { url?: string; headers?: Record<string, string> };
   transaction?: string;
+  message?: string;
+  exception?: object;
   extra?: Record<string, unknown>;
   tags?: Record<string, unknown>;
   breadcrumbs?: Array<{ data?: Record<string, unknown>; message?: string }>;
@@ -53,54 +57,38 @@ type SentryLikeEvent = {
 };
 
 export function scrubSharedTokenFromSentryEvent<T extends SentryLikeEvent>(event: T): T {
-  const clone: T = {
-    ...event,
-    request: event.request
-      ? { ...event.request, ...(event.request.headers ? { headers: { ...event.request.headers } } : {}) }
-      : event.request,
-    extra: event.extra ? { ...event.extra } : event.extra,
-    tags: event.tags ? { ...event.tags } : event.tags,
-    breadcrumbs: event.breadcrumbs ? event.breadcrumbs.map((b) => ({ ...b, data: b.data ? { ...b.data } : b.data })) : event.breadcrumbs,
-    contexts: event.contexts ? { ...event.contexts } : event.contexts,
-  };
+  const request = maskedCopy(event.request);
+  if (request?.url && event.request?.url) request.url = maskSharedLocation(event.request.url);
 
-  if (clone.request?.url) {
-    clone.request.url = maskSharedLocation(clone.request.url);
-  }
-  scrubObjectStrings(clone.request?.headers);
-  if (typeof clone.transaction === "string") {
-    clone.transaction = scrubSharedTokenText(clone.transaction);
-  }
-  scrubObjectStrings(clone.extra);
-  scrubObjectStrings(clone.tags);
-  scrubObjectStrings(clone.contexts);
-  if (clone.breadcrumbs) {
-    for (const crumb of clone.breadcrumbs) {
-      if (typeof crumb.message === "string") {
-        crumb.message = scrubSharedTokenText(crumb.message);
-      }
-      scrubObjectStrings(crumb.data);
-    }
-  }
-  return clone;
+  return {
+    ...event,
+    request,
+    transaction: maskedCopy(event.transaction),
+    message: maskedCopy(event.message),
+    // Sentry names the page address as the file of an error that has no stack.
+    exception: maskedCopy(event.exception),
+    extra: maskedCopy(event.extra),
+    tags: maskedCopy(event.tags),
+    contexts: maskedCopy(event.contexts),
+    breadcrumbs: maskedCopy(event.breadcrumbs),
+  };
 }
 
-function scrubObjectStrings(value: unknown): void {
-  if (!value || typeof value !== "object") return;
-  if (Array.isArray(value)) {
-    for (let i = 0; i < value.length; i += 1) {
-      const item = value[i];
-      if (typeof item === "string") value[i] = scrubSharedTokenText(item);
-      else scrubObjectStrings(item);
-    }
-    return;
-  }
-  const record = value as Record<string, unknown>;
-  for (const key of Object.keys(record)) {
-    const current = record[key];
-    if (typeof current === "string") record[key] = scrubSharedTokenText(current);
-    else scrubObjectStrings(current);
-  }
+/**
+ * Copies the value with every string in it masked. Not `structuredClone`: some browsers do
+ * not have it, and it throws on functions, which would replace the error being reported.
+ */
+function maskedCopy<T>(value: T, copies = new WeakMap<object, unknown>()): T {
+  if (typeof value === "string") return scrubSharedTokenText(value) as T;
+  if (!value || typeof value !== "object") return value;
+  const known = copies.get(value);
+  if (known) return known as T;
+
+  const copy = (Array.isArray(value) ? [] : {}) as Record<string, unknown>;
+  // Before its contents, which may refer back to it.
+  copies.set(value, copy);
+  for (const [key, item] of Object.entries(value)) copy[key] = maskedCopy(item, copies);
+  return copy as T;
 }
 
 function scrubSharedTokenText(value: string): string {

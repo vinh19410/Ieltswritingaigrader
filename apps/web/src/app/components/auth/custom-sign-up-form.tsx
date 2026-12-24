@@ -10,7 +10,8 @@ import { Button } from "../ui/button";
 import { Separator } from "../ui/separator";
 import { Checkbox } from "../ui/checkbox";
 import { Alert, AlertDescription } from "../ui/alert";
-import { sanitizeAuthReturnUrl } from "../../auth-return-url";
+import { forwardReturnUrl, sanitizeAuthReturnUrl } from "../../auth-return-url";
+import { buildSignInRedirectHref } from "../../auth-sign-in-redirect";
 import { authClient } from "../../auth/auth-client";
 import { authErrorMessageKey, settleAuthCall } from "../../auth/auth-error-message";
 import { isGoogleSignInEnabled, startGoogleSignIn } from "../../auth/google-sign-in";
@@ -18,7 +19,7 @@ import { useTurnstile } from "./turnstile-widget";
 
 const MAX_NAME_LENGTH = 100;
 
-export function CustomSignUpForm() {
+export function CustomSignUpForm({ returnUrl }: { returnUrl?: string }) {
   const { t } = useTranslation('auth');
   const navigate = useNavigate();
   const captcha = useTurnstile();
@@ -67,13 +68,13 @@ export function CustomSignUpForm() {
 
     const address = email.trim();
     setIsSubmitting(true);
-    // Success stores the token, and the auth layout then opens the app.
+    // Success stores the token, and the auth layout then opens `returnUrl`.
     const { data, errorCode } = await settleAuthCall(
       authClient.signUp.email({
         name: name.trim(),
         email: address,
         password,
-        callbackURL: `${window.location.origin}/sign-in`,
+        callbackURL: `${window.location.origin}${returnUrl ? buildSignInRedirectHref(returnUrl) : "/sign-in"}`,
         fetchOptions: { headers: captcha.headers },
       }),
     );
@@ -92,7 +93,7 @@ export function CustomSignUpForm() {
 
   const handleGoogleSignUp = () => {
     try {
-      startGoogleSignIn(sanitizeAuthReturnUrl(undefined));
+      startGoogleSignIn(sanitizeAuthReturnUrl(returnUrl));
     } catch {
       setError(t('signUp.errors.googleFailed'));
     }
@@ -113,7 +114,7 @@ export function CustomSignUpForm() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button className="w-full" size="lg" onClick={() => void navigate({ to: "/sign-in" })}>
+          <Button className="w-full" size="lg" onClick={() => void navigate({ to: "/sign-in", search: forwardReturnUrl(returnUrl) })}>
             {t('checkEmail.backToSignIn')}
           </Button>
         </CardContent>
@@ -144,7 +145,7 @@ export function CustomSignUpForm() {
                       type="button"
                       variant="link"
                       className="px-0 h-auto"
-                      onClick={() => void navigate({ to: "/sign-in" })}
+                      onClick={() => void navigate({ to: "/sign-in", search: forwardReturnUrl(returnUrl) })}
                     >
                       {t('signUp.signInLink')}
                     </Button>
@@ -311,7 +312,7 @@ export function CustomSignUpForm() {
           <Button
             variant="link"
             className="px-0 h-auto"
-            onClick={() => void navigate({ to: "/sign-in" })}
+            onClick={() => void navigate({ to: "/sign-in", search: forwardReturnUrl(returnUrl) })}
           >
             {t('signUp.signInLink')}
           </Button>

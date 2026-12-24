@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { useAuth } from "../../app/auth/auth-context";
+import { useSignInRedirect } from "../../app/auth/use-sign-in-redirect";
 import { FullTestSession } from "../../app/components/full-test-session";
 import { useAppFlowStore } from "../../app/app-flow-store";
 
@@ -11,23 +11,27 @@ export const Route = createFileRoute("/_fullscreen/full-test")({
 function FullTestRoute() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isAllowed, hasSignedOut } = useSignInRedirect();
   const task1Question = useAppFlowStore((state) => state.task1Question);
   const task2Question = useAppFlowStore((state) => state.task2Question);
+  // A graded test stays stored for its results page, and must not be submitted again.
+  const isGraded = useAppFlowStore((state) => Boolean(state.task1Result || state.task2Result));
+  const isExamPage = pathname === "/full-test";
 
   useEffect(() => {
-    if (isLoaded && !isSignedIn) {
-      void navigate({ to: "/sign-in", search: { returnUrl: "/full-test" } });
+    if (!isAllowed || hasSignedOut()) return;
+    if (!task1Question || !task2Question) {
+      void navigate({ to: "/questions", search: { tab: "full-test" } });
       return;
     }
-    if (isLoaded && (!task1Question || !task2Question)) {
-      void navigate({ to: "/questions", search: { tab: "full-test" } });
+    if (isExamPage && isGraded) {
+      void navigate({ to: "/full-test/results", replace: true });
     }
-  }, [isLoaded, isSignedIn, navigate, task1Question, task2Question]);
+  }, [hasSignedOut, isAllowed, isExamPage, isGraded, navigate, task1Question, task2Question]);
 
-  if (!isLoaded || !isSignedIn || !task1Question || !task2Question) return null;
+  if (!isAllowed || !task1Question || !task2Question) return null;
 
-  if (pathname !== "/full-test") return <Outlet />;
+  if (!isExamPage) return <Outlet />;
 
-  return <FullTestSession />;
+  return isGraded ? null : <FullTestSession />;
 }

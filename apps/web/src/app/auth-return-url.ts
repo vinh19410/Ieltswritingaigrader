@@ -37,3 +37,14 @@ export function sanitizeAuthReturnUrl(value: string | undefined, fallback = "/qu
     return fallback;
   }
 }
+
+/** Where to go once onboarding is done; never back into onboarding itself. */
+export function sanitizeOnboardingReturnUrl(value: string | undefined): string {
+  const returnUrl = sanitizeAuthReturnUrl(value);
+  return returnUrl.startsWith("/onboarding") ? "/questions" : returnUrl;
+}
+
+/** The `returnUrl` to hand on to the next page, or none when the user did not ask for a page. */
+export function forwardReturnUrl(value: string | undefined): { returnUrl?: string } {
+  return value ? { returnUrl: sanitizeAuthReturnUrl(value) } : {};
+}

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { installClientDom } from "./client-dom.ts";
+import { settle } from "./settle.ts";
 
 const NONCE = "nonce-of-this-tab";
 // The URL Google sends the user back to; only the callback page reads it.
@@ -22,7 +23,6 @@ const { createTestI18n } = await import("./render-under-root.tsx");
 
 const AuthLayout = AuthRoute.options.component!;
 const i18n = await createTestI18n("en");
-const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 const session = { user: { id: "u1", name: "An", email: "an@example.test" }, session: { id: "s1" } };
 
 let unmount = () => {};
@@ -73,7 +73,7 @@ async function openApp(url: string, RootComponent: React.ComponentType = Outlet)
     assert.equal(router.state.matches.some(({ routeId }) => routeId === "/_auth"), false);
     return { visited, href: router.state.location.href };
   };
-  return { visited, arrive, finishLoading };
+  return { visited, arrive, finishLoading, goBack: () => router.history.back() };
 }
 
 describe("the auth layout after signing in", () => {
@@ -106,6 +106,20 @@ describe("the auth layout after signing in", () => {
       assert.deepEqual(await finishLoading(), { visited: [expected], href: expected });
     });
   }
+
+  it("opens the page again when Back was pressed before it had loaded", async () => {
+    const { visited, finishLoading, goBack } = await openApp("/sign-in?returnUrl=%2Fprofile");
+    authTokenStore.set("token");
+    await settle();
+    assert.deepEqual(visited, ["/profile"]);
+
+    goBack();
+
+    assert.deepEqual(await finishLoading(), {
+      visited: ["/profile", "/sign-in?returnUrl=%2Fprofile", "/profile"],
+      href: "/profile",
+    });
+  });
 
   it("lets the Google callback open the page itself, once", async () => {
     window.sessionStorage.setItem(

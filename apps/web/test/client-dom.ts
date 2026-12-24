@@ -26,10 +26,17 @@ export function installClientDom(url: string): void {
     };
   };
   const events = new EventTarget();
+  const fakeDocument = new FakeDocument();
   const browserGlobals = {
     window: globalThis,
     self: globalThis,
-    document: new FakeDocument(),
+    document: fakeDocument,
+    // A closed select keeps its options in one.
+    DocumentFragment: class extends FakeNode {
+      constructor() {
+        super(fakeDocument, 11, "#document-fragment");
+      }
+    },
     origin,
     location: { origin, pathname, search, hash, href: url },
     history: { state: null, replaceState: () => {} },
@@ -37,8 +44,13 @@ export function installClientDom(url: string): void {
     sessionStorage: storage(),
     addEventListener: events.addEventListener.bind(events),
     removeEventListener: events.removeEventListener.bind(events),
+    dispatchEvent: events.dispatchEvent.bind(events),
     scrollTo: () => {},
+    getComputedStyle: () => ({}),
     HTMLIFrameElement: class {},
+    // The checkbox and the select mirror their state through the setters of these properties.
+    HTMLInputElement: class { set checked(_value: boolean) {} },
+    HTMLSelectElement: class { set value(_value: string) {} },
   };
   // Node has getters of its own for some of these, so plain assignment is not enough.
   for (const [name, value] of Object.entries(browserGlobals)) {
@@ -51,6 +63,8 @@ class FakeNode extends EventTarget {
   childNodes: FakeNode[] = [];
   textContent = "";
   readonly style = {};
+  /** React reads the options of every `<select>`. */
+  readonly options: FakeNode[] = [];
 
   constructor(
     readonly ownerDocument: FakeDocument | null,
@@ -66,6 +80,10 @@ class FakeNode extends EventTarget {
 
   get namespaceURI() {
     return "http://www.w3.org/1999/xhtml";
+  }
+
+  closest() {
+    return null;
   }
 
   setAttribute() {}
@@ -117,4 +135,25 @@ class FakeDocument extends FakeNode {
     node.textContent = text;
     return node;
   }
+}
+
+/** The first node under `node`, itself included, that `matches`. */
+export function findNode(node: Node, matches: (node: Node) => boolean): Node | undefined {
+  if (matches(node)) return node;
+  for (const child of node.childNodes) {
+    const found = findNode(child, matches);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+export function textOf(node: Node): string {
+  return `${node.textContent ?? ""}${Array.from(node.childNodes, textOf).join("")}`;
+}
+
+/** The props React last gave this element: there are no real events here, so tests call the handlers. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function propsOf(node: Node): any {
+  const key = Object.keys(node).find((name) => name.startsWith("__reactProps$"));
+  return key && (node as unknown as Record<string, unknown>)[key];
 }
