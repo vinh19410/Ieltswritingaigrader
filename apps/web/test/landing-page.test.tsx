@@ -69,7 +69,7 @@ describe("LandingPage", () => {
     for (const lng of ["vi", "en"] as const) {
       const page = text(await renderLanding(lng));
       assert.doesNotMatch(page, /500\+|60 ?%|học viên|Minh Anh|Quốc Huy|Văn Đức/);
-      assert.ok(!page.includes((lng === "vi" ? viAuth : enAuth).landing.features.drills.title));
+      assert.ok(!page.includes(lng === "vi" ? "Luyện tập thích ứng" : "Adaptive Practice"));
     }
     assert.match(text(await renderLanding()), new RegExp(viLanding.features.rewrite.title));
   });

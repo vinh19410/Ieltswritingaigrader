@@ -332,6 +332,11 @@
       "error": "Không thể lưu cài đặt"
     }
   },
+  "savedSubmission": {
+    "title": "Bài đã nộp",
+    "backToHistory": "Về lịch sử bài nộp",
+    "gradingUnavailable": "Bài này chưa có kết quả chấm."
+  },
   "share": {
     "button": "Chia sẻ",
     "title": "Chia sẻ bài nộp",
@@ -345,6 +350,13 @@
     "privacyNote": "Trang chia sẻ không hiển thị danh tính tác giả.",
     "error": "Không cập nhật được chia sẻ. Thử lại.",
     "notFound": "Bài chia sẻ không còn khả dụng.",
+    "notFoundHint": "Link có thể đã bị tắt hoặc thay bằng link mới. Hãy hỏi lại người gửi.",
+    "tryWriteBuddy": "Thử WriteBuddy",
+    "pageTitle": "Bài chấm được chia sẻ",
+    "loadingSubmission": "Đang tải bài chia sẻ...",
+    "gradingUnavailable": "Bài này chưa có kết quả chấm.",
+    "commentLabel": "Nội dung bình luận",
+    "commentsLoadError": "Không tải được bình luận. Hãy tải lại trang.",
     "commentsTitle": "Bình luận",
     "ownerCannotComment": "Bạn không thể bình luận vào bài chia sẻ của chính mình.",
     "commentPlaceholder": "Viết nhận xét ngắn...",

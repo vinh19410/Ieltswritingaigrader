@@ -332,6 +332,11 @@
       "error": "Failed to save settings"
     }
   },
+  "savedSubmission": {
+    "title": "Saved submission",
+    "backToHistory": "Back to submission history",
+    "gradingUnavailable": "This submission has no grading result yet."
+  },
   "share": {
     "button": "Share",
     "title": "Share this submission",
@@ -345,6 +350,13 @@
     "privacyNote": "Author identity is never shown on the shared page.",
     "error": "Could not update sharing. Try again.",
     "notFound": "This shared submission is unavailable.",
+    "notFoundHint": "The link may have been turned off or replaced. Ask the sender for a new one.",
+    "tryWriteBuddy": "Try WriteBuddy",
+    "pageTitle": "Shared result",
+    "loadingSubmission": "Loading the shared submission...",
+    "gradingUnavailable": "This submission has no grading result yet.",
+    "commentLabel": "Your comment",
+    "commentsLoadError": "Could not load comments. Reload the page.",
     "commentsTitle": "Comments",
     "ownerCannotComment": "You cannot comment on your own shared submission.",
     "commentPlaceholder": "Write a short review comment...",

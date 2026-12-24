@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { UserRound } from "lucide-react";
 import type { ShareCommentIdentityMode } from "@writebuddy/contracts";
 import { createSharedComment, deleteSharedComment, updateSharedComment } from "../api-client";
 import { sharedCommentsQueryOptions } from "../server-state-query-options";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { Card, CardContent, CardHeader } from "./ui/card";
 import { Label } from "./ui/label";
 import { Switch } from "./ui/switch";
 import { Textarea } from "./ui/textarea";
@@ -20,7 +21,7 @@ export function SharedCommentsSection({
   shareToken: string;
   canComment: boolean;
 }) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [content, setContent] = useState("");
@@ -59,21 +60,22 @@ export function SharedCommentsSection({
   });
 
   return (
-    <Card className="lg:col-span-2">
+    <Card>
       <CardHeader>
-        <CardTitle className="text-lg">{t("share.commentsTitle")}</CardTitle>
+        <h2 className="text-lg leading-7 font-semibold">{t("share.commentsTitle")}</h2>
       </CardHeader>
       <CardContent className="space-y-4">
         {canComment ? (
-          <div className="space-y-3 rounded-md border p-3">
+          <div className="space-y-3">
             <Textarea
               value={content}
               maxLength={2000}
               rows={3}
+              aria-label={t("share.commentLabel")}
               placeholder={t("share.commentPlaceholder")}
               onChange={(e) => setContent(e.target.value)}
             />
-            <div className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-border bg-background px-3 py-2.5">
+            <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg border bg-background px-3 py-2.5">
               <Label
                 htmlFor={IDENTITY_ANONYMOUS_SWITCH_ID}
                 className="min-w-0 flex-1 cursor-pointer text-sm leading-snug font-medium"
@@ -89,7 +91,7 @@ export function SharedCommentsSection({
               />
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">{content.trim().length}/2000</span>
+              <span className="text-xs text-muted-foreground tabular-nums">{content.trim().length}/2000</span>
               <Button
                 type="button"
                 disabled={content.trim().length === 0 || createMutation.isPending}
@@ -99,17 +101,17 @@ export function SharedCommentsSection({
               </Button>
             </div>
             {createMutation.isError && (
-              <p className="text-sm text-destructive">{t("share.commentError")}</p>
+              <p role="alert" className="text-sm text-destructive">{t("share.commentError")}</p>
             )}
           </div>
         ) : (
-          <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
+          <p className="rounded-lg border bg-muted p-3 text-sm text-muted-foreground">
             {t("share.ownerCannotComment")}
           </p>
         )}
 
-        {isLoading && <p className="text-sm text-muted-foreground">{t("share.loadingComments")}</p>}
-        {isError && <p className="text-sm text-destructive">{t("share.commentError")}</p>}
+        {isLoading && <p role="status" className="text-sm text-muted-foreground">{t("share.loadingComments")}</p>}
+        {isError && <p role="alert" className="text-sm text-destructive">{t("share.commentsLoadError")}</p>}
 
         <ul className="space-y-3">
           {(data?.items ?? []).map((comment) => {
@@ -118,22 +120,27 @@ export function SharedCommentsSection({
                 ? comment.displayName ?? t("share.learner")
                 : t("share.anonymousLabel");
             return (
-              <li key={comment.id} className="rounded-md border p-3">
+              <li key={comment.id} className="rounded-lg border p-3">
                 <div className="mb-2 flex items-center gap-2">
                   {comment.identityMode === "public" ? (
-                    <Avatar className="h-8 w-8">
+                    <Avatar className="size-8">
                       <AvatarImage src={comment.avatarUrl ?? undefined} />
                       <AvatarFallback>{label[0]?.toUpperCase() ?? "L"}</AvatarFallback>
                     </Avatar>
                   ) : (
-                    <Avatar className="h-8 w-8">
-                      <AvatarFallback>A</AvatarFallback>
+                    <Avatar className="size-8">
+                      <AvatarFallback>
+                        <UserRound aria-hidden="true" className="size-4 text-muted-foreground" />
+                      </AvatarFallback>
                     </Avatar>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{label}</p>
+                    <p className="truncate text-sm font-semibold">{label}</p>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(comment.createdAt).toLocaleString()}
+                      {new Date(comment.createdAt).toLocaleString(i18n.language, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
                     </p>
                   </div>
                 </div>
@@ -144,30 +151,41 @@ export function SharedCommentsSection({
                       value={editingContent}
                       maxLength={2000}
                       rows={3}
+                      aria-label={t("share.commentLabel")}
                       onChange={(e) => setEditingContent(e.target.value)}
                     />
                     <div className="flex gap-2">
                       <Button
                         size="sm"
+                        className="pointer-coarse:h-11"
                         disabled={editingContent.trim().length === 0 || updateMutation.isPending}
                         onClick={() => updateMutation.mutate()}
                       >
                         {t("share.save")}
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="pointer-coarse:h-11"
+                        onClick={() => {
+                          setEditingId(null);
+                          updateMutation.reset();
+                        }}
+                      >
                         {t("share.cancel")}
                       </Button>
                     </div>
                   </div>
                 ) : (
-                  <p className="whitespace-pre-wrap text-sm">{comment.content}</p>
+                  <p className="text-sm leading-6 break-words whitespace-pre-wrap">{comment.content}</p>
                 )}
 
                 {comment.isMine && editingId !== comment.id && (
-                  <div className="mt-2 flex gap-2">
+                  <div className="mt-2 -ml-3 flex gap-1">
                     <Button
                       size="sm"
                       variant="ghost"
+                      className="pointer-coarse:h-11"
                       onClick={() => {
                         setEditingId(comment.id);
                         setEditingContent(comment.content);
@@ -178,6 +196,7 @@ export function SharedCommentsSection({
                     <Button
                       size="sm"
                       variant="ghost"
+                      className="pointer-coarse:h-11"
                       disabled={deleteMutation.isPending}
                       onClick={() => deleteMutation.mutate(comment.id)}
                     >
@@ -189,6 +208,10 @@ export function SharedCommentsSection({
             );
           })}
         </ul>
+
+        {(updateMutation.isError || deleteMutation.isError) && (
+          <p role="alert" className="text-sm text-destructive">{t("share.commentError")}</p>
+        )}
 
         {data && data.totalPages > 1 && (
           <div className="flex items-center justify-between">

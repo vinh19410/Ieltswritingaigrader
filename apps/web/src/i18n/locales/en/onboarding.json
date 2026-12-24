@@ -1,4 +1,8 @@
 {
+  "status": {
+    "loadFailed": "Could not load the setup steps",
+    "loadFailedHint": "Check your connection and try again."
+  },
   "wizard": {
     "next": "Next",
     "back": "Back",

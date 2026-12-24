@@ -1,4 +1,8 @@
 {
+  "status": {
+    "loadFailed": "Không tải được bước thiết lập",
+    "loadFailedHint": "Kiểm tra mạng rồi thử lại."
+  },
   "wizard": {
     "next": "Tiếp theo",
     "back": "Quay lại",

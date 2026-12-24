@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Eye, EyeOff, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { toast } from "sonner";
 import { takeAuthCallbackParams } from "../../auth/auth-callback-url";
 import { authClient } from "../../auth/auth-client";
@@ -9,10 +9,9 @@ import { refreshSession } from "../../auth/auth-context";
 import { authErrorMessageKey, settleAuthCall } from "../../auth/auth-error-message";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
-import { WriteBuddyIcon } from "../writebuddy-logo";
+import { AuthCard, PasswordVisibilityButton } from "./auth-form-parts";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -68,78 +67,70 @@ export function ResetPasswordForm() {
   };
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader className="space-y-1 text-center">
-        <div className="flex justify-center mb-4">
-          <WriteBuddyIcon size={64} />
-        </div>
-        <CardTitle className="text-2xl">{t("resetPassword.title")}</CardTitle>
-        {token ? <CardDescription>{t("resetPassword.subtitle")}</CardDescription> : null}
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {token ? (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {error && (
-              <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
-
-            <div className="space-y-2">
-              <Label htmlFor="new-password">{t("resetPassword.newPassword")}</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="new-password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  placeholder={t("signUp.passwordPlaceholder")}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="pl-10 pr-10"
-                  disabled={isSubmitting}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="confirm-new-password">{t("resetPassword.confirmPassword")}</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="confirm-new-password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="pl-10"
-                  disabled={isSubmitting}
-                />
-              </div>
-            </div>
-
-            <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
-              {isSubmitting ? t("resetPassword.submitting") : t("resetPassword.submit")}
-            </Button>
-          </form>
-        ) : (
-          <>
+    <AuthCard
+      title={t("resetPassword.title")}
+      description={token ? t("resetPassword.subtitle") : null}
+    >
+      {token ? (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {error && (
             <Alert variant="destructive">
-              <AlertDescription>{t("errors.resetLinkInvalid")}</AlertDescription>
+              <AlertDescription>{error}</AlertDescription>
             </Alert>
-            <Button className="w-full" size="lg" onClick={() => void navigate({ to: "/forgot-password" })}>
-              {t("resetPassword.requestNewLink")}
-            </Button>
-          </>
-        )}
-      </CardContent>
-    </Card>
+          )}
+
+          <div className="space-y-2">
+            <Label htmlFor="new-password">{t("resetPassword.newPassword")}</Label>
+            <div className="relative">
+              <Lock aria-hidden="true" className="absolute top-3.5 left-3 size-4 text-muted-foreground" />
+              <Input
+                id="new-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                aria-describedby="new-password-hint"
+                placeholder={t("signUp.passwordPlaceholder")}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="h-11 pr-12 pl-10"
+                disabled={isSubmitting}
+              />
+              <PasswordVisibilityButton isVisible={showPassword} onToggle={() => setShowPassword(!showPassword)} />
+            </div>
+            <p id="new-password-hint" className="text-xs text-muted-foreground">
+              {t("signUp.passwordHint")}
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="confirm-new-password">{t("resetPassword.confirmPassword")}</Label>
+            <div className="relative">
+              <Lock aria-hidden="true" className="absolute top-3.5 left-3 size-4 text-muted-foreground" />
+              <Input
+                id="confirm-new-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="h-11 pl-10"
+                disabled={isSubmitting}
+              />
+            </div>
+          </div>
+
+          <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
+            {isSubmitting ? t("resetPassword.submitting") : t("resetPassword.submit")}
+          </Button>
+        </form>
+      ) : (
+        <>
+          <Alert variant="destructive">
+            <AlertDescription>{t("errors.resetLinkInvalid")}</AlertDescription>
+          </Alert>
+          <Button className="w-full" size="lg" onClick={() => void navigate({ to: "/forgot-password" })}>
+            {t("resetPassword.requestNewLink")}
+          </Button>
+        </>
+      )}
+    </AuthCard>
   );
 }

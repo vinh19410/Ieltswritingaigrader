@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Button } from "./ui/button";
 import { GradingResults } from "./GradingResults";
 import { stripRewriteFieldsForAdminView } from "./admin-grading-result-helpers";
@@ -11,12 +12,14 @@ interface AdminSubmissionDetailViewProps {
 }
 
 export function AdminSubmissionDetailView({ userId, submission }: AdminSubmissionDetailViewProps) {
+  const { t } = useTranslation("common");
+
   return (
     <div className="space-y-6">
       <Link to="/admin/users/$userId" params={{ userId }}>
         <Button variant="ghost" size="sm">
-          <ArrowLeft className="h-4 w-4 mr-1" />
-          Back to History
+          <ArrowLeft aria-hidden="true" />
+          {t("savedSubmission.backToHistory")}
         </Button>
       </Link>
 
@@ -26,7 +29,7 @@ export function AdminSubmissionDetailView({ userId, submission }: AdminSubmissio
           question={{
             task: submission.essay.task,
             type: submission.essay.type,
-            title: "Saved submission",
+            title: t("savedSubmission.title"),
             prompt: submission.essay.question,
             imageUrl: submission.questionImageUrl ?? undefined,
           }}
@@ -35,7 +38,7 @@ export function AdminSubmissionDetailView({ userId, submission }: AdminSubmissio
         />
       ) : (
         <div className="text-center py-8 text-muted-foreground">
-          Grading not available for this submission.
+          {t("savedSubmission.gradingUnavailable")}
         </div>
       )}
     </div>
