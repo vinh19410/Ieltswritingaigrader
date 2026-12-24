@@ -164,7 +164,7 @@
     },
     "proctor": {
       "warningTitle": "XIN HÃY QUAY LẠI BÀI LÀM",
-      "remainingWarning": "You left the exam. {{count}} warning(s) remaining before automatic submission.",
+      "remainingWarning": "You left the exam. If you leave {{count}} more times, your test will be submitted automatically.",
       "finalWarning": "Final warning. Leave again and your test will be submitted automatically.",
       "returnCta": "Return to exam"
     },

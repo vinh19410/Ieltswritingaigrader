@@ -164,7 +164,7 @@
     },
     "proctor": {
       "warningTitle": "XIN HÃY QUAY LẠI BÀI LÀM",
-      "remainingWarning": "Bạn đã rời bài thi. Còn {{count}} lần cảnh báo trước khi hệ thống tự động nộp bài.",
+      "remainingWarning": "Bạn đã rời bài thi. Nếu rời thêm {{count}} lần nữa, hệ thống sẽ tự động nộp bài.",
       "finalWarning": "Cảnh báo lần cuối. Nếu rời bài thêm lần nữa, bài sẽ được nộp tự động.",
       "returnCta": "Quay lại bài làm"
     },
