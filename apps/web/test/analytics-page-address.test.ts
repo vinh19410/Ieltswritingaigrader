@@ -126,6 +126,22 @@ describe("page address sent to Google Analytics", () => {
     assert.equal(JSON.stringify(page.events).includes(CODE), false);
   });
 
+  it("takes a shared page for one however its address is capitalised", () => {
+    const opened = openPage(`/SHARED/${CODE}`);
+    // The app reports it itself.
+    assert.deepEqual(opened.events, []);
+    assert.equal(opened.sendsOwnEvents(), false);
+    opened.push("/pricing");
+    assert.deepEqual(opened.events.map(({ params }) => [params.page_path, params.page_referrer]), [
+      ["/pricing", `${ORIGIN}/SHARED/:shareToken`],
+    ]);
+
+    const moved = openPage("/questions");
+    moved.push(`/Shared/${CODE}`);
+    assert.deepEqual(moved.events.map(({ params }) => params.page_path), ["/questions"]);
+    assert.equal(moved.sendsOwnEvents(), false);
+  });
+
   it("leaves ordinary pages to gtag.js", () => {
     const page = openPage("/questions?tab=custom");
     page.push("/pricing");
@@ -168,6 +184,15 @@ describe("page address sent to Sentry", () => {
       event.breadcrumbs?.[1]?.message,
       "/sign-in?returnUrl=%2Fsign-up%3FreturnUrl%3D%252Fshared%252F:shareToken&x=1",
     );
+  });
+
+  it("masks a share code however the address is capitalised", () => {
+    const event = scrubSharedTokenFromSentryEvent({
+      request: { url: `${ORIGIN}/SHARED/${CODE}` },
+      message: `GET /api/Shared-Submissions/${CODE} failed`,
+    });
+    assert.equal(event.request.url, `${ORIGIN}/SHARED/:shareToken`);
+    assert.equal(event.message, "GET /api/Shared-Submissions/:shareToken failed");
   });
 
   it("keeps an ordinary return address", () => {

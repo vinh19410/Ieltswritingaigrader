@@ -40,13 +40,14 @@
         }
         (function () {
           // Slashes in `returnUrl` are encoded, more than once if one is inside another.
+          // The router ignores case in paths, so these do too.
           // Keep in sync with hasSecretInAddress in src/app/shared-analytics-hygiene.ts.
           var SECRET = /(\/|%(25)*2F)shared(\/|%(25)*2F)|maintenance_bypass/i;
           var reported = '';
 
           function cleanAddress(href) {
             var url = new URL(href, window.location.href);
-            url.pathname = url.pathname.replace(/^(\/+shared\/+)[^/]+/, '$1:shareToken');
+            url.pathname = url.pathname.replace(/^(\/+shared\/+)[^/]+/i, '$1:shareToken');
             url.searchParams.delete('maintenance_bypass');
             url.searchParams.delete('returnUrl');
             url.hash = '';
@@ -68,7 +69,7 @@
 
           function sendPageView(url) {
             // The app reports these itself, see maskSharedAnalyticsPath.
-            if (url.pathname.indexOf('/shared/') === 0) return;
+            if (/^\/shared\//i.test(url.pathname)) return;
             gtag('event', 'page_view', {
               page_path: url.pathname + url.search,
               page_location: url.href,

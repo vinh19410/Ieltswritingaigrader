@@ -1,10 +1,11 @@
 /**
  * Mask capability tokens before third-party analytics sees the path. A path inside a
  * `returnUrl` has its slashes encoded, more than once if one `returnUrl` is inside another.
+ * The router ignores case in paths, so `/SHARED/<code>` opens a shared page too.
  */
 export function maskSharedPathname(pathname: string): string {
   return pathname
-    .replace(/\/(shared-submissions|shared)\/[^/?#\s]+/gu, "/$1/:shareToken")
+    .replace(/\/(shared-submissions|shared)\/[^/?#\s]+/giu, "/$1/:shareToken")
     .replace(/(%(?:25)*2F(?:shared-submissions|shared)%(?:25)*2F)[^/?#&%\s]+/giu, "$1:shareToken");
 }
 
