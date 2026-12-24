@@ -1,1 +1,75 @@
-{}
+{
+  "plans": {
+    "title": "Chọn gói phù hợp với bạn",
+    "description": "Bắt đầu miễn phí, nâng cấp khi bạn cần.",
+    "monthly": "Hàng tháng",
+    "yearly": "Hàng năm",
+    "saving": "Tiết kiệm {{amount}}",
+    "perMonth": "/ tháng",
+    "perYear": "/ năm",
+    "orYearly": "Hoặc {{amount}} mỗi năm",
+    "approxPerMonth": "Khoảng {{amount}} mỗi tháng",
+    "recommended": "Đề xuất",
+    "freeNote": "Dùng được ngay, không cần thanh toán.",
+    "upgrade": "Nâng cấp Premium",
+    "current": "Gói hiện tại",
+    "paymentMethod": "Thanh toán qua chuyển khoản ngân hàng (VietQR)",
+    "centers": "Giải pháp cho trung tâm?",
+    "contact": "Liên hệ chúng tôi"
+  },
+  "checkout": {
+    "title": "Thanh toán",
+    "planMonthly": "Gói Premium, trả theo tháng",
+    "planYearly": "Gói Premium, trả theo năm",
+    "creating": "Đang tạo đơn hàng…",
+    "backToPlans": "Quay lại trang gói",
+    "cancel": "Hủy đơn",
+    "expiresIn": "Đơn hết hạn sau",
+    "error": {
+      "title": "Không tạo được đơn hàng",
+      "description": "Kiểm tra kết nối mạng rồi thử lại."
+    },
+    "qr": {
+      "alt": "Mã QR chuyển khoản {{amount}}, nội dung {{code}}",
+      "failed": "Không tải được mã QR.",
+      "reload": "Tải lại mã QR"
+    },
+    "amount": "Số tiền",
+    "transferContent": "Nội dung chuyển khoản",
+    "copy": "Sao chép",
+    "copied": "Đã sao chép",
+    "copyAmount": "Sao chép số tiền",
+    "copyContent": "Sao chép nội dung chuyển khoản",
+    "copyFailed": "Trình duyệt không cho sao chép. Hãy chọn dòng chữ ở trên rồi sao chép bằng tay.",
+    "steps": {
+      "title": "Cách chuyển khoản",
+      "scan": "Mở app ngân hàng và quét mã QR ở trên.",
+      "phone": "Đang dùng điện thoại này để trả? Nhấn giữ mã QR để lưu ảnh, rồi mở ảnh đó trong mục quét QR của app ngân hàng.",
+      "content": "Giữ nguyên số tiền và nội dung chuyển khoản. Trang này tự cập nhật khi nhận được tiền."
+    },
+    "expired": {
+      "title": "Đơn hàng đã hết hạn",
+      "description": "Nếu bạn vừa chuyển khoản sát giờ hết hạn, hệ thống vẫn tự động kiểm tra giao dịch trong vài phút tới.",
+      "newOrder": "Tạo đơn mới"
+    },
+    "success": {
+      "title": "Thanh toán thành công!",
+      "description": "Bạn đã là thành viên Premium. Tận hưởng đầy đủ tính năng của WriteBuddy.",
+      "home": "Về trang chủ"
+    }
+  },
+  "status": {
+    "loadFailed": "Không tải được thông tin gói",
+    "updateFailed": "Không lưu được thay đổi. Vui lòng thử lại.",
+    "cancelFailed": "Không hủy được gói. Vui lòng thử lại."
+  },
+  "history": {
+    "title": "Lịch sử thanh toán",
+    "empty": "Chưa có giao dịch nào.",
+    "loadFailed": "Không tải được lịch sử thanh toán",
+    "date": "Ngày",
+    "amount": "Số tiền",
+    "code": "Mã giao dịch",
+    "bank": "Ngân hàng"
+  }
+}

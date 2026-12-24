@@ -1,134 +1,141 @@
-import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
-import { Button } from "./ui/button";
-import { Badge } from "./ui/badge";
-import { Check, Sparkles } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { Check } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { PRICING_TIERS } from "@writebuddy/contracts";
+import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { Card } from "./ui/card";
+import { Label } from "./ui/label";
+import { Switch } from "./ui/switch";
+import { cn } from "./ui/utils";
+
+const { free, premium } = PRICING_TIERS;
+const YEARLY_SAVING = premium.price * 12 - premium.annualPrice;
+/** To the nearest thousand, as the page only says "about". */
+const YEARLY_PRICE_PER_MONTH = Math.round(premium.annualPrice / 12 / 1000) * 1000;
+
+const formatPrice = (amount: number) => `${amount.toLocaleString("vi-VN")}đ`;
 
 export function SubscriptionPlans() {
-  const [annual, setAnnual] = useState(false);
-  const navigate = useNavigate();
-
-  const freeTier = PRICING_TIERS.free;
-  const premiumTier = PRICING_TIERS.premium;
-
-  const premiumPrice = annual
-    ? `499,000đ`
-    : `59,000đ`;
-  const premiumPeriod = annual ? "năm" : "tháng";
+  const { t } = useTranslation(["billing", "common"]);
+  const [yearly, setYearly] = useState(false);
+  const hasPremium = useHasActiveSubscription();
+  const switchId = useId();
 
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-8">
-      <div className="text-center space-y-2">
-        <h2 className="text-3xl font-bold">Chọn gói phù hợp với bạn</h2>
-        <p className="text-muted-foreground">
-          Bắt đầu miễn phí, nâng cấp khi bạn cần
-        </p>
+    <div className="mx-auto w-full max-w-[47.5rem] space-y-7">
+      <header className="space-y-1.5 text-center">
+        <h1 className="text-2xl leading-8 font-bold">{t("plans.title")}</h1>
+        <p className="text-sm leading-5.5 text-muted-foreground">{t("plans.description")}</p>
+      </header>
+
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+        <span className={cn("text-sm font-medium", yearly && "text-muted-foreground")}>{t("plans.monthly")}</span>
+        <Switch id={switchId} checked={yearly} onCheckedChange={setYearly} />
+        <Label htmlFor={switchId} className={cn(!yearly && "text-muted-foreground")}>
+          {t("plans.yearly")}
+        </Label>
+        <Badge variant="success">{t("plans.saving", { amount: formatPrice(YEARLY_SAVING) })}</Badge>
       </div>
 
-      <div className="flex justify-center">
-        <div className="relative inline-flex items-center gap-3">
-          <span className={`text-sm font-medium ${!annual ? "text-foreground" : "text-muted-foreground"}`}>
-            Hàng tháng
-          </span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={annual}
-            onClick={() => setAnnual(!annual)}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${annual ? "bg-primary" : "bg-muted"}`}
-          >
-            <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${annual ? "translate-x-6" : "translate-x-1"}`}
-            />
-          </button>
-          <span className={`text-sm font-medium ${annual ? "text-foreground" : "text-muted-foreground"}`}>
-            Hàng năm
-          </span>
-          <Badge variant="secondary" className="absolute left-full ml-2 text-xs">
-            Tiết kiệm 30%
-          </Badge>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
-        <Card>
-          <CardHeader>
-            <CardTitle>{freeTier.name}</CardTitle>
-            <div className="pt-4">
-              <div className="flex items-baseline gap-1">
-                <span className="text-4xl font-bold">0đ</span>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <ul className="space-y-2">
-              {freeTier.features.map((feature, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <Check className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
-                  <span className="text-sm">{feature}</span>
-                </li>
-              ))}
-            </ul>
-            <Button className="w-full" variant="outline" disabled>
-              Bắt đầu ngay
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card className="relative border-2 border-primary shadow-lg">
-          <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-            <Badge className="bg-primary">
-              <Sparkles className="w-3 h-3 mr-1" />
-              Phổ biến nhất
-            </Badge>
-          </div>
-          <CardHeader>
-            <CardTitle>{premiumTier.name}</CardTitle>
-            <div className="pt-4">
-              <div className="flex items-baseline gap-1">
-                <span className="text-4xl font-bold">{premiumPrice}</span>
-                <span className="text-muted-foreground">/ {premiumPeriod}</span>
-              </div>
-              <p className={`text-sm text-muted-foreground mt-1 transition-opacity ${annual ? "opacity-100" : "opacity-0"}`}>
-                ~42,000đ/tháng
+      <div className="grid gap-4.5 md:grid-cols-2">
+        <PlanCard
+          name={t("common:subscription.free")}
+          price={formatPrice(free.price)}
+          note={t("plans.freeNote")}
+          features={free.features}
+        />
+        <PlanCard
+          featured
+          name={premium.name}
+          badge={hasPremium ? null : <Badge variant="brand">{t("plans.recommended")}</Badge>}
+          price={formatPrice(yearly ? premium.annualPrice : premium.price)}
+          period={t(yearly ? "plans.perYear" : "plans.perMonth")}
+          note={
+            yearly
+              ? t("plans.approxPerMonth", { amount: formatPrice(YEARLY_PRICE_PER_MONTH) })
+              : t("plans.orYearly", { amount: formatPrice(premium.annualPrice) })
+          }
+          features={premium.features}
+          action={
+            hasPremium ? (
+              <p className="flex h-11.5 items-center justify-center gap-2 rounded-lg border border-success-soft-border bg-success-soft text-sm font-semibold text-success-soft-foreground">
+                <Check aria-hidden="true" className="size-4" />
+                {t("plans.current")}
               </p>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <ul className="space-y-2">
-              {premiumTier.features.map((feature, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <Check className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
-                  <span className="text-sm">{feature}</span>
-                </li>
-              ))}
-            </ul>
-            <Button
-              className="w-full"
-              onClick={() => void navigate({
-                to: "/checkout",
-                search: { tier: "premium", period: annual ? "yearly" : "monthly" },
-              })}
-            >
-              Nâng cấp
-            </Button>
-          </CardContent>
-        </Card>
+            ) : (
+              <Button asChild size="lg" className="w-full">
+                <Link to="/checkout" search={{ tier: "premium", period: yearly ? "yearly" : "monthly" }}>
+                  {t("plans.upgrade")}
+                </Link>
+              </Button>
+            )
+          }
+        />
       </div>
 
-      <div className="text-center space-y-3">
-        <p className="text-sm text-muted-foreground">
-          Thanh toán qua chuyển khoản ngân hàng (VietQR)
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Giải pháp cho trung tâm?{" "}
-          <a href="mailto:contact@writebuddy.io" className="underline hover:text-foreground">
-            Liên hệ chúng tôi
+      <div className="space-y-2 text-center text-sm text-muted-foreground">
+        <p>{t("plans.paymentMethod")}</p>
+        <p>
+          {t("plans.centers")}{" "}
+          <a href="mailto:contact@writebuddy.io" className="font-medium text-primary underline-offset-4 hover:underline">
+            {t("plans.contact")}
           </a>
         </p>
       </div>
     </div>
+  );
+}
+
+function PlanCard({
+  name,
+  badge,
+  price,
+  period,
+  note,
+  features,
+  action,
+  featured = false,
+}: {
+  name: string;
+  badge?: ReactNode;
+  price: string;
+  period?: string;
+  note: string;
+  features: readonly string[];
+  action?: ReactNode;
+  featured?: boolean;
+}) {
+  return (
+    <Card
+      role="group"
+      aria-label={name}
+      // On a phone the plan that can be bought comes first.
+      className={cn("p-6", featured && "border-2 border-primary shadow-md max-md:order-first")}
+    >
+      <div className="flex min-h-7 items-center justify-between gap-3">
+        <h2 className="text-xl leading-7 font-bold">{name}</h2>
+        {badge}
+      </div>
+      <div>
+        <p className="flex flex-wrap items-baseline gap-x-1.5">
+          <span className="text-[2.125rem] leading-tight font-extrabold tracking-tight tabular-nums">{price}</span>
+          {period ? <span className="text-sm text-muted-foreground">{period}</span> : null}
+        </p>
+        <p className="text-sm leading-5 text-muted-foreground">{note}</p>
+      </div>
+      {/* The feature names come from the shared price list, which is written in Vietnamese. */}
+      <ul lang="vi" className="space-y-2.5 text-sm leading-5.5">
+        {features.map((feature) => (
+          <li key={feature} className="flex items-start gap-2">
+            <Check aria-hidden="true" className="mt-0.75 size-4 shrink-0 text-success-soft-foreground" />
+            {feature}
+          </li>
+        ))}
+      </ul>
+      {action ? <div className="mt-auto pt-2">{action}</div> : null}
+    </Card>
   );
 }

@@ -1,12 +1,14 @@
 import { useState, useEffect, useCallback } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { createOrder, cancelOrder, getOrderStatus, getAuthHeaders, getOrderStreamUrl } from "../../app/api-client";
 import { watchCheckoutOrder } from "../../app/checkout-order-stream";
 import { CheckoutQrDisplay } from "../../app/components/checkout-qr-display";
 import { CheckoutCountdownTimer } from "../../app/components/checkout-countdown-timer";
 import { CheckoutSuccessView } from "../../app/components/checkout-success-view";
 import { Button } from "../../app/components/ui/button";
+import { ErrorState } from "../../app/components/error-state";
 import { Loader2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import type { OrderPeriod, CreateOrderResponse } from "@writebuddy/contracts";
 
 interface CheckoutSearch {
@@ -25,11 +27,11 @@ export const Route = createFileRoute("/_fullscreen/checkout")({
 type CheckoutState = "loading" | "qr_displayed" | "confirmed" | "expired" | "error";
 
 function CheckoutPage() {
+  const { t } = useTranslation("billing");
   const { tier, period } = Route.useSearch();
   const navigate = useNavigate();
   const [state, setState] = useState<CheckoutState>("loading");
   const [order, setOrder] = useState<CreateOrderResponse | null>(null);
-  const [error, setError] = useState<string>("");
   const [orderKey, setOrderKey] = useState(0);
 
   useEffect(() => {
@@ -42,9 +44,8 @@ function CheckoutPage() {
           setOrder(result);
           setState("qr_displayed");
         }
-      } catch (err) {
+      } catch {
         if (!cancelled) {
-          setError("Không thể tạo đơn hàng. Vui lòng thử lại.");
           setState("error");
         }
       }
@@ -86,16 +87,28 @@ function CheckoutPage() {
     setState((prev) => (prev === "confirmed" ? prev : "expired"));
   }, []);
 
+  const createNewOrder = () => {
+    setState("loading");
+    setOrder(null);
+    setOrderKey((k) => k + 1);
+  };
+
   if (state === "confirmed") {
     return <CheckoutSuccessView />;
   }
 
   if (state === "error") {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-4">
-        <p className="text-destructive">{error}</p>
-        <Button onClick={() => void navigate({ to: "/plans" })}>
-          Quay lại
+      <div className="flex flex-1 flex-col items-center justify-center p-4">
+        <ErrorState
+          headingLevel={1}
+          title={t("checkout.error.title")}
+          description={t("checkout.error.description")}
+          onRetry={createNewOrder}
+          className="pb-3"
+        />
+        <Button asChild variant="link">
+          <Link to="/plans">{t("checkout.backToPlans")}</Link>
         </Button>
       </div>
     );
@@ -103,22 +116,21 @@ function CheckoutPage() {
 
   if (state === "loading" || !order) {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <Loader2 className="size-8 animate-spin text-muted-foreground" />
+      <div role="status" className="flex flex-1 flex-col items-center justify-center gap-3 p-4 text-sm text-muted-foreground">
+        <Loader2 aria-hidden="true" className="size-8 animate-spin" />
+        {t("checkout.creating")}
       </div>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-6 px-4 py-8">
-      <h1 className="text-2xl font-bold">Thanh toán</h1>
-
-      <CheckoutQrDisplay
-        qrUrl={order.qrUrl}
-        orderCode={order.orderCode}
-        amount={order.amount}
-        expired={state === "expired"}
-      />
+    <div className="mx-auto flex w-full max-w-[30rem] flex-col items-center gap-4 px-4 py-6 sm:py-8">
+      <header className="space-y-1 text-center">
+        <h1 className="text-2xl leading-8 font-bold">{t("checkout.title")}</h1>
+        <p className="text-sm leading-5.5 text-muted-foreground">
+          {t(period === "yearly" ? "checkout.planYearly" : "checkout.planMonthly")}
+        </p>
+      </header>
 
       {state !== "expired" && (
         <CheckoutCountdownTimer
@@ -127,21 +139,17 @@ function CheckoutPage() {
         />
       )}
 
-      {state === "expired" && (
-        <div className="text-center space-y-3">
-          <p className="text-destructive font-medium">Đơn hàng đã hết hạn</p>
-          <p className="text-xs text-muted-foreground">
-            Nếu bạn vừa chuyển khoản sát giờ hết hạn, hệ thống vẫn tự động kiểm tra giao dịch trong vài phút tới.
-          </p>
-          <Button onClick={() => { setState("loading"); setOrder(null); setOrderKey((k) => k + 1); }}>
-            Tạo đơn mới
-          </Button>
-        </div>
-      )}
+      <CheckoutQrDisplay
+        qrUrl={order.qrUrl}
+        orderCode={order.orderCode}
+        amount={order.amount}
+        expired={state === "expired"}
+        onNewOrder={createNewOrder}
+      />
 
       {state === "qr_displayed" && (
         <Button variant="ghost" onClick={handleCancel} className="text-muted-foreground">
-          Hủy đơn
+          {t("checkout.cancel")}
         </Button>
       )}
     </div>
