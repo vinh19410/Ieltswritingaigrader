@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PRICING_TIERS } from "@writebuddy/contracts";
 import { useSubscription } from "../hooks/use-has-active-subscription";
+import { getPlanFeatures } from "../plan-feature-copy";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
@@ -49,7 +50,7 @@ export function SubscriptionPlans() {
           name={t("common:subscription.free")}
           price={formatPrice(free.price)}
           note={t("plans.freeNote")}
-          features={free.features}
+          features={getPlanFeatures("free", t)}
         />
         <PlanCard
           featured
@@ -62,7 +63,7 @@ export function SubscriptionPlans() {
               ? t("plans.approxPerMonth", { amount: formatPrice(YEARLY_PRICE_PER_MONTH) })
               : t("plans.orYearly", { amount: formatPrice(premium.annualPrice) })
           }
-          features={premium.features}
+          features={getPlanFeatures("premium", t)}
           action={
             <div className="space-y-2.5">
               {hasPremium ? (
@@ -144,8 +145,7 @@ function PlanCard({
         </p>
         <p className="text-sm leading-5 text-muted-foreground">{note}</p>
       </div>
-      {/* The feature names come from the shared price list, which is written in Vietnamese. */}
-      <ul lang="vi" className="space-y-2.5 text-sm leading-5.5">
+      <ul className="space-y-2.5 text-sm leading-5.5">
         {features.map((feature) => (
           <li key={feature} className="flex items-start gap-2">
             <Check aria-hidden="true" className="mt-0.75 size-4 shrink-0 text-success-soft-foreground" />

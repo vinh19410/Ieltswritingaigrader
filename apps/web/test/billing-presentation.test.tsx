@@ -50,9 +50,21 @@ describe("plans", () => {
     for (const amount of [free.price, premium.price, premium.annualPrice, premium.price * 12 - premium.annualPrice]) {
       assert.ok(html.includes(vnd(amount)), `missing ${vnd(amount)}`);
     }
-    for (const feature of [...free.features, ...premium.features]) assert.ok(html.includes(feature), feature);
     assert.match(html, /href="\/checkout\?tier=premium&amp;period=monthly"/);
   });
+
+  for (const lng of ["vi", "en"] as const) {
+    it(`lists every feature of the price list in the page language (${lng})`, async () => {
+      const html = await render(() => <SubscriptionPlans />, withSubscription(null), lng);
+      const { features } = (lng === "vi" ? viBilling : enBilling).plans;
+
+      assert.equal(Object.keys(features).length, free.features.length + premium.features.length);
+      for (const feature of Object.values(features)) {
+        assert.ok(html.includes(feature.replace("{{limit}}", String(free.dailyGradingLimit))), feature);
+      }
+      if (lng === "en") assert.doesNotMatch(html, /Chấm bài|Bài tập|Lịch sử/);
+    });
+  }
 
   for (const lng of ["vi", "en"] as const) {
     it(`sells only the free and premium plans (${lng})`, async () => {

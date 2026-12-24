@@ -17,7 +17,17 @@
     "cancelledUntil": "Bạn đã hủy gói này. Premium vẫn dùng được đến {{date}}.",
     "paymentMethod": "Thanh toán qua chuyển khoản ngân hàng (VietQR)",
     "centers": "Giải pháp cho trung tâm?",
-    "contact": "Liên hệ chúng tôi"
+    "contact": "Liên hệ chúng tôi",
+    "features": {
+      "criteria": "Band score 4 tiêu chí",
+      "dailyGradings": "{{limit}} lần chấm/ngày",
+      "basicPractice": "Bài tập luyện viết cơ bản",
+      "unlimitedGradings": "Chấm bài không giới hạn",
+      "detailedFeedback": "Nhận xét chi tiết",
+      "fullPractice": "Bài tập luyện viết đầy đủ",
+      "guides": "Hướng dẫn viết theo từng đề",
+      "history": "Lịch sử bài viết"
+    }
   },
   "checkout": {
     "title": "Thanh toán",

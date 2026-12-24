@@ -112,5 +112,8 @@
       "reloadFailed": "Could not reload. Check your connection and try again.",
       "essayTitle": "The essay you submitted"
     }
+  },
+  "vocabulary": {
+    "title": "Words worth learning"
   }
 }

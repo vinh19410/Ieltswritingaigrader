@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { GuideSection, Task1VisualType } from "@writebuddy/contracts";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -9,7 +10,7 @@ import {
   SelectValue,
 } from "./ui/select";
 import { Textarea } from "./ui/textarea";
-import { TASK1_VISUAL_TYPE_LABELS } from "./essay-submission/writing-guide-task1-section-views";
+import { TASK1_VISUAL_TYPES } from "./essay-submission/writing-guide-task1-section-views";
 import { BodyFields, ParaphrasingFields } from "./admin-writing-guide-body-paraphrasing-fields";
 
 /**
@@ -131,6 +132,7 @@ function T1OverviewFields({
   section: Extract<GuideSection, { kind: "t1-overview" }>;
   onReplace: (next: Extract<GuideSection, { kind: "t1-overview" }>) => void;
 }) {
+  const { t } = useTranslation("studio");
   return (
     <div className="space-y-3">
       <div className="space-y-1.5">
@@ -145,13 +147,11 @@ function T1OverviewFields({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {(Object.keys(TASK1_VISUAL_TYPE_LABELS) as Task1VisualType[]).map(
-              (visualType) => (
-                <SelectItem key={visualType} value={visualType}>
-                  {TASK1_VISUAL_TYPE_LABELS[visualType]}
-                </SelectItem>
-              ),
-            )}
+            {TASK1_VISUAL_TYPES.map((visualType) => (
+              <SelectItem key={visualType} value={visualType}>
+                {t(`guide.sections.visualTypes.${visualType}`)}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>

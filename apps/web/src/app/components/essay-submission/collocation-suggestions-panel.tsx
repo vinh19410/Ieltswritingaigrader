@@ -11,91 +11,6 @@ interface CollocationSuggestionsPanelProps {
   question: WritingQuestion | null;
 }
 
-const collocationGroup = (
-  category: string,
-  items: Array<[phrase: string, meaning: string]>,
-): CollocationGroup => ({
-  category,
-  items: items.map(([phrase, meaning]) => ({ phrase, meaning })),
-});
-
-// Static fallback groups when no question is selected or API fails
-const TASK2_FALLBACK: CollocationGroup[] = [
-  collocationGroup("Nêu quan điểm", [
-    ["in my opinion", "theo tôi"],
-    ["it is widely believed", "nhiều người tin"],
-    ["many people argue that", "nhiều người cho rằng"],
-    ["from my perspective", "theo góc nhìn tôi"],
-    ["it can be argued that", "có thể lập luận"],
-  ]),
-  collocationGroup("Đưa ra lý do", [
-    ["one of the main reasons", "một lý do chính"],
-    ["this is due to the fact", "điều này do"],
-    ["as a result of", "là kết quả của"],
-    ["owing to this", "vì điều này"],
-    ["a contributing factor is", "yếu tố góp phần"],
-  ]),
-  collocationGroup("Ví dụ minh họa", [
-    ["for instance", "ví dụ"],
-    ["a clear example of this", "ví dụ rõ ràng"],
-    ["this is evident in", "thấy rõ ở"],
-    ["to illustrate this point", "để minh họa"],
-    ["take for example", "lấy ví dụ"],
-  ]),
-  collocationGroup("Nhượng bộ / Phản biện", [
-    ["although it is true that", "dù đúng là"],
-    ["while some people believe", "trong khi vài người tin"],
-    ["despite this", "mặc dù vậy"],
-    ["on the other hand", "mặt khác"],
-    ["admittedly", "phải thừa nhận"],
-  ]),
-  collocationGroup("Kết luận", [
-    ["in conclusion", "kết luận"],
-    ["to sum up", "tóm lại"],
-    ["overall it is clear that", "nhìn chung rõ là"],
-    ["in light of the above", "xét các ý trên"],
-    ["taking everything into account", "xét mọi yếu tố"],
-  ]),
-];
-
-const TASK1_FALLBACK: CollocationGroup[] = [
-  collocationGroup("Mô tả xu hướng", [
-    ["rose sharply", "tăng mạnh"],
-    ["declined gradually", "giảm dần"],
-    ["remained relatively stable", "khá ổn định"],
-    ["experienced a significant increase", "tăng đáng kể"],
-    ["fluctuated considerably", "dao động đáng kể"],
-  ]),
-  collocationGroup("So sánh", [
-    ["in contrast to", "trái ngược với"],
-    ["compared with", "so với"],
-    ["while the figure for", "trong khi số liệu"],
-    ["significantly higher than", "cao hơn đáng kể"],
-    ["by contrast", "ngược lại"],
-  ]),
-  collocationGroup("Nêu đặc điểm nổi bật", [
-    ["the most notable feature", "đặc điểm nổi bật nhất"],
-    ["it is clear that", "rõ ràng là"],
-    ["a striking trend", "xu hướng nổi bật"],
-    ["the dominant pattern", "mẫu hình chủ đạo"],
-    ["particularly noteworthy", "đặc biệt đáng chú ý"],
-  ]),
-  collocationGroup("Số liệu", [
-    ["at approximately", "xấp xỉ"],
-    ["reaching a peak of", "đạt đỉnh ở"],
-    ["accounting for", "chiếm"],
-    ["a figure of roughly", "con số khoảng"],
-    ["just over half", "hơn một nửa"],
-  ]),
-  collocationGroup("Liên kết câu", [
-    ["furthermore", "hơn nữa"],
-    ["in addition to this", "ngoài điều này"],
-    ["similarly", "tương tự"],
-    ["by the end of the period", "cuối giai đoạn"],
-    ["over the same period", "trong cùng giai đoạn"],
-  ]),
-];
-
 export function CollocationSuggestionsPanel({ question }: CollocationSuggestionsPanelProps) {
   const { t } = useTranslation("studio");
   const query = useQuery(collocationSuggestionsQueryOptions(question?.id));
@@ -110,16 +25,17 @@ export function CollocationSuggestionsPanel({ question }: CollocationSuggestions
     );
   }
 
-  const isTask1 = question.task === "task1";
-  const fallback = isTask1 ? TASK1_FALLBACK : TASK2_FALLBACK;
-
   if (query.isLoading) {
     return <CollocationSkeleton />;
   }
 
   const queryGroups = query.data?.groups;
   const hasQuestionSpecificGroups = hasRenderableCollocationGroups(queryGroups);
-  const groups = hasQuestionSpecificGroups ? queryGroups : fallback;
+  const groups = hasQuestionSpecificGroups
+    ? queryGroups
+    : (t(`collocations.fallback.${question.task === "task1" ? "task1" : "task2"}`, {
+        returnObjects: true,
+      }) as CollocationGroup[]);
 
   return (
     <ScrollArea className="h-full">

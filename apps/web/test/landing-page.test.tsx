@@ -13,6 +13,7 @@ import { Route as TermsRoute } from "../src/routes/terms.tsx";
 import enAuth from "../src/i18n/locales/en/auth.json" with { type: "json" };
 import enOnboarding from "../src/i18n/locales/en/onboarding.json" with { type: "json" };
 import viAuth from "../src/i18n/locales/vi/auth.json" with { type: "json" };
+import viBilling from "../src/i18n/locales/vi/billing.json" with { type: "json" };
 import viLanding from "../src/i18n/locales/vi/landing.json" with { type: "json" };
 import viOnboarding from "../src/i18n/locales/vi/onboarding.json" with { type: "json" };
 import { createTestI18n, renderUnderRoot } from "./render-under-root.tsx";
@@ -62,7 +63,14 @@ describe("LandingPage", () => {
     assert.ok(page.includes(`${free.dailyGradingLimit} bài chấm miễn phí mỗi ngày`));
     assert.ok(page.includes(`${premium.price.toLocaleString("vi-VN")}đ`));
     assert.ok(page.includes(`${premium.annualPrice.toLocaleString("vi-VN")}đ/năm`));
-    for (const feature of [...free.features, ...premium.features]) assert.ok(page.includes(feature), feature);
+    for (const feature of Object.values(viBilling.plans.features)) {
+      assert.ok(page.includes(feature.replace("{{limit}}", String(free.dailyGradingLimit))), feature);
+    }
+  });
+
+  it("shows no Vietnamese plan names or features in English", async () => {
+    const html = await renderLanding("en");
+    assert.doesNotMatch(text(html.slice(html.indexOf('id="pricing"'))), /Miễn phí|Bài tập|lần chấm|Lịch sử/);
   });
 
   it("makes no claim nobody can check, and does not sell drills the app lacks", async () => {

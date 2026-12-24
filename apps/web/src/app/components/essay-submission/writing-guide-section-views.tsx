@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { BodyIdea, GuideSection as GuideSectionData } from "@writebuddy/contracts";
 import { GuideSection, LabeledHint } from "./writing-guide-section-primitives";
 import {
@@ -51,10 +52,11 @@ function IntroSectionView({
 }: {
   section: Extract<GuideSectionData, { kind: "intro" }>;
 }) {
+  const { t } = useTranslation("studio");
   return (
-    <GuideSection title="Giới thiệu">
-      <LabeledHint label="Câu 1 — Paraphrase đề" text={section.paraphraseHint} />
-      <LabeledHint label="Câu 2 — Thesis" text={section.thesisHint} />
+    <GuideSection title={t("guide.sections.introduction")}>
+      <LabeledHint label={t("guide.sections.paraphraseSentence")} text={section.paraphraseHint} />
+      <LabeledHint label={t("guide.sections.thesisSentence")} text={section.thesisHint} />
     </GuideSection>
   );
 }
@@ -84,24 +86,20 @@ function BodySectionView({
 }
 
 function IdeaChain({ idea }: { idea: BodyIdea }) {
-  const rows: Array<[string, string]> = [
-    ["Ý", idea.idea],
-    ["Giải thích", idea.explain],
-    ["Ví dụ", idea.example],
-    ["Hiệu quả", idea.effect],
-  ];
+  const { t } = useTranslation("studio");
+  const rows = ["idea", "explain", "example", "effect"] as const;
   return (
     <div className="space-y-0.5">
-      {rows.map(([label, text]) => (
+      {rows.map((row) => (
         // Same named-container contract as LabeledHint: stacked below 272px
         // pane width, label-beside-text row at 272px+.
-        <div key={label} className="flex flex-col gap-1.5 @min-[272px]/guide:flex-row">
+        <div key={row} className="flex flex-col gap-1.5 @min-[272px]/guide:flex-row">
           <span className="w-auto @min-[272px]/guide:w-24 @min-[272px]/guide:shrink-0 text-xs leading-5 font-semibold text-muted-foreground">
-            {label}
+            {t(`guide.sections.${row}`)}
           </span>
           {/* The Idea row is the primary content; the rest stay muted support rows. */}
-          <span className={`min-w-0 break-words ${label === "Ý" ? "font-medium text-foreground" : "text-muted-foreground"}`}>
-            {text}
+          <span className={`min-w-0 break-words ${row === "idea" ? "font-medium text-foreground" : "text-muted-foreground"}`}>
+            {idea[row]}
           </span>
         </div>
       ))}
@@ -114,10 +112,11 @@ function ConclusionSectionView({
 }: {
   section: Extract<GuideSectionData, { kind: "conclusion" }>;
 }) {
+  const { t } = useTranslation("studio");
   return (
-    <GuideSection title="Kết luận">
-      <LabeledHint label="Tóm tắt" text={section.summary} />
-      <LabeledHint label="Khẳng định lại" text={section.restate} />
+    <GuideSection title={t("guide.sections.conclusion")}>
+      <LabeledHint label={t("guide.sections.summary")} text={section.summary} />
+      <LabeledHint label={t("guide.sections.restate")} text={section.restate} />
     </GuideSection>
   );
 }
@@ -127,8 +126,9 @@ function ParaphrasingSectionView({
 }: {
   section: Extract<GuideSectionData, { kind: "paraphrasing" }>;
 }) {
+  const { t } = useTranslation("studio");
   return (
-    <GuideSection title="Diễn đạt lại">
+    <GuideSection title={t("guide.sections.paraphrasing")}>
       <ul className="space-y-1.5">
         {section.chains.map((chain, i) => (
           <li key={i} className="flex flex-wrap items-center gap-1 text-muted-foreground">
@@ -155,12 +155,13 @@ function GenericSectionView({
 }: {
   section: GuideSectionData | Partial<GuideSectionData> & Record<string, unknown>;
 }) {
+  const { t } = useTranslation("studio");
   const s = section as {
     title?: string;
     content?: string;
     items?: Array<{ label?: string; text?: string }>;
   };
-  const title = s.title ?? "Hướng dẫn";
+  const title = s.title ?? t("guide.sections.untitled");
   return (
     <GuideSection title={title}>
       {s.content && <p className="text-muted-foreground mb-2">{s.content}</p>}

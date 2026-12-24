@@ -112,5 +112,8 @@
       "reloadFailed": "Chưa tải lại được. Kiểm tra kết nối rồi thử lại.",
       "essayTitle": "Bài bạn đã nộp"
     }
+  },
+  "vocabulary": {
+    "title": "Từ vựng đáng học"
   }
 }

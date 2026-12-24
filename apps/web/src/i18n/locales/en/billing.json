@@ -17,7 +17,17 @@
     "cancelledUntil": "You cancelled this plan. Premium stays available until {{date}}.",
     "paymentMethod": "Pay by bank transfer (VietQR)",
     "centers": "Looking for a plan for your centre?",
-    "contact": "Contact us"
+    "contact": "Contact us",
+    "features": {
+      "criteria": "Band scores for all 4 criteria",
+      "dailyGradings": "{{limit}} gradings a day",
+      "basicPractice": "Basic writing practice",
+      "unlimitedGradings": "Unlimited gradings",
+      "detailedFeedback": "Detailed feedback",
+      "fullPractice": "Full writing practice",
+      "guides": "Writing guides for each question",
+      "history": "Essay history"
+    }
   },
   "checkout": {
     "title": "Payment",

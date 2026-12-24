@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { PRICING_TIERS } from "@writebuddy/contracts";
 import { useTranslation } from "react-i18next";
 import { BarChart3, BookOpen, Check, PenLine, Zap } from "lucide-react";
+import { getPlanFeatures } from "../plan-feature-copy";
 import { EmailCaptureInline } from "./email-capture-inline";
 import { LandingSampleResult } from "./landing-sample-result";
 import { MAIN_CONTENT_ID } from "./page-header";
@@ -19,7 +20,7 @@ const footerLinkClass =
 const formatPrice = (amount: number) => `${amount.toLocaleString("vi-VN")}đ`;
 
 export function LandingPage() {
-  const { t } = useTranslation(["landing", "auth"]);
+  const { t } = useTranslation(["landing", "auth", "billing", "common"]);
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
@@ -97,9 +98,9 @@ export function LandingPage() {
             />
             <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
               <PriceCard
-                name={PRICING_TIERS.free.name}
+                name={t("common:subscription.free")}
                 price={formatPrice(PRICING_TIERS.free.price)}
-                features={PRICING_TIERS.free.features}
+                features={getPlanFeatures("free", t)}
                 action={
                   <Button asChild variant="outline" className="w-full">
                     <Link to="/sign-up">{t("landing:pricing.startFree")}</Link>
@@ -114,7 +115,7 @@ export function LandingPage() {
                 priceNote={t("landing:pricing.perYear", {
                   price: formatPrice(PRICING_TIERS.premium.annualPrice),
                 })}
-                features={PRICING_TIERS.premium.features}
+                features={getPlanFeatures("premium", t)}
                 action={
                   <Button asChild className="w-full">
                     <Link to="/sign-up">{t("landing:pricing.choosePremium")}</Link>

@@ -124,31 +124,30 @@ function GuideSkeleton() {
 }
 
 function Task1Guide({ questionType }: { questionType: string }) {
+  const { t } = useTranslation("studio");
   return (
     <div className="space-y-4 text-sm">
-      <GuideSection title="1. Giới thiệu">
-        <p>Paraphrase lại đề bài, nêu tổng quan về dữ liệu được trình bày.</p>
+      <GuideSection title={`1. ${t("guide.sections.introduction")}`}>
+        <p>{t("guide.fallback.task1.intro")}</p>
       </GuideSection>
 
-      <GuideSection title="2. Tổng quan">
-        <p>Nêu 2–3 câu tóm tắt đặc điểm chính (cao nhất/thấp nhất, xu hướng, giống/khác). Không viết số liệu. Số để phần Body.</p>
-        <p className="mt-1 text-muted-foreground">
-          Đây là phần quan trọng nhất — thiếu Overview sẽ bị trừ điểm nặng.
-        </p>
+      <GuideSection title={`2. ${t("guide.sections.overview")}`}>
+        <p>{t("guide.fallback.task1.overview")}</p>
+        <p className="mt-1 text-muted-foreground">{t("guide.fallback.task1.overviewWarning")}</p>
       </GuideSection>
 
-      <GuideSection title="3. Chi tiết Body 1">
-        <p>Mô tả chi tiết nhóm dữ liệu thứ nhất với số liệu cụ thể.</p>
+      <GuideSection title={`3. ${t("guide.fallback.task1.body1Title")}`}>
+        <p>{t("guide.fallback.task1.body1")}</p>
       </GuideSection>
 
-      <GuideSection title="4. Chi tiết Body 2">
-        <p>Mô tả chi tiết nhóm dữ liệu thứ hai, so sánh nếu phù hợp.</p>
+      <GuideSection title={`4. ${t("guide.fallback.task1.body2Title")}`}>
+        <p>{t("guide.fallback.task1.body2")}</p>
       </GuideSection>
 
       {questionType && (
         <div className="rounded-lg border border-brand-soft-border bg-brand-soft p-3">
           <p className="text-xs font-medium text-brand-soft-foreground">
-            Loại biểu đồ: {questionType}
+            {t("guide.fallback.chartType", { type: questionType })}
           </p>
         </div>
       )}
@@ -156,82 +155,39 @@ function Task1Guide({ questionType }: { questionType: string }) {
   );
 }
 
-function Task2Guide({ questionType }: { questionType: string }) {
-  const guideByType: Record<string, { intro: string; body1: string; body2: string; conclusion: string }> = {
-    opinion: {
-      intro: "Paraphrase đề bài + nêu rõ quan điểm của bạn (agree/disagree).",
-      body1: "Lý do chính ủng hộ quan điểm của bạn + ví dụ cụ thể.",
-      body2: "Lý do phụ hoặc phản biện quan điểm đối lập + giải thích.",
-      conclusion: "Tóm tắt lại quan điểm, nhấn mạnh ý chính.",
-    },
-    "agree or disagree": {
-      intro: "Paraphrase đề bài + nêu rõ quan điểm của bạn (agree/disagree).",
-      body1: "Lý do chính ủng hộ quan điểm của bạn + ví dụ cụ thể.",
-      body2: "Lý do phụ hoặc phản biện quan điểm đối lập + giải thích.",
-      conclusion: "Tóm tắt lại quan điểm, nhấn mạnh ý chính.",
-    },
-    discussion: {
-      intro: "Paraphrase đề bài + nêu cả hai quan điểm sẽ được thảo luận.",
-      body1: "Trình bày quan điểm thứ nhất + lý do + ví dụ.",
-      body2: "Trình bày quan điểm thứ hai + lý do + ví dụ.",
-      conclusion: "Nêu quan điểm cá nhân của bạn.",
-    },
-    advantages: {
-      intro: "Paraphrase đề bài + giới thiệu sẽ phân tích lợi/hại.",
-      body1: "Các lợi ích (advantages) + giải thích + ví dụ.",
-      body2: "Các bất lợi (disadvantages) + giải thích + ví dụ.",
-      conclusion: "Đánh giá lợi ích có vượt trội hơn bất lợi không.",
-    },
-    "advantages and disadvantages": {
-      intro: "Paraphrase đề bài + giới thiệu sẽ phân tích lợi/hại.",
-      body1: "Các lợi ích (advantages) + giải thích + ví dụ.",
-      body2: "Các bất lợi (disadvantages) + giải thích + ví dụ.",
-      conclusion: "Đánh giá lợi ích có vượt trội hơn bất lợi không.",
-    },
-    "problem-solution": {
-      intro: "Paraphrase đề bài + giới thiệu vấn đề sẽ được phân tích.",
-      body1: "Nêu các vấn đề (problems) + nguyên nhân + hậu quả.",
-      body2: "Đề xuất giải pháp (solutions) + cách thực hiện.",
-      conclusion: "Tóm tắt vấn đề và giải pháp, nhấn mạnh tính khả thi.",
-    },
-    "causes, problems and solutions": {
-      intro: "Paraphrase đề bài + giới thiệu vấn đề sẽ được phân tích.",
-      body1: "Nêu các vấn đề (problems) + nguyên nhân + hậu quả.",
-      body2: "Đề xuất giải pháp (solutions) + cách thực hiện.",
-      conclusion: "Tóm tắt vấn đề và giải pháp, nhấn mạnh tính khả thi.",
-    },
-    "two-part question": {
-      intro: "Paraphrase đề bài + giới thiệu hai câu hỏi sẽ được trả lời.",
-      body1: "Trả lời câu hỏi thứ nhất + lý do + ví dụ.",
-      body2: "Trả lời câu hỏi thứ hai + lý do + ví dụ.",
-      conclusion: "Tóm tắt câu trả lời cho cả hai câu hỏi.",
-    },
-    "positive or negative development": {
-      intro: "Paraphrase đề bài + nêu rõ đây là xu hướng tích cực hay tiêu cực.",
-      body1: "Lý do chính cho quan điểm của bạn + ví dụ cụ thể.",
-      body2: "Lý do phụ hoặc phân tích thêm khía cạnh khác + ví dụ.",
-      conclusion: "Khẳng định lại quan điểm và tóm tắt lý do.",
-    },
-  };
+/** Question types that share one general outline; anything else gets the opinion outline. */
+const TASK2_OUTLINES: Record<string, string> = {
+  opinion: "opinion",
+  "agree or disagree": "opinion",
+  discussion: "discussion",
+  advantages: "advantages",
+  "advantages and disadvantages": "advantages",
+  "problem-solution": "problemSolution",
+  "causes, problems and solutions": "problemSolution",
+  "two-part question": "twoPart",
+  "positive or negative development": "development",
+};
 
-  const guide = guideByType[questionType] ?? guideByType.opinion;
+function Task2Guide({ questionType }: { questionType: string }) {
+  const { t } = useTranslation("studio");
+  const outline = `guide.fallback.task2.${TASK2_OUTLINES[questionType] ?? "opinion"}`;
 
   return (
     <div className="space-y-4 text-sm">
-      <GuideSection title="1. Giới thiệu">
-        <p>{guide.intro}</p>
+      <GuideSection title={`1. ${t("guide.sections.introduction")}`}>
+        <p>{t(`${outline}.intro`)}</p>
       </GuideSection>
 
       <GuideSection title="2. Body 1">
-        <p>{guide.body1}</p>
+        <p>{t(`${outline}.body1`)}</p>
       </GuideSection>
 
       <GuideSection title="3. Body 2">
-        <p>{guide.body2}</p>
+        <p>{t(`${outline}.body2`)}</p>
       </GuideSection>
 
-      <GuideSection title="4. Kết luận">
-        <p>{guide.conclusion}</p>
+      <GuideSection title={`4. ${t("guide.sections.conclusion")}`}>
+        <p>{t(`${outline}.conclusion`)}</p>
       </GuideSection>
     </div>
   );
