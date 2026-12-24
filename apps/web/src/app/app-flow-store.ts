@@ -384,6 +384,22 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
 }));
 
 /**
+ * Remembers which Full Test is open now. The returned function says whether it
+ * still is: grading takes minutes, and by then the learner may have signed out or
+ * opened another test, which a late answer must not touch.
+ */
+export function trackOpenFullTest(): () => boolean {
+  const opened = useAppFlowStore.getState();
+  return () => {
+    const current = useAppFlowStore.getState();
+    // The start time tells apart two tests that use the same questions.
+    return current.task1Question === opened.task1Question
+      && current.task2Question === opened.task2Question
+      && current.fullTestTimerStartedAt === opened.fullTestTimerStartedAt;
+  };
+}
+
+/**
  * Forgets the Full Test in every open tab. Each tab keeps its own copy and would
  * save it again on the next keystroke, so clearing the storage is not enough.
  */
