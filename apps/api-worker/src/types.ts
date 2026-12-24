@@ -84,11 +84,6 @@ export type ClerkUserProfileResolver = (
   env: WorkerEnv,
 ) => Promise<ClerkUserProfile>;
 
-export type ClerkWebhookVerifier = (
-  request: Request,
-  env: WorkerEnv,
-) => Promise<{ type: string; data: unknown }>;
-
 export type ClerkUserEmailResolver = (
   userId: string,
   env: WorkerEnv,
@@ -112,7 +107,6 @@ export type CfAccessJwtVerifier = (
 export interface WorkerDeps {
   verifyClerkToken?: ClerkTokenVerifier;
   getClerkUserProfile?: ClerkUserProfileResolver;
-  verifyClerkWebhook?: ClerkWebhookVerifier;
   getClerkUserEmail?: ClerkUserEmailResolver;
   fetchFn?: FetchFn;
   completeChat?: ChatCompleter;

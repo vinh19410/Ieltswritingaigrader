@@ -1,10 +1,10 @@
 import {
+  authUsers,
   createD1Client,
   emailLeads,
   emailLeadSources,
   essays,
   gradingResults,
-  leaderboardUserIdentities,
   vocabularyCache,
   writingQuestions,
   writingQuestionSurfaces,
@@ -98,7 +98,7 @@ export async function clearLeaderboardState(baseEnv: WorkerEnv) {
   const db = createD1Client(baseEnv.DB, 'first-primary');
   await db.delete(gradingResults);
   await db.delete(essays);
-  await db.delete(leaderboardUserIdentities);
+  await db.delete(authUsers);
   const keys = await baseEnv.LEADERBOARD_KV.list();
   await Promise.all(keys.keys.map((k) => baseEnv.LEADERBOARD_KV.delete(k.name)));
 }

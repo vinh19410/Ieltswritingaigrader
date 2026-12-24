@@ -128,7 +128,7 @@ describe('Lazy subscription expiry (Ruling #3: pure read, 0 D1 writes on GET)', 
     const seedDb = createD1Client(env.DB, 'first-primary');
     await seedDb.insert(users).values({
       id: 'u_row_2',
-      clerkId: 'user_2',
+      authUserId: 'user_2',
       tier: 'student',
       createdAt: FIXED_NOW,
       updatedAt: FIXED_NOW,

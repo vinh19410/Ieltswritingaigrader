@@ -151,9 +151,9 @@ export async function queryLeaderboardPage(
   const [rows, countRow] = await Promise.all([
     db.all<RankedLeaderboardRow>(sql`
       ${pageCte}
-      SELECT r.rank, r.user_id, r.metric, r.total_submissions, i.display_name, i.avatar_url
+      SELECT r.rank, r.user_id, r.metric, r.total_submissions, i.name AS display_name, i.image AS avatar_url
       FROM ranked r
-      LEFT JOIN leaderboard_user_identities i ON i.user_id = r.user_id
+      LEFT JOIN auth_users i ON i.id = r.user_id
       ORDER BY r.rank ASC
       LIMIT ${query.limit} OFFSET ${query.skip}
     `),
@@ -178,9 +178,9 @@ export async function queryCurrentUserRank(
 
   const row = await db.get<RankedLeaderboardRow>(sql`
     ${cte}
-    SELECT r.rank, r.user_id, r.metric, r.total_submissions, i.display_name, i.avatar_url
+    SELECT r.rank, r.user_id, r.metric, r.total_submissions, i.name AS display_name, i.image AS avatar_url
     FROM ranked r
-    LEFT JOIN leaderboard_user_identities i ON i.user_id = r.user_id
+    LEFT JOIN auth_users i ON i.id = r.user_id
     WHERE r.user_id = ${userId}
     LIMIT 1
   `);

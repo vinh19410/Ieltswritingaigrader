@@ -14,7 +14,7 @@ import { app } from '../src/index';
 const NOW = toUtcIso24('2026-12-19T12:00:00.000Z');
 
 describe('Gate 0 D1 POC on workerd', () => {
-  it('1. applies 0000_init.sql cleanly with 28 STRICT domain tables and healthy Hono endpoints', async () => {
+  it('1. applies all migrations cleanly with 32 STRICT domain tables and healthy Hono endpoints', async () => {
     const { results } = await env.DB.prepare('PRAGMA table_list').all<{
       name: string;
       type: string;
@@ -23,7 +23,7 @@ describe('Gate 0 D1 POC on workerd', () => {
     const userTables = results.filter(
       (r) => r.type === 'table' && !r.name.startsWith('sqlite_') && !r.name.startsWith('_cf_') && r.name !== 'd1_migrations',
     );
-    expect(userTables.length).toBe(28);
+    expect(userTables.length).toBe(32);
     expect(userTables.every((t) => t.strict === 1)).toBe(true);
 
     const healthRes = await app.request('/health', undefined, env);
@@ -47,8 +47,8 @@ describe('Gate 0 D1 POC on workerd', () => {
     ).rejects.toThrow();
 
     await expect(
-      env.DB.prepare('INSERT INTO users (id, clerk_id, tier, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)')
-        .bind('u_tz', 'clerk_tz', 'free', '2026-12-19T19:00:00+07:00', NOW)
+      env.DB.prepare('INSERT INTO users (id, auth_user_id, tier, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)')
+        .bind('u_tz', 'auth_tz', 'free', '2026-12-19T19:00:00+07:00', NOW)
         .run(),
     ).rejects.toThrow();
   });
@@ -84,7 +84,7 @@ describe('Gate 0 D1 POC on workerd', () => {
     const db = createD1Client(env.DB, 'first-primary');
     await db.insert(users).values({
       id: 'u_dup_1',
-      clerkId: 'clerk_dup',
+      authUserId: 'auth_dup',
       tier: 'free',
       createdAt: NOW,
       updatedAt: NOW,
@@ -94,7 +94,7 @@ describe('Gate 0 D1 POC on workerd', () => {
     try {
       await db.insert(users).values({
         id: 'u_dup_2',
-        clerkId: 'clerk_dup',
+        authUserId: 'auth_dup',
         tier: 'free',
         createdAt: NOW,
         updatedAt: NOW,
@@ -102,7 +102,7 @@ describe('Gate 0 D1 POC on workerd', () => {
     } catch (err) {
       caught = err;
     }
-    expect(isD1UniqueConstraintError(caught, 'clerk_id')).toBe(true);
+    expect(isD1UniqueConstraintError(caught, 'auth_user_id')).toBe(true);
   });
 
   it('5. executes atomic quota upsert with cap via ON CONFLICT ... WHERE ... RETURNING', async () => {
@@ -126,8 +126,8 @@ describe('Gate 0 D1 POC on workerd', () => {
     const db = createD1Client(env.DB, 'first-primary');
     await expect(
       db.batch([
-        db.insert(users).values({ id: 'u_batch_ok', clerkId: 'clerk_batch_ok', tier: 'free', createdAt: NOW, updatedAt: NOW }),
-        db.insert(users).values({ id: 'u_batch_dup', clerkId: 'clerk_batch_ok', tier: 'pro', createdAt: NOW, updatedAt: NOW }),
+        db.insert(users).values({ id: 'u_batch_ok', authUserId: 'auth_batch_ok', tier: 'free', createdAt: NOW, updatedAt: NOW }),
+        db.insert(users).values({ id: 'u_batch_dup', authUserId: 'auth_batch_ok', tier: 'pro', createdAt: NOW, updatedAt: NOW }),
       ]),
     ).rejects.toThrow();
 
@@ -141,9 +141,9 @@ describe('Gate 0 D1 POC on workerd', () => {
       db,
       users,
       [
-        { id: 'u_je_001', clerkId: 'ck_je_1', tier: 'free', createdAt: NOW, updatedAt: NOW },
-        { id: 'u_je_250', clerkId: 'ck_je_250', tier: 'premium', createdAt: NOW, updatedAt: NOW },
-        { id: 'u_je_499', clerkId: 'ck_je_499', tier: 'student', createdAt: NOW, updatedAt: NOW },
+        { id: 'u_je_001', authUserId: 'au_je_1', tier: 'free', createdAt: NOW, updatedAt: NOW },
+        { id: 'u_je_250', authUserId: 'au_je_250', tier: 'premium', createdAt: NOW, updatedAt: NOW },
+        { id: 'u_je_499', authUserId: 'au_je_499', tier: 'student', createdAt: NOW, updatedAt: NOW },
       ],
       6,
     );

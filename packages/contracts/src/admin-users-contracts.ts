@@ -30,7 +30,8 @@ export type AdminUserListItem = z.infer<typeof adminUserListItemSchema>
 
 /**
  * `universe` documents what `total` counts:
- * - clerk: full Clerk account directory (createdAt sort)
+ * - clerk: full Clerk account directory (createdAt sort, legacy VPS API only)
+ * - registered: every account in `auth_users` (createdAt sort, Worker API)
  * - graded: distinct users with grading_results (lastGradedAt / overallBand sort)
  */
 export const adminUsersListResponseSchema = z.object({
@@ -39,7 +40,7 @@ export const adminUsersListResponseSchema = z.object({
   page: z.number().int().min(1),
   limit: z.number().int().min(1),
   totalPages: z.number().int().min(0),
-  universe: z.enum(['clerk', 'graded']),
+  universe: z.enum(['clerk', 'graded', 'registered']),
 })
 export type AdminUsersListResponse = z.infer<typeof adminUsersListResponseSchema>
 

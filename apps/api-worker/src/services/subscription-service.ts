@@ -115,7 +115,7 @@ export async function toggleSubscriptionAutoRenew(
       .set({ tier: 'free', updatedAt: nowIso })
       .where(
         and(
-          eq(users.clerkId, userId),
+          eq(users.authUserId, userId),
           sql`NOT EXISTS (SELECT 1 FROM subscriptions WHERE user_id = ${userId} AND status IN ('active', 'cancelled') AND end_date > ${nowIso})`,
         ),
       ),

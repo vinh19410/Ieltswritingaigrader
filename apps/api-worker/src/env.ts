@@ -21,7 +21,6 @@ export interface WorkerEnv {
   BUILD_AT?: string;
   CLERK_SECRET_KEY?: string;
   CLERK_AUTHORIZED_PARTIES?: string;
-  CLERK_WEBHOOK_SECRET?: string;
   DAILY_GRADING_LIMIT?: string;
   LEARNING_CONTENT_MODEL?: string;
   LEARNING_CONTENT_BASE_URL?: string;

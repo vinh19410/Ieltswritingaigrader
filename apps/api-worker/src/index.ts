@@ -29,7 +29,6 @@ import { createSubmissionsRoutes } from './routes/user/submissions';
 import { createTelemetryRoutes } from './routes/user/telemetry';
 import { createTrackingRoutes } from './routes/user/tracking';
 import { createUserSettingsRoutes } from './routes/user/user-settings';
-import { createClerkWebhookRoutes } from './routes/webhooks/clerk-webhook';
 import type { AppEnv, WorkerDeps } from './types';
 
 export { PaymentSessionDO } from './durable-objects/payment-session-do';
@@ -64,7 +63,6 @@ export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
   instance.route('/', createPaymentOrderRoutes(deps));
   instance.route('/', createSubscriptionRoutes(deps));
   instance.route('/', createSepayWebhookRoutes(deps));
-  instance.route('/', createClerkWebhookRoutes(deps));
 
   // Direct-to-R2 Uploads & Async Grading Workflows (Phase 02 P2-B1, all first-primary)
   instance.route('/', createUploadPresignRoutes(deps));
