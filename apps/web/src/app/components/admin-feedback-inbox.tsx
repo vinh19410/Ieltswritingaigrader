@@ -80,7 +80,7 @@ export function AdminFeedbackInbox() {
       <div>
         <h1 className="text-xl font-semibold">Feedback inbox</h1>
         <p className="text-sm text-muted-foreground">
-          Product feedback submitted via the Góp ý FAB. Messages are plain text only.
+          Product feedback submitted via the Góp ý button. Messages are plain text only.
         </p>
       </div>
 

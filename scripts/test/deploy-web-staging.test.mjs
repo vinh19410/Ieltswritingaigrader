@@ -91,6 +91,15 @@ test('without --deploy every check runs, the build is stamped and nothing is rel
     builtAt: '2026-12-24T00:00:00.000Z',
   });
   assert.ok(result.output.includes('VITE_TURNSTILE_SITE_KEY') && !result.output.includes(SECRET));
+  assert.ok(!result.output.includes('WARNING'));
+});
+
+test('a missing Turnstile key is a warning, not a stop', async (t) => {
+  for (const VITE_TURNSTILE_SITE_KEY of [undefined, ' ']) {
+    const result = await release(t, [], { env: { VITE_TURNSTILE_SITE_KEY } });
+    assert.equal(result.code, 0, result.output);
+    assert.match(result.output, /WARNING: VITE_TURNSTILE_SITE_KEY is not set/);
+  }
 });
 
 test('--deploy names the Staging Worker and drops variables that could rename it', async (t) => {
