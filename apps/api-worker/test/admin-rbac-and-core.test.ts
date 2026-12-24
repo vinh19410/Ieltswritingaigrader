@@ -20,7 +20,7 @@ describe('Admin RBAC, feedback, usage-stats SQL & first-primary', () => {
   });
 
   it('enforces 401/403/200 RBAC, fail-closed empty CSV, and admin-wins on dual membership', async () => {
-    const app = createApp({ verifyClerkToken: verifyTestAdminToken });
+    const app = createApp({ verifyAuthToken: verifyTestAdminToken });
     const adminEnv = withAdminEnv(env as WorkerEnv);
 
     expect((await app.fetch(new Request('http://localhost/admin/me'), adminEnv)).status).toBe(401);
@@ -58,7 +58,7 @@ describe('Admin RBAC, feedback, usage-stats SQL & first-primary', () => {
     await seedFeedbackFixtures(env.DB);
     const spy = spySessionModes(withAdminEnv(env as WorkerEnv));
     const app = createApp({
-      verifyClerkToken: verifyTestAdminToken,
+      verifyAuthToken: verifyTestAdminToken,
       now: () => new Date('2026-12-20T03:00:00.000Z'),
     });
 
@@ -101,7 +101,7 @@ describe('Admin RBAC, feedback, usage-stats SQL & first-primary', () => {
 
   it('computes GET /admin/usage-stats SQL parity and validates query filters', async () => {
     await seedUsageLogFixtures(env.DB);
-    const app = createApp({ verifyClerkToken: verifyTestAdminToken });
+    const app = createApp({ verifyAuthToken: verifyTestAdminToken });
     const adminEnv = withAdminEnv(env as WorkerEnv);
 
     expect(

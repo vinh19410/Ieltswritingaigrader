@@ -11,9 +11,9 @@ const DEFAULT_LOOPBACK_ORIGINS = [
 
 const ALLOW_METHODS = 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS';
 const ALLOW_HEADERS =
-  'Authorization, Content-Type, Idempotency-Key, ngrok-skip-browser-warning, Accept';
+  'Authorization, Content-Type, Idempotency-Key, ngrok-skip-browser-warning, Accept, x-captcha-response';
 const EXPOSE_HEADERS =
-  'X-RateLimit-Remaining, X-RateLimit-Reset, X-RateLimit-Limit, X-WriteBuddy-Maintenance, Retry-After';
+  'X-RateLimit-Remaining, X-RateLimit-Reset, X-RateLimit-Limit, X-WriteBuddy-Maintenance, Retry-After, set-auth-token';
 const MAX_AGE = '600';
 
 function parseOrigin(raw: string): string | null {

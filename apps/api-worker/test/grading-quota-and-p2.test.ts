@@ -27,7 +27,7 @@ describe('Grading quota 429, sync 503 refund, Idempotency-Key kind scoping & com
     await reserveSlots(db, 'user_q429', 3, 3);
 
     const app = createApp({
-      verifyClerkToken: async (tok) => ({ sub: tok === 'tok_503' ? 'user_503' : 'user_q429' }),
+      verifyAuthToken: async (tok) => ({ sub: tok === 'tok_503' ? 'user_503' : 'user_q429' }),
       createGradingWorkflow: async () => { throw new Error('Workflows API down'); },
     });
 
@@ -67,7 +67,7 @@ describe('Grading quota 429, sync 503 refund, Idempotency-Key kind scoping & com
   it('P2-1 & P2-2: scopes Idempotency-Key by kind and never overwrites a completed job in compensation', async () => {
     const launched: GradingWorkflowParams[] = [];
     const app = createApp({
-      verifyClerkToken: async () => ({ sub: 'user_p2' }),
+      verifyAuthToken: async () => ({ sub: 'user_p2' }),
       createGradingWorkflow: async ({ params }) => { launched.push(params); },
     });
 

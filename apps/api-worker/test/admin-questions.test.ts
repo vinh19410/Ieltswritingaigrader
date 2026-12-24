@@ -27,7 +27,7 @@ describe('Admin Writing Questions, R2 Upload, Crawl Status & Learning Surfaces',
 
   it('handles CRUD, duplicate 409, literal route ordering, bulk-status via json_each, and crawl-status redaction', async () => {
     await seedFailedCrawlRun(env.DB);
-    const app = createApp({ verifyClerkToken: verifyTestAdminToken, now: () => new Date('2026-12-20T02:00:00.000Z') });
+    const app = createApp({ verifyAuthToken: verifyTestAdminToken, now: () => new Date('2026-12-20T02:00:00.000Z') });
     const adminEnv = withAdminEnv(env as WorkerEnv);
 
     // Literal GET /admin/questions/crawl-status is NOT swallowed by :id
@@ -105,7 +105,7 @@ describe('Admin Writing Questions, R2 Upload, Crawl Status & Learning Surfaces',
   });
 
   it('uploads image via R2_BUCKET.put() enforcing <=10MB (413) and magic-bytes/MIME allowlist', async () => {
-    const app = createApp({ verifyClerkToken: verifyTestAdminToken });
+    const app = createApp({ verifyAuthToken: verifyTestAdminToken });
     const adminEnv = withAdminEnv(env as WorkerEnv);
 
     const form = new FormData();
@@ -130,7 +130,7 @@ describe('Admin Writing Questions, R2 Upload, Crawl Status & Learning Surfaces',
   it('serves learning surfaces GET/PATCH/generate and enforces 409 for archived & missing current deps', async () => {
     let aiCalls = 0;
     const app = createApp({
-      verifyClerkToken: verifyTestAdminToken,
+      verifyAuthToken: verifyTestAdminToken,
       completeChat: async ({ maxTokens }) => {
         aiCalls += 1;
         if (maxTokens === 6_000) return { content: JSON.stringify(VALID_COLLOCATIONS), finishReason: 'stop' };

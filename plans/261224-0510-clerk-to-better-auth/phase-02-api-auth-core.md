@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Lõi auth trong API"
-status: pending
+status: done
 depends_on: [1]
 ---
 
@@ -147,8 +147,8 @@ betterAuth({
 
 `cors.test.ts`: phản hồi `/api/auth/*` có `set-auth-token` trong `Access-Control-Expose-Headers`.
 
-- [ ] Tất cả kịch bản trên PASS, các test cũ không đỏ.
-- [ ] `git grep -n "clerk-auth\|verifyClerkToken" -- apps/api-worker` không còn kết quả.
+- [x] Tất cả kịch bản trên PASS, các test cũ không đỏ.
+- [x] `git grep -n "clerk-auth\|verifyClerkToken" -- apps/api-worker` không còn kết quả.
 
 ## Lệnh kiểm tra
 

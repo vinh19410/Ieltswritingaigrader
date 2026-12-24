@@ -10,7 +10,7 @@ import {
   users,
 } from '@writebuddy/db-d1';
 import { createApp } from '../src/index';
-import { createClerkAuthMiddleware } from '../src/middleware/clerk-auth';
+import { createAuthMiddleware } from '../src/middleware/auth';
 import { d1ModeMiddleware } from '../src/middleware/d1-mode';
 import { errorHandler } from '../src/middleware/error-handler';
 import {
@@ -157,7 +157,7 @@ describe('Lazy subscription expiry (Ruling #3: pure read, 0 D1 writes on GET)', 
     gated.use('*', d1ModeMiddleware);
     gated.get(
       '/pro-only',
-      createClerkAuthMiddleware(deps),
+      createAuthMiddleware(deps),
       requireActiveSubscriptionHook(deps),
       (c) => c.json({ ok: true }),
     );

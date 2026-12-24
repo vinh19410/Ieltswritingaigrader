@@ -8,7 +8,7 @@ import {
   type AdminMeResponse,
 } from '@writebuddy/contracts';
 import { requireAdminRoles } from '../../middleware/admin-auth';
-import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
+import { createAuthMiddleware } from '../../middleware/auth';
 import {
   listFeedbackForAdmin,
   setFeedbackStatusForAdmin,
@@ -28,7 +28,7 @@ import { parseJsonBody } from '../user/request-helpers';
 
 export function createAdminCoreRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
-  const auth = createClerkAuthMiddleware(deps);
+  const auth = createAuthMiddleware(deps);
   const adminOnly = requireAdminRoles('admin');
   const adminOrEditor = requireAdminRoles('admin', 'content-editor');
 

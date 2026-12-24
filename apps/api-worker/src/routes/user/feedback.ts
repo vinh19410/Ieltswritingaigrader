@@ -5,7 +5,7 @@ import {
   type FeedbackContext,
 } from '@writebuddy/contracts';
 import { feedback, toUtcIso24 } from '@writebuddy/db-d1';
-import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
+import { createAuthMiddleware } from '../../middleware/auth';
 import type { AppEnv, WorkerDeps } from '../../types';
 import { parseJsonBody, requireUserId } from './request-helpers';
 
@@ -35,7 +35,7 @@ function normalizeFeedbackContext(
 
 export function createFeedbackRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
-  const auth = createClerkAuthMiddleware(deps);
+  const auth = createAuthMiddleware(deps);
 
   router.post('/feedback', auth, async (c) => {
     const userId = requireUserId(c);

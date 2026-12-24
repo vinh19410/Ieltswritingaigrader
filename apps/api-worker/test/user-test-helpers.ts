@@ -33,7 +33,7 @@ export function authHeaders(token: keyof typeof TOKEN_TO_USER = 'tok-u1') {
 
 export function makeUserTestDeps(overrides: Partial<WorkerDeps> = {}): WorkerDeps {
   return {
-    verifyClerkToken: async (token) => {
+    verifyAuthToken: async (token) => {
       const sub = TOKEN_TO_USER[token];
       return sub ? { sub } : null;
     },

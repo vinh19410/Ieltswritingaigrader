@@ -96,7 +96,7 @@ describe('Leaderboard SQL & LEADERBOARD_KV on workerd', () => {
 
     const app = createApp({
       now: () => FIXED_NOW,
-      verifyClerkToken: async (token) => ({ sub: token }),
+      verifyAuthToken: async (token) => ({ sub: token }),
     });
 
     const hbRes = await app.request(
@@ -147,7 +147,7 @@ describe('Leaderboard SQL & LEADERBOARD_KV on workerd', () => {
 
     const app = createApp({
       now: () => FIXED_NOW,
-      verifyClerkToken: async (token) => ({ sub: token }),
+      verifyAuthToken: async (token) => ({ sub: token }),
     });
 
     const weeklyT1 = (await (

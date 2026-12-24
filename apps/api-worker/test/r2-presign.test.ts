@@ -24,7 +24,7 @@ const R2_CREDS: Partial<WorkerEnv> = {
 
 describe('POST /uploads/presign & R2 SigV4 helpers (aws4fetch)', () => {
   it('fails closed 503 when R2 credentials are missing and rejects invalid MIME/size', async () => {
-    const app = createApp({ verifyClerkToken: async () => ({ sub: 'user_p1' }) });
+    const app = createApp({ verifyAuthToken: async () => ({ sub: 'user_p1' }) });
 
     const missing = await app.fetch(
       new Request('http://localhost/uploads/presign', {
@@ -58,7 +58,7 @@ describe('POST /uploads/presign & R2 SigV4 helpers (aws4fetch)', () => {
   });
 
   it('signs PUT with Content-Type, Content-Length, X-Amz-Expires=300 and safe user prefix', async () => {
-    const app = createApp({ verifyClerkToken: async () => ({ sub: 'user_p1' }) });
+    const app = createApp({ verifyAuthToken: async () => ({ sub: 'user_p1' }) });
 
     const ok = await app.fetch(
       new Request('http://localhost/uploads/presign', {

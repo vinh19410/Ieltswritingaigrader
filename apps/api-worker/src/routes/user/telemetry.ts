@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { telemetryWaitEvents, toUtcIso24 } from '@writebuddy/db-d1';
 import { WAIT_EVENT_MAX_BODY_BYTES, waitEventSchema } from '@writebuddy/domain/shared';
-import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
+import { createAuthMiddleware } from '../../middleware/auth';
 import type { AppEnv, WorkerDeps } from '../../types';
 import { requireUserId } from './request-helpers';
 
@@ -52,7 +52,7 @@ async function readBoundedBodyBytes(request: Request): Promise<Uint8Array> {
 
 export function createTelemetryRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
-  const auth = createClerkAuthMiddleware(deps);
+  const auth = createAuthMiddleware(deps);
 
   router.post('/telemetry/wait-event', auth, async (c) => {
     const userId = requireUserId(c);

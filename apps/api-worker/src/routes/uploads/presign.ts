@@ -12,7 +12,7 @@ import {
   R2PresignConfigError,
   R2PresignKeyError,
 } from '../../extraction/r2-presigner';
-import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
+import { createAuthMiddleware } from '../../middleware/auth';
 import type { AppEnv, WorkerDeps } from '../../types';
 import { isLocalDevRequest, signLocalUploadParams } from '../../utils/local-dev';
 import { parseJsonBody, requireUserId } from '../user/request-helpers';
@@ -20,7 +20,7 @@ import { registerLocalPutRoute } from './local-put';
 
 export function createUploadPresignRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
-  const auth = createClerkAuthMiddleware(deps);
+  const auth = createAuthMiddleware(deps);
 
   router.post('/uploads/presign', auth, async (c) => {
     const userId = requireUserId(c);

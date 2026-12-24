@@ -48,7 +48,7 @@ describe('Admin Users: 500 Clerk IDs json_each(?1), pure-read plans & submission
       },
     };
 
-    const app = createApp({ verifyClerkToken: verifyTestAdminToken, clerkAdminClient: clerkClient });
+    const app = createApp({ verifyAuthToken: verifyTestAdminToken, clerkAdminClient: clerkClient });
     const adminEnv = withAdminEnv(env as WorkerEnv);
 
     // Exactly 500 IDs -> runs via json_each(?1) (1 bound param), returns rn=1 latest grade + total_count
@@ -89,7 +89,7 @@ describe('Admin Users: 500 Clerk IDs json_each(?1), pure-read plans & submission
     };
 
     const app = createApp({
-      verifyClerkToken: verifyTestAdminToken,
+      verifyAuthToken: verifyTestAdminToken,
       clerkAdminClient: clerkClient,
       now: () => new Date('2026-12-20T00:00:00.000Z'),
     });

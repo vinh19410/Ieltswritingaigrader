@@ -1,6 +1,7 @@
 export * from './chat-message.js';
 export * from './model-pricing.js';
 export * from './admin-user-ids.js';
+export * from './auth-email-templates.js';
 export * from './clerk-user-created.schema.js';
 export * from './email-templates.js';
 export * from './grading-report-email-template.js';

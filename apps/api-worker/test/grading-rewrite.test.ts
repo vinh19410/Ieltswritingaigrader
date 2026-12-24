@@ -25,7 +25,7 @@ describe('POST /grading/:submissionId/rewrite + cache replay & ownership', () =>
   it('verifies ownership (404 cross-user on real submission), costs 0 quota, and replays cache', async () => {
     const launched: GradingWorkflowParams[] = [];
     const app = createApp({
-      verifyClerkToken: async (tok) => ({ sub: tok === 'tok_rw2' ? 'user_other' : 'user_rw1' }),
+      verifyAuthToken: async (tok) => ({ sub: tok === 'tok_rw2' ? 'user_other' : 'user_rw1' }),
       createGradingWorkflow: async ({ params }) => { launched.push(params); },
     });
 

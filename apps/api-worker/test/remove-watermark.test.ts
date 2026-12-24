@@ -123,7 +123,7 @@ describe('RemoveWatermarkWorkflow & Chunked 64 KB Zero-OOM Engine', () => {
     const launched: Array<{ id: string; params: RemoveWatermarkWorkflowParams }> = [];
     const cleanedB64 = Buffer.from(makePngBytes(64)).toString('base64');
     const app = createApp({
-      verifyClerkToken: verifyTestAdminToken,
+      verifyAuthToken: verifyTestAdminToken,
       fetchFn: async () => new Response(makePngBytes(32), { status: 200, headers: { 'Content-Type': 'image/png' } }),
       editWatermarkImage: async () => cleanedB64,
       createRemoveWatermarkWorkflow: async (opts) => { launched.push(opts); },

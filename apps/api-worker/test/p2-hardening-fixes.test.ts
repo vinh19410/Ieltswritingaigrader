@@ -49,7 +49,7 @@ describe('Phase 01b/01c P2 Hardening Fixes', () => {
       updatedAt: FIXED_ISO,
     });
 
-    const app = createApp({ verifyClerkToken: async () => ({ sub: 'viewer_1' }) });
+    const app = createApp({ verifyAuthToken: async () => ({ sub: 'viewer_1' }) });
     const res = await app.fetch(
       new Request('http://localhost/shared-submissions/tok_corrupt_1', {
         headers: { Authorization: 'Bearer v1' },
@@ -68,7 +68,7 @@ describe('Phase 01b/01c P2 Hardening Fixes', () => {
   });
 
   it('P2-3: telemetry stream-reads body capped at 2049 bytes and cancels chunked payload with 413', async () => {
-    const app = createApp({ verifyClerkToken: async () => ({ sub: 'viewer_1' }) });
+    const app = createApp({ verifyAuthToken: async () => ({ sub: 'viewer_1' }) });
     let streamCancelled = false;
     let chunksEmitted = 0;
     const chunkedStream = new ReadableStream<Uint8Array>({

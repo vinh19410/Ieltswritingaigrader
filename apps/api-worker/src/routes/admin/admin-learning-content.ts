@@ -7,7 +7,7 @@ import {
 } from '@writebuddy/contracts';
 import type { WriteBuddyD1Db } from '@writebuddy/db-d1';
 import { requireAdminRoles } from '../../middleware/admin-auth';
-import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
+import { createAuthMiddleware } from '../../middleware/auth';
 import {
   getAdminCollocations,
   getAdminSampleEssay,
@@ -58,7 +58,7 @@ function handleSurfaceWriteError(err: unknown) {
 
 export function createAdminLearningContentRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
-  const auth = createClerkAuthMiddleware(deps);
+  const auth = createAuthMiddleware(deps);
   const adminOrEditor = requireAdminRoles('admin', 'content-editor');
 
   router.get('/admin/questions/:id/writing-guide', auth, adminOrEditor, async (c) => {

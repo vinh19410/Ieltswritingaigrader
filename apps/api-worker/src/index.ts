@@ -5,6 +5,7 @@ import { d1ModeMiddleware } from './middleware/d1-mode';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { handleEventsQueueBatch } from './queues/events-consumer';
 import type { EventsQueueMessage } from './queues/queue-types';
+import { createAuthRoutes } from './routes/auth/auth-routes';
 import { createGradingJobRoutes } from './routes/grading/grading-jobs';
 import { createGradingSubmitRoutes } from './routes/grading/grading-submit';
 import { createAdminCoreRoutes } from './routes/admin/admin-core';
@@ -48,6 +49,9 @@ export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
   instance.route('/', createLeaderboardRoutes(deps));
   instance.route('/', createVocabularyRoutes());
   instance.route('/', createEmailLeadsRoutes(deps));
+
+  // Better Auth endpoints and the Google sign-in bridge
+  instance.route('/', createAuthRoutes());
 
   // Authenticated User CRUD routes (Phase 01b, all first-primary)
   instance.route('/', createQuotaRoutes(deps));

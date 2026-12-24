@@ -74,7 +74,7 @@ export interface AdminClerkClient {
   }) => Promise<{ data: AdminClerkUserLike[]; totalCount: number }>;
 }
 
-export type ClerkTokenVerifier = (
+export type AuthTokenVerifier = (
   token: string,
   env: WorkerEnv,
 ) => Promise<{ sub?: string | null } | null>;
@@ -105,7 +105,7 @@ export type CfAccessJwtVerifier = (
 ) => Promise<boolean>;
 
 export interface WorkerDeps {
-  verifyClerkToken?: ClerkTokenVerifier;
+  verifyAuthToken?: AuthTokenVerifier;
   getClerkUserProfile?: ClerkUserProfileResolver;
   getClerkUserEmail?: ClerkUserEmailResolver;
   fetchFn?: FetchFn;
