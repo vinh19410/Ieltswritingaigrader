@@ -73,7 +73,7 @@ async function openApp(url: string, RootComponent: React.ComponentType = Outlet)
     assert.equal(router.state.matches.some(({ routeId }) => routeId === "/_auth"), false);
     return { visited, href: router.state.location.href };
   };
-  return { visited, arrive, finishLoading };
+  return { visited, arrive, finishLoading, goBack: () => router.history.back() };
 }
 
 describe("the auth layout after signing in", () => {
@@ -106,6 +106,20 @@ describe("the auth layout after signing in", () => {
       assert.deepEqual(await finishLoading(), { visited: [expected], href: expected });
     });
   }
+
+  it("opens the page again when Back was pressed before it had loaded", async () => {
+    const { visited, finishLoading, goBack } = await openApp("/sign-in?returnUrl=%2Fprofile");
+    authTokenStore.set("token");
+    await settle();
+    assert.deepEqual(visited, ["/profile"]);
+
+    goBack();
+
+    assert.deepEqual(await finishLoading(), {
+      visited: ["/profile", "/sign-in?returnUrl=%2Fprofile", "/profile"],
+      href: "/profile",
+    });
+  });
 
   it("lets the Google callback open the page itself, once", async () => {
     window.sessionStorage.setItem(

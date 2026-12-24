@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, useMatches, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useMatches, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { isAuthCallbackPath } from "../app/auth/auth-callback-url";
 import { useAuth } from "../app/auth/auth-context";
@@ -30,12 +30,15 @@ function AuthLayoutInner() {
   const safeReturnUrl = sanitizeAuthReturnUrl(returnUrl);
   // These pages finish their own work whoever is signed in, then navigate themselves.
   const isCallback = hasPage && isAuthCallbackPath(page.pathname);
+  // Back, pressed while the next page loads, returns to the same page here. Waiting for
+  // the router to settle makes that a new visit; otherwise nothing below would change.
+  const isSettled = useRouterState({ select: (state) => !state.isLoading });
 
   useEffect(() => {
-    if (hasPage && isLoaded && isSignedIn && !isCallback) {
+    if (isSettled && hasPage && isLoaded && isSignedIn && !isCallback) {
       void navigate({ href: safeReturnUrl });
     }
-  }, [hasPage, isCallback, isLoaded, isSignedIn, navigate, safeReturnUrl]);
+  }, [hasPage, isCallback, isLoaded, isSettled, isSignedIn, navigate, safeReturnUrl]);
 
   if (!isCallback && (!isLoaded || isSignedIn)) return null;
 
