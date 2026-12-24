@@ -4,6 +4,7 @@ import { AUTH_TOKEN_STORAGE_KEY } from "../src/app/auth/auth-token-store.ts";
 
 const SESSION_KEY = "wb_full_test_session";
 const TIMER_KEY = "wb_full_test_start";
+const SIGN_OUT_KEY = "wb_full_test_discard";
 const ESSAY = "My unfinished Task 2 essay.";
 const QUESTION = { type: "opinion", title: "Title", prompt: "Prompt" };
 
@@ -167,6 +168,21 @@ describe("Full Test open in two tabs", () => {
       assert.equal(tabs.storeB.getState().task2EssayContent, NEXT_ESSAY);
     });
   });
+
+  // A tab still on an older version sends "1" instead of the time.
+  for (const signal of ["1", "0", "-1", "", "signed out"]) {
+    it(`is gone when the sign-out signal has no usable time (${JSON.stringify(signal)})`, () => {
+      tabB.window.localStorage.setItem(SIGN_OUT_KEY, signal);
+      tabB.window.localStorage.removeItem(SIGN_OUT_KEY);
+      browser.deliverEvents();
+
+      assert.equal(tabs.storeA.getState().task2EssayContent, null);
+      assert.equal(tabs.storeA.getState().task2Question, null);
+      keepWorkingInTabA();
+      assert.equal(values.has(SESSION_KEY), false);
+      assert.equal(values.has(TIMER_KEY), false);
+    });
+  }
 
   describe("with a single essay open in the other tab", () => {
     const singleEssay = () => {

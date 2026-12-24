@@ -429,6 +429,12 @@ function forgetSingleEssay(): void {
   useAppFlowStore.getState().resetFlow();
 }
 
+/** A tab still on an older version sends "1" instead of the time: take the sign-out as just now. */
+function parseSignOutTime(signal: string): number {
+  const time = Number(signal);
+  return Number.isFinite(time) && time > 1 ? time : Date.now();
+}
+
 /**
  * Forgets every Full Test started up to `signedOutAt`. A frozen tab hears about a
  * sign-out only when it wakes up, and by then the saved test may be the next user's.
@@ -467,6 +473,6 @@ if (typeof window !== "undefined") {
   window.addEventListener("storage", (event) => {
     if (event.key !== FULL_TEST_DISCARD_STORAGE_KEY || event.newValue === null) return;
     forgetSingleEssay();
-    discardFullTestsStartedBy(Number(event.newValue));
+    discardFullTestsStartedBy(parseSignOutTime(event.newValue));
   });
 }
