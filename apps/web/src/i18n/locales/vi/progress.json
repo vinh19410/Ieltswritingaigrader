@@ -1,1 +1,26 @@
-{}
+{
+  "history": {
+    "title": "Lịch sử bài nộp",
+    "description": "Xem lại các bài đã nộp và điểm từng tiêu chí.",
+    "words": "{{count}} từ",
+    "overall": "Band tổng",
+    "loading": "Đang tải các bài đã nộp",
+    "error": "Chưa tải được lịch sử bài nộp",
+    "errorDesc": "Kiểm tra kết nối mạng rồi thử lại.",
+    "empty": {
+      "title": "Chưa có bài nào",
+      "desc": "Bài bạn nộp sẽ nằm ở đây, kèm điểm và nhận xét.",
+      "action": "Chọn đề để viết"
+    }
+  },
+  "leaderboard": {
+    "description": "Thứ hạng của học viên theo bài đã chấm.",
+    "period": "Khoảng thời gian",
+    "task": "Dạng bài",
+    "you": "Bạn",
+    "yourRank": "Thứ hạng của bạn",
+    "loading": "Đang tải bảng xếp hạng",
+    "errorDesc": "Kiểm tra kết nối mạng rồi thử lại.",
+    "emptyAction": "Chọn đề để viết"
+  }
+}

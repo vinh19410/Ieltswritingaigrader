@@ -1,15 +1,27 @@
 {
-  "title": "Theo dõi lỗi & Tiến độ",
-  "subtitle": "Theo dõi những lỗi thường xuyên mắc phải và sự tiến bộ theo thời gian",
+  "title": "Tiến bộ",
+  "subtitle": "Band điểm và những lỗi bạn hay lặp lại.",
   "stats": {
-    "overallProgress": "Tiến độ tổng thể",
-    "errorsFixed": "Lỗi đã sửa",
-    "targetBand": "Band mục tiêu",
-    "essaysAnalyzed": "{{count}} bài đã phân tích",
-    "fromStart": "{{value}} so với ban đầu",
-    "complete": "{{pct}}% hoàn thành"
+    "label": "Số liệu tổng quan",
+    "latestBand": "Band bài gần nhất",
+    "fromStart": "{{value}} so với bài đầu tiên",
+    "sameAsStart": "Bằng bài đầu tiên",
+    "firstEssay": "Viết thêm bài để thấy thay đổi",
+    "targetProgress": "Tiến độ tới mục tiêu",
+    "target": "Mục tiêu {{band}}",
+    "targetUnset": "Chưa đặt",
+    "setTarget": "Đặt mục tiêu",
+    "topError": "Lỗi lặp nhiều nhất",
+    "noErrors": "Chưa có lỗi nào",
+    "essays": "Bài đã chấm",
+    "errorsPerEssayDown": "Số lỗi mỗi bài giảm {{pct}}%",
+    "errorsPerEssayUp": "Số lỗi mỗi bài tăng {{pct}}%"
   },
-  "tabs": { "errors": "Phân tích lỗi", "progress": "Tiến độ Band", "criteria": "Theo tiêu chí" },
+  "tabs": {
+    "progress": "Tiến độ band",
+    "criteria": "Theo tiêu chí",
+    "errors": "Phân tích lỗi"
+  },
   "criteria": {
     "taskResponse": "Task Response",
     "coherenceCohesion": "Coherence & Cohesion",
@@ -17,24 +29,45 @@
     "grammaticalRange": "Grammatical Range"
   },
   "errors": {
-    "count": "{{count}} lỗi"
+    "count": "{{count}} lỗi",
+    "share": "{{pct}}% tổng số lỗi"
+  },
+  "trend": {
+    "up": "Tăng",
+    "down": "Giảm",
+    "stable": "Ổn định"
   },
   "charts": {
-    "bandProgress": "Tiến độ điểm Band tổng thể",
-    "bandProgressDesc": "Quỹ đạo cải thiện của bạn",
-    "criteriaProgress": "Tiến độ theo tiêu chí đánh giá",
-    "criteriaProgressDesc": "Theo dõi cải thiện trên cả 4 tiêu chí IELTS"
+    "bandProgress": "Band tổng qua từng bài",
+    "bandProgressDesc": "Band tổng của các bài đã chấm, từ cũ đến mới",
+    "criteriaProgress": "Band theo từng tiêu chí",
+    "criteriaProgressDesc": "Bốn tiêu chí IELTS trong các bài gần đây",
+    "date": "Ngày",
+    "overall": "Band tổng",
+    "target": "Mục tiêu {{band}}"
   },
   "nextSteps": {
     "title": "Bước tiếp theo",
     "focusOn": "Tập trung vào {{category}}",
     "trendUp": "Lỗi này đang tăng. Xem lại bài nộp trước để cải thiện.",
     "trendDown": "Tiến bộ tốt! Tiếp tục giảm lỗi này thêm.",
-    "trendStable": "Đây là lỗi thường gặp nhất. Tập trung vào nó trong bài tiếp theo."
+    "trendStable": "Đây là lỗi thường gặp nhất. Tập trung vào nó trong bài tiếp theo.",
+    "noErrors": "Các bài đã chấm chưa ghi nhận lỗi nào",
+    "noErrorsDesc": "Viết thêm một bài để có đủ dữ liệu theo dõi.",
+    "write": "Chọn đề để viết"
+  },
+  "recent": {
+    "title": "Bài gần đây",
+    "viewAll": "Xem tất cả",
+    "error": "Chưa tải được các bài gần đây",
+    "empty": "Chưa có bài nào để hiện."
   },
   "empty": {
-    "title": "Chưa có bài nộp",
-    "desc": "Bắt đầu luyện tập để xem tiến độ. Nộp bài đầu tiên để bắt đầu theo dõi."
+    "title": "Chưa có bài nào",
+    "desc": "Nộp bài đầu tiên để xem band, xu hướng và lỗi hay gặp của bạn.",
+    "action": "Chọn đề để viết"
   },
-  "error": "Không thể tải dữ liệu. Vui lòng thử lại sau."
+  "loading": "Đang tải tiến bộ của bạn",
+  "error": "Chưa tải được tiến bộ của bạn",
+  "errorDesc": "Kiểm tra kết nối mạng rồi thử lại."
 }

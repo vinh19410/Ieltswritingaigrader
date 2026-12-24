@@ -1,16 +1,21 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Tabs, TabsList, TabsTrigger } from "@/app/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/components/ui/table";
-import { Avatar, AvatarFallback, AvatarImage } from "@/app/components/ui/avatar";
-import { Button } from "@/app/components/ui/button";
-import { Skeleton } from "@/app/components/ui/skeleton";
-import { Trophy, TrendingUp, Activity, ChevronLeft, ChevronRight } from "lucide-react";
-import { leaderboardQueryOptions } from "@/app/server-state-query-options";
+import { Activity, ChevronLeft, ChevronRight, TrendingUp, Trophy } from "lucide-react";
 import type { LeaderboardTab, LeaderboardPeriod, LeaderboardTask, LeaderboardEntry } from "@writebuddy/contracts";
+import { EmptyState } from "@/app/components/empty-state";
+import { ErrorState } from "@/app/components/error-state";
+import { PageHeader } from "@/app/components/page-header";
+import { Avatar, AvatarFallback, AvatarImage } from "@/app/components/ui/avatar";
+import { Badge } from "@/app/components/ui/badge";
+import { Button } from "@/app/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/components/ui/select";
+import { Skeleton } from "@/app/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/app/components/ui/tabs";
+import { cn } from "@/app/components/ui/utils";
+import { leaderboardQueryOptions } from "@/app/server-state-query-options";
 
 export const Route = createFileRoute("/_app/leaderboard")({
   component: LeaderboardRoute,
@@ -18,227 +23,277 @@ export const Route = createFileRoute("/_app/leaderboard")({
 
 const PAGE_SIZE = 20;
 
-const TAB_CONFIG: { value: LeaderboardTab; icon: typeof Trophy }[] = [
-  { value: "highest_band", icon: Trophy },
-  { value: "most_improved", icon: TrendingUp },
-  { value: "most_active", icon: Activity },
+const TABS: { value: LeaderboardTab; icon: typeof Trophy; column: "band" | "improvement" | "submissions" }[] = [
+  { value: "highest_band", icon: Trophy, column: "band" },
+  { value: "most_improved", icon: TrendingUp, column: "improvement" },
+  { value: "most_active", icon: Activity, column: "submissions" },
 ];
+const PERIODS: LeaderboardPeriod[] = ["weekly", "monthly", "all_time"];
+const TASKS: LeaderboardTask[] = ["all", "task1", "task2"];
 
 function LeaderboardRoute() {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation(["progress", "common"]);
   const [tab, setTab] = useState<LeaderboardTab>("highest_band");
   const [period, setPeriod] = useState<LeaderboardPeriod>("monthly");
   const [task, setTask] = useState<LeaderboardTask>("all");
   const [page, setPage] = useState(0);
 
-  const skip = page * PAGE_SIZE;
-  const { data, isLoading, isError } = useQuery(leaderboardQueryOptions(tab, period, task, skip));
-
+  const { data, isError, isFetching, refetch } = useQuery(
+    leaderboardQueryOptions(tab, period, task, page * PAGE_SIZE),
+  );
   const totalPages = data ? Math.ceil(data.total / PAGE_SIZE) : 0;
 
-  function getValueLabel(tabValue: LeaderboardTab): string {
-    switch (tabValue) {
-      case "highest_band": return t('leaderboard.columns.band');
-      case "most_improved": return t('leaderboard.columns.improvement');
-      case "most_active": return t('leaderboard.columns.submissions');
-    }
-  }
-
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-6">
-      <h2 className="text-2xl font-bold">{t('leaderboard.title')}</h2>
+    <div className="mx-auto w-full max-w-4xl space-y-5">
+      <PageHeader title={t("common:leaderboard.title")} description={t("leaderboard.description")} />
 
-      <Tabs value={tab} onValueChange={(v) => { setTab(v as LeaderboardTab); setPage(0); }}>
-        <TabsList className="grid w-full grid-cols-3">
-          {TAB_CONFIG.map(({ value, icon: Icon }) => (
-            <TabsTrigger key={value} value={value} className="flex items-center gap-1.5">
-              <Icon className="h-4 w-4" />
-              <span className="hidden sm:inline">{t(`leaderboard.tabs.${value}`)}</span>
+      <Tabs
+        value={tab}
+        onValueChange={(value) => {
+          setTab(value as LeaderboardTab);
+          setPage(0);
+        }}
+        className="gap-4"
+      >
+        <TabsList className="w-full">
+          {TABS.map(({ value, icon: Icon }) => (
+            <TabsTrigger key={value} value={value} className="px-1.5 text-xs whitespace-normal sm:px-3.5 sm:text-sm">
+              <Icon aria-hidden="true" className="hidden sm:block" />
+              {t(`common:leaderboard.tabs.${value}`)}
             </TabsTrigger>
           ))}
         </TabsList>
+
+        <div className="grid grid-cols-2 gap-3 sm:flex">
+          <Select
+            value={period}
+            onValueChange={(value) => {
+              setPeriod(value as LeaderboardPeriod);
+              setPage(0);
+            }}
+          >
+            <SelectTrigger aria-label={t("leaderboard.period")} className="w-full sm:w-44">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PERIODS.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {t(`common:leaderboard.period.${value}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={task}
+            onValueChange={(value) => {
+              setTask(value as LeaderboardTask);
+              setPage(0);
+            }}
+          >
+            <SelectTrigger aria-label={t("leaderboard.task")} className="w-full sm:w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TASKS.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {t(`common:leaderboard.task.${value}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <TabsContent value={tab} className="space-y-4">
+          {data ? (
+            <>
+              <LeaderboardEntries entries={data.entries} currentUser={data.currentUser} tab={tab} />
+              {totalPages > 1 && (
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={page === 0}
+                    onClick={() => setPage(page - 1)}
+                  >
+                    <ChevronLeft aria-hidden="true" />
+                    {t("common:pagination.previous")}
+                  </Button>
+                  <span className="text-sm text-muted-foreground tabular-nums">
+                    {t("common:pagination.page", { current: page + 1, total: totalPages })}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={page >= totalPages - 1}
+                    onClick={() => setPage(page + 1)}
+                  >
+                    {t("common:pagination.next")}
+                    <ChevronRight aria-hidden="true" />
+                  </Button>
+                </div>
+              )}
+            </>
+          ) : isError ? (
+            <ErrorState
+              title={t("common:leaderboard.error")}
+              description={t("leaderboard.errorDesc")}
+              onRetry={() => void refetch()}
+              isRetrying={isFetching}
+            />
+          ) : (
+            <LeaderboardSkeleton />
+          )}
+        </TabsContent>
       </Tabs>
+    </div>
+  );
+}
 
-      <div className="flex gap-3">
-        <Select value={period} onValueChange={(v) => { setPeriod(v as LeaderboardPeriod); setPage(0); }}>
-          <SelectTrigger className="w-[140px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="weekly">{t('leaderboard.period.weekly')}</SelectItem>
-            <SelectItem value="monthly">{t('leaderboard.period.monthly')}</SelectItem>
-            <SelectItem value="all_time">{t('leaderboard.period.all_time')}</SelectItem>
-          </SelectContent>
-        </Select>
+/** One page of the ranking: a table from tablet width up, cards on a phone. */
+function LeaderboardEntries({
+  entries,
+  currentUser,
+  tab,
+}: {
+  entries: LeaderboardEntry[];
+  currentUser: LeaderboardEntry | null;
+  tab: LeaderboardTab;
+}) {
+  const { t } = useTranslation(["progress", "common"]);
+  const column = TABS.find(({ value }) => value === tab)?.column ?? "band";
+  const isOnThisPage = entries.some((entry) => entry.userId === currentUser?.userId);
 
-        <Select value={task} onValueChange={(v) => { setTask(v as LeaderboardTask); setPage(0); }}>
-          <SelectTrigger className="w-[120px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('leaderboard.task.all')}</SelectItem>
-            <SelectItem value="task1">{t('leaderboard.task.task1')}</SelectItem>
-            <SelectItem value="task2">{t('leaderboard.task.task2')}</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {isLoading && <LeaderboardSkeleton />}
-      {isError && <p className="text-muted-foreground">{t('leaderboard.error')}</p>}
-      {data && data.entries.length === 0 && <EmptyState />}
-      {data && data.entries.length > 0 && (
+  return (
+    <>
+      {entries.length === 0 ? (
+        <EmptyState
+          title={t("common:leaderboard.empty.title")}
+          description={t("common:leaderboard.empty.subtitle")}
+          action={
+            <Button asChild>
+              <Link to="/questions">{t("leaderboard.emptyAction")}</Link>
+            </Button>
+          }
+        />
+      ) : (
         <>
-          {/* Desktop table */}
-          <div className="hidden sm:block">
+          <div className="hidden overflow-hidden rounded-xl border bg-card shadow-xs sm:block">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-16">{t('leaderboard.columns.rank')}</TableHead>
-                  <TableHead>{t('leaderboard.columns.user')}</TableHead>
-                  <TableHead className="text-right">{getValueLabel(tab)}</TableHead>
+                  <TableHead className="w-20 pl-4">{t("common:leaderboard.columns.rank")}</TableHead>
+                  <TableHead>{t("common:leaderboard.columns.user")}</TableHead>
+                  <TableHead className="pr-4 text-right">{t(`common:leaderboard.columns.${column}`)}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.entries.map((entry) => (
-                  <LeaderboardRowDesktop
-                    key={entry.userId}
-                    entry={entry}
-                    isCurrentUser={entry.userId === data.currentUser?.userId}
-                  />
-                ))}
+                {entries.map((entry) => {
+                  const isYou = entry.userId === currentUser?.userId;
+                  return (
+                    <TableRow key={entry.userId} className={isYou ? "bg-brand-soft hover:bg-brand-soft" : undefined}>
+                      <TableCell className="pl-4">
+                        <Rank rank={entry.rank} />
+                      </TableCell>
+                      <TableCell>
+                        <Learner entry={entry} isYou={isYou} />
+                      </TableCell>
+                      <TableCell className="pr-4 text-right font-bold tabular-nums">
+                        {formatLeaderboardValue(entry.value, tab)}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </div>
 
-          {/* Mobile cards */}
-          <div className="sm:hidden space-y-2">
-            {data.entries.map((entry) => (
-              <LeaderboardCardMobile
-                key={entry.userId}
-                entry={entry}
-                tab={tab}
-                isCurrentUser={entry.userId === data.currentUser?.userId}
-              />
+          <ol className="space-y-2 sm:hidden">
+            {entries.map((entry) => (
+              <li key={entry.userId}>
+                <EntryCard entry={entry} tab={tab} isYou={entry.userId === currentUser?.userId} />
+              </li>
             ))}
-          </div>
-
-          {/* Current user (if not in current page) */}
-          {data.currentUser && !data.entries.find((e) => e.userId === data.currentUser?.userId) && (
-            <div className="border rounded-lg p-3 bg-primary/5 border-l-2 border-l-primary">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="font-medium text-sm w-8">#{data.currentUser.rank}</span>
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={data.currentUser.avatarUrl ?? undefined} />
-                    <AvatarFallback>{data.currentUser.displayName[0]}</AvatarFallback>
-                  </Avatar>
-                  <span className="font-medium text-sm">{data.currentUser.displayName} {t('leaderboard.you')}</span>
-                </div>
-                <div className="text-right text-sm">
-                  <span className="font-semibold">{formatValue(data.currentUser.value, tab)}</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-2">
-              <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <span className="text-sm text-muted-foreground">
-                {t('pagination.page', { current: page + 1, total: totalPages })}
-              </span>
-              <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}>
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
+          </ol>
         </>
       )}
-    </div>
+
+      {currentUser && !isOnThisPage ? (
+        <section aria-label={t("leaderboard.yourRank")} className="space-y-2">
+          <h2 className="text-sm font-semibold">{t("leaderboard.yourRank")}</h2>
+          <EntryCard entry={currentUser} tab={tab} isYou />
+        </section>
+      ) : null}
+    </>
   );
 }
 
-function LeaderboardRowDesktop({ entry, isCurrentUser }: { entry: LeaderboardEntry; isCurrentUser: boolean }) {
-  const { t } = useTranslation('common');
+function EntryCard({ entry, tab, isYou }: { entry: LeaderboardEntry; tab: LeaderboardTab; isYou: boolean }) {
   return (
-    <TableRow className={isCurrentUser ? "bg-primary/5 border-l-2 border-l-primary" : ""}>
-      <TableCell className="font-medium">{getRankDisplay(entry.rank)}</TableCell>
-      <TableCell>
-        <div className="flex items-center gap-2">
-          <Avatar className="h-7 w-7">
-            <AvatarImage src={entry.avatarUrl ?? undefined} />
-            <AvatarFallback>{entry.displayName[0]}</AvatarFallback>
-          </Avatar>
-          <span className="text-sm">
-            {entry.displayName}
-            {isCurrentUser && <span className="text-muted-foreground ml-1">{t('leaderboard.you')}</span>}
-          </span>
-        </div>
-      </TableCell>
-      <TableCell className="text-right font-semibold">{entry.value}</TableCell>
-    </TableRow>
-  );
-}
-
-function LeaderboardCardMobile({ entry, tab, isCurrentUser }: { entry: LeaderboardEntry; tab: LeaderboardTab; isCurrentUser: boolean }) {
-  const { t } = useTranslation('common');
-  return (
-    <div className={`flex items-center gap-3 p-3 border rounded-lg ${isCurrentUser ? "bg-primary/5 border-l-2 border-l-primary" : ""}`}>
-      <span className="font-medium text-sm w-8">{getRankDisplay(entry.rank)}</span>
-      <Avatar className="h-8 w-8">
-        <AvatarImage src={entry.avatarUrl ?? undefined} />
-        <AvatarFallback>{entry.displayName[0]}</AvatarFallback>
-      </Avatar>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium truncate">
-          {entry.displayName}
-          {isCurrentUser && <span className="text-muted-foreground ml-1">{t('leaderboard.you')}</span>}
-        </p>
+    <div
+      className={cn(
+        "flex items-center gap-3 rounded-xl border px-3.5 py-3 shadow-xs",
+        isYou ? "border-brand-soft-border bg-brand-soft" : "bg-card",
+      )}
+    >
+      <Rank rank={entry.rank} />
+      <div className="min-w-0 flex-1">
+        <Learner entry={entry} isYou={isYou} />
       </div>
-      <span className="font-semibold text-sm">{formatValue(entry.value, tab)}</span>
+      <span className="font-bold tabular-nums">{formatLeaderboardValue(entry.value, tab)}</span>
     </div>
+  );
+}
+
+function Learner({ entry, isYou }: { entry: LeaderboardEntry; isYou: boolean }) {
+  const { t } = useTranslation("progress");
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <Avatar className="size-8">
+        <AvatarImage src={entry.avatarUrl ?? undefined} alt="" />
+        <AvatarFallback aria-hidden="true" className="text-xs font-semibold uppercase">
+          {entry.displayName.charAt(0)}
+        </AvatarFallback>
+      </Avatar>
+      <span className="min-w-0 truncate text-sm font-medium">{entry.displayName}</span>
+      {isYou ? <Badge variant="brand">{t("leaderboard.you")}</Badge> : null}
+    </div>
+  );
+}
+
+/** Always a number; the first three also get a highlighted circle. */
+function Rank({ rank }: { rank: number }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full px-1.5 text-sm font-bold tabular-nums",
+        rank <= 3
+          ? "border border-warning-soft-border bg-warning-soft text-warning-soft-foreground"
+          : "text-muted-foreground",
+      )}
+    >
+      {rank}
+    </span>
   );
 }
 
 function LeaderboardSkeleton() {
+  const { t } = useTranslation("progress");
   return (
-    <div className="space-y-3">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className="flex items-center gap-3 p-3">
-          <Skeleton className="h-5 w-8" />
-          <Skeleton className="h-8 w-8 rounded-full" />
-          <Skeleton className="h-4 flex-1 max-w-[200px]" />
-          <Skeleton className="h-4 w-12 ml-auto" />
-        </div>
+    <div aria-busy="true" className="space-y-2">
+      <span className="sr-only">{t("leaderboard.loading")}</span>
+      {Array.from({ length: 6 }, (_, i) => (
+        <Skeleton key={i} className="h-14 rounded-xl" />
       ))}
     </div>
   );
 }
 
-function EmptyState() {
-  const { t } = useTranslation('common');
-  return (
-    <div className="text-center py-12">
-      <Trophy className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
-      <p className="text-muted-foreground">{t('leaderboard.empty.title')}</p>
-      <p className="text-sm text-muted-foreground mt-1">{t('leaderboard.empty.subtitle')}</p>
-    </div>
-  );
-}
-
-function getRankDisplay(rank: number): string {
-  if (rank === 1) return "🥇";
-  if (rank === 2) return "🥈";
-  if (rank === 3) return "🥉";
-  return `#${rank}`;
-}
-
-function formatValue(value: number, tab: LeaderboardTab): string {
+function formatLeaderboardValue(value: number | null | undefined, tab: LeaderboardTab): string {
   if (value == null) return "–";
   if (tab === "highest_band") return value.toFixed(1);
-  if (tab === "most_improved") return `+${value.toFixed(1)}`;
+  if (tab === "most_improved") return `${value > 0 ? "+" : ""}${value.toFixed(1)}`;
   return String(value);
 }

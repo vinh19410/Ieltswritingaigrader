@@ -1,15 +1,27 @@
 {
-  "title": "Error Tracking & Progress",
-  "subtitle": "Monitor your recurring mistakes and improvement over time",
+  "title": "Progress",
+  "subtitle": "Your band scores and the errors you repeat.",
   "stats": {
-    "overallProgress": "Overall Progress",
-    "errorsFixed": "Errors Fixed",
-    "targetBand": "Target Band",
-    "essaysAnalyzed": "{{count}} Essays Analyzed",
-    "fromStart": "{{value}} from start",
-    "complete": "{{pct}}% complete"
+    "label": "Overview",
+    "latestBand": "Latest essay band",
+    "fromStart": "{{value}} since your first essay",
+    "sameAsStart": "Same as your first essay",
+    "firstEssay": "Write another essay to see a change",
+    "targetProgress": "Progress to target",
+    "target": "Target {{band}}",
+    "targetUnset": "Not set",
+    "setTarget": "Set a target",
+    "topError": "Most repeated error",
+    "noErrors": "No errors yet",
+    "essays": "Essays graded",
+    "errorsPerEssayDown": "Errors per essay down {{pct}}%",
+    "errorsPerEssayUp": "Errors per essay up {{pct}}%"
   },
-  "tabs": { "errors": "Error Breakdown", "progress": "Band Progress", "criteria": "By Criteria" },
+  "tabs": {
+    "progress": "Band progress",
+    "criteria": "By criterion",
+    "errors": "Error breakdown"
+  },
   "criteria": {
     "taskResponse": "Task Response",
     "coherenceCohesion": "Coherence & Cohesion",
@@ -17,24 +29,45 @@
     "grammaticalRange": "Grammatical Range"
   },
   "errors": {
-    "count": "{{count}} errors"
+    "count": "{{count}} errors",
+    "share": "{{pct}}% of all errors"
+  },
+  "trend": {
+    "up": "Rising",
+    "down": "Falling",
+    "stable": "Stable"
   },
   "charts": {
-    "bandProgress": "Overall Band Score Progress",
-    "bandProgressDesc": "Your improvement trajectory",
-    "criteriaProgress": "Progress by Assessment Criteria",
-    "criteriaProgressDesc": "Track improvement across all 4 IELTS criteria"
+    "bandProgress": "Overall band by essay",
+    "bandProgressDesc": "The overall band of your graded essays, oldest first",
+    "criteriaProgress": "Band by criterion",
+    "criteriaProgressDesc": "The four IELTS criteria in your recent essays",
+    "date": "Date",
+    "overall": "Overall band",
+    "target": "Target {{band}}"
   },
   "nextSteps": {
     "title": "Next Steps",
     "focusOn": "Focus on {{category}}",
     "trendUp": "This error is trending up. Review your past submissions to improve.",
     "trendDown": "Good progress! Keep working on reducing this error further.",
-    "trendStable": "This is your most common error. Focus on it in your next essay."
+    "trendStable": "This is your most common error. Focus on it in your next essay.",
+    "noErrors": "No errors recorded in your graded essays",
+    "noErrorsDesc": "Write another essay to give us enough to track.",
+    "write": "Choose a question"
+  },
+  "recent": {
+    "title": "Recent essays",
+    "viewAll": "View all",
+    "error": "Could not load your recent essays",
+    "empty": "No essays to show yet."
   },
   "empty": {
-    "title": "No submissions yet",
-    "desc": "Start practicing to see your progress. Submit your first essay to begin tracking your improvement."
+    "title": "No essays yet",
+    "desc": "Submit your first essay to see your band, trends and most common errors.",
+    "action": "Choose a question"
   },
-  "error": "Failed to load tracking data. Please try again later."
+  "loading": "Loading your progress",
+  "error": "Could not load your progress",
+  "errorDesc": "Check your connection and try again."
 }
