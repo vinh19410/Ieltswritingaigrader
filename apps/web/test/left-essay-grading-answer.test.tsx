@@ -26,7 +26,7 @@ const TASK_2 = { id: "q2", task: "task2", type: "opinion", title: "T2", prompt: 
 
 const graded = (task: string, submissionId?: string) =>
   ({ overallBand: 6, submissionId, essay: { task, type: "opinion", question: "Q", content: ESSAY_A } });
-const single = () => Response.json(graded("task2", "sub-a"));
+const single = (overallBand = 6) => Response.json({ ...graded("task2", "sub-a"), overallBand });
 const fullTest = () =>
   Response.json({ status: "completed", fullTestSessionId: "ft-1", task1Result: graded("task1"), task2Result: graded("task2") });
 const partialTest = () =>
@@ -297,6 +297,29 @@ describe("a grading answer for an essay the learner has left", () => {
     await app.openResult();
     assert.equal(app.address(), "/full-test/results");
     assert.equal(store().task2Result?.overallBand, 6);
+  });
+
+  it("keeps the newer result when Task 2 was retried twice", async () => {
+    for (const isOldAnswerFirst of [true, false]) {
+      const app = await openApp();
+      openFullTest();
+      await app.submitOn("/retry");
+      const answerOld = app.pendingAnswer();
+      await app.back();
+      if (isOldAnswerFirst) await answerOld(single(5));
+      await app.submitOn("/retry");
+      // The learner waited for this one.
+      await app.answer(single(8));
+      assert.equal(app.address(), "/full-test/results");
+      if (!isOldAnswerFirst) await answerOld(single(5));
+
+      await app.openResult();
+      assert.equal(app.address(), "/submissions/sub-a");
+      assert.equal(store().task2Result?.overallBand, 8);
+      unmount();
+      mock.restoreAll();
+      store().resetFullTest();
+    }
   });
 
   it("counts as left as soon as another page starts to load", async () => {

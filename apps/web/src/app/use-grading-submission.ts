@@ -43,15 +43,24 @@ export function useGradingSubmission({
       file ? submitForGradingWithFile(essay, file) : submitForGrading(essay),
     gcTime: 0,
     retry: false,
-    onMutate: () => ({ ...trackSubmission(), isFullTestStillOpen: trackOpenFullTest() }),
-    onSuccess: (result, variables, { hasSignedOut, hasLeft, notifyResult, isFullTestStillOpen }) => {
+    onMutate: () => ({
+      ...trackSubmission(),
+      isFullTestStillOpen: trackOpenFullTest(),
+      task2ResultAtSubmit: useAppFlowStore.getState().task2Result,
+    }),
+    onSuccess: (result, variables, submitted) => {
+      const { hasSignedOut, hasLeft, notifyResult, isFullTestStillOpen, task2ResultAtSubmit } = submitted;
       invalidateProgressQueries();
       if (hasSignedOut()) return;
 
       if (hasLeft() || (fullTestTask2Retry && !isFullTestStillOpen())) {
         queryClient.invalidateQueries({ queryKey: ["submissions"] });
         notifyResult(() => {
-          if (!fullTestTask2Retry || !isFullTestStillOpen()) return submissionHref(result.data.submissionId);
+          // Another retry may have been graded since, and an older result must not replace it.
+          const canSave = fullTestTask2Retry
+            && isFullTestStillOpen()
+            && useAppFlowStore.getState().task2Result === task2ResultAtSubmit;
+          if (!canSave) return submissionHref(result.data.submissionId);
           setFullTestResult("task2", result.data);
           return "/full-test/results";
         });
