@@ -10,8 +10,10 @@ import {
 } from "@tanstack/react-router";
 import i18next, { type i18n } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
+import enAuth from "../src/i18n/locales/en/auth.json" with { type: "json" };
 import enCommon from "../src/i18n/locales/en/common.json" with { type: "json" };
 import enSubmission from "../src/i18n/locales/en/submission.json" with { type: "json" };
+import viAuth from "../src/i18n/locales/vi/auth.json" with { type: "json" };
 import viCommon from "../src/i18n/locales/vi/common.json" with { type: "json" };
 import viSubmission from "../src/i18n/locales/vi/submission.json" with { type: "json" };
 import { Route as RootRoute } from "../src/routes/__root.tsx";
@@ -24,8 +26,8 @@ export async function createTestI18n(lng: "vi" | "en"): Promise<i18n> {
     lng,
     defaultNS: "common",
     resources: {
-      vi: { common: viCommon, submission: viSubmission },
-      en: { common: enCommon, submission: enSubmission },
+      vi: { auth: viAuth, common: viCommon, submission: viSubmission },
+      en: { auth: enAuth, common: enCommon, submission: enSubmission },
     },
     interpolation: { escapeValue: false },
   });

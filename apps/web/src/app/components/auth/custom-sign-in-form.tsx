@@ -16,9 +16,11 @@ import { isGoogleSignInEnabled, startGoogleSignIn } from "../../auth/google-sign
 
 interface CustomSignInFormProps {
   returnUrl?: string;
+  /** The user came from a verification link that no longer works. */
+  hasDeadVerifyLink?: boolean;
 }
 
-export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
+export function CustomSignInForm({ returnUrl, hasDeadVerifyLink = false }: CustomSignInFormProps) {
   const { t } = useTranslation('auth');
   const navigate = useNavigate();
   const safeReturnUrl = sanitizeAuthReturnUrl(returnUrl);
@@ -26,7 +28,7 @@ export function CustomSignInForm({ returnUrl }: CustomSignInFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => (hasDeadVerifyLink ? t("errors.verifyLinkInvalid") : ""));
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {

@@ -35,6 +35,14 @@ export function authErrorMessageKey(code: string, fallbackKey: string): string {
 
 export const AUTH_ERROR_MESSAGE_KEYS: readonly string[] = [...new Set(Object.values(MESSAGE_KEYS))];
 
+const VERIFY_LINK_ERRORS = ["TOKEN_EXPIRED", "INVALID_TOKEN"] as const;
+export type VerifyLinkError = (typeof VERIFY_LINK_ERRORS)[number];
+
+/** Reads `?error=` on the sign-in page, where a dead verification link lands. Drops anything else. */
+export function parseVerifyLinkError(value: unknown): VerifyLinkError | undefined {
+  return VERIFY_LINK_ERRORS.find((code) => code === value);
+}
+
 /** Waits for a Better Auth call and reports both kinds of failure, answered and thrown, as a code. */
 export async function settleAuthCall<T>(
   call: Promise<{ data: T | null; error: unknown }>,
