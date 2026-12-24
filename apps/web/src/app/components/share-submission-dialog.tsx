@@ -85,7 +85,7 @@ export function ShareSubmissionDialog({
         setCopyState("idle");
       }}
     >
-      {/* Styled directly: `Button` takes no ref, and the dialog needs one to give focus back. */}
+      {/* The trigger is already a button, so it only borrows the look of `Button`. */}
       <DialogTrigger
         className={cn(buttonVariants({ variant: triggerVariant }), "w-full sm:flex-1", triggerClassName)}
       >
@@ -98,7 +98,7 @@ export function ShareSubmissionDialog({
           <DialogDescription>{t("share.description")}</DialogDescription>
         </DialogHeader>
 
-        {isError ? (
+        {isError && !data ? (
           <Alert variant="destructive">
             <AlertDescription className="gap-2.5">
               <p>{t("results:share.loadFailed")}</p>
