@@ -8,7 +8,7 @@ import {
 } from '@writebuddy/db-d1';
 import { sha256Hex } from '@writebuddy/domain/crypto';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { createAuthMiddleware } from 'better-auth/api';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { betterAuth } from 'better-auth/minimal';
 import { bearer } from 'better-auth/plugins/bearer';
 import { captcha } from 'better-auth/plugins/captcha';
@@ -145,10 +145,13 @@ export function createAuth(env: WorkerEnv, reqUrl: string) {
       session: passwordSignInGuard.hooks,
     },
     hooks: {
-      // Reject a bad name before the email lookup, so the answer never depends
-      // on whether the email is already registered.
+      // Both checks run before the email lookup, so the answer never depends on
+      // whether the email is already registered.
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === '/sign-up/email') requireValidName(ctx.body?.name);
+        if (ctx.path === '/request-password-reset') {
+          requireResetPage(ctx.body?.redirectTo, config.webOrigin);
+        }
       }),
     },
     plugins: [
@@ -164,6 +167,18 @@ export function createAuth(env: WorkerEnv, reqUrl: string) {
           ]
         : []),
     ],
+  });
+}
+
+/**
+ * The emailed link carries the reset token to this address. Better Auth accepts
+ * any path on any trusted origin; only our reset page may receive the token.
+ */
+function requireResetPage(redirectTo: unknown, webOrigin: string): void {
+  if (redirectTo === `${webOrigin}/reset-password`) return;
+  throw new APIError('FORBIDDEN', {
+    code: 'INVALID_REDIRECT_URL',
+    message: 'redirectTo must be the password reset page of the web app',
   });
 }
 

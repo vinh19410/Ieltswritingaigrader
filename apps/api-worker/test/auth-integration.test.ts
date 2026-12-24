@@ -229,7 +229,7 @@ describe('Better Auth integration (real library, real D1)', () => {
     expect(blank.body).toMatchObject({ code: 'INVALID_NAME' });
   });
 
-  it('rejects an untrusted origin and an untrusted reset redirect with 403', async () => {
+  it('rejects an untrusted origin with 403', async () => {
     const h = makeAuthHarness();
     await h.signUp(EMAIL);
     const credentials = { email: EMAIL, password: PASSWORD };
@@ -237,12 +237,36 @@ describe('Better Auth integration (real library, real D1)', () => {
     const evil = { origin: 'https://evil.example', cookie: 'a=b' };
 
     expect((await h.post('/sign-in/email', credentials, evil)).status).toBe(403);
-    const redirect = await h.post('/request-password-reset', {
-      email: EMAIL,
-      redirectTo: 'https://evil.example/steal',
-    });
-    expect(redirect.status).toBe(403);
+  });
+
+  it('sends reset links to the reset page of the web app only', async () => {
+    const h = makeAuthHarness();
+    await h.signUp(EMAIL);
+    const refused = [
+      'https://evil.example/steal',
+      `${WEB}/`,
+      `${WEB}/practice`,
+      `${WEB}/reset-password/`,
+      `${WEB}/reset-password?next=https://evil.example`,
+      '/reset-password',
+      undefined,
+    ];
+
+    for (const [index, redirectTo] of refused.entries()) {
+      const reply = await h.post(
+        '/request-password-reset',
+        { email: EMAIL, redirectTo },
+        // One IP each, to stay under the rate limit.
+        { 'cf-connecting-ip': `198.51.100.${index + 1}` },
+      );
+      expect(reply.status, String(redirectTo)).toBe(403);
+      expect(reply.body).toMatchObject({ code: 'INVALID_REDIRECT_URL' });
+    }
     expect(h.emails()).toHaveLength(0);
+
+    const accepted = { email: EMAIL, redirectTo: RESET_REDIRECT };
+    expect((await h.post('/request-password-reset', accepted)).status).toBe(200);
+    expect(h.emails()).toHaveLength(1);
   });
 
   it('limits sign-in per IP and leaves other IPs alone', async () => {
