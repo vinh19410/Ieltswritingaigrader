@@ -32,7 +32,7 @@ function ThemeRadioGroup() {
       </DropdownMenuLabel>
       <DropdownMenuRadioGroup value={theme} onValueChange={setTheme} aria-label={t("theme.label")}>
         {THEME_CHOICES.map((choice) => (
-          <DropdownMenuRadioItem key={choice} value={choice}>
+          <DropdownMenuRadioItem key={choice} value={choice} className="min-h-11">
             {t(`theme.${choice}`)}
           </DropdownMenuRadioItem>
         ))}

@@ -34,28 +34,31 @@ export function GradingSubCriteriaGrid({ subCriteria }: { subCriteria?: SubCrite
   if (entries.length === 0) return null;
 
   return (
-    <dl className="grid gap-2 sm:grid-cols-2">
-      {entries.map(([key, score]) => {
-        const displayScore = clampToBand(score);
-        return (
-          <div
-            key={key}
-            className="flex items-center justify-between gap-3 rounded-md bg-muted px-3 py-2"
-          >
-            <dt className="min-w-0 text-[0.8125rem] leading-5 text-muted-foreground">
-              {t(`subCriteria.${key}`, { defaultValue: formatSubCriteriaLabel(key) })}
-            </dt>
-            <dd
-              className={cn(
-                "shrink-0 rounded-md border px-2 py-0.5 text-[0.8125rem] font-bold tabular-nums",
-                getScoreBadgeClassName(displayScore),
-              )}
+    // Its own width decides: the column can be narrow on a wide screen.
+    <div className="@container">
+      <dl className="grid gap-2 @md:grid-cols-2">
+        {entries.map(([key, score]) => {
+          const displayScore = clampToBand(score);
+          return (
+            <div
+              key={key}
+              className="flex items-center justify-between gap-3 rounded-md bg-muted px-3 py-2"
             >
-              {displayScore.toFixed(1)}
-            </dd>
-          </div>
-        );
-      })}
-    </dl>
+              <dt className="min-w-0 text-[0.8125rem] leading-5 text-muted-foreground">
+                {t(`subCriteria.${key}`, { defaultValue: formatSubCriteriaLabel(key) })}
+              </dt>
+              <dd
+                className={cn(
+                  "shrink-0 rounded-md border px-2 py-0.5 text-[0.8125rem] font-bold tabular-nums",
+                  getScoreBadgeClassName(displayScore),
+                )}
+              >
+                {displayScore.toFixed(1)}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </div>
   );
 }

@@ -47,6 +47,19 @@ describe("account forms", () => {
     }
   });
 
+  it("links the terms and the privacy policy, in a new tab so the form is kept", async () => {
+    for (const [lng, , common] of [["vi", viAuth, ["Điều khoản dịch vụ", "Chính sách bảo mật"]], ["en", enAuth, ["Terms of Service", "Privacy Policy"]]] as const) {
+      const html = await renderUnderRoot(() => <CustomSignUpForm />, await createTestI18n(lng));
+      const label = html.match(/<label for="terms".*?<\/label>/s)?.[0] ?? "";
+      for (const [index, address] of ["/terms", "/privacy"].entries()) {
+        const link = label.match(new RegExp(`<a [^>]*href="${address}"[^>]*>(.*?)</a>`));
+        assert.equal(link?.[1], common[index]);
+        assert.match(link[0], /target="_blank"/);
+      }
+      assert.doesNotMatch(label, /termsLink|privacyLink/);
+    }
+  });
+
   it("hides Google, and the divider with it, when the API has no Google sign-in", async () => {
     const html = await renderUnderRoot(() => <CustomSignInForm />, await createTestI18n("vi"));
     assert.ok(!html.includes("Google"));

@@ -62,7 +62,7 @@ export function AdminQuestionsToolbar({
         </Select>
       </div>
 
-      <div className="w-[12rem] space-y-1">
+      <div className="w-[14rem] space-y-1">
         <label className="text-xs font-medium text-muted-foreground">Status</label>
         <Select
           value={statusFilter}

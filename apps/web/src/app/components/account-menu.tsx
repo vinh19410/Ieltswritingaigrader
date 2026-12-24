@@ -99,7 +99,7 @@ export function AccountMenu() {
         <DropdownMenuGroup>
           <DropdownMenuItem
             onClick={() => navigate({ to: "/profile" })}
-            className="cursor-pointer"
+            className="min-h-11 cursor-pointer"
           >
             <User />
             <span>{t('profile.title')}</span>
@@ -108,7 +108,7 @@ export function AccountMenu() {
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem onClick={toggleLang} className="cursor-pointer">
+        <DropdownMenuItem onClick={toggleLang} className="min-h-11 cursor-pointer">
           <Globe />
           <span>{i18n.language === 'vi' ? t('language.switchToEn') : t('language.switchToVi')}</span>
         </DropdownMenuItem>
@@ -119,7 +119,7 @@ export function AccountMenu() {
         <DropdownMenuItem
           onClick={handleSignOut}
           variant="destructive"
-          className="cursor-pointer"
+          className="min-h-11 cursor-pointer"
         >
           <LogOut />
           <span>{t('profile.signOut')}</span>

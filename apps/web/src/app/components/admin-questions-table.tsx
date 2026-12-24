@@ -86,11 +86,9 @@ export function AdminQuestionsTable({
                   <Checkbox checked={allSelected} onCheckedChange={(v) => onToggleSelectAll(Boolean(v))} />
                 </TableHead>
                 <TableHead className="w-20">Ảnh</TableHead>
-                <TableHead>Title</TableHead>
+                <TableHead>Title / Type</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>AI</TableHead>
-                <TableHead>Task</TableHead>
-                <TableHead>Type</TableHead>
                 <TableHead className="text-right">Attempts</TableHead>
                 <TableHead>Updated</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
@@ -108,8 +106,11 @@ export function AdminQuestionsTable({
                   <TableCell>
                     <AdminQuestionImageThumbnail url={question.imageUrl} alt={question.title} />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="min-w-48 whitespace-normal">
                     <div className="font-medium">{question.title}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {question.task === "task1" ? "Task 1" : "Task 2"} · <span className="capitalize">{question.type}</span>
+                    </div>
                   </TableCell>
                   <TableCell>
                     <Badge variant={STATUS_BADGE_VARIANT[question.status]} className="capitalize">
@@ -138,10 +139,8 @@ export function AdminQuestionsTable({
                       </Badge>
                     </div>
                   </TableCell>
-                  <TableCell className="text-sm">{question.task === "task1" ? "Task 1" : "Task 2"}</TableCell>
-                  <TableCell className="text-sm capitalize">{question.type}</TableCell>
                   <TableCell className="text-right tabular-nums">{question.submissionCount}</TableCell>
-                  <TableCell className="whitespace-nowrap text-xs">{formatWhen(question.updatedAt)}</TableCell>
+                  <TableCell className="min-w-20 text-xs whitespace-normal">{formatWhen(question.updatedAt)}</TableCell>
                   <TableCell>
                     <AdminQuestionRowActions
                       question={question}

@@ -1,6 +1,6 @@
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Mail, Lock, User } from "lucide-react";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -16,6 +16,13 @@ import { AuthCard, AuthDivider, GoogleIcon, PasswordVisibilityButton } from "./a
 import { useTurnstile } from "./turnstile-widget";
 
 const MAX_NAME_LENGTH = 100;
+// New tab, so what is typed in the form is not lost.
+const legalLinkProps = {
+  target: "_blank",
+  rel: "noopener noreferrer",
+  className:
+    "rounded-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+};
 
 export function CustomSignUpForm({ returnUrl }: { returnUrl?: string }) {
   const { t } = useTranslation('auth');
@@ -246,7 +253,14 @@ export function CustomSignUpForm({ returnUrl }: { returnUrl?: string }) {
             htmlFor="terms"
             className="-mt-0.5 cursor-pointer text-sm leading-5 text-muted-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
           >
-            {t('signUp.terms')}
+            <Trans
+              t={t}
+              i18nKey="signUp.terms"
+              components={{
+                termsLink: <Link to="/terms" {...legalLinkProps} />,
+                privacyLink: <Link to="/privacy" {...legalLinkProps} />,
+              }}
+            />
           </label>
         </div>
 

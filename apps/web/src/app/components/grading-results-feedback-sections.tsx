@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, FilePlus2, PencilLine } from "lucide-react";
 import type { GrammarError } from "@writebuddy/contracts";
@@ -87,6 +87,43 @@ export function QuestionSummarySection({
   );
 }
 
+/** Last child of a scroll area: marks that there is more below. At the end it is only the bottom padding. */
+function MoreBelowHint() {
+  const endRef = useRef<HTMLDivElement>(null);
+  const [hasMoreBelow, setHasMoreBelow] = useState(false);
+
+  useEffect(() => {
+    const end = endRef.current;
+    if (!end) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setHasMoreBelow(!entry.isIntersecting),
+      // Sizes are rounded, so the end may stay a pixel out of reach.
+      { root: end.parentElement, rootMargin: "0px 0px 4px 0px" },
+    );
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <>
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none sticky bottom-0 -mt-5 flex h-10 items-end justify-center pb-2",
+          hasMoreBelow && "bg-linear-to-t from-card to-transparent",
+        )}
+      >
+        {hasMoreBelow && (
+          <span className="rounded-full border bg-card p-1 text-muted-foreground shadow-sm">
+            <ChevronDown className="size-4" />
+          </span>
+        )}
+      </div>
+      <div ref={endRef} />
+    </>
+  );
+}
+
 export function AnnotatedEssaySection({
   content,
   errors,
@@ -129,31 +166,34 @@ export function AnnotatedEssaySection({
       {/* Without highlights nothing inside takes focus, so the scroll area itself must. */}
       <div
         tabIndex={hasHighlights ? undefined : 0}
-        className="min-h-0 space-y-3 overflow-y-auto px-5 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="min-h-0 scroll-pb-10 overflow-y-auto px-5 pt-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
-        {/*
-          An empty errors array (clean essay, or server-side quote alignment
-          dropped every paraphrased quote) also yields matchedCount === 0, so
-          the mismatch warning must be gated on annotations actually existing.
-        */}
-        {model.items.length === 0 && (
-          <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
-            {t("common:grading.noErrorAnnotations")}
-          </p>
-        )}
-        {model.items.length > 0 && !hasHighlights && (
-          <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
-            {t("common:grading.noMatchedAnnotations")}
-          </p>
-        )}
-        <EssayAnnotationView
-          content={content}
-          errors={errors}
-          model={model}
-          activeAnnotationId={activeAnnotationId}
-          onAnnotationSelect={onAnnotationSelect}
-          onShowInList={onShowInList}
-        />
+        <div className="space-y-3">
+          {/*
+            An empty errors array (clean essay, or server-side quote alignment
+            dropped every paraphrased quote) also yields matchedCount === 0, so
+            the mismatch warning must be gated on annotations actually existing.
+          */}
+          {model.items.length === 0 && (
+            <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+              {t("common:grading.noErrorAnnotations")}
+            </p>
+          )}
+          {model.items.length > 0 && !hasHighlights && (
+            <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+              {t("common:grading.noMatchedAnnotations")}
+            </p>
+          )}
+          <EssayAnnotationView
+            content={content}
+            errors={errors}
+            model={model}
+            activeAnnotationId={activeAnnotationId}
+            onAnnotationSelect={onAnnotationSelect}
+            onShowInList={onShowInList}
+          />
+        </div>
+        <MoreBelowHint />
       </div>
     </Card>
   );
