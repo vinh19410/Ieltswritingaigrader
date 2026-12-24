@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
 import {
   findEssayQuoteMatches,
   inlineErrorCriterionSchema,
@@ -11,12 +12,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { CRITERION_STYLES } from "./grading-inline-error-criterion-styles";
 import {
   getSeverityBadgeClass,
-  getSeverityBadgeLabel,
   parseErrorSeverity,
   shouldShowSeverityBadge,
 } from "./grading-error-severity";
 import { Badge } from "./ui/badge";
-import { ANNOTATION_SCROLL_MARGIN_CLASS } from "./grading-results-sticky-header";
+import { Button } from "./ui/button";
 
 export type EssayAnnotationItem = {
   id: string;
@@ -175,13 +175,18 @@ export function getUnmatchedErrors(content: string, errors: GrammarError[]): Gra
   });
 }
 
+export type EssayAnnotationSelection = { id: string; criterion?: InlineErrorCriterion };
+
 interface EssayAnnotationViewProps {
   content: string;
   errors: GrammarError[];
   model?: EssayAnnotationModel;
   idPrefix?: string;
   activeAnnotationId?: string | null;
-  onAnnotationSelect?: (annotation: { id: string; criterion?: InlineErrorCriterion }) => void;
+  /** Return true when the fix is shown elsewhere on screen, so the popover stays closed. */
+  onAnnotationSelect?: (annotation: EssayAnnotationSelection) => boolean;
+  /** Offered inside the popover for errors that also have a card in the criterion lists. */
+  onShowInList?: (annotation: EssayAnnotationSelection) => void;
 }
 
 export function EssayAnnotationView({
@@ -191,79 +196,149 @@ export function EssayAnnotationView({
   idPrefix,
   activeAnnotationId,
   onAnnotationSelect,
+  onShowInList,
 }: EssayAnnotationViewProps) {
   const generatedModel = useMemo(
     () => createEssayAnnotationModel(content, errors, idPrefix),
     [content, errors, idPrefix]
   );
   const annotationModel = model ?? generatedModel;
+  const lastIndex = annotationModel.segments.length - 1;
 
   return (
-    <p className="text-sm whitespace-pre-wrap leading-relaxed break-words">
-      {annotationModel.segments.map((seg, i) =>
-        seg.kind === "text" ? (
-          <span key={`text-${i}`}>{seg.content}</span>
+    <p
+      lang="en"
+      className="font-serif text-[0.96875rem] leading-[1.95] break-words whitespace-pre-wrap"
+    >
+      {annotationModel.segments.map((segment, index) =>
+        segment.kind === "text" ? (
+          <span key={`text-${index}`}>
+            {trimEssayEdges(segment.content, index === 0, index === lastIndex)}
+          </span>
         ) : (
-          <Popover key={seg.id}>
-            <PopoverTrigger asChild>
-              <span
-                id={seg.id}
-                className={cn(
-                  ANNOTATION_SCROLL_MARGIN_CLASS,
-                  "rounded px-0.5 cursor-pointer transition",
-                  // default highlight color based on criterion
-                  seg.criterion
-                    ? CRITERION_STYLES[seg.criterion].highlightClass
-                    : CRITERION_STYLES.uncategorized.highlightClass,
-                  // active state
-                  activeAnnotationId === seg.id && (
-                    seg.criterion
-                      ? CRITERION_STYLES[seg.criterion].activeHighlightClass
-                      : CRITERION_STYLES.uncategorized.activeHighlightClass
-                  )
-                )}
-                aria-invalid="true"
-                aria-describedby={`${seg.id}-details`}
-                onClick={() => onAnnotationSelect?.({ id: seg.id, criterion: seg.criterion })}
-              >
-                {seg.content}
-              </span>
-            </PopoverTrigger>
-            <PopoverContent className="w-80 text-sm space-y-3" id={`${seg.id}-details`}>
-              {shouldShowSeverityBadge(seg.severity) && (
-                <div className="flex items-center gap-2">
-                  <Badge
-                    className={cn(
-                      "h-5 justify-center px-1.5 text-[10px] font-bold capitalize",
-                      getSeverityBadgeClass(seg.severity)
-                    )}
-                    title={seg.severity}
-                  >
-                    {getSeverityBadgeLabel(seg.severity)}
-                  </Badge>
-                </div>
-              )}
-              <div className="space-y-1">
-                <div className="text-xs font-semibold text-green-700 dark:text-green-400 uppercase tracking-wide">
-                  Gợi ý sửa
-                </div>
-                <div className="font-medium text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-900/30 rounded px-2 py-1">
-                  {seg.correction}
-                </div>
-              </div>
-              <div className="space-y-1">
-                <div className="text-xs font-semibold text-destructive uppercase tracking-wide">
-                  Câu gốc
-                </div>
-                <div className="text-muted-foreground line-through text-xs">{seg.content}</div>
-              </div>
-              {seg.explanation && (
-                <div className="text-muted-foreground border-t pt-2 text-xs">{seg.explanation}</div>
-              )}
-            </PopoverContent>
-          </Popover>
+          <AnnotatedSpan
+            key={segment.id}
+            segment={segment}
+            isActive={activeAnnotationId === segment.id}
+            onSelect={onAnnotationSelect}
+            onShowInList={onShowInList}
+          />
         )
       )}
     </p>
+  );
+}
+
+/** Sections left empty in the writing room become blank lines around the essay; hide them. */
+function trimEssayEdges(text: string, isFirst: boolean, isLast: boolean) {
+  const withoutLeading = isFirst ? text.replace(/^\s*\n/, "") : text;
+  return isLast ? withoutLeading.trimEnd() : withoutLeading;
+}
+
+function pressOnEnterOrSpace(event: KeyboardEvent<HTMLElement>) {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  // Space would otherwise scroll the page.
+  event.preventDefault();
+  event.currentTarget.click();
+}
+
+/** A span rather than a <button>, which could not wrap across lines like the text around it. */
+function AnnotatedSpan({
+  segment,
+  isActive,
+  onSelect,
+  onShowInList,
+}: {
+  segment: AnnotatedSegment;
+  isActive: boolean;
+  onSelect?: EssayAnnotationViewProps["onAnnotationSelect"];
+  onShowInList?: EssayAnnotationViewProps["onShowInList"];
+}) {
+  const { t } = useTranslation(["results", "submission"]);
+  const [open, setOpen] = useState(false);
+  // Closing a popover returns focus to its trigger; not when the reader left for the list.
+  const isLeavingRef = useRef(false);
+  const { id, criterion, severity } = segment;
+  const style = CRITERION_STYLES[criterion ?? "uncategorized"];
+  const label = criterion
+    ? t("results:errors.openFix", {
+        criterion: t(`submission:grading.criteria.${criterion}`),
+        text: segment.content,
+      })
+    : t("results:errors.openFixUncategorized", { text: segment.content });
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <span
+          id={id}
+          role="button"
+          tabIndex={0}
+          aria-label={label}
+          className={cn(
+            "cursor-pointer rounded px-0.5 transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+            style.highlightClass,
+            isActive && style.activeHighlightClass
+          )}
+          onKeyDown={pressOnEnterOrSpace}
+          onClick={(event) => {
+            isLeavingRef.current = false;
+            if (onSelect?.({ id, criterion })) event.preventDefault();
+          }}
+        >
+          {segment.content}
+        </span>
+      </PopoverTrigger>
+      <PopoverContent
+        aria-label={label}
+        collisionPadding={12}
+        className="w-80 max-w-[calc(100vw-1.5rem)] space-y-3 text-sm"
+        onCloseAutoFocus={(event) => {
+          if (isLeavingRef.current) event.preventDefault();
+        }}
+      >
+        {shouldShowSeverityBadge(severity) && (
+          <Badge className={getSeverityBadgeClass(severity)}>
+            {t(`results:severity.${severity}`)}
+          </Badge>
+        )}
+        <div className="space-y-0.5">
+          <p className="text-xs leading-4.5 font-semibold text-muted-foreground">
+            {t("results:errors.original")}
+          </p>
+          <p lang="en" className="break-words text-danger-soft-foreground line-through">
+            {segment.content}
+          </p>
+        </div>
+        <div className="space-y-0.5">
+          <p className="text-xs leading-4.5 font-semibold text-muted-foreground">
+            {t("results:errors.fix")}
+          </p>
+          <p lang="en" className="font-semibold break-words text-success-soft-foreground">
+            {segment.correction}
+          </p>
+        </div>
+        {segment.explanation && (
+          <p className="border-t pt-3 text-[0.8125rem] leading-5 text-muted-foreground">
+            {segment.explanation}
+          </p>
+        )}
+        {criterion && onShowInList && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full"
+            onClick={() => {
+              isLeavingRef.current = true;
+              setOpen(false);
+              onShowInList({ id, criterion });
+            }}
+          >
+            {t("results:errors.viewInList")}
+          </Button>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }

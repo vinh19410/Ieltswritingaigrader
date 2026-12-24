@@ -1,1 +1,70 @@
-{}
+{
+  "back": "Back",
+  "empty": {
+    "title": "No results to show yet",
+    "description": "Submit an essay to see your band score, the errors in it and how to fix them.",
+    "action": "Choose a question"
+  },
+  "jumpBar": {
+    "label": "Jump to a part of the results",
+    "overview": "Overview",
+    "errors": "Errors",
+    "logic": "Logic",
+    "rewrite": "Rewrite"
+  },
+  "overview": {
+    "title": "Score overview",
+    "bandRing": "Overall band {{band}} out of 9",
+    "criterionButton": "{{code}} {{criterion}}: band {{band}}. See feedback and errors"
+  },
+  "mascot": {
+    "lowest": "Your lowest criterion is {{criterion}} ({{band}}). You can start with that section.",
+    "allEqual": "All four criteria are at band {{band}}. You can start with {{criterion}}."
+  },
+  "question": {
+    "expand": "Show the full question",
+    "collapse": "Collapse the question"
+  },
+  "criteria": {
+    "title": "Feedback by criterion",
+    "tabLabel": "{{code}} {{criterion}}, errors: {{count}}"
+  },
+  "errors": {
+    "essayHint": "Select a highlighted part to see how to fix it.",
+    "openFix": "{{criterion}} error: {{text}}. See the fix",
+    "openFixUncategorized": "Error: {{text}}. See the fix",
+    "original": "Original",
+    "fix": "Fix",
+    "viewInEssay": "Show in the essay",
+    "viewInList": "Show in the error list",
+    "showMore": "Show {{count}} more",
+    "showLess": "Show fewer"
+  },
+  "severity": {
+    "critical": "Critical",
+    "major": "Major",
+    "minor": "Minor",
+    "low": "Low"
+  },
+  "subCriteria": {
+    "relevanceToPrompt": "Relevance to the prompt",
+    "keyDataSelection": "Key data selection",
+    "depthOfIdeas": "Depth of ideas",
+    "appropriatenessOfFormat": "Appropriate format",
+    "dataAccuracy": "Data accuracy",
+    "positionClarity": "Clear position",
+    "ideaDevelopment": "Idea development",
+    "exampleQuality": "Quality of examples",
+    "wordCount": "Word count",
+    "logicalOrganization": "Logical organisation",
+    "introductionAndConclusion": "Introduction and conclusion",
+    "cohesiveDevices": "Cohesive devices",
+    "paragraphing": "Paragraphing",
+    "vocabularyRange": "Vocabulary range",
+    "lexicalAccuracy": "Lexical accuracy",
+    "spellingAndWordFormation": "Spelling and word formation",
+    "sentenceStructureVariety": "Sentence structure variety",
+    "grammarAccuracy": "Grammar accuracy",
+    "punctuationUsage": "Punctuation"
+  }
+}

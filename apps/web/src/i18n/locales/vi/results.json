@@ -1,1 +1,70 @@
-{}
+{
+  "back": "Quay lại",
+  "empty": {
+    "title": "Chưa có kết quả để xem",
+    "description": "Nộp một bài viết để xem band điểm, lỗi trong bài và gợi ý sửa.",
+    "action": "Chọn đề để viết"
+  },
+  "jumpBar": {
+    "label": "Đi tới mục trong kết quả",
+    "overview": "Tổng quan",
+    "errors": "Lỗi",
+    "logic": "Logic",
+    "rewrite": "Bài viết lại"
+  },
+  "overview": {
+    "title": "Tổng quan điểm",
+    "bandRing": "Band tổng {{band}} trên 9",
+    "criterionButton": "{{code}} {{criterion}}: band {{band}}. Xem nhận xét và lỗi"
+  },
+  "mascot": {
+    "lowest": "Tiêu chí có band thấp nhất là {{criterion}} ({{band}}). Bạn có thể bắt đầu xem từ mục này.",
+    "allEqual": "Bốn tiêu chí đang bằng nhau ở band {{band}}. Bạn có thể bắt đầu xem từ {{criterion}}."
+  },
+  "question": {
+    "expand": "Xem đủ đề bài",
+    "collapse": "Thu gọn đề bài"
+  },
+  "criteria": {
+    "title": "Nhận xét theo tiêu chí",
+    "tabLabel": "{{code}} {{criterion}}, {{count}} lỗi"
+  },
+  "errors": {
+    "essayHint": "Bấm vào chỗ được đánh dấu để xem cách sửa.",
+    "openFix": "Lỗi {{criterion}}: {{text}}. Xem cách sửa",
+    "openFixUncategorized": "Lỗi: {{text}}. Xem cách sửa",
+    "original": "Gốc",
+    "fix": "Sửa",
+    "viewInEssay": "Xem trong bài",
+    "viewInList": "Xem trong danh sách lỗi",
+    "showMore": "Xem thêm {{count}} lỗi",
+    "showLess": "Ẩn bớt"
+  },
+  "severity": {
+    "critical": "Nghiêm trọng",
+    "major": "Lớn",
+    "minor": "Nhỏ",
+    "low": "Nhẹ"
+  },
+  "subCriteria": {
+    "relevanceToPrompt": "Bám sát đề bài",
+    "keyDataSelection": "Chọn số liệu chính",
+    "depthOfIdeas": "Độ sâu của ý",
+    "appropriatenessOfFormat": "Đúng thể thức bài viết",
+    "dataAccuracy": "Số liệu chính xác",
+    "positionClarity": "Quan điểm rõ ràng",
+    "ideaDevelopment": "Phát triển ý",
+    "exampleQuality": "Chất lượng ví dụ",
+    "wordCount": "Số từ",
+    "logicalOrganization": "Bố cục hợp lý",
+    "introductionAndConclusion": "Mở bài và kết bài",
+    "cohesiveDevices": "Từ nối và phép liên kết",
+    "paragraphing": "Chia đoạn",
+    "vocabularyRange": "Độ đa dạng từ vựng",
+    "lexicalAccuracy": "Dùng từ chính xác",
+    "spellingAndWordFormation": "Chính tả và dạng từ",
+    "sentenceStructureVariety": "Đa dạng cấu trúc câu",
+    "grammarAccuracy": "Ngữ pháp chính xác",
+    "punctuationUsage": "Dấu câu"
+  }
+}

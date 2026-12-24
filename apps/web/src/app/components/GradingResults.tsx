@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { GradingResult, QuestionSummary } from "../app-flow-store";
-import type { EssayAnnotationItem } from "./essay-annotation-view";
+import type { EssayAnnotationItem, EssayAnnotationSelection } from "./essay-annotation-view";
 import { createEssayAnnotationModel } from "./essay-annotation-view";
 import {
   AnnotatedEssaySection,
@@ -9,12 +10,18 @@ import {
   ResultShareTopBar,
 } from "./grading-results-feedback-sections";
 import { getMatchedInlineErrorItems } from "./grading-results-inline-error-items";
+import { getErrorCardId } from "./grading-criteria-inline-errors";
 import { GradingFullEssayRewriteSection } from "./grading-full-essay-rewrite-section";
+import { getRewriteSectionCacheAvailability } from "./grading-rewrite-section-display-model";
 import { CriteriaTabsSection, OverallBandSection } from "./grading-results-score-sections";
 import { GradingParagraphFeedbackSection } from "./grading-paragraph-feedback-section";
 import { GradingLogicAnalysisSection } from "./grading-logic-analysis-section";
 import { GradingSentenceCorrectionsSection } from "./grading-sentence-corrections-section";
-import { GradingResultsStickyHeader } from "./grading-results-sticky-header";
+import {
+  GradingResultsStickyHeader,
+  RESULTS_SCROLL_MARGIN_CLASS,
+} from "./grading-results-sticky-header";
+import { ResultsJumpBar, type ResultsJumpTarget } from "./results-jump-bar";
 import { ScoreDeltaCard } from "./score-delta-card";
 import type { CriterionTabValue } from "./grading-criterion-tab-values";
 import { getGradingAnnotationSelectionState } from "./grading-annotation-selection";
@@ -27,6 +34,7 @@ import {
   GradingStrengthsSummarySection,
   shouldShowStrengthsSummary,
 } from "./grading-strengths-summary-section";
+import { cn } from "./ui/utils";
 
 interface GradingResultsProps {
   result: GradingResult;
@@ -38,8 +46,8 @@ interface GradingResultsProps {
   readOnly?: boolean;
   /**
    * Rendering context. "page" (default) shows the sticky summary header (which owns
-   * Share/Revise/New). "embedded" (Full Test panels) suppresses it because Full Test has
-   * its own header. Both variants use the same full-page single-column body.
+   * Share/Revise/New) with links to the sections. "embedded" (Full Test panels) suppresses it
+   * because Full Test has its own header, and decides on columns from the panel's width.
    */
   variant?: "page" | "embedded";
 }
@@ -47,6 +55,18 @@ interface GradingResultsProps {
 function getScrollBehavior(): ScrollBehavior {
   if (typeof window === "undefined") return "auto";
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
+function scrollToAndFocus(element: HTMLElement | null, block: ScrollLogicalPosition) {
+  if (!element) return;
+  element.scrollIntoView({ behavior: getScrollBehavior(), block });
+  element.focus({ preventScroll: true });
+}
+
+/** Read from the page itself, because an embedded panel splits by its own width, not the window's. */
+function isSplitInTwo(element: HTMLElement | null): boolean {
+  if (!element) return false;
+  return getComputedStyle(element).gridTemplateColumns.split(" ").length > 1;
 }
 
 export function GradingResults({
@@ -59,11 +79,15 @@ export function GradingResults({
   readOnly = false,
   variant = "page",
 }: GradingResultsProps) {
+  const { t } = useTranslation("results");
   const isEmbedded = variant === "embedded";
   const reactId = useId();
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [activeAnnotationId, setActiveAnnotationId] = useState<string | null>(null);
   const [activeCriterionTab, setActiveCriterionTab] = useState<CriterionTabValue>("taskResponse");
+  const [requestedErrorId, setRequestedErrorId] = useState<string | null>(null);
+  const splitRef = useRef<HTMLDivElement>(null);
+  const criteriaSectionRef = useRef<HTMLElement>(null);
   const annotationIdPrefix = useMemo(() => `grading-results-${reactId}`, [reactId]);
   const annotationModel = useMemo(
     () => essayContent ? createEssayAnnotationModel(essayContent, result.errors, annotationIdPrefix) : null,
@@ -81,23 +105,50 @@ export function GradingResults({
     timeoutRef.current = setTimeout(() => setActiveAnnotationId(null), 1800);
   }, []);
 
-  const scrollToAnnotation = useCallback((item: EssayAnnotationItem) => {
+  const showRequestedCard = useCallback((annotationId: string) => {
+    scrollToAndFocus(document.getElementById(getErrorCardId(annotationId)), "center");
+    setRequestedErrorId(null);
+  }, []);
+
+  const showInEssay = useCallback((item: EssayAnnotationItem) => {
     if (!item.matched) return;
-    const target = document.getElementById(item.id);
-    if (!target) return;
-
-    const selection = getGradingAnnotationSelectionState(item);
-    if (selection.activeCriterionTab) setActiveCriterionTab(selection.activeCriterionTab);
-
-    target.scrollIntoView({ behavior: getScrollBehavior(), block: "center" });
-    flashAnnotation(selection.activeAnnotationId);
+    scrollToAndFocus(document.getElementById(item.id), "center");
+    flashAnnotation(item.id);
   }, [flashAnnotation]);
 
-  const handleAnnotationSelect = useCallback((annotation: { id: string; criterion?: EssayAnnotationItem["criterion"] }) => {
-    const selection = getGradingAnnotationSelectionState(annotation);
-    if (selection.activeCriterionTab) setActiveCriterionTab(selection.activeCriterionTab);
-    flashAnnotation(selection.activeAnnotationId);
+  const showInErrorList = useCallback((annotation: EssayAnnotationSelection) => {
+    const { activeAnnotationId: annotationId, activeCriterionTab: tab } =
+      getGradingAnnotationSelectionState(annotation);
+    if (tab) setActiveCriterionTab(tab);
+    flashAnnotation(annotationId);
+    setRequestedErrorId(annotationId);
   }, [flashAnnotation]);
+
+  /**
+   * Side by side, the card with the fix is next to the essay, so go there. In one column it is
+   * far below: keep the reader's place and let the popover explain, as it does for old results
+   * whose errors have no criterion and therefore no card.
+   */
+  const handleAnnotationSelect = useCallback((annotation: EssayAnnotationSelection) => {
+    const { activeAnnotationId: annotationId, activeCriterionTab: tab } =
+      getGradingAnnotationSelectionState(annotation);
+    if (tab && isSplitInTwo(splitRef.current)) {
+      showInErrorList(annotation);
+      return true;
+    }
+    if (tab) setActiveCriterionTab(tab);
+    flashAnnotation(annotationId);
+    return false;
+  }, [flashAnnotation, showInErrorList]);
+
+  const handleCriterionSelect = useCallback((tab: CriterionTabValue) => {
+    setActiveCriterionTab(tab);
+    scrollToAndFocus(criteriaSectionRef.current, "start");
+  }, []);
+
+  const handleJump = useCallback((sectionId: string) => {
+    scrollToAndFocus(document.getElementById(sectionId), "start");
+  }, []);
 
   const showShareActions = shouldShowResultShareActions({
     submissionId: result.submissionId,
@@ -106,54 +157,50 @@ export function GradingResults({
 
   const gatedSubmissionId = showShareActions ? result.submissionId : undefined;
 
-  const annotatedEssay =
-    essayContent && annotationModel ? (
-      <AnnotatedEssaySection
-        content={essayContent}
-        errors={result.errors}
-        model={annotationModel}
-        activeAnnotationId={activeAnnotationId}
-        onAnnotationSelect={handleAnnotationSelect}
-      />
-    ) : null;
+  const sectionIds: Record<ResultsJumpTarget, string> = {
+    overview: `${annotationIdPrefix}-overview`,
+    errors: `${annotationIdPrefix}-errors`,
+    logic: `${annotationIdPrefix}-logic`,
+    rewrite: `${annotationIdPrefix}-rewrite`,
+  };
+  // Mirrors when the rewrite section shows anything: it can be requested, or it came with the result.
+  const hasRewrite =
+    Boolean(result.submissionId) ||
+    getRewriteSectionCacheAvailability({
+      cachedRewrite: result.fullEssayRewrite,
+      cachedCollocations: result.improvedEssayCollocations,
+    }).hasReplayableCachedData;
+  const sectionsWithData: Record<ResultsJumpTarget, boolean> = {
+    overview: true,
+    errors: inlineErrorItems.length > 0,
+    logic: Boolean(result.logicAnalysis?.length),
+    rewrite: hasRewrite,
+  };
+  const jumpItems = (["overview", "errors", "logic", "rewrite"] as const)
+    .filter((target) => sectionsWithData[target])
+    .map((target) => ({ target, sectionId: sectionIds[target] }));
+  const jumpSectionClassName = cn("outline-none", RESULTS_SCROLL_MARGIN_CLASS);
 
   const criteriaTabs = (
     <CriteriaTabsSection
+      sectionRef={criteriaSectionRef}
+      sectionId={sectionIds.errors}
       result={result}
       inlineErrorItems={inlineErrorItems}
       annotationModel={annotationModel}
       activeTab={activeCriterionTab}
+      activeAnnotationId={activeAnnotationId}
+      requestedErrorId={requestedErrorId}
+      onCardReady={showRequestedCard}
       onTabChange={setActiveCriterionTab}
-      onSelectError={scrollToAnnotation}
+      onSelectError={showInEssay}
+      className={RESULTS_SCROLL_MARGIN_CLASS}
     />
   );
 
-  const questionCard = question ? <QuestionSummarySection question={question} /> : null;
-  const strengthsCard = shouldShowStrengthsSummary(result.strengthsSummary) ? (
-    <GradingStrengthsSummarySection strengthsSummary={result.strengthsSummary} />
-  ) : null;
-
-  // Cards are paired two-up (left/right) on standalone page surfaces to match the Stitch v2
-  // reference; Full Test embedded panels can be half-viewport wide, so they stack. Each pair grid
-  // has exactly two equal children (no col-span), avoiding the implicit-column bug, and stacks below lg.
-  const pairClassName = isEmbedded
-    ? "flex flex-col gap-4 md:gap-5"
-    : "grid gap-4 md:gap-5 lg:grid-cols-2 lg:items-start";
-  const renderPair = (left: ReactNode, right: ReactNode) =>
-    left && right ? (
-      <div className={pairClassName}>
-        {left}
-        {right}
-      </div>
-    ) : (
-      <>
-        {left}
-        {right}
-      </>
-    );
-
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-4 md:space-y-5">
+    // The container the embedded columns and the hero measure themselves against.
+    <div className="@container mx-auto flex w-full max-w-7xl flex-col gap-4.5">
       {!isEmbedded && (
         <GradingResultsStickyHeader
           result={result}
@@ -162,7 +209,9 @@ export function GradingResults({
           onReviseEssay={onReviseEssay}
           submissionId={gatedSubmissionId}
           readOnly={readOnly}
-        />
+        >
+          <ResultsJumpBar items={jumpItems} onJump={handleJump} />
+        </GradingResultsStickyHeader>
       )}
 
       {isEmbedded && showShareActions && result.submissionId ? (
@@ -175,45 +224,86 @@ export function GradingResults({
         <GradingWordCountWarningBanner warning={result.wordCountWarning} />
       ) : null}
 
-      {/* Full-page single-column body (both page and embedded variants). A flex column — not a
-          grid — so the grid-only `lg:col-span-2` classes some cards carry stay inert; a col-span-2
-          item inside a 1-col grid would otherwise synthesise an implicit 2nd column at ≥lg and break
-          the layout (the Full Test bug). The hero leads the report per Stitch v2. */}
-      <div className="flex flex-col gap-4 md:gap-5">
-        <OverallBandSection result={result} />
+      <section
+        id={sectionIds.overview}
+        tabIndex={-1}
+        aria-label={t("overview.title")}
+        className={cn("flex flex-col gap-4.5", jumpSectionClassName)}
+      >
+        <OverallBandSection
+          result={result}
+          activeTab={activeCriterionTab}
+          onSelectCriterion={handleCriterionSelect}
+          showMascot={!isEmbedded && !readOnly}
+        />
+      </section>
 
-        {/* Paired two-up on page surfaces: question prompt + strengths summary, then annotated
-            essay (left) + criteria tabs (right). Each falls back to full-width if its partner
-            is absent, and stacks on mobile / in Full Test embedded panels. */}
-        {renderPair(questionCard, strengthsCard)}
-        {renderPair(annotatedEssay, criteriaTabs)}
+      {question ? <QuestionSummarySection question={question} showIdentity={isEmbedded} /> : null}
 
+      {shouldShowStrengthsSummary(result.strengthsSummary) ? (
+        <GradingStrengthsSummarySection strengthsSummary={result.strengthsSummary} />
+      ) : null}
+
+      {essayContent && annotationModel ? (
+        <div
+          ref={splitRef}
+          className={cn(
+            "grid grid-cols-[minmax(0,1fr)] items-start gap-4.5",
+            isEmbedded
+              ? "@3xl:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)]"
+              : "lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)]"
+          )}
+        >
+          {/* Stays beside the longer column of errors, scrolling on its own when it is taller. */}
+          <AnnotatedEssaySection
+            content={essayContent}
+            errors={result.errors}
+            model={annotationModel}
+            activeAnnotationId={activeAnnotationId}
+            onAnnotationSelect={handleAnnotationSelect}
+            onShowInList={showInErrorList}
+            className={
+              isEmbedded
+                ? "@3xl:sticky @3xl:top-4 @3xl:max-h-[calc(100dvh-2rem)]"
+                : "lg:sticky lg:top-34 lg:max-h-[calc(100dvh-9.5rem)]"
+            }
+          />
+          {criteriaTabs}
+        </div>
+      ) : (
+        criteriaTabs
+      )}
+
+      <div id={sectionIds.logic} tabIndex={-1} className={cn("empty:hidden", jumpSectionClassName)}>
         <GradingLogicAnalysisSection
           logicAnalysis={result.logicAnalysis}
           task={question?.task}
         />
-        {/*
-          Sentence corrections are hidden on Task 2: the full-essay rewrite
-          already realizes these sentence rewrites, so the standalone table is
-          redundant noise there. The data is still generated, persisted, and fed
-          into the rewrite — only its display is suppressed. Gating on
-          question?.task fail-open keeps the section when question context is
-          unknown or missing.
-        */}
-        {question?.task !== "task2" && (
-          <GradingSentenceCorrectionsSection sentenceCorrections={result.sentenceCorrections} />
-        )}
-        {/*
-          Paragraph-level feedback is Task 1 only. Task 2 gets logicAnalysis as
-          its examiner-depth block, so the per-paragraph section is hidden for
-          Task 2 across every surface that renders results (live, submission
-          detail, shared view, Full Test panels). Gating on question?.task
-          fail-open covers unknown/missing question context, while historical
-          Task 2 docs that still carry paragraphFeedback are hidden too.
-        */}
-        {question?.task !== "task2" && (
-          <GradingParagraphFeedbackSection feedback={result.paragraphFeedback} />
-        )}
+      </div>
+
+      {/*
+        Sentence corrections are hidden on Task 2: the full-essay rewrite
+        already realizes these sentence rewrites, so the standalone table is
+        redundant noise there. The data is still generated, persisted, and fed
+        into the rewrite — only its display is suppressed. Gating on
+        question?.task fail-open keeps the section when question context is
+        unknown or missing.
+      */}
+      {question?.task !== "task2" && (
+        <GradingSentenceCorrectionsSection sentenceCorrections={result.sentenceCorrections} />
+      )}
+      {/*
+        Paragraph-level feedback is Task 1 only. Task 2 gets logicAnalysis as
+        its examiner-depth block, so the per-paragraph section is hidden for
+        Task 2 across every surface that renders results (live, submission
+        detail, shared view, Full Test panels). Gating on question?.task
+        fail-open covers unknown/missing question context, while historical
+        Task 2 docs that still carry paragraphFeedback are hidden too.
+      */}
+      {question?.task !== "task2" && (
+        <GradingParagraphFeedbackSection feedback={result.paragraphFeedback} />
+      )}
+      <div id={sectionIds.rewrite} tabIndex={-1} className={cn("empty:hidden", jumpSectionClassName)}>
         <GradingFullEssayRewriteSection
           submissionId={result.submissionId}
           fullEssayRewrite={result.fullEssayRewrite}
@@ -229,15 +319,15 @@ export function GradingResults({
             grammaticalRange: result.grammaticalRange.band,
           }}
         />
-        {isEmbedded && (
-          <ResultActionsSection
-            onNewEssay={onNewEssay}
-            onReviseEssay={onReviseEssay}
-            submissionId={gatedSubmissionId}
-            readOnly={readOnly}
-          />
-        )}
       </div>
+      {isEmbedded && (
+        <ResultActionsSection
+          onNewEssay={onNewEssay}
+          onReviseEssay={onReviseEssay}
+          submissionId={gatedSubmissionId}
+          readOnly={readOnly}
+        />
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Button } from "./ui/button";
 
 /**
@@ -17,6 +18,8 @@ export function ResultsBackButton({
   fallbackTo?: string;
 }) {
   const router = useRouter();
+  const { t } = useTranslation("results");
+
   return (
     <Button
       type="button"
@@ -28,8 +31,8 @@ export function ResultsBackButton({
         else void router.navigate({ to: fallbackTo });
       }}
     >
-      <ArrowLeft className="size-4" />
-      Quay lại
+      <ArrowLeft className="size-4" aria-hidden="true" />
+      {t("back")}
     </Button>
   );
 }

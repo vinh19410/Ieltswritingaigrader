@@ -1,14 +1,14 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronsUpDown, ClipboardList, FilePlus2, PencilLine, TriangleAlert } from "lucide-react";
-import type { GrammarError, InlineErrorCriterion } from "@writebuddy/contracts";
+import { ChevronDown, FilePlus2, PencilLine } from "lucide-react";
+import type { GrammarError } from "@writebuddy/contracts";
 import type { QuestionSummary } from "../app-flow-store";
-import type { EssayAnnotationModel } from "./essay-annotation-view";
+import type { EssayAnnotationModel, EssayAnnotationSelection } from "./essay-annotation-view";
 import { EssayAnnotationView } from "./essay-annotation-view";
 import { ShareSubmissionDialog } from "./share-submission-dialog";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { Card } from "./ui/card";
 import { cn } from "./ui/utils";
 
 /** Exported for reuse in the sticky header (RT10) — avoid duplicating task/type label formatting. */
@@ -20,57 +20,68 @@ export function formatEssayTypeLabel(type: string): string {
   return type ? `${type[0].toUpperCase()}${type.slice(1)}` : type;
 }
 
-export function QuestionSummarySection({ question }: { question: QuestionSummary }) {
-  const { t } = useTranslation("common");
+const LONG_PROMPT_LENGTH = 180;
+
+export function QuestionSummarySection({
+  question,
+  showIdentity,
+}: {
+  question: QuestionSummary;
+  /** Title and type badges, for surfaces without a header that already names the question. */
+  showIdentity: boolean;
+}) {
+  const { t } = useTranslation(["common", "results"]);
   const [expanded, setExpanded] = useState(false);
-  const shouldCollapse = question.prompt.length > 260;
+  const bodyId = useId();
+  const canCollapse = Boolean(question.imageUrl) || question.prompt.length > LONG_PROMPT_LENGTH;
+  const isOpen = expanded || !canCollapse;
 
   return (
-    <Card className="h-full">
-      <CardHeader className="pb-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1.5">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <ClipboardList className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              {t("grading.questionSummary")}
-            </CardTitle>
-            <h2 className="text-base font-semibold leading-snug">{question.title}</h2>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="secondary">{getTaskLabel(question.task)}</Badge>
-            <Badge variant="outline">{formatEssayTypeLabel(question.type)}</Badge>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-3 border-t pt-4">
-        {question.imageUrl && (
-          <img
-            src={question.imageUrl}
-            alt={question.title}
-            className="w-full max-h-64 rounded-md border object-contain"
-          />
-        )}
-        <p
-          className={cn(
-            "text-sm leading-relaxed text-muted-foreground",
-            shouldCollapse && !expanded && "max-h-24 overflow-hidden"
-          )}
-        >
-          {question.prompt}
-        </p>
-        {shouldCollapse && (
+    <Card className="gap-3 px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h2 className="text-base leading-6 font-semibold">{t("common:grading.questionSummary")}</h2>
+        {canCollapse && (
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="h-8 px-2"
+            aria-expanded={expanded}
+            aria-controls={bodyId}
             onClick={() => setExpanded((current) => !current)}
           >
-            <ChevronsUpDown className="mr-2 h-4 w-4" />
-            {expanded ? t("grading.showLess") : t("grading.showMore")}
+            {expanded ? t("results:question.collapse") : t("results:question.expand")}
+            <ChevronDown
+              className={cn("transition-transform", expanded && "rotate-180")}
+              aria-hidden="true"
+            />
           </Button>
         )}
-      </CardContent>
+      </div>
+      {showIdentity && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="min-w-0 text-sm font-semibold">{question.title}</p>
+          <Badge variant="secondary">{getTaskLabel(question.task)}</Badge>
+          <Badge variant="outline">{formatEssayTypeLabel(question.type)}</Badge>
+        </div>
+      )}
+      <div id={bodyId} className="space-y-3">
+        <p
+          lang="en"
+          className={cn(
+            "max-w-[80ch] text-sm leading-5.5 break-words",
+            isOpen ? "whitespace-pre-line" : "line-clamp-2",
+          )}
+        >
+          {question.prompt}
+        </p>
+        {isOpen && question.imageUrl && (
+          <img
+            src={question.imageUrl}
+            alt={question.title}
+            className="max-h-96 w-full rounded-lg border bg-white object-contain"
+          />
+        )}
+      </div>
     </Card>
   );
 }
@@ -81,42 +92,57 @@ export function AnnotatedEssaySection({
   model,
   activeAnnotationId,
   onAnnotationSelect,
+  onShowInList,
+  className,
 }: {
   content: string;
   errors: GrammarError[];
   model: EssayAnnotationModel;
   activeAnnotationId: string | null;
-  onAnnotationSelect?: (annotation: { id: string; criterion?: InlineErrorCriterion }) => void;
+  onAnnotationSelect?: (annotation: EssayAnnotationSelection) => boolean;
+  onShowInList?: (annotation: EssayAnnotationSelection) => void;
+  className?: string;
 }) {
-  const { t } = useTranslation("common");
+  const { t } = useTranslation(["common", "results"]);
+  const hasHighlights = model.matchedCount > 0;
 
   return (
-    <Card className="h-full">
-      <CardHeader className="pb-4">
-        <div className="flex items-center justify-between gap-3">
-          <CardTitle className="text-lg">{t("grading.annotatedEssay")}</CardTitle>
-          {model.matchedCount > 0 && (
-            <Badge variant="destructive" className="gap-1">
-              <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />
-              {t("grading.instances", { count: model.matchedCount })}
+    <Card className={cn("min-w-0 gap-0", className)}>
+      <div className="shrink-0 space-y-0.5 border-b px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base leading-6 font-semibold">
+            {t("common:grading.annotatedEssay")}
+          </h2>
+          {hasHighlights && (
+            <Badge variant="danger">
+              {t("common:grading.instances", { count: model.matchedCount })}
             </Badge>
           )}
         </div>
-      </CardHeader>
-      <CardContent className="space-y-3 border-t pt-4">
+        {hasHighlights && (
+          <p className="text-[0.8125rem] leading-5 text-muted-foreground">
+            {t("results:errors.essayHint")}
+          </p>
+        )}
+      </div>
+      {/* Without highlights nothing inside takes focus, so the scroll area itself must. */}
+      <div
+        tabIndex={hasHighlights ? undefined : 0}
+        className="min-h-0 space-y-3 overflow-y-auto px-5 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
         {/*
           An empty errors array (clean essay, or server-side quote alignment
           dropped every paraphrased quote) also yields matchedCount === 0, so
           the mismatch warning must be gated on annotations actually existing.
         */}
         {model.items.length === 0 && (
-          <p className="rounded-md border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
-            {t("grading.noErrorAnnotations")}
+          <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+            {t("common:grading.noErrorAnnotations")}
           </p>
         )}
-        {model.items.length > 0 && model.matchedCount === 0 && (
-          <p className="rounded-md border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
-            {t("grading.noMatchedAnnotations")}
+        {model.items.length > 0 && !hasHighlights && (
+          <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+            {t("common:grading.noMatchedAnnotations")}
           </p>
         )}
         <EssayAnnotationView
@@ -125,8 +151,9 @@ export function AnnotatedEssaySection({
           model={model}
           activeAnnotationId={activeAnnotationId}
           onAnnotationSelect={onAnnotationSelect}
+          onShowInList={onShowInList}
         />
-      </CardContent>
+      </div>
     </Card>
   );
 }
@@ -143,7 +170,7 @@ export function ResultShareTopBar({
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h2 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+      <h2 className="text-lg leading-6.5 font-bold">
         {t("grading.resultsTitle")}
       </h2>
       <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
@@ -174,19 +201,19 @@ export function ResultActionsSection({
   if (readOnly) return null;
 
   return (
-    <div className="flex flex-col gap-3 lg:col-span-2 sm:flex-row">
+    <div className="flex flex-col gap-3 sm:flex-row">
       {submissionId ? (
         <ShareSubmissionDialog submissionId={submissionId} triggerVariant="outline" />
       ) : null}
       {onReviseEssay ? (
         <Button type="button" onClick={onReviseEssay} variant="outline" className="w-full sm:flex-1">
-          <PencilLine aria-hidden="true" className="mr-2 h-4 w-4" />
+          <PencilLine aria-hidden="true" />
           {t("grading.reviseEssay")}
         </Button>
       ) : null}
       {onNewEssay ? (
         <Button type="button" onClick={onNewEssay} variant="default" className="w-full sm:flex-1">
-          <FilePlus2 aria-hidden="true" className="mr-2 h-4 w-4" />
+          <FilePlus2 aria-hidden="true" />
           {t("grading.newEssay")}
         </Button>
       ) : null}

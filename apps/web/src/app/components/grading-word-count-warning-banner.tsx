@@ -22,9 +22,9 @@ export function GradingWordCountWarningBanner({
   }
 
   return (
-    <Alert className="border-orange-300 bg-orange-50 text-orange-950 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-50">
-      <AlertTriangle className="size-4" aria-hidden="true" />
-      <AlertTitle>{t("grading.wordCountWarning.underTitle")}</AlertTitle>
+    <Alert variant="warning">
+      <AlertTriangle aria-hidden="true" />
+      <AlertTitle className="line-clamp-none">{t("grading.wordCountWarning.underTitle")}</AlertTitle>
       <AlertDescription>
         {t("grading.wordCountWarning.underBody", {
           count: warning.count,

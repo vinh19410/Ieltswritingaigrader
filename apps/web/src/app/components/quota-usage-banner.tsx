@@ -22,9 +22,10 @@ export function QuotaUsageBanner({ quota }: QuotaUsageBannerProps) {
 
   if (remaining > 1) {
     return (
-      <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-950/30">
-        <Info className="h-4 w-4 text-blue-600" />
-        <AlertDescription className="text-blue-800 dark:text-blue-200">
+      // Plenty left: background information, so it is never announced on its own.
+      <Alert variant="info" role="note">
+        <Info aria-hidden="true" />
+        <AlertDescription>
           {t('quota.banner.remaining', { remaining, total })}
         </AlertDescription>
       </Alert>
@@ -33,9 +34,10 @@ export function QuotaUsageBanner({ quota }: QuotaUsageBannerProps) {
 
   if (remaining === 1) {
     return (
-      <Alert className="border-yellow-200 bg-yellow-50 dark:bg-yellow-950/30">
-        <AlertTriangle className="h-4 w-4 text-yellow-600" />
-        <AlertDescription className="text-yellow-800 dark:text-yellow-200">
+      // Still usable: announced politely.
+      <Alert variant="warning" role="status">
+        <AlertTriangle aria-hidden="true" />
+        <AlertDescription>
           {t('quota.banner.remaining', { remaining, total })} {t('quota.banner.upgrade')}
         </AlertDescription>
       </Alert>
@@ -45,12 +47,13 @@ export function QuotaUsageBanner({ quota }: QuotaUsageBannerProps) {
   const resetTime = formatResetTime(resetAt, i18n.language);
 
   return (
-    <Alert className="border-red-200 bg-red-50 dark:bg-red-950/30">
-      <AlertCircle className="h-4 w-4 text-red-600" />
+    // Blocks the next submission: announced at once.
+    <Alert variant="destructive" role="alert">
+      <AlertCircle aria-hidden="true" />
       <AlertDescription className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="text-red-800 dark:text-red-200">
-          <p className="font-medium">{t('quota.blocked.title')}</p>
-          <p className="text-sm">{t('quota.blocked.resetNote')} {resetTime}</p>
+        <div>
+          <p className="font-semibold">{t('quota.blocked.title')}</p>
+          <p>{t('quota.blocked.resetNote')} {resetTime}</p>
         </div>
         <Button asChild size="sm" className="w-fit">
           <Link to="/plans">{t('quota.blocked.upgradeCta')}</Link>
