@@ -132,8 +132,16 @@ async function openApp(language: "en" | "vi" = "en") {
       deliver(response);
       await settle();
     },
-    openResult: async () => {
-      notices[0].action?.onClick();
+    /** Answers the submission made last, also after another one was made. */
+    pendingAnswer: () => {
+      const deliverThis = deliver;
+      return async (response: Response) => {
+        deliverThis(response);
+        await settle();
+      };
+    },
+    openResult: async (notice = 0) => {
+      notices[notice].action?.onClick();
       await settle();
     },
   };
@@ -190,21 +198,61 @@ describe("a grading answer for an essay the learner has left", () => {
     assert.equal(app.address(), "/submissions/sub-a");
   });
 
-  it("leaves a single essay alone when a Full Test is graded, until its results are opened", async () => {
+  it("saves the results of a Full Test at once, and leaves the single essay on screen alone", async () => {
     const app = await openApp();
     openFullTest();
     await app.submitOn("/full-test");
     await app.back();
     await app.write("/submit/b");
-    const before = store();
+    const { selectedQuestion, gradingResult, revisionEssayContent } = store();
     await app.answer(fullTest());
 
     assert.equal(app.address(), "/submit/b");
-    assert.deepEqual(store(), before);
-    await app.openResult();
-    assert.deepEqual(app.openedTabs, ["/full-test/results"]);
+    assert.equal(store().task1Result?.overallBand, 6);
     assert.equal(store().task2Result?.overallBand, 6);
     assert.equal(store().fullTestSessionId, "ft-1");
+    assert.deepEqual(
+      { selectedQuestion, gradingResult, revisionEssayContent },
+      {
+        selectedQuestion: store().selectedQuestion,
+        gradingResult: store().gradingResult,
+        revisionEssayContent: store().revisionEssayContent,
+      },
+    );
+    await app.openResult();
+    assert.deepEqual(app.openedTabs, ["/full-test/results"]);
+  });
+
+  it("keeps the first results of a Full Test that was submitted twice", async () => {
+    const app = await openApp();
+    openFullTest();
+    await app.submitOn("/full-test");
+    const answerFirst = app.pendingAnswer();
+    await app.back();
+    await app.submitOn("/full-test");
+    const answerSecond = app.pendingAnswer();
+    await app.back();
+    await answerFirst(fullTest());
+    const saved = store();
+    await answerSecond(partialTest());
+
+    assert.deepEqual(store(), saved);
+    assert.equal(app.notices.length, 2);
+    await app.openResult(1);
+    assert.equal(app.address(), "/submissions");
+    await app.openResult(0);
+    assert.equal(app.address(), "/full-test/results");
+  });
+
+  it("opens the submissions when another Full Test was started after the results were saved", async () => {
+    const app = await openApp();
+    openFullTest();
+    await app.submitOn("/full-test");
+    await app.back();
+    await app.answer(fullTest());
+    store().resetFullTest();
+    await app.openResult();
+    assert.equal(app.address(), "/submissions");
   });
 
   it("opens the submissions instead when the Full Test was edited or replaced since", async () => {
@@ -230,11 +278,12 @@ describe("a grading answer for an essay the learner has left", () => {
     await app.submitOn("/full-test");
     await app.back();
     await app.answer(partialTest());
+    assert.equal(store().task1Result?.overallBand, 6);
+    assert.equal(store().task2Error, "Task 2 failed");
     assert.equal(app.notices.length, 1);
     assert.equal(app.notices[0].description, "Task 2 could not be graded. Please resubmit it.");
     await app.openResult();
     assert.equal(app.address(), "/full-test/results");
-    assert.equal(store().task2Error, "Task 2 failed");
   });
 
   it("puts a Task 2 retry into its Full Test only when asked", async () => {
@@ -331,5 +380,7 @@ describe("a grading answer for an essay the learner has left", () => {
     await app.answer(fullTest());
     assert.equal(app.address(), "/full-test/results");
     assert.deepEqual(app.notices, []);
+    await app.back();
+    assert.equal(app.address(), "/results");
   });
 });

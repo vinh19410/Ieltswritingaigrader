@@ -14,6 +14,9 @@ function FullTestRoute() {
   const { isLoaded, isSignedIn } = useAuth();
   const task1Question = useAppFlowStore((state) => state.task1Question);
   const task2Question = useAppFlowStore((state) => state.task2Question);
+  // A graded test stays stored for its results page, and must not be submitted again.
+  const isGraded = useAppFlowStore((state) => Boolean(state.task1Result || state.task2Result));
+  const isExamPage = pathname === "/full-test";
 
   useEffect(() => {
     if (isLoaded && !isSignedIn) {
@@ -22,12 +25,16 @@ function FullTestRoute() {
     }
     if (isLoaded && (!task1Question || !task2Question)) {
       void navigate({ to: "/questions", search: { tab: "full-test" } });
+      return;
     }
-  }, [isLoaded, isSignedIn, navigate, task1Question, task2Question]);
+    if (isLoaded && isExamPage && isGraded) {
+      void navigate({ to: "/full-test/results", replace: true });
+    }
+  }, [isExamPage, isGraded, isLoaded, isSignedIn, navigate, task1Question, task2Question]);
 
   if (!isLoaded || !isSignedIn || !task1Question || !task2Question) return null;
 
-  if (pathname !== "/full-test") return <Outlet />;
+  if (!isExamPage) return <Outlet />;
 
-  return <FullTestSession />;
+  return isGraded ? null : <FullTestSession />;
 }

@@ -74,7 +74,7 @@ export function useFullTestSubmission({
     proctorRef.current?.beginTeardown();
     setIsSubmitting(true);
     const isStillOpen = trackOpenFullTest();
-    const essaysInStore = useAppFlowStore.getState();
+    const atSubmit = useAppFlowStore.getState();
     const { hasSignedOut, hasLeft, notifyResult, notifyError } = trackSubmission();
     try {
       const { data, quota } = await submitFullTestForGrading(task1Payload, task2Payload);
@@ -92,22 +92,25 @@ export function useFullTestSubmission({
 
       if (hasLeft() || !isStillOpen()) {
         queryClient.invalidateQueries({ queryKey: ["submissions"] });
-        notifyResult(() => {
-          // The results page shows the open test only, and saving replaces its essays.
-          const { task1EssayContent, task2EssayContent } = useAppFlowStore.getState();
-          const isUnchanged = task1EssayContent === essaysInStore.task1EssayContent
-            && task2EssayContent === essaysInStore.task2EssayContent;
-          if (!isStillOpen() || !isUnchanged) return "/submissions";
-          saveResults();
-          return "/full-test/results";
-        }, task2Failure);
+        // Save now, not on click: a missed notice must not leave the test open for another
+        // submission. Saving replaces the essays and results, so not if either has changed.
+        const current = useAppFlowStore.getState();
+        const canSave = isStillOpen()
+          && current.task1EssayContent === atSubmit.task1EssayContent
+          && current.task2EssayContent === atSubmit.task2EssayContent
+          && current.task1Result === atSubmit.task1Result
+          && current.task2Result === atSubmit.task2Result;
+        if (canSave) saveResults();
+        // The results page shows the open test only, and that may be another one by then.
+        notifyResult(() => (canSave && isStillOpen() ? "/full-test/results" : "/submissions"), task2Failure);
         return;
       }
 
       saveResults();
       if (quota) setQuotaInfo(quota);
       if (task2Failure) toast.error(task2Failure);
-      void navigate({ to: "/full-test/results" });
+      // The exam is over, so Back must not lead to it.
+      void navigate({ to: "/full-test/results", replace: true });
     } catch (error) {
       queryClient.invalidateQueries({ queryKey: ["quota"] });
       if (hasSignedOut()) return;
