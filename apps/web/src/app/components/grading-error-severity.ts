@@ -12,13 +12,10 @@ export const SEVERITY_ORDER: Record<ErrorSeverity, number> = {
 };
 
 export const SEVERITY_BADGE_CLASS: Record<ErrorSeverity, string> = {
-  critical:
-    "border-transparent bg-red-600 text-white dark:bg-red-700 dark:text-red-50",
-  major:
-    "border-transparent bg-orange-500 text-white dark:bg-orange-600 dark:text-orange-50",
-  minor:
-    "border-transparent bg-yellow-400 text-yellow-950 dark:bg-yellow-600 dark:text-yellow-50",
-  low: "border-transparent bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200",
+  critical: "border-transparent bg-destructive text-destructive-foreground",
+  major: "border-danger-soft-border bg-danger-soft text-danger-soft-foreground",
+  minor: "border-warning-soft-border bg-warning-soft text-warning-soft-foreground",
+  low: "border-border bg-muted text-muted-foreground",
 };
 
 /** Short badge letter per plan: C / M / m / L */

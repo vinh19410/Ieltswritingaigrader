@@ -8,6 +8,15 @@ import enTracking from './locales/en/tracking.json'
 import enSubmission from './locales/en/submission.json'
 import enAuth from './locales/en/auth.json'
 import enMaintenance from './locales/en/maintenance.json'
+import enShell from './locales/en/shell.json'
+import enQuestions from './locales/en/questions.json'
+import enStudio from './locales/en/studio.json'
+import enResults from './locales/en/results.json'
+import enExam from './locales/en/exam.json'
+import enProgress from './locales/en/progress.json'
+import enBilling from './locales/en/billing.json'
+import enLanding from './locales/en/landing.json'
+import enAccount from './locales/en/account.json'
 import viCommon from './locales/vi/common.json'
 import viNav from './locales/vi/nav.json'
 import viOnboarding from './locales/vi/onboarding.json'
@@ -15,14 +24,33 @@ import viTracking from './locales/vi/tracking.json'
 import viSubmission from './locales/vi/submission.json'
 import viAuth from './locales/vi/auth.json'
 import viMaintenance from './locales/vi/maintenance.json'
+import viShell from './locales/vi/shell.json'
+import viQuestions from './locales/vi/questions.json'
+import viStudio from './locales/vi/studio.json'
+import viResults from './locales/vi/results.json'
+import viExam from './locales/vi/exam.json'
+import viProgress from './locales/vi/progress.json'
+import viBilling from './locales/vi/billing.json'
+import viLanding from './locales/vi/landing.json'
+import viAccount from './locales/vi/account.json'
+
+/** Screen readers and the browser's translate prompt read the page language from <html lang>. */
+function syncDocumentLanguage(language: string) {
+  if (typeof document === 'undefined') return
+  // An unknown saved locale falls back to English copy, so report what is actually shown.
+  document.documentElement.lang = i18n.resolvedLanguage ?? language
+}
+
+// Registered before init so the first language is applied too.
+i18n.on('languageChanged', syncDocumentLanguage)
 
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
     resources: {
-      en: { common: enCommon, nav: enNav, onboarding: enOnboarding, tracking: enTracking, submission: enSubmission, auth: enAuth, maintenance: enMaintenance },
-      vi: { common: viCommon, nav: viNav, onboarding: viOnboarding, tracking: viTracking, submission: viSubmission, auth: viAuth, maintenance: viMaintenance },
+      en: { common: enCommon, nav: enNav, onboarding: enOnboarding, tracking: enTracking, submission: enSubmission, auth: enAuth, maintenance: enMaintenance, shell: enShell, questions: enQuestions, studio: enStudio, results: enResults, exam: enExam, progress: enProgress, billing: enBilling, landing: enLanding, account: enAccount },
+      vi: { common: viCommon, nav: viNav, onboarding: viOnboarding, tracking: viTracking, submission: viSubmission, auth: viAuth, maintenance: viMaintenance, shell: viShell, questions: viQuestions, studio: viStudio, results: viResults, exam: viExam, progress: viProgress, billing: viBilling, landing: viLanding, account: viAccount },
     },
     defaultNS: 'common',
     fallbackLng: 'en',
