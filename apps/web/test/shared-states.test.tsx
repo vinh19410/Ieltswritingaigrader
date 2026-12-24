@@ -7,7 +7,7 @@ import { ErrorBoundaryFallback } from "../src/app/components/error-boundary-fall
 import { ErrorState } from "../src/app/components/error-state.tsx";
 import { MeoCam } from "../src/app/components/meo-cam.tsx";
 import { MAIN_CONTENT_ID, PageHeader, SkipToContentLink } from "../src/app/components/page-header.tsx";
-import { ThemeMenuItems, ThemeToggleButton } from "../src/app/components/theme-toggle.tsx";
+import { ThemeToggleButton } from "../src/app/components/theme-toggle.tsx";
 import { NotFoundSection } from "../src/app/not-found-section.tsx";
 import { createTestI18n, renderUnderRoot } from "./render-under-root.tsx";
 
@@ -105,9 +105,9 @@ describe("full-page states", () => {
 });
 
 describe("theme controls", () => {
-  it("render nothing while the theme switch is turned off", async () => {
-    const html = await render(<><ThemeToggleButton /><ThemeMenuItems /></>);
-    assert.match(html, /^<div data-testid="page"><\/div>/);
+  it("name the theme the button switches to", async () => {
+    assert.match(await render(<ThemeToggleButton />), /aria-label="Chuyển sang giao diện tối"/);
+    assert.match(await render(<ThemeToggleButton />, "en"), /aria-label="Switch to [^"]*dark[^"]*"/i);
   });
 });
 

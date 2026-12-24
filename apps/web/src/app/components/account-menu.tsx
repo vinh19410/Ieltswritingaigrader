@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 import { useSidebar } from "./ui/sidebar";
+import { ThemeMenuItems } from "./theme-toggle";
 
 export function AccountMenu() {
   const { user } = useUser();
@@ -111,6 +112,7 @@ export function AccountMenu() {
           <Globe />
           <span>{i18n.language === 'vi' ? t('language.switchToEn') : t('language.switchToVi')}</span>
         </DropdownMenuItem>
+        <ThemeMenuItems />
 
         <DropdownMenuSeparator />
 

@@ -189,27 +189,69 @@ describe("Inter font", () => {
   });
 });
 
+/** Runs a theme script the way the browser would and returns the classes it leaves on <html>. */
+function runThemeScript(script: string, saved: string | null, deviceIsDark: boolean) {
+  const classes = new Set<string>();
+  const style: { colorScheme?: string } = {};
+  const localStorage = { getItem: (key: string) => (key === THEME_STORAGE_KEY ? saved : null) };
+  const matchMedia = () => ({ matches: deviceIsDark });
+  vm.runInNewContext(script, {
+    document: {
+      documentElement: {
+        classList: {
+          add: (...names: string[]) => names.forEach((name) => classes.add(name)),
+          remove: (...names: string[]) => names.forEach((name) => classes.delete(name)),
+        },
+        style,
+      },
+    },
+    localStorage,
+    matchMedia,
+    window: { localStorage, matchMedia },
+  });
+  return { dark: classes.has("dark"), colorScheme: style.colorScheme };
+}
+
+const THEME_CASES: [saved: string | null, deviceIsDark: boolean, dark: boolean][] = [
+  [null, false, false],
+  [null, true, false],
+  ["light", true, false],
+  ["dark", false, true],
+  ["system", false, false],
+  ["system", true, true],
+];
+
 describe("app theme", () => {
-  it("stays light on a dark device with a saved dark choice while the toggle is off", async () => {
-    assert.equal(THEME_TOGGLE_ENABLED, false);
+  const indexHtml = readFileSync(join(WEB_DIR, "index.html"), "utf8");
+  const earlyScript = [...indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map((match) => match[1]!)
+    .find((script) => script.includes("prefers-color-scheme"));
+
+  it("follows the saved choice, and the device only when asked to", async () => {
+    assert.equal(THEME_TOGGLE_ENABLED, true);
     const html = await renderUnderRoot(() => null, await createTestI18n("vi"));
     const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
     assert.ok(script, "the root layout must render the theme provider");
+    for (const [saved, deviceIsDark, dark] of THEME_CASES) {
+      assert.equal(runThemeScript(script, saved, deviceIsDark).dark, dark, `${saved}, dark device: ${deviceIsDark}`);
+    }
+  });
 
-    const classes = new Set(["dark"]);
-    vm.runInNewContext(script, {
-      document: {
-        documentElement: {
-          classList: {
-            add: (...names: string[]) => names.forEach((name) => classes.add(name)),
-            remove: (...names: string[]) => names.forEach((name) => classes.delete(name)),
-          },
-          style: {},
-        },
-      },
-      localStorage: { getItem: (key: string) => (key === THEME_STORAGE_KEY ? "dark" : null) },
-      window: { matchMedia: () => ({ matches: true }) },
-    });
-    assert.deepEqual([...classes], ["light"]);
+  it("starts the page in the same theme before the app has loaded", () => {
+    assert.ok(earlyScript, "index.html must apply the saved theme");
+    for (const [saved, deviceIsDark, dark] of THEME_CASES) {
+      assert.deepEqual(
+        runThemeScript(earlyScript, saved, deviceIsDark),
+        { dark, colorScheme: dark ? "dark" : undefined },
+        `${saved}, dark device: ${deviceIsDark}`,
+      );
+    }
+  });
+
+  it("starts in light when storage is blocked", () => {
+    assert.ok(earlyScript);
+    assert.doesNotThrow(() => vm.runInNewContext(earlyScript, {
+      window: { get localStorage() { throw new Error("blocked"); } },
+    }));
   });
 });
