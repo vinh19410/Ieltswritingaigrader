@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   AlertDialog,
@@ -30,8 +31,14 @@ export function FullTestProctorWarningDialog({
         aria-live="assertive"
       >
         <AlertDialogHeader>
+          <div
+            aria-hidden="true"
+            className="mx-auto flex size-12 items-center justify-center rounded-full border border-danger-soft-border bg-danger-soft text-danger-soft-foreground sm:mx-0"
+          >
+            <TriangleAlert className="size-6" />
+          </div>
           <AlertDialogTitle>{t("fullTest.proctor.warningTitle")}</AlertDialogTitle>
-          <AlertDialogDescription>
+          <AlertDialogDescription className="text-sm leading-5.5 text-foreground">
             {isFinal
               ? t("fullTest.proctor.finalWarning", { count: remainingWarnings })
               : t("fullTest.proctor.remainingWarning", { count: remainingWarnings })}

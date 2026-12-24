@@ -1,1 +1,20 @@
-{}
+{
+  "timer": {
+    "label": "Full Test time left",
+    "fiveMinutes": "Final 5 minutes",
+    "lastMinute": "1 minute left",
+    "expired": "Time is up, submitting"
+  },
+  "session": {
+    "promptLabel": "Prompt",
+    "editorLabel": "Your essay",
+    "resize": "Resize the prompt and essay areas"
+  },
+  "results": {
+    "description": "The overall band follows IELTS weighting: Task 2 counts twice as much as Task 1.",
+    "summaryLabel": "Score overview",
+    "outOf": "out of 9.0",
+    "notGraded": "No score yet",
+    "emptyDescription": "Take a 60-minute Full Test to see your band for both tasks."
+  }
+}

@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Clock } from "lucide-react";
+import { Clock, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "./ui/utils";
+
+const WARNING_THRESHOLD_SECONDS = 5 * 60;
+const LAST_MINUTE_SECONDS = 60;
+
+/** Changes three times per session, so it is safe in a live region. */
+function getTimerNoticeKey(remainingSeconds: number) {
+  if (remainingSeconds <= 0) return "exam:timer.expired" as const;
+  if (remainingSeconds <= LAST_MINUTE_SECONDS) return "exam:timer.lastMinute" as const;
+  if (remainingSeconds <= WARNING_THRESHOLD_SECONDS) return "exam:timer.fiveMinutes" as const;
+  return null;
+}
 
 interface FullTestCountdownTimerProps {
   totalSeconds: number;
@@ -26,10 +37,9 @@ export function FullTestCountdownTimer({
   onTimeUp,
   onTick,
 }: FullTestCountdownTimerProps) {
-  const { t } = useTranslation("common");
+  const { t } = useTranslation("exam");
   const didFireTimeUpRef = useRef(false);
   const [remainingSeconds, setRemainingSeconds] = useState(() => clampSeconds(initialSeconds, totalSeconds));
-  const isWarning = remainingSeconds <= 300;
 
   useEffect(() => {
     setRemainingSeconds(clampSeconds(initialSeconds, totalSeconds));
@@ -54,18 +64,33 @@ export function FullTestCountdownTimer({
 
   const label = useMemo(() => formatTimer(remainingSeconds), [remainingSeconds]);
 
+  const noticeKey = getTimerNoticeKey(remainingSeconds);
+  const notice = noticeKey === null ? null : t(noticeKey);
+  const Icon = notice === null ? Clock : TriangleAlert;
+
   return (
-    <div
-      className={cn(
-        "inline-flex items-center gap-2 rounded-lg border bg-card px-3 py-2 font-semibold tabular-nums",
-        isWarning && "border-destructive/50 bg-destructive/5 text-destructive"
-      )}
-    >
-      <Clock className="size-4" />
-      <span>{label}</span>
-      {isWarning && remainingSeconds > 0 && (
-        <span className="hidden text-xs font-medium sm:inline">{t("fullTest.session.timeWarning")}</span>
-      )}
+    <div className="flex min-w-0 items-center">
+      <div
+        role="timer"
+        aria-label={t("exam:timer.label")}
+        className={cn(
+          "flex h-10 min-w-0 items-center gap-2 rounded-md border px-3",
+          notice === null
+            ? "bg-card text-muted-foreground"
+            : "border-danger-soft-border bg-danger-soft text-danger-soft-foreground",
+        )}
+      >
+        <Icon className="size-4 shrink-0" aria-hidden="true" />
+        <span className={cn("text-base font-bold tabular-nums", notice === null && "text-foreground")}>
+          {label}
+        </span>
+        {notice !== null && <span className="min-w-0 truncate text-xs font-medium">{notice}</span>}
+      </div>
+      {/* Always mounted: screen readers miss a live region that arrives with its text. No status
+          role, because the grading overlay owns the only status on screen while submitting. */}
+      <span aria-live="polite" className="sr-only">
+        {notice}
+      </span>
     </div>
   );
 }

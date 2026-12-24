@@ -1,17 +1,20 @@
 import { useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, History, RotateCcw } from "lucide-react";
+import { History, RotateCcw, TriangleAlert } from "lucide-react";
 import {
   useAppFlowStore,
-  type GradingResult,
+  type FullTestDisplayResult,
   type QuestionSummary,
 } from "../app-flow-store";
 import type { WritingQuestion } from "./writing-questions";
+import { EmptyState } from "./empty-state";
 import { GradingResults } from "./GradingResults";
+import { PageHeader } from "./page-header";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { cn } from "./ui/utils";
 import { fullTestOverallBand } from "./full-test-overall-band";
 import { FullTestNoResponsePanel } from "./full-test-no-response-panel";
 import { getFullTestTaskBand, isNoResponseResult } from "./full-test-result-display";
@@ -34,11 +37,14 @@ function ResultPanel({
   question,
   onNewEssay,
 }: {
-  result: GradingResult;
-  essayContent?: string | null;
-  question?: QuestionSummary | null;
+  result: FullTestDisplayResult;
+  essayContent: string | null;
+  question: QuestionSummary | null;
   onNewEssay: () => void;
 }) {
+  if (isNoResponseResult(result)) {
+    return <FullTestNoResponsePanel question={question} onNewEssay={onNewEssay} />;
+  }
   return (
     <GradingResults
       result={result}
@@ -51,7 +57,7 @@ function ResultPanel({
 }
 
 export function FullTestResults() {
-  const { t } = useTranslation("common");
+  const { t } = useTranslation(["common", "exam"]);
   const navigate = useNavigate();
   const task1Question = useAppFlowStore((state) => state.task1Question);
   const task2Question = useAppFlowStore((state) => state.task2Question);
@@ -88,40 +94,63 @@ export function FullTestResults() {
     });
   };
 
-  const hasBothResults = Boolean(task1Result && task2Result);
+  const taskPanels = [
+    {
+      value: "task1",
+      label: t("fullTest.results.task1Tab"),
+      result: task1Result,
+      essayContent: task1EssayContent,
+      question: task1QuestionSummary,
+    },
+    {
+      value: "task2",
+      label: t("fullTest.results.task2Tab"),
+      result: task2Result,
+      essayContent: task2EssayContent,
+      question: task2QuestionSummary,
+    },
+  ].flatMap(({ result, ...panel }) => (result ? [{ ...panel, result }] : []));
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 md:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-muted-foreground">{t("fullTest.badge")}</p>
-          <h1 className="text-2xl font-bold">{t("fullTest.results.title")}</h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="gap-2" onClick={() => void navigate({ to: "/submissions" })}>
-            <History className="size-4" />
-            {t("fullTest.results.viewHistory")}
-          </Button>
-          <Button className="gap-2" onClick={handleNewTest}>
-            <RotateCcw className="size-4" />
-            {t("fullTest.results.retry")}
-          </Button>
-        </div>
-      </div>
-
-      <FullTestResultsSummary
-        task1Result={task1Result}
-        task2Result={task2Result}
-        averageBand={averageBand}
+    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 md:px-6 2xl:max-w-[1800px]">
+      <PageHeader
+        title={t("fullTest.results.title")}
+        description={taskPanels.length > 0 ? t("exam:results.description") : undefined}
+        actions={
+          <>
+            <Button variant="outline" onClick={() => void navigate({ to: "/submissions" })}>
+              <History aria-hidden="true" />
+              {t("fullTest.results.viewHistory")}
+            </Button>
+            <Button onClick={handleNewTest}>
+              <RotateCcw aria-hidden="true" />
+              {t("fullTest.results.retry")}
+            </Button>
+          </>
+        }
       />
 
+      {taskPanels.length === 0 ? (
+        <EmptyState
+          title={t("fullTest.results.empty")}
+          description={t("exam:results.emptyDescription")}
+        />
+      ) : (
+        <FullTestResultsSummary
+          task1Result={task1Result}
+          task2Result={task2Result}
+          averageBand={averageBand}
+        />
+      )}
+
       {task1Result && !task2Result && (
-        <Alert>
-          <AlertCircle className="size-4" />
+        <Alert variant="destructive">
+          <TriangleAlert aria-hidden="true" />
           <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <span>{task2Error ?? t("fullTest.results.task2Failed")}</span>
             {task2Question && (
-              <Button size="sm" variant="outline" onClick={handleRetryTask2}>
+              <Button size="sm" variant="outline" className="text-foreground" onClick={handleRetryTask2}>
+                <RotateCcw aria-hidden="true" />
                 {t("fullTest.results.retryTask2")}
               </Button>
             )}
@@ -129,78 +158,41 @@ export function FullTestResults() {
         </Alert>
       )}
 
-      <div className="hidden gap-5 2xl:grid 2xl:grid-cols-2">
-        {task1Result && isNoResponseResult(task1Result) ? (
-          <FullTestNoResponsePanel
-            question={task1QuestionSummary}
-            onNewEssay={handleNewTest}
-          />
-        ) : task1Result ? (
-          <ResultPanel
-            result={task1Result}
-            essayContent={task1EssayContent}
-            question={task1QuestionSummary}
-            onNewEssay={handleNewTest}
-          />
-        ) : null}
-        {task2Result && isNoResponseResult(task2Result) ? (
-          <FullTestNoResponsePanel
-            question={task2QuestionSummary}
-            onNewEssay={handleNewTest}
-          />
-        ) : task2Result ? (
-          <ResultPanel
-            result={task2Result}
-            essayContent={task2EssayContent}
-            question={task2QuestionSummary}
-            onNewEssay={handleNewTest}
-          />
-        ) : null}
-      </div>
+      {taskPanels.length > 0 && (
+        <>
+          <div className={cn("hidden gap-6 2xl:grid", taskPanels.length > 1 && "2xl:grid-cols-2")}>
+            {taskPanels.map((panel) => (
+              <section key={panel.value} aria-label={panel.label} className="min-w-0">
+                <ResultPanel
+                  result={panel.result}
+                  essayContent={panel.essayContent}
+                  question={panel.question}
+                  onNewEssay={handleNewTest}
+                />
+              </section>
+            ))}
+          </div>
 
-      <Tabs defaultValue={task1Result ? "task1" : "task2"} className="2xl:hidden">
-        <TabsList className={`grid w-full ${hasBothResults ? "grid-cols-2" : "grid-cols-1"}`}>
-          {task1Result && <TabsTrigger value="task1">{t("fullTest.results.task1Tab")}</TabsTrigger>}
-          {task2Result && <TabsTrigger value="task2">{t("fullTest.results.task2Tab")}</TabsTrigger>}
-        </TabsList>
-        {task1Result && isNoResponseResult(task1Result) ? (
-          <TabsContent value="task1" className="mt-4">
-            <FullTestNoResponsePanel
-              question={task1QuestionSummary}
-              onNewEssay={handleNewTest}
-            />
-          </TabsContent>
-        ) : task1Result ? (
-          <TabsContent value="task1" className="mt-4">
-            <ResultPanel
-              result={task1Result}
-              essayContent={task1EssayContent}
-              question={task1QuestionSummary}
-              onNewEssay={handleNewTest}
-            />
-          </TabsContent>
-        ) : null}
-        {task2Result && isNoResponseResult(task2Result) ? (
-          <TabsContent value="task2" className="mt-4">
-            <FullTestNoResponsePanel
-              question={task2QuestionSummary}
-              onNewEssay={handleNewTest}
-            />
-          </TabsContent>
-        ) : task2Result ? (
-          <TabsContent value="task2" className="mt-4">
-            <ResultPanel
-              result={task2Result}
-              essayContent={task2EssayContent}
-              question={task2QuestionSummary}
-              onNewEssay={handleNewTest}
-            />
-          </TabsContent>
-        ) : null}
-      </Tabs>
-
-      {!task1Result && !task2Result && (
-        <p className="py-12 text-center text-muted-foreground">{t("fullTest.results.empty")}</p>
+          <Tabs defaultValue={taskPanels[0]?.value} className="2xl:hidden">
+            <TabsList className="w-full">
+              {taskPanels.map((panel) => (
+                <TabsTrigger key={panel.value} value={panel.value}>
+                  {panel.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {taskPanels.map((panel) => (
+              <TabsContent key={panel.value} value={panel.value} className="mt-4">
+                <ResultPanel
+                  result={panel.result}
+                  essayContent={panel.essayContent}
+                  question={panel.question}
+                  onNewEssay={handleNewTest}
+                />
+              </TabsContent>
+            ))}
+          </Tabs>
+        </>
       )}
     </div>
   );
