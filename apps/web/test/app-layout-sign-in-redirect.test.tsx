@@ -11,12 +11,12 @@ const { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterP
   "@tanstack/react-router"
 );
 const { I18nextProvider } = await import("react-i18next");
-const { signOut } = await import("../src/app/auth/auth-client.ts");
 const { AuthProvider } = await import("../src/app/auth/auth-context.tsx");
 const { AUTH_TOKEN_STORAGE_KEY, authTokenStore } = await import("../src/app/auth/auth-token-store.ts");
 const { Route: AppRoute } = await import("../src/routes/_app.tsx");
 const { Route: SignInRoute } = await import("../src/routes/_auth/sign-in.tsx");
 const { createTestI18n } = await import("./render-under-root.tsx");
+const { recordSignOut } = await import("./sign-out-events.ts");
 
 const i18n = await createTestI18n("en");
 const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
@@ -67,20 +67,6 @@ async function openApp(url: string, token?: string) {
     return { visited, returnUrl: (router.state.location.search as { returnUrl?: string }).returnUrl };
   };
   return { visited, finishLoading, goBack: () => router.history.back() };
-}
-
-/** The storage events the other tabs get, in order, when one tab signs out. */
-async function recordSignOut(): Promise<Array<{ key: string; newValue: string | null }>> {
-  const events: Array<{ key: string; newValue: string | null }> = [];
-  authTokenStore.set("token");
-  mock.method(globalThis, "fetch", async () => Response.json({ success: true }));
-  Object.assign(window.location, { assign: () => {} });
-  const { setItem, removeItem } = window.localStorage;
-  window.localStorage.setItem = (key, newValue) => { events.push({ key, newValue }); setItem(key, newValue); };
-  window.localStorage.removeItem = (key) => { events.push({ key, newValue: null }); removeItem(key); };
-  await signOut();
-  Object.assign(window.localStorage, { setItem, removeItem });
-  return events;
 }
 
 describe("the app layout without a session", () => {
