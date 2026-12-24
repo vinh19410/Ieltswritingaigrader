@@ -10,6 +10,7 @@ import { MAIN_CONTENT_ID, PageHeader, SkipToContentLink } from "../src/app/compo
 import { ThemeToggleButton } from "../src/app/components/theme-toggle.tsx";
 import { AlertTitle } from "../src/app/components/ui/alert.tsx";
 import { NotFoundSection } from "../src/app/not-found-section.tsx";
+import { Route as RootRoute } from "../src/routes/__root.tsx";
 import { createTestI18n, renderUnderRoot } from "./render-under-root.tsx";
 
 async function render(ui: React.ReactNode, lng: "vi" | "en" = "vi") {
@@ -102,12 +103,19 @@ describe("full-page states", () => {
   });
 
   it("offers a retry after a crash only when one is possible", async () => {
-    const error = new Error("boom");
-    const html = await render(<ErrorBoundaryFallback error={error} resetErrorBoundary={() => {}} />);
+    const html = await render(<ErrorBoundaryFallback resetErrorBoundary={() => {}} />);
     assert.equal(count(html, /<h1/g), 1);
-    assert.match(html, /boom/);
     assert.match(html, /<button/);
-    assert.doesNotMatch(await render(<ErrorBoundaryFallback error={error} />), /<button/);
+    assert.doesNotMatch(await render(<ErrorBoundaryFallback />), /<button/);
+  });
+});
+
+describe("app-wide error page", () => {
+  it("does not show the error text to the reader", async () => {
+    const ErrorPage = RootRoute.options.errorComponent as (props: { error: Error; reset: () => void }) => React.ReactNode;
+    const html = await render(<ErrorPage error={new Error("Cannot read properties of null")} reset={() => {}} />);
+    assert.match(html, /Đã xảy ra lỗi<\/h1>/);
+    assert.doesNotMatch(html, /Cannot read/);
   });
 });
 

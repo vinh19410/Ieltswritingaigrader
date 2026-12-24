@@ -2,13 +2,8 @@ import { useTranslation } from "react-i18next";
 import { StatePage } from "./empty-state";
 import { ErrorState } from "./error-state";
 
-export function ErrorBoundaryFallback({
-  error,
-  resetErrorBoundary,
-}: {
-  error: Error;
-  resetErrorBoundary?: () => void;
-}) {
+/** Says nothing about the cause: React already writes the error to the console. */
+export function ErrorBoundaryFallback({ resetErrorBoundary }: { resetErrorBoundary?: () => void }) {
   const { t } = useTranslation("common");
 
   return (
@@ -16,14 +11,7 @@ export function ErrorBoundaryFallback({
       <ErrorState
         headingLevel={1}
         title={t("errorBoundary.title")}
-        description={
-          <>
-            {t("errorBoundary.desc")}
-            {error.message ? (
-              <span className="mt-2 block text-xs break-words">{error.message}</span>
-            ) : null}
-          </>
-        }
+        description={t("errorBoundary.desc")}
         onRetry={resetErrorBoundary}
         retryLabel={t("errorBoundary.retry")}
       />

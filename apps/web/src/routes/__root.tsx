@@ -24,10 +24,5 @@ function RootLayout() {
 export const Route = createRootRoute({
   component: RootLayout,
   notFoundComponent: NotFoundSection,
-  errorComponent: ({ error }) => (
-    <ErrorBoundaryFallback
-      error={error instanceof Error ? error : new Error(String(error))}
-      resetErrorBoundary={() => window.location.reload()}
-    />
-  ),
+  errorComponent: () => <ErrorBoundaryFallback resetErrorBoundary={() => window.location.reload()} />,
 });
