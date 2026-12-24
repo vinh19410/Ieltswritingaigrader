@@ -40,6 +40,10 @@ Lỗi tìm thấy ở màn khác: sửa **theo danh sách file của pha sở h�
 
 Trang chủ, điều khoản, riêng tư, 404, lỗi toàn trang; onboarding 5 bước; kho đề 4 tab, xem đề, xác nhận Full Test; phòng viết Task 1, Task 2, bài mẫu, hết lượt, đang chấm; kết quả Task 1, Task 2, cuộn tới từng mục; chi tiết bài; phiên Full Test, hộp giám sát, kết quả Full Test; tiến bộ có và không có bài; lịch sử có và trống; bảng xếp hạng; hồ sơ; gói; thanh toán 5 trạng thái; chia sẻ công khai; menu tài khoản mở; admin: câu hỏi, sửa câu hỏi, người dùng, góp ý; đăng nhập và đăng ký (chụp để biết hiện trạng, làm lại ở pha 14).
 
+## Lưu ý từ pha trước
+
+- App dựng hoàn toàn ở trình duyệt nên script chống nháy của `next-themes` có thể không chạy; người chọn Tối có thể thấy nháy nền sáng khi tải trang (suy luận từ code, chưa thử). Kiểm tra trước khi mở nút. Nếu nháy thật, đặt script nhỏ trong `apps/web/index.html` đọc khoá `theme`; file này được phép sửa trong pha 12 cho đúng việc đó.
+
 ## Tiêu chí nghiệm thu
 
 - Đủ ảnh cho mọi màn trên. Màn nào không chụp được thì ghi rõ lý do.

@@ -36,6 +36,10 @@ Phần trên của trang kết quả: thanh cố định, thanh nhảy mục, he
 6. Thẻ lỗi có nhãn chữ "Gốc" và "Sửa". Chuyển chuỗi viết cứng sang `results.json`.
 7. Thanh nhảy mục ẩn liên kết của mục không có dữ liệu.
 
+## Lưu ý từ pha trước
+
+- Ô mã tiêu chí "LR" (`grading-results-score-sections.tsx`, chữ trắng cỡ nhỏ trên `bg-criterion-lr-solid`) chỉ đạt tương phản 3.19. Đổi sang cặp màu đạt ≥ 4.5 ở cả hai chế độ và thêm vào `test/theme-tokens.test.ts` nếu là cặp mới.
+
 ## Tiêu chí nghiệm thu
 
 - Kết quả Task 1, Task 2, bài cũ thiếu điểm mạnh, bài không lỗi, bài dưới số từ: đều không vỡ, không có khối rỗng.

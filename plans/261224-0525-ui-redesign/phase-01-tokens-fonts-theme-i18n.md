@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "Token, font, theme, khung i18n"
-status: pending
+status: done
 depends_on: []
 ---
 
