@@ -1,7 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { useAuth } from "../app/auth/auth-context";
+import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "../app/app-shell";
+import { useSignInRedirect } from "../app/auth/use-sign-in-redirect";
 import { MaintenanceGate } from "../app/components/maintenance-gate";
 import { OnboardingGuard } from "../app/components/onboarding-guard";
 
@@ -18,16 +17,9 @@ function AppLayout() {
 }
 
 function AppLayoutInner() {
-  const { isSignedIn, isLoaded } = useAuth();
-  const navigate = useNavigate();
+  const { isAllowed } = useSignInRedirect();
 
-  useEffect(() => {
-    if (isLoaded && !isSignedIn) {
-      void navigate({ to: "/sign-in" });
-    }
-  }, [isLoaded, isSignedIn, navigate]);
-
-  if (!isLoaded || !isSignedIn) return null;
+  if (!isAllowed) return null;
 
   return (
     <>

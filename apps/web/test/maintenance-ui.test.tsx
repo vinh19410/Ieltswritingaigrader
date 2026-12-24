@@ -156,10 +156,10 @@ describe('Maintenance UI & route wiring', () => {
     assert.match(previewRoute, /isBuildLocked=\{envConfig\.enabled\}/)
 
     const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
-    assert.match(indexHtml, /params\.delete\(['"]maintenance_bypass['"]\)/)
+    assert.match(indexHtml, /searchParams\.delete\(['"]maintenance_bypass['"]\)/)
 
-    const mainTsx = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8')
-    assert.match(mainTsx, /has\(['"]maintenance_bypass['"]\)/)
+    const facebookPixel = readFileSync(new URL('../src/app/facebook-pixel.ts', import.meta.url), 'utf8')
+    assert.match(facebookPixel, /!hasSecretInAddress\(/)
 
     const gateTsx = readFileSync(new URL('../src/app/components/maintenance-gate.tsx', import.meta.url), 'utf8')
     assert.match(gateTsx, /\[bypassOverride,\s*bypassRuntimeOverride,\s*bypassState\.action,\s*envConfig\.bypassKey\]/)

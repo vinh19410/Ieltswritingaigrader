@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { Suspense, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { useAuth } from "../../app/auth/auth-context";
+import { useSignInRedirect } from "../../app/auth/use-sign-in-redirect";
 import { useAppFlowStore } from "../../app/app-flow-store";
 import { EssaySubmission } from "../../app/components/EssaySubmission";
 import { getDefaultSections, type EssaySection } from "../../app/components/essay-submission/structured-essay-form";
@@ -44,43 +44,28 @@ function SubmitError({ error }: { error: Error }) {
 function SubmitRoute() {
   const { questionId } = Route.useParams();
   const { revise, fullTestTask2Retry } = Route.useSearch();
-  const navigate = useNavigate();
-  const { isSignedIn, isLoaded } = useAuth();
-  const returnSearch = new URLSearchParams();
+  const { isAllowed, hasSignedOut } = useSignInRedirect();
+  // Another way of using the editor must not start with what is in this one.
+  const editorKey = `${questionId}:${revise === true}:${fullTestTask2Retry === true}`;
 
-  if (revise) {
-    returnSearch.set("revise", "true");
-  }
-  if (fullTestTask2Retry) {
-    returnSearch.set("fullTestTask2Retry", "true");
-  }
-
-  const returnUrl = `/submit/${encodeURIComponent(questionId)}${returnSearch.size > 0 ? `?${returnSearch}` : ""}`;
-
-  useEffect(() => {
-    if (isLoaded && !isSignedIn) {
-      void navigate({ to: "/sign-in", search: { returnUrl } });
-    }
-  }, [isLoaded, isSignedIn, navigate, returnUrl]);
-
-  if (!isLoaded || !isSignedIn) return <SubmitPending />;
+  if (!isAllowed) return <SubmitPending />;
 
   if (questionId === "custom") {
     return (
       <Suspense fallback={<SubmitPending />}>
-        <CustomSubmitView />
+        <CustomSubmitView key={editorKey} hasSignedOut={hasSignedOut} />
       </Suspense>
     );
   }
 
   return (
     <Suspense fallback={<SubmitPending />}>
-      <QuestionSubmitView questionId={questionId} />
+      <QuestionSubmitView key={editorKey} questionId={questionId} />
     </Suspense>
   );
 }
 
-function CustomSubmitView() {
+function CustomSubmitView({ hasSignedOut }: { hasSignedOut: () => boolean }) {
   const { revise } = Route.useSearch();
   const navigate = useNavigate();
   const storedQuestion = useAppFlowStore((state) => state.selectedQuestion);
@@ -96,10 +81,10 @@ function CustomSubmitView() {
   });
 
   useEffect(() => {
-    if (!customQuestion) {
+    if (!customQuestion && !hasSignedOut()) {
       void navigate({ to: "/questions", search: { tab: "custom" } });
     }
-  }, [customQuestion, navigate]);
+  }, [customQuestion, hasSignedOut, navigate]);
 
   // First load only: a refetch after an error is pending again and must not unmount the editor.
   if (!paywallDisabled && !quotaQuery.isFetched) return <SubmitPending />;

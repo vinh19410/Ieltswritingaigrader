@@ -232,12 +232,44 @@ Không việc nào chặn code (pha 1–5).
 
 **Khoá merge `develop` → `main` vẫn giữ nguyên** tới giờ cutover, xem [mục (g)](#g-thứ-tự-phát-hành).
 
-Bốn góp ý P3 của Code Reviewer tại `367d833`, không chặn merge vào `develop`. Đường dẫn tính từ `apps/web/src/app/`.
+Trạng thái ghi ngày 2026-12-24. Đường dẫn tính từ `apps/web/src/app/`, trừ khi ghi khác.
 
-- [ ] **P3-C (làm trước):** `app-flow-store.ts:264` và `use-full-test-submission.ts`. Kết quả chấm về sau khi đã huỷ bài sẽ đưa bài cũ trở lại ở tab khác.
-- [ ] **P3-A:** `app-flow-store.ts:402-405`. Tín hiệu huỷ đến muộn xoá bài đã lưu của người dùng kế tiếp.
-- [ ] **P3-B:** `app-flow-store.ts:391`. `resetFullTest()` nằm ngoài `try`.
-- [ ] **P3-D:** `auth/auth-error-message.ts:4` thiếu mã `FAILED_TO_CREATE_USER`; `revisionEssayContent` còn ở tab khác sau khi đăng xuất.
+### Đã vào `develop`: PR #316 (merge `e9aa06f`)
+
+Bốn góp ý P3 của Code Reviewer tại `367d833` đã sửa xong:
+
+- [x] **P3-C** (`362f38d`): kết quả chấm về sau khi đã huỷ bài không còn đưa bài cũ trở lại ở tab khác.
+- [x] **P3-A** (`52cc931`): tín hiệu huỷ đến muộn không còn xoá Full Test của người dùng kế tiếp; tín hiệu nay kèm giờ đăng xuất.
+- [x] **P3-B** (`15ae229`): đăng xuất vẫn chạy hết khi trình duyệt chặn `localStorage`.
+- [x] **P3-D** (`5d1b85d`, `e2042e2`): có thông báo riêng cho `FAILED_TO_CREATE_USER`; bài viết đơn, gồm `revisionEssayContent`, được xoá ở mọi tab khi đăng xuất.
+
+### Chưa merge: PR #318 (`fix/auth-return-and-late-results` → `develop`)
+
+Lúc ghi, PR trên GitHub dừng ở `4fc3dc0`; các commit từ `81102f4` trở đi mới có ở máy, chưa push.
+
+- **Trang trắng khi bấm Back** lúc trang đích đang tải sau đăng nhập (`eaaf627`).
+- **Giữ trang đích** qua đăng nhập (`0077e11`), đăng ký và onboarding (`58ba78a`).
+- **Kết quả chấm về muộn** không kéo người dùng khỏi bài đang viết mà hiện thông báo có link (`4fc3dc0`). Kết quả Full Test được lưu ngay nếu bài chưa đổi (`3bef280`), và không ghi đè lần chấm lại Task 2 mới hơn (`f675691`). Câu hỏi tự nhập đang soạn được giữ (`cab34fb`).
+- **Mã chia sẻ** không còn lọt sang Google Analytics, Facebook Pixel và Sentry (`81102f4`).
+- **Đăng xuất ở tab khác** không còn để lại `returnUrl` của người trước ở trang làm bài, Full Test, kết quả Full Test và trang chia sẻ (`7fb9004`).
+
+### Đánh đổi đã chấp nhận
+
+- **Google Analytics:** sau khi mở địa chỉ có mã chia sẻ, các sự kiện tự động của `gtag.js` tắt tới lần tải trang sau. Lượt xem trang vẫn gửi, với địa chỉ đã bỏ mã.
+- **Facebook Pixel** chỉ ghi lượt xem lúc tải trang, không ghi khi chuyển trang trong app, và không ghi gì ở địa chỉ có mã chia sẻ. Cần tính tới điều này nếu bật lại Pixel (`VITE_FB_PIXEL_ID`).
+- **Giai đoạn chuyển phiên bản:** tab còn chạy bản web cũ có thể xoá Full Test người sau vừa mở, hoặc giữ bài của người trước.
+
+### Còn lại, chưa sửa
+
+- [ ] Quên mật khẩu, đặt lại mật khẩu và trang lỗi Google về `/sign-in` không kèm `returnUrl` (`components/auth/forgot-password-form.tsx`, `components/auth/reset-password-form.tsx`, `../routes/_auth/sso-callback.tsx`).
+- [ ] Mở trang `/admin` khi chưa đăng nhập cũng về `/sign-in` không kèm `returnUrl` (`components/admin-gate.tsx`).
+- [ ] Đăng xuất ở tab khác khi bài đang chấm: tab đang chờ còn hỏi trạng thái chấm thêm 1 lần (`grading-job-poller.ts`).
+
+### Chưa kiểm chứng
+
+- Google, email, Turnstile và Discord thật.
+- Safari.
+- Chấm bài AI thật cùng các bản sửa của PR #316 và #318.
 
 ## Cập nhật của Chief (2026-12-24, tra Cloudflare chỉ đọc)
 

@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { sanitizeOnboardingReturnUrl } from "../app/auth-return-url";
 import { ErrorState } from "../app/components/error-state";
 import { WriteBuddyLogo } from "../app/components/writebuddy-logo";
 import { MaintenanceGate } from "../app/components/maintenance-gate";
@@ -8,6 +9,9 @@ import { onboardingStatusQueryOptions } from "../app/server-state-query-options"
 import { useEffect } from "react";
 
 export const Route = createFileRoute("/onboarding")({
+  validateSearch: (search: Record<string, unknown>): { returnUrl?: string } => ({
+    returnUrl: typeof search.returnUrl === "string" ? search.returnUrl : undefined,
+  }),
   component: OnboardingLayout,
 });
 
@@ -22,14 +26,15 @@ function OnboardingLayout() {
 function OnboardingLayoutInner() {
   const navigate = useNavigate();
   const { t } = useTranslation("onboarding");
+  const returnUrl = sanitizeOnboardingReturnUrl(Route.useSearch().returnUrl);
   const { data, isLoading, isError, refetch } = useQuery(onboardingStatusQueryOptions());
 
   useEffect(() => {
     if (isLoading || !data) return;
     if (data.completed) {
-      void navigate({ to: "/questions" });
+      void navigate({ href: returnUrl });
     }
-  }, [data, isLoading, navigate]);
+  }, [data, isLoading, navigate, returnUrl]);
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">

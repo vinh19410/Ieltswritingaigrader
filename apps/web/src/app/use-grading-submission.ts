@@ -5,8 +5,9 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { PRICING_TIERS } from "@writebuddy/contracts";
 import { QuotaExceededError, submitForGrading, submitForGradingWithFile } from "./api-client";
-import { trackOpenFullTest, trackSignOut, useAppFlowStore, type EssaySubmissionPayload } from "./app-flow-store";
+import { trackOpenFullTest, useAppFlowStore, type EssaySubmissionPayload } from "./app-flow-store";
 import { showGradingErrorToast } from "./grading-error-message";
+import { submissionHref, useLateGradingAnswer } from "./use-late-grading-answer";
 
 interface UseGradingSubmissionOptions {
   isRevision?: boolean;
@@ -28,6 +29,7 @@ export function useGradingSubmission({
   const setQuotaInfo = useAppFlowStore((state) => state.setQuotaInfo);
   const setRevisionContent = useAppFlowStore((state) => state.setRevisionContent);
   const queryClient = useQueryClient();
+  const trackSubmission = useLateGradingAnswer();
   // Sync guard: isPending only updates after re-render; double-click in same frame must no-op.
   const submitInFlightRef = useRef(false);
 
@@ -41,21 +43,33 @@ export function useGradingSubmission({
       file ? submitForGradingWithFile(essay, file) : submitForGrading(essay),
     gcTime: 0,
     retry: false,
-    onMutate: () => {
-      const hasSignedOut = trackSignOut();
-      const isFullTestStillOpen = trackOpenFullTest();
-      return { isStillWanted: () => !hasSignedOut() && (!fullTestTask2Retry || isFullTestStillOpen()) };
-    },
-    onSuccess: (result, variables, { isStillWanted }) => {
-      if (!isStillWanted()) {
-        invalidateProgressQueries();
+    onMutate: () => ({
+      ...trackSubmission(),
+      isFullTestStillOpen: trackOpenFullTest(),
+      task2ResultAtSubmit: useAppFlowStore.getState().task2Result,
+    }),
+    onSuccess: (result, variables, submitted) => {
+      const { hasSignedOut, hasLeft, notifyResult, isFullTestStillOpen, task2ResultAtSubmit } = submitted;
+      invalidateProgressQueries();
+      if (hasSignedOut()) return;
+
+      if (hasLeft() || (fullTestTask2Retry && !isFullTestStillOpen())) {
+        queryClient.invalidateQueries({ queryKey: ["submissions"] });
+        notifyResult(() => {
+          // Another retry may have been graded since, and an older result must not replace it.
+          const canSave = fullTestTask2Retry
+            && isFullTestStillOpen()
+            && useAppFlowStore.getState().task2Result === task2ResultAtSubmit;
+          if (!canSave) return submissionHref(result.data.submissionId);
+          setFullTestResult("task2", result.data);
+          return "/full-test/results";
+        });
         return;
       }
 
       if (fullTestTask2Retry) {
         setFullTestResult("task2", result.data);
         setQuotaInfo(result.quota);
-        invalidateProgressQueries();
         void navigate({ to: "/full-test/results" });
         return;
       }
@@ -65,12 +79,16 @@ export function useGradingSubmission({
       }
       setGradingResult(result.data, isRevision);
       setQuotaInfo(result.quota);
-      invalidateProgressQueries();
       void navigate({ to: "/results" });
     },
     onError: (error, variables, submitted) => {
-      if (submitted && !submitted.isStillWanted()) {
+      if (submitted?.hasSignedOut()) {
         queryClient.invalidateQueries({ queryKey: ["quota"] });
+        return;
+      }
+      if (submitted?.hasLeft() || (fullTestTask2Retry && submitted && !submitted.isFullTestStillOpen())) {
+        queryClient.invalidateQueries({ queryKey: ["quota"] });
+        submitted.notifyError(error);
         return;
       }
 

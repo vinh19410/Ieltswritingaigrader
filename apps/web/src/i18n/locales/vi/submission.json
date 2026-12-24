@@ -32,6 +32,9 @@
     "essayTooLong": "Bài chưa được nộp vì vượt giới hạn {{limit, number}} ký tự. Hãy rút ngắn rồi bấm nộp.",
     "fileUnreadable": "Không đọc được bài viết trong tệp này. Hãy chọn tệp khác hoặc dán bài viết vào ô nhập.",
     "quotaExceeded": "Đã hết lượt chấm hôm nay",
+    "lateResult": "Đã có kết quả của bài bạn nộp trước đó.",
+    "openLateResult": "Xem kết quả",
+    "lateError": "Về bài bạn nộp trước đó",
     "questionUnavailable": "Không mở được đề này. Đang quay lại danh sách đề.",
     "copied": "Đã copy!",
     "copyFailed": "Không thể copy"

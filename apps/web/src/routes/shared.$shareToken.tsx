@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useAuth } from "../app/auth/auth-context";
+import { useSignInRedirect } from "../app/auth/use-sign-in-redirect";
 import type { GradingResult } from "../app/app-flow-store";
 import { EmptyState } from "../app/components/empty-state";
 import { GradingResults } from "../app/components/GradingResults";
@@ -29,24 +29,14 @@ function SharedSubmissionPage() {
 
 function SharedSubmissionInner() {
   const { shareToken } = Route.useParams();
-  const { isLoaded, isSignedIn } = useAuth();
-  const navigate = useNavigate();
+  const { isAllowed } = useSignInRedirect();
   const { t } = useTranslation("common");
 
   useEffect(() => {
     maskSharedAnalyticsPath(shareToken);
   }, [shareToken]);
 
-  useEffect(() => {
-    if (isLoaded && !isSignedIn) {
-      void navigate({
-        to: "/sign-in",
-        search: { returnUrl: `/shared/${shareToken}` },
-      });
-    }
-  }, [isLoaded, isSignedIn, navigate, shareToken]);
-
-  if (!isLoaded || !isSignedIn) return null;
+  if (!isAllowed) return null;
 
   return (
     <div className="min-h-dvh bg-background">

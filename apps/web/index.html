@@ -40,27 +40,83 @@
         })();
       </script>
       <!-- Google Analytics 4 -->
-      <script async src="https://www.googletagmanager.com/gtag/js?id=G-H9EJ1RBPK2"></script>
       <script>
         window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        // Disable auto page_view so capability tokens on /shared/* are never sent as page_location.
-        gtag('config', 'G-H9EJ1RBPK2', { send_page_view: false });
+        // Share codes and the maintenance key open things, so Google must never get one.
+        // gtag.js sends events of its own (history changes, scrolls, forms) with the address
+        // and the one before it as they are, and `set` does not reach all of them. So once the
+        // address has had a secret, those stay off until the next page load.
+        // Events sent through gtag() have a clean address and always go out.
+        var GA_OFF = 'ga-disable-G-H9EJ1RBPK2';
+        var hasSeenSecret = false;
+        function gtag(){
+          dataLayer.push(function () { window[GA_OFF] = false; });
+          dataLayer.push(arguments);
+          dataLayer.push(function () { window[GA_OFF] = hasSeenSecret; });
+        }
         (function () {
-          var path = window.location.pathname || '';
-          if (path.indexOf('/shared/') === 0) return;
-          var params = new URLSearchParams(window.location.search || '');
-          params.delete('maintenance_bypass');
-          var qs = params.toString();
-          var cleanSearch = qs ? '?' + qs : '';
-          gtag('event', 'page_view', {
-            page_path: path + cleanSearch,
-            page_location: window.location.origin + path + cleanSearch,
-            page_title: document.title,
+          // Slashes in `returnUrl` are encoded, more than once if one is inside another.
+          // The router ignores case in paths, so these do too.
+          // Keep in sync with hasSecretInAddress in src/app/shared-analytics-hygiene.ts.
+          var SECRET = /(\/|%(25)*2F)shared(\/|%(25)*2F)|maintenance_bypass/i;
+          var reported = '';
+
+          function cleanAddress(href) {
+            var url = new URL(href, window.location.href);
+            url.pathname = url.pathname.replace(/^(\/+shared\/+)[^/]+/i, '$1:shareToken');
+            url.searchParams.delete('maintenance_bypass');
+            url.searchParams.delete('returnUrl');
+            url.hash = '';
+            return url;
+          }
+
+          /** Returns the clean address, or null if it is the same as before. */
+          function useAddress(href) {
+            hasSeenSecret = hasSeenSecret || SECRET.test(String(href));
+            window[GA_OFF] = hasSeenSecret;
+            var url = cleanAddress(href);
+            if (url.href === reported) return null;
+            var parameters = { page_location: url.href };
+            if (reported) parameters.page_referrer = reported;
+            reported = url.href;
+            gtag('set', parameters);
+            return url;
+          }
+
+          function sendPageView(url) {
+            // The app reports these itself, see maskSharedAnalyticsPath.
+            if (/^\/shared\//i.test(url.pathname)) return;
+            gtag('event', 'page_view', {
+              page_path: url.pathname + url.search,
+              page_location: url.href,
+              page_title: document.title,
+            });
+          }
+
+          function onAddressChange(href) {
+            var url = useAddress(href);
+            if (url && hasSeenSecret) sendPageView(url);
+          }
+
+          // Before gtag.js adds its own hooks, so that these run first.
+          ['pushState', 'replaceState'].forEach(function (method) {
+            var original = window.history[method];
+            window.history[method] = function (state, title, url) {
+              if (url != null) onAddressChange(url);
+              return original.apply(this, arguments);
+            };
           });
+          window.addEventListener('popstate', function () { onAddressChange(window.location.href); });
+
+          gtag('js', new Date());
+          var opened = useAddress(window.location.href);
+          // Its automatic page_view has the address as it is, so send a clean one instead.
+          gtag('config', 'G-H9EJ1RBPK2', { send_page_view: false });
+          sendPageView(opened);
         })();
       </script>
+      <!-- After the script above, whose hooks must run first. -->
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-H9EJ1RBPK2"></script>
     </head>
 
     <body>

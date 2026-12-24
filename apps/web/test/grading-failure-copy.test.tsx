@@ -130,7 +130,7 @@ describe("'your writing is still here'", () => {
   it("is backed by every editor", () => {
     const read = (path: string) => readFileSync(join(import.meta.dirname, "../src/app/components", path), "utf8");
     assert.match(read("EssaySubmission.tsx"), /useOpenEditor\(\[essayContent\]\)/);
-    assert.match(read("custom-question-setup.tsx"), /useOpenEditor\(uploadedFile \? \[\] : \[content\]\)/);
+    assert.match(read("custom-question-setup.tsx"), /useOpenEditor\(uploadedFile \? \[\] : \[content\], hasQuestionOrFile\)/);
     assert.match(read("full-test-session.tsx"), /useOpenEditor\(\[sentTask1, sentTask2\]\)/);
   });
 });

@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { completeOnboarding, skipOnboarding } from "../../api-client";
+import { onboardingStatusQueryOptions } from "../../server-state-query-options";
 import { StepChoosePath } from "./step-choose-path";
 import { StepCurrentBand } from "./step-current-band";
 import { StepEntryTest } from "./step-entry-test";
@@ -27,7 +27,6 @@ const STEP_NUMBERS: Record<WizardStep, number> = {
 };
 
 export function OnboardingWizard() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { t } = useTranslation('onboarding');
   const [step, setStep] = useState<WizardStep>("choose-path");
@@ -35,20 +34,26 @@ export function OnboardingWizard() {
   const [targetBand, setTargetBand] = useState<number | null>(null);
   const [source, setSource] = useState<"manual" | "entry-test">("manual");
 
+  /** The onboarding layout then opens the page the user came for. */
+  const markDone = () => {
+    // Do not wait for the refetch: with the old status, that page would send the user back here.
+    queryClient.setQueryData(onboardingStatusQueryOptions().queryKey, (status) =>
+      status && { ...status, completed: true });
+    void queryClient.invalidateQueries({ queryKey: ["onboarding"] });
+  };
+
   const skipMutation = useMutation({
     mutationFn: skipOnboarding,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["onboarding"] });
-      void navigate({ to: "/questions" });
+      markDone();
     },
   });
 
   const completeMutation = useMutation({
     mutationFn: completeOnboarding,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["onboarding"] });
+      markDone();
       void queryClient.invalidateQueries({ queryKey: ["user-settings"] });
-      void navigate({ to: "/questions" });
     },
   });
 

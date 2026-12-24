@@ -6,7 +6,7 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Button } from "../ui/button";
 import { Alert, AlertDescription } from "../ui/alert";
-import { sanitizeAuthReturnUrl } from "../../auth-return-url";
+import { forwardReturnUrl, sanitizeAuthReturnUrl } from "../../auth-return-url";
 import { authClient } from "../../auth/auth-client";
 import { authErrorMessageKey, settleAuthCall } from "../../auth/auth-error-message";
 import { isGoogleSignInEnabled, startGoogleSignIn } from "../../auth/google-sign-in";
@@ -139,7 +139,7 @@ export function CustomSignInForm({ returnUrl, hasDeadVerifyLink = false }: Custo
         <Button
           variant="link"
           className="h-auto px-0 py-1"
-          onClick={() => void navigate({ to: "/sign-up" })}
+          onClick={() => void navigate({ to: "/sign-up", search: forwardReturnUrl(returnUrl) })}
         >
           {t('signIn.signUpLink')}
         </Button>

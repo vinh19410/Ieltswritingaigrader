@@ -80,7 +80,8 @@ export function CustomQuestionSetup({
   const trimmedPrompt = prompt.trim();
   const content = essayText.trim();
   const totalWords = countWords(essayText);
-  useOpenEditor(uploadedFile ? [] : [content]);
+  const hasQuestionOrFile = Boolean(trimmedPrompt || promptImageDataUrl || uploadedFile);
+  useOpenEditor(uploadedFile ? [] : [content], hasQuestionOrFile);
 
   const quotaResetAt = !paywallDisabled && quotaQuery.data?.remaining === 0 ? quotaQuery.data.resetAt : undefined;
   const blockedReason = isGrading
@@ -103,7 +104,7 @@ export function CustomQuestionSetup({
 
   // Sticky: clearing the form to start over must not swap it for the quota screen.
   const hasHadInput = useRef(false);
-  if (trimmedPrompt || content || promptImageDataUrl || uploadedFile) hasHadInput.current = true;
+  if (content || hasQuestionOrFile) hasHadInput.current = true;
 
   function handleTaskChange(nextTask: WritingTaskType) {
     if (isGrading) return;
