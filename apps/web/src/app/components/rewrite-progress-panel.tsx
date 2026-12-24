@@ -30,15 +30,18 @@ export function RewriteProgressPanel({ isFetching }: { isFetching: boolean }) {
     : t(`rewritePhases.${currentPhase}`);
 
   return (
-    <div className="flex flex-col gap-3" role="status" aria-live="polite">
-      <p className="text-sm font-medium text-foreground">{phaseText}</p>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-primary/20">
+    <div className="flex flex-col gap-3 rounded-lg border border-brand-soft-border bg-brand-soft px-4 py-3.5 text-brand-soft-foreground">
+      {/* Only the sentence is announced; the bar moves several times a second. */}
+      <p role="status" className="text-sm leading-5.5 font-semibold">
+        {phaseText}
+      </p>
+      <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-brand-soft-border">
         <div
-          className={cn("h-full bg-primary", !prefersReducedMotion && "transition-[width] duration-300 ease-out")}
+          className={cn("h-full rounded-full bg-primary", !prefersReducedMotion && "transition-[width] duration-300 ease-out")}
           style={{ width: `${progress}%` }}
         />
       </div>
-      <p className="text-sm text-muted-foreground">{t("estimateSeconds", { seconds: "45-60" })}</p>
+      <p className="text-[0.8125rem] leading-5">{t("estimateSeconds", { seconds: "45-60" })}</p>
     </div>
   );
 }

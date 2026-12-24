@@ -66,5 +66,51 @@
     "sentenceStructureVariety": "Sentence structure variety",
     "grammarAccuracy": "Grammar accuracy",
     "punctuationUsage": "Punctuation"
+  },
+  "logic": {
+    "itemLabel": "Argument {{index}}"
+  },
+  "paragraphs": {
+    "title": "Paragraph by paragraph",
+    "rewriteLabel": "Suggested rewrite",
+    "names": {
+      "introduction": "Introduction",
+      "overview": "Overview",
+      "body1": "Body paragraph 1",
+      "body2": "Body paragraph 2",
+      "conclusion": "Conclusion"
+    }
+  },
+  "rewrite": {
+    "title": "Rewritten essay",
+    "subtitle": "Rewritten from your own ideas. Phrases worth learning are highlighted.",
+    "essayTitle": "The finished essay",
+    "collocationsTitle": "Useful words and phrases",
+    "error": "We could not create the rewrite. Your grading results are not affected.",
+    "errorFinal": "We still could not create the rewrite. Your grading results are not affected. Open this essay again from History in a few minutes.",
+    "retry": "Try again",
+    "yourEssay": "Your essay",
+    "suggestedEssay": "Rewritten essay",
+    "bandChange": "{{criterion}}: from band {{from}} to {{to}}",
+    "bandSame": "{{criterion}}: band {{to}}, unchanged",
+    "band": "{{criterion}}: band {{to}}",
+    "wordCount": "Words: {{count}}"
+  },
+  "share": {
+    "copyFailed": "Could not copy. The link is selected, so you can copy it yourself.",
+    "loadFailed": "Could not load the sharing status.",
+    "retry": "Try again"
+  },
+  "detail": {
+    "back": "Back to History",
+    "title": "Essay submitted on {{date}}",
+    "ungraded": {
+      "title": "This essay has no results yet",
+      "description": "It may still be being graded, or that grading attempt did not succeed. Reload in a few minutes. If there is still no result, you can submit the essay again.",
+      "reload": "Reload results",
+      "reloading": "Reloading…",
+      "reloadFailed": "Could not reload. Check your connection and try again.",
+      "essayTitle": "The essay you submitted"
+    }
   }
 }

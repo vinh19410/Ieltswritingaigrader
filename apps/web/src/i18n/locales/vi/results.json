@@ -66,5 +66,51 @@
     "sentenceStructureVariety": "Đa dạng cấu trúc câu",
     "grammarAccuracy": "Ngữ pháp chính xác",
     "punctuationUsage": "Dấu câu"
+  },
+  "logic": {
+    "itemLabel": "Lập luận {{index}}"
+  },
+  "paragraphs": {
+    "title": "Phân tích từng đoạn văn",
+    "rewriteLabel": "Gợi ý viết lại",
+    "names": {
+      "introduction": "Giới thiệu",
+      "overview": "Tổng quan",
+      "body1": "Thân bài 1",
+      "body2": "Thân bài 2",
+      "conclusion": "Kết luận"
+    }
+  },
+  "rewrite": {
+    "title": "Bài viết lại",
+    "subtitle": "Viết lại từ chính ý của bạn. Cụm từ nên học được tô màu.",
+    "essayTitle": "Bài viết hoàn thiện",
+    "collocationsTitle": "Từ vựng và cụm từ nổi bật",
+    "error": "Chưa tạo được bài viết lại. Kết quả chấm của bạn không bị ảnh hưởng.",
+    "errorFinal": "Vẫn chưa tạo được bài viết lại. Kết quả chấm của bạn không bị ảnh hưởng. Hãy mở lại bài này từ mục Lịch sử sau ít phút.",
+    "retry": "Thử lại",
+    "yourEssay": "Bài của bạn",
+    "suggestedEssay": "Bài viết lại",
+    "bandChange": "{{criterion}}: từ band {{from}} lên {{to}}",
+    "bandSame": "{{criterion}}: band {{to}}, không đổi",
+    "band": "{{criterion}}: band {{to}}",
+    "wordCount": "{{count}} từ"
+  },
+  "share": {
+    "copyFailed": "Chưa sao chép được. Link đã được chọn sẵn, hãy sao chép thủ công.",
+    "loadFailed": "Chưa tải được trạng thái chia sẻ.",
+    "retry": "Thử lại"
+  },
+  "detail": {
+    "back": "Về Lịch sử",
+    "title": "Bài nộp ngày {{date}}",
+    "ungraded": {
+      "title": "Bài này chưa có kết quả chấm",
+      "description": "Bài có thể đang được chấm, hoặc lần chấm đó không thành công. Hãy tải lại sau ít phút. Nếu vẫn chưa có kết quả, bạn có thể nộp lại bài.",
+      "reload": "Tải lại kết quả",
+      "reloading": "Đang tải lại…",
+      "reloadFailed": "Chưa tải lại được. Kiểm tra kết nối rồi thử lại.",
+      "essayTitle": "Bài bạn đã nộp"
+    }
   }
 }
