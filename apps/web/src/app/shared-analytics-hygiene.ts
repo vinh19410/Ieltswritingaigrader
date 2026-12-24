@@ -56,60 +56,38 @@ type SentryLikeEvent = {
 };
 
 export function scrubSharedTokenFromSentryEvent<T extends SentryLikeEvent>(event: T): T {
-  const clone: T = {
-    ...event,
-    request: event.request
-      ? { ...event.request, ...(event.request.headers ? { headers: { ...event.request.headers } } : {}) }
-      : event.request,
-    extra: event.extra ? { ...event.extra } : event.extra,
-    tags: event.tags ? { ...event.tags } : event.tags,
-    breadcrumbs: event.breadcrumbs ? event.breadcrumbs.map((b) => ({ ...b, data: b.data ? { ...b.data } : b.data })) : event.breadcrumbs,
-    contexts: event.contexts ? { ...event.contexts } : event.contexts,
-    exception: event.exception ? structuredClone(event.exception) : event.exception,
-  };
+  const request = maskedCopy(event.request);
+  if (request?.url && event.request?.url) request.url = maskSharedLocation(event.request.url);
 
-  if (clone.request?.url) {
-    clone.request.url = maskSharedLocation(clone.request.url);
-  }
-  scrubObjectStrings(clone.request?.headers);
-  if (typeof clone.transaction === "string") {
-    clone.transaction = scrubSharedTokenText(clone.transaction);
-  }
-  if (typeof clone.message === "string") {
-    clone.message = scrubSharedTokenText(clone.message);
-  }
-  // Sentry names the page address as the file of an error that has no stack.
-  scrubObjectStrings(clone.exception);
-  scrubObjectStrings(clone.extra);
-  scrubObjectStrings(clone.tags);
-  scrubObjectStrings(clone.contexts);
-  if (clone.breadcrumbs) {
-    for (const crumb of clone.breadcrumbs) {
-      if (typeof crumb.message === "string") {
-        crumb.message = scrubSharedTokenText(crumb.message);
-      }
-      scrubObjectStrings(crumb.data);
-    }
-  }
-  return clone;
+  return {
+    ...event,
+    request,
+    transaction: maskedCopy(event.transaction),
+    message: maskedCopy(event.message),
+    // Sentry names the page address as the file of an error that has no stack.
+    exception: maskedCopy(event.exception),
+    extra: maskedCopy(event.extra),
+    tags: maskedCopy(event.tags),
+    contexts: maskedCopy(event.contexts),
+    breadcrumbs: maskedCopy(event.breadcrumbs),
+  };
 }
 
-function scrubObjectStrings(value: unknown): void {
-  if (!value || typeof value !== "object") return;
-  if (Array.isArray(value)) {
-    for (let i = 0; i < value.length; i += 1) {
-      const item = value[i];
-      if (typeof item === "string") value[i] = scrubSharedTokenText(item);
-      else scrubObjectStrings(item);
-    }
-    return;
-  }
-  const record = value as Record<string, unknown>;
-  for (const key of Object.keys(record)) {
-    const current = record[key];
-    if (typeof current === "string") record[key] = scrubSharedTokenText(current);
-    else scrubObjectStrings(current);
-  }
+/**
+ * Copies the value with every string in it masked. Not `structuredClone`: some browsers do
+ * not have it, and it throws on functions, which would replace the error being reported.
+ */
+function maskedCopy<T>(value: T, copies = new WeakMap<object, unknown>()): T {
+  if (typeof value === "string") return scrubSharedTokenText(value) as T;
+  if (!value || typeof value !== "object") return value;
+  const known = copies.get(value);
+  if (known) return known as T;
+
+  const copy = (Array.isArray(value) ? [] : {}) as Record<string, unknown>;
+  // Before its contents, which may refer back to it.
+  copies.set(value, copy);
+  for (const [key, item] of Object.entries(value)) copy[key] = maskedCopy(item, copies);
+  return copy as T;
 }
 
 function scrubSharedTokenText(value: string): string {

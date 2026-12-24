@@ -178,6 +178,56 @@ describe("page address sent to Sentry", () => {
   });
 });
 
+describe("an error sent to Sentry", () => {
+  const url = `${ORIGIN}/shared/${CODE}`;
+  const createEvent = () => ({
+    message: `Failed at ${url}`,
+    request: { url, headers: { Referer: url } },
+    exception: { values: [{ value: `Cannot open ${url}`, stacktrace: { frames: [{ filename: url, lineno: 3 }] } }] },
+    extra: { page: { urls: [url] } },
+    tags: { page: url },
+    contexts: { page: { url } },
+    breadcrumbs: [{ message: url, data: { request: { url } } }],
+  });
+
+  it("is masked in a browser without structuredClone", () => {
+    const { structuredClone } = globalThis;
+    Reflect.deleteProperty(globalThis, "structuredClone");
+    try {
+      const event = scrubSharedTokenFromSentryEvent(createEvent());
+      assert.equal(event.exception.values[0]?.value, `Cannot open ${ORIGIN}/shared/:shareToken`);
+      assert.equal(JSON.stringify(event).includes(CODE), false);
+    } finally {
+      globalThis.structuredClone = structuredClone;
+    }
+  });
+
+  it("is masked when it holds something that cannot be cloned", () => {
+    const handler = () => {};
+    const event = scrubSharedTokenFromSentryEvent({
+      exception: { values: [{ value: `Cannot open ${url}`, mechanism: { data: { handler } } }] },
+    });
+    assert.deepEqual(event.exception.values, [
+      { value: `Cannot open ${ORIGIN}/shared/:shareToken`, mechanism: { data: { handler } } },
+    ]);
+  });
+
+  it("is masked when it refers to itself", () => {
+    const state: Record<string, unknown> = { url };
+    state.self = state;
+    const { extra } = scrubSharedTokenFromSentryEvent({ extra: { state } });
+    const masked = extra.state as typeof state;
+    assert.equal(masked.url, `${ORIGIN}/shared/:shareToken`);
+    assert.equal(masked.self, masked);
+  });
+
+  it("does not change what the app still uses", () => {
+    const original = createEvent();
+    assert.equal(JSON.stringify(scrubSharedTokenFromSentryEvent(original)).includes(CODE), false);
+    assert.deepEqual(original, createEvent());
+  });
+});
+
 describe("page address sent to Facebook", () => {
   const realWindow = globalThis.window;
   const realDocument = globalThis.document;
