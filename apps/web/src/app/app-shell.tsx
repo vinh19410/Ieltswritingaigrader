@@ -10,7 +10,7 @@ import {
 import { AppSidebarMenu, useRemainingGradings } from "./components/app-sidebar-menu";
 import { MAIN_CONTENT_ID, PageHeader, SkipToContentLink } from "./components/page-header";
 import { RenewalReminderBanner } from "./components/renewal-reminder-banner";
-import { GlobalFeedbackFab } from "./components/global-feedback-fab";
+import { GlobalFeedbackButton } from "./components/global-feedback-button";
 import { VersionBadge } from "./components/version-badge";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "./components/ui/sidebar";
 
@@ -47,7 +47,7 @@ export function AppShell() {
         <div
           id={MAIN_CONTENT_ID}
           tabIndex={-1}
-          className="group/main mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-6 px-4 pt-4 pb-20 outline-none md:px-6 md:pt-7"
+          className="group/main mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-6 px-4 pt-4 pb-8 outline-none md:px-6 md:pt-7"
         >
           <RenewalReminderBanner />
 
@@ -63,7 +63,6 @@ export function AppShell() {
           </footer>
         </div>
       </SidebarInset>
-      <GlobalFeedbackFab />
     </SidebarProvider>
   );
 }
@@ -96,6 +95,7 @@ function PhoneTopBar() {
           {t("gradingsLeft", gradings)}
         </p>
       ) : null}
+      <GlobalFeedbackButton className="size-11 shrink-0 p-0" labelClassName="sr-only" />
     </header>
   );
 }

@@ -1,8 +1,8 @@
 /**
- * Route-aware visibility for the global product-feedback FAB.
+ * Route-aware visibility for the product-feedback button.
  * Hide only during an active timed Full Test session — not on results.
  */
-export function shouldShowGlobalFeedbackFab(params: {
+export function shouldShowGlobalFeedback(params: {
   pathname: string;
   hasFullTestQuestions: boolean;
 }): boolean {

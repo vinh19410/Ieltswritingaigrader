@@ -374,8 +374,8 @@
     "next": "Next"
   },
   "feedback": {
-    "fabLabel": "Feedback",
-    "fabAria": "Send product feedback",
+    "openLabel": "Feedback",
+    "openAria": "Send product feedback",
     "title": "Send feedback",
     "description": "Tell us about a bug, idea, or grading experience. Essay content is never included.",
     "typeLabel": "Type",

@@ -1,13 +1,13 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { GlobalFeedbackFab } from "../app/components/global-feedback-fab";
+import { GlobalFeedbackButton } from "../app/components/global-feedback-button";
 import { MaintenanceGate } from "../app/components/maintenance-gate";
 import { MAIN_CONTENT_ID, SkipToContentLink } from "../app/components/page-header";
 import { ProductDeviceGuard, requiresWritingDevice } from "../app/components/product-device-guard";
 import { WriteBuddyIcon } from "../app/components/writebuddy-logo";
 import { useAppFlowStore } from "../app/app-flow-store";
-import { shouldShowGlobalFeedbackFab } from "../app/feedback-visibility";
+import { shouldShowGlobalFeedback } from "../app/feedback-visibility";
 
 export const Route = createFileRoute("/_fullscreen")({
   component: FullscreenLayout,
@@ -30,7 +30,7 @@ function FullscreenLayoutInner() {
   );
   // Hide SPA back escape hatch while the timed Full Test session is active.
   const hideBack = pathname === "/full-test" && hasFullTestQuestions;
-  const showFeedbackFab = shouldShowGlobalFeedbackFab({
+  const showFeedback = shouldShowGlobalFeedback({
     pathname,
     hasFullTestQuestions,
   });
@@ -60,12 +60,14 @@ function FullscreenLayoutInner() {
               <WriteBuddyIcon size={16} />
               WriteBuddy
             </div>
+            {showFeedback ? (
+              <GlobalFeedbackButton className="ml-auto max-sm:size-11 max-sm:p-0" labelClassName="max-sm:sr-only" />
+            ) : null}
           </header>
 
           <main id={MAIN_CONTENT_ID} tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-y-auto outline-none">
             <Outlet />
           </main>
-          {showFeedbackFab ? <GlobalFeedbackFab /> : null}
         </div>
       </ProductDeviceGuard>
   );

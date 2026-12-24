@@ -18,6 +18,7 @@ import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
 import { usePaywallDisabled } from "../hooks/use-paywall-disabled";
 import { userSettingsQueryOptions, quotaQueryOptions, trackingProgressQueryOptions } from "../server-state-query-options";
 import { AccountMenu } from "./account-menu";
+import { GlobalFeedbackButton } from "./global-feedback-button";
 import { Button } from "./ui/button";
 import {
   Sidebar,
@@ -151,6 +152,14 @@ export function AppSidebarMenu({
             </Link>
           </Button>
         ) : null}
+
+        {/* On phones the drawer closes over it, so the top bar carries this button instead. */}
+        {isMobile ? null : (
+          <GlobalFeedbackButton
+            className="w-full justify-start px-2 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
+            labelClassName="group-data-[collapsible=icon]:hidden"
+          />
+        )}
 
         <AccountMenu />
       </SidebarFooter>
