@@ -53,6 +53,8 @@ let unmount = () => {};
 async function openPage(url: string, { isSignedIn }: { isSignedIn: boolean }) {
   store().setSelectedQuestion(CUSTOM);
   store().setFullTestQuestions(TASK_1, TASK_2);
+  // Before any sign-out of the test: one that started later would not be discarded.
+  useAppFlowStore.setState({ fullTestTimerStartedAt: Date.now() - 60_000 });
   if (url === "/full-test/results") {
     store().setFullTestResult("task1", {
       status: "no_response", essay: { task: "task1", type: "bar chart", question: "Q", content: "" },
@@ -109,25 +111,33 @@ async function openPage(url: string, { isSignedIn }: { isSignedIn: boolean }) {
   return visited;
 }
 
-/** What this tab hears from another one. Each event is a task of its own, so the page may render in between. */
-async function hear(events: Array<{ key: string; newValue: string | null }>) {
+/**
+ * What this tab hears from another one. Each event is a task of its own, so the page may render
+ * in between, or not when `isAtOnce`. A tab that was frozen hears it late: by then the storage
+ * holds the token of whoever signed in after that, `tokenNow`.
+ */
+async function hear(
+  events: Array<{ key: string; newValue: string | null }>,
+  { tokenNow, isAtOnce = false }: { tokenNow?: string; isAtOnce?: boolean } = {},
+) {
   window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+  if (tokenNow) window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, tokenNow);
   for (const event of events) {
     window.dispatchEvent(Object.assign(new Event("storage"), event));
-    await settle();
+    if (!isAtOnce) await settle();
   }
   await settle();
 }
 
-function mockApi() {
+function mockApi(user = USER) {
   mock.method(globalThis, "fetch", async (input: string | URL | Request) =>
     String(input instanceof Request ? input.url : input).endsWith("/get-session")
-      ? Response.json({ user: USER, session: { id: "s1" } })
+      ? Response.json({ user, session: { id: "s1" } })
       : new Promise<Response>(() => {}));
 }
 
 describe("a page outside the app layout without a session", () => {
-  beforeEach(mockApi);
+  beforeEach(() => mockApi());
   afterEach(() => {
     unmount();
     authTokenStore.clear();
@@ -159,5 +169,30 @@ describe("a page outside the app layout without a session", () => {
       await hear(events);
       assert.deepEqual(visited, ["/sign-in"]);
     });
+  }
+
+  for (const [page, questionsPage] of [
+    ["/submit/custom", "/questions?tab=custom"],
+    ["/full-test", "/questions?tab=full-test"],
+    ["/full-test/results", "/questions?tab=full-test"],
+  ] as const) {
+    for (const [who, nextUser] of [["the same user", USER], ["someone else", { ...USER, id: "u2" }]] as const) {
+      for (const isAtOnce of [true, false]) {
+        it(`${page} is left when a frozen tab hears ${isAtOnce ? "at once" : "bit by bit"} that ${who} signed in after a sign-out`, async () => {
+          const events = await recordSignOut();
+          mock.restoreAll();
+          mockApi();
+          const visited = await openPage(page, { isSignedIn: true });
+          assert.deepEqual(visited, []);
+          mock.restoreAll();
+          mockApi(nextUser);
+          await hear(
+            [...events, { key: AUTH_TOKEN_STORAGE_KEY, newValue: "token-2" }],
+            { tokenNow: "token-2", isAtOnce },
+          );
+          assert.deepEqual(visited, [questionsPage]);
+        });
+      }
+    }
   }
 });
