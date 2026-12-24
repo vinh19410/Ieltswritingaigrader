@@ -1,6 +1,6 @@
 import { HTTPException } from 'hono/http-exception';
-import { authUsers, toUtcIso24, type WriteBuddyD1Db } from '@writebuddy/db-d1';
-import { eq } from 'drizzle-orm';
+import { authUsers, shareComments, toUtcIso24, type WriteBuddyD1Db } from '@writebuddy/db-d1';
+import { and, eq } from 'drizzle-orm';
 import type { WorkerEnv } from '../env';
 import { getAuthUser } from './auth-user-directory';
 import { validateImageFile } from './image-upload-validation';
@@ -34,8 +34,43 @@ async function deleteQuietly(bucket: R2Bucket, key: string): Promise<void> {
 }
 
 /**
- * Stores the new image first, then points the profile at it, then removes the
- * old file, so a failure at any step never leaves a profile with a dead image.
+ * Points the profile and the user's public comments, which keep a copy of the
+ * image URL, at the new image in one transaction. Anonymous comments stay blank.
+ */
+async function switchImage(
+  db: WriteBuddyD1Db,
+  userId: string,
+  oldUrl: string | null,
+  newUrl: string,
+  now: Date,
+): Promise<void> {
+  // Written directly: the Better Auth hook refuses `image` changes from clients.
+  const updateProfile = db
+    .update(authUsers)
+    .set({ image: newUrl, updatedAt: toUtcIso24(now) })
+    .where(eq(authUsers.id, userId));
+  if (!oldUrl) {
+    await updateProfile;
+    return;
+  }
+  await db.batch([
+    updateProfile,
+    db
+      .update(shareComments)
+      .set({ avatarUrl: newUrl })
+      .where(
+        and(
+          eq(shareComments.commenterUserId, userId),
+          eq(shareComments.identityMode, 'public'),
+          eq(shareComments.avatarUrl, oldUrl),
+        ),
+      ),
+  ]);
+}
+
+/**
+ * Stores the new image first, then switches every reference to it, then removes
+ * the old file, so a failure at any step never leaves a dead image behind.
  */
 export async function uploadUserAvatar(
   db: WriteBuddyD1Db,
@@ -60,11 +95,7 @@ export async function uploadUserAvatar(
   await bucket.put(key, image.bytes, { httpMetadata: { contentType: image.mime } });
 
   try {
-    // Written directly: the Better Auth hook refuses `image` changes from clients.
-    await db
-      .update(authUsers)
-      .set({ image: imageUrl, updatedAt: toUtcIso24(now) })
-      .where(eq(authUsers.id, userId));
+    await switchImage(db, userId, user.image, imageUrl, now);
   } catch (err) {
     await deleteQuietly(bucket, key);
     throw err;

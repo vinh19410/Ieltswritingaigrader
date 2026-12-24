@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:test';
-import { authUsers, createD1Client } from '@writebuddy/db-d1';
+import { authUsers, createD1Client, shareComments, submissionShares } from '@writebuddy/db-d1';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorkerEnv } from '../src/env';
@@ -62,6 +62,40 @@ async function setImage(image: string) {
     .update(authUsers)
     .set({ image })
     .where(eq(authUsers.id, USER_ID));
+}
+
+const COMMENTED_AT = '2026-12-01T00:00:00.000Z';
+
+/** Seeds comments by id; the image URL is a copy, as when a comment is posted. */
+async function seedComments(
+  rows: Array<{ id: string; by?: string; mode?: 'public' | 'anonymous'; avatarUrl: string | null }>,
+) {
+  const db = createD1Client(env.DB, 'first-primary');
+  const times = { createdAt: COMMENTED_AT, updatedAt: COMMENTED_AT };
+  await db.insert(submissionShares).values({
+    id: 'share_1',
+    shareToken: 'share_token_1',
+    submissionId: 'submission_1',
+    userId: OTHER_ID,
+    ...times,
+  });
+  await db.insert(shareComments).values(
+    rows.map(({ id, by = USER_ID, mode = 'public', avatarUrl }) => ({
+      id,
+      shareId: 'share_1',
+      commenterUserId: by,
+      identityMode: mode,
+      avatarUrl,
+      content: 'Nice essay',
+      ...times,
+    })),
+  );
+}
+
+async function commentAvatars(): Promise<Record<string, string | null>> {
+  const rows = await createD1Client(env.DB, 'first-primary').select().from(shareComments);
+  expect(rows.every((row) => row.updatedAt === COMMENTED_AT)).toBe(true);
+  return Object.fromEntries(rows.map((row) => [row.id, row.avatarUrl]));
 }
 
 describe('POST /user/avatar', () => {
@@ -138,6 +172,50 @@ describe('POST /user/avatar', () => {
     expect(objects.size).toBe(0);
     expect(deleted).toHaveLength(1);
     expect((await storedUser())?.image).toBeNull();
+  });
+
+  it('moves the user’s own public comments to the new image and nothing else', async () => {
+    const { bucket, deleted } = makeBucket();
+    const first = await upload(png(), { R2_BUCKET: bucket });
+    const { imageUrl: oldUrl } = (await first.json()) as { imageUrl: string };
+    const google = 'https://lh3.googleusercontent.com/a/photo';
+    await seedComments([
+      { id: 'mine', avatarUrl: oldUrl },
+      { id: 'mine_other_image', avatarUrl: google },
+      { id: 'mine_anonymous', mode: 'anonymous', avatarUrl: null },
+      { id: 'someone_else', by: OTHER_ID, avatarUrl: oldUrl },
+    ]);
+
+    const second = await upload(png(), { R2_BUCKET: bucket });
+    const { imageUrl: newUrl } = (await second.json()) as { imageUrl: string };
+    expect(await commentAvatars()).toEqual({
+      mine: newUrl,
+      mine_other_image: google,
+      mine_anonymous: null,
+      someone_else: oldUrl,
+    });
+    expect(deleted).toEqual([oldUrl.slice(PUBLIC_URL.length + 1)]);
+  });
+
+  it('keeps the profile, the comments and the old file when the comments cannot be updated', async () => {
+    const { bucket, objects } = makeBucket();
+    const first = await upload(png(), { R2_BUCKET: bucket });
+    const { imageUrl: oldUrl } = (await first.json()) as { imageUrl: string };
+    await seedComments([{ id: 'mine', avatarUrl: oldUrl }]);
+
+    // A trigger fails inside D1, so this also proves that the batch rolls back.
+    await env.DB.prepare(
+      `CREATE TRIGGER fail_comment_avatar BEFORE UPDATE ON share_comments
+       BEGIN SELECT RAISE(ABORT, 'simulated outage'); END`,
+    ).run();
+    try {
+      expect((await upload(png(), { R2_BUCKET: bucket })).status).toBe(500);
+    } finally {
+      await env.DB.prepare('DROP TRIGGER fail_comment_avatar').run();
+    }
+    expect((await storedUser())?.image).toBe(oldUrl);
+    expect(await commentAvatars()).toEqual({ mine: oldUrl });
+    expect([...objects.keys()]).toEqual([oldUrl.slice(PUBLIC_URL.length + 1)]);
   });
 
   it('succeeds even when the old file cannot be deleted', async () => {
