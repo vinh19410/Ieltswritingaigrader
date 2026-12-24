@@ -83,7 +83,7 @@ export function CustomSignUpForm() {
     if (errorCode) {
       const messageKey = authErrorMessageKey(errorCode, 'signUp.errors.signUpFailed');
       setError(t(messageKey));
-      setIsEmailTaken(messageKey === 'errors.emailExists');
+      setIsEmailTaken(['errors.emailExists', 'errors.emailMayExist'].includes(messageKey));
       return;
     }
     // No token: the account waits until its email address is verified.

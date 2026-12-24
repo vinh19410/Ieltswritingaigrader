@@ -81,4 +81,20 @@ describe("Full Test saved in this browser", () => {
       assert.deepEqual(visited, ["/sign-in"]);
     });
   }
+
+  it("leaves the memory, and the page, even when the browser blocks storage", async () => {
+    const store = await startFullTest();
+    const { signOut } = await import("../src/app/auth/auth-client.ts");
+    globalThis.fetch = (async () => Response.json({ success: true })) as typeof fetch;
+    Object.defineProperty(globalThis.window, "localStorage", {
+      get: () => {
+        throw new DOMException("The operation is insecure.", "SecurityError");
+      },
+    });
+
+    await signOut();
+
+    assert.equal(store.getState().task2EssayContent, null);
+    assert.deepEqual(visited, ["/sign-in"]);
+  });
 });

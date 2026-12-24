@@ -4,6 +4,8 @@ const MESSAGE_KEYS: Record<string, string> = {
   EMAIL_NOT_VERIFIED: "errors.emailNotVerified",
   USER_ALREADY_EXISTS: "errors.emailExists",
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "errors.emailExists",
+  // Two sign-ups with one email at the same time end here, but so does any other failed insert.
+  FAILED_TO_CREATE_USER: "errors.emailMayExist",
   INVALID_EMAIL: "errors.invalidEmail",
   INVALID_NAME: "errors.invalidName",
   PASSWORD_TOO_SHORT: "errors.passwordTooShort",

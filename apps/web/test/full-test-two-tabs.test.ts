@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { AUTH_TOKEN_STORAGE_KEY } from "../src/app/auth/auth-token-store.ts";
 
 const SESSION_KEY = "wb_full_test_session";
 const TIMER_KEY = "wb_full_test_start";
+const SIGN_OUT_KEY = "wb_full_test_discard";
 const ESSAY = "My unfinished Task 2 essay.";
 const QUESTION = { type: "opinion", title: "Title", prompt: "Prompt" };
 
@@ -85,8 +86,11 @@ describe("Full Test open in two tabs", () => {
 
   type Tabs = Awaited<ReturnType<typeof loadTabs>>;
   let tabs: Tabs;
+  let now = 1_766_550_000_000;
 
   beforeEach(async () => {
+    values.clear();
+    mock.method(Date, "now", () => (now += 1000));
     tabs = await loadTabs();
     values.set(AUTH_TOKEN_STORAGE_KEY, "token");
     globalThis.window = tabA.window;
@@ -100,6 +104,7 @@ describe("Full Test open in two tabs", () => {
   });
 
   afterEach(() => {
+    mock.restoreAll();
     globalThis.fetch = previousFetch;
     globalThis.window = previousWindow;
   });
@@ -122,6 +127,169 @@ describe("Full Test open in two tabs", () => {
     assert.equal(tabs.storeA.getState().task2EssayContent, null);
     assert.equal(tabs.storeA.getState().task2Question, null);
     keepWorkingInTabA();
+    assert.deepEqual([...values.keys()], []);
+  });
+
+  describe("when a tab hears about the sign-out late", () => {
+    const NEXT_ESSAY = "Essay of the next user.";
+
+    /** Signs out in tab B, where the next user then starts a test; tab A has heard nothing yet. */
+    async function signOutAndLetNextUserStart() {
+      globalThis.fetch = (async () => Response.json({ success: true })) as typeof fetch;
+      await tabs.signOut();
+      tabs.storeB.getState().setFullTestQuestions(
+        { ...QUESTION, id: "q1", task: "task1" },
+        { ...QUESTION, id: "q2", task: "task2" },
+      );
+      tabs.storeB.getState().setFullTestLiveEssay("task2", NEXT_ESSAY);
+    }
+
+    it("keeps the test the next user has saved, and forgets its own", async () => {
+      await signOutAndLetNextUserStart();
+      const saved = new Map(values);
+
+      browser.deliverEvents();
+
+      assert.deepEqual(values, saved);
+      assert.match(values.get(SESSION_KEY) ?? "", new RegExp(NEXT_ESSAY));
+      assert.equal(tabs.storeB.getState().task2EssayContent, NEXT_ESSAY);
+      assert.equal(tabs.storeA.getState().task2EssayContent, null);
+    });
+
+    it("removes the old test it saved over the next user's", async () => {
+      await signOutAndLetNextUserStart();
+      const nextUserTimer = values.get(TIMER_KEY);
+      keepWorkingInTabA();
+
+      browser.deliverEvents();
+
+      assert.equal(values.has(SESSION_KEY), false);
+      assert.equal(values.get(TIMER_KEY), nextUserTimer);
+      assert.equal(tabs.storeB.getState().task2EssayContent, NEXT_ESSAY);
+    });
+
+    /** Sessions saved before the start time was part of them have only the separate timer entry. */
+    function removeStartTimeFromSavedSession() {
+      const { fullTestTimerStartedAt, ...session } = JSON.parse(values.get(SESSION_KEY) ?? "{}");
+      assert.equal(String(fullTestTimerStartedAt), values.get(TIMER_KEY));
+      values.set(SESSION_KEY, JSON.stringify(session));
+    }
+
+    it("keeps the next user's test when it was saved without its start time", async () => {
+      await signOutAndLetNextUserStart();
+      removeStartTimeFromSavedSession();
+      const saved = new Map(values);
+
+      browser.deliverEvents();
+
+      assert.deepEqual(values, saved);
+      assert.match(values.get(SESSION_KEY) ?? "", new RegExp(NEXT_ESSAY));
+    });
+
+    it("removes a test saved without its start time when the timer is of the user who left", () => {
+      removeStartTimeFromSavedSession();
+
+      tabB.window.localStorage.setItem(SIGN_OUT_KEY, String(now));
+      browser.deliverEvents();
+
+      assert.equal(values.has(SESSION_KEY), false);
+      assert.equal(values.has(TIMER_KEY), false);
+    });
+
+    it("removes an old test of unknown start time saved over the next user's", async () => {
+      tabs.storeA.setState({ fullTestTimerStartedAt: null });
+      await signOutAndLetNextUserStart();
+      keepWorkingInTabA();
+
+      browser.deliverEvents();
+
+      assert.equal(values.has(SESSION_KEY), false);
+    });
+
+    it("removes a saved test it cannot read", async () => {
+      await signOutAndLetNextUserStart();
+      values.set(SESSION_KEY, `{"task2EssayContent":"${ESSAY}"}`);
+
+      browser.deliverEvents();
+
+      assert.equal(values.has(SESSION_KEY), false);
+    });
+  });
+
+  // A tab still on an older version sends "1" instead of the time.
+  for (const signal of ["1", "0", "-1", "", "signed out"]) {
+    it(`is gone when the sign-out signal has no usable time (${JSON.stringify(signal)})`, () => {
+      tabB.window.localStorage.setItem(SIGN_OUT_KEY, signal);
+      tabB.window.localStorage.removeItem(SIGN_OUT_KEY);
+      browser.deliverEvents();
+
+      assert.equal(tabs.storeA.getState().task2EssayContent, null);
+      assert.equal(tabs.storeA.getState().task2Question, null);
+      keepWorkingInTabA();
+      assert.equal(values.has(SESSION_KEY), false);
+      assert.equal(values.has(TIMER_KEY), false);
+    });
+  }
+
+  describe("with a single essay open in the other tab", () => {
+    const singleEssay = () => {
+      const { selectedQuestion, revisionEssayContent, revisionEssaySections } = tabs.storeA.getState();
+      return { selectedQuestion, revisionEssayContent, revisionEssaySections };
+    };
+
+    beforeEach(() => {
+      tabs.storeA.getState().setSelectedQuestion({ ...QUESTION, id: "q5", task: "task2" });
+      tabs.storeA.getState().setRevisionContent(ESSAY, []);
+    });
+
+    it("forgets the essay after signing out", async () => {
+      globalThis.fetch = (async () => Response.json({ success: true })) as typeof fetch;
+
+      await tabs.signOut();
+      browser.deliverEvents();
+
+      assert.deepEqual(singleEssay(), {
+        selectedQuestion: null,
+        revisionEssayContent: null,
+        revisionEssaySections: null,
+      });
+    });
+
+    it("keeps the essay when the session expires", async () => {
+      globalThis.fetch = (async () => new Response("{}", { status: 401 })) as typeof fetch;
+      const before = singleEssay();
+
+      await assert.rejects(tabs.fetchAdminMe());
+      browser.deliverEvents();
+
+      assert.equal(before.revisionEssayContent, ESSAY);
+      assert.deepEqual(singleEssay(), before);
+    });
+  });
+
+  it("is gone from a tab that holds another test than the one signing out", async () => {
+    globalThis.fetch = (async () => Response.json({ success: true })) as typeof fetch;
+    tabs.storeB.getState().setFullTestQuestions(
+      { ...QUESTION, id: "q3", task: "task1" },
+      { ...QUESTION, id: "q4", task: "task2" },
+    );
+
+    await tabs.signOut();
+    browser.deliverEvents();
+
+    assert.equal(tabs.storeA.getState().task2EssayContent, null);
+    assert.deepEqual([...values.keys()], []);
+  });
+
+  it("is gone after signing out even when its start time is unknown", async () => {
+    globalThis.fetch = (async () => Response.json({ success: true })) as typeof fetch;
+    tabs.storeA.setState({ fullTestTimerStartedAt: null });
+
+    await tabs.signOut();
+    keepWorkingInTabA();
+    browser.deliverEvents();
+
+    assert.equal(tabs.storeA.getState().task2EssayContent, null);
     assert.deepEqual([...values.keys()], []);
   });
 
