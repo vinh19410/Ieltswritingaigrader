@@ -221,6 +221,29 @@ describe("subscription card", () => {
     assert.ok(id && html.includes(`for="${id}"`));
     assert.match(html, /role="switch" aria-checked="false"/);
   });
+
+  for (const lng of ["vi", "en"] as const) {
+    it(`shows a cancelled member when the plan ends instead of a renewal that would cut it short (${lng})`, async () => {
+      const endDate = new Date(Date.now() + 10 * 86_400_000);
+      const html = await render(
+        () => <SubscriptionStatusCard />,
+        withSubscription(subscription({ status: "cancelled", autoRenew: false, endDate: endDate.toISOString() })),
+        lng,
+      );
+
+      const date = endDate.toLocaleDateString(lng === "vi" ? "vi-VN" : "en-US", { year: "numeric", month: "long", day: "numeric" });
+      assert.ok(html.includes((lng === "vi" ? viBilling : enBilling).plans.cancelledUntil.replace("{{date}}", date)));
+      assert.doesNotMatch(html, /<button/);
+    });
+  }
+
+  it("lets a cancelled member renew once the plan has run out", async () => {
+    const endDate = new Date(Date.now() - 86_400_000).toISOString();
+    const html = await render(() => <SubscriptionStatusCard />, withSubscription(subscription({ status: "cancelled", endDate })));
+
+    assert.match(html, new RegExp(`<button[^>]*>${viCommon.subscription.renew}</button>`));
+    assert.ok(!html.includes(viBilling.plans.cancelledUntil.split("{{")[0]));
+  });
 });
 
 describe("payment history", () => {

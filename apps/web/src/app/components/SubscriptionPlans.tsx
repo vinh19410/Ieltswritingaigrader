@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PRICING_TIERS } from "@writebuddy/contracts";
-import { useSubscription } from "../hooks/use-has-active-subscription";
+import { getCancelledPlanEnd, useSubscription } from "../hooks/use-has-active-subscription";
 import { getPlanFeatures } from "../plan-feature-copy";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -24,9 +24,8 @@ export function SubscriptionPlans() {
   const [yearly, setYearly] = useState(false);
   const { data: subscription } = useSubscription();
   const isActive = subscription?.status === "active";
-  const isCancelledWithTimeLeft =
-    subscription?.status === "cancelled" && Date.parse(subscription.endDate) > Date.now();
-  const hasPremium = isActive || isCancelledWithTimeLeft;
+  const cancelledPlanEnd = getCancelledPlanEnd(subscription);
+  const hasPremium = isActive || cancelledPlanEnd !== null;
   const switchId = useId();
 
   return (
@@ -72,12 +71,10 @@ export function SubscriptionPlans() {
                   {t("plans.current")}
                 </p>
               ) : null}
-              {/* Paying adds to the time left only while the plan is active. For a cancelled plan it
-                  would restart the period and lose the days already paid for, so none is offered. */}
-              {isCancelledWithTimeLeft ? (
+              {cancelledPlanEnd ? (
                 <p className="text-center text-sm leading-5.5 text-muted-foreground">
                   {t("plans.cancelledUntil", {
-                    date: new Date(subscription.endDate).toLocaleDateString(
+                    date: cancelledPlanEnd.toLocaleDateString(
                       i18n.language.startsWith("en") ? "en-US" : "vi-VN",
                       { year: "numeric", month: "long", day: "numeric" },
                     ),

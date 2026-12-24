@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { getSubscription, toggleAutoRenew, cancelSubscription } from "../api-client";
+import { getCancelledPlanEnd } from "../hooks/use-has-active-subscription";
 import { CreditCard, Calendar, ArrowUpRight } from "lucide-react";
 import { ErrorState } from "./error-state";
 import { Alert, AlertDescription } from "./ui/alert";
@@ -37,6 +38,13 @@ export function SubscriptionStatusCard() {
       setShowCancelConfirm(false);
     },
   });
+
+  // One message serves both requests, so a failure left from an earlier action must go before a new one.
+  // A request still under way is kept: resetting it would hide its failure.
+  const clearErrors = () => {
+    if (toggleMutation.isError) toggleMutation.reset();
+    if (cancelMutation.isError) cancelMutation.reset();
+  };
 
   if (isLoading) {
     return (
@@ -119,6 +127,7 @@ export function SubscriptionStatusCard() {
     i18n.language.startsWith('en') ? 'en-US' : 'vi-VN',
     { year: "numeric", month: "long", day: "numeric" }
   );
+  const isCancelledWithTimeLeft = getCancelledPlanEnd(subscription) !== null;
   const periodLabel = t(`subscription.period.${subscription.period}`);
 
   return (
@@ -137,8 +146,10 @@ export function SubscriptionStatusCard() {
         </div>
 
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Calendar aria-hidden="true" className="size-4" />
-          <span>{t('subscription.expiresOn', { date: endDate })}</span>
+          <Calendar aria-hidden="true" className="size-4 shrink-0" />
+          <span>
+            {t(isCancelledWithTimeLeft ? 'billing:plans.cancelledUntil' : 'subscription.expiresOn', { date: endDate })}
+          </span>
         </div>
 
         {subscription.status === "active" && (
@@ -153,7 +164,10 @@ export function SubscriptionStatusCard() {
               id={autoRenewId}
               aria-describedby={`${autoRenewId}-hint`}
               checked={subscription.autoRenew}
-              onCheckedChange={(checked) => toggleMutation.mutate(checked)}
+              onCheckedChange={(checked) => {
+                clearErrors();
+                toggleMutation.mutate(checked);
+              }}
               disabled={toggleMutation.isPending}
             />
           </div>
@@ -172,7 +186,10 @@ export function SubscriptionStatusCard() {
             variant="ghost"
             size="sm"
             className="text-destructive hover:text-destructive"
-            onClick={() => setShowCancelConfirm(true)}
+            onClick={() => {
+              clearErrors();
+              setShowCancelConfirm(true);
+            }}
           >
             {t('subscription.cancel')}
           </Button>
@@ -188,7 +205,10 @@ export function SubscriptionStatusCard() {
               <Button
                 size="sm"
                 variant="destructive"
-                onClick={() => cancelMutation.mutate()}
+                onClick={() => {
+                  clearErrors();
+                  cancelMutation.mutate();
+                }}
                 disabled={cancelMutation.isPending}
               >
                 {cancelMutation.isPending ? t('subscription.confirmCancel.cancelling') : t('subscription.confirmCancel.confirm')}
@@ -196,7 +216,10 @@ export function SubscriptionStatusCard() {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => setShowCancelConfirm(false)}
+                onClick={() => {
+                  clearErrors();
+                  setShowCancelConfirm(false);
+                }}
               >
                 {t('subscription.confirmCancel.keep')}
               </Button>
@@ -204,7 +227,7 @@ export function SubscriptionStatusCard() {
           </div>
         )}
 
-        {subscription.status === "cancelled" && (
+        {subscription.status === "cancelled" && !isCancelledWithTimeLeft && (
           <Button
             size="sm"
             onClick={() => void navigate({
