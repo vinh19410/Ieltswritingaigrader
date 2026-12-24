@@ -1,7 +1,7 @@
 ---
 phase: 7
 title: "Kết quả: logic, viết lại, chia sẻ, chi tiết bài"
-status: pending
+status: done
 depends_on: [6]
 ---
 

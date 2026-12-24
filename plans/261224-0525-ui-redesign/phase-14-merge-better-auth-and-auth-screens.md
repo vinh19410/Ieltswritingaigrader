@@ -39,6 +39,10 @@ Một nhánh chứa cả hai việc, rồi áp giao diện mới lên các màn 
 5. Chia sẻ công khai: header gọn có "Thử WriteBuddy", bình luận 1–2000 ký tự, công tắc ẩn danh, sửa/xoá của mình.
 6. Chụp bổ sung các màn trên theo ma trận pha 12.
 
+## Lưu ý từ pha trước
+
+- Trang admin và trang chia sẻ còn chữ tiếng Anh viết cứng trong bản tiếng Việt: "Back to History", "Saved submission" (thấy ở `apps/web/src/app/components/admin-submission-detail-view.tsx`). Rà cả hai trang rồi chuyển sang file dịch.
+
 ## Tiêu chí nghiệm thu
 
 - Diff so với `feat/better-auth` ở các file auth chỉ gồm `className`, thứ tự khối, thuộc tính trợ năng và khoá dịch. Không đổi hook, lời gọi hàm, điều kiện, chuyển trang. Code Reviewer xác nhận riêng mục này.

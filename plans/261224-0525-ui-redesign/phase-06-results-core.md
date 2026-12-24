@@ -1,7 +1,7 @@
 ---
 phase: 6
 title: "Kết quả: khung, band, bài đánh dấu, lỗi"
-status: pending
+status: done
 depends_on: [3]
 ---
 

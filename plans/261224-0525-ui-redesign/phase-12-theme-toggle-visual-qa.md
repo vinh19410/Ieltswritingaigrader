@@ -46,6 +46,8 @@ Trang chủ, điều khoản, riêng tư, 404, lỗi toàn trang; onboarding 5 b
 - Phòng viết: chạy lại kịch bản hết giờ và xoay iPad (ngang sang dọc rồi ngang lại, đang có chữ trong ô soạn) trên giao diện cuối cùng.
 - Hộp phóng to ảnh dùng chung giữa phòng viết và admin: mở thử ở trang admin, mới thử ở phòng viết.
 - Bản tiếng Anh: câu dự phòng khi không có Collocation hoặc Dàn ý vẫn là tiếng Việt. Ghi lại màn và chữ cụ thể để sửa.
+- Trang kết quả: nút nổi "Góp ý" che ô đếm của tab GRA ở 1440 và mép khối Mèo Cam ở 390, thấy rõ trong ảnh. Cần sửa.
+- `apps/web/src/app/components/grading-results-inline-errors-section.tsx` không còn nơi dùng. Kiểm tra lại rồi xoá.
 
 ## Tiêu chí nghiệm thu
 
