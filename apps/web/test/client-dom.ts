@@ -39,7 +39,10 @@ export function installClientDom(url: string): void {
     removeEventListener: events.removeEventListener.bind(events),
     dispatchEvent: events.dispatchEvent.bind(events),
     scrollTo: () => {},
+    getComputedStyle: () => ({}),
     HTMLIFrameElement: class {},
+    // The checkbox mirrors its state through the setter of this property.
+    HTMLInputElement: class { set checked(_value: boolean) {} },
   };
   // Node has getters of its own for some of these, so plain assignment is not enough.
   for (const [name, value] of Object.entries(browserGlobals)) {
@@ -67,6 +70,10 @@ class FakeNode extends EventTarget {
 
   get namespaceURI() {
     return "http://www.w3.org/1999/xhtml";
+  }
+
+  closest() {
+    return null;
   }
 
   setAttribute() {}
@@ -118,4 +125,25 @@ class FakeDocument extends FakeNode {
     node.textContent = text;
     return node;
   }
+}
+
+/** The first node under `node`, itself included, that `matches`. */
+export function findNode(node: Node, matches: (node: Node) => boolean): Node | undefined {
+  if (matches(node)) return node;
+  for (const child of node.childNodes) {
+    const found = findNode(child, matches);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+export function textOf(node: Node): string {
+  return `${node.textContent ?? ""}${Array.from(node.childNodes, textOf).join("")}`;
+}
+
+/** The props React last gave this element: there are no real events here, so tests call the handlers. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function propsOf(node: Node): any {
+  const key = Object.keys(node).find((name) => name.startsWith("__reactProps$"));
+  return key && (node as unknown as Record<string, unknown>)[key];
 }

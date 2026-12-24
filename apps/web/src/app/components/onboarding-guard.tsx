@@ -7,7 +7,7 @@ import { onboardingStatusQueryOptions } from "../server-state-query-options";
 export function OnboardingGuard() {
   const { isSignedIn, isLoaded } = useAuth();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, href } = useLocation();
   const { data, isLoading } = useQuery({
     ...onboardingStatusQueryOptions(),
     enabled: isLoaded && isSignedIn === true,
@@ -17,9 +17,9 @@ export function OnboardingGuard() {
     if (!isLoaded || !isSignedIn || isLoading || !data) return;
 
     if (!data.completed && pathname !== "/onboarding") {
-      void navigate({ to: "/onboarding" });
+      void navigate({ to: "/onboarding", search: { returnUrl: href } });
     }
-  }, [data, isLoading, isLoaded, isSignedIn, pathname, navigate]);
+  }, [data, isLoading, isLoaded, isSignedIn, pathname, href, navigate]);
 
   return null;
 }

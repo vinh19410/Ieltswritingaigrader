@@ -2,11 +2,15 @@ import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { WriteBuddyIcon } from "../app/components/writebuddy-logo";
+import { sanitizeOnboardingReturnUrl } from "../app/auth-return-url";
 import { MaintenanceGate } from "../app/components/maintenance-gate";
 import { onboardingStatusQueryOptions } from "../app/server-state-query-options";
 import { useEffect } from "react";
 
 export const Route = createFileRoute("/onboarding")({
+  validateSearch: (search: Record<string, unknown>): { returnUrl?: string } => ({
+    returnUrl: typeof search.returnUrl === "string" ? search.returnUrl : undefined,
+  }),
   component: OnboardingLayout,
 });
 
@@ -20,14 +24,15 @@ function OnboardingLayout() {
 
 function OnboardingLayoutInner() {
   const navigate = useNavigate();
+  const returnUrl = sanitizeOnboardingReturnUrl(Route.useSearch().returnUrl);
   const { data, isLoading, isError, error, refetch } = useQuery(onboardingStatusQueryOptions());
 
   useEffect(() => {
     if (isLoading || !data) return;
     if (data.completed) {
-      void navigate({ to: "/questions" });
+      void navigate({ href: returnUrl });
     }
-  }, [data, isLoading, navigate]);
+  }, [data, isLoading, navigate, returnUrl]);
 
   if (isError) {
     return (
