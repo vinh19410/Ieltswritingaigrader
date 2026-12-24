@@ -129,7 +129,7 @@ describe('/subscription GET, POST /cancel, and PATCH race guard', () => {
     const rawDb = createD1Client(env.DB, 'first-primary');
     await rawDb.insert(users).values({
       id: 'usr_race_1',
-      clerkId: 'user_1',
+      authUserId: 'user_1',
       tier: 'premium',
       createdAt: '2026-11-01T00:00:00.000Z',
       updatedAt: '2026-11-01T00:00:00.000Z',
@@ -160,7 +160,7 @@ describe('/subscription GET, POST /cancel, and PATCH race guard', () => {
       await rawDb
         .update(users)
         .set({ tier: 'premium', updatedAt: NOW_ISO })
-        .where(eq(users.clerkId, 'user_1'));
+        .where(eq(users.authUserId, 'user_1'));
     });
 
     const app = createApp(makeUserTestDeps({ now: () => new Date(NOW_ISO) }));
@@ -171,7 +171,7 @@ describe('/subscription GET, POST /cancel, and PATCH race guard', () => {
     );
     expect(res.status).toBe(200);
 
-    const [usr] = await rawDb.select().from(users).where(eq(users.clerkId, 'user_1'));
+    const [usr] = await rawDb.select().from(users).where(eq(users.authUserId, 'user_1'));
     const [sub] = await rawDb.select().from(subscriptions).where(eq(subscriptions.userId, 'user_1'));
     expect(usr?.tier).toBe('premium');
     expect(sub?.status).toBe('active');

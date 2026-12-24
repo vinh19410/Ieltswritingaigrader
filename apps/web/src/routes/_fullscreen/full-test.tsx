@@ -1,6 +1,6 @@
-import { useAuth } from "@clerk/clerk-react";
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { useAuth } from "../../app/auth/auth-context";
 import { FullTestSession } from "../../app/components/full-test-session";
 import { useAppFlowStore } from "../../app/app-flow-store";
 

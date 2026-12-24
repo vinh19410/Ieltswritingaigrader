@@ -47,21 +47,23 @@
   "profile": {
     "title": "Hồ sơ",
     "signOut": "Đăng xuất",
-    "firstName": "Tên",
-    "lastName": "Họ",
-    "firstNamePlaceholder": "Tên",
-    "lastNamePlaceholder": "Họ",
+    "name": "Họ tên",
+    "namePlaceholder": "Nhập họ tên của bạn",
+    "accountId": "Mã tài khoản",
+    "copyAccountId": "Sao chép mã tài khoản",
     "saveChanges": "Lưu thay đổi",
     "saving": "Đang lưu...",
     "changeAvatar": "Đổi ảnh đại diện",
     "toast": {
       "avatarUpdated": "Đã cập nhật ảnh đại diện",
       "avatarError": "Không thể tải ảnh lên",
-      "avatarType": "Vui lòng chọn file ảnh",
+      "avatarType": "Vui lòng chọn ảnh PNG, JPG hoặc WebP",
       "avatarSize": "Ảnh phải nhỏ hơn 10MB",
       "profileUpdated": "Đã cập nhật hồ sơ",
       "profileError": "Không thể cập nhật hồ sơ",
-      "profileRequired": "Tên và họ là bắt buộc"
+      "profileRequired": "Vui lòng nhập họ tên",
+      "accountIdCopied": "Đã sao chép mã tài khoản",
+      "accountIdCopyFailed": "Không sao chép được mã tài khoản"
     }
   },
   "language": {

@@ -1,5 +1,14 @@
 # Project Changelog
 
+## 2026-12-24 (`feat/better-auth` — chưa phát hành)
+
+- **Chuyển đăng nhập của `apps/web` và `apps/api-worker` từ Clerk sang Better Auth 1.7.31.** Chưa merge vào `develop`, chưa lên Staging hay production. API trên VPS (`apps/api`) không đổi và vẫn dùng Clerk.
+  - API: Better Auth chạy trong Worker với năm bảng `auth_*` trên D1; có email + mật khẩu, Google, quên mật khẩu, giới hạn theo IP và Turnstile tùy chọn. Đã bỏ `/clerk-webhook` khỏi Worker; tin Discord khi có người đăng ký được gửi qua queue.
+  - Web: gửi token bằng `Authorization: Bearer`; thêm trang quên/đặt lại mật khẩu, đổi ảnh qua `POST /user/avatar`, và "Mã tài khoản" ở trang Hồ sơ để cấp quyền admin.
+  - D1: migration `0001_better_auth.sql` đổi `users.clerk_id` thành `users.auth_user_id` và xóa `leaderboard_user_identities`.
+- **Chốt chặn phát hành web** (`scripts/check-web-auth-backend.mjs`): dừng bản build production khi API đích chưa có Better Auth.
+- **Ảnh hưởng khi phát hành:** tài khoản Clerk không được chuyển sang, mọi người phải đăng ký lại, kể cả admin. API và web phải chuyển cùng một cửa sổ bảo trì. Không merge `develop` → `main` cho tới lúc đó. Quy trình: [runbook mục 5.3](./cloudflare-migration-maintenance-runbook.md#53-chuyển-mạch-active_backend--hono--rollback).
+
 ## 2026-11-12 (v0.0.70 — official promotion)
 
 - Released **v0.0.70** to production (ships the develop window since v0.0.65). Chi tiết đầy đủ từng feature nằm ở các beta entry 2026-11-11 bên dưới; tóm tắt:

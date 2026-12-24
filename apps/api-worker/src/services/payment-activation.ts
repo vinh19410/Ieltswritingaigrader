@@ -44,11 +44,11 @@ ON CONFLICT(user_id) DO UPDATE SET
   updated_at = excluded.updated_at`.trim();
 
 const UPSERT_USER_SQL = `
-INSERT INTO users (id, clerk_id, tier, created_at, updated_at)
+INSERT INTO users (id, auth_user_id, tier, created_at, updated_at)
 SELECT ?1, ?2, ?3, ?4, ?4
 WHERE EXISTS (SELECT 1 FROM transactions WHERE sepay_id = ?5 AND status != 'activated')
   AND EXISTS (SELECT 1 FROM orders WHERE id = ?6 AND status IN ('pending', 'expired', 'cancelled'))
-ON CONFLICT(clerk_id) DO UPDATE SET
+ON CONFLICT(auth_user_id) DO UPDATE SET
   tier = excluded.tier,
   updated_at = excluded.updated_at`.trim();
 

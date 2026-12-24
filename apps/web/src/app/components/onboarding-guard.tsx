@@ -1,7 +1,7 @@
-import { useAuth } from "@clerk/clerk-react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useLocation } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { useAuth } from "../auth/auth-context";
 import { onboardingStatusQueryOptions } from "../server-state-query-options";
 
 export function OnboardingGuard() {

@@ -52,7 +52,7 @@ test("hydrates Full Test essay content and violation count from persisted sessio
   );
 
   try {
-    globalThis.window = { localStorage: storage } as typeof window;
+    globalThis.window = { localStorage: storage, addEventListener: () => {} } as unknown as typeof window;
     const { useAppFlowStore } = await import("../src/app/app-flow-store.ts");
     const state = useAppFlowStore.getState();
 

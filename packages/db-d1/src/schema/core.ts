@@ -17,7 +17,7 @@ export const users = sqliteTable(
   'users',
   {
     id: text('id').primaryKey(),
-    clerkId: text('clerk_id').notNull().unique(),
+    authUserId: text('auth_user_id').notNull().unique(),
     tier: text('tier').notNull().default('free'),
     renewalReminderAt: text('renewal_reminder_at'),
     createdAt: text('created_at').notNull(),
@@ -75,15 +75,4 @@ export const throttleConfig = sqliteTable(
     check('chk_throttle_config_enabled_bool', sql.raw('enabled IN (0, 1)')),
     check('chk_throttle_config_updated_at_utc24', utc24('updated_at')),
   ],
-);
-
-export const leaderboardUserIdentities = sqliteTable(
-  'leaderboard_user_identities',
-  {
-    userId: text('user_id').primaryKey(),
-    displayName: text('display_name'),
-    avatarUrl: text('avatar_url'),
-    updatedAt: text('updated_at').notNull(),
-  },
-  () => [check('chk_leaderboard_identities_updated_at_utc24', utc24('updated_at'))],
 );

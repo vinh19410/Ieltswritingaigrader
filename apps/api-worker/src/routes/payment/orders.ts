@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
+import { createAuthMiddleware } from '../../middleware/auth';
 import {
   cancelPaymentOrder,
   createPaymentOrder,
@@ -22,7 +22,7 @@ const SSE_HEADERS: Record<string, string> = {
 
 export function createPaymentOrderRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
-  const auth = createClerkAuthMiddleware(deps);
+  const auth = createAuthMiddleware(deps);
   const getNow = () => (deps?.now ? deps.now() : new Date());
 
   router.post('/payment/orders', auth, async (c) => {

@@ -65,7 +65,7 @@ export async function resolveEffectiveSubscription(
   const userRows = await db
     .select({ tier: users.tier })
     .from(users)
-    .where(eq(users.clerkId, userId))
+    .where(eq(users.authUserId, userId))
     .limit(1);
 
   const rawTier = userRows[0]?.tier?.trim();

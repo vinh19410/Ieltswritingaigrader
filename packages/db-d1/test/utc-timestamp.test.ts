@@ -38,10 +38,10 @@ describe('D1 batch chunking & unique error helpers', () => {
     const wrapped = new DrizzleQueryError(
       'insert into "users" ...',
       [],
-      new Error('D1_ERROR: UNIQUE constraint failed: users.clerk_id: SQLITE_CONSTRAINT'),
+      new Error('D1_ERROR: UNIQUE constraint failed: users.auth_user_id: SQLITE_CONSTRAINT'),
     );
     assert.equal(isD1UniqueConstraintError(wrapped), true);
-    assert.equal(isD1UniqueConstraintError(wrapped, 'users.clerk_id'), true);
+    assert.equal(isD1UniqueConstraintError(wrapped, 'users.auth_user_id'), true);
     assert.equal(isD1UniqueConstraintError(wrapped, 'orders.order_code'), false);
 
     const direct = new Error('SQLITE_CONSTRAINT_UNIQUE: transactions.sepay_id');

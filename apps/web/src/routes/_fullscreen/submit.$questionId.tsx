@@ -1,10 +1,10 @@
-import { useAuth } from "@clerk/clerk-react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, ErrorComponent, useNavigate } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { Suspense, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { useAuth } from "../../app/auth/auth-context";
 import { useAppFlowStore } from "../../app/app-flow-store";
 import { EssaySubmission } from "../../app/components/EssaySubmission";
 import { getDefaultSections, type EssaySection } from "../../app/components/essay-submission/structured-essay-form";

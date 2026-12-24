@@ -1,8 +1,7 @@
-import { useAuth } from "@clerk/clerk-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { useAuth } from "../app/auth/auth-context";
 import { AppShell } from "../app/app-shell";
-import { AuthTokenProvider } from "../app/auth-token-provider";
 import { MaintenanceGate } from "../app/components/maintenance-gate";
 import { OnboardingGuard } from "../app/components/onboarding-guard";
 
@@ -31,9 +30,9 @@ function AppLayoutInner() {
   if (!isLoaded || !isSignedIn) return null;
 
   return (
-    <AuthTokenProvider>
+    <>
       <OnboardingGuard />
       <AppShell />
-    </AuthTokenProvider>
+    </>
   );
 }

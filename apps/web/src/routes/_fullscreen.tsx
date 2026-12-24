@@ -1,7 +1,6 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { AuthTokenProvider } from "../app/auth-token-provider";
 import { GlobalFeedbackFab } from "../app/components/global-feedback-fab";
 import { MaintenanceGate } from "../app/components/maintenance-gate";
 import { MAIN_CONTENT_ID, SkipToContentLink } from "../app/components/page-header";
@@ -37,7 +36,6 @@ function FullscreenLayoutInner() {
   });
 
   return (
-    <AuthTokenProvider>
       <ProductDeviceGuard enabled={requiresWritingDevice(pathname)}>
         <div className="flex h-dvh flex-col overflow-hidden bg-background">
           <SkipToContentLink />
@@ -70,6 +68,5 @@ function FullscreenLayoutInner() {
           {showFeedbackFab ? <GlobalFeedbackFab /> : null}
         </div>
       </ProductDeviceGuard>
-    </AuthTokenProvider>
   );
 }

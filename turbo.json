@@ -10,6 +10,19 @@
         "dist/**"
       ]
     },
+    "@writebuddy/web#build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "env": [
+        "CF_PAGES_BRANCH",
+        "WORKERS_CI_BRANCH",
+        "WEB_AUTH_GUARD_API_URL"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    },
     "dev": {
       "dependsOn": [
         "^build"

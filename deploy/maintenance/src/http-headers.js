@@ -6,7 +6,7 @@ export const CORS_EXPOSE_HEADERS =
   'X-RateLimit-Remaining, X-RateLimit-Reset, X-RateLimit-Limit, X-WriteBuddy-Maintenance, Retry-After'
 
 export const CORS_ALLOW_HEADERS =
-  'Authorization, Content-Type, Idempotency-Key, X-Maintenance-Bypass, ngrok-skip-browser-warning'
+  'Authorization, Content-Type, Idempotency-Key, X-Maintenance-Bypass, ngrok-skip-browser-warning, x-captcha-response'
 
 export function baseHeaders(extra = {}) {
   return {

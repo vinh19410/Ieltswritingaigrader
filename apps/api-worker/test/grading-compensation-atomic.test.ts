@@ -152,7 +152,7 @@ describe('workflow launch failure', () => {
 
   const submit = (workerEnv: WorkerEnv) =>
     createApp({
-      verifyClerkToken: async () => ({ sub: USER }),
+      verifyAuthToken: async () => ({ sub: USER }),
       createGradingWorkflow: async () => {
         throw new Error('Workflows API down');
       },

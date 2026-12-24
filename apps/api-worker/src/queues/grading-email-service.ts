@@ -7,14 +7,13 @@ import {
 } from '@writebuddy/db-d1';
 import { gradingReportEmailTemplate } from '@writebuddy/domain/shared';
 import type { WorkerEnv } from '../env';
-import { sendResendEmail } from '../services/resend-client';
+import { resolveUserEmail } from '../services/auth-user-directory';
+import { resolveFromEmail, sendResendEmail } from '../services/resend-client';
 import type { WorkerDeps } from '../types';
-import { resolveClerkEmailDefault } from './payment-receipt-handler';
 import type { GradingCompletedQueueMessage } from './queue-types';
 
 export const GRADING_EMAIL_DAILY_LIMIT = 10;
 export const PENDING_SEND_STALE_MS = 15 * 60 * 1000;
-const DEFAULT_FROM_EMAIL = 'noreply@writebuddy.vn';
 
 function resolveWebAppOrigin(env: WorkerEnv): string | null {
   const trimmed = (env.WEB_APP_ORIGIN?.trim() ?? '').replace(/\/+$/, '');
@@ -68,7 +67,7 @@ export async function sendGradingCompletedEmail(
   db: WriteBuddyD1Db,
   msg: GradingCompletedQueueMessage,
   env: WorkerEnv,
-  deps?: Pick<WorkerDeps, 'getClerkUserEmail' | 'fetchFn' | 'now'>,
+  deps?: Pick<WorkerDeps, 'getUserEmail' | 'fetchFn' | 'now'>,
 ): Promise<'sent' | 'skipped'> {
   const origin = resolveWebAppOrigin(env);
   if (!origin) return 'skipped';
@@ -110,7 +109,7 @@ export async function sendGradingCompletedEmail(
     .returning({ id: gradingEmailSends.id });
   if (!locked[0]) return 'skipped';
 
-  const resolveEmail = deps?.getClerkUserEmail ?? resolveClerkEmailDefault;
+  const resolveEmail = deps?.getUserEmail ?? resolveUserEmail;
   let recipient: string | null;
   try {
     recipient = await resolveEmail(msg.userId, env);
@@ -128,7 +127,7 @@ export async function sendGradingCompletedEmail(
     return 'skipped';
   }
 
-  const from = env.RESEND_FROM_EMAIL?.trim() || DEFAULT_FROM_EMAIL;
+  const from = resolveFromEmail(env);
   const html = gradingReportEmailTemplate({
     mode: msg.mode,
     overallBand: msg.overallBand,

@@ -19,8 +19,10 @@ function PrivacyPage() {
           <div>
             <h2 className="text-lg font-semibold text-foreground mb-2">1. Dữ liệu thu thập</h2>
             <p>
-              Chúng tôi thu thập các thông tin sau: địa chỉ email (thông qua Clerk),
-              nội dung bài viết bạn gửi để chấm điểm, và kết quả điểm số.
+              Chúng tôi thu thập các thông tin sau: họ tên, địa chỉ email
+              và ảnh đại diện của tài khoản, nội dung bài viết bạn gửi để chấm
+              điểm, và kết quả điểm số. Dữ liệu tài khoản do WriteBuddy lưu trữ;
+              mật khẩu chỉ được lưu ở dạng mã hóa một chiều.
             </p>
           </div>
 
@@ -51,10 +53,10 @@ function PrivacyPage() {
           </div>
 
           <div>
-            <h2 className="text-lg font-semibold text-foreground mb-2">5. Cookies</h2>
+            <h2 className="text-lg font-semibold text-foreground mb-2">5. Phiên đăng nhập và cookies</h2>
             <p>
-              Chúng tôi sử dụng cookies phiên đăng nhập thông qua Clerk để duy trì
-              trạng thái xác thực. Không sử dụng cookies theo dõi quảng cáo.
+              Phiên đăng nhập của bạn được lưu trong bộ nhớ cục bộ của trình duyệt
+              và bị xóa khi bạn đăng xuất. Không sử dụng cookies theo dõi quảng cáo.
             </p>
           </div>
 

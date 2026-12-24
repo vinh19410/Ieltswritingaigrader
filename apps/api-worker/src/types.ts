@@ -47,49 +47,22 @@ export interface ChatCompletionResult {
   usage?: ChatCompletionUsage;
 }
 
-export interface ClerkUserProfile {
+export interface PublicUserProfile {
   displayName: string;
   avatarUrl: string | null;
 }
 
-export interface AdminClerkUserLike {
-  id: string;
-  firstName: string | null;
-  lastName: string | null;
-  username: string | null;
-  imageUrl: string | null;
-  createdAt: number;
-  primaryEmailAddress?: { emailAddress: string } | null;
-  emailAddresses?: Array<{ emailAddress: string }>;
-}
-
-export interface AdminClerkClient {
-  getUser: (userId: string) => Promise<AdminClerkUserLike>;
-  getUserList: (params: {
-    limit?: number;
-    offset?: number;
-    orderBy?: '-created_at';
-    query?: string;
-    userId?: string[];
-  }) => Promise<{ data: AdminClerkUserLike[]; totalCount: number }>;
-}
-
-export type ClerkTokenVerifier = (
+export type AuthTokenVerifier = (
   token: string,
   env: WorkerEnv,
 ) => Promise<{ sub?: string | null } | null>;
 
-export type ClerkUserProfileResolver = (
+export type UserProfileResolver = (
   userId: string,
   env: WorkerEnv,
-) => Promise<ClerkUserProfile>;
+) => Promise<PublicUserProfile>;
 
-export type ClerkWebhookVerifier = (
-  request: Request,
-  env: WorkerEnv,
-) => Promise<{ type: string; data: unknown }>;
-
-export type ClerkUserEmailResolver = (
+export type UserEmailResolver = (
   userId: string,
   env: WorkerEnv,
 ) => Promise<string | null>;
@@ -110,10 +83,9 @@ export type CfAccessJwtVerifier = (
 ) => Promise<boolean>;
 
 export interface WorkerDeps {
-  verifyClerkToken?: ClerkTokenVerifier;
-  getClerkUserProfile?: ClerkUserProfileResolver;
-  verifyClerkWebhook?: ClerkWebhookVerifier;
-  getClerkUserEmail?: ClerkUserEmailResolver;
+  verifyAuthToken?: AuthTokenVerifier;
+  getUserProfile?: UserProfileResolver;
+  getUserEmail?: UserEmailResolver;
   fetchFn?: FetchFn;
   completeChat?: ChatCompleter;
   gradeWithOpenAi?: (input: GradingLlmCallInput, env: WorkerEnv) => Promise<GradingLlmCallResult>;
@@ -124,7 +96,6 @@ export interface WorkerDeps {
     options: { id: string; params: GradingWorkflowParams },
     env: WorkerEnv,
   ) => Promise<void>;
-  clerkAdminClient?: AdminClerkClient;
   editWatermarkImage?: (
     input: RemoveWatermarkImageEditInput,
     env: OpenAiOnlyEnv,

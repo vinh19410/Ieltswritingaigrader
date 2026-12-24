@@ -16,7 +16,7 @@ import {
   gradingRewrites,
   type WriteBuddyD1Db,
 } from '@writebuddy/db-d1';
-import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
+import { createAuthMiddleware } from '../../middleware/auth';
 import { mapGradingPayload, safeParseJsonObject } from '../../services/grading-payload-mapper';
 import type { AppEnv, WorkerDeps } from '../../types';
 import { createNoResponseGradingResult } from '../../workflows/grading-id';
@@ -140,7 +140,7 @@ async function loadRewriteResult(
 
 export function createGradingJobRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
-  const auth = createClerkAuthMiddleware(deps);
+  const auth = createAuthMiddleware(deps);
 
   router.get('/grading/jobs/:id', auth, async (c) => {
     const userId = requireUserId(c);

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { isReusableWritingQuestionsKey } from '../../services/admin-r2-upload';
+import { isAvatarKey } from '../../services/avatar-upload';
 import type { AppEnv } from '../../types';
 import { isLocalDevRequest } from '../../utils/local-dev';
 
@@ -31,7 +32,8 @@ export function createLocalMediaRoutes(): Hono<AppEnv> {
       throw new HTTPException(400, { message: 'Invalid media path encoding' });
     }
 
-    if (key.includes('//') || key.endsWith('/') || !isReusableWritingQuestionsKey(key)) {
+    const isServable = isReusableWritingQuestionsKey(key) || isAvatarKey(key);
+    if (key.includes('//') || key.endsWith('/') || !isServable) {
       throw new HTTPException(404, { message: 'Not Found' });
     }
 

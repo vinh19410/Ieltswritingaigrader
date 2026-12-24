@@ -40,8 +40,11 @@ export function maskSharedAnalyticsPath(shareToken: string): void {
   }
 }
 
+/** One-time codes and nonces that auth links carry in their query or fragment. */
+const AUTH_CODE_PARAM_PATTERN = /([?&#](?:ott|token|nonce)=)[^&#\s"']+/giu;
+
 type SentryLikeEvent = {
-  request?: { url?: string };
+  request?: { url?: string; headers?: Record<string, string> };
   transaction?: string;
   extra?: Record<string, unknown>;
   tags?: Record<string, unknown>;
@@ -52,7 +55,9 @@ type SentryLikeEvent = {
 export function scrubSharedTokenFromSentryEvent<T extends SentryLikeEvent>(event: T): T {
   const clone: T = {
     ...event,
-    request: event.request ? { ...event.request } : event.request,
+    request: event.request
+      ? { ...event.request, ...(event.request.headers ? { headers: { ...event.request.headers } } : {}) }
+      : event.request,
     extra: event.extra ? { ...event.extra } : event.extra,
     tags: event.tags ? { ...event.tags } : event.tags,
     breadcrumbs: event.breadcrumbs ? event.breadcrumbs.map((b) => ({ ...b, data: b.data ? { ...b.data } : b.data })) : event.breadcrumbs,
@@ -62,8 +67,9 @@ export function scrubSharedTokenFromSentryEvent<T extends SentryLikeEvent>(event
   if (clone.request?.url) {
     clone.request.url = maskSharedLocation(clone.request.url);
   }
+  scrubObjectStrings(clone.request?.headers);
   if (typeof clone.transaction === "string") {
-    clone.transaction = maskSharedPathname(clone.transaction);
+    clone.transaction = scrubSharedTokenText(clone.transaction);
   }
   scrubObjectStrings(clone.extra);
   scrubObjectStrings(clone.tags);
@@ -98,8 +104,5 @@ function scrubObjectStrings(value: unknown): void {
 }
 
 function scrubSharedTokenText(value: string): string {
-  return value.replace(
-    /\/(shared-submissions|shared)\/[^/?#\s]+/gu,
-    (_match, scope: "shared-submissions" | "shared") => `/${scope}/:shareToken`,
-  );
+  return maskSharedPathname(value).replace(AUTH_CODE_PARAM_PATTERN, "$1:redacted");
 }

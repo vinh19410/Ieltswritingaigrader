@@ -19,9 +19,12 @@ export interface WorkerEnv {
   APP_VERSION?: string;
   GIT_SHA?: string;
   BUILD_AT?: string;
-  CLERK_SECRET_KEY?: string;
-  CLERK_AUTHORIZED_PARTIES?: string;
-  CLERK_WEBHOOK_SECRET?: string;
+  BETTER_AUTH_SECRET?: string;
+  BETTER_AUTH_URL?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  AUTH_REQUIRE_EMAIL_VERIFICATION?: string;
+  TURNSTILE_SECRET_KEY?: string;
   DAILY_GRADING_LIMIT?: string;
   LEARNING_CONTENT_MODEL?: string;
   LEARNING_CONTENT_BASE_URL?: string;

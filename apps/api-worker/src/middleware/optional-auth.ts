@@ -1,6 +1,7 @@
 import type { MiddlewareHandler } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import type { AppEnv, WorkerDeps } from '../types';
-import { extractBearerToken, verifyClerkBearerToken } from './clerk-auth';
+import { extractBearerToken, verifyBearerToken } from './auth';
 
 export function createOptionalAuthMiddleware(deps?: WorkerDeps): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
@@ -8,12 +9,15 @@ export function createOptionalAuthMiddleware(deps?: WorkerDeps): MiddlewareHandl
     const token = extractBearerToken(c.req.header('authorization'));
     if (token) {
       try {
-        const sub = await verifyClerkBearerToken(token, c.env, deps?.verifyClerkToken);
-        if (sub) {
-          c.set('userId', sub);
+        c.set('userId', await verifyBearerToken(token, c.env, c.req.url, deps?.verifyAuthToken));
+      } catch (err) {
+        // Optional-auth routes continue anonymously, but a real outage must be visible.
+        if (!(err instanceof HTTPException && err.status === 401)) {
+          console.error(
+            '[optional-auth] Session lookup failed; continuing anonymously:',
+            err instanceof Error ? err.message : String(err),
+          );
         }
-      } catch {
-        // Ignore invalid token on optional-auth routes and continue anonymously
       }
     }
     await next();

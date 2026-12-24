@@ -3,13 +3,13 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { createClerkAuthMiddleware } from '../src/middleware/clerk-auth';
+import { createAuthMiddleware } from '../src/middleware/auth';
 import { resolveD1ReadMode } from '../src/middleware/d1-mode';
 import { errorHandler, notFoundHandler } from '../src/middleware/error-handler';
 import { createOptionalAuthMiddleware } from '../src/middleware/optional-auth';
 import type { AppEnv } from '../src/types';
 
-describe('Core middleware (d1-mode, clerk-auth, optional-auth, error-handler)', () => {
+describe('Core middleware (d1-mode, auth, optional-auth, error-handler)', () => {
   it('enforces first-unconstrained ONLY on the 3 public read groups and first-primary elsewhere', () => {
     expect(resolveD1ReadMode('GET', '/writing-questions')).toBe('first-unconstrained');
     expect(resolveD1ReadMode('GET', '/writing-questions/123/writing-guide')).toBe('first-unconstrained');
@@ -23,18 +23,19 @@ describe('Core middleware (d1-mode, clerk-auth, optional-auth, error-handler)', 
     expect(resolveD1ReadMode('POST', '/payment/webhook/sepay')).toBe('first-primary');
   });
 
-  it('validates Bearer tokens in clerk-auth and falls back to null in optional-auth', async () => {
+  it('validates Bearer tokens in auth and falls back to null in optional-auth', async () => {
     const testApp = new Hono<AppEnv>();
-    const verifyClerkToken = async (token: string) => {
+    const verifyAuthToken = async (token: string) => {
       if (token === 'valid-tok') return { sub: 'user_123' };
       if (token === 'no-sub-tok') return { sub: '' };
-      throw new Error('bad signature');
+      if (token === 'outage-tok') throw new Error('D1 outage');
+      return null;
     };
 
-    testApp.get('/protected', createClerkAuthMiddleware({ verifyClerkToken }), (c) =>
+    testApp.get('/protected', createAuthMiddleware({ verifyAuthToken }), (c) =>
       c.json({ userId: c.get('userId') }),
     );
-    testApp.get('/optional', createOptionalAuthMiddleware({ verifyClerkToken }), (c) =>
+    testApp.get('/optional', createOptionalAuthMiddleware({ verifyAuthToken }), (c) =>
       c.json({ userId: c.get('userId') }),
     );
     testApp.onError(errorHandler);
@@ -48,6 +49,21 @@ describe('Core middleware (d1-mode, clerk-auth, optional-auth, error-handler)', 
       env,
     );
     expect(badTok.status).toBe(401);
+
+    // Only an invalid token is a 401; an outage must not sign people out.
+    const outage = await testApp.request(
+      '/protected',
+      { headers: { authorization: 'Bearer outage-tok' } },
+      env,
+    );
+    expect(outage.status).toBe(500);
+
+    const optOutage = await testApp.request(
+      '/optional',
+      { headers: { authorization: 'Bearer outage-tok' } },
+      env,
+    );
+    expect(await optOutage.json()).toEqual({ userId: null });
 
     const noSub = await testApp.request(
       '/protected',
@@ -120,29 +136,31 @@ describe('Core middleware (d1-mode, clerk-auth, optional-auth, error-handler)', 
     });
   });
 
-  it('fails closed (401) in real verifyClerkBearerToken when CLERK_SECRET_KEY is missing or JWT is malformed', async () => {
+  it('fails closed (500) without BETTER_AUTH_SECRET and answers 401 for a malformed token', async () => {
     const testApp = new Hono<AppEnv>();
-    testApp.get('/protected', createClerkAuthMiddleware(), (c) =>
+    testApp.get('/protected', createAuthMiddleware(), (c) =>
       c.json({ userId: c.get('userId') }),
     );
     testApp.onError(errorHandler);
 
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
-      const missingKeyRes = await testApp.request(
-        '/protected',
-        { headers: { authorization: 'Bearer header.payload.sig' } },
-        { ...env, CLERK_SECRET_KEY: '' },
+      const missingSecretRes = await testApp.request(
+        'http://localhost:9001/protected',
+        { headers: { authorization: 'Bearer token.sig' } },
+        { ...env, BETTER_AUTH_SECRET: '' },
       );
-      expect(missingKeyRes.status).toBe(401);
-      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('CLERK_SECRET_KEY'));
+      expect(missingSecretRes.status).toBe(500);
+      expect(JSON.stringify(errorSpy.mock.calls.map((args) => args.map(String)))).toContain(
+        'BETTER_AUTH_SECRET',
+      );
 
-      const malformedJwtRes = await testApp.request(
-        '/protected',
-        { headers: { authorization: 'Bearer not-a-valid-jwt' } },
-        { ...env, CLERK_SECRET_KEY: 'sk_test_dummy_secret_key' },
+      const malformedRes = await testApp.request(
+        'http://localhost:9001/protected',
+        { headers: { authorization: 'Bearer not-a-valid-token' } },
+        { ...env, BETTER_AUTH_SECRET: 'test-only-secret-with-at-least-32-characters' },
       );
-      expect(malformedJwtRes.status).toBe(401);
+      expect(malformedRes.status).toBe(401);
     } finally {
       errorSpy.mockRestore();
     }

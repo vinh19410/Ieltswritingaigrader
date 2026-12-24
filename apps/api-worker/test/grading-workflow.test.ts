@@ -30,7 +30,7 @@ describe('GradingWorkflow core invariants & POST /grading', () => {
   it('enforces Idempotency-Key replay (0 extra quota), 0 D1 calls in Step 2, 1 db.batch() in Step 3, and GET /grading/jobs/:id', async () => {
     const launched: GradingWorkflowParams[] = [];
     const app = createApp({
-      verifyClerkToken: async (tok) => ({ sub: tok === 'tok_u2' ? 'user_other' : 'user_g1' }),
+      verifyAuthToken: async (tok) => ({ sub: tok === 'tok_u2' ? 'user_other' : 'user_g1' }),
       createGradingWorkflow: async ({ params }) => {
         launched.push(params);
       },
@@ -138,7 +138,7 @@ describe('GradingWorkflow core invariants & POST /grading', () => {
   it('enforces OpenAI maxRetries: 0 on 500 and refunds quota AT MOST ONCE on double compensation', async () => {
     const launched: GradingWorkflowParams[] = [];
     const app = createApp({
-      verifyClerkToken: async () => ({ sub: 'user_fail' }),
+      verifyAuthToken: async () => ({ sub: 'user_fail' }),
       createGradingWorkflow: async ({ params }) => { launched.push(params); },
     });
 

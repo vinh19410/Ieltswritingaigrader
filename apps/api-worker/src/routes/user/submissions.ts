@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
+import { createAuthMiddleware } from '../../middleware/auth';
 import {
   getSubmissionForUser,
   listSubmissionsForUser,
@@ -9,7 +9,7 @@ import { parseIntQueryParam, requireUserId } from './request-helpers';
 
 export function createSubmissionsRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
-  const auth = createClerkAuthMiddleware(deps);
+  const auth = createAuthMiddleware(deps);
 
   router.get('/submissions', auth, async (c) => {
     const userId = requireUserId(c);

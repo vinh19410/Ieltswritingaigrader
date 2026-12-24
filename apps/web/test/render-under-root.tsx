@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import i18next, { type i18n } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
+import enAuth from "../src/i18n/locales/en/auth.json" with { type: "json" };
 import enCommon from "../src/i18n/locales/en/common.json" with { type: "json" };
 import enSubmission from "../src/i18n/locales/en/submission.json" with { type: "json" };
 import enShell from "../src/i18n/locales/en/shell.json" with { type: "json" };
@@ -21,6 +22,7 @@ import enProgress from "../src/i18n/locales/en/progress.json" with { type: "json
 import enBilling from "../src/i18n/locales/en/billing.json" with { type: "json" };
 import enLanding from "../src/i18n/locales/en/landing.json" with { type: "json" };
 import enAccount from "../src/i18n/locales/en/account.json" with { type: "json" };
+import viAuth from "../src/i18n/locales/vi/auth.json" with { type: "json" };
 import viCommon from "../src/i18n/locales/vi/common.json" with { type: "json" };
 import viSubmission from "../src/i18n/locales/vi/submission.json" with { type: "json" };
 import viShell from "../src/i18n/locales/vi/shell.json" with { type: "json" };
@@ -43,6 +45,7 @@ export async function createTestI18n(lng: "vi" | "en"): Promise<i18n> {
     defaultNS: "common",
     resources: {
       vi: {
+        auth: viAuth,
         common: viCommon,
         submission: viSubmission,
         shell: viShell,
@@ -56,6 +59,7 @@ export async function createTestI18n(lng: "vi" | "en"): Promise<i18n> {
         account: viAccount,
       },
       en: {
+        auth: enAuth,
         common: enCommon,
         submission: enSubmission,
         shell: enShell,

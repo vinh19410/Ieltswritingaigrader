@@ -9,7 +9,7 @@ import {
   adminWritingQuestionsListQuerySchema,
 } from '@writebuddy/contracts';
 import { requireAdminRoles } from '../../middleware/admin-auth';
-import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
+import { createAuthMiddleware } from '../../middleware/auth';
 import {
   getAdminCrawlStatus,
   triggerAdminCrawlDispatch,
@@ -35,7 +35,7 @@ import { parseJsonBody, requireUserId } from '../user/request-helpers';
 
 export function createAdminWritingQuestionsRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
-  const auth = createClerkAuthMiddleware(deps);
+  const auth = createAuthMiddleware(deps);
   const adminOrEditor = requireAdminRoles('admin', 'content-editor');
 
   router.get('/admin/questions', auth, adminOrEditor, async (c) => {

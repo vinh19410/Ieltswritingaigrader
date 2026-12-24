@@ -48,7 +48,7 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
   });
 
   it('fails closed when LOCAL_DEV_MODE is unset across presign, local-put, media, extraction, visual-hash, and watermark', async () => {
-    const app = createApp({ verifyClerkToken: async () => ({ sub: 'user_fc' }), now: () => FIXED_NOW });
+    const app = createApp({ verifyAuthToken: async () => ({ sub: 'user_fc' }), now: () => FIXED_NOW });
     const prodEnv = localEnv({ LOCAL_DEV_MODE: undefined });
 
     const presignRes = await app.fetch(
@@ -109,7 +109,7 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
     let currentNow = new Date(FIXED_NOW.getTime());
     const launched: GradingWorkflowParams[] = [];
     const app = createApp({
-      verifyClerkToken: async () => ({ sub: 'user_loc1' }),
+      verifyAuthToken: async () => ({ sub: 'user_loc1' }),
       now: () => currentNow,
       createGradingWorkflow: async ({ params }) => { launched.push(params); },
     });

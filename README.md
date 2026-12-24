@@ -31,7 +31,8 @@ pnpm install
 pnpm run dev
 ```
 
-Runs the workspace dev graph through Turborepo. The web app runs with Vite, and the API workspace starts from its local dev script.
+Runs `apps/web` (Vite) and `apps/api-worker` (Hono Worker with local D1) through Turborepo. First-time setup for the Worker (`.dev.vars`, local D1) is in the [API Worker README](./apps/api-worker/README.md).
+`pnpm run dev:legacy` runs the web app with the legacy NestJS API (`apps/api`) instead. You cannot sign in there: the web app uses Better Auth, and that API only accepts Clerk tokens.
 Turbo is configured to use the interactive TUI, so `pnpm run dev` opens task-specific logs in the terminal.
 Local dev ports are fixed at `http://localhost:9000` for the web UI and `http://localhost:9001` for the API.
 
@@ -82,7 +83,7 @@ The API workspace includes an internal CLI for importing local writing-question 
 
 Admins publish, hide, edit, and soft-delete questions from the `/admin/questions` console (status lifecycle `draft` → `published` → `archived`); the importer only ever creates `draft` records. On `/admin/questions/$questionId`, admins can generate or regenerate the three cached learning surfaces (writing guide, collocations, sample essay) before publish — list rows show G/C/E badges and publishing a draft that is missing a surface asks for a soft confirm. Public lazy generation for published questions is unchanged.
 
-The console has two roles, both fail-closed Clerk CSV allowlists in API env (changes need an API restart): `ADMIN_USER_IDS` grants the full console (usage/cost, feedback inbox, users, questions), while `CONTENT_EDITOR_USER_IDS` grants the content-editor role — `/admin/questions` only, for question research and the publish pipeline. A user in both lists is an admin. The web console resolves the role from `GET /admin/me` and redirects content editors outside their section; the API `AdminGuard` remains the security boundary.
+The console has two roles, both fail-closed CSV allowlists of user ids in API env. The two APIs hold different ids: `apps/api-worker` compares Better Auth ids (`auth_users.id`, shown as "Mã tài khoản" on the profile page) on every request, while the legacy `apps/api` compares Clerk ids and reads the lists once at startup (changes need a restart). `ADMIN_USER_IDS` grants the full console (usage/cost, feedback inbox, users, questions), while `CONTENT_EDITOR_USER_IDS` grants the content-editor role — `/admin/questions` only, for question research and the publish pipeline. A user in both lists is an admin. The web console resolves the role from `GET /admin/me` and redirects content editors outside their section; the API check remains the security boundary (`requireAdminRoles` in `apps/api-worker`, `AdminGuard` in `apps/api`).
 
 Set local env values without committing sensitive values:
 
@@ -133,7 +134,10 @@ apps/
     src/app/             # Sidebar shell, query helpers, and transient flow store
     src/app/components/  # Feature views and shared UI primitives
     src/styles/          # Tailwind v4 + theme CSS
-  api/
+  api-worker/
+    src/index.ts         # Hono Worker routes (Cloudflare Workers + D1)
+    src/auth/            # Better Auth setup, Google bridge, rate limits
+  api/                   # Legacy API (Clerk + MongoDB), still serves production
     src/main.ts          # NestJS bootstrap
     src/app.module.ts    # Root module
     src/grading/         # POST /grading controller
@@ -151,11 +155,11 @@ docs/                    # Project docs
 ## Current Prototype Limits
 
 - The API is not production-ready; local grading needs MongoDB and OpenAI runtime configuration.
-- Clerk-backed user accounts and authenticated submission history/detail exist, but the full learning-history timeline and durable Full Test history are still incomplete.
+- User accounts (Better Auth in `apps/web` and `apps/api-worker`; Clerk only in the legacy `apps/api`) and authenticated submission history/detail exist, but the full learning-history timeline and durable Full Test history are still incomplete.
 - Custom checker supports a single typed essay textarea or one uploaded image/PDF/DOCX file; selected file state is transient, extraction is server-side, and raw uploads are not persisted.
 - URL routes exist for app sections, but selected question and displayable latest grading result are still transient browser memory state.
 - Tracking progress is API-backed; drills and pricing remain static demo content.
-- Root Playwright E2E scripts exist, but no E2E specs are written yet and there is still no root lint script.
+- Root Playwright E2E covers only Full Test (`tests/e2e/full-test.spec.ts`), and there is still no root lint script.
 - The API has a Docker Hub/VPS deploy path, but production secrets, Docker Hub auth, and web hosting are still operator-managed.
 - A manual CLI command (`crawl:writing-questions`, operator-side) crawls YouPass Task 1/2 on-demand and upserts new/changed questions as `draft` for admin review; the admin questions UI has no crawl trigger (the manual-scan button was removed on 2026-10-14). The pipeline never auto-publishes or auto-archives, and there is still no public sample-answer exposure.
 

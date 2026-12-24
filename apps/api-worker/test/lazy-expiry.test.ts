@@ -10,7 +10,7 @@ import {
   users,
 } from '@writebuddy/db-d1';
 import { createApp } from '../src/index';
-import { createClerkAuthMiddleware } from '../src/middleware/clerk-auth';
+import { createAuthMiddleware } from '../src/middleware/auth';
 import { d1ModeMiddleware } from '../src/middleware/d1-mode';
 import { errorHandler } from '../src/middleware/error-handler';
 import {
@@ -128,7 +128,7 @@ describe('Lazy subscription expiry (Ruling #3: pure read, 0 D1 writes on GET)', 
     const seedDb = createD1Client(env.DB, 'first-primary');
     await seedDb.insert(users).values({
       id: 'u_row_2',
-      clerkId: 'user_2',
+      authUserId: 'user_2',
       tier: 'student',
       createdAt: FIXED_NOW,
       updatedAt: FIXED_NOW,
@@ -157,7 +157,7 @@ describe('Lazy subscription expiry (Ruling #3: pure read, 0 D1 writes on GET)', 
     gated.use('*', d1ModeMiddleware);
     gated.get(
       '/pro-only',
-      createClerkAuthMiddleware(deps),
+      createAuthMiddleware(deps),
       requireActiveSubscriptionHook(deps),
       (c) => c.json({ ok: true }),
     );

@@ -1,10 +1,10 @@
 import {
+  authUsers,
   createD1Client,
   emailLeads,
   emailLeadSources,
   essays,
   gradingResults,
-  leaderboardUserIdentities,
   vocabularyCache,
   writingQuestions,
   writingQuestionSurfaces,
@@ -98,7 +98,7 @@ export async function clearLeaderboardState(baseEnv: WorkerEnv) {
   const db = createD1Client(baseEnv.DB, 'first-primary');
   await db.delete(gradingResults);
   await db.delete(essays);
-  await db.delete(leaderboardUserIdentities);
+  await db.delete(authUsers);
   const keys = await baseEnv.LEADERBOARD_KV.list();
   await Promise.all(keys.keys.map((k) => baseEnv.LEADERBOARD_KV.delete(k.name)));
 }
@@ -136,4 +136,72 @@ export async function seedGrade(
     resultJson: '{}',
     gradedAt,
   });
+}
+
+/** D1 whose statements matching `pattern` fail, like an outage. */
+export function breakD1(base: D1Database, pattern: RegExp): D1Database {
+  const wrap = <T extends object>(target: T): T =>
+    new Proxy(target, {
+      get(obj, prop) {
+        const value = Reflect.get(obj, prop, obj) as unknown;
+        if (typeof value !== 'function') return value;
+        if (prop === 'withSession') {
+          return (mode?: string) => wrap(value.call(obj, mode) as object);
+        }
+        if (prop === 'prepare') {
+          return (query: string) => {
+            if (pattern.test(query)) throw new Error('D1_ERROR: simulated outage');
+            return value.call(obj, query) as unknown;
+          };
+        }
+        return value.bind(obj) as unknown;
+      },
+    });
+  return wrap(base);
+}
+
+/** D1 that runs `action` once, just before the first statement matching `pattern` executes. */
+export function interleaveD1(
+  base: D1Database,
+  pattern: RegExp,
+  action: () => Promise<void>,
+): D1Database {
+  let pending: (() => Promise<void>) | null = action;
+  const runAction = async () => {
+    const current = pending;
+    pending = null;
+    await current?.();
+  };
+  const wrapStatement = (statement: D1PreparedStatement): D1PreparedStatement =>
+    new Proxy(statement, {
+      get(obj, prop) {
+        const value = Reflect.get(obj, prop, obj) as unknown;
+        if (typeof value !== 'function') return value;
+        if (prop === 'bind') {
+          return (...args: unknown[]) => wrapStatement(value.apply(obj, args) as D1PreparedStatement);
+        }
+        return async (...args: unknown[]) => {
+          await runAction();
+          return value.apply(obj, args) as unknown;
+        };
+      },
+    });
+  const wrap = <T extends object>(target: T): T =>
+    new Proxy(target, {
+      get(obj, prop) {
+        const value = Reflect.get(obj, prop, obj) as unknown;
+        if (typeof value !== 'function') return value;
+        if (prop === 'withSession') {
+          return (mode?: string) => wrap(value.call(obj, mode) as object);
+        }
+        if (prop === 'prepare') {
+          return (query: string) => {
+            const statement = value.call(obj, query) as D1PreparedStatement;
+            return pattern.test(query) ? wrapStatement(statement) : statement;
+          };
+        }
+        return value.bind(obj) as unknown;
+      },
+    });
+  return wrap(base);
 }

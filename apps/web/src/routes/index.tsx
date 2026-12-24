@@ -1,6 +1,6 @@
-import { useAuth } from "@clerk/clerk-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { useAuth } from "../app/auth/auth-context";
 import { LandingPage } from "../app/components/landing-page";
 import { MaintenanceGate } from "../app/components/maintenance-gate";
 

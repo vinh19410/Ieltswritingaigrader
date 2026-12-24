@@ -9,7 +9,7 @@ import type {
   TrackingProgressResponse,
 } from '@writebuddy/contracts';
 import { userProgressStats } from '@writebuddy/db-d1';
-import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
+import { createAuthMiddleware } from '../../middleware/auth';
 import { safeParseJsonObject } from '../../services/grading-payload-mapper';
 import { getUserSettings } from '../../services/user-settings-service';
 import type { AppEnv, WorkerDeps } from '../../types';
@@ -41,7 +41,7 @@ function computeTargetProgress(targetBand: number | null, overallBand: number | 
 
 export function createTrackingRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
-  const auth = createClerkAuthMiddleware(deps);
+  const auth = createAuthMiddleware(deps);
 
   router.get('/tracking/progress', auth, async (c) => {
     const userId = requireUserId(c);

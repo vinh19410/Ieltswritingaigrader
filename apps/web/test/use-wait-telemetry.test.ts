@@ -79,13 +79,13 @@ describe("buildWaitTelemetryBody", () => {
 });
 
 describe("postWaitEvent", () => {
-  it("posts JSON with keepalive and the Clerk bearer token", async () => {
+  it("posts JSON with keepalive and the bearer token", async () => {
     const calls: Array<{ url: string | URL | Request; init?: RequestInit }> = [];
     globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
       calls.push({ url, init });
       return new Response(null, { status: 204 });
     }) as typeof fetch;
-    setTokenGetter(async () => "clerk-token");
+    setTokenGetter(async () => "session-token");
 
     await postWaitEvent({ kind: "grading", elapsedMs: 2500 });
 
@@ -95,7 +95,7 @@ describe("postWaitEvent", () => {
     assert.equal(calls[0].init?.keepalive, true);
     const headers = new Headers(calls[0].init?.headers);
     assert.equal(headers.get("Content-Type"), "application/json");
-    assert.equal(headers.get("Authorization"), "Bearer clerk-token");
+    assert.equal(headers.get("Authorization"), "Bearer session-token");
     assert.equal(calls[0].init?.body, JSON.stringify({ kind: "grading", elapsedMs: 2500 }));
   });
 
@@ -103,7 +103,7 @@ describe("postWaitEvent", () => {
     globalThis.fetch = (async () => {
       throw new Error("network down");
     }) as typeof fetch;
-    setTokenGetter(async () => "clerk-token");
+    setTokenGetter(async () => "session-token");
 
     const beacons: Array<{ url: string; blob: Blob }> = [];
     Object.defineProperty(globalThis.navigator, "sendBeacon", {

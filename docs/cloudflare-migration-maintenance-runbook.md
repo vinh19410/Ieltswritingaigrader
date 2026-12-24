@@ -7,8 +7,9 @@ Tài liệu vận hành thực chiến cho operator WriteBuddy khi migrate hệ 
 ## 1. Tổng Quan Kiến Trúc Bảo Trì 2 Lớp
 
 Hệ thống WriteBuddy hiện tại gồm:
-- **Frontend (`apps/web`)**: Static Vite SPA triển khai trên **Cloudflare Workers Static Assets** (`apps/web/wrangler.toml`: `name = "writebuddy"`, `directory = "dist"`, `not_found_handling = "single-page-application"`).
-- **Backend (`apps/api`)**: NestJS API chạy trong Docker Compose tại `/opt/writebuddy` trên **VPS `116.118.9.81`** (`127.0.0.1:9001`), đứng sau **Caddy v2** (`api.writebuddy.io.vn`) và đang chuyển dần sang Cloudflare.
+- **Frontend (`apps/web`)**: Static Vite SPA triển khai trên **Cloudflare Workers Static Assets** (`apps/web/wrangler.toml`: `name = "writebuddy"`, `directory = "dist"`, `not_found_handling = "single-page-application"`). Worker đang phục vụ `writebuddy.io.vn` là `write-buddy`, **khác** tên trong file này; xem cổng 3 ở [mục 5.1](#51-cổng-tiền-điều-kiện-pre-cutover-gates). Tên Worker `writebuddy` ở các mục dưới là theo file cấu hình.
+- **Backend (`apps/api`)**: NestJS API chạy trong Docker Compose tại `/opt/writebuddy` trên **VPS `116.118.9.81`** (`127.0.0.1:9001`), đứng sau **Caddy v2** (`api.writebuddy.io.vn`) và đang chuyển dần sang Cloudflare. API này xác thực bằng **Clerk**.
+- **Backend mới (`apps/api-worker`)**: Hono + Cloudflare D1, xác thực bằng **Better Auth**, chưa phục vụ production. Web trên nhánh hiện tại chỉ đăng nhập được với API này.
 
 Cơ chế bảo trì hoạt động phối hợp qua **2 lớp**:
 
@@ -43,7 +44,7 @@ npm run verify
 Đảm bảo `check:sync` và toàn bộ bộ test tự động trong `deploy/maintenance` (worker, template & VPS workflow) đều PASS.
 
 #### Bước 2: Deploy `apps/web` ở trạng thái bình thường (`VITE_MAINTENANCE_MODE=false`)
-Kiểm tra `apps/web/.env` (tham chiếu `apps/web/.env.example`) đảm bảo `VITE_MAINTENANCE_MODE=false`, sau đó build & deploy `apps/web` như bình thường.
+Kiểm tra `apps/web/.env` (tham chiếu `apps/web/.env.example`) đảm bảo `VITE_MAINTENANCE_MODE=false`, sau đó build & deploy `apps/web` như bình thường. **Với cutover sang Better Auth, bỏ qua việc deploy ở bước này:** web mới chỉ được lên production ở bước 6 của [mục 5.3](#53-chuyển-mạch-active_backend--hono--rollback), và chốt chặn sẽ dừng nếu làm sớm.
 
 #### Bước 3: Cài sẵn Caddy maintenance block trên VPS (`116.118.9.81`) — **CHƯA tạo flag**
 ```bash
@@ -77,14 +78,17 @@ Mục tiêu: Ngăn user mới đăng nhập trước khi đóng toàn hệ thố
 **Cách 1 — Qua Cloudflare KV (khuyến nghị, không cần redeploy):**
 ```bash
 cd deploy/maintenance
-npx wrangler kv key put --binding=MAINTENANCE_KV "maintenance_config" \
+npx wrangler kv key put --remote --binding=MAINTENANCE_KV "maintenance_config" \
   '{"maintenanceMode":true,"scope":"login","step":1,"estimatedEndTime":"2026-12-18T10:00:00Z"}'
 ```
 *(Chờ ~60s để KV lan truyền. Các đường dẫn trong `DEFAULT_LOGIN_PATHS` như `/sign-in`, `/sign-up`, `/sso-callback`, `/login`, `/signin`, `/register`, `/forgot-password`, `/auth/*`, `/oauth/*`, `/api/auth/*` sẽ trả `503` khi có HTTP request đi thẳng qua Edge.)*
 
 > [!WARNING]
 > **Giới hạn của `MAINTENANCE_SCOPE="login"` với SPA client-side:**
-> Khi `apps/web` vẫn chạy `VITE_MAINTENANCE_MODE=false`, Worker `scope: "login"` chỉ chặn các HTTP request đi thẳng tới `/sign-in`, `/sign-up`, `/sso-callback`, `/api/auth/*`... Trong khi đó, nút đăng nhập trên trang chủ `/` dùng TanStack Router `<Link to="/sign-in">` (`apps/web/src/app/components/landing-page.tsx`, điều hướng phía client không tạo HTTP Edge request) và form email/password (`apps/web/src/app/components/auth/custom-sign-in-form.tsx`) gọi thẳng Clerk API (`signIn.create`).
+> Khi `apps/web` vẫn chạy `VITE_MAINTENANCE_MODE=false`, Worker `scope: "login"` chỉ chặn các HTTP request đi thẳng tới `/sign-in`, `/sign-up`, `/sso-callback`, `/api/auth/*`... Nút đăng nhập trên trang chủ `/` dùng TanStack Router `<Link to="/sign-in">` (`apps/web/src/app/components/landing-page.tsx`), điều hướng phía client nên không tạo HTTP request qua Edge. Form đăng nhập thì tùy bản web đang chạy:
+> - **Web Clerk** (bản production trước cutover): form gọi thẳng Clerk, nên `scope: "login"` **không** khóa được đăng nhập.
+> - **Web Better Auth** (sau cutover): form gọi `/api/auth/*` của API, nên `scope: "login"` khóa được khi request đi qua Worker bảo trì. Nó cũng chặn `GET /api/auth/get-session`, vì vậy **người đang đăng nhập cũng thấy màn hình bảo trì**, không chỉ người mới.
+>
 > Nếu cần **khóa đăng nhập tuyệt đối ở T-15m** mà vẫn giữ trang chủ `/` mở, hãy dùng **Cách 2** (build & deploy lại `apps/web` với `VITE_MAINTENANCE_MODE=true`) hoặc chuyển Worker KV sang `scope: "all"`.
 
 **Cách 2 — Nếu chưa gắn Worker route cho Web:**
@@ -109,13 +113,13 @@ curl -i https://api.writebuddy.io.vn/health
 cd deploy/maintenance
 
 # Step 2: Đang migrate dữ liệu / hạ tầng
-npx wrangler kv key put --binding=MAINTENANCE_KV "maintenance_config" \
+npx wrangler kv key put --remote --binding=MAINTENANCE_KV "maintenance_config" \
   '{"maintenanceMode":true,"scope":"all","step":2,"estimatedEndTime":"2026-12-18T10:00:00Z"}'
 ```
 Trong quá trình thực hiện migration (DB, DNS, Worker routes), cập nhật `step` tương ứng để thanh tiến trình trên giao diện bảo trì phản ánh đúng trạng thái:
 ```bash
 # Step 3: Kiểm tra & đồng bộ sau migrate
-npx wrangler kv key put --binding=MAINTENANCE_KV "maintenance_config" \
+npx wrangler kv key put --remote --binding=MAINTENANCE_KV "maintenance_config" \
   '{"maintenanceMode":true,"scope":"all","step":3,"estimatedEndTime":"2026-12-18T10:00:00Z"}'
 ```
 *(Nếu cần gia hạn thời gian dự kiến, cập nhật lại `estimatedEndTime` theo chuẩn ISO-8601 UTC.)*
@@ -142,7 +146,7 @@ Mở trình duyệt và truy cập:
 https://writebuddy.io.vn/?maintenance_bypass=<BYPASS_SECRET>
 ```
 - Worker xác thực secret (constant-time), cấp cookie `wb_maintenance_bypass` (`HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=3600`) và `302` redirect về URL sạch (`https://writebuddy.io.vn/`).
-- Kiểm tra đăng nhập, tải danh sách đề thi, và chấm thử một bài trên môi trường mới.
+- Kiểm tra trang tải được. **Cookie này không đủ để thử đăng nhập hay chấm bài bằng web Better Auth:** web gọi API với `credentials: 'omit'` và preflight bị trả lời trước khi xét bypass. Việc đó phải làm từ một IP trong `BYPASS_IPS`, theo bước 7 của [mục 5.3](#53-chuyển-mạch-active_backend--hono--rollback).
 - *(Nếu đang dùng build-time gate của `apps/web`, sử dụng `?maintenance_bypass=<VITE_MAINTENANCE_BYPASS_KEY>` — lưu ý dùng key riêng, **không** dùng `BYPASS_SECRET` của Worker; để xóa bypass trên trình duyệt dùng `?maintenance_bypass=clear`.)*
 
 #### 3. Tắt bảo trì & Go-Live
@@ -152,7 +156,7 @@ sudo rm -f /var/www/maintenance/maintenance.flag
 
 # 2. Tắt bảo trì trên Cloudflare KV (step 4 -> maintenanceMode: false)
 cd deploy/maintenance
-npx wrangler kv key put --binding=MAINTENANCE_KV "maintenance_config" \
+npx wrangler kv key put --remote --binding=MAINTENANCE_KV "maintenance_config" \
   '{"maintenanceMode":false,"scope":"all","step":4,"estimatedEndTime":null}'
 ```
 Chờ tối đa ~60 giây cho KV đồng bộ, sau đó xác nhận công khai:
@@ -179,14 +183,14 @@ sudo rm -f /var/www/maintenance/maintenance.flag
 
 # Trên Cloudflare KV
 cd deploy/maintenance
-npx wrangler kv key put --binding=MAINTENANCE_KV "maintenance_config" \
+npx wrangler kv key put --remote --binding=MAINTENANCE_KV "maintenance_config" \
   '{"maintenanceMode":false,"scope":"all","step":4,"estimatedEndTime":null}'
 ```
 Nếu KV bị trễ hoặc kẹt JSON cũ `{"maintenanceMode": true}` (không ném lỗi), việc chỉ sửa `MAINTENANCE_MODE = "false"` trong `deploy/maintenance/wrangler.toml` rồi `npx wrangler deploy` **sẽ vẫn trả `503`** vì `resolveConfig()` (`deploy/maintenance/src/config.js`) luôn overlay `MAINTENANCE_KV` lên trên biến môi trường `wrangler.toml`. Để rollback khẩn cấp chắc chắn có hiệu lực, phải **xóa key `maintenance_config` trong KV HOẶC comment/gỡ `[[kv_namespaces]]` trong `deploy/maintenance/wrangler.toml`** trước khi deploy:
 ```bash
 cd deploy/maintenance
 # Cách 1: Xóa key trong KV
-npx wrangler kv key delete --binding=MAINTENANCE_KV maintenance_config
+npx wrangler kv key delete --remote --binding=MAINTENANCE_KV maintenance_config
 
 # Cách 2: Comment/gỡ block [[kv_namespaces]] trong deploy/maintenance/wrangler.toml,
 # đặt MAINTENANCE_MODE = "false", rồi deploy lại Worker:
@@ -205,6 +209,7 @@ npx wrangler deploy
    curl -fsS http://127.0.0.1:9001/health
    ```
 3. **Trả DNS / Worker route về VPS `116.118.9.81`**:
+   - **Nếu web Better Auth đã lên production, phải deploy lại cả web Clerk.** Làm theo phần "Rollback: lùi cả API lẫn web" ở [mục 5.3](#53-chuyển-mạch-active_backend--hono--rollback); chỉ trả API về VPS thì không ai đăng nhập được.
    - Trỏ lại bản ghi DNS / origin về `116.118.9.81` (hoặc gỡ route Worker tạm thời trên Cloudflare Dashboard).
 4. **Xóa cờ bảo trì & kiểm tra lại**:
    ```bash
@@ -254,14 +259,40 @@ Sau quyết định kiến trúc clean-slate (chỉ giữ lại dữ liệu `wri
 ### 5.1. Cổng Tiền Điều Kiện (Pre-cutover Gates)
 
 1. **Provision tài nguyên Cloudflare thật (Staging & Prod):** Tạo D1 (`apac` primary), KV (`LEADERBOARD_KV`), R2 (`R2_BUCKET`), Queues (`writebuddy-events-*` & `writebuddy-events-dlq-*`), Durable Objects (`PaymentSessionDO`), Workflows (`GradingWorkflow`, `RemoveWatermarkWorkflow`), thay thế toàn bộ placeholder `00000000-...` trong `apps/api-worker/wrangler.toml` và nạp đầy đủ secrets qua `wrangler secret put` (đối chiếu [`apps/api-worker/README.md`](../apps/api-worker/README.md)).
-2. **Deploy `apps/web` Prod TRƯỚC khi cutover API:** Build và deploy `apps/web` từ nhánh `develop` (đã có PR #304: `/health` dual-backend, grading poller xử lý `200`/`202`, upload qua R2 presigned `PUT`, checkout 10m grace poll).
-3. **Xác nhận cổng `PF-2` (SePay Webhook):** SePay Dashboard trỏ đúng `POST https://api.writebuddy.io.vn/payment/webhook/sepay`. Route cũ `POST /sepay-payment` đã bị chặn trả `410 GONE` tại edge (`deploy/maintenance/src/block-legacy-webhook.js`).
-4. **Cập nhật workflow crawl bởi Owner:** `plans/261219-1531-backend-api-hono-d1-rewrite/artifacts/crawl-youpass.yml` là **artifact local untracked** trên workspace của Owner (không được track trong Git do `.github/workflows/*` yêu cầu quyền `workflow` scope); Owner copy/commit trực tiếp từ máy local vào `.github/workflows/crawl-youpass.yml`.
-5. **Kiểm tra Cloudflare WAF Rate Limits bổ trợ `deploy/maintenance/src/edge-rate-limit.js`:**
+2. **KHÔNG deploy web mới trước khi chuyển API, và không merge `develop` → `main` sớm.** Khóa merge bắt đầu từ lúc Better Auth vào `develop` và kéo dài tới bước 6 của [mục 5.3](#53-chuyển-mạch-active_backend--hono--rollback). Lý do: web production có vẻ tự deploy sau khi merge vào `main` (3/3 lần có đổi `apps/web` được deploy sau 1–3 phút), còn API production vẫn là Clerk. Repo không có workflow deploy web và chưa đọc được cấu hình build trên Cloudflare, nên phải coi là có tự deploy.
+3. **Chủ dự án chốt đích deploy web.** Ba nơi đang ghi ba đích khác nhau:
+
+   | Nguồn | Đích |
+   | --- | --- |
+   | Production thật (`writebuddy.io.vn`, tra Cloudflare ngày 2026-12-24) | Worker `write-buddy` |
+   | `pnpm deploy:web` | Pages project `writebuddy` |
+   | `apps/web/wrangler.toml` | Worker `writebuddy` |
+
+   Chưa rõ Pages project và Worker tên `writebuddy` còn tồn tại hay không. Chưa chốt xong thì không chạy cutover: `pnpm deploy:web` có thể báo thành công mà production không đổi.
+4. **Chuẩn bị xong phần đăng nhập** (chỉ tên biến; giá trị nằm trong kho secret, không ghi vào repo):
+
+   | Nơi đặt | Bắt buộc | Tùy lựa chọn |
+   | --- | --- | --- |
+   | `apps/api-worker` | `BETTER_AUTH_SECRET` (từ 32 ký tự, khác Staging), `BETTER_AUTH_URL`, `WEB_APP_ORIGIN`, `CORS_ORIGIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `TURNSTILE_SECRET_KEY`, `ADMIN_USER_IDS` (đặt ở bước 7) | `AUTH_REQUIRE_EMAIL_VERIFICATION`, `CONTENT_EDITOR_USER_IDS`, `DISCORD_WEBHOOK_URL` |
+   | Build `apps/web` | `VITE_API_URL`, `VITE_GOOGLE_SIGN_IN_ENABLED=true`, `VITE_TURNSTILE_SITE_KEY` | |
+   | Chỉ lúc chạy chốt khi đang bảo trì | `WEB_AUTH_GUARD_API_URL` | |
+   | `deploy/maintenance` | `BYPASS_IPS` có IP của người vận hành | |
+
+   Code vẫn chạy khi thiếu Google, Resend hoặc Turnstile, nhưng production cần đủ. Các việc phải xong trước:
+   - **Google OAuth:** tạo client với redirect URI `https://api.writebuddy.io.vn/api/auth/callback/google`. Thiếu `VITE_GOOGLE_SIGN_IN_ENABLED=true` thì web ẩn nút Google.
+   - **Resend:** tạo khóa và xác minh tên miền gửi. Thiếu khóa thì email đặt lại mật khẩu bị bỏ qua, chỉ có cảnh báo trong log.
+   - **Turnstile:** site key ở web và secret ở API phải bật cùng lúc. Chỉ đặt secret thì đăng ký và quên mật khẩu bị từ chối.
+   - **`WEB_APP_ORIGIN`** phải đúng origin mà người dùng mở web. API gửi kết quả đăng nhập Google về đó và từ chối yêu cầu đặt lại mật khẩu đến từ origin khác.
+   - **Xác minh email:** chủ dự án quyết có bật `AUTH_REQUIRE_EMAIL_VERIFICATION=true` hay không. Mặc định tắt, khi đó ai cũng đăng ký được bằng email của người khác.
+   - **Bản vá đăng nhập đồng thời** (yêu cầu đăng nhập đang chạy dở lúc liên kết Google hoặc đặt lại mật khẩu) phải có mặt trong bản phát hành: commit `29de421`, đã review.
+5. **Xác nhận cổng `PF-2` (SePay Webhook):** SePay Dashboard trỏ đúng `POST https://api.writebuddy.io.vn/payment/webhook/sepay`. Route cũ `POST /sepay-payment` đã bị chặn trả `410 GONE` tại edge (`deploy/maintenance/src/block-legacy-webhook.js`).
+6. **Cập nhật workflow crawl bởi Owner:** `plans/261219-1531-backend-api-hono-d1-rewrite/artifacts/crawl-youpass.yml` là **artifact local untracked** trên workspace của Owner (không được track trong Git do `.github/workflows/*` yêu cầu quyền `workflow` scope); Owner copy/commit trực tiếp từ máy local vào `.github/workflows/crawl-youpass.yml`.
+7. **Kiểm tra Cloudflare WAF Rate Limits bổ trợ `deploy/maintenance/src/edge-rate-limit.js`:**
    - Ngưỡng hiện có trong `deploy/maintenance/wrangler.toml` & `edge-rate-limit.js`:
      - `API_RATE_LIMITER`: `60` req / `60s` cho route API thông thường.
      - `AUTH_STRICT_LIMITER`: `15` req / `60s` cho `POST /email-leads*` và `POST|PATCH|DELETE /shared-submissions/:shareToken/comments*`.
-     - Miễn trừ rate limit tại edge: `/health`, `/version`, `/_maintenance/status`, `/payment/webhook/sepay`, `/clerk-webhook`, `/internal/*`.
+     - Miễn trừ rate limit tại edge: `/health`, `/version`, `/_maintenance/status`, `/payment/webhook/sepay`, `/clerk-webhook` (chỉ API VPS còn dùng; `apps/api-worker` không có route này), `/internal/*`.
+     - `/api/auth/*` và `/auth/*` tính vào `API_RATE_LIMITER`; `apps/api-worker` còn đếm riêng theo từng thao tác trong bảng `auth_rate_limits`.
    - Cấu hình bổ sung Cloudflare WAF rate limiting rules cho:
      - `POST /telemetry/wait-event`: `30` req/phút (30 rpm).
      - Admin surface generation (`POST /admin/questions/:id/generate-*`): `2` req/phút (2 rpm).
@@ -328,19 +359,122 @@ pnpm exec tsx --test scripts/etl-mongo-to-d1/test/*.test.ts
 pnpm exec tsc -p scripts/etl-mongo-to-d1/tsconfig.json --noEmit
 ```
 
-### 5.3. Chuyển Mạch (`ACTIVE_BACKEND = "hono"`) & Rollback Tức Thì
+### 5.3. Chuyển Mạch (`ACTIVE_BACKEND = "hono"`) & Rollback
+
+Web hiện tại đăng nhập bằng Better Auth của `apps/api-worker`; API trên VPS chỉ nhận token Clerk. Hai bên không dùng chung phiên, nên **API và web phải chuyển cùng một cửa sổ bảo trì, và lùi cũng phải lùi cả đôi**.
 
 > [!WARNING]
 > Theo `deploy/maintenance/src/config.js`, key `maintenance_config` (`activeBackend` / `ACTIVE_BACKEND`) trong `MAINTENANCE_KV` **ghi đè** giá trị trong `wrangler.toml`. Khi cutover hoặc rollback, phải kiểm tra và xóa hoặc cập nhật đồng bộ `activeBackend` trong `MAINTENANCE_KV` để tránh cấu hình cũ giữ traffic sai backend.
+>
+> - **Chỉ xóa trường `activeBackend`, không xóa cả key `maintenance_config`.** Key này cũng đang giữ `maintenanceMode: true`; xóa cả key là mất trạng thái bảo trì. `kv key put` ghi đè toàn bộ giá trị, nên hãy ghi lại JSON đầy đủ không có `activeBackend`, như lệnh ở bước 3 của phần Rollback.
+> - KV chỉ có tác dụng khi khối `[[kv_namespaces]]` trong `deploy/maintenance/wrangler.toml` đã bật với ID thật; trong repo khối này đang bị comment.
+> - Lệnh `wrangler kv key` phải có `--remote`. Thiếu cờ này, Wrangler 4 ghi vào bộ nhớ local, vẫn báo thành công, còn production không đổi.
 
-1. **Deploy `apps/api-worker`** lên môi trường đích (`wrangler deploy`).
-2. **Kích hoạt Service Binding & chuyển mạch trong `deploy/maintenance/wrangler.toml`** (`dispatchToBackend` trong `deploy/maintenance/src/worker.js`):
-   - Mở comment block `[[services]]` trỏ `binding = "HONO_API"` tới `service = "writebuddy-api-worker"`.
-   - Đổi `ACTIVE_BACKEND = "hono"` trong `[vars]` (và kiểm tra/cập nhật hoặc xóa `activeBackend` trong `MAINTENANCE_KV` key `maintenance_config`).
-   - Deploy `deploy/maintenance` (`npx wrangler deploy`), sau đó tắt cờ bảo trì và smoke test `GET /health` (`{"status":"ok","db":"d1"}`).
-3. **Rollback tức thì về VPS (`ACTIVE_BACKEND = "vps"`):**
-   - Giữ VPS `116.118.9.81` ở trạng thái **standby trong 14 ngày** sau cutover.
-   - Nếu có sự cố nghiêm trọng, đổi lại `ACTIVE_BACKEND = "vps"` trong `deploy/maintenance/wrangler.toml` (và cập nhật hoặc xóa `activeBackend` trong `MAINTENANCE_KV` key `maintenance_config`), rồi chạy `npx wrangler deploy` (traffic quay về `originFetch(request)` tới VPS Caddy ngay lập tức).
+#### Thứ tự chuyển
+
+Chỉ bắt đầu khi mọi cổng ở [mục 5.1](#51-cổng-tiền-điều-kiện-pre-cutover-gates) đã đạt.
+
+1. **Bật bảo trì** `scope: "all"` theo giai đoạn T-0 ở mục 2, và giữ nguyên tới bước 8.
+2. **Sao lưu D1** ra file ngoài repo, đồng thời ghi lại bookmark:
+   ```bash
+   npx wrangler d1 export <D1_DATABASE_NAME> -c apps/api-worker/wrangler.toml --remote --output=<file ngoài repo>
+   npx wrangler d1 time-travel info <D1_DATABASE_NAME> -c apps/api-worker/wrangler.toml
+   ```
+3. **Migrate D1:**
+   ```bash
+   npx wrangler d1 migrations apply <D1_DATABASE_NAME> -c apps/api-worker/wrangler.toml --remote
+   ```
+   `0001_better_auth.sql` đổi tên `users.clerk_id` thành `users.auth_user_id`, thêm năm bảng `auth_*` và xóa bảng `leaderboard_user_identities`. Bản `apps/api-worker` cũ sẽ lỗi từ lúc này, nên làm bước 4 ngay.
+4. **Deploy `apps/api-worker`** (`wrangler deploy`), rồi gọi thẳng host riêng của Worker: `GET /health` trả `{"status":"ok","db":"d1"}` và `GET /api/auth/ok` trả `{"ok":true}`.
+5. **Chuyển backend, vẫn giữ bảo trì.** Trong `deploy/maintenance/wrangler.toml`:
+   - Mở comment block `[[services]]` trỏ `binding = "HONO_API"` tới `service = "writebuddy-api-worker"`. Thiếu binding này thì `dispatchToBackend` vẫn gửi traffic về VPS dù `ACTIVE_BACKEND` là `hono`.
+   - Đổi `ACTIVE_BACKEND = "hono"` trong `[vars]`, kiểm tra `activeBackend` trong KV.
+   - Bật route `api.writebuddy.io.vn/*`. Trong khối `# routes = [` ở cuối file chỉ lấy dòng này; **giữ comment** dòng `app.writebuddy.vn/*` (route web). Không bỏ comment tại chỗ: `routes` nằm sau một khối `[[...]]` sẽ thành trường của khối đó, nên route không được bật. Đặt nó **phía trên `[vars]`**:
+     ```toml
+     routes = [
+       { pattern = "api.writebuddy.io.vn/*", zone_name = "writebuddy.io.vn" },
+     ]
+     ```
+   - Chạy `npx wrangler deploy` trong `deploy/maintenance`. File này đang để `MAINTENANCE_MODE = "false"`: nếu không dùng KV để bật bảo trì, đổi thành `"true"` trước khi deploy, nếu không lệnh này mở hệ thống sớm.
+   - Kiểm tra route: `GET https://api.writebuddy.io.vn/_maintenance/status` phải trả JSON có `"maintenance":true`. Đường dẫn này do Worker bảo trì trả lời.
+   - Từ một IP trong `BYPASS_IPS`, `GET https://api.writebuddy.io.vn/api/auth/ok` phải trả `{"ok":true}`.
+6. **Deploy web qua chốt chặn**, tới đích đã chốt ở cổng 3 của mục 5.1. Chạy từ thư mục gốc của repo, trong **cùng một shell**, để chốt và bản build dùng chung bộ biến:
+   ```bash
+   export VITE_API_URL="https://api.writebuddy.io.vn"
+   export WEB_AUTH_GUARD_API_URL="<origin riêng của API Worker>"
+   export VITE_GOOGLE_SIGN_IN_ENABLED="true"
+   export VITE_TURNSTILE_SITE_KEY="<site key production>"
+   export VITE_FB_PIXEL_ID="<giá trị production đang dùng>"
+   export VITE_SENTRY_DSN="<giá trị production đang dùng>"
+   export VITE_MAINTENANCE_MODE="false"
+
+   # Chốt đạt mới build
+   node scripts/check-web-auth-backend.mjs && pnpm --filter @writebuddy/web build
+   ```
+   Cả hai lệnh đạt mới deploy `apps/web/dist`. Đích **chưa được chủ dự án chốt**; dùng đúng một lệnh, theo loại của đích:
+   ```bash
+   # Đích là Worker
+   (cd apps/web && npx wrangler deploy --name "<đích web đã chốt ở mục 5.1>")
+
+   # Đích là Pages project
+   npx wrangler pages deploy apps/web/dist --project-name "<đích web đã chốt ở mục 5.1>" --branch "<nhánh production của project>"
+   ```
+   - **Không dùng `pnpm deploy:web` lúc này:** lệnh đó nhắm Pages project `writebuddy`, không phải Worker `write-buddy` đang phục vụ `writebuddy.io.vn`.
+   - Luôn truyền `--name` khi đích là Worker; thiếu nó, Wrangler dùng tên `writebuddy` trong `apps/web/wrangler.toml`.
+
+   Nếu xác nhận được web tự deploy sau khi merge vào `main` thì chính lần merge `develop` → `main` là bước này, thay cho các lệnh trên: chỉ merge ở đây, và khai báo trước cả bộ biến trên trong biến build của Cloudflare. Thiếu `WEB_AUTH_GUARD_API_URL` thì chốt sẽ dừng bản build vì API đang bảo trì. Merge này cũng kích hoạt `deploy-api.yml` (có đổi `packages/**`, `package.json`, `pnpm-lock.yaml`), tức deploy lại API Clerk trên VPS.
+7. **Thử trên trình duyệt thật từ một IP trong `BYPASS_IPS`:** đăng ký, đăng nhập, đăng xuất, quên mật khẩu tới hộp thư thật, Google, chấm một bài.
+   - Cookie và header bypass **không** dùng được cho việc này: web gọi API với `credentials: 'omit'`, và Worker bảo trì trả lời preflight `OPTIONS` trước khi xét hai cách bypass đó.
+   - `BYPASS_IPS` chỉ đọc từ `wrangler.toml`; đặt trong KV không có tác dụng.
+   - Mở bảng `auth_rate_limits` và kiểm tra khóa chứa IP thật. Chưa kiểm chứng được `cf-connecting-ip` còn nguyên khi đi qua Service Binding; nếu mất, mọi người dùng sẽ chung một giới hạn.
+   - Cấp quyền admin theo mục bên dưới.
+8. **Tắt bảo trì** theo phần "Tắt bảo trì & Go-Live" ở mục 2, rồi thử lại đăng nhập từ một mạng bình thường.
+
+#### Tài khoản và quyền admin sau khi chuyển
+
+- **Tài khoản Clerk không được chuyển sang.** Mọi người phải đăng ký lại, kể cả admin. Nên báo trước cho người dùng.
+- **Cấp admin:** người cần quyền đăng nhập, mở trang Hồ sơ, bấm sao chép "Mã tài khoản". Người vận hành đặt mã đó vào `ADMIN_USER_IDS` (hoặc `CONTENT_EDITOR_USER_IDS`) của `apps/api-worker`. Clerk ID cũ trong hai biến này không còn tác dụng với API mới. Danh sách rỗng thì không ai vào được `/admin`.
+- **Không** tra mã theo email trong D1 và **không** lấy từ tin Discord. Khi email chưa được xác minh, tài khoản mang email đó có thể do người khác tạo.
+
+#### Chốt chặn `scripts/check-web-auth-backend.mjs`
+
+Chốt gọi `GET <VITE_API_URL>/api/auth/ok` và chỉ cho qua khi nhận HTTP `200` với JSON `{"ok":true}`. Lỗi mạng, `429` và `5xx` được thử tối đa 3 lần, mỗi lần chờ tối đa 10 giây. `404` hoặc nội dung khác bị chặn ngay. Thiếu `VITE_API_URL` cũng bị chặn. Ngày 2026-12-24, chạy với `https://api.writebuddy.io.vn` bị chặn đúng vì API trả `404`.
+
+| Lệnh | Chốt chạy khi nào |
+| --- | --- |
+| `pnpm deploy:web` | Luôn luôn, trước khi build |
+| `pnpm build` ở thư mục gốc | Khi `CF_PAGES_BRANCH` hoặc `WORKERS_CI_BRANCH` là `main` |
+| `pnpm --filter @writebuddy/web build` | Khi `CF_PAGES_BRANCH` hoặc `WORKERS_CI_BRANCH` là `main` |
+| `turbo run build --filter=@writebuddy/web` | Khi `CF_PAGES_BRANCH` hoặc `WORKERS_CI_BRANCH` là `main`, nhờ task `@writebuddy/web#build` trong `turbo.json` khai báo hai biến này và `WEB_AUTH_GUARD_API_URL`. Bỏ khai báo thì Turbo lọc mất biến và chốt không chạy. Nếu Turbo lấy lại bản build từ cache, chốt cũng không chạy lại |
+| `vite build` hoặc `wrangler deploy` chạy tay trong `apps/web` | **Không chạy.** Hai lệnh này đi vòng qua chốt |
+
+- `WEB_AUTH_GUARD_API_URL` là origin riêng của API Worker. Chốt **chỉ** dùng nó khi địa chỉ công khai đang trả trang bảo trì (header `X-WriteBuddy-Maintenance: 1`); lúc khác biến này bị bỏ qua. Đang bảo trì mà không đặt biến thì bị chặn.
+- Khi đạt bằng `WEB_AUTH_GUARD_API_URL`, chốt chỉ chứng minh API mới đang chạy, **không** chứng minh địa chỉ công khai đã trỏ tới nó. Vì vậy phải xong bước 5 trước.
+
+#### Rollback: lùi cả API lẫn web
+
+Giữ VPS `116.118.9.81` ở trạng thái **standby trong 14 ngày** sau cutover, kèm tài khoản Clerk và các biến `CLERK_*` trên VPS.
+
+1. Bật lại bảo trì `scope: "all"`.
+2. Kiểm tra API trên VPS đang chạy (mục 3, tình huống B, bước 2) và đã xóa `maintenance.flag`.
+3. **Chuyển API về VPS, vẫn giữ bảo trì:**
+   - Nếu dùng KV, ghi lại cả giá trị, giữ `maintenanceMode: true` và bỏ trường `activeBackend`. **Không xóa cả key `maintenance_config`:**
+     ```bash
+     cd deploy/maintenance
+     npx wrangler kv key put --remote --binding=MAINTENANCE_KV "maintenance_config" \
+       '{"maintenanceMode":true,"scope":"all","step":3}'
+     ```
+   - Đổi `ACTIVE_BACKEND = "vps"` trong `deploy/maintenance/wrangler.toml`. File này đang để `MAINTENANCE_MODE = "false"`: nếu không dùng KV để giữ bảo trì, đổi thành `"true"` trước khi deploy, nếu không lệnh deploy mở hệ thống trước khi web Clerk về lại.
+   - Chạy `npx wrangler deploy`, rồi kiểm tra `GET https://api.writebuddy.io.vn/_maintenance/status` vẫn trả `"maintenance":true`.
+4. Deploy lại **web Clerk cuối cùng** của `main` (ngày 2026-12-24 là commit `c803ccd`; gắn tag trước cutover), build với `VITE_CLERK_PUBLISHABLE_KEY` và `VITE_API_URL` production. Bản đó chưa có chốt chặn nên không bị chặn.
+5. Thử đăng nhập bằng một tài khoản Clerk cũ, rồi tắt bảo trì.
+
+Chỉ lùi API thì web Better Auth không đăng nhập được vào VPS; chỉ lùi web thì ngược lại.
+
+> [!CAUTION]
+> **Tài khoản tạo sau khi chuyển sẽ mất khi rollback:** chúng không có bên Clerk, và bài viết, đơn thanh toán ghi vào D1 trong thời gian đó không có đường chép ngược về MongoDB. Không cần lùi migration D1 để quay về VPS.
+
+Hết 14 ngày và không rollback thì mới gỡ `apps/api`, các biến `CLERK_*` trên VPS và miễn trừ `/clerk-webhook` trong `deploy/maintenance`.
 
 ### 5.4. Vận Hành Day-2 (0 Cron)
 

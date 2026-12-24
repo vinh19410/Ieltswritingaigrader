@@ -11,7 +11,7 @@ interface SubscriptionSqlRow {
 }
 
 interface UserTierSqlRow {
-  clerk_id: string;
+  auth_user_id: string;
   tier: string;
 }
 
@@ -35,15 +35,15 @@ export async function loadEffectivePlansByUserIds(
       INNER JOIN json_each(${idsJson}) f ON f.value = s.user_id
     `),
     db.all<UserTierSqlRow>(sql`
-      SELECT u.clerk_id, u.tier
+      SELECT u.auth_user_id, u.tier
       FROM users u
-      INNER JOIN json_each(${idsJson}) f ON f.value = u.clerk_id
+      INNER JOIN json_each(${idsJson}) f ON f.value = u.auth_user_id
     `),
   ]);
 
   for (const row of userRows) {
     const rawTier = row.tier?.trim();
-    map.set(row.clerk_id, {
+    map.set(row.auth_user_id, {
       tier: rawTier && rawTier.length > 0 ? rawTier : 'free',
       status: null,
       endDate: null,

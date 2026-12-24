@@ -1,39 +1,9 @@
-import { createClerkClient } from '@clerk/backend';
 import { paymentReceiptTemplate } from '@writebuddy/domain/shared';
 import type { WorkerEnv } from '../env';
-import { sendResendEmail } from '../services/resend-client';
+import { resolveUserEmail } from '../services/auth-user-directory';
+import { resolveFromEmail, sendResendEmail } from '../services/resend-client';
 import type { WorkerDeps } from '../types';
 import type { PaymentReceiptQueueMessage } from './queue-types';
-
-const DEFAULT_FROM_EMAIL = 'noreply@writebuddy.vn';
-
-export async function resolveClerkEmailDefault(
-  userId: string,
-  env: WorkerEnv,
-): Promise<string | null> {
-  const secretKey = env.CLERK_SECRET_KEY?.trim() ?? '';
-  if (secretKey.length === 0) {
-    console.warn('[payment-receipt] CLERK_SECRET_KEY unset; cannot resolve user email');
-    return null;
-  }
-
-  const clerk = createClerkClient({ secretKey });
-  try {
-    const user = await clerk.users.getUser(userId);
-    const primary = user.emailAddresses?.find((e) => e.id === user.primaryEmailAddressId);
-    return primary?.emailAddress ?? user.emailAddresses?.[0]?.emailAddress ?? null;
-  } catch (err) {
-    const status =
-      typeof err === 'object' && err !== null && 'status' in err
-        ? (err as { status?: unknown }).status
-        : undefined;
-    if (status === 404) {
-      console.warn(`[payment-receipt] Clerk user not found (${userId}); acking`);
-      return null;
-    }
-    throw err;
-  }
-}
 
 /**
  * Processes a `payment.receipt` queue message.
@@ -44,9 +14,9 @@ export async function resolveClerkEmailDefault(
 export async function handlePaymentReceiptMessage(
   msg: PaymentReceiptQueueMessage,
   env: WorkerEnv,
-  deps?: Pick<WorkerDeps, 'getClerkUserEmail' | 'fetchFn'>,
+  deps?: Pick<WorkerDeps, 'getUserEmail' | 'fetchFn'>,
 ): Promise<void> {
-  const resolveEmail = deps?.getClerkUserEmail ?? resolveClerkEmailDefault;
+  const resolveEmail = deps?.getUserEmail ?? resolveUserEmail;
   const email = await resolveEmail(msg.userId, env);
 
   if (!email) {
@@ -54,7 +24,6 @@ export async function handlePaymentReceiptMessage(
     return;
   }
 
-  const from = env.RESEND_FROM_EMAIL?.trim() || DEFAULT_FROM_EMAIL;
   const html = paymentReceiptTemplate({
     amount: msg.amount,
     orderCode: msg.orderCode,
@@ -64,7 +33,7 @@ export async function handlePaymentReceiptMessage(
 
   const result = await sendResendEmail(
     {
-      from,
+      from: resolveFromEmail(env),
       to: email,
       subject: `WriteBuddy — Xác nhận thanh toán ${msg.orderCode}`,
       html,

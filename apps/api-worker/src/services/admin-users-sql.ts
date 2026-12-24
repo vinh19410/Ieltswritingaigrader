@@ -20,7 +20,7 @@ interface CountSqlRow {
 
 /**
  * Binding Ruling #4:
- * Filters up to 500 Clerk user IDs using `json_each(?1)` (EXACTLY 1 bound param
+ * Filters up to 500 user IDs using `json_each(?1)` (EXACTLY 1 bound param
  * for the entire ID array — never `IN (?, ?, ...)` which breaks D1's 100-param limit),
  * paired with `ROW_NUMBER() OVER (PARTITION BY g.user_id ORDER BY g.graded_at DESC, g.id DESC)`
  * and `COUNT(*) OVER() AS total_count`.

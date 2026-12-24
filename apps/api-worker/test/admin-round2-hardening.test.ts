@@ -14,13 +14,13 @@ import { COLLOCATION_PROMPT_VERSION } from '../src/services/collocation-surface'
 import type { SurfaceRow } from '../src/services/learning-content-ai';
 import { computeSampleSourceHash } from '../src/services/sample-essay-anchors';
 import type { WritingQuestionRow } from '../src/services/writing-questions-service';
-import type { AdminClerkClient } from '../src/types';
 import { seedCohortGrades, seedExpiredUserWithSubmission } from './admin-seed-helpers';
 import {
   ADMIN_TOKEN,
   clearAdminTables,
   EDITOR_TOKEN,
-  makeClerkUser,
+  makeAuthUser,
+  seedAuthUsers,
   makePngBytes,
   spyD1SqlQueries,
   verifyTestAdminToken,
@@ -37,7 +37,7 @@ describe('Admin Round-2 Hardening Regressions', () => {
   });
 
   it('rejects >10MB+64KB body with 413 via bodyLimit before formData() and rejects path-traversal existingImageUrl', async () => {
-    const app = createApp({ verifyClerkToken: verifyTestAdminToken });
+    const app = createApp({ verifyAuthToken: verifyTestAdminToken });
     const adminEnv = withAdminEnv(env as WorkerEnv);
     const overLimit = ADMIN_UPLOAD_IMAGE_MAX_BYTES + 64 * 1024 + 1;
 
@@ -118,7 +118,7 @@ describe('Admin Round-2 Hardening Regressions', () => {
   });
 
   it('returns 400 (not 500) on GET /admin/usage-stats with >4-digit year dates', async () => {
-    const app = createApp({ verifyClerkToken: verifyTestAdminToken });
+    const app = createApp({ verifyAuthToken: verifyTestAdminToken });
     const adminEnv = withAdminEnv(env as WorkerEnv);
     for (const qs of ['from=+010000-01-01', 'from=%2B010000-01-01', 'to=%2B010000-01-01']) {
       const res = await app.fetch(new Request(`http://localhost/admin/usage-stats?${qs}`, { headers: ADMIN_AUTH }), adminEnv);
@@ -134,7 +134,7 @@ describe('Admin Round-2 Hardening Regressions', () => {
       tagsJson: '["a"]', metaJson: JSON.stringify({ difficulty: 'easy' }),
       createdAt: '2026-12-20T00:00:00.000Z', updatedAt: '2026-12-20T00:00:00.000Z',
     });
-    const app = createApp({ verifyClerkToken: verifyTestAdminToken });
+    const app = createApp({ verifyAuthToken: verifyTestAdminToken });
     const adminEnv = withAdminEnv(env as WorkerEnv);
 
     const metaRes = await app.fetch(
@@ -162,13 +162,9 @@ describe('Admin Round-2 Hardening Regressions', () => {
   it('performs 0 D1 SQL writes on GET /admin/users list across sort modes', async () => {
     await seedCohortGrades(env.DB);
     await seedExpiredUserWithSubmission(env.DB);
-    const clerkClient: AdminClerkClient = {
-      getUser: async (id) => makeClerkUser(id),
-      getUserList: async () => ({ data: [makeClerkUser('u_exp'), makeClerkUser('clerk_u_010')], totalCount: 2 }),
-    };
+    await seedAuthUsers(env.DB, [makeAuthUser('u_exp'), makeAuthUser('cohort_u_010', 1)]);
     const app = createApp({
-      verifyClerkToken: verifyTestAdminToken,
-      clerkAdminClient: clerkClient,
+      verifyAuthToken: verifyTestAdminToken,
       now: () => new Date('2026-12-20T00:00:00.000Z'),
     });
     const spy = spyD1SqlQueries(withAdminEnv(env as WorkerEnv));
