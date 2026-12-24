@@ -73,7 +73,7 @@ export function StepEntryTest({ onResult, onBack }: StepEntryTestProps) {
       </div>
 
       <div className="space-y-2">
-        <label htmlFor={essayId} className="text-sm font-medium">
+        <label htmlFor={essayId} className="block text-sm font-medium">
           {t("entryTest.label")}
         </label>
         <Textarea
