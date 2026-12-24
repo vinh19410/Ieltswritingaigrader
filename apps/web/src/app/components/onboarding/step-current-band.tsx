@@ -1,44 +1,44 @@
-import { ArrowLeft } from "lucide-react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../ui/button";
-
-const BAND_OPTIONS = [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
+import { BAND_OPTIONS, BandRadioGroup, StepActions, StepHeading } from "./onboarding-step-parts";
 
 interface StepCurrentBandProps {
+  /** The band chosen earlier, when the user comes back to this step. */
+  initialBand: number | null;
   onSelectBand: (band: number) => void;
   onBack: () => void;
 }
 
-export function StepCurrentBand({ onSelectBand, onBack }: StepCurrentBandProps) {
-  const { t } = useTranslation('onboarding');
+export function StepCurrentBand({ initialBand, onSelectBand, onBack }: StepCurrentBandProps) {
+  const { t } = useTranslation("onboarding");
+  const [band, setBand] = useState(initialBand);
+  const headingId = useId();
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <button
+      <StepHeading
+        id={headingId}
+        title={t("currentBand.title")}
+        description={t("currentBand.subtitle")}
+      />
+      <BandRadioGroup
+        bands={BAND_OPTIONS}
+        value={band}
+        onChange={setBand}
+        labelledBy={headingId}
+      />
+      <StepActions onBack={onBack}>
+        <Button
           type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          size="lg"
+          className="flex-1"
+          disabled={band === null}
+          onClick={() => band !== null && onSelectBand(band)}
         >
-          <ArrowLeft className="size-4" />
-          {t('wizard.back')}
-        </button>
-        <h2 className="text-2xl font-bold">{t('currentBand.title')}</h2>
-        <p className="text-muted-foreground">{t('currentBand.subtitle')}</p>
-      </div>
-
-      <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-        {BAND_OPTIONS.map((band) => (
-          <Button
-            key={band}
-            variant="outline"
-            className="h-12 text-lg font-medium"
-            onClick={() => onSelectBand(band)}
-          >
-            {band.toFixed(1)}
-          </Button>
-        ))}
-      </div>
+          {t("wizard.next")}
+        </Button>
+      </StepActions>
     </div>
   );
 }

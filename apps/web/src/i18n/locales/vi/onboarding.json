@@ -4,7 +4,8 @@
     "back": "Quay lại",
     "skip": "Bỏ qua",
     "finish": "Hoàn thành",
-    "error": "Đã xảy ra lỗi. Vui lòng thử lại."
+    "error": "Đã xảy ra lỗi. Vui lòng thử lại.",
+    "step": "Bước {{current}}/{{total}}"
   },
   "choosePath": {
     "title": "Xác định trình độ của bạn",
@@ -27,7 +28,8 @@
   },
   "targetBand": {
     "title": "Band mục tiêu của bạn?",
-    "subtitle": "Band hiện tại của bạn là {{band}}. Chọn band bạn muốn đạt được."
+    "subtitle": "Band hiện tại của bạn là {{band}}. Chọn band bạn muốn đạt được.",
+    "none": "Bạn đã ở band cao nhất nên không cần đặt mục tiêu. Bấm “Bỏ qua” để vào luyện viết."
   },
   "entryTest": {
     "title": "Bài kiểm tra đầu vào nhanh",
@@ -43,7 +45,8 @@
       "title": "Band ước tính của bạn",
       "useScore": "Dùng điểm này",
       "adjustManually": "Chỉnh thủ công"
-    }
+    },
+    "label": "Bài viết của bạn"
   },
   "completion": {
     "title": "Bạn đã sẵn sàng!",

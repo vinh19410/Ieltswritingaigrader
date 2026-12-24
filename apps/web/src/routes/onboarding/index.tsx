@@ -7,8 +7,8 @@ export const Route = createFileRoute("/onboarding/")({
 
 function OnboardingPage() {
   return (
-    <div className="flex min-h-[calc(100vh-64px)] items-center justify-center">
-      <div className="w-full max-w-3xl px-4">
+    <div className="flex flex-1 items-start justify-center px-4 py-6 sm:items-center">
+      <div className="w-full max-w-140">
         <OnboardingWizard />
       </div>
     </div>

@@ -4,7 +4,8 @@
     "back": "Back",
     "skip": "Skip",
     "finish": "Finish",
-    "error": "Something went wrong. Please try again."
+    "error": "Something went wrong. Please try again.",
+    "step": "Step {{current}}/{{total}}"
   },
   "choosePath": {
     "title": "Determine your level",
@@ -27,7 +28,8 @@
   },
   "targetBand": {
     "title": "What's your target band?",
-    "subtitle": "Your current band is {{band}}. Select the band you're aiming for."
+    "subtitle": "Your current band is {{band}}. Select the band you're aiming for.",
+    "none": "You are already at the top band, so there is no target to set. Choose “Skip” to start writing."
   },
   "entryTest": {
     "title": "Quick writing test",
@@ -43,7 +45,8 @@
       "title": "Your estimated band",
       "useScore": "Use this score",
       "adjustManually": "Adjust manually"
-    }
+    },
+    "label": "Your response"
   },
   "completion": {
     "title": "You're all set!",

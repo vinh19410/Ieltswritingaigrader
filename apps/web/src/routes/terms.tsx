@@ -1,4 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { MAIN_CONTENT_ID } from "../app/components/page-header";
+import { PublicPageHeader } from "../app/components/public-page-header";
 
 export const Route = createFileRoute("/terms")({
   component: TermsPage,
@@ -6,18 +8,18 @@ export const Route = createFileRoute("/terms")({
 
 function TermsPage() {
   return (
-    <div className="min-h-screen">
-      <header className="border-b px-6 py-4">
-        <Link to="/" className="text-xl font-bold hover:underline">
-          WriteBuddy
-        </Link>
-      </header>
-      <main className="max-w-3xl mx-auto px-6 py-12">
-        <h1 className="text-3xl font-bold mb-8">Điều khoản dịch vụ</h1>
+    <div className="min-h-dvh bg-background">
+      <PublicPageHeader />
+      <main
+        id={MAIN_CONTENT_ID}
+        tabIndex={-1}
+        className="mx-auto max-w-192 px-6 py-10 outline-none sm:py-12"
+      >
+        <h1 className="mb-8 text-2xl leading-8 font-bold sm:text-3xl sm:leading-10">Điều khoản dịch vụ</h1>
 
-        <section className="space-y-6 text-muted-foreground">
+        <section className="space-y-8 text-base leading-7 text-muted-foreground">
           <div>
-            <h2 className="text-lg font-semibold text-foreground mb-2">1. Mô tả dịch vụ</h2>
+            <h2 className="mb-2 text-lg leading-7 font-semibold text-foreground">1. Mô tả dịch vụ</h2>
             <p>
               WriteBuddy là công cụ sử dụng trí tuệ nhân tạo để chấm
               điểm bài viết IELTS Writing. Dịch vụ cung cấp phản hồi tham khảo và
@@ -26,7 +28,7 @@ function TermsPage() {
           </div>
 
           <div>
-            <h2 className="text-lg font-semibold text-foreground mb-2">2. Trách nhiệm người dùng</h2>
+            <h2 className="mb-2 text-lg leading-7 font-semibold text-foreground">2. Trách nhiệm người dùng</h2>
             <p>
               Người dùng chịu trách nhiệm về nội dung bài viết đã gửi. Không sử dụng
               dịch vụ cho mục đích vi phạm pháp luật hoặc gửi nội dung không phù hợp.
@@ -34,7 +36,7 @@ function TermsPage() {
           </div>
 
           <div>
-            <h2 className="text-lg font-semibold text-foreground mb-2">3. Quyền sở hữu nội dung</h2>
+            <h2 className="mb-2 text-lg leading-7 font-semibold text-foreground">3. Quyền sở hữu nội dung</h2>
             <p>
               Bạn giữ toàn bộ quyền sở hữu đối với bài viết của mình. Chúng tôi chỉ
               sử dụng nội dung bài viết để thực hiện việc chấm điểm theo yêu cầu.
@@ -42,14 +44,14 @@ function TermsPage() {
           </div>
 
           <div>
-            <h2 className="text-lg font-semibold text-foreground mb-2">4. Tuyên bố miễn trừ</h2>
+            <h2 className="mb-2 text-lg leading-7 font-semibold text-foreground">4. Tuyên bố miễn trừ</h2>
             <p>
               Điểm số và phản hồi chỉ mang tính chất tham khảo. Kết quả IELTS chính thức có thể khác.
             </p>
           </div>
 
           <div>
-            <h2 className="text-lg font-semibold text-foreground mb-2">5. Giới hạn sử dụng</h2>
+            <h2 className="mb-2 text-lg leading-7 font-semibold text-foreground">5. Giới hạn sử dụng</h2>
             <p>
               Tài khoản miễn phí được giới hạn 10 lượt chấm bài mỗi ngày. Chúng tôi
               có quyền thay đổi giới hạn này mà không cần thông báo trước.
@@ -57,7 +59,7 @@ function TermsPage() {
           </div>
 
           <div>
-            <h2 className="text-lg font-semibold text-foreground mb-2">6. Giới hạn trách nhiệm</h2>
+            <h2 className="mb-2 text-lg leading-7 font-semibold text-foreground">6. Giới hạn trách nhiệm</h2>
             <p>
               Chúng tôi không chịu trách nhiệm cho bất kỳ thiệt hại nào phát sinh từ
               việc sử dụng hoặc không thể sử dụng dịch vụ, bao gồm nhưng không giới

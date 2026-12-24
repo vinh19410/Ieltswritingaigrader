@@ -1,1 +1,59 @@
-{}
+{
+  "nav": {
+    "label": "Trang chủ",
+    "menu": "Mở menu",
+    "features": "Tính năng",
+    "sample": "Bài chấm mẫu",
+    "pricing": "Bảng giá",
+    "blog": "Blog"
+  },
+  "hero": {
+    "seeSample": "Xem bài chấm mẫu",
+    "freeDaily": "{{count}} bài chấm miễn phí mỗi ngày",
+    "tasks": "Đủ Task 1 và Task 2",
+    "devices": "Viết trên máy tính hoặc iPad"
+  },
+  "sample": {
+    "heading": "Bài chấm mẫu",
+    "badge": "Ví dụ minh họa",
+    "overall": "Band tổng {{band}} trên 9",
+    "overallShort": "Band {{band}}",
+    "scores": "Điểm 4 tiêu chí",
+    "notes": "Góp ý từng lỗi",
+    "task": "Task 2",
+    "lr": "Cụm “very complicated” khá đời thường. Thử “increasingly complex” cho đúng giọng văn học thuật.",
+    "gra": "Chủ ngữ “it” cần động từ thêm -s, và “convenience” ở đây không đi với “many”. Sửa thành “brings great convenience”.",
+    "criteria": {
+      "tr": "Task Response",
+      "cc": "Coherence & Cohesion",
+      "lr": "Lexical Resource",
+      "gra": "Grammatical Range & Accuracy"
+    }
+  },
+  "features": {
+    "heading": "Mọi thứ bạn cần để tự luyện Writing",
+    "rewrite": {
+      "title": "Bài viết lại nâng band",
+      "desc": "Xem bản viết lại giữ nguyên ý của bạn, kèm các cụm từ hay để học theo"
+    }
+  },
+  "pricing": {
+    "heading": "Bảng giá",
+    "subtitle": "Bắt đầu miễn phí, nâng cấp khi bạn cần luyện nhiều hơn.",
+    "perMonth": "/tháng",
+    "perYear": "hoặc {{price}}/năm",
+    "startFree": "Bắt đầu miễn phí",
+    "choosePremium": "Đăng ký để dùng Premium"
+  },
+  "email": {
+    "title": "Nhận mẹo luyện IELTS Writing qua email",
+    "desc": "Để lại email, chúng tôi gửi khi có bài mới. Không spam.",
+    "label": "Email của bạn",
+    "success": "Đã lưu email của bạn.",
+    "error": "Chưa lưu được email. Vui lòng thử lại."
+  },
+  "footer": {
+    "label": "Liên kết cuối trang",
+    "contact": "Liên hệ"
+  }
+}

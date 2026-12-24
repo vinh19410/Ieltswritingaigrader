@@ -9,10 +9,22 @@ import { StepEntryTest } from "./step-entry-test";
 import { StepTargetBand } from "./step-target-band";
 import { StepCompletion } from "./step-completion";
 import { Button } from "../ui/button";
-import { Card, CardContent } from "../ui/card";
+import { Card } from "../ui/card";
+import { Alert, AlertDescription } from "../ui/alert";
+import { cn } from "../ui/utils";
 import { AlertCircle } from "lucide-react";
 
 type WizardStep = "choose-path" | "current-band" | "entry-test" | "target-band" | "completion";
+
+const TOTAL_STEPS = 3;
+/** The entry test and choosing a band yourself are two ways through the first step. */
+const STEP_NUMBERS: Record<WizardStep, number> = {
+  "choose-path": 1,
+  "current-band": 1,
+  "entry-test": 1,
+  "target-band": 2,
+  completion: 3,
+};
 
 export function OnboardingWizard() {
   const navigate = useNavigate();
@@ -64,79 +76,83 @@ export function OnboardingWizard() {
     completeMutation.mutate({ currentBand, targetBand, source });
   };
 
-  const stepIndex = { "choose-path": 0, "current-band": 0, "entry-test": 0, "target-band": 1, "completion": 2 }[step];
+  const stepNumber = STEP_NUMBERS[step];
+  const saveError = completeMutation.error ?? skipMutation.error;
 
   return (
-    <Card className="border-0 shadow-lg">
-      <CardContent className="p-6 md:p-8">
-        <div className="mb-6 flex items-center justify-between">
-          <div className="flex gap-2">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className={`h-2 w-12 rounded-full transition-colors ${
-                  i <= stepIndex ? "bg-primary" : "bg-muted"
-                }`}
+    <Card className="p-6 sm:p-8">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <p className="text-sm font-semibold tabular-nums">
+            {t("wizard.step", { current: stepNumber, total: TOTAL_STEPS })}
+          </p>
+          <div aria-hidden="true" className="flex gap-1.5">
+            {Array.from({ length: TOTAL_STEPS }, (_, index) => (
+              <span
+                key={index}
+                className={cn(
+                  "h-1.5 w-8 rounded-full transition-colors sm:w-12",
+                  index < stepNumber ? "bg-primary" : "bg-muted",
+                )}
               />
             ))}
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleSkip}
-            disabled={skipMutation.isPending}
-          >
-            {t('wizard.skip')}
-          </Button>
         </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={handleSkip}
+          disabled={skipMutation.isPending}
+        >
+          {t("wizard.skip")}
+        </Button>
+      </div>
 
-        {step === "choose-path" && (
-          <StepChoosePath
-            onChooseEntryTest={() => setStep("entry-test")}
-            onChooseSelfSelect={() => setStep("current-band")}
-          />
-        )}
+      {step === "choose-path" && (
+        <StepChoosePath
+          onChooseEntryTest={() => setStep("entry-test")}
+          onChooseSelfSelect={() => setStep("current-band")}
+        />
+      )}
 
-        {step === "current-band" && (
-          <StepCurrentBand
-            onSelectBand={handleSelectBand}
-            onBack={() => setStep("choose-path")}
-          />
-        )}
+      {step === "current-band" && (
+        <StepCurrentBand
+          initialBand={source === "manual" ? currentBand : null}
+          onSelectBand={handleSelectBand}
+          onBack={() => setStep("choose-path")}
+        />
+      )}
 
-        {step === "entry-test" && (
-          <StepEntryTest
-            onResult={handleEntryTestResult}
-            onBack={() => setStep("choose-path")}
-          />
-        )}
+      {step === "entry-test" && (
+        <StepEntryTest onResult={handleEntryTestResult} onBack={() => setStep("choose-path")} />
+      )}
 
-        {step === "target-band" && (
-          <StepTargetBand
-            currentBand={currentBand!}
-            onSelectTarget={handleSelectTarget}
-            onBack={() => setStep(source === "entry-test" ? "choose-path" : "current-band")}
-          />
-        )}
+      {step === "target-band" && currentBand !== null && (
+        <StepTargetBand
+          currentBand={currentBand}
+          initialTarget={targetBand}
+          onSelectTarget={handleSelectTarget}
+          onBack={() => setStep(source === "entry-test" ? "choose-path" : "current-band")}
+        />
+      )}
 
-        {step === "completion" && (
-          <StepCompletion
-            currentBand={currentBand!}
-            targetBand={targetBand!}
-            onComplete={handleComplete}
-            isPending={completeMutation.isPending}
-          />
-        )}
+      {step === "completion" && currentBand !== null && targetBand !== null && (
+        <StepCompletion
+          currentBand={currentBand}
+          targetBand={targetBand}
+          onComplete={handleComplete}
+          onBack={() => setStep("target-band")}
+          isPending={completeMutation.isPending}
+        />
+      )}
 
-        {(completeMutation.isError || skipMutation.isError) && (
-          <div className="mt-4 flex items-start gap-2 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
-            <AlertCircle className="mt-0.5 size-4 shrink-0" />
-            <span>
-              {completeMutation.error?.message || skipMutation.error?.message || t('wizard.error')}
-            </span>
-          </div>
-        )}
-      </CardContent>
+      {saveError ? (
+        <Alert variant="destructive">
+          <AlertCircle aria-hidden="true" />
+          <AlertDescription>{saveError.message || t("wizard.error")}</AlertDescription>
+        </Alert>
+      ) : null}
     </Card>
   );
 }
