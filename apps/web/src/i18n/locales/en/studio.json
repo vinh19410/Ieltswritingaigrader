@@ -367,7 +367,8 @@
     "lastMinute": "1 minute left"
   },
   "words": {
-    "missing": "{{missing}} more words to reach the {{minimum}}-word minimum",
+    "missing_one": "{{count}} more word to reach the {{minimum}}-word minimum",
+    "missing_other": "{{count}} more words to reach the {{minimum}}-word minimum",
     "enough": "{{minimum}}-word minimum reached"
   },
   "submit": {

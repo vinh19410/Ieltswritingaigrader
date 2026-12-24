@@ -100,6 +100,7 @@ export function FullTestSession() {
       <FullTestProctorWarningDialog
         open={proctor.showWarning}
         remainingWarnings={proctor.remainingWarnings}
+        canAutoSubmit={proctor.canAutoSubmit}
         onReturnToExam={proctor.acknowledgeWarning}
       />
       <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-4 py-3 md:px-6">

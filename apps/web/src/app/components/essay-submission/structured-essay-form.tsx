@@ -120,7 +120,7 @@ export function StructuredEssayForm({
         </span>
         <span className={cn("font-medium", missing > 0 ? "text-warning-soft-foreground" : "text-success-soft-foreground")}>
           {missing > 0
-            ? t("studio:words.missing", { missing, minimum })
+            ? t("studio:words.missing", { count: missing, minimum })
             : t("studio:words.enough", { minimum })}
         </span>
       </div>

@@ -88,7 +88,7 @@
     "retry": "Tải lại"
   },
   "renewal": {
-    "expiringSoon": "Gói Premium của bạn hết hạn sau {{days}} ngày.",
+    "expiringSoon": "Gói Premium của bạn hết hạn sau {{count}} ngày.",
     "renew": "Gia hạn ngay"
   },
   "pagination": {
@@ -166,6 +166,7 @@
       "warningTitle": "XIN HÃY QUAY LẠI BÀI LÀM",
       "remainingWarning": "Bạn đã rời bài thi. Nếu rời thêm {{count}} lần nữa, hệ thống sẽ tự động nộp bài.",
       "finalWarning": "Cảnh báo lần cuối. Nếu rời bài thêm lần nữa, bài sẽ được nộp tự động.",
+      "submitYourself": "Hệ thống chưa nộp được bài tự động. Bài làm vẫn còn trên trang này. Bạn hãy quay lại và tự bấm nộp bài.",
       "returnCta": "Quay lại bài làm"
     },
     "results": {

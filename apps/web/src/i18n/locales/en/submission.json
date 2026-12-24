@@ -2,7 +2,8 @@
   "essayPlaceholder": "Write your essay here...",
   "submit": "Submit Essay",
   "submitting": "Submitting...",
-  "wordCount": "{{count}} words",
+  "wordCount_one": "{{count}} word",
+  "wordCount_other": "{{count}} words",
   "guide": { "title": "Writing Guide", "loading": "Loading guide..." },
   "vocabulary": { "title": "Vocabulary", "lookup": "Look up", "searching": "Searching..." },
   "history": {
@@ -57,7 +58,8 @@
     "finalizing": "Finishing the rewrite…",
     "overdue": "This rewrite is taking longer than usual, finishing up…"
   },
-  "wordCountShort": "{{count}} words",
+  "wordCountShort_one": "{{count}} word",
+  "wordCountShort_other": "{{count}} words",
   "sampleMode": "Model answer",
   "sampleLoading": "Loading model answer...",
   "sampleFetchError": "Failed to load model answer. Please try again.",
@@ -77,7 +79,8 @@
     "continueWriting": "Continue writing"
   },
   "structured": {
-    "sectionWordCount": "{{count}} words",
+    "sectionWordCount_one": "{{count}} word",
+    "sectionWordCount_other": "{{count}} words",
     "totalWords": "Total words",
     "task1": {
       "introduction": {

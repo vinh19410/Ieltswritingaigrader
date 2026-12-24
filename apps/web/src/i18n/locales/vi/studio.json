@@ -26,7 +26,7 @@
       "idea": "Ý",
       "explain": "Giải thích",
       "example": "Ví dụ",
-      "effect": "Hiệu quả",
+      "effect": "Hệ quả",
       "summary": "Tóm tắt",
       "restate": "Khẳng định lại",
       "visualTypes": {
@@ -367,7 +367,7 @@
     "lastMinute": "Còn 1 phút"
   },
   "words": {
-    "missing": "Còn thiếu {{missing}} từ so với mức tối thiểu {{minimum}} từ",
+    "missing": "Còn thiếu {{count}} từ so với mức tối thiểu {{minimum}} từ",
     "enough": "Đã đủ mức tối thiểu {{minimum}} từ"
   },
   "submit": {

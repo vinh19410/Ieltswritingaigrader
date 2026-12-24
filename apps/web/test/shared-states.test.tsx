@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import React from "react";
+import enSubmission from "../src/i18n/locales/en/submission.json" with { type: "json" };
+import viSubmission from "../src/i18n/locales/vi/submission.json" with { type: "json" };
 import { getAppSectionFromPathname, getSidebarSection } from "../src/app/app-section-routes.ts";
 import { EmptyState } from "../src/app/components/empty-state.tsx";
 import { ErrorBoundaryFallback } from "../src/app/components/error-boundary-fallback.tsx";
@@ -11,6 +13,7 @@ import { ThemeToggleButton } from "../src/app/components/theme-toggle.tsx";
 import { AlertTitle } from "../src/app/components/ui/alert.tsx";
 import { NotFoundSection } from "../src/app/not-found-section.tsx";
 import { Route as RootRoute } from "../src/routes/__root.tsx";
+import { Route as SubmitRoute } from "../src/routes/_fullscreen/submit.$questionId.tsx";
 import { createTestI18n, renderUnderRoot } from "./render-under-root.tsx";
 
 async function render(ui: React.ReactNode, lng: "vi" | "en" = "vi") {
@@ -117,6 +120,17 @@ describe("app-wide error page", () => {
     assert.match(html, /Đã xảy ra lỗi<\/h1>/);
     assert.doesNotMatch(html, /Cannot read/);
   });
+});
+
+describe("error page of the writing room", () => {
+  for (const [lng, message] of [["vi", viSubmission.toast.questionUnavailable], ["en", enSubmission.toast.questionUnavailable]] as const) {
+    it(`says the question is unavailable, without the error text (${lng})`, async () => {
+      const ErrorPage = SubmitRoute.options.errorComponent as (props: { error: Error }) => React.ReactNode;
+      const html = await render(<ErrorPage error={new Error("GET /questions/q1 500")} />, lng);
+      assert.ok(html.replaceAll("&#x27;", "'").includes(`${message}</h1>`));
+      assert.doesNotMatch(html, /GET |500/);
+    });
+  }
 });
 
 describe("theme controls", () => {

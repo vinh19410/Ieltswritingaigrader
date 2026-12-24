@@ -2,7 +2,8 @@
   "history": {
     "title": "Submission history",
     "description": "Look back at your essays and the score for each criterion.",
-    "words": "{{count}} words",
+    "words_one": "{{count}} word",
+    "words_other": "{{count}} words",
     "overall": "Overall band",
     "loading": "Loading your essays",
     "error": "Could not load your submission history",

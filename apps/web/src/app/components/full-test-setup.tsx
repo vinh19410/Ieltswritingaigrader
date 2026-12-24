@@ -55,12 +55,13 @@ export function FullTestSetup({ onStart }: FullTestSetupProps) {
       const task2Items = task2Response.status === "fulfilled" ? task2Response.value.items : [];
       const task1 = pickRandomQuestion(task1Items, FALLBACK_TASK1_QUESTIONS);
       const task2 = pickRandomQuestion(task2Items, FALLBACK_TASK2_QUESTIONS);
-      if (!task1 || !task2) throw new Error(t("fullTest.setup.randomFailed"));
+      if (!task1 || !task2) throw new Error("No question to draw for one of the tasks.");
       setSelectedTask1(task1);
       setSelectedTask2(task2);
       setStep("confirm");
     } catch (error) {
-      setRandomError(error instanceof Error ? error.message : t("fullTest.setup.randomFailed"));
+      console.error(error);
+      setRandomError(t("fullTest.setup.randomFailed"));
     } finally {
       setIsRandomLoading(false);
     }

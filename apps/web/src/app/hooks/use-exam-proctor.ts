@@ -28,6 +28,8 @@ export type UseExamProctorOptions = {
 export type UseExamProctorResult = {
   showWarning: boolean;
   remainingWarnings: number;
+  /** False once every automatic attempt has failed: from then on only the learner can submit. */
+  canAutoSubmit: boolean;
   acknowledgeWarning: () => void;
   beginTeardown: () => void;
   cancelTeardown: () => void;
@@ -45,6 +47,7 @@ export function useExamProctor({
 }: UseExamProctorOptions): UseExamProctorResult {
   const [showWarning, setShowWarning] = useState(false);
   const [violationCount, setViolationCount] = useState(initialViolationCount);
+  const [canAutoSubmit, setCanAutoSubmit] = useState(true);
   const stateRef = useRef<ProctorSignalState>(createInitialProctorState(initialViolationCount));
   const pendingEventsRef = useRef<ProctorEvent[]>([]);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -63,6 +66,7 @@ export function useExamProctor({
     if (autoForceAttemptsRef.current >= MAX_AUTO_FORCE_ATTEMPTS) return;
     forceInFlightRef.current = true;
     autoForceAttemptsRef.current += 1;
+    setCanAutoSubmit(autoForceAttemptsRef.current < MAX_AUTO_FORCE_ATTEMPTS);
     setShowWarning(false);
     onForceSubmitRef.current();
   }, []);
@@ -230,6 +234,7 @@ export function useExamProctor({
   return {
     showWarning,
     remainingWarnings: Math.max(0, FORCE_SUBMIT_AT - violationCount),
+    canAutoSubmit,
     acknowledgeWarning,
     beginTeardown,
     cancelTeardown,

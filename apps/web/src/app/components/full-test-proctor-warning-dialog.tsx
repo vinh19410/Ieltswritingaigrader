@@ -13,16 +13,22 @@ import {
 type FullTestProctorWarningDialogProps = {
   open: boolean;
   remainingWarnings: number;
+  canAutoSubmit: boolean;
   onReturnToExam: () => void;
 };
 
 export function FullTestProctorWarningDialog({
   open,
   remainingWarnings,
+  canAutoSubmit,
   onReturnToExam,
 }: FullTestProctorWarningDialogProps) {
   const { t } = useTranslation("common");
-  const isFinal = remainingWarnings <= 1;
+  const message = !canAutoSubmit
+    ? t("fullTest.proctor.submitYourself")
+    : remainingWarnings <= 1
+      ? t("fullTest.proctor.finalWarning")
+      : t("fullTest.proctor.remainingWarning", { count: remainingWarnings });
 
   return (
     <AlertDialog open={open}>
@@ -39,9 +45,7 @@ export function FullTestProctorWarningDialog({
           </div>
           <AlertDialogTitle>{t("fullTest.proctor.warningTitle")}</AlertDialogTitle>
           <AlertDialogDescription className="text-sm leading-5.5 text-foreground">
-            {isFinal
-              ? t("fullTest.proctor.finalWarning", { count: remainingWarnings })
-              : t("fullTest.proctor.remainingWarning", { count: remainingWarnings })}
+            {message}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

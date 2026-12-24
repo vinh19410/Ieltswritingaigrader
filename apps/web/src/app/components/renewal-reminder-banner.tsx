@@ -46,7 +46,7 @@ export function RenewalReminderBanner() {
     >
       <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
       <p className="min-w-0 flex-1 basis-48 text-sm">
-        {t('renewal.expiringSoon', { days: daysLeft })} {dateFormatted}.
+        {t('renewal.expiringSoon', { count: daysLeft })} {dateFormatted}.
       </p>
       <Button
         size="sm"

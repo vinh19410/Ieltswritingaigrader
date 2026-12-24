@@ -88,7 +88,8 @@
     "retry": "Refresh"
   },
   "renewal": {
-    "expiringSoon": "Your Premium subscription expires in {{days}} days.",
+    "expiringSoon_one": "Your Premium subscription expires in {{count}} day.",
+    "expiringSoon_other": "Your Premium subscription expires in {{count}} days.",
     "renew": "Renew now"
   },
   "pagination": {
@@ -163,9 +164,10 @@
       "timeWarning": "Under 5 minutes left!"
     },
     "proctor": {
-      "warningTitle": "XIN HÃY QUAY LẠI BÀI LÀM",
+      "warningTitle": "PLEASE RETURN TO YOUR TEST",
       "remainingWarning": "You left the exam. If you leave {{count}} more times, your test will be submitted automatically.",
       "finalWarning": "Final warning. Leave again and your test will be submitted automatically.",
+      "submitYourself": "Your test could not be submitted automatically. Your essays are still on this page. Go back, then submit them yourself.",
       "returnCta": "Return to exam"
     },
     "results": {
@@ -192,7 +194,8 @@
     "suggestions": "Suggestions",
     "commonErrors": "Common Errors Detected",
     "commonErrorsDesc": "Track your recurring mistakes and get targeted practice",
-    "instances": "{{count}} instances",
+    "instances_one": "{{count}} instance",
+    "instances_other": "{{count}} instances",
     "newEssay": "Submit Another Essay",
     "reviseEssay": "Revise Essay",
     "annotatedEssay": "Annotated Essay",
@@ -236,7 +239,8 @@
     },
     "wordCountWarning": {
       "underTitle": "Word count below IELTS minimum",
-      "underBody": "Your essay has {{count}} words; the official minimum is {{min}}. Short answers often lose Task Response marks."
+      "underBody_one": "Your essay has {{count}} word; the official minimum is {{min}}. Short answers often lose Task Response marks.",
+      "underBody_other": "Your essay has {{count}} words; the official minimum is {{min}}. Short answers often lose Task Response marks."
     },
     "strengthsSummary": {
       "title": "Strengths & upgrade direction",
@@ -308,7 +312,8 @@
     "essayUploadUnsupported": "Please upload an image, PDF, or DOCX file.",
     "essayUploadRemove": "Remove essay file",
     "essayUploadSelected": "The uploaded essay file will be extracted and graded directly.",
-    "wordCount": "{{count}} words",
+    "wordCount_one": "{{count}} word",
+    "wordCount_other": "{{count}} words",
     "submitCta": "Grade essay",
     "gradingCta": "Sending your essay to your teacher...",
     "startCta": "Start Writing"
