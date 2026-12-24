@@ -23,7 +23,7 @@ type Data = {
   remaining?: number;
   settings?: { targetBand: number | null; currentBand: number | null };
   progress?: { overallBand: number | null; counts: [number, number, number, number] };
-  plan?: string;
+  plan?: string | { status: string; endDate: string };
 };
 
 async function render({ remaining, settings, progress, plan }: Data, failing: readonly (readonly unknown[])[] = []) {
@@ -39,7 +39,7 @@ async function render({ remaining, settings, progress, plan }: Data, failing: re
       criterionErrorBreakdown: breakdown(progress.counts),
     } as never);
   }
-  if (plan) client.setQueryData(["subscription"], { status: plan });
+  if (plan) client.setQueryData(["subscription"], typeof plan === "string" ? { status: plan } : plan);
   for (const queryKey of failing) {
     client.getQueryCache().build(client, { queryKey }).setState({ status: "error", error: new Error("offline") });
   }
@@ -53,10 +53,16 @@ const busyTiles = (html: string) => html.match(/aria-busy="true"/g)?.length ?? 0
 describe("question stats strip", () => {
   it("shows gradings left with the time they reset", async () => {
     const html = await render({ remaining: 3, settings: SETTINGS, progress: PROGRESS });
-    assert.match(html, /3\/3|3 \/ 3|3 lượt/);
+    assert.match(html, />Còn 3\/3 lượt/);
     assert.match(html, /00:00 25[/-]12/);
     assert.doesNotMatch(html, /bg-(warning|danger)-soft /);
     assert.equal(busyTiles(html), 0);
+  });
+
+  it("shows how many are left once some are used", async () => {
+    const html = await render({ remaining: 2, settings: SETTINGS, progress: PROGRESS });
+    assert.match(html, />Còn 2\/3 lượt/);
+    assert.doesNotMatch(html, /bg-(warning|danger)-soft /);
   });
 
   it("warns on the last grading, in words as well as colour", async () => {
@@ -77,6 +83,16 @@ describe("question stats strip", () => {
     const html = await render({ remaining: 0, settings: SETTINGS, progress: PROGRESS, plan: "active" });
     assert.ok(!html.includes(stats.gradings.label));
     assert.ok(html.includes(stats.target.label));
+  });
+
+  it("treats a cancelled plan as a plan until it runs out", async () => {
+    const endingIn = (days: number) => ({
+      status: "cancelled",
+      endDate: new Date(Date.now() + days * 86_400_000).toISOString(),
+    });
+    const data = { remaining: 0, settings: SETTINGS, progress: PROGRESS };
+    assert.ok(!(await render({ ...data, plan: endingIn(3) })).includes(stats.gradings.label));
+    assert.ok((await render({ ...data, plan: endingIn(-3) })).includes(stats.gradings.label));
   });
 
   it("sends a learner without a target band to their profile", async () => {

@@ -10,8 +10,10 @@ export function useSubscription() {
   });
 }
 
+/** Same rule as the API: a cancelled plan keeps its benefits until it runs out. */
 export function useHasActiveSubscription(): boolean {
-  return useSubscription().data?.status === "active";
+  const { data } = useSubscription();
+  return data?.status === "active" || getCancelledPlanEnd(data) !== null;
 }
 
 /**
