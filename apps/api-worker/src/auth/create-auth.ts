@@ -93,7 +93,10 @@ export function createAuth(env: WorkerEnv, reqUrl: string) {
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 8,
-      password: { verify: passwordSignInGuard.verifyPassword },
+      password: {
+        hash: passwordSignInGuard.hashPassword,
+        verify: passwordSignInGuard.verifyPassword,
+      },
       requireEmailVerification: config.requireEmailVerification,
       resetPasswordTokenExpiresIn: EMAIL_LINK_TTL_SECONDS,
       revokeSessionsOnPasswordReset: true,

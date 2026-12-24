@@ -215,4 +215,59 @@ describe('Account pre-registration attack', () => {
       expect(attacker.headers.get('set-auth-token')).toBeNull();
     });
   });
+
+  // Without required verification, signing up opens a session too.
+  describe('while the attacker is signing up', () => {
+    const INSERT_SESSION = /^insert into "auth_sessions"/i;
+
+    /** Signs up as the attacker; `action` runs just before the session is stored. */
+    async function signUpDuring(action: (owner: Harness) => Promise<unknown>) {
+      const owner = harness();
+      const ran = vi.fn(async () => void (await action(owner)));
+      const DB = interleaveD1(env.DB, INSERT_SESSION, ran);
+      return { owner, ran, DB };
+    }
+
+    const resetByOwner = async (owner: Harness) => {
+      expect((await resetPassword(owner, NEW_PASSWORD)).status).toBe(200);
+    };
+    const removePassword = () =>
+      db().delete(authAccounts).where(eq(authAccounts.providerId, 'credential'));
+
+    it.each([
+      ['reset', resetByOwner],
+      ['removed', removePassword],
+    ])('refuses the session when the password was %s meanwhile', async (_change, action) => {
+      const { ran, DB } = await signUpDuring(action);
+
+      const attacker = await harness({ DB }).signUp(EMAIL);
+
+      expect(ran).toHaveBeenCalledOnce();
+      expect(await db().select().from(authSessions)).toHaveLength(0);
+      expect(attacker.status).toBe(422);
+      expect(attacker.body?.code).toBe('USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL');
+      expect(attacker.headers.get('set-auth-token')).toBeNull();
+    });
+
+    it('leaves the owner able to sign in with the new password', async () => {
+      const { owner, DB } = await signUpDuring(resetByOwner);
+      await harness({ DB }).signUp(EMAIL);
+
+      expect((await owner.post('/sign-in/email', CREDENTIALS)).status).toBe(401);
+      const signIn = await owner.post('/sign-in/email', { email: EMAIL, password: NEW_PASSWORD });
+      expect(await owner.settingsStatus(bearerOf(signIn))).toBe(200);
+    });
+
+    it('never hands out the token when the refused session cannot be removed', async () => {
+      const { ran, DB } = await signUpDuring(resetByOwner);
+      const broken = breakD1(DB, /^delete from "auth_sessions"/i);
+
+      const attacker = await harness({ DB: broken }).signUp(EMAIL);
+
+      expect(ran).toHaveBeenCalledOnce();
+      expect(attacker.status).toBe(500);
+      expect(attacker.headers.get('set-auth-token')).toBeNull();
+      expect(attacker.headers.getSetCookie()).toEqual([]);
+    });
+  });
 });
