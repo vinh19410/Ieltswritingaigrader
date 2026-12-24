@@ -60,7 +60,7 @@ Không sửa code ứng dụng. Chỉ thêm `plans/reports/` cho báo cáo nghi�
 | 15 | **Bắt buộc (từ pha 4).** Trang thanh toán đang mở khi đơn được xác nhận | Trang tự cập nhật qua SSE |
 | 16 | **Bắt buộc (từ pha 4).** Mở `/sso-callback` với nonce sai | Không gọi API đổi mã; màn hình hiện lỗi |
 
-Mục 12–16 là năm tiêu chí của [pha 4](phase-04-web-auth.md#tiêu-chí-nghiệm-thu) chưa chạy trên trình duyệt. **Cả năm phải đạt trên Staging trước khi merge `feat/better-auth` vào `develop`.** Đạt thì đánh dấu ở pha 4 và chuyển pha 4 sang `completed`.
+Mục 12–16 là năm tiêu chí của [pha 4](phase-04-web-auth.md#tiêu-chí-nghiệm-thu) chưa được đánh dấu. Tại `aaecf03`, mục 12, 13, 14, 16 đã đạt ở local bằng trình duyệt headless; mục 15 chưa chạy. Kết quả local không thay cho Staging. **Cả năm phải đạt trên Staging trước khi merge `feat/better-auth` vào `develop`.** Đạt thì đánh dấu ở pha 4 và chuyển pha 4 sang `completed`.
 
 ## Failure modes
 

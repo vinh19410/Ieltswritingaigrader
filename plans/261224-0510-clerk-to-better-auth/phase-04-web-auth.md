@@ -99,7 +99,7 @@ Chỉ đánh dấu mục đã kiểm chứng đúng như tiêu chí yêu cầu. 
 - [ ] Trang thanh toán vẫn nhận cập nhật SSE. *Chưa mở trang; kịch bản Node: `watchCheckoutOrder` nhận `payment_confirmed` qua SSE với Bearer, không phải hỏi lại định kỳ.*
 - [ ] Nonce sai: không gọi API đổi mã, hiện lỗi. *Unit test xác nhận không gọi API; chưa nhìn thấy màn hình lỗi.*
 
-Lý do chưa chạy tay: trình duyệt dựng sẵn của bot chặn `localhost` khi công tắc "Browser on your local network" đang tắt. Năm mục chưa đánh dấu là **mục bắt buộc 12–16 của [pha 6](phase-06-staging-rollout.md#danh-sách-nghiệm-thu)**, phải đạt trên Staging trước khi merge vào `develop`. Pha này giữ `in-progress` tới lúc đó.
+**Cập nhật tại `aaecf03`:** Tester đã chạy trình duyệt headless với API local. Mục 12, 13, 14, 16 của pha 6 đạt ở local; mục 15 (SSE thanh toán) chưa chạy. Ghi chú in nghiêng ở trên là trạng thái trước lần chạy này. Năm mục chưa đánh dấu là **mục bắt buộc 12–16 của [pha 6](phase-06-staging-rollout.md#danh-sách-nghiệm-thu)**, phải đạt trên Staging trước khi merge vào `develop`. Pha này giữ `in-progress` tới lúc đó.
 
 ## File sửa ngoài danh sách
 

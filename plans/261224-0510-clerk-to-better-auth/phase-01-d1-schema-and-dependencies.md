@@ -175,6 +175,7 @@ DROP TABLE auth_accounts;
 DROP TABLE auth_verifications;
 DROP TABLE auth_rate_limits;
 DROP TABLE auth_users;
+DROP INDEX idx_share_comments_commenter_user_id;
 DROP INDEX users_auth_user_id_unique;
 ALTER TABLE users RENAME COLUMN auth_user_id TO clerk_id;
 CREATE UNIQUE INDEX users_clerk_id_unique ON users (clerk_id);
@@ -184,5 +185,7 @@ CREATE TABLE leaderboard_user_identities (
 ) STRICT;
 DELETE FROM d1_migrations WHERE name = '0001_better_auth.sql';
 ```
+
+D1 local từng áp bản `0001` cũ, chưa có index `idx_share_comments_commenter_user_id`, thì bỏ qua dòng `DROP INDEX` của index đó.
 
 Dữ liệu cũ của `leaderboard_user_identities` mất khi áp migration; pha 6 xuất bản sao lưu trước.

@@ -9,9 +9,10 @@ depends_on: [4]
 
 ## Trạng thái (2026-12-24)
 
-- **Chốt chặn và script e2e:** đã commit ở `968b4b2` và `323d375`. Khai báo biến trong `turbo.json` để chốt chạy cả khi gọi thẳng `turbo run build --filter=@writebuddy/web` do Fullstack Dev làm riêng.
+- **Chốt chặn và script e2e:** đã commit ở `968b4b2` và `323d375`. Khai báo biến trong `turbo.json`, để chốt chạy cả khi gọi thẳng `turbo run build --filter=@writebuddy/web`, ở `d7a2e7e`.
 - **Tài liệu:** đã sửa theo code. `docs/docker-hub-vps-deploy-runbook.md` được thêm vào phạm vi.
-- **Còn lại để đóng pha:** các ô chưa đánh dấu bên dưới. Người viết tài liệu không chạy bộ test.
+- **Kiểm thử của Tester tại `aaecf03`, đều đạt:** typecheck 10/10 task, build 7/7, lint migration, `test:deploy-workflow` 36/36, contracts 135, domain 4, db-d1 13, web 387, `apps/api` 1234, `apps/api-worker` 208; trình duyệt headless với API local 25/25.
+- **Còn lại để đóng pha:** ô `pnpm test:e2e` bên dưới. Script `create-e2e-auth-state.mjs` cũng **chưa** chạy với Staging; việc đó là mục 11 của [pha 6](phase-06-staging-rollout.md#danh-sách-nghiệm-thu).
 
 ## Mục tiêu
 
@@ -68,12 +69,12 @@ Phần mô tả VPS và `apps/api` **giữ nguyên Clerk**; ghi rõ "API VPS (Cl
 ## Tiêu chí nghiệm thu
 
 - [x] Chốt chạy với API production hiện tại → thoát khác 0. Đã chạy ngày 2026-12-24: HTTP 404, mã thoát 1.
-- [ ] Chốt chạy với API local → thoát 0. Test có đủ: 404, 503, HTML 200, JSON sai, timeout.
-- [ ] `CF_PAGES_BRANCH=main` và `WORKERS_CI_BRANCH=main` kích hoạt chốt; nhánh khác thì không.
-- [ ] `pnpm test:e2e` xanh với `PLAYWRIGHT_AUTH_STATE=none`.
+- [x] Chốt chạy với API local → thoát 0. Test có đủ: 404, 503, HTML 200, JSON sai, timeout. Ngày 2026-12-24: chạy với `apps/api-worker` thật qua `wrangler dev`, mã thoát 0; `check-web-auth-backend.test.mjs` đạt 26/26, có đủ năm trường hợp.
+- [x] `CF_PAGES_BRANCH=main` và `WORKERS_CI_BRANCH=main` kích hoạt chốt; nhánh khác thì không. Test `command line: main is checked, other branches and local builds are not` đạt với cả hai biến.
+- [ ] `pnpm test:e2e` xanh với `PLAYWRIGHT_AUTH_STATE=none`. *Chưa có kết quả của đúng lệnh này; 25/25 trên trình duyệt headless là lần chạy khác.*
 - [x] Mọi chỗ còn chữ Clerk trong `docs/` và README đều nói về API VPS, việc chuyển đổi hoặc lịch sử.
 
-Ba ô còn trống chưa có kết quả chạy được ghi lại ở đây; người chạy test đánh dấu kèm kết quả.
+Người chạy `pnpm test:e2e` đánh dấu ô còn trống kèm kết quả.
 
 ## Lệnh kiểm tra
 
