@@ -1,7 +1,7 @@
 ---
 phase: 8
 title: "Phiên và kết quả Full Test"
-status: pending
+status: done
 depends_on: [5, 7]
 ---
 

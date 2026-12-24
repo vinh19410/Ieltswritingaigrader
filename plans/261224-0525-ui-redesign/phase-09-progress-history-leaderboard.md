@@ -1,7 +1,7 @@
 ---
 phase: 9
 title: "Tiến bộ, lịch sử, bảng xếp hạng"
-status: pending
+status: done
 depends_on: [3]
 ---
 

@@ -1,7 +1,7 @@
 ---
 phase: 10
 title: "Gói và thanh toán"
-status: pending
+status: done
 depends_on: [3]
 ---
 
