@@ -106,6 +106,14 @@
             "user_id"
           ],
           "isUnique": false
+        },
+        "uq_auth_accounts_provider_account": {
+          "name": "uq_auth_accounts_provider_account",
+          "columns": [
+            "provider_id",
+            "account_id"
+          ],
+          "isUnique": true
         }
       },
       "foreignKeys": {
@@ -130,17 +138,10 @@
     "auth_rate_limits": {
       "name": "auth_rate_limits",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
         "key": {
           "name": "key",
           "type": "text",
-          "primaryKey": false,
+          "primaryKey": true,
           "notNull": true,
           "autoincrement": false
         },
@@ -151,8 +152,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "last_request": {
-          "name": "last_request",
+        "reset_at": {
+          "name": "reset_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -160,12 +161,12 @@
         }
       },
       "indexes": {
-        "auth_rate_limits_key_unique": {
-          "name": "auth_rate_limits_key_unique",
+        "idx_auth_rate_limits_reset_at": {
+          "name": "idx_auth_rate_limits_reset_at",
           "columns": [
-            "key"
+            "reset_at"
           ],
-          "isUnique": true
+          "isUnique": false
         }
       },
       "foreignKeys": {},
@@ -408,6 +409,13 @@
           "name": "idx_auth_verifications_identifier",
           "columns": [
             "identifier"
+          ],
+          "isUnique": false
+        },
+        "idx_auth_verifications_expires_at": {
+          "name": "idx_auth_verifications_expires_at",
+          "columns": [
+            "expires_at"
           ],
           "isUnique": false
         }

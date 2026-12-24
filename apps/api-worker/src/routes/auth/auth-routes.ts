@@ -8,6 +8,21 @@ import type { AppEnv } from '../../types';
 
 const NONCE_RE = /^[A-Za-z0-9_-]{22,64}$/;
 
+/**
+ * Better Auth counts a request in D1 before it knows whether the path exists,
+ * so anything not used by the web app or by emailed links stops here.
+ */
+const PUBLIC_ENDPOINTS: Record<string, RegExp> = {
+  GET: /^\/(?:get-session|ok|verify-email|callback\/google|reset-password\/[^/]+)$/,
+  POST: /^\/(?:sign-up\/email|sign-in\/email|sign-out|update-user|request-password-reset|reset-password|one-time-token\/verify)$/,
+};
+
+function isPublicEndpoint(req: Request): boolean {
+  // The raw path: Hono decodes `%65mail`, but the rate limit key would not.
+  const path = new URL(req.url).pathname.slice(AUTH_BASE_PATH.length);
+  return PUBLIC_ENDPOINTS[req.method]?.test(path) ?? false;
+}
+
 /** The nonce ties the browser tab that started Google sign-in to the one that finishes it. */
 function requireNonce(c: Context<AppEnv>): string {
   const nonce = c.req.query('nonce') ?? '';
@@ -39,9 +54,10 @@ function normalizeAuthResponse(res: Response): Response {
 export function createAuthRoutes(): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
 
-  router.on(['GET', 'POST'], `${AUTH_BASE_PATH}/*`, async (c) =>
-    normalizeAuthResponse(await createAuth(c.env, c.req.url).handler(c.req.raw)),
-  );
+  router.on(['GET', 'POST'], `${AUTH_BASE_PATH}/*`, async (c) => {
+    if (!isPublicEndpoint(c.req.raw)) return c.notFound();
+    return normalizeAuthResponse(await createAuth(c.env, c.req.url).handler(c.req.raw));
+  });
 
   router.get('/auth/google/start', async (c) => {
     const nonce = requireNonce(c);

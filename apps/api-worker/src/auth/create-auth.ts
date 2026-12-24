@@ -1,6 +1,5 @@
 import {
   authAccounts,
-  authRateLimits,
   authSessions,
   authUsers,
   authVerifications,
@@ -20,6 +19,7 @@ import type { AuthEmailQueueMessage } from '../queues/queue-types';
 import { createAccountHooks } from './auth-account-hooks';
 import { resolveAuthConfig } from './auth-env';
 import { authLogger, describeError } from './auth-logger';
+import { createRateLimitStore } from './auth-rate-limit-store';
 import { createUserHooks, requireValidName } from './auth-user-hooks';
 
 export const AUTH_BASE_PATH = '/api/auth';
@@ -31,6 +31,7 @@ const EMAIL_LINK_TTL_SECONDS = 60 * 60;
 const FIVE_MINUTES = 5 * 60;
 
 /**
+ * Requests allowed per IP in each fixed window, counted from the first request.
  * Sign-in and sign-up limits are high because a whole class can share one IP.
  * Password reset is low because every request costs one email.
  */
@@ -77,7 +78,7 @@ export function createAuth(env: WorkerEnv, reqUrl: string) {
     telemetry: { enabled: false },
     database: drizzleAdapter(db, {
       provider: 'sqlite',
-      schema: { authUsers, authSessions, authAccounts, authVerifications, authRateLimits },
+      schema: { authUsers, authSessions, authAccounts, authVerifications },
     }),
     user: { modelName: 'authUsers' },
     session: { modelName: 'authSessions' },
@@ -120,8 +121,7 @@ export function createAuth(env: WorkerEnv, reqUrl: string) {
     socialProviders: config.google ? { google: config.google } : {},
     rateLimit: {
       enabled: true,
-      storage: 'database',
-      modelName: 'authRateLimits',
+      customStorage: createRateLimitStore(db),
       customRules: RATE_LIMIT_RULES,
     },
     advanced: {

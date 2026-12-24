@@ -1,7 +1,7 @@
 import { applyD1Migrations, env } from 'cloudflare:test';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { authUsers, createD1Client, users } from '@writebuddy/db-d1';
+import { authAccounts, authUsers, createD1Client, users } from '@writebuddy/db-d1';
 
 const NOW = '2026-12-24T05:00:00.000Z';
 // The previous column name comes from the migration itself.
@@ -61,6 +61,24 @@ describe('0001_better_auth.sql', () => {
     expect(await db.select({ id: users.id, tier: users.tier }).from(users)).toEqual([
       { id: 'row_1', tier: 'free' },
     ]);
+  });
+
+  it('never stores the same Google account twice', async () => {
+    const db = createD1Client(env.DB, 'first-primary');
+    const times = { createdAt: NOW, updatedAt: NOW };
+    await db.insert(authUsers).values([
+      { id: 'au_10', name: 'A', email: 'g1@example.com', ...times },
+      { id: 'au_11', name: 'B', email: 'g2@example.com', ...times },
+    ]);
+    const google = { providerId: 'google', accountId: 'g-1', ...times };
+    await db.insert(authAccounts).values({ id: 'ac_1', userId: 'au_10', ...google });
+
+    await expect(
+      db.insert(authAccounts).values({ id: 'ac_2', userId: 'au_11', ...google }),
+    ).rejects.toThrow();
+    await db
+      .insert(authAccounts)
+      .values({ id: 'ac_3', userId: 'au_11', ...google, providerId: 'credential' });
   });
 
   it('rejects duplicate emails and timestamps that are not 24-char UTC', async () => {

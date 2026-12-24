@@ -329,7 +329,7 @@ describe('Better Auth integration (real library, real D1)', () => {
       expect((await h.post(path, {}, headers)).status).toBe(404);
     }
     const ott = await h.request('/api/auth/one-time-token/generate', { headers });
-    expect(ott.status).toBe(400);
+    expect(ott.status).toBe(404);
   });
 
   it('exposes set-auth-token next to the other CORS headers and never logs emails or tokens', async () => {
