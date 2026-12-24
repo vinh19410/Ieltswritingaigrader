@@ -68,14 +68,14 @@ function SubmitRoute() {
   if (questionId === "custom") {
     return (
       <Suspense fallback={<SubmitPending />}>
-        <CustomSubmitView />
+        <CustomSubmitView key={returnUrl} />
       </Suspense>
     );
   }
 
   return (
     <Suspense fallback={<SubmitPending />}>
-      <QuestionSubmitView questionId={questionId} />
+      <QuestionSubmitView key={returnUrl} questionId={questionId} />
     </Suspense>
   );
 }

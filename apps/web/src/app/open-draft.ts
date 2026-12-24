@@ -25,6 +25,11 @@ export function isDraftStillOpen(submitted: readonly string[]): boolean {
   });
 }
 
+/** Whether an editor on screen holds any writing. */
+export function hasUnsavedDraft(): boolean {
+  return [...openEditors].some((readContents) => readContents().some((content) => content.trim()));
+}
+
 /** Registers the calling editor while mounted. Pass contents exactly as they would be sent. */
 export function useOpenEditor(contents: readonly string[]): void {
   const contentsRef = useRef(contents);

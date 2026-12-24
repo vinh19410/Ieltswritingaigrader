@@ -32,6 +32,9 @@
     "essayTooLong": "Your essay wasn't submitted because it is over the {{limit, number}} character limit. Shorten it, then submit.",
     "fileUnreadable": "We couldn't read an essay in this file. Choose another file or paste your essay instead.",
     "quotaExceeded": "You've used all your gradings for today",
+    "lateResult": "Your earlier submission has been graded.",
+    "openLateResult": "See result",
+    "lateError": "About your earlier submission",
     "questionUnavailable": "We couldn't open this question. Taking you back to the question list.",
     "copied": "Copied!",
     "copyFailed": "Couldn't copy"

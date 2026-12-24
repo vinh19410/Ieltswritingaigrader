@@ -9,6 +9,7 @@ import { trackOpenFullTest, useAppFlowStore, type EssaySubmissionPayload } from 
 import type { WritingQuestion } from "./components/writing-questions";
 import { isEssayTooLong } from "./essay-length";
 import { GRADING_ERROR_TOAST_DURATION_MS, showGradingErrorToast } from "./grading-error-message";
+import { useLateGradingAnswer } from "./use-late-grading-answer";
 
 export interface FullTestProctorControls {
   beginTeardown: () => void;
@@ -46,6 +47,7 @@ export function useFullTestSubmission({
   const setFullTestSessionId = useAppFlowStore((state) => state.setFullTestSessionId);
   const setFullTestTask2Error = useAppFlowStore((state) => state.setFullTestTask2Error);
   const setQuotaInfo = useAppFlowStore((state) => state.setQuotaInfo);
+  const trackSubmission = useLateGradingAnswer();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const didSubmitRef = useRef(false);
   const readEssaysRef = useRef(readEssays);
@@ -72,24 +74,47 @@ export function useFullTestSubmission({
     proctorRef.current?.beginTeardown();
     setIsSubmitting(true);
     const isStillOpen = trackOpenFullTest();
+    const essaysInStore = useAppFlowStore.getState();
+    const { hasSignedOut, hasLeft, notifyResult, notifyError } = trackSubmission();
     try {
-      const fullTestResponse = await submitFullTestForGrading(task1Payload, task2Payload);
+      const { data, quota } = await submitFullTestForGrading(task1Payload, task2Payload);
       queryClient.invalidateQueries({ queryKey: ["tracking", "progress"] });
       queryClient.invalidateQueries({ queryKey: ["quota"] });
-      if (!isStillOpen()) return;
-      setFullTestResult("task1", fullTestResponse.data.task1Result);
-      if (fullTestResponse.quota) setQuotaInfo(fullTestResponse.quota);
-      if (fullTestResponse.data.status === "completed") {
-        setFullTestResult("task2", fullTestResponse.data.task2Result);
-      } else {
-        setFullTestTask2Error(fullTestResponse.data.task2Error);
-        toast.error(t("fullTest.results.task2Failed"));
+      if (hasSignedOut()) return;
+
+      const saveResults = () => {
+        setFullTestResult("task1", data.task1Result);
+        if (data.status === "completed") setFullTestResult("task2", data.task2Result);
+        else setFullTestTask2Error(data.task2Error);
+        setFullTestSessionId(data.fullTestSessionId ?? null);
+      };
+      const task2Failure = data.status === "partial" ? t("fullTest.results.task2Failed") : undefined;
+
+      if (hasLeft() || !isStillOpen()) {
+        queryClient.invalidateQueries({ queryKey: ["submissions"] });
+        notifyResult(() => {
+          // The results page shows the open test only, and saving replaces its essays.
+          const { task1EssayContent, task2EssayContent } = useAppFlowStore.getState();
+          const isUnchanged = task1EssayContent === essaysInStore.task1EssayContent
+            && task2EssayContent === essaysInStore.task2EssayContent;
+          if (!isStillOpen() || !isUnchanged) return "/submissions";
+          saveResults();
+          return "/full-test/results";
+        }, task2Failure);
+        return;
       }
-      setFullTestSessionId(fullTestResponse.data.fullTestSessionId ?? null);
+
+      saveResults();
+      if (quota) setQuotaInfo(quota);
+      if (task2Failure) toast.error(task2Failure);
       void navigate({ to: "/full-test/results" });
     } catch (error) {
       queryClient.invalidateQueries({ queryKey: ["quota"] });
-      if (!isStillOpen()) return;
+      if (hasSignedOut()) return;
+      if (hasLeft() || !isStillOpen()) {
+        notifyError(error);
+        return;
+      }
       didSubmitRef.current = false;
       proctorRef.current?.cancelTeardown();
       if (error instanceof QuotaExceededError) {
@@ -111,6 +136,7 @@ export function useFullTestSubmission({
     t,
     task1Question,
     task2Question,
+    trackSubmission,
   ]);
 
   return { submitFullTest, isSubmitting };

@@ -45,7 +45,7 @@ async function submitThen(kind: Submission, answer: () => Response, meanwhile: (
       ? Promise.resolve(new Response(null, { status: 404 }))
       : new Promise<Response>((resolve) => { deliver = resolve; }));
   mock.method(console, "error", () => undefined);
-  const toastError = mock.method(toast, "error", () => "toast-id");
+  const toasts = [mock.method(toast, "error", () => "toast-id"), mock.method(toast, "success", () => "toast-id")];
   const visited: unknown[] = [];
   let submit: () => void = () => {};
 
@@ -76,7 +76,7 @@ async function submitThen(kind: Submission, answer: () => Response, meanwhile: (
   const before = store();
   deliver(answer());
   await settle();
-  return { visited, before, toastCount: toastError.mock.callCount() };
+  return { visited, before, toastCount: toasts.reduce((count, { mock: { calls } }) => count + calls.length, 0) };
 }
 
 const leaveTest = {
@@ -98,11 +98,11 @@ describe("a grading answer that arrives late", () => {
 
   for (const [left, leave] of Object.entries(leaveTest)) {
     for (const [name, answer] of Object.entries(ANSWERS)) {
-      it(`is ignored when the Full Test ${left} (${name})`, async () => {
+      it(`is only announced when the Full Test ${left} (${name})`, async () => {
         const { visited, before, toastCount } = await submitThen("full test", answer, leave);
         assert.deepEqual(store(), before);
         assert.deepEqual(visited, []);
-        assert.equal(toastCount, 0);
+        assert.equal(toastCount, 1);
       });
     }
 
@@ -111,11 +111,11 @@ describe("a grading answer that arrives late", () => {
       ["failed request", ANSWERS["failed request"]],
       ["no quota left", ANSWERS["no quota left"]],
     ] as const) {
-      it(`is ignored for a Task 2 retry when the Full Test ${left} (${name})`, async () => {
+      it(`is only announced for a Task 2 retry when the Full Test ${left} (${name})`, async () => {
         const { visited, before, toastCount } = await submitThen("Task 2 retry", answer, leave);
         assert.deepEqual(store(), before);
         assert.deepEqual(visited, []);
-        assert.equal(toastCount, 0);
+        assert.equal(toastCount, 1);
       });
     }
   }
