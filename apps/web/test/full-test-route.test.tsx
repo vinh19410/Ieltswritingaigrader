@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { findNode, installClientDom } from "./client-dom.ts";
+import { settle } from "./settle.ts";
 
 installClientDom("https://app.example.test/");
 // What the exam page asks of the browser, besides the elements.
@@ -31,7 +32,6 @@ const graded = (task: string) =>
 const USER = { id: "u1", name: "Test Learner", email: "learner@example.test", image: null };
 
 const store = () => useAppFlowStore.getState();
-const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 const i18n = await createTestI18n("en");
 
 let unmount = () => {};

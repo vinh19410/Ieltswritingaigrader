@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { findNode, installClientDom, propsOf } from "./client-dom.ts";
+import { settle } from "./settle.ts";
 
 installClientDom("https://app.example.test/");
 Object.assign(window, { matchMedia: () => ({ matches: false }) });
@@ -19,7 +20,6 @@ const PROMPT = "Discuss this topic in detail.";
 const IMAGE = "data:image/png;base64,AA==";
 const ESSAY = "My essay";
 const i18n = await createTestI18n("en");
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 let unmount = () => {};
 
@@ -46,12 +46,9 @@ async function openForm(entered: { prompt?: string; promptImageDataUrl?: string;
       </QueryClientProvider>
     </I18nextProvider>,
   );
-  const findUploadInput = () => findNode(container, (node) => Boolean(propsOf(node)?.accept?.includes(".docx")));
-  // The first render is slow.
-  for (let turn = 0; turn < 50 && !findUploadInput(); turn += 1) await settle();
-  const uploadInput = findUploadInput();
-  assert.ok(uploadInput, "the form is not on screen");
   await settle();
+  const uploadInput = findNode(container, (node) => Boolean(propsOf(node)?.accept?.includes(".docx")));
+  assert.ok(uploadInput, "the form is not on screen");
   return {
     chooseFile: async () => {
       const file = new File(["essay"], "essay.pdf", { type: "application/pdf" });

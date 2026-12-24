@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { installClientDom } from "./client-dom.ts";
+import { settle } from "./settle.ts";
 
 installClientDom("https://app.example.test/");
 // What the exam and its results ask of the browser, besides the elements.
@@ -44,7 +45,6 @@ const PAGES = [
 ];
 
 const store = () => useAppFlowStore.getState();
-const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 const i18n = await createTestI18n("en");
 
 let unmount = () => {};

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { installClientDom } from "./client-dom.ts";
+import { settle } from "./settle.ts";
 
 installClientDom("https://app.example.test/");
 
@@ -35,7 +36,6 @@ const failed = () => Response.json({ message: "raw" }, { status: 500 });
 const noQuota = () => Response.json({ code: "QUOTA_EXCEEDED", resetAt: "x" }, { status: 429 });
 
 const store = () => useAppFlowStore.getState();
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 type Notice = { title: string; description?: string; action?: { label: string; onClick: () => void } };
 
@@ -83,7 +83,7 @@ async function openApp(language: "en" | "vi" = "en") {
   const slowPage = createRoute({
     getParentRoute: () => root,
     path: "/slow",
-    loader: () => new Promise<void>((resolve) => setTimeout(resolve, 200)),
+    loader: () => new Promise<void>(() => {}),
   });
   const router = createRouter({
     routeTree: root.addChildren([

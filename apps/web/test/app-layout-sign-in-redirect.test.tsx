@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { installClientDom } from "./client-dom.ts";
+import { settle } from "./settle.ts";
 
 installClientDom("https://app.example.test/");
 
@@ -19,7 +20,6 @@ const { createTestI18n } = await import("./render-under-root.tsx");
 const { recordSignOut } = await import("./sign-out-events.ts");
 
 const i18n = await createTestI18n("en");
-const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 const PAGE = "/submissions?page=2&task=task1";
 const SIGN_IN_FOR_PAGE = `/sign-in?returnUrl=${encodeURIComponent(PAGE)}`;
 

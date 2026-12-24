@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { register } from "node:module";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { findNode, installClientDom, propsOf, textOf } from "./client-dom.ts";
+import { settle } from "./settle.ts";
 
 installClientDom("https://app.example.test/");
 // The Google button is a build-time option; Node has no `import.meta.env` to switch it on.
@@ -36,7 +37,6 @@ const { createTestI18n } = await import("./render-under-root.tsx");
 const i18n = await createTestI18n("en");
 i18n.addResourceBundle("en", "onboarding", onboarding);
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 40));
 const PAGE = "/submissions?page=2&task=task1";
 const USER = { id: "u1", email: "lan@example.test", name: "Lan" };
 const withReturnUrl = (path: string, returnUrl = PAGE) => `${path}?returnUrl=${encodeURIComponent(returnUrl)}`;

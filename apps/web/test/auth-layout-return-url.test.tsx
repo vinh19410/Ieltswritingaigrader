@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { installClientDom } from "./client-dom.ts";
+import { settle } from "./settle.ts";
 
 const NONCE = "nonce-of-this-tab";
 // The URL Google sends the user back to; only the callback page reads it.
@@ -22,7 +23,6 @@ const { createTestI18n } = await import("./render-under-root.tsx");
 
 const AuthLayout = AuthRoute.options.component!;
 const i18n = await createTestI18n("en");
-const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 const session = { user: { id: "u1", name: "An", email: "an@example.test" }, session: { id: "s1" } };
 
 let unmount = () => {};

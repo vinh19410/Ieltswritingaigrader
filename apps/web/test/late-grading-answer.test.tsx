@@ -7,6 +7,7 @@ import type { WritingQuestion } from "../src/app/components/writing-questions.ts
 import { useFullTestSubmission } from "../src/app/use-full-test-submission.ts";
 import { useGradingSubmission } from "../src/app/use-grading-submission.ts";
 import { createTestI18n, renderUnderRoot } from "./render-under-root.tsx";
+import { settle } from "./settle.ts";
 
 const OLD_ESSAY = "Essay of the test that was left.";
 const TASK_1 = { id: "q1", task: "task1", type: "bar chart", title: "T1", prompt: "P1" } as WritingQuestion;
@@ -26,7 +27,6 @@ const ANSWERS = {
 };
 
 const store = () => useAppFlowStore.getState();
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 let clock = 1_766_550_000_000;
 function openFullTest() {
