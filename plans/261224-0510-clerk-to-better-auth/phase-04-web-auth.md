@@ -1,7 +1,7 @@
 ---
 phase: 4
 title: "Auth trên web"
-status: pending
+status: in-progress
 depends_on: [2, 3]
 ---
 
@@ -89,13 +89,23 @@ createAuthClient({
 
 ## Tiêu chí nghiệm thu
 
-- [ ] `git grep -il clerk -- apps/web` không còn kết quả; bundle trong `dist` không chứa `clerk`.
-- [ ] Đủ khoá i18n ở cả `en` và `vi`.
-- [ ] Chạy tay ở local với API thật: đăng ký → làm onboarding → đăng xuất → đăng nhập → quên mật khẩu (link in ra console API) → đặt lại → tab cũ bị đăng xuất ở lần gọi API kế tiếp.
-- [ ] Tắt API rồi tải lại trang: không bị đăng xuất; bật lại thì tự vào được.
-- [ ] Token hết hiệu lực: chuyển về đăng nhập đúng một lần, không lặp.
-- [ ] Trang thanh toán vẫn nhận cập nhật SSE.
-- [ ] Nonce sai: không gọi API đổi mã, hiện lỗi.
+Chỉ đánh dấu mục đã kiểm chứng đúng như tiêu chí yêu cầu. "Kịch bản Node" là chạy module web thật với API local (30/30 mục đạt, 2026-12-24); nó không thấy giao diện nên không thay cho trình duyệt.
+
+- [x] `git grep -il clerk -- apps/web` không còn kết quả; bundle trong `dist` không chứa `clerk`.
+- [x] Đủ khoá i18n ở cả `en` và `vi`. So khoá của cả 7 namespace.
+- [ ] Chạy tay ở local với API thật: đăng ký → làm onboarding → đăng xuất → đăng nhập → quên mật khẩu (link in ra console API) → đặt lại → tab cũ bị đăng xuất ở lần gọi API kế tiếp. *Chưa chạy trên trình duyệt; các lời gọi API của cả chuỗi đạt trong kịch bản Node.*
+- [ ] Tắt API rồi tải lại trang: không bị đăng xuất; bật lại thì tự vào được. *Chưa chạy trên trình duyệt; đạt trong unit test và kịch bản Node (giả lập mất kết nối, không tắt API).*
+- [ ] Token hết hiệu lực: chuyển về đăng nhập đúng một lần, không lặp. *Chưa chạy trên trình duyệt; kịch bản Node: 3 lời gọi cùng nhận 401, chuyển trang 1 lần.*
+- [ ] Trang thanh toán vẫn nhận cập nhật SSE. *Chưa mở trang; kịch bản Node: `watchCheckoutOrder` nhận `payment_confirmed` qua SSE với Bearer, không phải hỏi lại định kỳ.*
+- [ ] Nonce sai: không gọi API đổi mã, hiện lỗi. *Unit test xác nhận không gọi API; chưa nhìn thấy màn hình lỗi.*
+
+Lý do chưa chạy tay: trình duyệt dựng sẵn của bot chặn `localhost` khi công tắc "Browser on your local network" đang tắt.
+
+## File sửa ngoài danh sách
+
+- `apps/web/index.html`: xoá mã dùng một lần khỏi URL trước khi Google Analytics đọc địa chỉ trang.
+- `apps/web/src/app/auth/auth-session-controller.ts`, `auth-callback-url.ts`: tách logic thuần để test được.
+- `packages/contracts/package.json`: thêm `"sideEffects": false`. Enum còn giá trị `'clerk'` cho `apps/api`; không có dòng này thì chữ đó lọt vào bundle web.
 
 ## Lệnh kiểm tra
 

@@ -1,7 +1,7 @@
-import { useAuth } from "@clerk/clerk-react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { useAuth } from "../auth/auth-context";
 import { fetchAdminMe } from "../api-client";
 import { isAdminSectionAllowed, resolveAdminRole } from "../admin-nav";
 import { AdminRoleContext } from "../admin-role-context";

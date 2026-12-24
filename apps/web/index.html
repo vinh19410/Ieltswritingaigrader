@@ -13,6 +13,16 @@
       <meta property="og:description" content="Chấm bài IELTS Writing cùng giáo viên. Nhận phản hồi chi tiết theo 4 tiêu chí IELTS chính thức trong 1-2 phút." />
       <meta property="og:type" content="website" />
       <style>html, body { height: 100%; margin: 0; } #root { height: 100%; }</style>
+      <script>
+        // Must run before any analytics: these pages receive one-time codes in their URL.
+        // Keep the paths in sync with src/app/auth/auth-callback-url.ts.
+        (function () {
+          var loc = window.location;
+          if (!/^\/(reset-password|sso-callback)\/*$/.test(loc.pathname)) return;
+          window.__wbAuthCallback = { search: loc.search, hash: loc.hash };
+          window.history.replaceState(window.history.state, '', loc.pathname);
+        })();
+      </script>
       <!-- Google Analytics 4 -->
       <script async src="https://www.googletagmanager.com/gtag/js?id=G-H9EJ1RBPK2"></script>
       <script>

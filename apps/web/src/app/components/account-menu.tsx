@@ -1,7 +1,8 @@
-import { useUser, useClerk } from "@clerk/clerk-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronsUpDown, Globe, LogOut, User } from "lucide-react";
+import { signOut } from "../auth/auth-client";
+import { useUser } from "../auth/auth-context";
 import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import {
@@ -17,7 +18,6 @@ import { useSidebar } from "./ui/sidebar";
 
 export function AccountMenu() {
   const { user } = useUser();
-  const { signOut } = useClerk();
   const navigate = useNavigate();
   const { state } = useSidebar();
   const { t, i18n } = useTranslation('common');
@@ -28,11 +28,8 @@ export function AccountMenu() {
   const isCollapsed = state === "collapsed";
   const hasActiveSub = useHasActiveSubscription();
 
-  const fullName =
-    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
-    user?.username ||
-    "User";
-  const email = user?.primaryEmailAddress?.emailAddress ?? "";
+  const fullName = user?.name || "User";
+  const email = user?.email ?? "";
   const initials = fullName
     .split(" ")
     .map((n) => n[0])
@@ -41,7 +38,7 @@ export function AccountMenu() {
     .slice(0, 2);
 
   const handleSignOut = () => {
-    signOut({ redirectUrl: "/sign-in" });
+    void signOut();
   };
 
   return (
@@ -52,7 +49,7 @@ export function AccountMenu() {
           className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:justify-center"
         >
           <Avatar className="size-8">
-            <AvatarImage src={user?.imageUrl} alt={fullName} />
+            <AvatarImage src={user?.image ?? undefined} alt={fullName} />
             <AvatarFallback className="text-xs">{initials}</AvatarFallback>
           </Avatar>
           {!isCollapsed && (
@@ -87,7 +84,7 @@ export function AccountMenu() {
         <DropdownMenuLabel className="font-normal">
           <div className="flex items-center gap-2">
             <Avatar className="size-9">
-              <AvatarImage src={user?.imageUrl} alt={fullName} />
+              <AvatarImage src={user?.image ?? undefined} alt={fullName} />
               <AvatarFallback className="text-xs">{initials}</AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">

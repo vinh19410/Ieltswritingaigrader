@@ -1,6 +1,5 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { AuthTokenProvider } from "../app/auth-token-provider";
 import { GlobalFeedbackFab } from "../app/components/global-feedback-fab";
 import { MaintenanceGate } from "../app/components/maintenance-gate";
 import { ProductDeviceGuard } from "../app/components/product-device-guard";
@@ -34,7 +33,6 @@ function FullscreenLayoutInner() {
   });
 
   return (
-    <AuthTokenProvider>
       <ProductDeviceGuard>
         <div className="flex h-screen flex-col overflow-hidden bg-background">
           <header className="sticky top-0 z-20 flex shrink-0 items-center gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur">
@@ -67,6 +65,5 @@ function FullscreenLayoutInner() {
           {showFeedbackFab ? <GlobalFeedbackFab /> : null}
         </div>
       </ProductDeviceGuard>
-    </AuthTokenProvider>
   );
 }

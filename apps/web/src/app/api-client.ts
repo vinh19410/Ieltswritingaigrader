@@ -1,4 +1,5 @@
 import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackItem, AdminFeedbackListResponse, FeedbackStatus, AdminUsersListResponse, AdminUserDetail, UsageStatsResponse, AdminWritingQuestionsListQuery, AdminWritingQuestionResponse, AdminWritingQuestionsListResponse, AdminWritingQuestionCreate, AdminWritingQuestionUpdate, AdminQuestionUploadImageResponse, WritingQuestionStatus, AdminWritingGuidePatch, AdminWritingGuideSurfaceResponse, AdminCollocationsPatch, AdminCollocationsSurfaceResponse, AdminSampleEssayPatch, AdminSampleEssaySurfaceResponse } from '@writebuddy/contracts'
+import { authTokenStore } from './auth/auth-token-store'
 import { buildSignInRedirectHref } from './auth-sign-in-redirect'
 import {
   QuotaExceededError,
@@ -9,7 +10,7 @@ import {
 import { useMaintenanceStore, type RuntimeMaintenancePayload } from './maintenance-store'
 import { submitFileGradingWithPresign } from './r2-presigned-upload'
 
-const API_BASE_URL = import.meta.env?.VITE_API_URL ?? 'http://localhost:9001'
+export const API_BASE_URL = import.meta.env?.VITE_API_URL ?? 'http://localhost:9001'
 
 type TokenGetter = () => Promise<string | null>
 let tokenGetter: TokenGetter | null = null
@@ -29,10 +30,24 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   return { ...baseHeaders, Authorization: `Bearer ${token}` }
 }
 
-function handleUnauthorized(res: Response): void {
-  if (res.status === 401) {
-    window.location.href = buildSignInRedirectHref()
-  }
+const SIGN_IN_REDIRECT_WINDOW_MS = 3000
+let signInRedirectStartedAt = Number.NEGATIVE_INFINITY
+
+/**
+ * Sends the user to sign-in once, however many requests fail together. The dead
+ * token goes first: with it still stored, the sign-in page would send them back.
+ */
+function handleUnauthorized(res: Response, sentAuthorization: string | null): void {
+  if (res.status !== 401) return
+  const token = authTokenStore.get()
+  // A late answer to an older token says nothing about the one stored now.
+  if (token && sentAuthorization !== `Bearer ${token}`) return
+  authTokenStore.clearBeforePageLoad()
+
+  const now = Date.now()
+  if (now - signInRedirectStartedAt < SIGN_IN_REDIRECT_WINDOW_MS) return
+  signInRedirectStartedAt = now
+  window.location.href = buildSignInRedirectHref()
 }
 
 export async function detectMaintenanceResponse(
@@ -76,19 +91,22 @@ export async function detectMaintenanceResponse(
   }
 }
 
+/** Shows the maintenance page when the API answers with its maintenance response. */
+export async function reportMaintenance(res: Response): Promise<void> {
+  const maintenance = await detectMaintenanceResponse(res)
+  if (maintenance) {
+    useMaintenanceStore.getState().activateRuntimeMaintenance(maintenance)
+  }
+}
+
 async function authFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const merged = {
     ...init,
     headers: { ...baseHeaders, ...init?.headers },
   }
   const res = await fetch(input, merged)
-  handleUnauthorized(res)
-  if (res.status === 503) {
-    const maintenance = await detectMaintenanceResponse(res)
-    if (maintenance) {
-      useMaintenanceStore.getState().activateRuntimeMaintenance(maintenance)
-    }
-  }
+  handleUnauthorized(res, new Headers(merged.headers).get('Authorization'))
+  await reportMaintenance(res)
   return res
 }
 
@@ -1082,4 +1100,19 @@ export async function uploadAdminQuestionImage(params: {
     throw new ApiHttpError(res.status, message)
   }
   return res.json()
+}
+
+/** Replaces the signed-in user's avatar. The browser must set the multipart boundary itself. */
+export async function uploadUserAvatar(file: File): Promise<void> {
+  const formData = new FormData()
+  formData.append('file', file)
+  const res = await authFetch(`${API_BASE_URL}/user/avatar`, {
+    method: 'POST',
+    headers: await getAuthHeaders(),
+    body: formData,
+  })
+  if (!res.ok) {
+    const message = await readErrorMessage(res, `Upload avatar failed: ${res.status}`)
+    throw new ApiHttpError(res.status, message)
+  }
 }

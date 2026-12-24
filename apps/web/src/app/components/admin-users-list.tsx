@@ -66,7 +66,7 @@ export function AdminUsersList() {
       <div>
         <h2 className="text-xl font-semibold">Users</h2>
         <p className="text-sm text-muted-foreground">
-          Clerk accounts with plan and latest graded overall band. Sort by band or
+          Registered accounts with plan and latest graded overall band. Sort by band or
           last graded switches to the graded-user universe.
         </p>
       </div>

@@ -166,9 +166,9 @@ Gốc: `VITE_API_URL`. Lỗi của Better Auth có dạng `{ code, message }`; w
 | POST `/api/auth/update-user` | `{ name }` | 200 | 400 `INVALID_NAME`, `IMAGE_NOT_ALLOWED` |
 | POST `/api/auth/request-password-reset` | `{ email, redirectTo }` | 200, giống nhau cho mọi email | 403 nếu `redirectTo` lạ, 429 |
 | POST `/api/auth/reset-password` | `{ token, newPassword }` | 200 | 400 `INVALID_TOKEN` |
-| GET `/auth/google/start?nonce=` | | 302 tới Google | 400 nonce sai, 429, 503 khi chưa cấu hình Google |
+| GET `/auth/google/start?nonce=` | | 302 tới Google | 400 nonce sai, 503 khi chưa cấu hình Google; vượt giới hạn hoặc lỗi khởi tạo → 302 về web `/sso-callback?error=rate_limited` hoặc `?error=internal_server_error` |
 | POST `/api/auth/one-time-token/verify` | `{ token }` | 200 + `set-auth-token` | 400 |
-| POST `/user/avatar` | multipart `file` | 200 `{ imageUrl }` | 400, 413, 503 |
+| POST `/user/avatar` | multipart `file` | 200 `{ imageUrl }` | 400, 404 khi không có trong `auth_users`, 413, 503 |
 | GET `/api/auth/ok` | | 200 `{"ok":true}` | |
 
 Khi Turnstile bật, web gửi mã trong header `x-captcha-response` ở đăng ký và quên mật khẩu.
@@ -225,3 +225,7 @@ Thay cho câu hỏi mở 1–3 ở trên.
    - `pnpm deploy:web` đang nhắm Pages project `writebuddy`, có vẻ không phải nơi phục vụ production. Pha 5 kiểm tra và ghi đúng vào tài liệu; không tự đổi đích deploy.
 3. **Web Staging** là Worker `writebuddy-staging`, các lần deploy gần nhất đều có nguồn `wrangler`. Pha 6 build với `VITE_API_URL` của Staging rồi deploy bằng wrangler với `--name writebuddy-staging`; không dùng tên mặc định trong `wrangler.toml`.
 4. **Xác minh email:** giữ mặc định tắt trên Staging. Bật hay không trước production do chủ dự án quyết.
+
+5. **Hợp đồng API đã chỉnh theo code thật sau pha 3:** `/auth/google/start` và `/user/avatar`. Đường dẫn cài đặt người dùng thật là `/user-settings`.
+6. **Khoá lệnh nặng dùng chung với `feat/ui-redesign`:** mọi lệnh test, build, typecheck, cài gói và e2e chạy qua `flock -w 1800 /data/projects/.writebuddy-heavy.lock <lệnh>`. Không lồng khoá trong khoá.
+7. **Phối hợp với `feat/ui-redesign`** (nguồn: `/data/projects/wt-ui-redesign/plans/261224-0525-ui-redesign/plan.md`): merge auth vào `develop` trước, redesign sau. Các file dễ xung đột là `routes/_app.tsx`, `routes/_fullscreen.tsx`, `account-menu.tsx`; ở ba file này chỉ sửa dòng auth, không dọn dẹp hay đổi bố cục.

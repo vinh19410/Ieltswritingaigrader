@@ -33,6 +33,7 @@ Không sửa code ứng dụng. Chỉ thêm `plans/reports/` cho báo cáo nghi�
 2. **Secret/biến:** `BETTER_AUTH_SECRET` (sinh mới, khác production), `BETTER_AUTH_URL`, `GOOGLE_*`, `RESEND_*`. `CORS_ORIGIN` và `WEB_APP_ORIGIN` là origin web Staging, không có localhost. Xoá trống `ADMIN_USER_IDS` và `CONTENT_EDITOR_USER_IDS` vì chỉ còn Clerk ID cũ.
 3. **Migration** rồi **deploy API ngay sau đó**. Giữa hai lệnh, Worker cũ lỗi ở các truy vấn gói cước vì cột đã đổi tên; chỉ vài phút, chấp nhận trên Staging.
 4. **Deploy web** với `VITE_API_URL` của Staging.
+   - **Trước khi deploy, kiểm tra trạng thái `feat/ui-redesign`.** Nếu redesign đã xong pha 12 của họ, build từ `feat/ui-redesign` đã merge `feat/better-auth` (pha 14–15 của họ), không build từ riêng nhánh này, nếu không giao diện mới biến mất khỏi Staging. Nếu chưa xong pha 12, deploy bình thường từ nhánh này và báo để redesign bỏ lần deploy A.
 5. Chạy danh sách nghiệm thu.
 6. **Cấp admin đầu tiên** theo mục (f) của [plan.md](plan.md).
 7. Tạo tài khoản test riêng cho e2e, lưu mật khẩu trong kho secret.
