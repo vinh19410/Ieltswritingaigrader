@@ -26,10 +26,17 @@ export function installClientDom(url: string): void {
     };
   };
   const events = new EventTarget();
+  const fakeDocument = new FakeDocument();
   const browserGlobals = {
     window: globalThis,
     self: globalThis,
-    document: new FakeDocument(),
+    document: fakeDocument,
+    // A closed select keeps its options in one.
+    DocumentFragment: class extends FakeNode {
+      constructor() {
+        super(fakeDocument, 11, "#document-fragment");
+      }
+    },
     origin,
     location: { origin, pathname, search, hash, href: url },
     history: { state: null, replaceState: () => {} },
@@ -41,8 +48,9 @@ export function installClientDom(url: string): void {
     scrollTo: () => {},
     getComputedStyle: () => ({}),
     HTMLIFrameElement: class {},
-    // The checkbox mirrors its state through the setter of this property.
+    // The checkbox and the select mirror their state through the setters of these properties.
     HTMLInputElement: class { set checked(_value: boolean) {} },
+    HTMLSelectElement: class { set value(_value: string) {} },
   };
   // Node has getters of its own for some of these, so plain assignment is not enough.
   for (const [name, value] of Object.entries(browserGlobals)) {
@@ -55,6 +63,8 @@ class FakeNode extends EventTarget {
   childNodes: FakeNode[] = [];
   textContent = "";
   readonly style = {};
+  /** React reads the options of every `<select>`. */
+  readonly options: FakeNode[] = [];
 
   constructor(
     readonly ownerDocument: FakeDocument | null,
