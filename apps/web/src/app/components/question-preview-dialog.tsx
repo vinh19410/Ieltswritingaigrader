@@ -35,6 +35,7 @@ export function QuestionImage({
     );
   }
 
+  // Charts are drawn on white, so the frame stays white in dark mode.
   return (
     <img
       src={src}

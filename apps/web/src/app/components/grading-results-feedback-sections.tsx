@@ -5,6 +5,7 @@ import type { GrammarError } from "@writebuddy/contracts";
 import type { QuestionSummary } from "../app-flow-store";
 import type { EssayAnnotationModel, EssayAnnotationSelection } from "./essay-annotation-view";
 import { EssayAnnotationView } from "./essay-annotation-view";
+import { QuestionImage } from "./question-preview-dialog";
 import { ShareSubmissionDialog } from "./share-submission-dialog";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -75,10 +76,10 @@ export function QuestionSummarySection({
           {question.prompt}
         </p>
         {isOpen && question.imageUrl && (
-          <img
+          <QuestionImage
             src={question.imageUrl}
-            alt={question.title}
-            className="max-h-96 w-full rounded-lg border bg-white object-contain"
+            title={question.title}
+            className="max-h-96 object-contain"
           />
         )}
       </div>

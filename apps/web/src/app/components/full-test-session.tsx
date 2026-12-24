@@ -13,6 +13,7 @@ import { FullTestProctorWarningDialog } from "./full-test-proctor-warning-dialog
 import { useExamProctor } from "../hooks/use-exam-proctor";
 import { useMediaQuery } from "../hooks/use-media-query";
 import { useWaitTelemetry } from "../hooks/use-wait-telemetry";
+import { QuestionImage } from "./question-preview-dialog";
 import type { WritingQuestion } from "./writing-questions";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./ui/resizable";
 import { Textarea } from "./ui/textarea";
@@ -127,11 +128,10 @@ export function FullTestSession() {
                 {activeQuestion.prompt}
               </p>
               {activeQuestion.task === "task1" && activeQuestion.imageUrl && (
-                // Charts are drawn on white, so the frame stays white in dark mode.
-                <img
+                <QuestionImage
                   src={activeQuestion.imageUrl}
-                  alt={activeQuestion.title}
-                  className="max-w-full rounded-lg border bg-white object-contain p-2"
+                  title={activeQuestion.title}
+                  className="object-contain p-2"
                 />
               )}
             </section>
