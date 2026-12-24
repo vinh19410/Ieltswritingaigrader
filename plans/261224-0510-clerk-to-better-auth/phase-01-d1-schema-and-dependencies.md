@@ -57,7 +57,7 @@ Tôi chưa chạy được bộ test nền này. Nếu có test đỏ sẵn, bá
 
 ```ts
 import { sql } from 'drizzle-orm';
-import { check, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { check, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 const utc24 = (col: string) => sql.raw(`length(${col}) = 24 AND ${col} LIKE '%Z'`);
 
@@ -103,7 +103,10 @@ export const authAccounts = sqliteTable('auth_accounts', {
   password: text('password'),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
-}, (t) => [index('idx_auth_accounts_user_id').on(t.userId)]);
+}, (t) => [
+  index('idx_auth_accounts_user_id').on(t.userId),
+  uniqueIndex('uq_auth_accounts_provider_account').on(t.providerId, t.accountId),
+]);
 
 export const authVerifications = sqliteTable('auth_verifications', {
   id: text('id').primaryKey(),
@@ -114,16 +117,18 @@ export const authVerifications = sqliteTable('auth_verifications', {
   updatedAt: text('updated_at').notNull(),
 }, (t) => [
   index('idx_auth_verifications_identifier').on(t.identifier),
+  index('idx_auth_verifications_expires_at').on(t.expiresAt),
   check('chk_auth_verifications_expires_at_utc24', utc24('expires_at')),
 ]);
 
 export const authRateLimits = sqliteTable('auth_rate_limits', {
-  id: text('id').primaryKey(),
-  key: text('key').notNull().unique(),
+  key: text('key').primaryKey(),
   count: integer('count').notNull(),
-  lastRequest: integer('last_request').notNull(),
-});
+  resetAt: integer('reset_at').notNull(),   // cuối cửa sổ, epoch mili giây
+}, (t) => [index('idx_auth_rate_limits_reset_at').on(t.resetAt)]);
 ```
+
+   `0001` đã được sửa tại chỗ sau review (hai index, bảng rate limit) vì chưa chạy trên D1 remote nào. D1 local đã áp bản cũ thì chạy SQL ở mục Rollback rồi áp lại.
 
 3. Trong `core.ts`: `authUserId: text('auth_user_id').notNull().unique()`; xoá `leaderboardUserIdentities`.
 4. Sinh migration: `pnpm --filter @writebuddy/db-d1 exec drizzle-kit generate --name better_auth`. Lệnh **hỏi tương tác**:

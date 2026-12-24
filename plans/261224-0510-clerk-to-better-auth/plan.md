@@ -92,7 +92,7 @@ Mã dùng một lần sống 1 phút, lưu dạng băm, dùng lại bị từ ch
 
 ### c. Schema và adapter
 
-- Năm bảng `auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications`, `auth_rate_limits`. Không đụng bảng `users` đang giữ gói cước.
+- Năm bảng `auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications`, `auth_rate_limits`. Bảng cuối do bộ đếm của ta dùng (`key`, `count`, `reset_at`), không theo mẫu của thư viện. `auth_accounts` có unique `(provider_id, account_id)`. Không đụng bảng `users` đang giữ gói cước.
 - ID người dùng của Better Auth (UUID) là `user_id` ở mọi bảng, đúng vai trò của Clerk ID trước đây.
 - `users.clerk_id` **đổi tên** thành `users.auth_user_id`. SQLite đổi tên cột tại chỗ, dữ liệu giữ nguyên. [SPIKE] đã áp `0000` rồi `0001` lên D1 có sẵn dữ liệu: hàng cũ còn nguyên, `ON CONFLICT(auth_user_id)` chạy, rollback rồi áp lại vẫn giữ dữ liệu, bộ lint migration của repo PASS.
 - Thời gian: Better Auth ghi `2026-12-24T05:16:11.326Z`, đúng 24 ký tự, qua được CHECK `utc24`. [SPIKE]
@@ -114,13 +114,22 @@ Còn lại một lỗi có thật [SPIKE]: nếu Worker chết giữa lúc ghi `
 
 | Nguy cơ | Xử lý | Bằng chứng |
 | --- | --- | --- |
-| Kẻ xấu đăng ký trước email của nạn nhân, nạn nhân vào bằng Google rồi bị gộp chung tài khoản | Giữ mặc định từ chối gộp khi email cục bộ chưa xác minh; **không** đưa Google vào `trustedProviders`. Web hướng dẫn đặt lại mật khẩu. Đặt lại thành công thì đánh dấu email đã xác minh (link chứng minh người đó đọc được hộp thư), thu hồi mọi phiên cũ, và sau đó Google gộp được | [SPIKE] `account_not_linked`; [users-accounts](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/concepts/users-accounts.mdx) |
-| Dò mật khẩu | Rate limit lưu trong D1, khoá theo `cf-connecting-ip`. Bộ nhớ trong không dùng được vì mỗi isolate đếm riêng. Rate limit binding của Cloudflare chỉ gần đúng và tính theo từng vùng, chu kỳ 10/60 giây | [SPIKE] 12 yêu cầu đồng thời, giới hạn 3 → đúng 3 lọt; [rate-limit](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/concepts/rate-limit.mdx) |
+| Kẻ xấu đăng ký trước email của nạn nhân, nạn nhân vào bằng Google rồi bị gộp chung tài khoản | Giữ mặc định từ chối gộp khi email cục bộ chưa xác minh; **không** đưa Google vào `trustedProviders`. Web hướng dẫn đặt lại mật khẩu. Đặt lại thành công thì đánh dấu email đã xác minh (link chứng minh người đó đọc được hộp thư), thu hồi mọi phiên cũ, và sau đó Google gộp được. **Chừng đó chưa đủ:** nếu email được xác minh theo đường khác, mật khẩu của kẻ xấu vẫn sống sau khi gộp. Xem "Liên kết Google lần đầu" bên dưới | [SPIKE] `account_not_linked`; [users-accounts](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/concepts/users-accounts.mdx) |
+| Dò mật khẩu | Bộ đếm cửa sổ cố định trong D1, khoá theo `cf-connecting-ip` + đường dẫn, tăng bằng một câu UPSERT qua `rateLimit.customStorage`. **Không dùng `storage: 'database'`** của thư viện: nó dời cửa sổ sau mỗi yêu cầu được nhận, nên một IP dùng chung không bao giờ nghỉ sẽ bị chặn dù lưu lượng thấp. Bộ nhớ trong không dùng được vì mỗi isolate đếm riêng. Rate limit binding của Cloudflare chỉ gần đúng và tính theo từng vùng, chu kỳ 10/60 giây | `auth-rate-limit.test.ts`: 80 yêu cầu đồng thời, giới hạn 60 → đúng 60 lọt; bộ đếm về 0 đúng lúc hết cửa sổ; [rate-limit](https://github.com/better-auth/better-auth/blob/v1.7.31/docs/content/docs/concepts/rate-limit.mdx) |
 | Lộ email nào đã đăng ký | Đăng nhập sai và quên mật khẩu trả lời giống nhau. **Đăng ký thì vẫn lộ** (422) khi chưa bật xác minh email; bật lên thì hết lộ. Chấp nhận ở giai đoạn này | [SPIKE] |
 | Phiên cũ sau khi đổi mật khẩu | `revokeSessionsOnPasswordReset: true`. Tắt `/change-password` vì web không có màn hình này và client có thể bỏ qua việc thu hồi phiên | [SPIKE] phiên cũ chết; endpoint đã tắt trả 404 |
 | Bot đăng ký hàng loạt (Clerk từng có CAPTCHA) | Giới hạn theo IP ngay; Cloudflare Turnstile bật bằng biến môi trường. **Nên bật trước production** vì mỗi tài khoản rác có lượt chấm AI miễn phí | [SPIKE] thiếu mã → 400 `MISSING_RESPONSE`; chưa thử với Turnstile thật |
 | Ảnh đại diện là URL tuỳ ý | [SPIKE] Better Auth nhận cả `javascript:`. Chặn sửa `image` qua `/update-user`, chỉ cho đổi qua endpoint tải ảnh của ta; lúc tạo chỉ giữ ảnh từ `*.googleusercontent.com` | [SPIKE] |
-| Token Google trong D1 | `encryptOAuthTokens: true` | [SPIKE] |
+| Token Google trong D1 | Không lưu access/refresh/id token, vì app không gọi API Google: hook `account.create.before` đặt `null`, `updateAccountOnSignIn: false` chặn ghi lại ở lần đăng nhập sau | `auth-google-bridge.test.ts` |
+| Người chưa đăng nhập ghi D1 không giới hạn (thư viện đếm cả đường dẫn không tồn tại) | Chỉ chuyển method + path đang dùng vào Better Auth, so trên đường dẫn thô; còn lại 404 trước khi chạm D1. Mọi `/reset-password/<token>` của một IP dùng chung một khoá | `auth-rate-limit.test.ts` |
+| Tên do người đăng ký tự đặt nằm trong email gửi tới người khác | Email đặt lại/xác minh không chèn tên | `auth-integration.test.ts` |
+
+**Liên kết Google lần đầu xoá mật khẩu và phiên cũ.** Kẻ xấu đăng ký bằng email nạn nhân; email đó được xác minh; nạn nhân vào bằng Google. Nếu chỉ gộp, mật khẩu và phiên của kẻ xấu vẫn dùng được. Vì vậy:
+- Hook `account.create.before` xoá dòng `credential` và mọi phiên của user **trước khi** dòng Google được ghi. Xoá lỗi thì việc liên kết thất bại. **Đừng chuyển sang `after`**: lúc đó dòng Google đã có, lần đăng nhập sau bỏ qua bước xoá và lỗ hổng còn nguyên.
+- Khi không bắt xác minh email: không cấu hình `sendVerificationEmail`, và `/send-verification-email`, `/verify-email` trả 404. Nếu mở, kẻ xấu gọi được mà không cần đăng nhập để nhờ nạn nhân bấm link xác minh hộ.
+- Khi bắt xác minh: `/verify-email` mở, `/send-verification-email` vẫn đóng vì web không dùng. Link hết hạn thì đi đường quên mật khẩu, cũng xác minh được email. Email xác minh ghi rõ "nếu bạn không đăng ký, đừng bấm".
+- Hệ quả đã chấp nhận: người dùng thật cũng mất mật khẩu cũ ở lần liên kết đầu tiên; đặt lại được qua quên mật khẩu.
+- Còn lại, không chặn: yêu cầu đăng nhập của kẻ xấu đã qua bước kiểm tra mật khẩu nhưng ghi phiên ngay sau lúc xoá. D1 không có transaction bao cả hai yêu cầu.
 
 **Hệ quả của việc không xác minh email:** ai cũng có thể đăng ký bằng địa chỉ của người khác, và báo cáo chấm bài (tối đa 10 email/ngày, `grading-email-service.ts:16`) sẽ gửi tới người đó. Kế hoạch giữ đúng quyết định của chủ dự án. Nên bật `AUTH_REQUIRE_EMAIL_VERIFICATION=true` trước production; chỉ cần đổi biến, không cần sửa code.
 

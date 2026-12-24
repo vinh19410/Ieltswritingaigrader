@@ -46,14 +46,21 @@ Không sửa code ứng dụng. Chỉ thêm `plans/reports/` cho báo cáo nghi�
 | 1 | `/api/auth/ok` | 200 `{"ok":true}` |
 | 2 | Đăng ký, đăng nhập, đăng xuất trên Chrome và **Safari** | Chạy cả hai |
 | 3 | CPU của đăng nhập trong Cloudflare Metrics, ít nhất 20 lần | Không có `exceededCpu`; ghi lại trung vị và cao nhất |
-| 4 | Google: tài khoản mới; email trùng tài khoản mật khẩu | Vào được; trường hợp hai hiện hướng dẫn đặt lại |
+| 4 | Google: tài khoản mới; email trùng tài khoản mật khẩu | Vào được; trường hợp hai hiện hướng dẫn đặt lại. Đặt lại xong vào được bằng Google, mật khẩu vừa đặt bị từ chối và thiết bị khác bị đăng xuất; đặt lại lần nữa thì dùng được cả hai |
 | 5 | Quên mật khẩu tới hộp thư thật | Nhận trong 1 phút, không vào spam, link chỉ dùng một lần |
-| 6 | Đăng nhập sai liên tục | 429; khoá trong `auth_rate_limits` là IP thật, không phải khoá chung |
+| 6 | Đăng nhập sai liên tục | 429; khoá trong `auth_rate_limits` là IP thật, không phải khoá chung; hết thời gian trong `Retry-After` thì vào lại được |
 | 7 | Tin Discord | Có, ghi "User ID" |
 | 8 | Nộp bài, nhận kết quả, tạo đơn thanh toán và theo dõi SSE | Như trước |
 | 9 | Admin và người thường mở `/admin` | Admin vào được; người thường bị đẩy ra |
 | 10 | Đổi tên, đổi ảnh | Hiện ở menu và bảng xếp hạng (có thể trễ do cache KV) |
 | 11 | `create-e2e-auth-state.mjs` rồi e2e trên Staging | Vào được trang cần đăng nhập |
+| 12 | **Bắt buộc (từ pha 4).** Đăng ký → onboarding → đăng xuất → đăng nhập → quên mật khẩu → đặt lại, trong lúc một tab khác vẫn mở | Cả chuỗi chạy; tab cũ bị đăng xuất ở lần gọi API kế tiếp |
+| 13 | **Bắt buộc (từ pha 4).** Chặn kết nối tới API trong DevTools rồi tải lại trang; bỏ chặn | Không bị đăng xuất; bỏ chặn thì tự vào được |
+| 14 | **Bắt buộc (từ pha 4).** Token hết hiệu lực | Chuyển về đăng nhập đúng một lần, không lặp |
+| 15 | **Bắt buộc (từ pha 4).** Trang thanh toán đang mở khi đơn được xác nhận | Trang tự cập nhật qua SSE |
+| 16 | **Bắt buộc (từ pha 4).** Mở `/sso-callback` với nonce sai | Không gọi API đổi mã; màn hình hiện lỗi |
+
+Mục 12–16 là năm tiêu chí của [pha 4](phase-04-web-auth.md#tiêu-chí-nghiệm-thu) chưa chạy trên trình duyệt. **Cả năm phải đạt trên Staging trước khi merge `feat/better-auth` vào `develop`.** Đạt thì đánh dấu ở pha 4 và chuyển pha 4 sang `completed`.
 
 ## Failure modes
 
@@ -73,4 +80,4 @@ Không sửa code ứng dụng. Chỉ thêm `plans/reports/` cho báo cáo nghi�
 
 ## Ra khỏi pha
 
-Báo cáo nghiệm thu có số đo CPU, ảnh chụp Safari và danh sách mục chưa thử. Merge `feat/better-auth` → `develop` được; `develop` → `main` **vẫn khoá** tới giờ cutover.
+Báo cáo nghiệm thu có số đo CPU, ảnh chụp Safari và danh sách mục chưa thử. Mục 12–16 đều đạt thì merge `feat/better-auth` → `develop` được, thiếu một mục thì chưa; `develop` → `main` **vẫn khoá** tới giờ cutover.

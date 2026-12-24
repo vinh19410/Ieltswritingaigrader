@@ -80,7 +80,7 @@ createAuthClient({
 6. **Google:** nonce 32 byte ngẫu nhiên. `sso-callback` đọc nonce và `returnUrl` từ `sessionStorage` **trước**, so nonce, xoá fragment, rồi mới đổi mã. Qua `sanitizeAuthReturnUrl`.
    - `sso-callback` nằm dưới `_auth.tsx`, nơi tự chuyển trang khi đã đăng nhập (dòng 26–30). Layout phải bỏ qua đường dẫn này, nếu không `returnUrl` bị mất.
    - Mã chỉ dùng một lần: chặn effect chạy hai lần.
-   - `error=account_not_linked` → "Email này đã đăng ký bằng mật khẩu. Hãy đặt lại mật khẩu một lần, sau đó đăng nhập Google được", kèm nút sang quên mật khẩu.
+   - `error=account_not_linked` → hướng dẫn đặt lại mật khẩu một lần rồi đăng nhập Google, nói rõ lần Google đầu tiên xoá mật khẩu đó và đăng xuất thiết bị khác, muốn dùng lại mật khẩu thì chọn Quên mật khẩu. Kèm nút sang quên mật khẩu.
 7. **Hồ sơ:** một ô tên, tải ảnh qua `/user/avatar`, làm mới phiên sau khi lưu. Thêm dòng "Mã tài khoản" có nút sao chép (dùng để cấp admin).
 8. **Turnstile:** chỉ nạp script khi có `VITE_TURNSTILE_SITE_KEY`. Mã dùng một lần, làm mới sau mỗi lần gửi lỗi.
 9. Kiểm tra bộ lọc của Sentry và Facebook Pixel: `scrubSharedTokenFromSentryEvent` hiện chỉ lo `/shared`. Bổ sung `ott`, `token`, `nonce` và không bắn `PageView` ở `/reset-password`, `/sso-callback` (`main.tsx:44-47` gửi ngay khi tải trang, khi mã còn trên URL).
@@ -99,7 +99,7 @@ Chỉ đánh dấu mục đã kiểm chứng đúng như tiêu chí yêu cầu. 
 - [ ] Trang thanh toán vẫn nhận cập nhật SSE. *Chưa mở trang; kịch bản Node: `watchCheckoutOrder` nhận `payment_confirmed` qua SSE với Bearer, không phải hỏi lại định kỳ.*
 - [ ] Nonce sai: không gọi API đổi mã, hiện lỗi. *Unit test xác nhận không gọi API; chưa nhìn thấy màn hình lỗi.*
 
-Lý do chưa chạy tay: trình duyệt dựng sẵn của bot chặn `localhost` khi công tắc "Browser on your local network" đang tắt.
+Lý do chưa chạy tay: trình duyệt dựng sẵn của bot chặn `localhost` khi công tắc "Browser on your local network" đang tắt. Năm mục chưa đánh dấu là **mục bắt buộc 12–16 của [pha 6](phase-06-staging-rollout.md#danh-sách-nghiệm-thu)**, phải đạt trên Staging trước khi merge vào `develop`. Pha này giữ `in-progress` tới lúc đó.
 
 ## File sửa ngoài danh sách
 

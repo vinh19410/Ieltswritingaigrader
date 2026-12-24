@@ -33,12 +33,14 @@ Quên mật khẩu ─► auth_verifications (băm) ─► EVENTS_QUEUE auth.ema
 - `src/auth/create-auth.ts` — cấu hình Better Auth theo request
 - `src/auth/auth-env.ts` — đọc và kiểm tra biến môi trường, fail-closed
 - `src/auth/auth-user-hooks.ts` — kiểm tra tên/ảnh, thông báo người dùng mới
+- `src/auth/auth-account-hooks.ts` — xoá mật khẩu và phiên cũ trước khi liên kết Google, không lưu token Google
+- `src/auth/auth-rate-limit-store.ts` — bộ đếm cửa sổ cố định trong D1
 - `src/routes/auth/auth-routes.ts` — `/api/auth/*`, `/auth/google/start`, `/auth/google/finish`
 - `src/middleware/auth.ts` — `extractBearerToken`, `verifyBearerToken`, `createAuthMiddleware`
 - `src/services/new-user-message.ts` — nội dung Discord, lấy lại `sanitizeNewUserField` từ lịch sử git của `clerk-webhook.ts`
 - `src/queues/auth-email-handler.ts`
 - `packages/domain/src/shared/auth-email-templates.ts`
-- `test/auth-integration.test.ts`, `test/auth-google-bridge.test.ts`, `test/auth-email-queue.test.ts`
+- `test/auth-integration.test.ts`, `test/auth-google-bridge.test.ts`, `test/auth-email-queue.test.ts`, `test/auth-account-takeover.test.ts`, `test/auth-rate-limit.test.ts`
 
 **Sửa**
 - `src/index.ts`, `src/env.ts` (thêm biến mới, bỏ `CLERK_AUTHORIZED_PARTIES` ở dòng 23; `CLERK_SECRET_KEY` ở lại tới pha 3), `src/types.ts` (`ClerkTokenVerifier` → `AuthTokenVerifier`, `verifyClerkToken` → `verifyAuthToken`)
@@ -68,21 +70,23 @@ betterAuth({
   database: drizzleAdapter(createD1Client(env.DB, 'first-primary'), { provider: 'sqlite', schema: authSchema }),
   user: { modelName: 'authUsers' },
   session: { modelName: 'authSessions' },                       // 7 ngày, gia hạn mỗi ngày (mặc định)
-  account: { modelName: 'authAccounts', encryptOAuthTokens: true },
+  account: { modelName: 'authAccounts', updateAccountOnSignIn: false },   // không lưu token Google
   verification: { modelName: 'authVerifications', storeIdentifier: 'hashed' },
-  disabledPaths: ['/change-password', '/link-social', '/unlink-account'],
+  disabledPaths: ['/change-password', '/link-social', '/unlink-account',
+    ...(requireEmailVerification ? [] : ['/send-verification-email', '/verify-email'])],
   emailAndPassword: {
     enabled: true, minPasswordLength: 8, requireEmailVerification,
     revokeSessionsOnPasswordReset: true,
-    onPasswordReset: async ({ user }) => { /* UPDATE auth_users SET email_verified = 1 */ },
+    onPasswordReset: async ({ user }) => { /* UPDATE auth_users SET email_verified = 1; lỗi thì ghi log, không ném */ },
     sendResetPassword: async ({ user, url }) => { /* EVENTS_QUEUE auth.email kind=reset */ },
   },
-  emailVerification: { sendOnSignUp: requireEmailVerification, sendVerificationEmail },
+  emailVerification: { sendOnSignUp: requireEmailVerification,
+    ...(requireEmailVerification && { sendVerificationEmail }) },          // cờ tắt: không cấu hình
   onAPIError: { errorURL: `${webOrigin}/sso-callback` },
   socialProviders: googleConfigured ? { google: { clientId, clientSecret } } : {},
-  rateLimit: { enabled: true, storage: 'database', modelName: 'authRateLimits', customRules },
+  rateLimit: { enabled: true, customStorage: createRateLimitStore(db), customRules },
   advanced: { database: { generateId: 'uuid' }, ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] } },
-  databaseHooks,
+  databaseHooks: { user, account },
   plugins: [
     bearer({ requireSignature: true }),
     oneTimeToken({ storeToken: 'hashed', expiresIn: 1, disableClientRequest: true }),
@@ -94,9 +98,14 @@ betterAuth({
 
 - Import từ `better-auth/minimal`. **Không** thêm `account.accountLinking.trustedProviders`, **không** đổi `requireLocalEmailVerified`.
 - Rate limit khởi điểm (tôi chọn, cần theo dõi): đăng nhập 60/5 phút, đăng ký 60/giờ, quên mật khẩu 5/5 phút, `/sign-in/social` 60/5 phút, `/one-time-token/verify` 60/5 phút, `/get-session: false`. Đăng nhập và đăng ký để cao vì cả lớp 30–40 người có thể chung một IP và vào cùng lúc; đổi lại, một IP thử được khoảng 17.000 mật khẩu/ngày. Quên mật khẩu để thấp vì mỗi lần tốn một email.
+- Cửa sổ **cố định**, tính từ yêu cầu đầu tiên và về 0 đúng lúc hết cửa sổ; yêu cầu bị chặn không ghi gì và không kéo dài thời gian chờ. Đừng quay lại `storage: 'database'`: thư viện dời cửa sổ sau mỗi yêu cầu được nhận, nên bộ đếm chỉ về 0 khi IP nghỉ trọn một cửa sổ. Dòng đã hết hạn được dọn khi có cửa sổ mới bắt đầu.
+- `auth-routes.ts` chỉ chuyển method + path trong danh sách vào Better Auth, so trên đường dẫn thô (Hono giải mã `%65mail`, khoá rate limit thì không). Thêm endpoint mới phải thêm vào danh sách này.
+
+### 2b. Hook tài khoản
+- `account.create.before`: provider khác `credential` thì một `db.batch` xoá dòng `credential` và mọi phiên của user; lỗi phải ném ra để việc liên kết thất bại. Lý do đầy đủ ở mục (e) của [plan.md](plan.md). Đặt mọi token Google thành `null`.
 
 ### 3. Hook người dùng
-- `create.before`: cắt khoảng trắng; tên rỗng hoặc > 100 ký tự → `APIError('BAD_REQUEST', { code: 'INVALID_NAME' })`. Ảnh chỉ giữ khi khớp `https://*.googleusercontent.com/`, còn lại `null`. Google có thể trả tên rỗng: khi đó dùng phần trước `@` của email.
+- `create.before`: cắt khoảng trắng; tên rỗng hoặc > 100 ký tự → `APIError('BAD_REQUEST', { code: 'INVALID_NAME' })`. Ảnh chỉ giữ khi khớp `https://*.googleusercontent.com/`, còn lại `null`. Google có thể trả tên rỗng: khi đó dùng "Learner", không dùng phần trước `@` của email vì tên hiện công khai.
 - `update.before`: cùng luật tên khi `name !== undefined`; `image !== undefined` → `IMAGE_NOT_ALLOWED`. **Dùng `!== undefined`, đừng dùng `'image' in data`**: khoá luôn tồn tại, bản thử đầu của tôi chặn nhầm cả việc đổi tên.
 - `create.after`: gửi `discord.welcome` trong `try/catch`, không bao giờ ném lỗi. Dòng "Clerk ID" thành "User ID".
 
@@ -112,10 +121,10 @@ betterAuth({
 - `EXPOSE_HEADERS` thêm `set-auth-token` (middleware này ghi đè header của plugin, dòng `headers.set('Access-Control-Expose-Headers', …)`). `ALLOW_HEADERS` thêm `x-captcha-response`.
 
 ### 6. Email qua queue
-- Kiểu mới `auth.email`: `{ type, kind: 'reset' | 'verify', to, name, url, expiresAt, sendKey }`. Dùng queue để có thử lại và để thời gian phản hồi không phụ thuộc Resend. Đánh đổi: link nằm trong queue/DLQ tối đa 1 giờ còn hiệu lực; ai đọc được queue cũng đã đọc được D1.
+- Kiểu mới `auth.email`: `{ type, kind: 'reset' | 'verify', to, url, expiresAt, sendKey }`. Dùng queue để có thử lại và để thời gian phản hồi không phụ thuộc Resend. Đánh đổi: link nằm trong queue/DLQ tối đa 1 giờ còn hiệu lực; ai đọc được queue cũng đã đọc được D1.
 - Bỏ qua tin đã quá `expiresAt`. `sendKey` = băm SHA-256 của link, làm Idempotency-Key.
 - Không ghi `url` hay `to` ra log. Ngoại lệ: `LOCAL_DEV_MODE=true` và chưa có khoá Resend thì in link ra console để thử cục bộ.
-- Template tiếng Việt; escape HTML cho `name`.
+- Template tiếng Việt, chào "bạn": tên do người đăng ký tự đặt và email có thể tới người khác. Email xác minh ghi rõ "nếu bạn không đăng ký, đừng bấm liên kết này".
 
 ### 7. Thay thế cơ học
 `createClerkAuthMiddleware` → `createAuthMiddleware`; `verifyClerkToken` → `verifyAuthToken`, giữ kiểu trả về `{ sub }`.
@@ -141,9 +150,14 @@ betterAuth({
 | 13 | `AUTH_REQUIRE_EMAIL_VERIFICATION=true` | `token: null`; đăng nhập 403 cho tới khi mở link; email trùng trả 200 |
 | 14 | Thiếu `BETTER_AUTH_SECRET` | 5xx, không rơi về secret mặc định |
 | 15 | Có `TURNSTILE_SECRET_KEY`, thiếu header | 400; đăng nhập không bị chặn |
-| 16 | `/api/auth/change-password` | 404 |
+| 16 | `/api/auth/change-password` và mọi method/path ngoài danh sách | 404, không chạm D1 |
+| 17 | D1 lỗi khi đánh dấu email đã xác minh sau đặt lại mật khẩu | 200, mật khẩu mới dùng được, có log |
 
-`auth-google-bridge.test.ts` (giả lập token endpoint của Google): thành công trọn vòng; thiếu cookie state; nonce sai định dạng → 400; mã dùng lần hai → 400; email đã có tài khoản mật khẩu chưa xác minh → `account_not_linked`; cùng tình huống sau khi đặt lại mật khẩu → gộp được; sau `finish` có `Set-Cookie` làm hết hạn phiên trong khi token vẫn sống.
+`auth-account-takeover.test.ts` (cờ xác minh tắt và bật): kẻ xấu đăng ký trước, nạn nhân vào bằng Google → mật khẩu và phiên cũ đều bị từ chối; bước xoá lỗi → không liên kết; đặt lại mật khẩu sau đó tạo được mật khẩu mới.
+
+`auth-rate-limit.test.ts`: lưu lượng đều dưới ngưỡng không bao giờ bị chặn; về 0 đúng lúc hết cửa sổ; 80 yêu cầu đồng thời lọt đúng 60; dọn dòng cũ; link đặt lại dùng chung một khoá.
+
+`auth-google-bridge.test.ts` (giả lập token endpoint của Google): thành công trọn vòng; thiếu cookie state; nonce sai định dạng → 400; mã dùng lần hai → 400; email đã có tài khoản mật khẩu chưa xác minh → `account_not_linked`; cùng tình huống sau khi đặt lại mật khẩu → gộp được và chỉ còn Google; không lưu token Google ở cả lần đầu lẫn lần sau; sau `finish` có `Set-Cookie` làm hết hạn phiên trong khi token vẫn sống.
 
 `cors.test.ts`: phản hồi `/api/auth/*` có `set-auth-token` trong `Access-Control-Expose-Headers`.
 
@@ -167,9 +181,9 @@ pnpm --filter @writebuddy/api-worker build     # wrangler --dry-run, ghi kích t
 | CPU vượt giới hạn gói Free | vừa × cao | Không thấy được ở local; pha 6 đo trên Staging |
 | Hook Discord ném lỗi → đăng ký 500 nhưng tài khoản đã tạo | thấp × cao | Test 5 |
 | Rate limit gộp mọi người vào một khoá khi thiếu `cf-connecting-ip` | thấp × cao | Test 12; pha 6 kiểm tra khoá thật trong D1 |
-| Cả lớp chung IP bị 429 | vừa × vừa | Ngưỡng 60 ở trên; theo dõi rồi chỉnh |
+| Cả lớp chung IP bị 429 | vừa × vừa | Cửa sổ cố định và ngưỡng 60 ở trên; theo dõi rồi chỉnh |
 | Queue chậm: người dùng chờ tối đa ~5 giây (`max_batch_timeout`) | cao × thấp | Chấp nhận |
-| `auth_verifications`, `auth_rate_limits` phình dần (dự án quy định 0 Cron) | thấp × thấp | Ghi nhận; dọn tay khi cần |
+| `auth_verifications`, `auth_rate_limits` phình dần (dự án quy định 0 Cron) | thấp × thấp | Dòng hết hạn được xoá trong lúc phục vụ yêu cầu, có index theo thời hạn |
 
 ## Rollback
 
