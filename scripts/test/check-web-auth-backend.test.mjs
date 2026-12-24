@@ -218,7 +218,17 @@ test('package scripts run the guard before anything is built', () => {
   const guard = 'scripts/check-web-auth-backend.mjs';
 
   assert.ok(root['deploy:web'].startsWith(`node ${guard} && `), root['deploy:web']);
-  // Turborepo hides the Cloudflare branch variables from package scripts, so the root build checks as well.
+  // Turborepo may replay a cached web build without running its guard, for instance after
+  // the API went back to Clerk, so the root build checks as well.
   assert.ok(root.build.startsWith(`node ${guard} ${PRODUCTION_BRANCH_ONLY_FLAG} && `), root.build);
   assert.ok(web.build.startsWith(`node ../../${guard} ${PRODUCTION_BRANCH_ONLY_FLAG} && `), web.build);
+});
+
+test('Turborepo passes the guard variables to the web build', () => {
+  const { tasks } = JSON.parse(readFileSync(new URL('../../turbo.json', import.meta.url), 'utf8'));
+  const { env, ...webBuild } = tasks['@writebuddy/web#build'];
+
+  assert.deepEqual(env, ['CF_PAGES_BRANCH', 'WORKERS_CI_BRANCH', 'WEB_AUTH_GUARD_API_URL']);
+  // A package task replaces the shared one instead of extending it.
+  assert.deepEqual(webBuild, tasks.build);
 });
