@@ -1,7 +1,7 @@
 ---
 title: "Chuyển auth từ Clerk sang Better Auth"
 description: "Thay Clerk bằng Better Auth 1.7.31 trong apps/api-worker (Hono + D1) và apps/web; bearer token, Google, quên mật khẩu, trang admin, thông báo Discord."
-status: pending
+status: in-progress
 priority: P1
 branch: feat/better-auth
 base: b0d195f
@@ -129,7 +129,7 @@ Còn lại một lỗi có thật [SPIKE]: nếu Worker chết giữa lúc ghi `
 - Khi không bắt xác minh email: không cấu hình `sendVerificationEmail`, và `/send-verification-email`, `/verify-email` trả 404. Nếu mở, kẻ xấu gọi được mà không cần đăng nhập để nhờ nạn nhân bấm link xác minh hộ.
 - Khi bắt xác minh: `/verify-email` mở, `/send-verification-email` vẫn đóng vì web không dùng. Link hết hạn thì đi đường quên mật khẩu, cũng xác minh được email. Email xác minh ghi rõ "nếu bạn không đăng ký, đừng bấm".
 - Hệ quả đã chấp nhận: người dùng thật cũng mất mật khẩu cũ ở lần liên kết đầu tiên; đặt lại được qua quên mật khẩu.
-- Còn lại, không chặn: yêu cầu đăng nhập của kẻ xấu đã qua bước kiểm tra mật khẩu nhưng ghi phiên ngay sau lúc xoá. D1 không có transaction bao cả hai yêu cầu.
+- Yêu cầu đăng nhập của kẻ xấu đã qua bước kiểm tra mật khẩu nhưng ghi phiên ngay sau lúc xoá: ban đầu chấp nhận là "không chặn", nhưng review vòng 2 xếp P2 và **bắt buộc vá trước production**. Xem mục 8 trong "Cập nhật của Chief".
 
 **Hệ quả của việc không xác minh email:** ai cũng có thể đăng ký bằng địa chỉ của người khác, và báo cáo chấm bài (tối đa 10 email/ngày, `grading-email-service.ts:16`) sẽ gửi tới người đó. Kế hoạch giữ đúng quyết định của chủ dự án. Nên bật `AUTH_REQUIRE_EMAIL_VERIFICATION=true` trước production; chỉ cần đổi biến, không cần sửa code.
 
@@ -192,6 +192,8 @@ Khi Turnstile bật, web gửi mã trong header `x-captcha-response` ở đăng 
 | `AUTH_REQUIRE_EMAIL_VERIFICATION` | var | không | Mặc định `false` |
 | `TURNSTILE_SECRET_KEY` | secret | không | Có thì bật CAPTCHA |
 | `VITE_TURNSTILE_SITE_KEY` | build web | không | Phải bật/tắt cùng cặp với khoá trên |
+| `VITE_GOOGLE_SIGN_IN_ENABLED` | build web | không | `true` mới hiện nút Google; bật khi API đã có `GOOGLE_*` |
+| `WEB_AUTH_GUARD_API_URL` | lúc chạy chốt | chỉ khi đang bảo trì | Origin riêng của API Worker; bị bỏ qua khi API không trả trang bảo trì |
 
 Bỏ: `CLERK_SECRET_KEY`, `CLERK_AUTHORIZED_PARTIES`, `CLERK_WEBHOOK_SECRET`, `VITE_CLERK_PUBLISHABLE_KEY`.
 
@@ -238,3 +240,5 @@ Thay cho câu hỏi mở 1–3 ở trên.
 5. **Hợp đồng API đã chỉnh theo code thật sau pha 3:** `/auth/google/start` và `/user/avatar`. Đường dẫn cài đặt người dùng thật là `/user-settings`.
 6. **Khoá lệnh nặng dùng chung với `feat/ui-redesign`:** mọi lệnh test, build, typecheck, cài gói và e2e chạy qua `flock -w 1800 /data/projects/.writebuddy-heavy.lock <lệnh>`. Không lồng khoá trong khoá.
 7. **Phối hợp với `feat/ui-redesign`** (nguồn: `/data/projects/wt-ui-redesign/plans/261224-0525-ui-redesign/plan.md`): merge auth vào `develop` trước, redesign sau. Các file dễ xung đột là `routes/_app.tsx`, `routes/_fullscreen.tsx`, `account-menu.tsx`; ở ba file này chỉ sửa dòng auth, không dọn dẹp hay đổi bố cục.
+8. **Review vòng 2: `a3a014f` được APPROVED, kèm một P2 mới.** Một yêu cầu đăng nhập bằng mật khẩu đang chạy dở lúc liên kết Google hoặc đặt lại mật khẩu có thể ghi phiên ngay sau khi các phiên cũ đã bị xoá, nên phiên của kẻ xấu còn sống. Fullstack Dev đang vá. Bản vá phải được review và có mặt **trước production**; không chặn Staging.
+9. **Đích deploy web còn chờ chủ dự án chốt.** Production là Worker `write-buddy`; `pnpm deploy:web` nhắm Pages project `writebuddy`; `apps/web/wrangler.toml` ghi Worker `writebuddy`. Chưa rõ hai đích sau còn tồn tại không. Đã ghi vào runbook mục 5.1, không tự đổi.

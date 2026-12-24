@@ -4,7 +4,7 @@ Last updated: 2026-10-05
 
 ## Overview
 
-**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners type or upload IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace (workspace version **0.0.62**) with a Vite + React SPA, Clerk-backed auth, a NestJS API, MongoDB-backed writing-question/grading/progress paths, shared contracts, an operator Admin Ops Console (`/admin`, allowlist-only), and a canonical IELTS writing framework for samples/rewrites/coaching. Authenticated submission history/detail, sharing, and comments exist, but durable Full Test history, drills, pricing, and full production readiness are still demo or future work.
+**WriteBuddy** is an AI-powered IELTS Writing grader targeting the Vietnam market. It lets learners type or upload IELTS essays and get instant band score feedback across all 4 criteria. The current repo is a pnpm/Turborepo workspace (workspace version **0.0.62**) with a Vite + React SPA, Better Auth sign-in served by a Hono + Cloudflare D1 API (`apps/api-worker`, not in production yet), a legacy NestJS API (`apps/api`, Clerk + MongoDB) that still serves production, shared contracts, an operator Admin Ops Console (`/admin`, allowlist-only), and a canonical IELTS writing framework for samples/rewrites/coaching. Authenticated submission history/detail, sharing, and comments exist, but durable Full Test history, drills, pricing, and full production readiness are still demo or future work.
 
 ## Brand
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-05
 - Saved submission detail that can replay enriched grading feedback after refresh.
 - Authenticated submission sharing with named/anonymous top-level comments; owners can read but not comment on their own shared submission.
 - Server auto-email of grading reports after each grade (deep link to `/submissions/{id}`; no PDF attachment). Opt-out via `user_settings.emailGradingPdf`.
-- Clerk-backed auth for protected app/API flows.
+- Better Auth for protected app and `apps/api-worker` flows: email and password, Google, password reset. The legacy VPS API still accepts Clerk tokens only.
 - Random-only Full Test mode for a 60-minute Task 1 + Task 2 mock session, client-side proctor warnings/forced submit, `no_response` handling, and Task 2-double-weighted Overall.
 - API-backed tracking dashboard derived from persisted grading data.
 - Local drill exercises with answer feedback.

@@ -4,7 +4,10 @@ Last updated: 2026-11-12
 
 ## Current Reality
 
-Workspace release **v0.0.70**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while production deploys override it with the immutable SHA from the successful `main` publish (or from a manual redeploy input); the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Payment order-status SSE signaling and leaderboard caching are process-local inside the API (do not scale API replicas without a new cross-process transport). Set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Optionally set `CONTENT_EDITOR_USER_IDS` (Clerk CSV) for the content-editor role — full access to `/admin/questions` only, no usage/feedback/users sections; empty/missing fails closed. Both lists are read once at API startup, so restart the API after any change. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs serve the versioned cache and lazily generate one anchored entry per question on first access (see the rollout section below). File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
+> [!IMPORTANT]
+> **Everything about Clerk in this guide applies only to the legacy VPS API (`apps/api`).** That API still serves production and stays on standby for 14 days after the cutover. The current web app (`apps/web`) and `apps/api-worker` use Better Auth and need none of the `CLERK_*` variables. For them, see the [API Worker README](../apps/api-worker/README.md) and the [cutover runbook](./cloudflare-migration-maintenance-runbook.md#53-chuyển-mạch-active_backend--hono--rollback).
+
+Workspace release **v0.0.70**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while production deploys override it with the immutable SHA from the successful `main` publish (or from a manual redeploy input); the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Payment order-status SSE signaling and leaderboard caching are process-local inside the API (do not scale API replicas without a new cross-process transport). On this VPS API, set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Optionally set `CONTENT_EDITOR_USER_IDS` (Clerk CSV) for the content-editor role — full access to `/admin/questions` only, no usage/feedback/users sections; empty/missing fails closed. Both lists are read once at API startup, so restart the API after any change. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs serve the versioned cache and lazily generate one anchored entry per question on first access (see the rollout section below). File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
 
 ## Verified Commands
 
@@ -32,12 +35,16 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 
 ## Manual Static Deployment Path
 
+Do not use this path for production web before the API cutover: the web app signs in through Better Auth, which the VPS API does not serve. A hand-run `vite build` or `wrangler deploy` also skips the release guard (`scripts/check-web-auth-backend.mjs`).
+
 1. Install dependencies.
 2. Build the workspace.
 3. Publish `apps/web/dist/` to a static host.
 4. Configure the host to serve `index.html` for the SPA entry point.
 
 ## API Docker Hub To VPS Deployment Path
+
+Legacy API (`apps/api`) only.
 
 Vietnamese operator runbook: [Docker Hub VPS deploy runbook](./docker-hub-vps-deploy-runbook.md).
 
@@ -154,6 +161,8 @@ During live cutovers, preserve the full existing runtime env set rather than reb
 
 ## Clerk Webhook (New-User Discord Notification)
 
+Legacy VPS API only. `apps/api-worker` has no `/clerk-webhook`; it queues the new-user message itself when an account is created.
+
 `POST /clerk-webhook` verifies Clerk `user.created` events (Svix signature, fail-closed 401) and pushes a plain-text `[NEW USER]` message to the Discord channel that already receives deploy notifications. Two additional runtime keys (see the env block above):
 
 - `CLERK_WEBHOOK_SECRET` — signing secret from Clerk Dashboard → Configure → Webhooks → endpoint → Signing Secret (`whsec_...`). Unset = the endpoint rejects every event with 401 while the API still boots.
@@ -200,7 +209,7 @@ Operator smoke (dev DB, no secrets in tickets):
 
 1. Pin `LEARNING_CONTENT_MODEL=gpt-5.6-luna` on the VPS **before** the new image if `/v1/models` is not confirmed.
 2. `GET {LEARNING_CONTENT_BASE_URL|OPENAI_BASE_URL}/v1/models` with the learning or OpenAI Bearer key. Expect `deepseek-v4-flash`.
-3. Prefer the admin UI sequential generate (G→C→E). Raw `POST /admin/questions/:id/generate-*?force=true` needs a Clerk admin Bearer. Each handler is throttled 2/60s.
+3. Prefer the admin UI sequential generate (G→C→E). Raw `POST /admin/questions/:id/generate-*?force=true` needs an admin Bearer token (Clerk on this VPS API). Each handler is throttled 2/60s.
 4. Smoke one published Task 2 and one published Task 1 with image. Confirm `ai_usage_log.model == deepseek-v4-flash` and completion text is non-empty. Confirm grading still logs `OPENAI_MODEL` / `OPENAI_MODEL_TASK1`.
 5. Then SET `LEARNING_CONTENT_MODEL=deepseek-v4-flash` (or leave unset only if you accept the code default). Rollback: SET `LEARNING_CONTENT_MODEL=gpt-5.6-luna`.
 
@@ -253,7 +262,7 @@ For file grading, run a separate multipart request against `POST /grading/from-f
 
 ## Cloudflare Workers + D1 API Deployment Path (`apps/api-worker`)
 
-`apps/api-worker` implements the clean-slate Hono v4 + Cloudflare D1 API replacement (`0` Container, `0` Cron Triggers). The legacy `apps/api` (Docker Hub + VPS `116.118.9.81`) continues serving production until the Cloudflare cutover and remains on **standby for 14 days** afterward for instant `ACTIVE_BACKEND = "vps"` rollback.
+`apps/api-worker` implements the clean-slate Hono v4 + Cloudflare D1 API replacement (`0` Container, `0` Cron Triggers). The legacy `apps/api` (Docker Hub + VPS `116.118.9.81`) continues serving production until the Cloudflare cutover and remains on **standby for 14 days** afterward for rollback. The Worker signs users in with Better Auth and the VPS API with Clerk, so the web app must be switched, and rolled back, together with the API.
 
 - Worker setup, bindings, env/secrets, route groups, and `scripts/etl-mongo-to-d1/cli.ts` reference: [`apps/api-worker/README.md`](../apps/api-worker/README.md)
 - Pre-cutover gates, questions-only ETL (`writing_questions` + R2 images), `ACTIVE_BACKEND` switch/rollback, and Day-2 operations: [`docs/cloudflare-migration-maintenance-runbook.md`](./cloudflare-migration-maintenance-runbook.md)
@@ -477,7 +486,7 @@ sudo journalctl -u caddy -f                     # live logs
 - If a future routing layer is added, the host must support SPA fallback.
 - The current API runs as a compose-managed Docker service behind Caddy; production runtime values and package pull access must be configured on the VPS.
 - Real grading will need explicit environment, CORS, and sensitive-value handling before launch.
-- The deploy health check confirms the API boots and MongoDB responds; it does not validate OpenAI, Clerk, Resend, SePay, or the file-grading extraction path.
+- The deploy health check confirms the API boots and MongoDB responds; it does not validate OpenAI, Clerk (VPS API), Resend, SePay, or the file-grading extraction path.
 - MongoDB Atlas connection values are local operator-sensitive values for importer use. Do not commit `.env`; use least-privilege database users.
 
 ## Not Yet Defined

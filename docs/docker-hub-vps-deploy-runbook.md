@@ -6,9 +6,12 @@ Last updated: 2026-10-05
 
 Tài liệu này mô tả flow deploy API hiện tại của WriteBuddy.
 
+> [!IMPORTANT]
+> **Tài liệu này chỉ áp dụng cho API cũ trên VPS (`apps/api`), và mọi phần về Clerk chỉ thuộc API đó.** API này vẫn phục vụ production và được giữ dự phòng 14 ngày sau khi chuyển. Web hiện tại (`apps/web`) và `apps/api-worker` dùng Better Auth, không cần biến `CLERK_*` nào: xem [README của API Worker](../apps/api-worker/README.md) và [runbook chuyển đổi](./cloudflare-migration-maintenance-runbook.md#53-chuyển-mạch-active_backend--hono--rollback).
+
 Scope hiện tại:
 
-- Web app chưa có deploy tự động trong flow này.
+- Flow này không deploy web. Merge vào `main` có thể vẫn làm web production được deploy từ phía Cloudflare; xem [mục 5.1 của runbook chuyển đổi](./cloudflare-migration-maintenance-runbook.md#51-cổng-tiền-điều-kiện-pre-cutover-gates).
 - Push lên `main` test, build, publish Docker image, rồi tự deploy SHA đó lên VPS khi job publish thành công và `PRODUCTION_MONGODB_DB_NAME` đã set.
 - Production DB gate dùng Actions variable `PRODUCTION_MONGODB_DB_NAME` (push) hoặc input `confirm_database` (`workflow_dispatch` redeploy).
 - `workflow_dispatch` vẫn dùng để redeploy một SHA đã publish sẵn mà không rebuild.
@@ -176,6 +179,8 @@ WRITEBUDDY_API_IMAGE="$CUR" docker compose up -d api
 ```
 
 ## Clerk Webhook (New-User Discord Notification)
+
+Chỉ dành cho API cũ trên VPS; `apps/api-worker` không có `/clerk-webhook`.
 
 Setup steps for the `user.created` → Discord notification endpoint (`CLERK_WEBHOOK_SECRET` + `DISCORD_WEBHOOK_URL` above): see the "Clerk Webhook (New-User Discord Notification)" section in [deployment-guide.md](./deployment-guide.md) — create the Clerk endpoint (`user.created` only), set both keys in `/opt/writebuddy/.env`, recreate with the pinned-image command above, verify unsigned POST → 401, then send a Clerk test event and confirm the `[NEW USER]` message in the deploy channel.
 

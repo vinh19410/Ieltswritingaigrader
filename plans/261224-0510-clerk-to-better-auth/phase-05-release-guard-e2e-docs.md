@@ -1,11 +1,17 @@
 ---
 phase: 5
 title: "Chốt chặn phát hành, e2e và tài liệu"
-status: pending
+status: in-progress
 depends_on: [4]
 ---
 
 # Pha 5 — Chốt chặn phát hành, e2e và tài liệu
+
+## Trạng thái (2026-12-24)
+
+- **Chốt chặn và script e2e:** đã commit ở `968b4b2` và `323d375`. Khai báo biến trong `turbo.json` để chốt chạy cả khi gọi thẳng `turbo run build --filter=@writebuddy/web` do Fullstack Dev làm riêng.
+- **Tài liệu:** đã sửa theo code. `docs/docker-hub-vps-deploy-runbook.md` được thêm vào phạm vi.
+- **Còn lại để đóng pha:** các ô chưa đánh dấu bên dưới. Người viết tài liệu không chạy bộ test.
 
 ## Mục tiêu
 
@@ -45,7 +51,7 @@ Trong lúc bảo trì, Worker bảo trì trả 503 cho `/api/auth/*` (`deploy/ma
 **Giới hạn:** chạy tay `vite build` rồi `wrangler deploy` trong `apps/web` sẽ đi vòng qua chốt. Quy tắc "không merge vào `main`" vẫn là lớp chính.
 
 ### 2. Runbook
-- Cổng 2 mới: **không** deploy web từ `develop` trước khi chuyển API. Thứ tự: bật bảo trì → `ACTIVE_BACKEND = "hono"` → deploy web (qua chốt) → thử đăng nhập → tắt bảo trì. Mục 5.3 bước 2 đang gộp chuyển backend và tắt bảo trì làm một; phải tách ra.
+- Cổng 2 mới: **không** deploy web từ `develop` trước khi chuyển API. Thứ tự: bật bảo trì → sao lưu D1 → migrate → deploy API → `ACTIVE_BACKEND = "hono"` → deploy web (qua chốt) → thử đăng nhập → tắt bảo trì. Mục 5.3 bước 2 đang gộp chuyển backend và tắt bảo trì làm một; phải tách ra.
 - **Thử đăng nhập trong lúc bảo trì chỉ làm được từ IP nằm trong `bypassIps`.** Web gọi API với `credentials: 'omit'` nên cookie bypass không được gửi, và preflight bị Worker bảo trì trả lời trước khi xét bypass (`deploy/maintenance/src/worker.js:149-165`). Khi thử từ IP này, kiểm tra luôn khoá trong `auth_rate_limits` là IP thật: request đi qua Service Binding, tôi chưa kiểm chứng `cf-connecting-ip` còn nguyên **[UNVERIFIED]**.
 - Tạo tag trước cutover trỏ vào commit web Clerk cuối của `main` (hiện là `c803ccd`); Git Manager làm khi Chief yêu cầu.
 - Rollback phải lùi **cả đôi**: `ACTIVE_BACKEND = "vps"` và deploy lại web từ tag, với `VITE_CLERK_PUBLISHABLE_KEY`. Tài khoản tạo sau cutover không tồn tại bên Clerk.
@@ -61,11 +67,13 @@ Phần mô tả VPS và `apps/api` **giữ nguyên Clerk**; ghi rõ "API VPS (Cl
 
 ## Tiêu chí nghiệm thu
 
-- [ ] Chốt chạy với API production hiện tại → thoát khác 0 (ngày 2026-12-24 endpoint này trả 404).
+- [x] Chốt chạy với API production hiện tại → thoát khác 0. Đã chạy ngày 2026-12-24: HTTP 404, mã thoát 1.
 - [ ] Chốt chạy với API local → thoát 0. Test có đủ: 404, 503, HTML 200, JSON sai, timeout.
 - [ ] `CF_PAGES_BRANCH=main` và `WORKERS_CI_BRANCH=main` kích hoạt chốt; nhánh khác thì không.
 - [ ] `pnpm test:e2e` xanh với `PLAYWRIGHT_AUTH_STATE=none`.
-- [ ] Mọi chỗ còn chữ Clerk trong `docs/` và README đều nói về API VPS hoặc lịch sử.
+- [x] Mọi chỗ còn chữ Clerk trong `docs/` và README đều nói về API VPS, việc chuyển đổi hoặc lịch sử.
+
+Ba ô còn trống chưa có kết quả chạy được ghi lại ở đây; người chạy test đánh dấu kèm kết quả.
 
 ## Lệnh kiểm tra
 
