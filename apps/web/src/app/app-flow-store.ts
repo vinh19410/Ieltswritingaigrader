@@ -423,24 +423,27 @@ export function trackOpenFullTest(): () => boolean {
 function discardFullTestsStartedBy(signedOutAt: number): void {
   const isOver = (startedAt: number | null | undefined) => startedAt == null || startedAt <= signedOutAt;
 
+  if (isOver(useAppFlowStore.getState().fullTestTimerStartedAt)) useAppFlowStore.setState(NO_FULL_TEST);
   if (isOver(readFullTestTimerStartedAt())) persistFullTestTimerStartedAt(null);
   if (isOver(readFullTestSession()?.fullTestTimerStartedAt)) persistFullTestSession(null);
-  if (isOver(useAppFlowStore.getState().fullTestTimerStartedAt)) useAppFlowStore.setState(NO_FULL_TEST);
 }
 
 /**
  * Forgets the Full Test in every open tab. Each tab keeps its own copy and would
  * save it again on the next keystroke, so clearing the storage is not enough.
  * Tabs may hold different tests of this user, so they are told the time, not one test.
+ * Never throws, because the rest of the sign-out must still run.
  */
 export function discardFullTestInAllTabs(): void {
-  useAppFlowStore.getState().resetFullTest();
+  useAppFlowStore.setState(NO_FULL_TEST);
   try {
+    persistFullTestTimerStartedAt(null);
+    persistFullTestSession(null);
     // Other tabs get an event for the write, even though nothing stays stored.
     window.localStorage.setItem(FULL_TEST_DISCARD_STORAGE_KEY, String(Date.now()));
     window.localStorage.removeItem(FULL_TEST_DISCARD_STORAGE_KEY);
   } catch {
-    // Storage is full: the other tabs cannot be told, but this one must still go on.
+    // Storage is blocked or full: the other tabs cannot be told.
   }
 }
 
