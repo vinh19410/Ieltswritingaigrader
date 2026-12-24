@@ -15,6 +15,9 @@ const AUTH_HEADERS = {
   'Content-Type': 'application/json',
 };
 
+// Local mode bypasses R2, and a developer's `.dev.vars` may turn it on.
+const testEnv = { ...env, LOCAL_DEV_MODE: 'false' } as WorkerEnv;
+
 const R2_CREDS: Partial<WorkerEnv> = {
   R2_ACCOUNT_ID: 'acc123456',
   R2_BUCKET_NAME: 'writebuddy-media-staging',
@@ -32,7 +35,7 @@ describe('POST /uploads/presign & R2 SigV4 helpers (aws4fetch)', () => {
         headers: AUTH_HEADERS,
         body: JSON.stringify({ filename: 'essay.pdf', contentType: 'application/pdf', sizeBytes: 1024 }),
       }),
-      { ...env, R2_ACCOUNT_ID: '' } as WorkerEnv,
+      { ...testEnv, R2_ACCOUNT_ID: '' },
     );
     expect(missing.status).toBe(503);
 
@@ -42,7 +45,7 @@ describe('POST /uploads/presign & R2 SigV4 helpers (aws4fetch)', () => {
         headers: AUTH_HEADERS,
         body: JSON.stringify({ filename: 'big.pdf', contentType: 'application/pdf', sizeBytes: 11_000_000 }),
       }),
-      { ...env, ...R2_CREDS } as WorkerEnv,
+      { ...testEnv, ...R2_CREDS },
     );
     expect(tooLarge.status).toBe(400);
 
@@ -52,7 +55,7 @@ describe('POST /uploads/presign & R2 SigV4 helpers (aws4fetch)', () => {
         headers: AUTH_HEADERS,
         body: JSON.stringify({ filename: 'run.exe', contentType: 'application/octet-stream', sizeBytes: 100 }),
       }),
-      { ...env, ...R2_CREDS } as WorkerEnv,
+      { ...testEnv, ...R2_CREDS },
     );
     expect(badMime.status).toBe(400);
   });
@@ -66,7 +69,7 @@ describe('POST /uploads/presign & R2 SigV4 helpers (aws4fetch)', () => {
         headers: AUTH_HEADERS,
         body: JSON.stringify({ filename: 'essay.pdf', contentType: 'application/pdf', sizeBytes: 4096 }),
       }),
-      { ...env, ...R2_CREDS } as WorkerEnv,
+      { ...testEnv, ...R2_CREDS },
     );
     expect(ok.status).toBe(200);
 
