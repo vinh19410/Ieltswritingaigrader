@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { MonitorSmartphone, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useMediaQuery } from "../hooks/use-media-query";
+import { StateIcon, StatePage, StatePanel } from "./empty-state";
+import { Button } from "./ui/button";
 
 export type ProductDeviceGuardState = "supported" | "unsupported-phone" | "rotate-tablet";
 
@@ -20,56 +23,56 @@ export function getProductDeviceGuardState({
   return "supported";
 }
 
-export function ProductDeviceGuard({ children }: { children: ReactNode }) {
-  const { t } = useTranslation("common");
+/** The two places where an essay gets written. Everything else opens on any screen. */
+export function requiresWritingDevice(pathname: string): boolean {
+  const path = pathname.replace(/\/+$/, "");
+  return path === "/full-test" || path.startsWith("/submit/");
+}
+
+/** What this screen can do in the writing room, kept up to date as it rotates or resizes. */
+export function useProductDeviceState(): ProductDeviceGuardState {
   const isPhone = useMediaQuery("(pointer: coarse) and (max-width: 767px)");
   const isPortraitTablet = useMediaQuery(
     "(pointer: coarse) and (min-width: 768px) and (max-width: 1279px) and (orientation: portrait)",
   );
 
-  if (isPhone) {
-    return (
-      <ProductDeviceNotice
-        icon={<MonitorSmartphone className="size-10" aria-hidden="true" />}
-        title={t("grading.deviceGuard.phoneTitle")}
-        description={t("grading.deviceGuard.phoneDesc")}
-      />
-    );
-  }
-
-  if (isPortraitTablet) {
-    return (
-      <ProductDeviceNotice
-        icon={<RotateCcw className="size-10" aria-hidden="true" />}
-        title={t("grading.deviceGuard.rotateTitle")}
-        description={t("grading.deviceGuard.rotateDesc")}
-      />
-    );
-  }
-
-  return children;
+  if (isPhone) return "unsupported-phone";
+  if (isPortraitTablet) return "rotate-tablet";
+  return "supported";
 }
 
-function ProductDeviceNotice({
-  icon,
-  title,
-  description,
+/**
+ * Replaces `children` with a notice on screens too small to write on. Keep one
+ * guard mounted and switch `enabled` per route: swapping the guard itself would
+ * remount the page and drop its state.
+ */
+export function ProductDeviceGuard({
+  enabled,
+  children,
 }: {
-  icon: ReactNode;
-  title: string;
-  description: string;
+  enabled: boolean;
+  children: ReactNode;
 }) {
+  const { t } = useTranslation("shell");
+  const state = useProductDeviceState();
+
+  if (!enabled || state === "supported") return children;
+
+  const isPhone = state === "unsupported-phone";
+
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-background px-6 py-10">
-      <section className="flex max-w-md flex-col items-center gap-4 text-center">
-        <div className="flex size-16 items-center justify-center rounded-full border bg-muted text-muted-foreground">
-          {icon}
-        </div>
-        <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-normal text-foreground">{title}</h1>
-          <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
-        </div>
-      </section>
-    </main>
+    <StatePage>
+      <StatePanel
+        headingLevel={1}
+        visual={<StateIcon>{isPhone ? <MonitorSmartphone /> : <RotateCcw />}</StateIcon>}
+        title={isPhone ? t("deviceGuard.phoneTitle") : t("deviceGuard.rotateTitle")}
+        description={isPhone ? t("deviceGuard.phoneDesc") : t("deviceGuard.rotateDesc")}
+        action={
+          <Button asChild>
+            <Link to="/questions">{t("backToQuestions")}</Link>
+          </Button>
+        }
+      />
+    </StatePage>
   );
 }

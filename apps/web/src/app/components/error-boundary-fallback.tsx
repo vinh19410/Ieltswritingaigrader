@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { Button } from "./ui/button";
+import { StatePage } from "./empty-state";
+import { ErrorState } from "./error-state";
 
 export function ErrorBoundaryFallback({
   error,
@@ -8,19 +9,24 @@ export function ErrorBoundaryFallback({
   error: Error;
   resetErrorBoundary?: () => void;
 }) {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation("common");
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="text-center max-w-md">
-        <h1 className="text-2xl font-bold mb-4">{t('errorBoundary.title')}</h1>
-        <p className="text-muted-foreground mb-6">
-          {error.message || t('errorBoundary.desc')}
-        </p>
-        {resetErrorBoundary && (
-          <Button onClick={resetErrorBoundary}>{t('errorBoundary.retry')}</Button>
-        )}
-      </div>
-    </div>
+    <StatePage>
+      <ErrorState
+        headingLevel={1}
+        title={t("errorBoundary.title")}
+        description={
+          <>
+            {t("errorBoundary.desc")}
+            {error.message ? (
+              <span className="mt-2 block text-xs break-words">{error.message}</span>
+            ) : null}
+          </>
+        }
+        onRetry={resetErrorBoundary}
+        retryLabel={t("errorBoundary.retry")}
+      />
+    </StatePage>
   );
 }

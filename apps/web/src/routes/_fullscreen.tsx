@@ -1,9 +1,11 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { AuthTokenProvider } from "../app/auth-token-provider";
 import { GlobalFeedbackFab } from "../app/components/global-feedback-fab";
 import { MaintenanceGate } from "../app/components/maintenance-gate";
-import { ProductDeviceGuard } from "../app/components/product-device-guard";
+import { MAIN_CONTENT_ID, SkipToContentLink } from "../app/components/page-header";
+import { ProductDeviceGuard, requiresWritingDevice } from "../app/components/product-device-guard";
 import { WriteBuddyIcon } from "../app/components/writebuddy-logo";
 import { useAppFlowStore } from "../app/app-flow-store";
 import { shouldShowGlobalFeedbackFab } from "../app/feedback-visibility";
@@ -21,6 +23,7 @@ function FullscreenLayout() {
 }
 
 function FullscreenLayoutInner() {
+  const { t } = useTranslation("shell");
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const hasFullTestQuestions = useAppFlowStore(
@@ -35,8 +38,9 @@ function FullscreenLayoutInner() {
 
   return (
     <AuthTokenProvider>
-      <ProductDeviceGuard>
+      <ProductDeviceGuard enabled={requiresWritingDevice(pathname)}>
         <div className="flex h-screen flex-col overflow-hidden bg-background">
+          <SkipToContentLink />
           <header className="sticky top-0 z-20 flex shrink-0 items-center gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur">
             {!hideBack && (
               <button
@@ -48,11 +52,10 @@ function FullscreenLayoutInner() {
                   }
                   void navigate({ to: "/questions" });
                 }}
-                aria-label="Back to questions"
                 className="inline-flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
-                <ArrowLeft className="size-4" />
-                Back
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                {t("back")}
               </button>
             )}
             <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
@@ -61,7 +64,7 @@ function FullscreenLayoutInner() {
             </div>
           </header>
 
-          <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <main id={MAIN_CONTENT_ID} tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-y-auto outline-none">
             <Outlet />
           </main>
           {showFeedbackFab ? <GlobalFeedbackFab /> : null}

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { getProductDeviceGuardState } from "../src/app/components/product-device-guard.tsx";
+import {
+  getProductDeviceGuardState,
+  requiresWritingDevice,
+} from "../src/app/components/product-device-guard.tsx";
 
 describe("getProductDeviceGuardState", () => {
   it("blocks phone-sized coarse pointer devices", () => {
@@ -32,12 +35,9 @@ describe("getProductDeviceGuardState", () => {
     );
   });
 
-  it("wraps only product route groups with the guard", () => {
-    const productRoutes = [
+  it("guards the writing routes only, from one guard that stays mounted", () => {
+    const unguardedRoutes = [
       "../src/routes/_app.tsx",
-      "../src/routes/_fullscreen.tsx",
-    ];
-    const publicRoutes = [
       "../src/routes/index.tsx",
       "../src/routes/_auth.tsx",
       "../src/routes/onboarding.tsx",
@@ -45,15 +45,39 @@ describe("getProductDeviceGuardState", () => {
       "../src/routes/terms.tsx",
       "../src/routes/shared.$shareToken.tsx",
     ];
+    const fullscreen = readFileSync(new URL("../src/routes/_fullscreen.tsx", import.meta.url), "utf8");
 
-    for (const route of productRoutes) {
-      const source = readFileSync(new URL(route, import.meta.url), "utf8");
-      assert.match(source, /<ProductDeviceGuard>/);
-    }
+    assert.equal(fullscreen.match(/<ProductDeviceGuard\b/g)?.length, 1);
+    assert.match(fullscreen, /<ProductDeviceGuard enabled=\{requiresWritingDevice\(pathname\)\}>/);
 
-    for (const route of publicRoutes) {
+    for (const route of unguardedRoutes) {
       const source = readFileSync(new URL(route, import.meta.url), "utf8");
-      assert.doesNotMatch(source, /ProductDeviceGuard/);
+      assert.doesNotMatch(source, /ProductDeviceGuard/, route);
     }
   });
+});
+
+describe("requiresWritingDevice", () => {
+  for (const pathname of ["/submit/abc123", "/submit/custom", "/submit/abc123/", "/full-test", "/full-test/"]) {
+    it(`needs a big screen on ${pathname}`, () => {
+      assert.equal(requiresWritingDevice(pathname), true);
+    });
+  }
+
+  for (const pathname of [
+    "/full-test/results",
+    "/full-test/results/",
+    "/full-tests",
+    "/plans",
+    "/checkout",
+    "/questions",
+    "/results",
+    "/submissions",
+    "/submit",
+    "/",
+  ]) {
+    it(`opens on any screen on ${pathname}`, () => {
+      assert.equal(requiresWritingDevice(pathname), false);
+    });
+  }
 });

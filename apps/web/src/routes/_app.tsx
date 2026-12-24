@@ -5,7 +5,6 @@ import { AppShell } from "../app/app-shell";
 import { AuthTokenProvider } from "../app/auth-token-provider";
 import { MaintenanceGate } from "../app/components/maintenance-gate";
 import { OnboardingGuard } from "../app/components/onboarding-guard";
-import { ProductDeviceGuard } from "../app/components/product-device-guard";
 
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
@@ -33,10 +32,8 @@ function AppLayoutInner() {
 
   return (
     <AuthTokenProvider>
-      <ProductDeviceGuard>
-        <OnboardingGuard />
-        <AppShell />
-      </ProductDeviceGuard>
+      <OnboardingGuard />
+      <AppShell />
     </AuthTokenProvider>
   );
 }

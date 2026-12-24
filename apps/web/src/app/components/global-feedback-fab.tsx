@@ -117,12 +117,11 @@ export function GlobalFeedbackFab() {
         <Button
           type="button"
           variant="default"
-          size="sm"
-          className="fixed z-40 gap-2 rounded-full border border-border/60 px-3.5 py-2 shadow-md bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-[max(1.5rem,env(safe-area-inset-right))]"
+          className="fixed z-40 size-11 rounded-full p-0 shadow-md sm:h-9.5 sm:w-auto sm:px-4 bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-[max(1.5rem,env(safe-area-inset-right))]"
           aria-label={t("feedback.fabAria")}
         >
-          <MessageSquarePlus className="size-4 shrink-0" aria-hidden />
-          <span className="text-sm font-medium">{t("feedback.fabLabel")}</span>
+          <MessageSquarePlus aria-hidden="true" />
+          <span className="hidden sm:inline">{t("feedback.fabLabel")}</span>
         </Button>
       </DialogTrigger>
       <DialogContent

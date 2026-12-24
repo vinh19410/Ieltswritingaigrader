@@ -1,27 +1,23 @@
-import { useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import { EmptyState, StatePage } from "./components/empty-state";
 import { Button } from "./components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "./components/ui/card";
 
 export function NotFoundSection() {
-  const navigate = useNavigate();
+  const { t } = useTranslation("shell");
 
   return (
-    <Card className="mx-auto w-full max-w-xl">
-      <CardHeader>
-        <CardTitle>Page not found</CardTitle>
-        <CardDescription>Return to the question list to continue.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Button type="button" onClick={() => void navigate({ to: "/questions" })}>
-          Go to questions
-        </Button>
-      </CardContent>
-    </Card>
+    <StatePage>
+      <EmptyState
+        headingLevel={1}
+        title={t("notFound.title")}
+        description={t("notFound.description")}
+        action={
+          <Button asChild>
+            <Link to="/questions">{t("backToQuestions")}</Link>
+          </Button>
+        }
+      />
+    </StatePage>
   );
 }
