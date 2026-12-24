@@ -243,15 +243,24 @@ Bốn góp ý P3 của Code Reviewer tại `367d833` đã sửa xong:
 - [x] **P3-B** (`15ae229`): đăng xuất vẫn chạy hết khi trình duyệt chặn `localStorage`.
 - [x] **P3-D** (`5d1b85d`, `e2042e2`): có thông báo riêng cho `FAILED_TO_CREATE_USER`; bài viết đơn, gồm `revisionEssayContent`, được xoá ở mọi tab khi đăng xuất.
 
-### Chưa merge: PR #318 (`fix/auth-return-and-late-results` → `develop`)
-
-Lúc ghi, PR trên GitHub dừng ở `4fc3dc0`; các commit từ `81102f4` trở đi mới có ở máy, chưa push.
+### Đã vào `develop`: PR #318 (merge `ed922a1`, head `113a617`)
 
 - **Trang trắng khi bấm Back** lúc trang đích đang tải sau đăng nhập (`eaaf627`).
 - **Giữ trang đích** qua đăng nhập (`0077e11`), đăng ký và onboarding (`58ba78a`).
 - **Kết quả chấm về muộn** không kéo người dùng khỏi bài đang viết mà hiện thông báo có link (`4fc3dc0`). Kết quả Full Test được lưu ngay nếu bài chưa đổi (`3bef280`), và không ghi đè lần chấm lại Task 2 mới hơn (`f675691`). Câu hỏi tự nhập đang soạn được giữ (`cab34fb`).
 - **Mã chia sẻ** không còn lọt sang Google Analytics, Facebook Pixel và Sentry (`81102f4`).
 - **Đăng xuất ở tab khác** không còn để lại `returnUrl` của người trước ở trang làm bài, Full Test, kết quả Full Test và trang chia sẻ (`7fb9004`).
+- **Tab nhận tin đăng xuất muộn**, cùng lúc với phiên đăng nhập mới, không còn bị trắng trang (`b7cb23e`).
+- **Sentry** không còn mất lỗi gốc khi trình duyệt thiếu `structuredClone` hoặc dữ liệu lỗi không sao chép được (`0238511`).
+- **Địa chỉ chia sẻ viết hoa** (`/SHARED/<mã>`) không còn làm lọt mã sang Google Analytics (`113a617`).
+
+Kiểm thử tại `113a617`:
+
+- Code Reviewer: APPROVE.
+- Web 531/531 test, typecheck và build đạt.
+- Hai tab trên Chromium, tab đầu bị đóng băng lúc tab kia đăng xuất rồi đăng nhập: đạt 4/4. Đối chứng `7fb9004` trắng trang 4/4. Phản hồi chấm bài là giả lập.
+- `/submit/custom` chưa thử trên trình duyệt theo luồng thật, vì giao diện không có đường dẫn tới; chỉ có unit test.
+- Bằng chứng (trên máy, ngoài repo): `/data/projects/qa-evidence/better-auth-113a617/REPORT.md`.
 
 ### Đánh đổi đã chấp nhận
 
@@ -264,6 +273,9 @@ Lúc ghi, PR trên GitHub dừng ở `4fc3dc0`; các commit từ `81102f4` trở
 - [ ] Quên mật khẩu, đặt lại mật khẩu và trang lỗi Google về `/sign-in` không kèm `returnUrl` (`components/auth/forgot-password-form.tsx`, `components/auth/reset-password-form.tsx`, `../routes/_auth/sso-callback.tsx`).
 - [ ] Mở trang `/admin` khi chưa đăng nhập cũng về `/sign-in` không kèm `returnUrl` (`components/admin-gate.tsx`).
 - [ ] Đăng xuất ở tab khác khi bài đang chấm: tab đang chờ còn hỏi trạng thái chấm thêm 1 lần (`grading-job-poller.ts`).
+- [ ] **P3:** `auth/use-sign-in-redirect.ts:24`. Mất dấu đăng xuất nếu phiên tải lại xong đúng giữa sự kiện xoá bài và sự kiện xoá token.
+- [ ] **P3:** `shared-analytics-hygiene.ts:90` và `../main.tsx:24`. Nếu `beforeSend` ném lỗi, Sentry bỏ sự kiện gốc và gửi một sự kiện mới về lỗi đó mà không qua bước che mã.
+- [ ] **P3:** `shared-analytics-hygiene.ts:81-90`. `Date`, `Map` và `URL` thành `{}` ở vài trường gửi Sentry.
 
 ### Chưa kiểm chứng
 
