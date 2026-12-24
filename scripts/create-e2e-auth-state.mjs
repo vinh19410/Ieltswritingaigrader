@@ -23,8 +23,8 @@ export const DEFAULT_AUTH_STATE_PATH = path.join(
 const TOKEN_STORAGE_KEY = 'wb_auth_token';
 const SIGN_IN_TIMEOUT_MS = 30_000;
 const PRODUCTION_DOMAINS = ['writebuddy.io.vn', 'writebuddy.vn'];
-/** The production web Worker is also reachable at write-buddy.<account>.workers.dev. */
-const PRODUCTION_WORKER_HOST = /^write-buddy\.[^.]+\.workers\.dev$/;
+/** The production web and API Workers are also reachable at <name>.<account>.workers.dev. */
+const PRODUCTION_WORKER_HOST = /^(?:write-buddy|writebuddy-api-worker)\.[^.]+\.workers\.dev$/;
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 function isProductionHost(hostname) {

@@ -54,10 +54,16 @@ test('refuses production hosts', () => {
     'API.WriteBuddy.io.vn.',
     'app.writebuddy.vn',
     'write-buddy.example.workers.dev',
+    'writebuddy-api-worker.example.workers.dev',
   ]) {
     assert.throws(() => readE2eConfig({ ...ENV, E2E_API_URL: `https://${host}` }), /production/, host);
     assert.throws(() => readE2eConfig({ ...ENV, E2E_WEB_ORIGIN: `https://${host}` }), /production/, host);
   }
+});
+
+test('accepts the Staging API Worker', () => {
+  const url = 'https://writebuddy-api-worker-staging.example.workers.dev';
+  assert.equal(readE2eConfig({ ...ENV, E2E_API_URL: url }).apiUrl, url);
 });
 
 test('refuses plain http except for local servers', () => {
