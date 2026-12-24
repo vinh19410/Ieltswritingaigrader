@@ -37,6 +37,7 @@ export function installClientDom(url: string): void {
     sessionStorage: storage(),
     addEventListener: events.addEventListener.bind(events),
     removeEventListener: events.removeEventListener.bind(events),
+    dispatchEvent: events.dispatchEvent.bind(events),
     scrollTo: () => {},
     HTMLIFrameElement: class {},
   };

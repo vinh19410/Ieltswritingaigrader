@@ -57,7 +57,9 @@ export async function signOut(): Promise<void> {
   } catch {
     // Offline or timed out: see above.
   }
-  authTokenStore.clearBeforePageLoad();
+  // In this order: the other tabs must know that the user left before they lose the
+  // token, or they take it for an expired session and offer the page to the next user.
   discardEssaysInAllTabs();
+  authTokenStore.clearBeforePageLoad();
   window.location.assign("/sign-in");
 }
