@@ -29,7 +29,7 @@ export async function handleAuthEmailMessage(
     return;
   }
 
-  const { subject, html } = authEmailTemplate({ kind: msg.kind, name: msg.name, url: msg.url });
+  const { subject, html } = authEmailTemplate({ kind: msg.kind, url: msg.url });
   const result = await sendResendEmail(
     {
       from: resolveFromEmail(env),

@@ -13,7 +13,6 @@ function makeMessage(overrides: Partial<AuthEmailQueueMessage> = {}): AuthEmailQ
     type: 'auth.email',
     kind: 'reset',
     to: 'lan@example.com',
-    name: '<b>Lan</b>',
     url: LINK,
     expiresAt: '2026-12-24T09:00:00.000Z',
     sendKey: 'a'.repeat(64),
@@ -65,7 +64,7 @@ describe('auth.email queue messages', () => {
     return { requests, acked, retried };
   }
 
-  it('sends reset and verify mails with escaped content and an idempotency key', async () => {
+  it('sends reset and verify mails with an escaped link and an idempotency key', async () => {
     const reset = await run(makeMessage());
     expect(reset.acked).toEqual([0]);
     expect(reset.requests).toHaveLength(1);
@@ -76,12 +75,11 @@ describe('auth.email queue messages', () => {
       subject: 'WriteBuddy — Đặt lại mật khẩu',
     });
     const html = reset.requests[0]?.body.html ?? '';
-    expect(html).toContain('&lt;b&gt;Lan&lt;/b&gt;');
-    expect(html).not.toContain('<b>Lan</b>');
     expect(html).toContain(`href="${LINK.replace(/&/g, '&amp;')}"`);
 
     const verify = await run(makeMessage({ kind: 'verify' }));
     expect(verify.requests[0]?.body.subject).toBe('WriteBuddy — Xác minh email');
+    expect(verify.requests[0]?.body.html).toContain('Nếu bạn không đăng ký WriteBuddy, đừng bấm');
   });
 
   it('drops expired or undated links without calling Resend', async () => {

@@ -1,103 +1,21 @@
 import { env } from 'cloudflare:test';
 import { authAccounts, authUsers, createD1Client } from '@writebuddy/db-d1';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PASSWORD, bearerOf, clearAuthTables, openResetLink } from './auth-test-helpers';
 import {
-  PASSWORD,
-  bearerOf,
-  clearAuthTables,
-  cookieHeader,
-  makeAuthHarness,
-  openResetLink,
-} from './auth-test-helpers';
-
-const API = 'https://api.example.com';
-const WEB = 'https://web.example.com';
-const NONCE = 'nonce_0123456789-abcdefXYZ';
-const EMAIL = 'mai@example.com';
-const AVATAR = 'https://lh3.googleusercontent.com/a/photo';
-
-const harness = (overrides = {}) =>
-  makeAuthHarness({
-    BETTER_AUTH_URL: API,
-    WEB_APP_ORIGIN: WEB,
-    CORS_ORIGIN: WEB,
-    GOOGLE_CLIENT_ID: 'google-client-id',
-    GOOGLE_CLIENT_SECRET: 'google-client-secret',
-    ...overrides,
-  });
-type Harness = ReturnType<typeof harness>;
-
-const base64Url = (value: unknown) =>
-  btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-
-function stubGoogle(profile: Record<string, unknown> = {}) {
-  const now = Math.floor(Date.now() / 1000);
-  const idToken = [
-    base64Url({ alg: 'RS256', typ: 'JWT' }),
-    base64Url({
-      iss: 'https://accounts.google.com',
-      aud: 'google-client-id',
-      sub: 'google-sub-1',
-      email: EMAIL,
-      email_verified: true,
-      name: 'Mai Tran',
-      picture: AVATAR,
-      iat: now,
-      exp: now + 3600,
-      ...profile,
-    }),
-    'signature',
-  ].join('.');
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-    const url = input instanceof Request ? input.url : String(input);
-    if (!url.startsWith('https://oauth2.googleapis.com/token')) {
-      throw new Error(`Unexpected outbound call to ${url}`);
-    }
-    return Response.json({
-      access_token: 'google-access-token',
-      id_token: idToken,
-      token_type: 'Bearer',
-      expires_in: 3600,
-      scope: 'openid email profile',
-    });
-  });
-  vi.stubGlobal('fetch', fetchMock);
-}
-
-async function start(h: Harness) {
-  const res = await h.request(`/auth/google/start?nonce=${NONCE}`);
-  expect(res.status).toBe(302);
-  const google = new URL(res.headers.get('location') ?? '');
-  expect(google.origin).toBe('https://accounts.google.com');
-  expect(google.searchParams.get('redirect_uri')).toBe(`${API}/api/auth/callback/google`);
-  return { state: google.searchParams.get('state') ?? '', cookie: cookieHeader(res.headers) };
-}
-
-function callback(h: Harness, state: string, cookie: string) {
-  return h.request(`/api/auth/callback/google?code=google-code&state=${encodeURIComponent(state)}`, {
-    headers: cookie ? { cookie } : {},
-  });
-}
-
-/** Runs start → Google callback and returns the callback response. */
-async function runToCallback(h: Harness) {
-  const { state, cookie } = await start(h);
-  return callback(h, state, cookie);
-}
-
-async function finish(h: Harness, callbackRes: Response) {
-  const location = new URL(callbackRes.headers.get('location') ?? '');
-  expect(`${location.origin}${location.pathname}`).toBe(`${API}/auth/google/finish`);
-  return h.request(`${location.pathname}${location.search}`, {
-    headers: { cookie: cookieHeader(callbackRes.headers) },
-  });
-}
-
-const errorOf = (res: Response) => {
-  const url = new URL(res.headers.get('location') ?? '');
-  expect(`${url.origin}${url.pathname}`).toBe(`${WEB}/sso-callback`);
-  return url.searchParams.get('error');
-};
+  API,
+  AVATAR,
+  EMAIL,
+  NONCE,
+  WEB,
+  callback,
+  errorOf,
+  finish,
+  harness,
+  runToCallback,
+  start,
+  stubGoogle,
+} from './google-sign-in-helpers';
 
 describe('Google sign-in bridge', () => {
   beforeEach(async () => {
@@ -144,16 +62,22 @@ describe('Google sign-in bridge', () => {
     expect(users).toHaveLength(1);
     expect(users[0]).toMatchObject({ email: EMAIL, name: 'Mai Tran', image: AVATAR });
     const [account] = await db.select().from(authAccounts);
-    expect(account?.accessToken).toBeTruthy();
-    expect(account?.accessToken).not.toContain('google-access-token');
+    const noTokens = { accessToken: null, refreshToken: null, idToken: null };
+    expect(account).toMatchObject({ providerId: 'google', ...noTokens });
+
+    // Better Auth would refresh the stored tokens on a later sign-in.
+    await finish(h, await runToCallback(h));
+    const later = await db.select().from(authAccounts);
+    expect(later).toHaveLength(1);
+    expect(later[0]).toMatchObject(noTokens);
   });
 
-  it('falls back to the email prefix without a Google name and drops foreign avatars', async () => {
+  it('uses a neutral name when Google sends none and drops foreign avatars', async () => {
     stubGoogle({ name: '', picture: 'https://evil.example/a.png' });
     const res = await runToCallback(harness());
     expect(res.headers.get('location')).toContain('/auth/google/finish');
     const [user] = await createD1Client(env.DB, 'first-primary').select().from(authUsers);
-    expect(user).toMatchObject({ name: 'mai', image: null });
+    expect(user).toMatchObject({ name: 'Learner', image: null });
   });
 
   it('rejects a callback without the state cookie', async () => {
@@ -195,7 +119,7 @@ describe('Google sign-in bridge', () => {
     const db = createD1Client(env.DB, 'first-primary');
     expect(await db.select().from(authUsers)).toHaveLength(1);
     const providers = (await db.select().from(authAccounts)).map((row) => row.providerId).sort();
-    expect(providers).toEqual(['credential', 'google']);
+    expect(providers).toEqual(['google']);
   });
 
   it('limits starts per IP and reports it on the web callback page', async () => {

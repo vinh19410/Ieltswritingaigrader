@@ -17,11 +17,16 @@ import { oneTimeToken } from 'better-auth/plugins/one-time-token';
 import { eq } from 'drizzle-orm';
 import type { WorkerEnv } from '../env';
 import type { AuthEmailQueueMessage } from '../queues/queue-types';
+import { createAccountHooks } from './auth-account-hooks';
 import { resolveAuthConfig } from './auth-env';
-import { authLogger } from './auth-logger';
+import { authLogger, describeError } from './auth-logger';
 import { createUserHooks, requireValidName } from './auth-user-hooks';
 
 export const AUTH_BASE_PATH = '/api/auth';
+const DISABLED_PATHS = ['/change-password', '/link-social', '/unlink-account'];
+// Without required verification nobody needs these, and an open one would let an
+// attacker mail the owner of an address they registered a link that confirms it.
+const VERIFICATION_PATHS = ['/send-verification-email', '/verify-email'];
 const EMAIL_LINK_TTL_SECONDS = 60 * 60;
 const FIVE_MINUTES = 5 * 60;
 
@@ -48,15 +53,14 @@ export function createAuth(env: WorkerEnv, reqUrl: string) {
 
   const enqueueEmail = async (
     kind: AuthEmailQueueMessage['kind'],
-    user: { email: string; name: string },
+    email: string,
     url: string,
   ) => {
     if (!env.EVENTS_QUEUE) throw new Error('EVENTS_QUEUE is not bound');
     await env.EVENTS_QUEUE.send({
       type: 'auth.email',
       kind,
-      to: user.email,
-      name: user.name,
+      to: email,
       url,
       expiresAt: toUtcIso24(Date.now() + EMAIL_LINK_TTL_SECONDS * 1000),
       sendKey: sha256Hex(url),
@@ -77,29 +81,40 @@ export function createAuth(env: WorkerEnv, reqUrl: string) {
     }),
     user: { modelName: 'authUsers' },
     session: { modelName: 'authSessions' },
-    account: { modelName: 'authAccounts', encryptOAuthTokens: true },
+    // Google tokens are never stored: not on creation (see the hook), not on later sign-ins.
+    account: { modelName: 'authAccounts', updateAccountOnSignIn: false },
     verification: { modelName: 'authVerifications', storeIdentifier: 'hashed' },
-    disabledPaths: ['/change-password', '/link-social', '/unlink-account'],
+    disabledPaths: config.requireEmailVerification
+      ? DISABLED_PATHS
+      : [...DISABLED_PATHS, ...VERIFICATION_PATHS],
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 8,
       requireEmailVerification: config.requireEmailVerification,
       resetPasswordTokenExpiresIn: EMAIL_LINK_TTL_SECONDS,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: ({ user, url }) => enqueueEmail('reset', user, url),
+      sendResetPassword: ({ user, url }) => enqueueEmail('reset', user.email, url),
       // Opening the emailed link proves mailbox ownership, which lets Google link later.
       onPasswordReset: async ({ user }) => {
-        await db
-          .update(authUsers)
-          .set({ emailVerified: true, updatedAt: toUtcIso24() })
-          .where(eq(authUsers.id, user.id));
+        try {
+          await db
+            .update(authUsers)
+            .set({ emailVerified: true, updatedAt: toUtcIso24() })
+            .where(eq(authUsers.id, user.id));
+        } catch (err) {
+          // The password has already changed, so failing here would only mislead
+          // the user. Another reset sets the flag again.
+          console.error('[auth] Could not mark the email verified:', describeError(err));
+        }
       },
     },
     emailVerification: {
       sendOnSignUp: config.requireEmailVerification,
       expiresIn: EMAIL_LINK_TTL_SECONDS,
-      sendVerificationEmail: ({ user, url }) =>
-        enqueueEmail('verify', user, withWebCallback(url, config.webOrigin)),
+      ...(config.requireEmailVerification && {
+        sendVerificationEmail: ({ user, url }: { user: { email: string }; url: string }) =>
+          enqueueEmail('verify', user.email, withWebCallback(url, config.webOrigin)),
+      }),
     },
     onAPIError: { errorURL: `${config.webOrigin}/sso-callback` },
     socialProviders: config.google ? { google: config.google } : {},
@@ -116,7 +131,7 @@ export function createAuth(env: WorkerEnv, reqUrl: string) {
       disableOriginCheck: false,
       disableCSRFCheck: false,
     },
-    databaseHooks: { user: createUserHooks(env) },
+    databaseHooks: { user: createUserHooks(env), account: createAccountHooks(db) },
     hooks: {
       // Reject a bad name before the email lookup, so the answer never depends
       // on whether the email is already registered.

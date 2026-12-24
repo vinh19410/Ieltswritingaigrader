@@ -39,7 +39,6 @@ export interface AuthEmailQueueMessage {
   type: 'auth.email';
   kind: 'reset' | 'verify';
   to: string;
-  name: string;
   /** One-time link: treat it as a credential and never log it. */
   url: string;
   expiresAt: string;

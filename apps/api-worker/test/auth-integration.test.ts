@@ -123,7 +123,9 @@ describe('Better Auth integration (real library, real D1)', () => {
     expect(unknown.body).toEqual(known.body);
 
     expect(h.emails()).toHaveLength(1);
-    expect(h.emails()[0]).toMatchObject({ kind: 'reset', to: EMAIL, name: 'Lan Nguyen' });
+    expect(h.emails()[0]).toMatchObject({ kind: 'reset', to: EMAIL });
+    // The name is whatever the person who registered the address typed.
+    expect(JSON.stringify(h.emails()[0])).not.toContain('Lan Nguyen');
     expect(h.emails()[0]?.sendKey).toMatch(/^[a-f0-9]{64}$/);
   });
 
@@ -148,6 +150,23 @@ describe('Better Auth integration (real library, real D1)', () => {
       password: 'another good password',
     });
     expect(signIn.status).toBe(200);
+  });
+
+  it('reports a successful reset even when marking the email verified fails', async () => {
+    const h = makeAuthHarness();
+    await h.signUp(EMAIL);
+    await h.post('/request-password-reset', { email: EMAIL, redirectTo: RESET_REDIRECT });
+    const token = await openResetLink(h.request, h.emails()[0]!.url);
+
+    const broken = makeAuthHarness({ DB: breakD1(env.DB, /^update "auth_users"/i) });
+    const newPassword = 'another good password';
+    expect((await broken.post('/reset-password', { token, newPassword })).status).toBe(200);
+    expect((await findUser())?.emailVerified).toBe(false);
+    expect((await h.post('/sign-in/email', { email: EMAIL, password: newPassword })).status).toBe(200);
+
+    const logged = errorSpy.mock.calls.flat().map(String).join('\n');
+    expect(logged).toContain('Could not mark the email verified');
+    expect(logged).not.toContain(EMAIL);
   });
 
   it('lets a user without any account row set a password and sign in', async () => {

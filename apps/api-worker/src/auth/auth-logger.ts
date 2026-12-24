@@ -6,7 +6,7 @@ const MAX_DETAIL_LENGTH = 200;
  * Drizzle errors carry the full query and its parameters (emails, session
  * tokens, password hashes) in `message`; the driver's own error is in `cause`.
  */
-function describeError(err: unknown): string {
+export function describeError(err: unknown): string {
   if (!(err instanceof Error)) return typeof err;
   const cause = err.cause instanceof Error ? describeError(err.cause) : null;
   if (/^Failed query/i.test(err.message)) return `${err.name}: ${cause ?? 'query failed'}`;

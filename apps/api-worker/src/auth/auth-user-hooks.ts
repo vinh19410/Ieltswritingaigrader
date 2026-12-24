@@ -4,6 +4,7 @@ import type { WorkerEnv } from '../env';
 import { buildNewUserMessage } from '../services/new-user-message';
 
 export const USER_NAME_MAX_LENGTH = 100;
+const FALLBACK_NAME = 'Learner';
 const GOOGLE_AVATAR_HOST_SUFFIX = '.googleusercontent.com';
 
 type UserHooks = NonNullable<NonNullable<BetterAuthOptions['databaseHooks']>['user']>;
@@ -33,9 +34,12 @@ export function keepGoogleAvatar(image: string | null | undefined): string | nul
   }
 }
 
-/** Google may omit the name or send a long one; that must not block sign-in. */
-function deriveOAuthName(name: string, email: string): string {
-  return (name.trim() || email.split('@')[0] || email).slice(0, USER_NAME_MAX_LENGTH).trim();
+/**
+ * Google may omit the name or send a long one; that must not block sign-in.
+ * The fallback is neutral because names are public and an email is not.
+ */
+function deriveOAuthName(name: string): string {
+  return name.trim().slice(0, USER_NAME_MAX_LENGTH).trim() || FALLBACK_NAME;
 }
 
 export function createUserHooks(env: WorkerEnv): UserHooks {
@@ -43,7 +47,7 @@ export function createUserHooks(env: WorkerEnv): UserHooks {
     create: {
       before: async (user, ctx) => {
         const isEmailSignUp = ctx?.path === '/sign-up/email';
-        const name = isEmailSignUp ? user.name : deriveOAuthName(user.name ?? '', user.email);
+        const name = isEmailSignUp ? user.name : deriveOAuthName(user.name ?? '');
         return {
           data: { ...user, name: requireValidName(name), image: keepGoogleAvatar(user.image) },
         };
