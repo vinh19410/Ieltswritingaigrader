@@ -38,6 +38,8 @@ type PersistedFullTestSession = {
   task2EssayContent?: string | null;
   fullTestViolationCount?: number;
   fullTestSessionId?: string | null;
+  /** Says which test this is: the separate timer entry may belong to a newer one. */
+  fullTestTimerStartedAt?: number | null;
 };
 
 type AppFlowState = {
@@ -155,6 +157,7 @@ function persistFullTestSnapshot(snapshot: {
   task2EssayContent: string | null;
   fullTestViolationCount: number;
   fullTestSessionId?: string | null;
+  fullTestTimerStartedAt: number | null;
 }): void {
   if (!snapshot.task1Question || !snapshot.task2Question) return;
 
@@ -168,6 +171,7 @@ function persistFullTestSnapshot(snapshot: {
     task2EssayContent: snapshot.task2EssayContent,
     fullTestViolationCount: snapshot.fullTestViolationCount,
     fullTestSessionId: snapshot.fullTestSessionId ?? null,
+    fullTestTimerStartedAt: snapshot.fullTestTimerStartedAt,
   });
 }
 
@@ -189,12 +193,29 @@ function readFullTestSession(): PersistedFullTestSession | null {
           task2EssayContent: typeof parsed.task2EssayContent === "string" ? parsed.task2EssayContent : null,
           fullTestViolationCount: normalizeViolationCount(parsed.fullTestViolationCount),
           fullTestSessionId: typeof parsed.fullTestSessionId === "string" ? parsed.fullTestSessionId : null,
+          fullTestTimerStartedAt: Number.isFinite(parsed.fullTestTimerStartedAt)
+            ? parsed.fullTestTimerStartedAt
+            : null,
         }
       : null;
   } catch {
     return null;
   }
 }
+
+const NO_FULL_TEST = {
+  task1Question: null,
+  task2Question: null,
+  task1Result: null,
+  task2Result: null,
+  task2Error: null,
+  task1EssayContent: null,
+  task2EssayContent: null,
+  fullTestViolationCount: 0,
+  fullTestSessionId: null,
+  elapsedSeconds: 0,
+  fullTestTimerStartedAt: null,
+} satisfies Partial<AppFlowState>;
 
 const persistedFullTestSession = readFullTestSession();
 
@@ -216,7 +237,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
   fullTestViolationCount: persistedFullTestSession?.fullTestViolationCount ?? 0,
   fullTestSessionId: persistedFullTestSession?.fullTestSessionId ?? null,
   elapsedSeconds: 0,
-  fullTestTimerStartedAt: readFullTestTimerStartedAt(),
+  fullTestTimerStartedAt: persistedFullTestSession?.fullTestTimerStartedAt ?? readFullTestTimerStartedAt(),
   setSelectedQuestion: (question) => set({
     selectedQuestion: question,
     gradingResult: null,
@@ -246,6 +267,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
       task2EssayContent: null,
       fullTestViolationCount: 0,
       fullTestSessionId: null,
+      fullTestTimerStartedAt: startedAt,
     });
     set({
       task1Question,
@@ -276,6 +298,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
         task2EssayContent: state.task2EssayContent,
         fullTestViolationCount: state.fullTestViolationCount,
         fullTestSessionId: state.fullTestSessionId,
+        fullTestTimerStartedAt: state.fullTestTimerStartedAt,
       });
       return { task1Result: displayResult, task1EssayContent: essayContent };
     }
@@ -290,6 +313,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
       task2EssayContent: essayContent,
       fullTestViolationCount: state.fullTestViolationCount,
       fullTestSessionId: state.fullTestSessionId,
+      fullTestTimerStartedAt: state.fullTestTimerStartedAt,
     });
     return { task2Result: displayResult, task2Error: null, task2EssayContent: essayContent };
   }),
@@ -304,6 +328,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
       task2EssayContent: state.task2EssayContent,
       fullTestViolationCount: state.fullTestViolationCount,
       fullTestSessionId: state.fullTestSessionId,
+      fullTestTimerStartedAt: state.fullTestTimerStartedAt,
     });
 
     return { task2Error: error };
@@ -321,6 +346,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
       task2EssayContent,
       fullTestViolationCount: state.fullTestViolationCount,
       fullTestSessionId: state.fullTestSessionId,
+      fullTestTimerStartedAt: state.fullTestTimerStartedAt,
     });
     return { task1EssayContent, task2EssayContent };
   }),
@@ -336,6 +362,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
       task2EssayContent: state.task2EssayContent,
       fullTestViolationCount,
       fullTestSessionId: state.fullTestSessionId,
+      fullTestTimerStartedAt: state.fullTestTimerStartedAt,
     });
     return { fullTestViolationCount };
   }),
@@ -351,6 +378,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
       task2EssayContent: state.task2EssayContent,
       fullTestViolationCount: state.fullTestViolationCount,
       fullTestSessionId: sessionId,
+      fullTestTimerStartedAt: state.fullTestTimerStartedAt,
     });
     return { fullTestSessionId: sessionId };
   }),
@@ -367,19 +395,7 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
   resetFullTest: () => {
     persistFullTestTimerStartedAt(null);
     persistFullTestSession(null);
-    set({
-      task1Question: null,
-      task2Question: null,
-      task1Result: null,
-      task2Result: null,
-      task2Error: null,
-      task1EssayContent: null,
-      task2EssayContent: null,
-      fullTestViolationCount: 0,
-      fullTestSessionId: null,
-      elapsedSeconds: 0,
-      fullTestTimerStartedAt: null,
-    });
+    set(NO_FULL_TEST);
   },
 }));
 
@@ -400,14 +416,28 @@ export function trackOpenFullTest(): () => boolean {
 }
 
 /**
+ * Forgets every Full Test started up to `signedOutAt`. A frozen tab hears about a
+ * sign-out only when it wakes up, and by then the saved test may be the next user's.
+ * A test without a start time cannot be told apart, so it goes too.
+ */
+function discardFullTestsStartedBy(signedOutAt: number): void {
+  const isOver = (startedAt: number | null | undefined) => startedAt == null || startedAt <= signedOutAt;
+
+  if (isOver(readFullTestTimerStartedAt())) persistFullTestTimerStartedAt(null);
+  if (isOver(readFullTestSession()?.fullTestTimerStartedAt)) persistFullTestSession(null);
+  if (isOver(useAppFlowStore.getState().fullTestTimerStartedAt)) useAppFlowStore.setState(NO_FULL_TEST);
+}
+
+/**
  * Forgets the Full Test in every open tab. Each tab keeps its own copy and would
  * save it again on the next keystroke, so clearing the storage is not enough.
+ * Tabs may hold different tests of this user, so they are told the time, not one test.
  */
 export function discardFullTestInAllTabs(): void {
   useAppFlowStore.getState().resetFullTest();
   try {
     // Other tabs get an event for the write, even though nothing stays stored.
-    window.localStorage.setItem(FULL_TEST_DISCARD_STORAGE_KEY, "1");
+    window.localStorage.setItem(FULL_TEST_DISCARD_STORAGE_KEY, String(Date.now()));
     window.localStorage.removeItem(FULL_TEST_DISCARD_STORAGE_KEY);
   } catch {
     // Storage is full: the other tabs cannot be told, but this one must still go on.
@@ -417,6 +447,6 @@ export function discardFullTestInAllTabs(): void {
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (event) => {
     if (event.key !== FULL_TEST_DISCARD_STORAGE_KEY || event.newValue === null) return;
-    useAppFlowStore.getState().resetFullTest();
+    discardFullTestsStartedBy(Number(event.newValue));
   });
 }

@@ -48,8 +48,11 @@ test("hydrates Full Test essay content and violation count from persisted sessio
       task1EssayContent: "Task 1 persisted essay.",
       task2EssayContent: "Task 2 persisted essay.",
       fullTestViolationCount: 2,
+      fullTestTimerStartedAt: 1_766_550_000_000,
     })
   );
+  // Left by a newer test in another tab.
+  storage.setItem("wb_full_test_start", "1766553600000");
 
   try {
     globalThis.window = { localStorage: storage, addEventListener: () => {} } as unknown as typeof window;
@@ -61,6 +64,7 @@ test("hydrates Full Test essay content and violation count from persisted sessio
     assert.deepEqual(state.task1Result, { status: "no_response" });
     assert.equal(state.task2Result?.overallBand, 7);
     assert.equal(state.fullTestViolationCount, 2);
+    assert.equal(state.fullTestTimerStartedAt, 1_766_550_000_000);
 
     state.setFullTestResult("task1", {
       status: "no_response",
