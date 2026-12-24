@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { PRICING_TIERS } from "@writebuddy/contracts";
 import { QuotaExceededError, submitForGrading, submitForGradingWithFile } from "./api-client";
-import { useAppFlowStore, type EssaySubmissionPayload } from "./app-flow-store";
+import { trackOpenFullTest, trackSignOut, useAppFlowStore, type EssaySubmissionPayload } from "./app-flow-store";
 import { showGradingErrorToast } from "./grading-error-message";
 
 interface UseGradingSubmissionOptions {
@@ -41,7 +41,17 @@ export function useGradingSubmission({
       file ? submitForGradingWithFile(essay, file) : submitForGrading(essay),
     gcTime: 0,
     retry: false,
-    onSuccess: (result, variables) => {
+    onMutate: () => {
+      const hasSignedOut = trackSignOut();
+      const isFullTestStillOpen = trackOpenFullTest();
+      return { isStillWanted: () => !hasSignedOut() && (!fullTestTask2Retry || isFullTestStillOpen()) };
+    },
+    onSuccess: (result, variables, { isStillWanted }) => {
+      if (!isStillWanted()) {
+        invalidateProgressQueries();
+        return;
+      }
+
       if (fullTestTask2Retry) {
         setFullTestResult("task2", result.data);
         setQuotaInfo(result.quota);
@@ -58,7 +68,12 @@ export function useGradingSubmission({
       invalidateProgressQueries();
       void navigate({ to: "/results" });
     },
-    onError: (error, variables) => {
+    onError: (error, variables, submitted) => {
+      if (submitted && !submitted.isStillWanted()) {
+        queryClient.invalidateQueries({ queryKey: ["quota"] });
+        return;
+      }
+
       if (error instanceof QuotaExceededError) {
         setQuotaInfo({
           remaining: 0,

@@ -1,6 +1,6 @@
 import { createAuthClient } from "better-auth/client";
 import { API_BASE_URL, reportMaintenance } from "../api-client";
-import { discardFullTestInAllTabs } from "../app-flow-store";
+import { discardEssaysInAllTabs } from "../app-flow-store";
 import type { SessionCheck } from "./auth-session-controller";
 import { authTokenStore } from "./auth-token-store";
 
@@ -47,8 +47,9 @@ export async function checkSession(): Promise<SessionCheck> {
  * user stays in memory. Without a connection this browser still forgets the
  * session; the server then drops it when it expires.
  *
- * The Full Test goes too, in every tab, so the next user of this browser cannot
- * read it. An expired session keeps it: that user did not choose to leave.
+ * The essays and the Full Test go too, in every tab, so the next user of this
+ * browser cannot read them. An expired session keeps them: that user did not
+ * choose to leave.
  */
 export async function signOut(): Promise<void> {
   try {
@@ -57,6 +58,6 @@ export async function signOut(): Promise<void> {
     // Offline or timed out: see above.
   }
   authTokenStore.clearBeforePageLoad();
-  discardFullTestInAllTabs();
+  discardEssaysInAllTabs();
   window.location.assign("/sign-in");
 }

@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useMatches, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { isAuthCallbackPath } from "../app/auth/auth-callback-url";
 import { useAuth } from "../app/auth/auth-context";
@@ -20,17 +20,22 @@ function AuthLayout() {
 function AuthLayoutInner() {
   const { isSignedIn, isLoaded } = useAuth();
   const navigate = useNavigate();
-  const { pathname, search } = useLocation();
-  const returnUrl = (search as { returnUrl?: string }).returnUrl;
+  // The page on screen, not the address: that one changes as soon as the next page
+  // starts loading, and this layout would then navigate again without a `returnUrl`.
+  const page = useMatches({
+    select: (matches) => matches.find(({ routeId }) => routeId.startsWith("/_auth/")),
+  });
+  const hasPage = page !== undefined;
+  const returnUrl = (page?.search as { returnUrl?: string } | undefined)?.returnUrl;
   const safeReturnUrl = sanitizeAuthReturnUrl(returnUrl);
   // These pages finish their own work whoever is signed in, then navigate themselves.
-  const isCallback = isAuthCallbackPath(pathname);
+  const isCallback = hasPage && isAuthCallbackPath(page.pathname);
 
   useEffect(() => {
-    if (isLoaded && isSignedIn && !isCallback) {
+    if (hasPage && isLoaded && isSignedIn && !isCallback) {
       void navigate({ href: safeReturnUrl });
     }
-  }, [isCallback, isLoaded, isSignedIn, navigate, safeReturnUrl]);
+  }, [hasPage, isCallback, isLoaded, isSignedIn, navigate, safeReturnUrl]);
 
   if (!isCallback && (!isLoaded || isSignedIn)) return null;
 

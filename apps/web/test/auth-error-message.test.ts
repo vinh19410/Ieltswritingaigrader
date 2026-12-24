@@ -33,6 +33,14 @@ describe("auth error messages", () => {
     assert.equal(authErrorMessageKey("toString", "x"), "x");
   });
 
+  it("says the email may be in use when the account could not be saved", () => {
+    // Better Auth answers a sign-up that lost the race for an email with this.
+    const code = authErrorCode({ status: 422, code: "FAILED_TO_CREATE_USER" });
+    const key = authErrorMessageKey(code, "signUp.errors.signUpFailed");
+    assert.match(String(lookUp(vi, key)), /Có thể email này đã được sử dụng/);
+    assert.match(String(lookUp(en, key)), /email may already be in use/);
+  });
+
   it("has every message in both languages", () => {
     const fallbacks = [
       "signIn.errors.signInFailed", "signUp.errors.signUpFailed", "forgotPassword.failed",

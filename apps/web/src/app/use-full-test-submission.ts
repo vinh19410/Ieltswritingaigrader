@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ESSAY_CONTENT_MAX_LENGTH, PRICING_TIERS, type EssayType } from "@writebuddy/contracts";
 import { QuotaExceededError, submitFullTestForGrading } from "./api-client";
-import { useAppFlowStore, type EssaySubmissionPayload } from "./app-flow-store";
+import { trackOpenFullTest, useAppFlowStore, type EssaySubmissionPayload } from "./app-flow-store";
 import type { WritingQuestion } from "./components/writing-questions";
 import { isEssayTooLong } from "./essay-length";
 import { GRADING_ERROR_TOAST_DURATION_MS, showGradingErrorToast } from "./grading-error-message";
@@ -71,8 +71,12 @@ export function useFullTestSubmission({
     // Pause leave counting while submit is in-flight; re-arm if the request fails.
     proctorRef.current?.beginTeardown();
     setIsSubmitting(true);
+    const isStillOpen = trackOpenFullTest();
     try {
       const fullTestResponse = await submitFullTestForGrading(task1Payload, task2Payload);
+      queryClient.invalidateQueries({ queryKey: ["tracking", "progress"] });
+      queryClient.invalidateQueries({ queryKey: ["quota"] });
+      if (!isStillOpen()) return;
       setFullTestResult("task1", fullTestResponse.data.task1Result);
       if (fullTestResponse.quota) setQuotaInfo(fullTestResponse.quota);
       if (fullTestResponse.data.status === "completed") {
@@ -82,13 +86,12 @@ export function useFullTestSubmission({
         toast.error(t("fullTest.results.task2Failed"));
       }
       setFullTestSessionId(fullTestResponse.data.fullTestSessionId ?? null);
-      queryClient.invalidateQueries({ queryKey: ["tracking", "progress"] });
-      queryClient.invalidateQueries({ queryKey: ["quota"] });
       void navigate({ to: "/full-test/results" });
     } catch (error) {
+      queryClient.invalidateQueries({ queryKey: ["quota"] });
+      if (!isStillOpen()) return;
       didSubmitRef.current = false;
       proctorRef.current?.cancelTeardown();
-      queryClient.invalidateQueries({ queryKey: ["quota"] });
       if (error instanceof QuotaExceededError) {
         setQuotaInfo({ remaining: 0, resetAt: error.resetAt, total: PRICING_TIERS.free.dailyGradingLimit });
         toast.error(t("submission:toast.quotaExceeded"));
