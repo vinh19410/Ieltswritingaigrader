@@ -100,6 +100,19 @@ describe("question stats strip", () => {
   });
 });
 
+describe("question stats strip with an incomplete reply", () => {
+  it("leaves out the missing figures and still renders", async () => {
+    const client = new QueryClient();
+    client.setQueryData(quotaQueryOptions().queryKey, { remaining: 3, total: 3, resetAt: RESET_AT } as never);
+    client.setQueryData(userSettingsQueryOptions().queryKey, { targetBand: 7 } as never);
+    client.setQueryData(trackingProgressQueryOptions().queryKey, {} as never);
+    const html = await renderUnderRoot(() => <QuestionStatsStrip />, await createTestI18n("vi"), client);
+    assert.ok(html.includes("7.0"));
+    assert.ok(html.includes(stats.target.noBandYet));
+    assert.ok(!html.includes(stats.criterion.label));
+  });
+});
+
 describe("getWeakestCriterion", () => {
   it("picks the highest count and keeps the first on a tie", () => {
     assert.equal(getWeakestCriterion(breakdown([0, 5, 5, 1]))?.criterion, "coherenceCohesion");

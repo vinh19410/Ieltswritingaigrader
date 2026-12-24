@@ -25,7 +25,7 @@ const CRITERION_BADGE = {
 
 /** The criterion with the most errors, or null while there are none to report. */
 export function getWeakestCriterion(
-  breakdown: CriterionErrorBreakdownItem[],
+  breakdown: CriterionErrorBreakdownItem[] = [],
 ): CriterionErrorBreakdownItem | null {
   return breakdown.reduce<CriterionErrorBreakdownItem | null>(
     (worst, item) => (item.count > (worst?.count ?? 0) ? item : worst),
@@ -33,7 +33,10 @@ export function getWeakestCriterion(
   );
 }
 
-/** Gradings left, target band and weakest criterion. Each tile loads and fails on its own. */
+/**
+ * Gradings left, target band and weakest criterion. Each tile loads and fails on its own, and
+ * leaves out a figure the reply lacks rather than taking the question list down with it.
+ */
 export function QuestionStatsStrip() {
   const { t } = useTranslation("questions");
 
@@ -98,7 +101,7 @@ function TargetTile() {
     return <PendingTile label={label} isError={isError} isFetching={isFetching} onRetry={refetch} />;
   }
 
-  if (settings.targetBand === null) {
+  if (settings.targetBand == null) {
     return (
       <Tile label={label}>
         <TileValue>{t("stats.target.unset")}</TileValue>
@@ -113,7 +116,7 @@ function TargetTile() {
   return (
     <Tile label={label}>
       <TileValue>{t("stats.target.value", { band: settings.targetBand.toFixed(1) })}</TileValue>
-      {currentBand !== null ? (
+      {currentBand != null ? (
         <TileNote>{t("stats.target.current", { band: currentBand.toFixed(1) })}</TileNote>
       ) : progress ? (
         <TileNote>{t("stats.target.noBandYet")}</TileNote>
