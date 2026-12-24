@@ -591,7 +591,7 @@ export function ZoomableImageDialog({
             />
           )}
         </div>
-        <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/70 px-3 py-1.5 text-white shadow-lg backdrop-blur-sm">
+        <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-foreground/85 px-3 py-1.5 text-background shadow-lg backdrop-blur-sm">
           <ToolbarButton
             label={t("zoom.out")}
             disabled={controlsDisabled || zoom.scale <= MIN_SCALE + 1e-9}
@@ -640,7 +640,7 @@ function ToolbarButton({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex items-center justify-center rounded-full p-1.5 transition-colors pointer-coarse:size-11 hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-40"
+      className="flex items-center justify-center rounded-full p-1.5 transition-colors pointer-coarse:size-11 hover:bg-background/20 focus-visible:ring-2 focus-visible:ring-background/70 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-40"
     >
       {children}
     </button>

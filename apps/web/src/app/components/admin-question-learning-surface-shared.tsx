@@ -69,7 +69,7 @@ export function EmptySurfaceAlert({
 
 export function StaleSurfaceBanner({ message }: { message: string }) {
   return (
-    <Alert className="border-yellow-500/50 bg-yellow-50 text-yellow-900 dark:bg-yellow-950/30 dark:text-yellow-200">
+    <Alert variant="warning">
       <TriangleAlert className="size-4" />
       <AlertTitle>{message}</AlertTitle>
     </Alert>
@@ -78,7 +78,7 @@ export function StaleSurfaceBanner({ message }: { message: string }) {
 
 export function PublishedSpendHint() {
   return (
-    <Alert className="border-yellow-500/50 bg-yellow-50 text-yellow-900 dark:bg-yellow-950/30 dark:text-yellow-200">
+    <Alert variant="warning">
       <TriangleAlert className="size-4" />
       <AlertTitle>{SURFACE_PUBLISHED_SPEND_HINT}</AlertTitle>
     </Alert>
