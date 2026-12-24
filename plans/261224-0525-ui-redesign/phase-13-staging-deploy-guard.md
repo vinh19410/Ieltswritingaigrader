@@ -1,7 +1,7 @@
 ---
 phase: 13
 title: "Chặn nhầm Worker và deploy Staging lần A"
-status: pending
+status: in-progress # phần A xong, phần B chờ cho phép deploy
 depends_on: [12]
 ---
 

@@ -1,7 +1,7 @@
 ---
 phase: 12
 title: "Mở nút Sáng/Tối và nghiệm thu bằng ảnh"
-status: pending
+status: in-progress # chờ UI/UX Designer soát ảnh
 depends_on: [4, 5, 6, 7, 8, 9, 10, 11]
 ---
 
