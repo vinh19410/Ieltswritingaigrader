@@ -9,8 +9,13 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: "bg-card text-card-foreground",
+        info: "border-brand-soft-border bg-brand-soft text-brand-soft-foreground *:data-[slot=alert-description]:text-current",
+        success:
+          "border-success-soft-border bg-success-soft text-success-soft-foreground *:data-[slot=alert-description]:text-current",
+        warning:
+          "border-warning-soft-border bg-warning-soft text-warning-soft-foreground *:data-[slot=alert-description]:text-current",
         destructive:
-          "text-destructive bg-card [&>svg]:text-current *:data-[slot=alert-description]:text-destructive/90",
+          "border-danger-soft-border bg-danger-soft text-danger-soft-foreground *:data-[slot=alert-description]:text-current",
       },
     },
     defaultVariants: {
@@ -27,7 +32,8 @@ function Alert({
   return (
     <div
       data-slot="alert"
-      role="alert"
+      // Only errors interrupt a screen reader; everything else waits its turn.
+      role={variant === "destructive" ? "alert" : "status"}
       className={cn(alertVariants({ variant }), className)}
       {...props}
     />

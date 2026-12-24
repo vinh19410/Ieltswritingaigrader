@@ -1,1 +1,8 @@
-{}
+{
+  "close": "Close",
+  "sidebar": {
+    "title": "Menu",
+    "description": "The main sections of the app",
+    "toggle": "Toggle menu"
+  }
+}

@@ -1,1 +1,8 @@
-{}
+{
+  "close": "Đóng",
+  "sidebar": {
+    "title": "Menu",
+    "description": "Các mục chính của ứng dụng",
+    "toggle": "Đóng mở menu"
+  }
+}
