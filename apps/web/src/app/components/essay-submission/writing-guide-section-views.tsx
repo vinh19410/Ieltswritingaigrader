@@ -6,13 +6,6 @@ import {
   Task1BodySectionView,
 } from "./writing-guide-task1-section-views";
 
-const SECTION_COLORS = [
-  "text-emerald-600",
-  "text-blue-600",
-  "text-orange-600",
-  "text-purple-600",
-];
-
 /**
  * Render an AI-generated guide by switching on `section.kind`. The default
  * branch renders `generic` for any unknown or missing kind — the frontend
@@ -25,30 +18,29 @@ export function WritingGuideSectionsView({ sections }: { sections: GuideSectionD
   return (
     <div className="space-y-4 text-sm">
       {sections.map((section, i) => {
-        const color = SECTION_COLORS[i % SECTION_COLORS.length];
         if (section.kind === "intro") {
-          return <IntroSectionView key={i} section={section} color={color} />;
+          return <IntroSectionView key={i} section={section} />;
         }
         if (section.kind === "body") {
-          return <BodySectionView key={i} section={section} color={color} />;
+          return <BodySectionView key={i} section={section} />;
         }
         if (section.kind === "conclusion") {
-          return <ConclusionSectionView key={i} section={section} color={color} />;
+          return <ConclusionSectionView key={i} section={section} />;
         }
         if (section.kind === "paraphrasing") {
-          return <ParaphrasingSectionView key={i} section={section} color={color} />;
+          return <ParaphrasingSectionView key={i} section={section} />;
         }
         if (section.kind === "t1-introduction") {
-          return <Task1IntroductionSectionView key={i} section={section} color={color} />;
+          return <Task1IntroductionSectionView key={i} section={section} />;
         }
         if (section.kind === "t1-overview") {
-          return <Task1OverviewSectionView key={i} section={section} color={color} />;
+          return <Task1OverviewSectionView key={i} section={section} />;
         }
         if (section.kind === "t1-body") {
-          return <Task1BodySectionView key={i} section={section} color={color} />;
+          return <Task1BodySectionView key={i} section={section} />;
         }
         // generic OR unknown/missing kind → defensive generic render.
-        return <GenericSectionView key={i} section={section} color={color} />;
+        return <GenericSectionView key={i} section={section} />;
       })}
     </div>
   );
@@ -56,13 +48,11 @@ export function WritingGuideSectionsView({ sections }: { sections: GuideSectionD
 
 function IntroSectionView({
   section,
-  color,
 }: {
   section: Extract<GuideSectionData, { kind: "intro" }>;
-  color: string;
 }) {
   return (
-    <GuideSection title="Giới thiệu" color={color}>
+    <GuideSection title="Giới thiệu">
       <LabeledHint label="Câu 1 — Paraphrase đề" text={section.paraphraseHint} />
       <LabeledHint label="Câu 2 — Thesis" text={section.thesisHint} />
     </GuideSection>
@@ -71,13 +61,11 @@ function IntroSectionView({
 
 function BodySectionView({
   section,
-  color,
 }: {
   section: Extract<GuideSectionData, { kind: "body" }>;
-  color: string;
 }) {
   return (
-    <GuideSection title={section.title} color={color}>
+    <GuideSection title={section.title}>
       <p className="mb-2 font-semibold text-foreground">{section.topicSentence}</p>
       <ul className="space-y-2">
         {section.ideas.map((idea, j) => (
@@ -108,7 +96,7 @@ function IdeaChain({ idea }: { idea: BodyIdea }) {
         // Same named-container contract as LabeledHint: stacked below 272px
         // pane width, label-beside-text row at 272px+.
         <div key={label} className="flex flex-col gap-1.5 @min-[272px]/guide:flex-row">
-          <span className="w-auto @min-[272px]/guide:w-24 @min-[272px]/guide:shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <span className="w-auto @min-[272px]/guide:w-24 @min-[272px]/guide:shrink-0 text-xs leading-5 font-semibold text-muted-foreground">
             {label}
           </span>
           {/* The Idea row is the primary content; the rest stay muted support rows. */}
@@ -123,13 +111,11 @@ function IdeaChain({ idea }: { idea: BodyIdea }) {
 
 function ConclusionSectionView({
   section,
-  color,
 }: {
   section: Extract<GuideSectionData, { kind: "conclusion" }>;
-  color: string;
 }) {
   return (
-    <GuideSection title="Kết luận" color={color}>
+    <GuideSection title="Kết luận">
       <LabeledHint label="Tóm tắt" text={section.summary} />
       <LabeledHint label="Khẳng định lại" text={section.restate} />
     </GuideSection>
@@ -138,13 +124,11 @@ function ConclusionSectionView({
 
 function ParaphrasingSectionView({
   section,
-  color,
 }: {
   section: Extract<GuideSectionData, { kind: "paraphrasing" }>;
-  color: string;
 }) {
   return (
-    <GuideSection title="Diễn đạt lại" color={color}>
+    <GuideSection title="Diễn đạt lại">
       <ul className="space-y-1.5">
         {section.chains.map((chain, i) => (
           <li key={i} className="flex flex-wrap items-center gap-1 text-muted-foreground">
@@ -168,10 +152,8 @@ function ParaphrasingSectionView({
  */
 function GenericSectionView({
   section,
-  color,
 }: {
   section: GuideSectionData | Partial<GuideSectionData> & Record<string, unknown>;
-  color: string;
 }) {
   const s = section as {
     title?: string;
@@ -180,7 +162,7 @@ function GenericSectionView({
   };
   const title = s.title ?? "Hướng dẫn";
   return (
-    <GuideSection title={title} color={color}>
+    <GuideSection title={title}>
       {s.content && <p className="text-muted-foreground mb-2">{s.content}</p>}
       {s.items && s.items.length > 0 && (
         <ul className="space-y-1.5">

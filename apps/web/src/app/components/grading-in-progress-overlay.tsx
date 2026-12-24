@@ -16,8 +16,8 @@ export type GradingInProgressOverlayProps = {
 /** Pure class helper so positioning modes are unit-testable without React DOM. */
 export function getGradingInProgressOverlayPositionClass(fullPage = false): string {
   return fullPage
-    ? "fixed inset-0 z-50 flex items-center justify-center bg-background/40 backdrop-blur-sm"
-    : "absolute inset-0 z-50 flex items-center justify-center bg-background/40 backdrop-blur-sm";
+    ? "fixed inset-0 z-50 flex items-center justify-center bg-background/50 p-4 backdrop-blur-[1px]"
+    : "absolute inset-0 z-50 flex items-center justify-center bg-background/50 p-4 backdrop-blur-[1px]";
 }
 
 /**
@@ -45,13 +45,13 @@ export function GradingInProgressOverlay({
       <div
         aria-live="polite"
         role="status"
-        className="flex w-full max-w-sm flex-col items-center gap-3 px-6 text-center"
+        className="flex w-full max-w-sm flex-col items-center gap-3 rounded-xl border bg-card p-6 text-center text-card-foreground shadow-lg"
       >
-        <p className="text-sm font-medium text-foreground">{phaseText}</p>
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-primary/20">
+        <p className="text-sm font-semibold text-foreground">{phaseText}</p>
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
           <div
             className={cn(
-              "h-full bg-primary",
+              "h-full rounded-full bg-primary",
               !prefersReducedMotion && "transition-[width] duration-300 ease-out",
             )}
             style={{ width: `${progress}%` }}

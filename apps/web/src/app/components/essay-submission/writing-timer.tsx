@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Clock, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { WritingTaskType } from "../writing-questions";
 import { cn } from "../ui/utils";
@@ -9,6 +10,15 @@ const TASK_COUNTDOWN_SECONDS = {
 } satisfies Record<WritingTaskType, number>;
 
 const WARNING_THRESHOLD_SECONDS = 5 * 60;
+const LAST_MINUTE_SECONDS = 60;
+
+/** What to say about the time left. Changes three times per countdown, so it is safe in a live region. */
+export function getTimerNoticeKey(remainingSeconds: number): string | null {
+  if (remainingSeconds <= 0) return "submission:timer.expired";
+  if (remainingSeconds <= LAST_MINUTE_SECONDS) return "studio:timer.lastMinute";
+  if (remainingSeconds <= WARNING_THRESHOLD_SECONDS) return "submission:timer.finalFiveMinutes";
+  return null;
+}
 
 interface WritingTimerProps {
   taskType: WritingTaskType;
@@ -23,7 +33,7 @@ function formatTime(totalSeconds: number) {
 }
 
 export function WritingTimer({ taskType, resetKey, onTimeUp }: WritingTimerProps) {
-  const { t } = useTranslation("submission");
+  const { t } = useTranslation(["submission", "studio"]);
   const durationSeconds = TASK_COUNTDOWN_SECONDS[taskType];
   const [remainingSeconds, setRemainingSeconds] = useState(durationSeconds);
   const [didFireTimeUp, setDidFireTimeUp] = useState(false);
@@ -50,34 +60,32 @@ export function WritingTimer({ taskType, resetKey, onTimeUp }: WritingTimerProps
     onTimeUp();
   }, [didFireTimeUp, onTimeUp, remainingSeconds]);
 
-  const isExpired = remainingSeconds === 0;
-  const isWarning = remainingSeconds <= WARNING_THRESHOLD_SECONDS && !isExpired;
+  const noticeKey = getTimerNoticeKey(remainingSeconds);
+  const notice = noticeKey === null ? null : t(noticeKey);
+  const Icon = notice === null ? Clock : TriangleAlert;
 
   return (
-    <div
-      className={cn(
-        "flex min-w-0 items-center gap-2 rounded-md px-2 py-1",
-        isWarning && "bg-destructive/10 text-destructive motion-safe:animate-pulse",
-        isExpired && "bg-destructive/10 text-destructive",
-      )}
-      aria-live="polite"
-    >
-      <span
+    <>
+      <div
+        role="timer"
+        aria-label={t("studio:timer.label")}
         className={cn(
-          "font-mono text-sm font-semibold tabular-nums",
-          !isWarning && !isExpired && "text-foreground",
+          "flex h-9 min-w-0 items-center gap-2 rounded-md border px-2.5",
+          notice === null
+            ? "bg-card text-muted-foreground"
+            : "border-danger-soft-border bg-danger-soft text-danger-soft-foreground",
         )}
       >
-        {formatTime(remainingSeconds)}
+        <Icon className="size-4 shrink-0" aria-hidden="true" />
+        <span className={cn("text-sm font-semibold tabular-nums", notice === null && "text-foreground")}>
+          {formatTime(remainingSeconds)}
+        </span>
+        {notice !== null && <span className="min-w-0 truncate text-xs font-medium">{notice}</span>}
+      </div>
+      {/* Always mounted: screen readers miss a live region that arrives with its text. */}
+      <span role="status" className="sr-only">
+        {notice}
       </span>
-      <span
-        className={cn(
-          "min-w-0 truncate text-xs font-medium",
-          !isWarning && !isExpired && "text-muted-foreground",
-        )}
-      >
-        {isExpired ? t("timer.expired") : isWarning ? t("timer.finalFiveMinutes") : t("timer.taskTime")}
-      </span>
-    </div>
+    </>
   );
 }

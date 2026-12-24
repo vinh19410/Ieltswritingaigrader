@@ -5,38 +5,39 @@ import { Button } from "../ui/button";
 
 interface EssaySubmitActionProps {
   isGrading: boolean;
-  /** Shown next to the locked button; null when nothing blocks a finished draft. */
+  /** Why a finished draft cannot be submitted; null when nothing blocks it. */
   blockedReason: string | null;
-  /** Draft requirements (minimum words, a question), which lock the button without a message. */
-  canSubmitDraft: boolean;
+  /** What the draft still needs (minimum words, a question); null once it is ready. */
+  draftHint: string | null;
   onSubmit: () => void;
 }
 
 export function EssaySubmitAction({
   isGrading,
   blockedReason,
-  canSubmitDraft,
+  draftHint,
   onSubmit,
 }: EssaySubmitActionProps) {
   const { t } = useTranslation("submission");
   const hintId = useId();
+  const hint = blockedReason ?? draftHint;
 
   return (
-    <div className="flex flex-wrap items-center gap-3 pt-4 pb-2">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <Button
         onClick={onSubmit}
-        disabled={isGrading || blockedReason !== null || !canSubmitDraft}
-        aria-describedby={blockedReason !== null ? hintId : undefined}
+        disabled={isGrading || hint !== null}
+        aria-describedby={hint !== null ? hintId : undefined}
         className="gap-2"
         size="lg"
       >
-        {isGrading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+        {isGrading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Sparkles className="size-4" aria-hidden="true" />}
         {isGrading ? t("gradingInProgress") : t("grade")}
       </Button>
       {/* A disabled button is skipped by Tab, so the hint is also announced. The
           live region stays mounted: screen readers miss regions added with their text. */}
-      <p id={hintId} role="status" className="text-sm text-muted-foreground">
-        {blockedReason}
+      <p id={hintId} role="status" className="min-w-0 text-sm text-muted-foreground">
+        {hint}
       </p>
     </div>
   );

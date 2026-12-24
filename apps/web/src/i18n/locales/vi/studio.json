@@ -1,1 +1,49 @@
-{}
+{
+  "title": "Phòng viết",
+  "titleWithQuestion": "Phòng viết: ",
+  "editorLabel": "Khung soạn bài",
+  "guide": {
+    "toggle": "Dàn ý",
+    "title": "Đề và dàn ý",
+    "resize": "Đổi độ rộng cột dàn ý",
+    "noQuestion": "Chọn một đề bài để xem hướng dẫn viết bài",
+    "heading": "Hướng dẫn viết bài",
+    "forQuestion": "Theo đề bài",
+    "general": "Hướng dẫn chung",
+    "loading": "Đang tạo hướng dẫn..."
+  },
+  "collocations": {
+    "toggle": "Collocation",
+    "title": "Collocation",
+    "resize": "Đổi độ rộng cột collocation",
+    "noQuestion": "Chọn đề bài để xem gợi ý collocation",
+    "forQuestion": "Theo đề bài",
+    "general": "Gợi ý chung",
+    "loading": "Đang tải collocation...",
+    "copyHint": "Bấm vào một cụm từ để sao chép.",
+    "copyAction": "Sao chép",
+    "copied": "Đã sao chép"
+  },
+  "zoom": {
+    "open": "Phóng to",
+    "in": "Phóng to",
+    "out": "Thu nhỏ",
+    "reset": "Đặt lại",
+    "loadError": "Không tải được ảnh đề bài."
+  },
+  "timer": {
+    "label": "Thời gian còn lại",
+    "lastMinute": "Còn 1 phút"
+  },
+  "words": {
+    "missing": "Còn thiếu {{missing}} từ so với mức tối thiểu {{minimum}} từ",
+    "enough": "Đã đủ mức tối thiểu {{minimum}} từ"
+  },
+  "submit": {
+    "minWords": "Viết ít nhất {{minimum}} từ để nộp bài.",
+    "missingQuestion": "Chưa có đề bài nên chưa nộp được."
+  },
+  "quota": {
+    "nextAt": "Lượt mới có lúc {{when}}."
+  }
+}

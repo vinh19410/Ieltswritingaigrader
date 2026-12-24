@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Textarea } from "../ui/textarea";
 import { Label } from "../ui/label";
+import { cn } from "../ui/utils";
 import { createCollocationHighlightSegments } from "../grading-collocation-highlight-segments";
 
 interface StructuredEssayFormProps {
@@ -41,6 +41,15 @@ export function getDefaultSections(taskType: "task1" | "task2"): EssaySection[] 
   ];
 }
 
+/** IELTS marks down essays shorter than this. */
+const MINIMUM_WORDS = { task1: 150, task2: 250 } as const;
+
+const ESSAY_TEXT_CLASS = "min-h-28 px-5 pt-1 pb-5 font-serif text-base leading-[1.85] sm:px-8";
+
+export function countEssayWords(content: string): number {
+  return content.split(/\s+/).filter((word) => word.length > 0).length;
+}
+
 export function StructuredEssayForm({
   taskType,
   sections,
@@ -48,62 +57,71 @@ export function StructuredEssayForm({
   readOnly = false,
   highlightCollocations,
 }: StructuredEssayFormProps) {
-  const { t } = useTranslation("submission");
-  const [focusedSection, setFocusedSection] = useState<string | null>(null);
+  const { t } = useTranslation(["submission", "studio"]);
 
   const handleSectionChange = (id: string, value: string) => {
     onChange(sections.map((s) => (s.id === id ? { ...s, content: value } : s)));
   };
 
-  const totalWords = sections.reduce((sum, s) => {
-    return sum + s.content.split(/\s+/).filter((w) => w.length > 0).length;
-  }, 0);
+  const totalWords = sections.reduce((sum, section) => sum + countEssayWords(section.content), 0);
+  const minimum = MINIMUM_WORDS[taskType];
+  const missing = Math.max(minimum - totalWords, 0);
 
   const useHighlight = readOnly && highlightCollocations !== undefined && highlightCollocations.length > 0;
 
   return (
-    <div className="space-y-4">
-      {sections.map((section) => (
-        <div key={section.id} className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <Label
-              htmlFor={section.id}
-              className={`text-sm font-medium transition-colors ${
-                focusedSection === section.id ? "text-primary" : ""
-              }`}
-            >
-              {t(`structured.${taskType}.${section.id}.label`, { defaultValue: section.label })}
-            </Label>
-            <span className="text-xs text-muted-foreground">
-              {t("structured.sectionWordCount", {
-                count: section.content.split(/\s+/).filter((w) => w.length > 0).length,
-              })}
-            </span>
+    <div className="mx-auto w-full max-w-[760px] overflow-hidden rounded-xl border bg-card shadow-xs">
+      <div className="divide-y">
+        {sections.map((section) => (
+          <div
+            key={section.id}
+            className="group relative before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary before:opacity-0 focus-within:before:opacity-100"
+          >
+            <div className="flex items-center justify-between gap-3 px-5 pt-4 sm:px-8">
+              <Label
+                htmlFor={section.id}
+                className="text-xs font-semibold text-muted-foreground transition-colors group-focus-within:text-primary"
+              >
+                {t(`structured.${taskType}.${section.id}.label`, { defaultValue: section.label })}
+              </Label>
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                {t("structured.sectionWordCount", { count: countEssayWords(section.content) })}
+              </span>
+            </div>
+            {useHighlight ? (
+              <HighlightedSampleSection content={section.content} collocations={highlightCollocations} />
+            ) : (
+              <Textarea
+                id={section.id}
+                lang="en"
+                placeholder={t(`structured.${taskType}.${section.id}.placeholder`, { defaultValue: section.placeholder })}
+                value={section.content}
+                onChange={(e) => handleSectionChange(section.id, e.target.value)}
+                readOnly={readOnly}
+                data-readonly={readOnly ? "true" : undefined}
+                // The bar and label colour show focus; the outline stays for forced-colours mode.
+                // Browsers without field-sizing cannot grow the box, so they get a handle instead.
+                className={cn(
+                  ESSAY_TEXT_CLASS,
+                  "rounded-none border-0 bg-transparent outline-transparent focus-visible:outline-transparent md:text-base",
+                  "not-supports-[field-sizing:content]:min-h-48 not-supports-[field-sizing:content]:resize-y",
+                  "data-[readonly=true]:cursor-default",
+                )}
+              />
+            )}
           </div>
-          {useHighlight ? (
-            <HighlightedSampleSection content={section.content} collocations={highlightCollocations} />
-          ) : (
-            <Textarea
-              id={section.id}
-              placeholder={t(`structured.${taskType}.${section.id}.placeholder`, { defaultValue: section.placeholder })}
-              value={section.content}
-              onChange={(e) => handleSectionChange(section.id, e.target.value)}
-              onFocus={() => setFocusedSection(section.id)}
-              onBlur={() => setFocusedSection(null)}
-              readOnly={readOnly}
-              data-readonly={readOnly ? "true" : undefined}
-              className="min-h-[100px] max-h-[300px] resize-y overflow-y-auto text-sm data-[readonly=true]:cursor-default data-[readonly=true]:bg-muted/30 data-[readonly=true]:opacity-90"
-            />
-          )}
-        </div>
-      ))}
+        ))}
+      </div>
 
-      <div className="flex items-center justify-between rounded-md bg-muted/50 px-3 py-2">
-        <span className="text-xs font-medium text-muted-foreground">{t("structured.totalWords")}</span>
-        <span className={`text-sm font-semibold tabular-nums ${
-          totalWords < 150 ? "text-orange-600" : totalWords >= 250 ? "text-emerald-600" : ""
-        }`}>
-          {totalWords}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t bg-muted/50 px-5 py-3 text-xs sm:px-8">
+        <span className="font-medium text-muted-foreground">
+          {t("structured.totalWords")}{" "}
+          <span className="text-sm font-semibold text-foreground tabular-nums">{totalWords}</span>
+        </span>
+        <span className={cn("font-medium", missing > 0 ? "text-warning-soft-foreground" : "text-success-soft-foreground")}>
+          {missing > 0
+            ? t("studio:words.missing", { missing, minimum })
+            : t("studio:words.enough", { minimum })}
         </span>
       </div>
     </div>
@@ -126,15 +144,16 @@ function HighlightedSampleSection({
 
   return (
     <div
+      lang="en"
       data-readonly="true"
-      className="min-h-[100px] max-h-[300px] resize-y overflow-y-auto whitespace-pre-line rounded-md border bg-muted/30 p-3 text-sm leading-relaxed opacity-90"
+      className={cn(ESSAY_TEXT_CLASS, "break-words whitespace-pre-line")}
     >
       {segments.map((segment, index) =>
         segment.kind === "highlight" ? (
           <mark
             key={index}
             title={`${segment.phrase} — ${meaningByPhrase.get(segment.phrase) ?? ""}`}
-            className="rounded-sm bg-yellow-100 px-0.5 font-medium text-inherit dark:bg-yellow-900/40"
+            className="rounded-sm border-b border-criterion-lr-border bg-criterion-lr-soft px-0.5 text-inherit"
           >
             {segment.text}
           </mark>

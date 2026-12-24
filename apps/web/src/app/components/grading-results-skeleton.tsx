@@ -32,11 +32,11 @@ function FeedbackPanelSkeleton() {
  */
 export function GradingResultsSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-4 pt-6 md:space-y-5" aria-hidden="true">
+    <div className="mx-auto w-full max-w-[760px] space-y-4 pt-6" aria-hidden="true">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
         <Card className="flex flex-col items-center justify-center md:col-span-4">
           <CardContent className="flex flex-col items-center gap-3 pt-6">
-            <Skeleton className="size-[180px] rounded-full" />
+            <Skeleton className="size-32 rounded-full" />
             <Skeleton className="h-4 w-24" />
             <Skeleton className="h-3 w-20" />
           </CardContent>
@@ -51,11 +51,11 @@ export function GradingResultsSkeleton() {
         </Card>
       </div>
 
-      <div className="grid gap-4 md:gap-5 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <BandCardSkeleton />
         <BandCardSkeleton />
       </div>
-      <div className="grid gap-4 md:gap-5 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <BandCardSkeleton />
         <BandCardSkeleton />
       </div>

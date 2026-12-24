@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { Badge } from "../ui/badge";
 import { ScrollArea } from "../ui/scroll-area";
 import { collocationSuggestionsQueryOptions } from "../../server-state-query-options";
 import { CollocationGroupsView } from "./collocation-groups-view";
@@ -95,13 +97,14 @@ const TASK1_FALLBACK: CollocationGroup[] = [
 ];
 
 export function CollocationSuggestionsPanel({ question }: CollocationSuggestionsPanelProps) {
+  const { t } = useTranslation("studio");
   const query = useQuery(collocationSuggestionsQueryOptions(question?.id));
 
   if (!question) {
     return (
       <div className="flex h-full items-center justify-center p-4">
         <p className="text-sm text-muted-foreground text-center">
-          Chọn đề bài để xem gợi ý collocations
+          {t("collocations.noQuestion")}
         </p>
       </div>
     );
@@ -121,16 +124,11 @@ export function CollocationSuggestionsPanel({ question }: CollocationSuggestions
   return (
     <ScrollArea className="h-full">
       <div className="space-y-4 p-4">
-        {hasQuestionSpecificGroups && (
-          <span className="inline-block rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-medium text-green-700 dark:bg-green-900/30 dark:text-green-300">
-            Theo đề bài
-          </span>
-        )}
+        {hasQuestionSpecificGroups && <Badge variant="success">{t("collocations.forQuestion")}</Badge>}
         {(query.isError || (query.data && !hasQuestionSpecificGroups)) && (
-          <span className="inline-block rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-            Gợi ý chung
-          </span>
+          <Badge variant="secondary">{t("collocations.general")}</Badge>
         )}
+        <p className="text-xs text-muted-foreground">{t("collocations.copyHint")}</p>
         <CollocationGroupsView groups={groups} />
       </div>
     </ScrollArea>
@@ -166,17 +164,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function CollocationSkeleton() {
+  const { t } = useTranslation("studio");
   return (
     <div className="space-y-4 p-4">
-      <p className="text-xs text-muted-foreground animate-pulse">Đang tải collocations...</p>
+      <p className="text-xs text-muted-foreground">{t("collocations.loading")}</p>
       {Array.from({ length: 4 }).map((_, i) => (
         <div key={i} className="space-y-2">
           <div className="h-3 w-24 animate-pulse rounded bg-muted" />
-          <div className="flex flex-wrap gap-1.5">
-            {Array.from({ length: 4 }).map((_, j) => (
-              <div key={j} className="h-6 w-20 animate-pulse rounded-full bg-muted" />
-            ))}
-          </div>
+          {Array.from({ length: 3 }).map((_, j) => (
+            <div key={j} className="h-9 w-full animate-pulse rounded-md bg-muted" />
+          ))}
         </div>
       ))}
     </div>

@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { ZoomIn } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import type { WritingQuestion } from "../writing-questions";
 import type { WritingGuideResponse } from "@writebuddy/contracts";
 import { writingGuideQueryOptions } from "../../server-state-query-options";
+import { QuestionImage } from "../question-preview-dialog";
+import { Badge } from "../ui/badge";
 import { ScrollArea } from "../ui/scroll-area";
 import { GuideSection } from "./writing-guide-section-primitives";
 import { WritingGuideSectionsView } from "./writing-guide-section-views";
@@ -13,6 +17,7 @@ interface WritingGuidePanelProps {
 }
 
 export function WritingGuidePanel({ question }: WritingGuidePanelProps) {
+  const { t } = useTranslation("studio");
   const [imageZoomed, setImageZoomed] = useState(false);
   const guideQuery = useQuery(writingGuideQueryOptions(question?.id));
   const guide: WritingGuideResponse | null = guideQuery.data ?? null;
@@ -23,7 +28,7 @@ export function WritingGuidePanel({ question }: WritingGuidePanelProps) {
     return (
       <div className="flex h-full items-center justify-center p-4">
         <p className="text-sm text-muted-foreground text-center">
-          Chọn một đề bài để xem hướng dẫn viết bài
+          {t("guide.noQuestion")}
         </p>
       </div>
     );
@@ -40,27 +45,26 @@ export function WritingGuidePanel({ question }: WritingGuidePanelProps) {
       <ScrollArea className="h-full">
         <div className="space-y-5 p-4">
           {/* Question prompt */}
-          <div className="max-h-[15rem] overflow-y-auto rounded-md border bg-muted/30 p-3">
-            <p className="text-sm italic leading-relaxed">{question.prompt}</p>
-          </div>
+          <p lang="en" className="rounded-lg border bg-card p-3 text-sm leading-6 break-words whitespace-pre-line text-foreground">
+            {question.prompt}
+          </p>
 
           {/* Question image if available — click to zoom */}
           {question.imageUrl && (
             <>
               <button
                 type="button"
-                onClick={() => setImageZoomed(true)}
-                className="group relative w-full cursor-zoom-in overflow-hidden rounded-md border"
+                onClick={(event) => {
+                  // Safari does not focus a clicked button, and the dialog hands focus back to it.
+                  event.currentTarget.focus();
+                  setImageZoomed(true);
+                }}
+                className="block w-full cursor-zoom-in text-left rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                <img
-                  src={question.imageUrl}
-                  alt={question.title}
-                  className="w-full object-contain transition group-hover:opacity-90"
-                />
-                <span className="absolute inset-0 flex items-center justify-center bg-black/0 text-white opacity-0 transition group-hover:bg-black/20 group-hover:opacity-100">
-                  <span className="rounded-full bg-black/60 px-3 py-1 text-xs font-medium">
-                    Phóng to
-                  </span>
+                <QuestionImage src={question.imageUrl} title={question.title} className="object-contain" />
+                <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 text-xs font-medium text-foreground shadow-xs">
+                  <ZoomIn className="size-3.5" aria-hidden="true" />
+                  {t("zoom.open")}
                 </span>
               </button>
 
@@ -77,19 +81,9 @@ export function WritingGuidePanel({ question }: WritingGuidePanelProps) {
           {!isCustom && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">
-                  Hướng dẫn viết bài
-                </h3>
-                {guide && !error && (
-                  <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-medium text-green-700 dark:bg-green-900/30 dark:text-green-300">
-                    Theo đề bài
-                  </span>
-                )}
-                {error && (
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                    Hướng dẫn chung
-                  </span>
-                )}
+                <h3 className="text-sm font-semibold text-foreground">{t("guide.heading")}</h3>
+                {guide && !error && <Badge variant="success">{t("guide.forQuestion")}</Badge>}
+                {error && <Badge variant="secondary">{t("guide.general")}</Badge>}
               </div>
 
               {loading ? (
@@ -110,10 +104,11 @@ export function WritingGuidePanel({ question }: WritingGuidePanelProps) {
 }
 
 function GuideSkeleton() {
+  const { t } = useTranslation("studio");
   return (
     <div className="space-y-4">
-      <p className="text-xs text-muted-foreground animate-pulse">
-        Đang tạo hướng dẫn...
+      <p className="text-xs text-muted-foreground">
+        {t("guide.loading")}
       </p>
       {Array.from({ length: 4 }).map((_, i) => (
         <div key={i} className="space-y-2">
@@ -131,28 +126,28 @@ function GuideSkeleton() {
 function Task1Guide({ questionType }: { questionType: string }) {
   return (
     <div className="space-y-4 text-sm">
-      <GuideSection title="1. Giới thiệu" color="text-emerald-600">
+      <GuideSection title="1. Giới thiệu">
         <p>Paraphrase lại đề bài, nêu tổng quan về dữ liệu được trình bày.</p>
       </GuideSection>
 
-      <GuideSection title="2. Tổng quan" color="text-blue-600">
+      <GuideSection title="2. Tổng quan">
         <p>Nêu 2–3 câu tóm tắt đặc điểm chính (cao nhất/thấp nhất, xu hướng, giống/khác). Không viết số liệu. Số để phần Body.</p>
         <p className="mt-1 text-muted-foreground">
           Đây là phần quan trọng nhất — thiếu Overview sẽ bị trừ điểm nặng.
         </p>
       </GuideSection>
 
-      <GuideSection title="3. Chi tiết Body 1" color="text-orange-600">
+      <GuideSection title="3. Chi tiết Body 1">
         <p>Mô tả chi tiết nhóm dữ liệu thứ nhất với số liệu cụ thể.</p>
       </GuideSection>
 
-      <GuideSection title="4. Chi tiết Body 2" color="text-orange-600">
+      <GuideSection title="4. Chi tiết Body 2">
         <p>Mô tả chi tiết nhóm dữ liệu thứ hai, so sánh nếu phù hợp.</p>
       </GuideSection>
 
       {questionType && (
-        <div className="rounded-md bg-blue-50 p-3 dark:bg-blue-950/30">
-          <p className="text-xs font-medium text-blue-700 dark:text-blue-300">
+        <div className="rounded-lg border border-brand-soft-border bg-brand-soft p-3">
+          <p className="text-xs font-medium text-brand-soft-foreground">
             Loại biểu đồ: {questionType}
           </p>
         </div>
@@ -223,19 +218,19 @@ function Task2Guide({ questionType }: { questionType: string }) {
 
   return (
     <div className="space-y-4 text-sm">
-      <GuideSection title="1. Giới thiệu" color="text-emerald-600">
+      <GuideSection title="1. Giới thiệu">
         <p>{guide.intro}</p>
       </GuideSection>
 
-      <GuideSection title="2. Body 1" color="text-blue-600">
+      <GuideSection title="2. Body 1">
         <p>{guide.body1}</p>
       </GuideSection>
 
-      <GuideSection title="3. Body 2" color="text-orange-600">
+      <GuideSection title="3. Body 2">
         <p>{guide.body2}</p>
       </GuideSection>
 
-      <GuideSection title="4. Kết luận" color="text-purple-600">
+      <GuideSection title="4. Kết luận">
         <p>{guide.conclusion}</p>
       </GuideSection>
     </div>

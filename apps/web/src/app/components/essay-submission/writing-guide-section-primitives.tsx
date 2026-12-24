@@ -8,17 +8,15 @@ import type { ReactNode } from "react";
 
 export function GuideSection({
   title,
-  color,
   children,
 }: {
   title: string;
-  color: string;
   children: ReactNode;
 }) {
   return (
     <div className="space-y-1">
-      <h4 className={`font-medium ${color}`}>{title}</h4>
-      <div className="text-muted-foreground pl-2 border-l-2 border-muted">
+      <h4 className="font-semibold text-foreground">{title}</h4>
+      <div className="border-l-2 border-brand-soft-border pl-3 text-muted-foreground">
         {children}
       </div>
     </div>
@@ -34,7 +32,7 @@ export function GuideSection({
 export function LabeledHint({ label, text }: { label: string; text: string }) {
   return (
     <div className="flex flex-col gap-1.5 @min-[272px]/guide:flex-row">
-      <span className="w-auto @min-[272px]/guide:w-32 @min-[272px]/guide:shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <span className="w-auto @min-[272px]/guide:w-32 @min-[272px]/guide:shrink-0 text-xs leading-5 font-semibold text-muted-foreground">
         {label}
       </span>
       <span className="min-w-0 break-words text-muted-foreground">{text}</span>

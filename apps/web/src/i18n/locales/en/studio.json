@@ -1,1 +1,49 @@
-{}
+{
+  "title": "Writing room",
+  "titleWithQuestion": "Writing room: ",
+  "editorLabel": "Essay editor",
+  "guide": {
+    "toggle": "Outline",
+    "title": "Question and outline",
+    "resize": "Resize the outline column",
+    "noQuestion": "Choose a question to see its writing guide",
+    "heading": "Writing guide",
+    "forQuestion": "For this question",
+    "general": "General guide",
+    "loading": "Preparing the guide..."
+  },
+  "collocations": {
+    "toggle": "Collocations",
+    "title": "Collocations",
+    "resize": "Resize the collocations column",
+    "noQuestion": "Choose a question to see suggested collocations",
+    "forQuestion": "For this question",
+    "general": "General suggestions",
+    "loading": "Loading collocations...",
+    "copyHint": "Select a phrase to copy it.",
+    "copyAction": "Copy",
+    "copied": "Copied"
+  },
+  "zoom": {
+    "open": "Zoom in",
+    "in": "Zoom in",
+    "out": "Zoom out",
+    "reset": "Reset",
+    "loadError": "The question image could not be loaded."
+  },
+  "timer": {
+    "label": "Time left",
+    "lastMinute": "1 minute left"
+  },
+  "words": {
+    "missing": "{{missing}} more words to reach the {{minimum}}-word minimum",
+    "enough": "{{minimum}}-word minimum reached"
+  },
+  "submit": {
+    "minWords": "Write at least {{minimum}} words to submit.",
+    "missingQuestion": "There is no question yet, so this cannot be submitted."
+  },
+  "quota": {
+    "nextAt": "New gradings arrive at {{when}}."
+  }
+}

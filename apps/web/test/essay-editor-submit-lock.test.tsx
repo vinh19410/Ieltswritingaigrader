@@ -66,8 +66,12 @@ describe("essay editor", () => {
   const gradeButton = (html: string) => submitButton(html, viSubmission.grade);
 
   it("unlocks the submit button at 50 words", async () => {
-    assert.equal(isDisabled(gradeButton(await renderEditor([words(49)]))), true);
-    assert.equal(isDisabled(gradeButton(await renderEditor([words(50)]))), false);
+    const short = await renderEditor([words(49)]);
+    assert.equal(isDisabled(gradeButton(short)), true);
+    assert.equal(describedText(short, gradeButton(short)), "Viết ít nhất 50 từ để nộp bài.");
+    const ready = await renderEditor([words(50)]);
+    assert.equal(isDisabled(gradeButton(ready)), false);
+    assert.equal(describedText(ready, gradeButton(ready)), null);
   });
 
   it("locks submitting past the limit, says why, and keeps the whole text", async () => {

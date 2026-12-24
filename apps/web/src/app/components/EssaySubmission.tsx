@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import type { ImperativePanelHandle } from "react-resizable-panels";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,7 +13,7 @@ import {
   AlertDialogTitle,
 } from "./ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-import { Loader2 } from "lucide-react";
+import { ListTree, Loader2, Quote } from "lucide-react";
 import { toast } from "sonner";
 import {
   getTaskLabel,
@@ -25,13 +26,18 @@ import {
   type WritingTaskType,
 } from "./writing-questions";
 import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "./ui/sheet";
 import { WritingGuidePanel } from "./essay-submission/writing-guide-panel";
 import { CollocationSuggestionsPanel } from "./essay-submission/collocation-suggestions-panel";
 import { getEssaySubmissionLayout } from "./essay-submission/essay-submission-layout";
 import { EssaySubmitAction } from "./essay-submission/essay-submit-action";
 import { WritingTimer } from "./essay-submission/writing-timer";
+import { StudioSideColumn } from "./essay-submission/studio-side-column";
+import { useReturnFocus } from "./essay-submission/use-return-focus";
 import {
   StructuredEssayForm,
+  countEssayWords,
   getDefaultSections,
   type EssaySection,
 } from "./essay-submission/structured-essay-form";
@@ -68,6 +74,11 @@ interface EssaySubmissionProps {
   /** Set only when today's gradings are used up. Blocks submitting but never hides a draft. */
   quotaResetAt?: string;
 }
+
+/** Below this the grader has too little to work with. */
+const MINIMUM_WORDS_TO_SUBMIT = 50;
+
+type SideColumn = "guide" | "collocations";
 
 type BuildEssayPayloadOptions = {
   allowIncomplete: boolean;
@@ -106,7 +117,7 @@ export function EssaySubmission({
   quotaResetAt,
 }: EssaySubmissionProps) {
   useWaitTelemetry("grading", isGrading);
-  const { t, i18n } = useTranslation('submission');
+  const { t, i18n } = useTranslation(['submission', 'studio']);
   const queryClient = useQueryClient();
   const setRevisionContent = useAppFlowStore((s) => s.setRevisionContent);
   const isLg = useMediaQuery("(min-width: 1024px)");
@@ -120,6 +131,13 @@ export function EssaySubmission({
   const [isFetchingSample, setIsFetchingSample] = useState(false);
   const [timeUpDialogOpen, setTimeUpDialogOpen] = useState(false);
   const [timeUpAcknowledged, setTimeUpAcknowledged] = useState(false);
+  const [guideCollapsed, setGuideCollapsed] = useState(false);
+  const [collocationsCollapsed, setCollocationsCollapsed] = useState(false);
+  const [openSheet, setOpenSheet] = useState<SideColumn | null>(null);
+  const guidePanelRef = useRef<ImperativePanelHandle>(null);
+  const collocationsPanelRef = useRef<ImperativePanelHandle>(null);
+  const timeUpReturnFocus = useReturnFocus();
+  const sheetReturnFocus = useReturnFocus();
   const userSectionsSnapshot = useRef<EssaySection[] | null>(null);
   const sampleRequestId = useRef(0);
   const essayContent = joinEssaySections(sections);
@@ -154,6 +172,10 @@ export function EssaySubmission({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    setOpenSheet(null);
+  }, [isLg]);
 
   const hasPreselectedQuestion = selectedQuestion !== null;
   // Custom mode keeps the configured prompt immutable once the user reaches submit.
@@ -224,6 +246,7 @@ export function EssaySubmission({
 
     setTimeUpAcknowledged(true);
     setTimeUpDialogOpen(false);
+    setOpenSheet(null);
 
     const payload = buildEssayPayload({ allowIncomplete: true });
     if (!payload) return;
@@ -301,10 +324,15 @@ export function EssaySubmission({
       )
     : undefined;
 
-  const totalWords = sections.reduce(
-    (sum, s) => sum + s.content.split(/\s+/).filter((w) => w.length > 0).length,
-    0
-  );
+  const totalWords = sections.reduce((sum, section) => sum + countEssayWords(section.content), 0);
+  const draftHint = isGrading ? null : getDraftHint();
+
+  function getDraftHint(): string | null {
+    if (!question.trim()) return t('studio:submit.missingQuestion');
+    // Fixed text: a live count here would be read out on every word.
+    if (totalWords < MINIMUM_WORDS_TO_SUBMIT) return t('studio:submit.minWords', { minimum: MINIMUM_WORDS_TO_SUBMIT });
+    return null;
+  }
 
   const displayQuestion = selectedQuestion ?? (question
     ? { id: "custom", task: taskType, type: essayType, title: "Custom", prompt: question }
@@ -317,24 +345,57 @@ export function EssaySubmission({
   });
   const timerResetKey = `${selectedQuestion?.id ?? "manual"}:${isRevision ? "revision" : "draft"}`;
 
+  const heading = (
+    <h1 className="sr-only">
+      {isCustomQuestion ? t('studio:title') : t('studio:titleWithQuestion')}
+      {!isCustomQuestion && <span lang="en">{selectedQuestion.title}</span>}
+    </h1>
+  );
+
   if (quotaResetAt !== undefined && !isGrading && !hasHadDraft.current) {
-    return <QuotaBlockedView resetAt={quotaResetAt} />;
+    return (
+      <>
+        {heading}
+        <QuotaBlockedView resetAt={quotaResetAt} />
+      </>
+    );
   }
 
+  // One pair of buttons at every width: beside the editor they fold a column, below 1024 they open a sheet.
+  const toggleSideColumn = (column: SideColumn, event: MouseEvent<HTMLButtonElement>) => {
+    if (!isLg) {
+      // Safari does not focus a clicked button, and the sheet hands focus back to it.
+      event.currentTarget.focus();
+      setOpenSheet(column);
+      return;
+    }
+    const panel = (column === "guide" ? guidePanelRef : collocationsPanelRef).current;
+    if (panel?.isCollapsed()) panel.expand();
+    else panel?.collapse();
+  };
+  const sideToggleProps = (column: SideColumn, collapsed: boolean) => ({
+    type: "button" as const,
+    size: "sm" as const,
+    variant: isLg && !collapsed ? ("soft" as const) : ("outline" as const),
+    "aria-expanded": isLg ? !collapsed : openSheet === column,
+    "aria-haspopup": isLg ? undefined : ("dialog" as const),
+    onClick: (event: MouseEvent<HTMLButtonElement>) => toggleSideColumn(column, event),
+  });
+  const guidePanel = <WritingGuidePanel question={displayQuestion as WritingQuestion | null} />;
+  const collocationsPanel = <CollocationSuggestionsPanel question={displayQuestion as WritingQuestion | null} />;
+
   return (
-    <ResizablePanelGroup
-      direction="horizontal"
-      className={cn("relative h-full w-full overflow-hidden", editorClassName)}
-    >
+    <div className={cn("relative flex h-full w-full flex-col overflow-hidden", editorClassName)}>
+      {heading}
       {!hideWritingTimer && (
         <AlertDialog open={timeUpDialogOpen} onOpenChange={handleTimeUpDialogOpenChange}>
-          <AlertDialogContent>
+          <AlertDialogContent {...timeUpReturnFocus}>
             <AlertDialogHeader>
               <AlertDialogTitle>{t('timeUpDialog.title')}</AlertDialogTitle>
               <AlertDialogDescription>
                 {t('timeUpDialog.description')}
                 {submitBlockedReason !== null && (
-                  <span className="mt-2 block text-destructive">{submitBlockedReason}</span>
+                  <span className="mt-2 block text-danger-soft-foreground">{submitBlockedReason}</span>
                 )}
               </AlertDialogDescription>
             </AlertDialogHeader>
@@ -352,133 +413,182 @@ export function EssaySubmission({
 
       {isGrading && <GradingInProgressOverlay />}
 
-      {layout.showGuide && (
-        <>
-          <ResizablePanel id="guide" defaultSize={layout.guideDefaultSize} minSize={15}>
-            <aside className="flex h-full w-full flex-col border-r bg-muted/20">
-              <div className="flex h-12 items-center border-b px-4">
-                <h2 className="text-sm font-semibold">{t('guide.title')}</h2>
-              </div>
-              <div className="h-[calc(100%-3rem)]">
-                <WritingGuidePanel question={displayQuestion as WritingQuestion | null} />
-              </div>
-            </aside>
-          </ResizablePanel>
-          <ResizableHandle withHandle />
-        </>
-      )}
+      <div className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-card px-4 py-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <Button {...sideToggleProps("guide", guideCollapsed)}>
+            <ListTree aria-hidden="true" />
+            {t('studio:guide.toggle')}
+          </Button>
+          {!hasPreselectedQuestion && (
+            <div className="flex items-center gap-2">
+              <Select value={taskType} onValueChange={handleTaskTypeChange} disabled={isGrading}>
+                <SelectTrigger className="h-9 w-[120px] text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="task1">Task 1</SelectItem>
+                  <SelectItem value="task2">Task 2</SelectItem>
+                </SelectContent>
+              </Select>
 
-      <ResizablePanel id="editor" defaultSize={layout.editorDefaultSize} minSize={40}>
-        <main className="flex h-full min-w-0 flex-col">
-          <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-3">
-              {!hasPreselectedQuestion && (
-                <div className="flex items-center gap-2">
-                  <Select value={taskType} onValueChange={handleTaskTypeChange} disabled={isGrading}>
-                    <SelectTrigger className="h-8 w-[140px] text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="task1">Task 1</SelectItem>
-                      <SelectItem value="task2">Task 2</SelectItem>
-                    </SelectContent>
-                  </Select>
-
-                  {taskType === "task2" && (
-                    <Select value={essayType} onValueChange={(value) => setEssayType(value as EssayType)} disabled={isGrading}>
-                      <SelectTrigger className="h-8 w-[160px] text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="opinion">Opinion</SelectItem>
-                        <SelectItem value="discussion">Discussion</SelectItem>
-                        <SelectItem value="advantages">Advantages/Disadvantages</SelectItem>
-                        <SelectItem value="problem-solution">Problem-Solution</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                </div>
-              )}
-              {isCustomQuestion && hasPreselectedQuestion && (
-                <div className="flex h-8 items-center gap-2">
-                  <Badge variant="secondary" className="h-7 px-3">
-                    {getTaskLabel(taskType)}
-                  </Badge>
-                  <Badge variant="outline" className="h-7 px-3">
-                    {getTypeLabel(essayType)}
-                  </Badge>
-                </div>
-              )}
-              {showSampleSwitch && (
-                <div className={cn("flex h-8 min-w-0 items-center gap-2", !hasPreselectedQuestion && "border-l pl-3")}>
-                  <Switch
-                    id="sample-mode"
-                    checked={isSampleMode}
-                    disabled={isFetchingSample || isGrading}
-                    onCheckedChange={handleSampleToggle}
-                  />
-                  <label
-                    htmlFor="sample-mode"
-                    className="flex cursor-pointer select-none items-center gap-1.5 text-xs text-muted-foreground"
-                  >
-                    {isFetchingSample && <Loader2 className="size-3 shrink-0 animate-spin" />}
-                    <span className="truncate">{isFetchingSample ? t('sampleLoading') : t('sampleMode')}</span>
-                  </label>
-                </div>
+              {taskType === "task2" && (
+                <Select value={essayType} onValueChange={(value) => setEssayType(value as EssayType)} disabled={isGrading}>
+                  <SelectTrigger className="h-9 w-[160px] text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="opinion">Opinion</SelectItem>
+                    <SelectItem value="discussion">Discussion</SelectItem>
+                    <SelectItem value="advantages">Advantages/Disadvantages</SelectItem>
+                    <SelectItem value="problem-solution">Problem-Solution</SelectItem>
+                  </SelectContent>
+                </Select>
               )}
             </div>
-
-            <div className="flex shrink-0 flex-wrap items-center justify-end gap-3">
-              {!hideWritingTimer && (
-                <WritingTimer
-                  taskType={taskType}
-                  resetKey={timerResetKey}
-                  onTimeUp={handleTimeUp}
-                />
-              )}
-              {!isSampleMode && <EssayLengthNotice content={essayContent} />}
-              <span className="text-xs text-muted-foreground">
-                {t('wordCountShort', { count: totalWords })}
-              </span>
+          )}
+          {isCustomQuestion && hasPreselectedQuestion && (
+            <div className="flex items-center gap-2">
+              <Badge variant="brand">
+                {getTaskLabel(taskType)}
+              </Badge>
+              <Badge variant="outline">
+                {getTypeLabel(essayType)}
+              </Badge>
             </div>
-          </div>
-
-          <div className="flex-1 overflow-y-auto px-4 py-4">
-            <StructuredEssayForm
-              taskType={taskType}
-              sections={sections}
-              onChange={handleSectionsChange}
-              readOnly={isGrading || isSampleMode}
-              highlightCollocations={isSampleMode ? highlightItems : undefined}
-            />
-            {isGrading && <GradingResultsSkeleton />}
-            {!hideSubmitButton && (
-              <EssaySubmitAction
-                isGrading={isGrading}
-                blockedReason={submitBlockedReason}
-                canSubmitDraft={totalWords >= 50 && Boolean(question.trim())}
-                onSubmit={handleSubmit}
+          )}
+          {showSampleSwitch && (
+            <div
+              className={cn(
+                "flex h-9 min-w-0 items-center gap-2 rounded-md px-2.5 text-muted-foreground",
+                isSampleMode && "bg-brand-soft text-brand-soft-foreground",
+              )}
+            >
+              <Switch
+                id="sample-mode"
+                checked={isSampleMode}
+                disabled={isFetchingSample || isGrading}
+                onCheckedChange={handleSampleToggle}
               />
-            )}
-          </div>
-        </main>
-      </ResizablePanel>
+              <label
+                htmlFor="sample-mode"
+                className="flex cursor-pointer select-none items-center gap-1.5 text-xs font-medium"
+              >
+                {isFetchingSample && <Loader2 className="size-3 shrink-0 animate-spin" aria-hidden="true" />}
+                <span className="truncate">{isFetchingSample ? t('sampleLoading') : t('sampleMode')}</span>
+              </label>
+            </div>
+          )}
+        </div>
 
-      {layout.showCollocations && (
-        <>
-          <ResizableHandle withHandle />
-          <ResizablePanel id="collocations" defaultSize={layout.collocationDefaultSize} minSize={15}>
-            <aside className="flex h-full w-full flex-col border-l bg-muted/20">
-              <div className="flex h-12 items-center border-b px-4">
-                <h2 className="text-sm font-semibold">Collocations</h2>
-              </div>
-              <div className="h-[calc(100%-3rem)]">
-                <CollocationSuggestionsPanel question={displayQuestion as WritingQuestion | null} />
-              </div>
-            </aside>
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
+          {!hideWritingTimer && (
+            <WritingTimer
+              taskType={taskType}
+              resetKey={timerResetKey}
+              onTimeUp={handleTimeUp}
+            />
+          )}
+          {!isSampleMode && <EssayLengthNotice content={essayContent} />}
+          <span className="text-xs font-medium text-muted-foreground tabular-nums">
+            {t('wordCountShort', { count: totalWords })}
+          </span>
+          {!isCustomQuestion && (
+            <Button {...sideToggleProps("collocations", collocationsCollapsed)}>
+              <Quote aria-hidden="true" />
+              {t('studio:collocations.toggle')}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* The editor keeps its place in this tree at every width, so resizing never remounts a draft. */}
+      <div className="min-h-0 flex-1">
+        <ResizablePanelGroup direction="horizontal">
+          {layout.showGuide && (
+            <>
+              <StudioSideColumn
+                id="guide"
+                order={1}
+                side="left"
+                title={t('studio:guide.title')}
+                defaultSize={layout.guideDefaultSize}
+                collapsed={guideCollapsed}
+                onCollapsedChange={setGuideCollapsed}
+                panelRef={guidePanelRef}
+              >
+                {guidePanel}
+              </StudioSideColumn>
+              <ResizableHandle withHandle aria-label={t('studio:guide.resize')} />
+            </>
+          )}
+
+          <ResizablePanel id="editor" order={2} defaultSize={layout.editorDefaultSize} minSize={40}>
+            <section aria-label={t('studio:editorLabel')} className="h-full min-w-0 overflow-y-auto px-4 py-6">
+              <StructuredEssayForm
+                taskType={taskType}
+                sections={sections}
+                onChange={handleSectionsChange}
+                readOnly={isGrading || isSampleMode}
+                highlightCollocations={isSampleMode ? highlightItems : undefined}
+              />
+              {isGrading && <GradingResultsSkeleton />}
+            </section>
           </ResizablePanel>
-        </>
+
+          {layout.showCollocations && (
+            <>
+              <ResizableHandle withHandle aria-label={t('studio:collocations.resize')} />
+              <StudioSideColumn
+                id="collocations"
+                order={3}
+                side="right"
+                title={t('studio:collocations.title')}
+                defaultSize={layout.collocationDefaultSize}
+                collapsed={collocationsCollapsed}
+                onCollapsedChange={setCollocationsCollapsed}
+                panelRef={collocationsPanelRef}
+              >
+                {collocationsPanel}
+              </StudioSideColumn>
+            </>
+          )}
+        </ResizablePanelGroup>
+      </div>
+
+      {!hideSubmitButton && (
+        // Side padding keeps the hint clear of the floating feedback button.
+        <div className="flex shrink-0 border-t bg-card px-4 py-3 pr-20 sm:pr-44 lg:justify-center lg:pl-44">
+          <EssaySubmitAction
+            isGrading={isGrading}
+            blockedReason={submitBlockedReason}
+            draftHint={draftHint}
+            onSubmit={handleSubmit}
+          />
+        </div>
       )}
-    </ResizablePanelGroup>
+
+      {([
+        { column: "guide", side: "left", title: t('studio:guide.title'), panel: guidePanel },
+        { column: "collocations", side: "right", title: t('studio:collocations.title'), panel: collocationsPanel },
+      ] as const).map(({ column, side, title, panel }) => (
+        <Sheet
+          key={column}
+          open={!isLg && openSheet === column}
+          onOpenChange={(open) => setOpenSheet(open ? column : null)}
+        >
+          <SheetContent
+            {...sheetReturnFocus}
+            side={side}
+            aria-describedby={undefined}
+            className="w-[360px] max-w-[85vw] gap-0 p-0 sm:max-w-[360px]"
+          >
+            <SheetHeader className="shrink-0 border-b">
+              <SheetTitle>{title}</SheetTitle>
+            </SheetHeader>
+            <div className="min-h-0 flex-1">{panel}</div>
+          </SheetContent>
+        </Sheet>
+      ))}
+    </div>
   );
 }

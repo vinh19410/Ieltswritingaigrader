@@ -39,7 +39,7 @@ function FullscreenLayoutInner() {
   return (
     <AuthTokenProvider>
       <ProductDeviceGuard enabled={requiresWritingDevice(pathname)}>
-        <div className="flex h-screen flex-col overflow-hidden bg-background">
+        <div className="flex h-dvh flex-col overflow-hidden bg-background">
           <SkipToContentLink />
           <header className="sticky top-0 z-20 flex shrink-0 items-center gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur">
             {!hideBack && (

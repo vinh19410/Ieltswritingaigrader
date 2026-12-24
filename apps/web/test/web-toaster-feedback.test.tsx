@@ -141,13 +141,13 @@ describe("grading failure message", () => {
 });
 
 describe("submit button hint", () => {
-  async function renderAction(lng: "vi" | "en", blockedReason: string | null, canSubmitDraft = true): Promise<string> {
+  async function renderAction(lng: "vi" | "en", blockedReason: string | null, draftHint: string | null = null): Promise<string> {
     return renderToStaticMarkup(
       <I18nextProvider i18n={await createTestI18n(lng)}>
         <EssaySubmitAction
           isGrading={false}
           blockedReason={blockedReason}
-          canSubmitDraft={canSubmitDraft}
+          draftHint={draftHint}
           onSubmit={() => undefined}
         />
       </I18nextProvider>,
@@ -170,7 +170,15 @@ describe("submit button hint", () => {
   });
 
   it("stays locked until the draft meets the requirements", async () => {
-    assert.match(await renderAction("vi", null, false), /<button[^>]*\sdisabled=""/);
+    const html = await renderAction("vi", null, "Needs more words");
+    assert.match(html, /<button[^>]*\sdisabled=""/);
+    assert.ok(html.includes("Needs more words"));
+  });
+
+  it("gives the blocking reason before what the draft still needs", async () => {
+    const html = await renderAction("vi", "Out of gradings", "Needs more words");
+    assert.ok(html.includes("Out of gradings"));
+    assert.ok(!html.includes("Needs more words"));
   });
 
   it("is wired to the sample switch in the essay editor", () => {
