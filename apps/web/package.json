@@ -7,7 +7,7 @@
     "node": ">=20.19"
   },
   "scripts": {
-    "build": "pnpm --filter @writebuddy/contracts build && vite build",
+    "build": "node ../../scripts/check-web-auth-backend.mjs --production-branch-only && pnpm --filter @writebuddy/contracts build && vite build",
     "dev": "vite",
     "test": "node --import tsx --test test/*.test.ts test/*.test.tsx src/app/components/*.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
