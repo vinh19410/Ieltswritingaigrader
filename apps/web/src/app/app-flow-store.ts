@@ -38,7 +38,10 @@ type PersistedFullTestSession = {
   task2EssayContent?: string | null;
   fullTestViolationCount?: number;
   fullTestSessionId?: string | null;
-  /** Says which test this is: the separate timer entry may belong to a newer one. */
+  /**
+   * Says which test this is: the separate timer entry may belong to a newer one.
+   * `null` when unknown; missing in sessions saved before this field existed.
+   */
   fullTestTimerStartedAt?: number | null;
 };
 
@@ -193,9 +196,10 @@ function readFullTestSession(): PersistedFullTestSession | null {
           task2EssayContent: typeof parsed.task2EssayContent === "string" ? parsed.task2EssayContent : null,
           fullTestViolationCount: normalizeViolationCount(parsed.fullTestViolationCount),
           fullTestSessionId: typeof parsed.fullTestSessionId === "string" ? parsed.fullTestSessionId : null,
-          fullTestTimerStartedAt: Number.isFinite(parsed.fullTestTimerStartedAt)
-            ? parsed.fullTestTimerStartedAt
-            : null,
+          fullTestTimerStartedAt:
+            parsed.fullTestTimerStartedAt === undefined || Number.isFinite(parsed.fullTestTimerStartedAt)
+              ? parsed.fullTestTimerStartedAt
+              : null,
         }
       : null;
   } catch {
@@ -443,9 +447,14 @@ function parseSignOutTime(signal: string): number {
 function discardFullTestsStartedBy(signedOutAt: number): void {
   const isOver = (startedAt: number | null | undefined) => startedAt == null || startedAt <= signedOutAt;
 
+  // Read both before removing either: an older session has its start time in the timer entry only.
+  const timerStartedAt = readFullTestTimerStartedAt();
+  const session = readFullTestSession() ?? { fullTestTimerStartedAt: null };
+  const { fullTestTimerStartedAt: sessionStartedAt = timerStartedAt } = session;
+
   if (isOver(useAppFlowStore.getState().fullTestTimerStartedAt)) useAppFlowStore.setState(NO_FULL_TEST);
-  if (isOver(readFullTestTimerStartedAt())) persistFullTestTimerStartedAt(null);
-  if (isOver(readFullTestSession()?.fullTestTimerStartedAt)) persistFullTestSession(null);
+  if (isOver(timerStartedAt)) persistFullTestTimerStartedAt(null);
+  if (isOver(sessionStartedAt)) persistFullTestSession(null);
 }
 
 /**

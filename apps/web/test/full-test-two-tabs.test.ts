@@ -167,6 +167,53 @@ describe("Full Test open in two tabs", () => {
       assert.equal(values.get(TIMER_KEY), nextUserTimer);
       assert.equal(tabs.storeB.getState().task2EssayContent, NEXT_ESSAY);
     });
+
+    /** Sessions saved before the start time was part of them have only the separate timer entry. */
+    function removeStartTimeFromSavedSession() {
+      const { fullTestTimerStartedAt, ...session } = JSON.parse(values.get(SESSION_KEY) ?? "{}");
+      assert.equal(String(fullTestTimerStartedAt), values.get(TIMER_KEY));
+      values.set(SESSION_KEY, JSON.stringify(session));
+    }
+
+    it("keeps the next user's test when it was saved without its start time", async () => {
+      await signOutAndLetNextUserStart();
+      removeStartTimeFromSavedSession();
+      const saved = new Map(values);
+
+      browser.deliverEvents();
+
+      assert.deepEqual(values, saved);
+      assert.match(values.get(SESSION_KEY) ?? "", new RegExp(NEXT_ESSAY));
+    });
+
+    it("removes a test saved without its start time when the timer is of the user who left", () => {
+      removeStartTimeFromSavedSession();
+
+      tabB.window.localStorage.setItem(SIGN_OUT_KEY, String(now));
+      browser.deliverEvents();
+
+      assert.equal(values.has(SESSION_KEY), false);
+      assert.equal(values.has(TIMER_KEY), false);
+    });
+
+    it("removes an old test of unknown start time saved over the next user's", async () => {
+      tabs.storeA.setState({ fullTestTimerStartedAt: null });
+      await signOutAndLetNextUserStart();
+      keepWorkingInTabA();
+
+      browser.deliverEvents();
+
+      assert.equal(values.has(SESSION_KEY), false);
+    });
+
+    it("removes a saved test it cannot read", async () => {
+      await signOutAndLetNextUserStart();
+      values.set(SESSION_KEY, `{"task2EssayContent":"${ESSAY}"}`);
+
+      browser.deliverEvents();
+
+      assert.equal(values.has(SESSION_KEY), false);
+    });
   });
 
   // A tab still on an older version sends "1" instead of the time.
