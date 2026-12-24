@@ -296,6 +296,11 @@ Sau quyết định kiến trúc clean-slate (chỉ giữ lại dữ liệu `wri
    - Cấu hình bổ sung Cloudflare WAF rate limiting rules cho:
      - `POST /telemetry/wait-event`: `30` req/phút (30 rpm).
      - Admin surface generation (`POST /admin/questions/:id/generate-*`): `2` req/phút (2 rpm).
+8. **Đối chiếu cấu hình Worker production** (ba mục đầu từng sai trên Staging ngày 2026-12-24):
+   - **R2:** bucket gắn với `R2_BUCKET` phải đúng là bucket mà `cms.writebuddy.io.vn` phục vụ, và `R2_PUBLIC_URL` trỏ về đó. Sai thì tải ảnh lên báo thành công nhưng ảnh trả 404.
+   - **SePay:** đã đặt `SEPAY_BANK_CODE` và `SEPAY_ACCOUNT_NUMBER`. Thiếu thì API không báo lỗi nhưng QR thanh toán không hiện.
+   - **AI:** khóa đang dùng gọi được model `deepseek-v4-flash` (mặc định khi không đặt `LEARNING_CONTENT_MODEL`). Không gọi được thì hướng dẫn viết, collocation và bài mẫu trả 503.
+   - **Paywall:** kiểm tra bản web production hiện tại có build với `VITE_PAYWALL_DISABLED=true` không, rồi build bản mới cùng giá trị. Biến này chỉ có tác dụng lúc build.
 
 ### 5.2. Quy Trình Clean-Slate Questions-Only ETL
 

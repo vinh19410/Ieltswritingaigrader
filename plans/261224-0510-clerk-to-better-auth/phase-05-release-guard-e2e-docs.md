@@ -1,7 +1,7 @@
 ---
 phase: 5
 title: "Chốt chặn phát hành, e2e và tài liệu"
-status: in-progress
+status: completed
 depends_on: [4]
 ---
 
@@ -12,7 +12,7 @@ depends_on: [4]
 - **Chốt chặn và script e2e:** đã commit ở `968b4b2` và `323d375`. Khai báo biến trong `turbo.json`, để chốt chạy cả khi gọi thẳng `turbo run build --filter=@writebuddy/web`, ở `d7a2e7e`.
 - **Tài liệu:** đã sửa theo code. `docs/docker-hub-vps-deploy-runbook.md` được thêm vào phạm vi.
 - **Kiểm thử của Tester tại `aaecf03`, đều đạt:** typecheck 10/10 task, build 7/7, lint migration, `test:deploy-workflow` 36/36, contracts 135, domain 4, db-d1 13, web 387, `apps/api` 1234, `apps/api-worker` 208; trình duyệt headless với API local 25/25.
-- **Còn lại để đóng pha:** ô `pnpm test:e2e` bên dưới. Script `create-e2e-auth-state.mjs` cũng **chưa** chạy với Staging; việc đó là mục 11 của [pha 6](phase-06-staging-rollout.md#danh-sách-nghiệm-thu).
+- **Đóng pha tại `367d833`:** ô `pnpm test:e2e` đã đạt, mọi tiêu chí bên dưới đủ. `create-e2e-auth-state.mjs` đã chạy được với Staging; bộ e2e đầy đủ trên Staging thì chưa, xem mục 11 của [pha 6](phase-06-staging-rollout.md#kết-quả-nghiệm-thu-2026-12-24).
 
 ## Mục tiêu
 
@@ -71,10 +71,8 @@ Phần mô tả VPS và `apps/api` **giữ nguyên Clerk**; ghi rõ "API VPS (Cl
 - [x] Chốt chạy với API production hiện tại → thoát khác 0. Đã chạy ngày 2026-12-24: HTTP 404, mã thoát 1.
 - [x] Chốt chạy với API local → thoát 0. Test có đủ: 404, 503, HTML 200, JSON sai, timeout. Ngày 2026-12-24: chạy với `apps/api-worker` thật qua `wrangler dev`, mã thoát 0; `check-web-auth-backend.test.mjs` đạt 26/26, có đủ năm trường hợp.
 - [x] `CF_PAGES_BRANCH=main` và `WORKERS_CI_BRANCH=main` kích hoạt chốt; nhánh khác thì không. Test `command line: main is checked, other branches and local builds are not` đạt với cả hai biến.
-- [ ] `pnpm test:e2e` xanh với `PLAYWRIGHT_AUTH_STATE=none`. *Chưa có kết quả của đúng lệnh này; 25/25 trên trình duyệt headless là lần chạy khác.*
+- [x] `pnpm test:e2e` xanh với `PLAYWRIGHT_AUTH_STATE=none`. Ngày 2026-12-24 tại `367d833`: 2/2 đạt (Chromium, `tests/e2e/full-test.spec.ts`). Các route API được giả lập, nên kết quả này **không** chứng minh đăng nhập thật; phần đó là pha 6.
 - [x] Mọi chỗ còn chữ Clerk trong `docs/` và README đều nói về API VPS, việc chuyển đổi hoặc lịch sử.
-
-Người chạy `pnpm test:e2e` đánh dấu ô còn trống kèm kết quả.
 
 ## Lệnh kiểm tra
 

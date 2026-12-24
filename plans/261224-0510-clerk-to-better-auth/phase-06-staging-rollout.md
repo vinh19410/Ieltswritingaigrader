@@ -1,7 +1,7 @@
 ---
 phase: 6
 title: "Đưa lên Staging và nghiệm thu"
-status: pending
+status: in-progress
 depends_on: [5]
 ---
 
@@ -60,7 +60,38 @@ Không sửa code ứng dụng. Chỉ thêm `plans/reports/` cho báo cáo nghi�
 | 15 | **Bắt buộc (từ pha 4).** Trang thanh toán đang mở khi đơn được xác nhận | Trang tự cập nhật qua SSE |
 | 16 | **Bắt buộc (từ pha 4).** Mở `/sso-callback` với nonce sai | Không gọi API đổi mã; màn hình hiện lỗi |
 
-Mục 12–16 là năm tiêu chí của [pha 4](phase-04-web-auth.md#tiêu-chí-nghiệm-thu) chưa được đánh dấu. Tại `aaecf03`, mục 12, 13, 14, 16 đã đạt ở local bằng trình duyệt headless; mục 15 chưa chạy. Kết quả local không thay cho Staging. **Cả năm phải đạt trên Staging trước khi merge `feat/better-auth` vào `develop`.** Đạt thì đánh dấu ở pha 4 và chuyển pha 4 sang `completed`.
+Mục 12–16 là năm tiêu chí của [pha 4](phase-04-web-auth.md#tiêu-chí-nghiệm-thu) và là điều kiện để merge `feat/better-auth` vào `develop`. Cả năm đã đạt trên Staging ngày 2026-12-24.
+
+## Kết quả nghiệm thu (2026-12-24)
+
+Bản `367d833` trên Staging, Chromium. Mục 12, 13, 14, 16 chạy bằng Playwright headless. Báo cáo và ảnh của Tester lưu ngoài repo, trong `qa-evidence/better-auth-staging/`. Dòng ghi **[Chief]** là số đo hoặc kiểm tra do Chief báo lại, không có trong thư mục đó.
+
+| # | Kết quả | Ghi chú |
+| --- | --- | --- |
+| 1 | Đạt | HTTP 200 `{"ok":true}` |
+| 2 | **Đạt một phần** | Chromium đạt. Safari chưa chạy: máy kiểm thử thiếu thư viện hệ thống cho WebKit |
+| 3 | Đạt, **thiếu số CPU** | **[Chief]** 44 request, không có `exceededCpu`. Thời gian phản hồi của đăng nhập: trung vị 0,55 giây, cao nhất 1,06 giây; đây **không phải** thời gian CPU. Trung vị và cao nhất của CPU chưa ghi được |
+| 4 | Chưa chạy | Chưa có Google OAuth client |
+| 5 | Chưa chạy | Chưa có khoá gửi email |
+| 6 | Đạt | 58 lần 401, từ lần 59 trả 429 kèm `Retry-After`; hết thời gian chờ thì đăng nhập lại được. **[Chief]** Khoá trong `auth_rate_limits` là IP thật |
+| 7 | Chưa chạy | Discord |
+| 8 | Đạt | Nộp một bài, nhận điểm. Đơn thanh toán và SSE: xem mục 15. Nội dung hướng dẫn trả 503, xem lỗi (b) |
+| 9 | **Đạt một phần** | Admin vào được. Người thường nhận 403 và không thấy nội dung admin, nhưng URL `/admin` giữ nguyên, không chuyển hướng như tiêu chí |
+| 10 | **Đạt một phần** | Đổi tên đạt ở menu; chưa ghi nhận kiểm tra bảng xếp hạng. Ảnh không hiện, xem lỗi (a) |
+| 11 | **Đạt một phần** | `create-e2e-auth-state.mjs` đăng nhập và lưu phiên được. Chưa chạy bộ e2e trên Staging |
+| 12 | Đạt | Mật khẩu cũ bị từ chối, mật khẩu mới vào được, link đã dùng bị từ chối, tab cũ bị đăng xuất. Link đặt lại dùng mã do Chief chèn sẵn vào D1, **không đi qua email thật**. Chạy theo từng đoạn; báo cáo không ghi bước hoàn thành onboarding |
+| 13 | Đạt | Chặn API 10 giây: không bị đăng xuất, còn token. Bỏ chặn: dùng tiếp được mà không phải tải lại |
+| 14 | Đạt | Một lần tải `/sign-in`, token bị xoá, không lặp trong 12 giây |
+| 15 | Đạt | Trang tự chuyển sang thành công. Webhook SePay **giả lập**, không có giao dịch thật |
+| 16 | Đạt | 0 request đổi mã, màn hình lỗi hiện |
+
+**Lỗi cấu hình Staging, không do code auth:**
+
+- **(a) Ảnh đại diện 404.** `R2_PUBLIC_URL` trỏ `cms.writebuddy.io.vn`, còn bucket Staging không có tên miền công khai. **[Chief]**
+- **(b) Hướng dẫn viết, collocation, bài mẫu trả 503.** Khoá AI của Staging không dùng được model `deepseek-v4-flash`.
+- **(c) QR thanh toán không hiện.** Staging chưa đặt `SEPAY_BANK_CODE` và `SEPAY_ACCOUNT_NUMBER`, nên URL QR có `bank=&acc=` rỗng (`buildSepayQrUrl` trong `apps/api-worker/src/services/payment-service.ts`). **[Chief]** Nhà cung cấp trả "Tài khoản ngân hàng phải chứa chữ hoặc số"; có số tài khoản thì trả PNG. Báo cáo của Tester quy lỗi cho phản hồi của nhà cung cấp; kết luận đó không đúng.
+
+**Còn lại để đóng pha:** mục 4, 5, 7; Safari (2); số CPU (3); chuyển hướng `/admin` hoặc sửa tiêu chí (9); ảnh đại diện (10); e2e trên Staging (11).
 
 ## Failure modes
 

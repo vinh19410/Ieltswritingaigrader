@@ -1,7 +1,7 @@
 ---
 phase: 4
 title: "Auth trên web"
-status: in-progress
+status: completed
 depends_on: [2, 3]
 ---
 
@@ -89,17 +89,17 @@ createAuthClient({
 
 ## Tiêu chí nghiệm thu
 
-Chỉ đánh dấu mục đã kiểm chứng đúng như tiêu chí yêu cầu. "Kịch bản Node" là chạy module web thật với API local (30/30 mục đạt, 2026-12-24); nó không thấy giao diện nên không thay cho trình duyệt.
+Chỉ đánh dấu mục đã kiểm chứng đúng như tiêu chí yêu cầu. "Kịch bản Node" là chạy module web thật với API local (30/30 mục đạt, 2026-12-24); nó không thấy giao diện nên không thay cho trình duyệt. Năm mục cuối đạt trên Staging ngày 2026-12-24, Chromium headless, bản `367d833`; số mục trong ngoặc là của [pha 6](phase-06-staging-rollout.md#kết-quả-nghiệm-thu-2026-12-24).
 
 - [x] `git grep -il clerk -- apps/web` không còn kết quả; bundle trong `dist` không chứa `clerk`.
 - [x] Đủ khoá i18n ở cả `en` và `vi`. So khoá của cả 7 namespace.
-- [ ] Chạy tay ở local với API thật: đăng ký → làm onboarding → đăng xuất → đăng nhập → quên mật khẩu (link in ra console API) → đặt lại → tab cũ bị đăng xuất ở lần gọi API kế tiếp. *Chưa chạy trên trình duyệt; các lời gọi API của cả chuỗi đạt trong kịch bản Node.*
-- [ ] Tắt API rồi tải lại trang: không bị đăng xuất; bật lại thì tự vào được. *Chưa chạy trên trình duyệt; đạt trong unit test và kịch bản Node (giả lập mất kết nối, không tắt API).*
-- [ ] Token hết hiệu lực: chuyển về đăng nhập đúng một lần, không lặp. *Chưa chạy trên trình duyệt; kịch bản Node: 3 lời gọi cùng nhận 401, chuyển trang 1 lần.*
-- [ ] Trang thanh toán vẫn nhận cập nhật SSE. *Chưa mở trang; kịch bản Node: `watchCheckoutOrder` nhận `payment_confirmed` qua SSE với Bearer, không phải hỏi lại định kỳ.*
-- [ ] Nonce sai: không gọi API đổi mã, hiện lỗi. *Unit test xác nhận không gọi API; chưa nhìn thấy màn hình lỗi.*
+- [x] Chạy tay ở local với API thật: đăng ký → làm onboarding → đăng xuất → đăng nhập → quên mật khẩu (link in ra console API) → đặt lại → tab cũ bị đăng xuất ở lần gọi API kế tiếp. *(Mục 12) Local: cả chuỗi đạt tại `aaecf03`. Staging: chạy theo từng đoạn, không phải một chuỗi liền; báo cáo Staging không ghi bước hoàn thành onboarding. **Giới hạn:** link đặt lại dùng mã do Chief chèn sẵn vào D1, KHÔNG đi qua email thật.*
+- [x] Tắt API rồi tải lại trang: không bị đăng xuất; bật lại thì tự vào được. *(Mục 13) Chặn request tới API ngay trong trình duyệt, không tắt API: vẫn ở `/questions`, còn token, có thông báo đang thử lại.*
+- [x] Token hết hiệu lực: chuyển về đăng nhập đúng một lần, không lặp. *(Mục 14) Token bị thu hồi do đặt lại mật khẩu: một lần tải `/sign-in`, token bị xoá, đứng yên trong 12 giây theo dõi.*
+- [x] Trang thanh toán vẫn nhận cập nhật SSE. *(Mục 15) Trang tự chuyển sang thành công, không tải lại. **Giới hạn:** webhook SePay là giả lập, không có giao dịch thật.*
+- [x] Nonce sai: không gọi API đổi mã, hiện lỗi. *(Mục 16) 0 request tới `one-time-token/verify`, màn hình lỗi hiện. Chưa chạy đối chứng với nonce đúng.*
 
-**Cập nhật tại `aaecf03`:** Tester đã chạy trình duyệt headless với API local. Mục 12, 13, 14, 16 của pha 6 đạt ở local; mục 15 (SSE thanh toán) chưa chạy. Ghi chú in nghiêng ở trên là trạng thái trước lần chạy này. Năm mục chưa đánh dấu là **mục bắt buộc 12–16 của [pha 6](phase-06-staging-rollout.md#danh-sách-nghiệm-thu)**, phải đạt trên Staging trước khi merge vào `develop`. Pha này giữ `in-progress` tới lúc đó.
+**Đóng pha:** năm mục bắt buộc 12–16 đã đạt trên Staging nên pha chuyển sang `completed`. Safari, Google và email thật chưa được thử; các việc đó nằm ở pha 6.
 
 ## File sửa ngoài danh sách
 

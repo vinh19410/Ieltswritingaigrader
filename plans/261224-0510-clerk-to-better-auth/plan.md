@@ -22,14 +22,16 @@ Ký hiệu nguồn: **[SPIKE]** = tôi chạy thử ngoài repo ngày 2026-12-24
 
 ## Các pha
 
-| Pha | File | Nội dung | Phụ thuộc | Rủi ro (khả năng × tác động) |
-| --- | --- | --- | --- | --- |
-| 1 | [phase-01-d1-schema-and-dependencies.md](phase-01-d1-schema-and-dependencies.md) | Migration D1, đổi `clerk_id`, bỏ webhook Clerk, thêm gói | không | thấp × cao |
-| 2 | [phase-02-api-auth-core.md](phase-02-api-auth-core.md) | Better Auth trong Worker, middleware, Google, email, Discord, rate limit | 1 | vừa × cao |
-| 3 | [phase-03-api-user-data-and-clerk-removal.md](phase-03-api-user-data-and-clerk-removal.md) | Admin users, tra email, bình luận công khai, avatar; gỡ `@clerk/backend` | 2 | vừa × vừa |
-| 4 | [phase-04-web-auth.md](phase-04-web-auth.md) | Thay toàn bộ Clerk trong web, thêm quên/đặt lại mật khẩu | 2, 3 (chỉ hợp đồng API bên dưới) | vừa × cao |
-| 5 | [phase-05-release-guard-e2e-docs.md](phase-05-release-guard-e2e-docs.md) | Chốt chặn phát hành, e2e, tài liệu | 4 | thấp × cao |
-| 6 | [phase-06-staging-rollout.md](phase-06-staging-rollout.md) | Đưa lên Staging và nghiệm thu | 5 + việc của chủ dự án | vừa × vừa |
+| Pha | File | Nội dung | Phụ thuộc | Rủi ro (khả năng × tác động) | Trạng thái |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [phase-01-d1-schema-and-dependencies.md](phase-01-d1-schema-and-dependencies.md) | Migration D1, đổi `clerk_id`, bỏ webhook Clerk, thêm gói | không | thấp × cao | done |
+| 2 | [phase-02-api-auth-core.md](phase-02-api-auth-core.md) | Better Auth trong Worker, middleware, Google, email, Discord, rate limit | 1 | vừa × cao | done |
+| 3 | [phase-03-api-user-data-and-clerk-removal.md](phase-03-api-user-data-and-clerk-removal.md) | Admin users, tra email, bình luận công khai, avatar; gỡ `@clerk/backend` | 2 | vừa × vừa | done |
+| 4 | [phase-04-web-auth.md](phase-04-web-auth.md) | Thay toàn bộ Clerk trong web, thêm quên/đặt lại mật khẩu | 2, 3 (chỉ hợp đồng API bên dưới) | vừa × cao | completed |
+| 5 | [phase-05-release-guard-e2e-docs.md](phase-05-release-guard-e2e-docs.md) | Chốt chặn phát hành, e2e, tài liệu | 4 | thấp × cao | completed |
+| 6 | [phase-06-staging-rollout.md](phase-06-staging-rollout.md) | Đưa lên Staging và nghiệm thu | 5 + việc của chủ dự án | vừa × vừa | **in-progress** |
+
+Tính đến 2026-12-24, bản `367d833`: mục bắt buộc 12–16 đã đạt trên Staging. Pha 6 còn mở, xem [kết quả nghiệm thu](phase-06-staging-rollout.md#kết-quả-nghiệm-thu-2026-12-24).
 
 ```text
 1 ──► 2 ──► 3 ──► 4 ──► 5 ──► 6 (cần chủ dự án)
@@ -225,6 +227,17 @@ Không việc nào chặn code (pha 1–5).
 2. Web production có tự build từ `main`? Mặc định: coi như **có**, nên không merge.
 3. Web Staging `writebuddy-staging` được deploy bằng cách nào? Repo không có workflow hay tài liệu. Fullstack Dev hỏi Chief trước pha 6.
 4. Bật xác minh email trước production? Đề xuất: có.
+
+## Việc sau merge
+
+**Khoá merge `develop` → `main` vẫn giữ nguyên** tới giờ cutover, xem [mục (g)](#g-thứ-tự-phát-hành).
+
+Bốn góp ý P3 của Code Reviewer tại `367d833`, không chặn merge vào `develop`. Đường dẫn tính từ `apps/web/src/app/`.
+
+- [ ] **P3-C (làm trước):** `app-flow-store.ts:264` và `use-full-test-submission.ts`. Kết quả chấm về sau khi đã huỷ bài sẽ đưa bài cũ trở lại ở tab khác.
+- [ ] **P3-A:** `app-flow-store.ts:402-405`. Tín hiệu huỷ đến muộn xoá bài đã lưu của người dùng kế tiếp.
+- [ ] **P3-B:** `app-flow-store.ts:391`. `resetFullTest()` nằm ngoài `try`.
+- [ ] **P3-D:** `auth/auth-error-message.ts:4` thiếu mã `FAILED_TO_CREATE_USER`; `revisionEssayContent` còn ở tab khác sau khi đăng xuất.
 
 ## Cập nhật của Chief (2026-12-24, tra Cloudflare chỉ đọc)
 
