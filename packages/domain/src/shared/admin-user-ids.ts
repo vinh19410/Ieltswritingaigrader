@@ -1,5 +1,6 @@
 /**
- * Parse an env CSV of Clerk user ids into a Set.
+ * Parse an env CSV of user ids into a Set: Better Auth `auth_users.id` values on
+ * the API Worker, Clerk user ids on the legacy VPS API.
  * Empty / missing / whitespace-only tokens → empty set (fail-closed).
  */
 function parseCsvUserIds(value?: string | null): Set<string> {
