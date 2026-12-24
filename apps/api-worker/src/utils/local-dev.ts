@@ -74,10 +74,10 @@ const buildUploadPayload = (p: LocalUploadSignParams) =>
   textEncoder.encode(`${p.objectKey}\n${p.contentType}\n${p.sizeBytes}\n${p.expiresEpochMs}`);
 
 async function importLocalUploadHmacKey(
-  env: Pick<WorkerEnv, 'CLERK_SECRET_KEY' | 'INTERNAL_SERVICE_TOKEN'>,
+  env: Pick<WorkerEnv, 'BETTER_AUTH_SECRET' | 'INTERNAL_SERVICE_TOKEN'>,
 ): Promise<CryptoKey> {
   const secret =
-    env.CLERK_SECRET_KEY?.trim() ||
+    env.BETTER_AUTH_SECRET?.trim() ||
     env.INTERNAL_SERVICE_TOKEN?.trim() ||
     LOCAL_DEV_FALLBACK_HMAC_KEY;
   return crypto.subtle.importKey(
@@ -91,7 +91,7 @@ async function importLocalUploadHmacKey(
 
 export async function signLocalUploadParams(
   params: LocalUploadSignParams,
-  env: Pick<WorkerEnv, 'CLERK_SECRET_KEY' | 'INTERNAL_SERVICE_TOKEN'>,
+  env: Pick<WorkerEnv, 'BETTER_AUTH_SECRET' | 'INTERNAL_SERVICE_TOKEN'>,
 ): Promise<string> {
   const key = await importLocalUploadHmacKey(env);
   const bytes = new Uint8Array(await crypto.subtle.sign('HMAC', key, buildUploadPayload(params)));
@@ -103,7 +103,7 @@ export async function signLocalUploadParams(
 export async function verifyLocalUploadParams(
   params: LocalUploadSignParams,
   signatureHex: string,
-  env: Pick<WorkerEnv, 'CLERK_SECRET_KEY' | 'INTERNAL_SERVICE_TOKEN'>,
+  env: Pick<WorkerEnv, 'BETTER_AUTH_SECRET' | 'INTERNAL_SERVICE_TOKEN'>,
 ): Promise<boolean> {
   const normalized = signatureHex.trim().toLowerCase();
   if (!HEX_SHA256_RE.test(normalized)) return false;

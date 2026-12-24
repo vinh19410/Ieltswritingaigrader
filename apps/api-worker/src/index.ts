@@ -5,6 +5,7 @@ import { d1ModeMiddleware } from './middleware/d1-mode';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { handleEventsQueueBatch } from './queues/events-consumer';
 import type { EventsQueueMessage } from './queues/queue-types';
+import { createAuthRoutes } from './routes/auth/auth-routes';
 import { createGradingJobRoutes } from './routes/grading/grading-jobs';
 import { createGradingSubmitRoutes } from './routes/grading/grading-submit';
 import { createAdminCoreRoutes } from './routes/admin/admin-core';
@@ -21,6 +22,7 @@ import { createLocalMediaRoutes } from './routes/public/local-media';
 import { createVocabularyRoutes } from './routes/public/vocabulary';
 import { createWritingQuestionsRoutes } from './routes/public/writing-questions';
 import { createUploadPresignRoutes } from './routes/uploads/presign';
+import { createAvatarRoutes } from './routes/user/avatar';
 import { createFeedbackRoutes } from './routes/user/feedback';
 import { createOnboardingRoutes } from './routes/user/onboarding';
 import { createQuotaRoutes } from './routes/user/quota';
@@ -29,7 +31,6 @@ import { createSubmissionsRoutes } from './routes/user/submissions';
 import { createTelemetryRoutes } from './routes/user/telemetry';
 import { createTrackingRoutes } from './routes/user/tracking';
 import { createUserSettingsRoutes } from './routes/user/user-settings';
-import { createClerkWebhookRoutes } from './routes/webhooks/clerk-webhook';
 import type { AppEnv, WorkerDeps } from './types';
 
 export { PaymentSessionDO } from './durable-objects/payment-session-do';
@@ -50,9 +51,13 @@ export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
   instance.route('/', createVocabularyRoutes());
   instance.route('/', createEmailLeadsRoutes(deps));
 
+  // Better Auth endpoints and the Google sign-in bridge
+  instance.route('/', createAuthRoutes());
+
   // Authenticated User CRUD routes (Phase 01b, all first-primary)
   instance.route('/', createQuotaRoutes(deps));
   instance.route('/', createUserSettingsRoutes(deps));
+  instance.route('/', createAvatarRoutes(deps));
   instance.route('/', createOnboardingRoutes(deps));
   instance.route('/', createSubmissionsRoutes(deps));
   instance.route('/', createSharedSubmissionsRoutes(deps));
@@ -64,7 +69,6 @@ export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
   instance.route('/', createPaymentOrderRoutes(deps));
   instance.route('/', createSubscriptionRoutes(deps));
   instance.route('/', createSepayWebhookRoutes(deps));
-  instance.route('/', createClerkWebhookRoutes(deps));
 
   // Direct-to-R2 Uploads & Async Grading Workflows (Phase 02 P2-B1, all first-primary)
   instance.route('/', createUploadPresignRoutes(deps));

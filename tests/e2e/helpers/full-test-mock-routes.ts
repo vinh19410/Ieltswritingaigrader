@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { AUTH_TOKEN_STORAGE_KEY } from '../../../apps/web/src/app/auth/auth-token-store';
 
 const TASK1_CHART_DATA_URI = `data:image/svg+xml;utf8,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 240" width="560" height="240">
@@ -139,42 +140,42 @@ export function buildCompletedFullTestResponse(task1Content: string, task2Conten
   };
 }
 
+function buildMockSession(now: number) {
+  const createdAt = new Date(now - 86400000).toISOString();
+  return {
+    session: {
+      id: 'session_test123',
+      userId: 'user_test123',
+      token: 'e2e-mock-token',
+      expiresAt: new Date(now + 86400000).toISOString(),
+      createdAt,
+      updatedAt: createdAt,
+    },
+    user: {
+      id: 'user_test123',
+      name: 'Nguyễn Minh',
+      email: 'minh.nguyen@writebuddy.test',
+      emailVerified: true,
+      image: null,
+      createdAt,
+      updatedAt: createdAt,
+    },
+  };
+}
+
 export async function installFullTestMocks(page: Page, options?: { submitDelayMs?: number }) {
   const now = Date.now();
-  const exp = Math.floor(now / 1000) + 3600;
-  const fakeJwtPayload = Buffer.from(
-    JSON.stringify({ exp, iat: Math.floor(now / 1000) - 60, sub: 'user_test123', sid: 'sess_test123' }),
-  ).toString('base64url');
-  const fakeJwt = `eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.${fakeJwtPayload}.fakesig`;
-
   const corsHeaders = {
-    'access-control-allow-origin': 'http://localhost:9000',
-    'access-control-allow-credentials': 'true',
+    'access-control-allow-origin': '*',
     'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
-    'access-control-allow-headers': '*',
+    // A wildcard does not cover Authorization.
+    'access-control-allow-headers': '*, Authorization',
   };
 
-  await page.addInitScript(() => {
+  await page.addInitScript((tokenKey) => {
     Element.prototype.requestFullscreen = async () => {};
-  });
-
-  await page.route('**/v1/client**', async (route) => {
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: corsHeaders });
-    if (route.request().url().includes('/tokens')) {
-      return route.fulfill({ status: 200, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ object: 'token', jwt: fakeJwt }) });
-    }
-    const mockUser = {
-      id: 'user_test123', object: 'user', first_name: 'Minh', last_name: 'Nguyễn', image_url: '', has_image: false,
-      primary_email_address_id: 'idn_1', email_addresses: [{ id: 'idn_1', object: 'email_address', email_address: 'minh.nguyen@writebuddy.test', verification: { status: 'verified', strategy: 'email_code' }, linked_to: [] }],
-      phone_numbers: [], web3_wallets: [], passkeys: [], external_accounts: [], enterprise_accounts: [], organization_memberships: [],
-      public_metadata: {}, unsafe_metadata: {}, last_sign_in_at: now, created_at: now - 86400000, updated_at: now,
-    };
-    const mockClient = {
-      object: 'client', id: 'client_test123', last_active_session_id: 'sess_test123', created_at: now - 86400000, updated_at: now,
-      sessions: [{ id: 'sess_test123', object: 'session', status: 'active', expire_at: now + 86400000, abandon_at: now + 86400000 * 7, last_active_at: now, user: mockUser, public_user_data: { first_name: 'Minh', last_name: 'Nguyễn', identifier: 'minh.nguyen@writebuddy.test', user_id: 'user_test123' }, last_active_token: { object: 'token', jwt: fakeJwt } }],
-    };
-    await route.fulfill({ status: 200, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ response: mockClient, client: mockClient }) });
-  });
+    window.localStorage.setItem(tokenKey, 'e2e-mock-token');
+  }, AUTH_TOKEN_STORAGE_KEY);
 
   await page.route('http://localhost:9001/**', async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: corsHeaders });
@@ -182,6 +183,7 @@ export async function installFullTestMocks(page: Page, options?: { submitDelayMs
     const json = (body: unknown, extraHeaders?: Record<string, string>) =>
       route.fulfill({ status: 200, contentType: 'application/json', headers: { ...corsHeaders, ...extraHeaders }, body: JSON.stringify(body) });
 
+    if (url.pathname === '/api/auth/get-session') return json(buildMockSession(now));
     if (url.pathname === '/onboarding/status') return json({ completed: true, targetBand: 7.0 });
     if (url.pathname === '/quota') return json({ remaining: 5, total: 5, resetAt: new Date(now + 86400000).toISOString() });
     if (url.pathname === '/user-settings') return json({ targetBand: 7.0, emailNotifications: true });

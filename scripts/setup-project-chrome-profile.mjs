@@ -5,10 +5,10 @@ import { stdin as input, stdout as output } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import { DEFAULT_AUTH_STATE_PATH, assertGitIgnored, writeAuthState } from './create-e2e-auth-state.mjs';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const defaultProfileDir = path.join(projectRoot, '.playwright', 'chrome-profile', 'writebuddy');
-const defaultStorageState = path.join(projectRoot, '.playwright', 'auth', 'writebuddy-storage-state.json');
 
 const args = parseArgs(process.argv.slice(2));
 
@@ -24,13 +24,14 @@ const profileDir = path.resolve(
 );
 const storageStatePath = path.resolve(
   projectRoot,
-  args['storage-state'] ?? process.env.PLAYWRIGHT_AUTH_STATE ?? defaultStorageState,
+  args['storage-state'] ?? process.env.PLAYWRIGHT_AUTH_STATE ?? DEFAULT_AUTH_STATE_PATH,
 );
 const headless = Boolean(args.headless) || process.env.CI === 'true' || process.env.PLAYWRIGHT_HEADLESS === '1';
 const waitForUser = !args['no-wait'] && !headless && input.isTTY;
 
+// The saved state holds the session token.
+await assertGitIgnored(storageStatePath);
 await mkdir(profileDir, { recursive: true });
-await mkdir(path.dirname(storageStatePath), { recursive: true });
 
 console.log('[profile] launching project Chrome profile');
 console.log(`[profile] dir: ${path.relative(projectRoot, profileDir)}`);
@@ -55,7 +56,7 @@ try {
     rl.close();
   }
 
-  await context.storageState({ path: storageStatePath });
+  await writeAuthState(storageStatePath, await context.storageState());
   console.log(`[profile] saved auth state: ${path.relative(projectRoot, storageStatePath)}`);
 } finally {
   await context.close();
@@ -90,7 +91,7 @@ function printHelp() {
 Options:
   --url <url>                 URL to open before saving state
   --profile-dir <path>        Project Chrome user-data-dir
-  --storage-state <path>      Playwright storage state output
+  --storage-state <path>      Playwright storage state output (must be git-ignored)
   --headless                  Run Chrome headless
   --no-wait                   Save state immediately
   --help                      Show this help

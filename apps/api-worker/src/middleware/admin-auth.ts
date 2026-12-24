@@ -33,7 +33,7 @@ export function resolveAdminRole(
 
 /**
  * Role-based admin authorization middleware.
- * Must run AFTER `clerkAuth` (missing `userId` -> 401).
+ * Must run AFTER `createAuthMiddleware` (missing `userId` -> 401).
  * Defaults to `['admin']` when called with no arguments.
  */
 export function requireAdminRoles(...roles: AdminRole[]): MiddlewareHandler<AppEnv> {

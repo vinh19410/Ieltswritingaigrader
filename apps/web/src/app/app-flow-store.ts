@@ -26,6 +26,7 @@ export type QuestionSummary = {
 
 export const FULL_TEST_TIMER_STORAGE_KEY = "wb_full_test_start";
 const FULL_TEST_SESSION_STORAGE_KEY = "wb_full_test_session";
+const FULL_TEST_DISCARD_STORAGE_KEY = "wb_full_test_discard";
 
 type PersistedFullTestSession = {
   task1Question: WritingQuestion;
@@ -381,3 +382,25 @@ export const useAppFlowStore = create<AppFlowState>((set) => ({
     });
   },
 }));
+
+/**
+ * Forgets the Full Test in every open tab. Each tab keeps its own copy and would
+ * save it again on the next keystroke, so clearing the storage is not enough.
+ */
+export function discardFullTestInAllTabs(): void {
+  useAppFlowStore.getState().resetFullTest();
+  try {
+    // Other tabs get an event for the write, even though nothing stays stored.
+    window.localStorage.setItem(FULL_TEST_DISCARD_STORAGE_KEY, "1");
+    window.localStorage.removeItem(FULL_TEST_DISCARD_STORAGE_KEY);
+  } catch {
+    // Storage is full: the other tabs cannot be told, but this one must still go on.
+  }
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key !== FULL_TEST_DISCARD_STORAGE_KEY || event.newValue === null) return;
+    useAppFlowStore.getState().resetFullTest();
+  });
+}

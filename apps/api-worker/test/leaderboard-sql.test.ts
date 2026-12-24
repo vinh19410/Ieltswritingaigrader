@@ -1,8 +1,10 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createD1Client, leaderboardUserIdentities } from '@writebuddy/db-d1';
+import { eq } from 'drizzle-orm';
+import { authUsers, createD1Client } from '@writebuddy/db-d1';
 import type { LeaderboardResponse } from '@writebuddy/contracts';
 import { createApp } from '../src/index';
+import { queryCurrentUserRank, queryLeaderboardPage } from '../src/services/leaderboard-sql';
 import { clearLeaderboardState, seedGrade } from './test-helpers';
 
 const FIXED_NOW = new Date('2026-12-20T12:00:00.000Z');
@@ -25,10 +27,12 @@ describe('Leaderboard SQL & LEADERBOARD_KV on workerd', () => {
     await seedGrade(env.DB, 'c1', 'u_single', 'task2', 8.0, RECENT_T1);
 
     const db = createD1Client(env.DB, 'first-primary');
-    await db.insert(leaderboardUserIdentities).values({
-      userId: 'u_same_ts',
-      displayName: 'Minh Anh',
-      avatarUrl: 'https://img.example.com/ma.png',
+    await db.insert(authUsers).values({
+      id: 'u_same_ts',
+      name: 'Minh Anh',
+      email: 'minh.anh@example.com',
+      image: 'https://img.example.com/ma.png',
+      createdAt: RECENT_T1,
       updatedAt: RECENT_T2,
     });
 
@@ -53,6 +57,37 @@ describe('Leaderboard SQL & LEADERBOARD_KV on workerd', () => {
     ]);
   });
 
+  it('reads the display name live from auth_users, so a rename shows up on the next query', async () => {
+    for (let i = 1; i <= 3; i++) await seedGrade(env.DB, `r${i}`, 'u_rename', 'task2', 7.0, RECENT_T1);
+    const db = createD1Client(env.DB, 'first-primary');
+    await db.insert(authUsers).values({
+      id: 'u_rename',
+      name: 'Old Name',
+      email: 'rename@example.com',
+      createdAt: RECENT_T1,
+      updatedAt: RECENT_T1,
+    });
+    const query = { tab: 'highest_band', period: 'weekly', task: 'all', limit: 20, skip: 0 } as const;
+
+    const before = await queryLeaderboardPage(db, query, FIXED_NOW);
+    expect(before.entries[0]).toMatchObject({ displayName: 'Old Name', avatarUrl: null });
+
+    await db
+      .update(authUsers)
+      .set({ name: 'New Name', image: 'https://img.example.com/new.png' })
+      .where(eq(authUsers.id, 'u_rename'));
+
+    const after = await queryLeaderboardPage(db, query, FIXED_NOW);
+    expect(after.entries[0]).toMatchObject({
+      displayName: 'New Name',
+      avatarUrl: 'https://img.example.com/new.png',
+    });
+    expect(await queryCurrentUserRank(db, query, 'u_rename', FIXED_NOW)).toMatchObject({
+      rank: 1,
+      displayName: 'New Name',
+    });
+  });
+
   it('keeps rank parity between entries and currentUser across tie-breakers, pagination, highest_band, and most_active', async () => {
     for (let i = 1; i <= 4; i++) await seedGrade(env.DB, `c${i}`, 'u_tie_c', 'task2', 7.5, RECENT_T1);
     for (let i = 1; i <= 3; i++) await seedGrade(env.DB, `a${i}`, 'u_tie_a', 'task2', 7.5, RECENT_T1);
@@ -61,7 +96,7 @@ describe('Leaderboard SQL & LEADERBOARD_KV on workerd', () => {
 
     const app = createApp({
       now: () => FIXED_NOW,
-      verifyClerkToken: async (token) => ({ sub: token }),
+      verifyAuthToken: async (token) => ({ sub: token }),
     });
 
     const hbRes = await app.request(
@@ -112,7 +147,7 @@ describe('Leaderboard SQL & LEADERBOARD_KV on workerd', () => {
 
     const app = createApp({
       now: () => FIXED_NOW,
-      verifyClerkToken: async (token) => ({ sub: token }),
+      verifyAuthToken: async (token) => ({ sub: token }),
     });
 
     const weeklyT1 = (await (

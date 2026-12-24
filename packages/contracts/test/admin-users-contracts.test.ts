@@ -57,6 +57,16 @@ describe('admin users contracts', () => {
     })
     assert.equal(ok.success, true)
 
+    const registered = adminUsersListResponseSchema.safeParse({
+      items: [],
+      total: 0,
+      page: 1,
+      limit: 20,
+      totalPages: 0,
+      universe: 'registered',
+    })
+    assert.equal(registered.success, true)
+
     const missing = adminUsersListResponseSchema.safeParse({
       items: [],
       total: 0,

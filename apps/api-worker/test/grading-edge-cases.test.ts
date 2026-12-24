@@ -33,7 +33,7 @@ describe('full_test parallel execution & partial Task 2 refund (P1-3, P2-3)', ()
   it('grades both tasks in parallel via Promise.allSettled (quotaCost = 2)', async () => {
     const launched: GradingWorkflowParams[] = [];
     const app = createApp({
-      verifyClerkToken: async () => ({ sub: 'user_ft_par' }),
+      verifyAuthToken: async () => ({ sub: 'user_ft_par' }),
       createGradingWorkflow: async ({ params }) => { launched.push(params); },
     });
     const fullTestPayload = {
@@ -81,7 +81,7 @@ describe('full_test parallel execution & partial Task 2 refund (P1-3, P2-3)', ()
   it('handles partial Task 2 failure: atomic 1-slot refund (no double refund), ai_usage_logs error, email overallBand=undefined', async () => {
     const launched: GradingWorkflowParams[] = [];
     const app = createApp({
-      verifyClerkToken: async () => ({ sub: 'user_ft_part' }),
+      verifyAuthToken: async () => ({ sub: 'user_ft_part' }),
       createGradingWorkflow: async ({ params }) => { launched.push(params); },
     });
     const fullTestPayload = {

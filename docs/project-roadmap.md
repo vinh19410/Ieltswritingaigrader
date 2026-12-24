@@ -8,7 +8,7 @@ Last updated: 2026-10-01
 
 ## Status
 
-Current state: monorepo with three apps (web, API, blog) plus shared contracts; official workspace release **v0.0.59**. Rebranding to WriteBuddy is largely done (brand name, domain `writebuddy.io.vn`, Astro SEO blog live). Product surface includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Clerk auth, Full Test (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin ops console + users directory + question CRUD + watermark removal + question image upload + generate/review of learning surfaces before publish, Task 1 severity badges, data-grounded Task 1 body-paragraph comments, zoomable question-image lightbox, global product-feedback FAB, durable submission history + progress tracking, leaderboard, onboarding entry test, user settings, and a live paid subscription flow (Sepay VietQR checkout + quota tiers).
+Current state: monorepo with three apps (web, API, blog) plus shared contracts; official workspace release **v0.0.59**. Rebranding to WriteBuddy is largely done (brand name, domain `writebuddy.io.vn`, Astro SEO blog live). Product surface includes sidebar shell, question-first writing flow, direct custom checker on `/questions?tab=custom`, URL-backed sections (TanStack Router), TanStack Query + Zustand state, Better Auth sign-in (web + `apps/api-worker`; the legacy VPS API that still serves production uses Clerk), Full Test (exam-like split UI + client proctoring), standalone task countdown, model-answer sample essays, collocation suggestions, product device guard, typed/file custom grading, sharing/comments, grading report auto-email (deep link; no PDF), admin ops console + users directory + question CRUD + watermark removal + question image upload + generate/review of learning surfaces before publish, Task 1 severity badges, data-grounded Task 1 body-paragraph comments, zoomable question-image lightbox, global product-feedback FAB, durable submission history + progress tracking, leaderboard, onboarding entry test, user settings, and a live paid subscription flow (Sepay VietQR checkout + quota tiers).
 
 **Shipped in v0.0.50 (guide language + T1 inventory + T2 templates):**
 
@@ -95,10 +95,10 @@ The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Ca
 | 3c. Full Test mode | Done | Add the random-only fullscreen 60-minute two-task mock exam flow |
 | 4. Real grading service | In Progress | API grading live (`gpt-5.6-luna` Task 1); eval harness + gates exist; full production-grade acceptance still open |
 | 5. Data model and history | In Progress | Durable submission history + API-backed progress tracking live; full learning-history timeline and durable Full Test history still incomplete |
-| 6. Auth and account flows | Done | Clerk identity, account-scoped submissions/quota/progress, admin users directory, onboarding entry test all live |
+| 6. Auth and account flows | In Progress | Account-scoped submissions/quota/progress, admin users directory, onboarding entry test all live on Clerk. The move to Better Auth is coded on `feat/better-auth`; browser acceptance on Staging and the production cutover remain ([plan](../plans/261224-0510-clerk-to-better-auth/plan.md)) |
 | 7. Pricing and billing | In Progress | Live Sepay VietQR checkout: `POST /payment/orders` + SSE status stream + webhook, subscription tiers with auto-renew + cron lifecycle, quota guard; pricing content and B2B tiers still to finalize |
 | 8. Teacher workflow | Pending | Support educator-facing review and cohort features |
-| 9. Production launch prep | In Progress | Docker Hub/VPS API auto-deploy stable; web + blog on Cloudflare Pages; observability, QA gates, and cleanup remain |
+| 9. Production launch prep | In Progress | Docker Hub/VPS API auto-deploy stable; web served by the Cloudflare Worker `write-buddy`, blog deployed with `deploy:blog` to Cloudflare Pages; observability, QA gates, and cleanup remain |
 | 10. Brand and marketing | In Progress | WriteBuddy brand + domain done; Astro SEO blog live (10 posts); landing page live; social presence ongoing |
 | 11. Public launch | Pending | Beta + public launch in Vietnam market |
 
@@ -139,7 +139,7 @@ The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Ca
 - Make grading deterministic enough for automated regression tests.
 - Decide whether Full Test submissions should become durable history or stay browser-persisted demo state.
 - Replace static drill content with data-backed content (essay history + progress persistence already live).
-- Document web/blog preview-environment workflow on Cloudflare Pages (deploy scripts already exist).
+- Document the web/blog preview-environment workflow, and settle the web deploy target: `deploy:web` (Pages `writebuddy`) and `apps/web/wrangler.toml` (Worker `writebuddy`) both differ from the production Worker `write-buddy`.
 - Grow the SEO content pipeline (Astro Vietnamese IELTS blog is live with an initial post set).
 - Establish KOL/KOC partnerships with IELTS teachers in Vietnam.
 - Launch referral program after initial traction.

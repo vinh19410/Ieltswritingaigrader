@@ -54,6 +54,8 @@ describe('Edge Gateway Security, Unified CORS, Rate Limit & Backend Routing', ()
       ],
     )
     assert.ok(headers['Access-Control-Allow-Headers'].includes('Idempotency-Key'))
+    // Sign-up and password reset send it; without it the browser hides the 503.
+    assert.ok(headers['Access-Control-Allow-Headers'].includes('x-captcha-response'))
     assert.equal(headers['Access-Control-Allow-Headers'], CORS_ALLOW_HEADERS)
     assert.doesNotMatch(JSON.stringify(headers), /x-d1-bookmark/i)
   })

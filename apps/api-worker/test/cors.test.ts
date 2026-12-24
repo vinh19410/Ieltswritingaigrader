@@ -133,7 +133,7 @@ describe('CORS middleware (P0-1)', () => {
   it('attaches CORS + Expose-Headers + Vary: Origin on 200, 401, 404, 429, and 500 responses', async () => {
     const app = createApp();
     const expectedExpose =
-      'X-RateLimit-Remaining, X-RateLimit-Reset, X-RateLimit-Limit, X-WriteBuddy-Maintenance, Retry-After';
+      'X-RateLimit-Remaining, X-RateLimit-Reset, X-RateLimit-Limit, X-WriteBuddy-Maintenance, Retry-After, set-auth-token';
 
     const okRes = await app.fetch(
       new Request('http://localhost:9001/health', {

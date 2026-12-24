@@ -63,7 +63,7 @@ describe('SePay webhook concurrency races & safe timestamp fallback', () => {
     for (const r of responses) expect(r.status).toBe(200);
 
     const [sub] = await db.select().from(subscriptions).where(eq(subscriptions.userId, 'user_1'));
-    const [usr] = await db.select().from(users).where(eq(users.clerkId, 'user_1'));
+    const [usr] = await db.select().from(users).where(eq(users.authUserId, 'user_1'));
     const [txn] = await db.select().from(transactions).where(eq(transactions.sepayId, '9501'));
     const [ord] = await db.select().from(orders).where(eq(orders.id, 'ord_same_id'));
 

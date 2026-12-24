@@ -1,6 +1,7 @@
 import { HTTPException } from 'hono/http-exception';
 import type {
   AdminUserDetail,
+  AdminUserListItem,
   AdminUserPlan,
   AdminUsersListQuery,
   AdminUsersListResponse,
@@ -9,115 +10,122 @@ import type {
   SubmissionListItem,
 } from '@writebuddy/contracts';
 import type { WriteBuddyD1Db } from '@writebuddy/db-d1';
-import type { WorkerEnv } from '../env';
-import type { AdminClerkUserLike, WorkerDeps } from '../types';
-import {
-  buildAnonymousUserItem,
-  getClerkAdminClient,
-  hydrateClerkUsers,
-  isClerkNotFoundError,
-  resolveClerkQueryIds,
-  toAdminUserItem,
-} from './admin-users-clerk';
 import {
   findQuestionImageUrl,
   hasEssaysForUser,
   loadEffectivePlansByUserIds,
 } from './admin-users-plans-sql';
-import { loadLatestGradesByUserIds, queryGradedUsersPage } from './admin-users-sql';
+import {
+  loadLatestGradesByUserIds,
+  queryGradedUsersPage,
+  type LatestGradeRow,
+} from './admin-users-sql';
+import {
+  findAuthUserIdsByQuery,
+  getAuthUser,
+  getAuthUsersByIds,
+  listAuthUsers,
+  type AuthUserRecord,
+} from './auth-user-directory';
 import { resolveEffectiveSubscription } from './lazy-subscription';
 import { getSubmissionForUser, listSubmissionsForUser } from './submission-queries';
 
+const FREE_PLAN: AdminUserPlan = { tier: 'free', status: null, endDate: null };
+
+function toAdminUserItem(
+  user: AuthUserRecord,
+  plan: AdminUserPlan | undefined,
+  grade: LatestGradeRow | undefined,
+): AdminUserListItem {
+  return {
+    userId: user.id,
+    displayName: user.name.trim() || user.email.split('@')[0] || 'Anonymous',
+    email: user.email,
+    imageUrl: user.image,
+    plan: plan ?? { ...FREE_PLAN },
+    overallBand: grade?.overallBand ?? null,
+    lastGradedAt: grade?.lastGradedAt ?? null,
+    createdAt: user.createdAt,
+  };
+}
+
+/** For user IDs that still own essays or grades but have no account row. */
+function buildAnonymousUserItem(
+  userId: string,
+  plan: AdminUserPlan | undefined,
+  grade: LatestGradeRow | undefined,
+): AdminUserDetail {
+  const lastGradedAt = grade?.lastGradedAt ?? null;
+  return {
+    userId,
+    displayName: 'Anonymous',
+    email: null,
+    imageUrl: null,
+    plan: plan ?? { ...FREE_PLAN },
+    overallBand: grade?.overallBand ?? null,
+    lastGradedAt,
+    createdAt: lastGradedAt ?? '1970-01-01T00:00:00.000Z',
+  };
+}
+
 export async function listAdminUsers(
   db: WriteBuddyD1Db,
-  env: WorkerEnv,
   query: AdminUsersListQuery,
-  deps?: WorkerDeps,
+  now: Date = new Date(),
 ): Promise<AdminUsersListResponse> {
   const safePage = Math.max(query.page, 1);
   const safeLimit = Math.min(Math.max(query.limit, 1), 50);
+  const offset = (safePage - 1) * safeLimit;
   const sort = query.sort ?? 'createdAt';
   const q = query.q?.trim() || undefined;
-  const now = deps?.now ? deps.now() : new Date();
-  const clerk = getClerkAdminClient(env, deps);
 
   if (sort === 'createdAt') {
-    const offset = (safePage - 1) * safeLimit;
-    const response = await clerk.getUserList({
-      limit: safeLimit,
-      offset,
-      orderBy: '-created_at',
-      ...(q ? { query: q } : {}),
-    });
-    const ids = response.data.map((u) => u.id);
+    const { users, total } = await listAuthUsers(db, { q, limit: safeLimit, offset });
+    const ids = users.map((user) => user.id);
     const [plans, grades] = await Promise.all([
       loadEffectivePlansByUserIds(db, ids, now),
       loadLatestGradesByUserIds(db, ids),
     ]);
-    const total = response.totalCount;
     return {
-      items: response.data.map((u) => toAdminUserItem(u, plans.get(u.id), grades.get(u.id))),
+      items: users.map((user) => toAdminUserItem(user, plans.get(user.id), grades.get(user.id))),
       total,
       page: safePage,
       limit: safeLimit,
-      totalPages: total === 0 ? 0 : Math.ceil(total / safeLimit),
-      universe: 'clerk',
+      totalPages: Math.ceil(total / safeLimit),
+      universe: 'registered',
     };
   }
 
-  let filterIds: string[] | undefined;
-  if (q) {
-    filterIds = await resolveClerkQueryIds(clerk, q);
-    if (filterIds.length === 0) {
-      return { items: [], total: 0, page: safePage, limit: safeLimit, totalPages: 0, universe: 'graded' };
-    }
-  }
-
-  const offset = (safePage - 1) * safeLimit;
+  const filterIds = q ? await findAuthUserIdsByQuery(db, q) : undefined;
   const { rows, total } = await queryGradedUsersPage(db, { filterIds, sort, limit: safeLimit, offset });
   const ids = rows.map((row) => row.userId);
-  const [clerkMap, plans] = await Promise.all([
-    hydrateClerkUsers(clerk, ids),
+  const [users, plans] = await Promise.all([
+    getAuthUsersByIds(db, ids),
     loadEffectivePlansByUserIds(db, ids, now),
   ]);
 
-  const items = rows.map((row) => {
-    const clerkUser = clerkMap.get(row.userId);
-    return clerkUser
-      ? toAdminUserItem(clerkUser, plans.get(row.userId), row)
-      : buildAnonymousUserItem(row.userId, plans.get(row.userId), row);
-  });
-
   return {
-    items,
+    items: rows.map((row) => {
+      const user = users.get(row.userId);
+      return user
+        ? toAdminUserItem(user, plans.get(row.userId), row)
+        : buildAnonymousUserItem(row.userId, plans.get(row.userId), row);
+    }),
     total,
     page: safePage,
     limit: safeLimit,
-    totalPages: total === 0 ? 0 : Math.ceil(total / safeLimit),
+    totalPages: Math.ceil(total / safeLimit),
     universe: 'graded',
   };
 }
 
 export async function getAdminUser(
   db: WriteBuddyD1Db,
-  env: WorkerEnv,
   userId: string,
-  deps?: WorkerDeps,
+  now: Date = new Date(),
 ): Promise<AdminUserDetail> {
-  const clerk = getClerkAdminClient(env, deps);
-  let clerkUser: AdminClerkUserLike | undefined;
-  try {
-    clerkUser = await clerk.getUser(userId);
-  } catch (err) {
-    if (!isClerkNotFoundError(err)) {
-      throw new HTTPException(502, {
-        message: 'Unable to resolve user from Clerk. Please try again.',
-      });
-    }
-  }
-
-  const now = deps?.now ? deps.now() : new Date();
-  const [effectivePlan, grades] = await Promise.all([
+  const [user, effectivePlan, grades] = await Promise.all([
+    getAuthUser(db, userId),
     resolveEffectiveSubscription(db, userId, now),
     loadLatestGradesByUserIds(db, [userId]),
   ]);
@@ -128,9 +136,7 @@ export async function getAdminUser(
   };
   const grade = grades.get(userId);
 
-  if (clerkUser) {
-    return toAdminUserItem(clerkUser, plan, grade);
-  }
+  if (user) return toAdminUserItem(user, plan, grade);
   if (!grade && !(await hasEssaysForUser(db, userId))) {
     throw new HTTPException(404, { message: 'User not found' });
   }

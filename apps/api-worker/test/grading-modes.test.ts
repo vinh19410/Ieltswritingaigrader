@@ -25,7 +25,7 @@ describe('Grading modes: from-file (R2 + IDOR) & full-test', () => {
   it('POST /grading/from-file blocks cross-user IDOR, extracts DOCX from R2, and deletes temp object', async () => {
     const launched: GradingWorkflowParams[] = [];
     const app = createApp({
-      verifyClerkToken: async () => ({ sub: 'user_file1' }),
+      verifyAuthToken: async () => ({ sub: 'user_file1' }),
       createGradingWorkflow: async ({ params }) => { launched.push(params); },
     });
 
@@ -91,7 +91,7 @@ describe('Grading modes: from-file (R2 + IDOR) & full-test', () => {
   it('POST /grading/full-test deducts quota for non-empty tasks and reconstructs FullTestGradingSubmitResponse', async () => {
     const launched: GradingWorkflowParams[] = [];
     const app = createApp({
-      verifyClerkToken: async () => ({ sub: 'user_ft1' }),
+      verifyAuthToken: async () => ({ sub: 'user_ft1' }),
       createGradingWorkflow: async ({ params }) => { launched.push(params); },
     });
 

@@ -3,7 +3,7 @@ import {
   completeOnboardingRequestSchema,
   entryTestRequestSchema,
 } from '@writebuddy/contracts';
-import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
+import { createAuthMiddleware } from '../../middleware/auth';
 import {
   completeOnboarding,
   getOnboardingStatus,
@@ -15,7 +15,7 @@ import { parseJsonBody, requireUserId } from './request-helpers';
 
 export function createOnboardingRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
-  const auth = createClerkAuthMiddleware(deps);
+  const auth = createAuthMiddleware(deps);
 
   router.get('/onboarding/status', auth, async (c) => {
     const userId = requireUserId(c);

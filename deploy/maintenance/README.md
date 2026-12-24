@@ -159,19 +159,19 @@ npx wrangler deploy
 
 ### 3. Quick Toggle via KV or Env
 
-**Via KV (no redeploy needed):**
+**Via KV (no redeploy needed):** keep `--remote`. Without it, Wrangler 4 writes to local storage and still reports success.
 
 ```bash
 # Enable login-only lock (Step 1)
-npx wrangler kv key put --binding=MAINTENANCE_KV "maintenance_config" \
+npx wrangler kv key put --remote --binding=MAINTENANCE_KV "maintenance_config" \
   '{"maintenanceMode":true,"scope":"login","step":1,"estimatedEndTime":"2026-12-18T10:00:00Z"}'
 
 # Switch to full maintenance (Step 2)
-npx wrangler kv key put --binding=MAINTENANCE_KV "maintenance_config" \
+npx wrangler kv key put --remote --binding=MAINTENANCE_KV "maintenance_config" \
   '{"maintenanceMode":true,"scope":"all","step":2,"estimatedEndTime":"2026-12-18T10:00:00Z"}'
 
 # Disable maintenance
-npx wrangler kv key put --binding=MAINTENANCE_KV "maintenance_config" \
+npx wrangler kv key put --remote --binding=MAINTENANCE_KV "maintenance_config" \
   '{"maintenanceMode":false,"scope":"all","step":4,"estimatedEndTime":null}'
 ```
 

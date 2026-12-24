@@ -112,7 +112,7 @@ describe('Payment orders, subscription routes & SePay atomic state machine', () 
 
     const [sub1] = await db.select().from(subscriptions).where(eq(subscriptions.userId, 'user_1'));
     const [txn1] = await db.select().from(transactions).where(eq(transactions.sepayId, '7701'));
-    const [usr1] = await db.select().from(users).where(eq(users.clerkId, 'user_1'));
+    const [usr1] = await db.select().from(users).where(eq(users.authUserId, 'user_1'));
     expect(txn1?.status).toBe('activated');
     expect(txn1?.transactionDate).toBe('2026-12-20T08:30:00.000Z');
     expect(sub1?.endDate).toBe('2027-01-19T08:30:00.000Z');
@@ -147,7 +147,7 @@ describe('Payment orders, subscription routes & SePay atomic state machine', () 
     const app = createApp(makeUserTestDeps({ now: () => new Date(NOW_ISO) }));
 
     expect(await (await app.request('/subscription', { headers: authHeaders() }, spiedEnv)).json()).toBeNull();
-    await db.insert(users).values({ id: 'u1', clerkId: 'user_1', tier: 'premium', createdAt: NOW_ISO, updatedAt: NOW_ISO });
+    await db.insert(users).values({ id: 'u1', authUserId: 'user_1', tier: 'premium', createdAt: NOW_ISO, updatedAt: NOW_ISO });
     await db.insert(subscriptions).values({
       id: 'sub_1', userId: 'user_1', tier: 'premium', period: 'monthly', status: 'active',
       startDate: '2026-11-01T00:00:00.000Z', endDate: '2026-12-19T00:00:00.000Z', autoRenew: 1, updatedAt: '2026-11-01T00:00:00.000Z',
@@ -165,7 +165,7 @@ describe('Payment orders, subscription routes & SePay atomic state machine', () 
     // PATCH with 0 active changes opportunistically persists expired + users.tier='free'
     expect((await app.request('/subscription', { method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ autoRenew: false }) }, spiedEnv)).status).toBe(200);
     expect((await db.select().from(subscriptions).where(eq(subscriptions.userId, 'user_1')))[0]?.status).toBe('expired');
-    expect((await db.select().from(users).where(eq(users.clerkId, 'user_1')))[0]?.tier).toBe('free');
+    expect((await db.select().from(users).where(eq(users.authUserId, 'user_1')))[0]?.tier).toBe('free');
 
     // Transactions only return activated with extracted bankGateway
     const txRes = await app.request('/subscription/transactions', { headers: authHeaders() }, spiedEnv);

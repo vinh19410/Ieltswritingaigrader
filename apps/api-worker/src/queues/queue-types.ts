@@ -35,9 +35,21 @@ export interface GradingCompletedQueueMessage {
   breakdown?: Array<{ label: string; band: number }>;
 }
 
+export interface AuthEmailQueueMessage {
+  type: 'auth.email';
+  kind: 'reset' | 'verify';
+  to: string;
+  /** One-time link: treat it as a credential and never log it. */
+  url: string;
+  expiresAt: string;
+  /** SHA-256 of `url`, used as the Resend idempotency key. */
+  sendKey: string;
+}
+
 export type EventsQueueMessage =
   | PaymentReceiptQueueMessage
   | DiscordWelcomeQueueMessage
   | OpsAlertQueueMessage
   | TrackingRecomputeQueueMessage
-  | GradingCompletedQueueMessage;
+  | GradingCompletedQueueMessage
+  | AuthEmailQueueMessage;

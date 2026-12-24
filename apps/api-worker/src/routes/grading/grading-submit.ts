@@ -8,14 +8,14 @@ import {
 } from '@writebuddy/contracts';
 import { essays } from '@writebuddy/db-d1';
 import { assertOwnedUploadKey } from '../../extraction/openai-file-bridge';
-import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
+import { createAuthMiddleware } from '../../middleware/auth';
 import type { AppEnv, WorkerDeps } from '../../types';
 import { parseJsonBody, requireUserId } from '../user/request-helpers';
 import { enqueueGradingJob } from './grading-enqueue';
 
 export function createGradingSubmitRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
-  const auth = createClerkAuthMiddleware(deps);
+  const auth = createAuthMiddleware(deps);
 
   router.post('/grading', auth, async (c) => {
     const userId = requireUserId(c);

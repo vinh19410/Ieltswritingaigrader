@@ -1,13 +1,13 @@
 import { Hono } from 'hono';
 import { updateUserSettingsRequestSchema } from '@writebuddy/contracts';
-import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
+import { createAuthMiddleware } from '../../middleware/auth';
 import { getUserSettings, updateUserSettings } from '../../services/user-settings-service';
 import type { AppEnv, WorkerDeps } from '../../types';
 import { parseJsonBody, requireUserId } from './request-helpers';
 
 export function createUserSettingsRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
-  const auth = createClerkAuthMiddleware(deps);
+  const auth = createAuthMiddleware(deps);
 
   router.get('/user-settings', auth, async (c) => {
     const userId = requireUserId(c);

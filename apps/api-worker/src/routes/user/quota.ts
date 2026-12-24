@@ -1,12 +1,12 @@
 import { Hono } from 'hono';
-import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
+import { createAuthMiddleware } from '../../middleware/auth';
 import { getQuotaForUser, resolveFreeDailyLimit } from '../../services/quota-atomic';
 import type { AppEnv, WorkerDeps } from '../../types';
 import { requireUserId } from './request-helpers';
 
 export function createQuotaRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
-  const auth = createClerkAuthMiddleware(deps);
+  const auth = createAuthMiddleware(deps);
 
   router.get('/quota', auth, async (c) => {
     const userId = requireUserId(c);

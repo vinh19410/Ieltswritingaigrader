@@ -47,21 +47,23 @@
   "profile": {
     "title": "Profile",
     "signOut": "Sign out",
-    "firstName": "First Name",
-    "lastName": "Last Name",
-    "firstNamePlaceholder": "First name",
-    "lastNamePlaceholder": "Last name",
+    "name": "Full Name",
+    "namePlaceholder": "Your full name",
+    "accountId": "Account ID",
+    "copyAccountId": "Copy account ID",
     "saveChanges": "Save Changes",
     "saving": "Saving...",
     "changeAvatar": "Change profile picture",
     "toast": {
       "avatarUpdated": "Avatar updated",
       "avatarError": "Failed to upload avatar",
-      "avatarType": "Please select an image file",
+      "avatarType": "Please select a PNG, JPG or WebP image",
       "avatarSize": "Image must be less than 10MB",
       "profileUpdated": "Profile updated",
       "profileError": "Failed to update profile",
-      "profileRequired": "First name and last name are required"
+      "profileRequired": "Full name is required",
+      "accountIdCopied": "Account ID copied",
+      "accountIdCopyFailed": "Could not copy the account ID"
     }
   },
   "language": {

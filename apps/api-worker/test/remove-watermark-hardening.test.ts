@@ -47,7 +47,7 @@ describe('RemoveWatermark Hardening: Sanitized 502, SSRF, Redirects & Async Fail
       };
 
       const adminEnv = withAdminEnv(env as WorkerEnv, { OPENAI_API_KEY: 'sk-proj-SECRET999' });
-      const app = createApp({ verifyClerkToken: verifyTestAdminToken, fetchFn });
+      const app = createApp({ verifyAuthToken: verifyTestAdminToken, fetchFn });
 
       const routeRes = await app.fetch(
         new Request('http://localhost/admin/questions/q_leak_1/remove-watermark', {
@@ -142,7 +142,7 @@ describe('RemoveWatermark Hardening: Sanitized 502, SSRF, Redirects & Async Fail
 
     const launched: Array<{ id: string; params: RemoveWatermarkWorkflowParams }> = [];
     const app = createApp({
-      verifyClerkToken: verifyTestAdminToken,
+      verifyAuthToken: verifyTestAdminToken,
       createRemoveWatermarkWorkflow: async (opts) => { launched.push(opts); },
     });
     const adminEnv = withAdminEnv(env as WorkerEnv);

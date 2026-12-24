@@ -47,6 +47,7 @@ export const shareComments = sqliteTable(
   },
   (t) => [
     index('idx_share_comments_share_created').on(t.shareId, t.createdAt),
+    index('idx_share_comments_commenter_user_id').on(t.commenterUserId),
     check('chk_share_comments_identity_mode', sql.raw("identity_mode IN ('public', 'anonymous')")),
     check('chk_share_comments_created_at_utc24', utc24('created_at')),
     check('chk_share_comments_updated_at_utc24', utc24('updated_at')),

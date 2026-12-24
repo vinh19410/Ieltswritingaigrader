@@ -3,6 +3,11 @@ import type { FetchFn } from '../types';
 
 const RESEND_EMAILS_URL = 'https://api.resend.com/emails';
 const RESEND_TIMEOUT_MS = 10_000;
+const DEFAULT_FROM_EMAIL = 'noreply@writebuddy.io.vn';
+
+export function resolveFromEmail(env: Pick<WorkerEnv, 'RESEND_FROM_EMAIL'>): string {
+  return env.RESEND_FROM_EMAIL?.trim() || DEFAULT_FROM_EMAIL;
+}
 
 export class ResendTransientError extends Error {
   readonly statusCode?: number;

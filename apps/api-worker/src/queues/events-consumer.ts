@@ -6,6 +6,7 @@ import {
   computeUserTrackingStats,
 } from '../services/tracking-stream';
 import type { WorkerDeps } from '../types';
+import { handleAuthEmailMessage } from './auth-email-handler';
 import { sendGradingCompletedEmail } from './grading-email-service';
 import { handlePaymentReceiptMessage } from './payment-receipt-handler';
 import type { EventsQueueMessage } from './queue-types';
@@ -14,7 +15,7 @@ import { handleTrackingRecomputeBatch } from './tracking-handler';
 export async function handleEventsQueueBatch(
   batch: MessageBatch<EventsQueueMessage>,
   env: WorkerEnv,
-  deps?: Pick<WorkerDeps, 'getClerkUserEmail' | 'fetchFn' | 'now'>,
+  deps?: Pick<WorkerDeps, 'getUserEmail' | 'fetchFn' | 'now'>,
 ): Promise<void> {
   const db = createD1Client(env.DB, 'first-primary');
   const now = deps?.now ? deps.now() : new Date();
@@ -67,6 +68,10 @@ export async function handleEventsQueueBatch(
           msg.ack();
           break;
         }
+        case 'auth.email':
+          await handleAuthEmailMessage(body, env, now, deps);
+          msg.ack();
+          break;
         default:
           console.warn('[events-consumer] Unknown message type; acking');
           msg.ack();

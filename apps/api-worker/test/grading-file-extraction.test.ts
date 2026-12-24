@@ -56,7 +56,7 @@ const parseUrl = (input: RequestInfo | URL) =>
 function createFileApp(userId: string) {
   const launched: GradingWorkflowParams[] = [];
   const app = createApp({
-    verifyClerkToken: async () => ({ sub: userId }),
+    verifyAuthToken: async () => ({ sub: userId }),
     createGradingWorkflow: async ({ params }) => { launched.push(params); },
   });
   const submit = (idemKey: string, payload: Record<string, unknown>) =>

@@ -4,7 +4,7 @@ import {
   updateShareCommentSchema,
   updateSubmissionShareSchema,
 } from '@writebuddy/contracts';
-import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
+import { createAuthMiddleware } from '../../middleware/auth';
 import {
   createShareComment,
   deleteShareComment,
@@ -21,7 +21,7 @@ import { parseIntQueryParam, parseJsonBody, requireUserId } from './request-help
 
 export function createSharedSubmissionsRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
-  const auth = createClerkAuthMiddleware(deps);
+  const auth = createAuthMiddleware(deps);
 
   router.get('/submissions/:submissionId/share', auth, async (c) => {
     const userId = requireUserId(c);

@@ -1,6 +1,6 @@
 import {
+  authUsers,
   createD1Client,
-  leaderboardUserIdentities,
   orders,
   subscriptions,
   transactions,
@@ -84,7 +84,7 @@ export async function clearPaymentTables(dbBinding: D1Database) {
   await db.delete(transactions);
   await db.delete(orders);
   await db.delete(subscriptions);
-  await db.delete(leaderboardUserIdentities);
+  await db.delete(authUsers);
   await db.delete(users);
 }
 

@@ -1,8 +1,12 @@
-import { useUser } from "@clerk/clerk-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Camera, Loader2, User, Mail } from "lucide-react";
+import { Camera, Copy, Loader2, User, Mail } from "lucide-react";
+import { ApiHttpError, uploadUserAvatar } from "../api-client";
+import { authClient } from "../auth/auth-client";
+import { refreshSession, useUser } from "../auth/auth-context";
+import { settleAuthCall } from "../auth/auth-error-message";
+import type { AuthUser } from "../auth/auth-session-controller";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -24,22 +28,23 @@ export function CustomProfileForm() {
 }
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_NAME_LENGTH = 100;
+const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
-function ProfileFormInner({ user }: { user: NonNullable<ReturnType<typeof useUser>["user"]> }) {
+function ProfileFormInner({ user }: { user: AuthUser }) {
   const { t } = useTranslation('common');
-  const [firstName, setFirstName] = useState(user.firstName ?? "");
-  const [lastName, setLastName] = useState(user.lastName ?? "");
+  const [name, setName] = useState(user.name);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const isPristine = firstName === (user.firstName ?? "") && lastName === (user.lastName ?? "");
+  const isPristine = name.trim() === user.name;
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
+    if (!AVATAR_TYPES.includes(file.type)) {
       toast.error(t('profile.toast.avatarType'));
       return;
     }
@@ -50,14 +55,12 @@ function ProfileFormInner({ user }: { user: NonNullable<ReturnType<typeof useUse
 
     setIsUploading(true);
     try {
-      await user.setProfileImage({ file });
+      await uploadUserAvatar(file);
+      await refreshSession();
       toast.success(t('profile.toast.avatarUpdated'));
     } catch (err: unknown) {
-      const clerkError = err as { errors?: Array<{ longMessage?: string; message?: string }> };
-      const message = clerkError.errors?.[0]?.longMessage
-        || clerkError.errors?.[0]?.message
-        || t('profile.toast.avatarError');
-      toast.error(message);
+      const isTooLarge = err instanceof ApiHttpError && err.status === 413;
+      toast.error(t(isTooLarge ? 'profile.toast.avatarSize' : 'profile.toast.avatarError'));
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -66,26 +69,38 @@ function ProfileFormInner({ user }: { user: NonNullable<ReturnType<typeof useUse
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!firstName.trim() || !lastName.trim()) {
+    const nextName = name.trim();
+    if (!nextName) {
       toast.error(t('profile.toast.profileRequired'));
       return;
     }
     setIsSaving(true);
-    try {
-      await user.update({ firstName: firstName.trim(), lastName: lastName.trim() });
+    const { errorCode } = await settleAuthCall(authClient.updateUser({ name: nextName }));
+    if (errorCode) {
+      toast.error(t('profile.toast.profileError'));
+    } else {
+      setName(nextName);
+      await refreshSession();
       toast.success(t('profile.toast.profileUpdated'));
-    } catch (err: unknown) {
-      const clerkError = err as { errors?: Array<{ longMessage?: string; message?: string }> };
-      const message = clerkError.errors?.[0]?.longMessage
-        || clerkError.errors?.[0]?.message
-        || t('profile.toast.profileError');
-      toast.error(message);
-    } finally {
-      setIsSaving(false);
+    }
+    setIsSaving(false);
+  };
+
+  const handleCopyAccountId = async () => {
+    try {
+      await navigator.clipboard.writeText(user.id);
+      toast.success(t('profile.toast.accountIdCopied'));
+    } catch {
+      toast.error(t('profile.toast.accountIdCopyFailed'));
     }
   };
 
-  const initials = [user.firstName?.[0], user.lastName?.[0]].filter(Boolean).join("").toUpperCase() || "U";
+  const initials = user.name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2) || "U";
 
   return (
     <Card>
@@ -97,7 +112,7 @@ function ProfileFormInner({ user }: { user: NonNullable<ReturnType<typeof useUse
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept={AVATAR_TYPES.join(",")}
             className="hidden"
             onChange={handleAvatarChange}
             disabled={isSaving || isUploading}
@@ -110,7 +125,7 @@ function ProfileFormInner({ user }: { user: NonNullable<ReturnType<typeof useUse
             className="relative group rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <Avatar className="h-16 w-16">
-              <AvatarImage src={user.imageUrl} alt={user.fullName ?? "Avatar"} />
+              <AvatarImage src={user.image ?? undefined} alt={user.name} />
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
             <div className={`absolute inset-0 flex items-center justify-center rounded-full bg-black/50 transition-opacity ${isUploading ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
@@ -122,45 +137,29 @@ function ProfileFormInner({ user }: { user: NonNullable<ReturnType<typeof useUse
             </div>
           </button>
           <div className="space-y-1">
-            <p className="text-sm font-medium">{user.fullName}</p>
+            <p className="text-sm font-medium">{user.name}</p>
             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
               <Mail className="h-3.5 w-3.5" />
-              <span>{user.primaryEmailAddress?.emailAddress}</span>
+              <span>{user.email}</span>
             </div>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="profile-firstname">{t('profile.firstName')}</Label>
-              <div className="relative">
-                <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="profile-firstname"
-                  type="text"
-                  placeholder={t('profile.firstNamePlaceholder')}
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  className="pl-10"
-                  disabled={isSaving}
-                />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="profile-lastname">{t('profile.lastName')}</Label>
-              <div className="relative">
-                <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="profile-lastname"
-                  type="text"
-                  placeholder={t('profile.lastNamePlaceholder')}
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  className="pl-10"
-                  disabled={isSaving}
-                />
-              </div>
+          <div className="space-y-2">
+            <Label htmlFor="profile-name">{t('profile.name')}</Label>
+            <div className="relative">
+              <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Input
+                id="profile-name"
+                type="text"
+                maxLength={MAX_NAME_LENGTH}
+                placeholder={t('profile.namePlaceholder')}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="pl-10"
+                disabled={isSaving}
+              />
             </div>
           </div>
 
@@ -175,6 +174,22 @@ function ProfileFormInner({ user }: { user: NonNullable<ReturnType<typeof useUse
             )}
           </Button>
         </form>
+
+        <div className="space-y-1">
+          <p className="text-sm font-medium">{t('profile.accountId')}</p>
+          <div className="flex items-center gap-2">
+            <code className="break-all text-sm text-muted-foreground">{user.id}</code>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t('profile.copyAccountId')}
+              onClick={() => void handleCopyAccountId()}
+            >
+              <Copy className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );

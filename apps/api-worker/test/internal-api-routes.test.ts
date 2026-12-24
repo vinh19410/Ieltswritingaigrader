@@ -109,7 +109,7 @@ describe('Internal API routes end-to-end on workerd', () => {
   });
 
   it('enforces crawl-runs Idempotency-Key (201 -> 200) and reads via GET /admin/questions/crawl-status', async () => {
-    const app = createApp({ internalRateLimiter: allowLimiter, verifyClerkToken: verifyTestAdminToken });
+    const app = createApp({ internalRateLimiter: allowLimiter, verifyAuthToken: verifyTestAdminToken });
     const payload = {
       status: 'success',
       stats: { source: 'youpass', read: 10, valid: 10, invalid: 0, inserted: 3, updated: 7, triggeredBy: 'manual' },

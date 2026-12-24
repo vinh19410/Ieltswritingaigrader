@@ -1,10 +1,9 @@
-import { useAuth } from "@clerk/clerk-react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "../app/auth/auth-context";
 import type { GradingResult } from "../app/app-flow-store";
-import { AuthTokenProvider } from "../app/auth-token-provider";
 import { GradingResults } from "../app/components/GradingResults";
 import { MaintenanceGate } from "../app/components/maintenance-gate";
 import { ResultsBackButton } from "../app/components/results-back-button";
@@ -45,11 +44,7 @@ function SharedSubmissionInner() {
 
   if (!isLoaded || !isSignedIn) return null;
 
-  return (
-    <AuthTokenProvider>
-      <SharedSubmissionBody shareToken={shareToken} notFoundLabel={t("share.notFound")} />
-    </AuthTokenProvider>
-  );
+  return <SharedSubmissionBody shareToken={shareToken} notFoundLabel={t("share.notFound")} />;
 }
 
 function SharedSubmissionBody({

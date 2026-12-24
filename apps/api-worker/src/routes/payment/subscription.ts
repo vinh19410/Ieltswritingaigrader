@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { createClerkAuthMiddleware } from '../../middleware/clerk-auth';
+import { createAuthMiddleware } from '../../middleware/auth';
 import {
   cancelUserSubscription,
   getUserSubscription,
@@ -16,7 +16,7 @@ const patchSubscriptionSchema = z.object({
 
 export function createSubscriptionRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
-  const auth = createClerkAuthMiddleware(deps);
+  const auth = createAuthMiddleware(deps);
   const getNow = () => (deps?.now ? deps.now() : new Date());
 
   router.get('/subscription', auth, async (c) => {
