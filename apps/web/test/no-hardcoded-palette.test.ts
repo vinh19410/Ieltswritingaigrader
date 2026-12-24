@@ -18,6 +18,8 @@ const PALETTE_CLASS =
   /(?<![\w-])(?:bg|text|border(?:-[xytrblse])?|ring|ring-offset|fill|stroke|from|via|to|divide|outline|decoration|shadow|accent|caret|placeholder)-(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}|white|black)(?![\w-])/g;
 const HEX = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/gi;
 
+const COLOUR_FUNCTION = /(?<![a-z\d-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/gi;
+
 /** Charts, question images and the payment QR are drawn on white paper in both themes. */
 const WHITE_PAPER = "bg-white";
 /** Recharts' own default strokes, matched by attribute so that tokens can replace them. */
@@ -25,7 +27,7 @@ const RECHARTS_SELECTOR = /\[stroke='#[0-9a-f]{3}'\]/gi;
 
 function hardcodedColours(source: string): string[] {
   const code = source.replace(RECHARTS_SELECTOR, "");
-  return [...code.matchAll(PALETTE_CLASS), ...code.matchAll(HEX)]
+  return [...code.matchAll(PALETTE_CLASS), ...code.matchAll(HEX), ...code.matchAll(COLOUR_FUNCTION)]
     .map(([match]) => match)
     .filter((match) => match !== WHITE_PAPER);
 }
@@ -41,7 +43,7 @@ describe("colours come from the theme", () => {
     assert.ok(sources.length > 100, `only ${sources.length} files found`);
   });
 
-  it("uses no palette class and no hex colour outside the exempt files", () => {
+  it("uses no palette class and no colour value outside the exempt files", () => {
     const found = sources
       .filter((file) => !EXEMPT.some(([pattern]) => pattern.test(file)))
       .flatMap((file) => hardcodedColours(readFileSync(join(SRC, file), "utf8")).map((colour) => `${file}: ${colour}`));
@@ -63,6 +65,10 @@ describe("colours come from the theme", () => {
       "bg-red-50", "text-amber-300", "border-l-sky-500", "text-white",
     ]);
     assert.deepEqual(hardcodedColours('fill="#FFF" color: "#1a2b3c"'), ["#FFF", "#1a2b3c"]);
+    assert.deepEqual(
+      hardcodedColours('"bg-[rgb(15_23_42/0.5)] shadow-[0_0_0_1px_hsl(var(--x))]" color: "RGBA(0, 0, 0, 1)" "oklch(0.7 0.1 50)"'),
+      ["rgb(", "hsl(", "RGBA(", "oklch("],
+    );
     assert.deepEqual(hardcodedColours("bg-card text-foreground bg-white [stroke='#ccc'] href='/#features'"), []);
   });
 });

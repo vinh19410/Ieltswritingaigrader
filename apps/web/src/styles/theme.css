@@ -84,6 +84,9 @@
   --sidebar-border: #e2e8f0;
   --sidebar-ring: #4f46e5;
 
+  /* Behind dialogs and drawers. */
+  --overlay: rgba(15, 23, 42, 0.58);
+
   /* Source values for the shadow-* utilities. */
   --elevation-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
   --elevation-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
@@ -170,6 +173,9 @@
   --sidebar-border: #243247;
   --sidebar-ring: #818cf8;
 
+  /* Behind dialogs and drawers. */
+  --overlay: rgba(15, 23, 42, 0.58);
+
   /* Source values for the shadow-* utilities. */
   --elevation-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
   --elevation-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
@@ -207,6 +213,7 @@
   --color-input-background: var(--input-background);
   --color-switch-background: var(--switch-background);
   --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
   --color-brand-soft: var(--brand-soft);
   --color-brand-soft-border: var(--brand-soft-border);
   --color-brand-soft-foreground: var(--brand-soft-foreground);
