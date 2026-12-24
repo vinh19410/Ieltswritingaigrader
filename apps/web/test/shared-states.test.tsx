@@ -8,6 +8,7 @@ import { ErrorState } from "../src/app/components/error-state.tsx";
 import { MeoCam } from "../src/app/components/meo-cam.tsx";
 import { MAIN_CONTENT_ID, PageHeader, SkipToContentLink } from "../src/app/components/page-header.tsx";
 import { ThemeToggleButton } from "../src/app/components/theme-toggle.tsx";
+import { AlertTitle } from "../src/app/components/ui/alert.tsx";
 import { NotFoundSection } from "../src/app/not-found-section.tsx";
 import { createTestI18n, renderUnderRoot } from "./render-under-root.tsx";
 
@@ -33,6 +34,12 @@ describe("PageHeader", () => {
 
   it("leaves out the description when there is none", async () => {
     assert.doesNotMatch(await render(<PageHeader title="Kho đề" />), /<p/);
+  });
+});
+
+describe("AlertTitle", () => {
+  it("lets a long notice wrap instead of cutting it off", async () => {
+    assert.doesNotMatch(await render(<AlertTitle>Một thông báo dài</AlertTitle>), /line-clamp|truncate/);
   });
 });
 

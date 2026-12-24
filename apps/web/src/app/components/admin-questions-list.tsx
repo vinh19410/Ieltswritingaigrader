@@ -84,7 +84,7 @@ export function AdminQuestionsList() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold">Questions</h2>
+        <h1 className="text-xl font-semibold">Questions</h1>
         <p className="text-sm text-muted-foreground">
           Quản lý câu hỏi IELTS Writing: publish/ẩn, sửa nội dung, xóa (archive).
         </p>

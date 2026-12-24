@@ -60,7 +60,7 @@ export function AdminUsageDashboard() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold">Usage / Cost</h2>
+        <h1 className="text-xl font-semibold">Usage / Cost</h1>
         <p className="text-sm text-muted-foreground">
           AI call volume, tokens, and estimated USD by day × model.
         </p>

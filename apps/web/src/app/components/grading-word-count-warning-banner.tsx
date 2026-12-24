@@ -24,7 +24,7 @@ export function GradingWordCountWarningBanner({
   return (
     <Alert variant="warning">
       <AlertTriangle aria-hidden="true" />
-      <AlertTitle className="line-clamp-none">{t("grading.wordCountWarning.underTitle")}</AlertTitle>
+      <AlertTitle>{t("grading.wordCountWarning.underTitle")}</AlertTitle>
       <AlertDescription>
         {t("grading.wordCountWarning.underBody", {
           count: warning.count,

@@ -104,7 +104,7 @@ export function AdminQuestionEditPage({ questionId }: AdminQuestionEditPageProps
       {question ? (
         <>
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-xl font-semibold truncate">{question.title || "Sửa câu hỏi"}</h2>
+            <h1 className="text-xl font-semibold truncate">{question.title || "Sửa câu hỏi"}</h1>
             <Badge variant={STATUS_BADGE_VARIANT[question.status]} className="capitalize">
               {question.status}
             </Badge>
