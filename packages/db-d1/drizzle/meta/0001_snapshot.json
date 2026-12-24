@@ -2289,6 +2289,13 @@
             "created_at"
           ],
           "isUnique": false
+        },
+        "idx_share_comments_commenter_user_id": {
+          "name": "idx_share_comments_commenter_user_id",
+          "columns": [
+            "commenter_user_id"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {

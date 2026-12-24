@@ -17,6 +17,7 @@ const ROLLBACK_SQL = [
   'DROP TABLE auth_verifications',
   'DROP TABLE auth_rate_limits',
   'DROP TABLE auth_users',
+  'DROP INDEX idx_share_comments_commenter_user_id',
   'DROP INDEX users_auth_user_id_unique',
   `ALTER TABLE users RENAME COLUMN auth_user_id TO ${OLD_COLUMN}`,
   `CREATE UNIQUE INDEX users_${OLD_COLUMN}_unique ON users (${OLD_COLUMN})`,

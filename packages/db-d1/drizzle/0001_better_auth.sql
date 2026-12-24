@@ -68,4 +68,5 @@ CREATE INDEX `idx_auth_verifications_identifier` ON `auth_verifications` (`ident
 CREATE INDEX `idx_auth_verifications_expires_at` ON `auth_verifications` (`expires_at`);--> statement-breakpoint
 DROP TABLE `leaderboard_user_identities`;--> statement-breakpoint
 DROP INDEX `users_clerk_id_unique`;--> statement-breakpoint
+CREATE INDEX `idx_share_comments_commenter_user_id` ON `share_comments` (`commenter_user_id`);--> statement-breakpoint
 CREATE UNIQUE INDEX `users_auth_user_id_unique` ON `users` (`auth_user_id`);
