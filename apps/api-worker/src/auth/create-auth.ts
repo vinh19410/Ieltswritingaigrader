@@ -20,6 +20,7 @@ import { createAccountHooks } from './auth-account-hooks';
 import { resolveAuthConfig } from './auth-env';
 import { authLogger, describeError } from './auth-logger';
 import { createRateLimitStore } from './auth-rate-limit-store';
+import { createPasswordSignInGuard } from './auth-session-hooks';
 import { createUserHooks, requireValidName } from './auth-user-hooks';
 
 export const AUTH_BASE_PATH = '/api/auth';
@@ -51,6 +52,7 @@ const RATE_LIMIT_RULES = {
 export function createAuth(env: WorkerEnv, reqUrl: string) {
   const config = resolveAuthConfig(env, reqUrl);
   const db = createD1Client(env.DB, 'first-primary');
+  const passwordSignInGuard = createPasswordSignInGuard(db);
 
   const enqueueEmail = async (
     kind: AuthEmailQueueMessage['kind'],
@@ -91,21 +93,27 @@ export function createAuth(env: WorkerEnv, reqUrl: string) {
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 8,
+      password: { verify: passwordSignInGuard.verifyPassword },
       requireEmailVerification: config.requireEmailVerification,
       resetPasswordTokenExpiresIn: EMAIL_LINK_TTL_SECONDS,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: ({ user, url }) => enqueueEmail('reset', user.email, url),
-      // Opening the emailed link proves mailbox ownership, which lets Google link later.
       onPasswordReset: async ({ user }) => {
         try {
-          await db
-            .update(authUsers)
-            .set({ emailVerified: true, updatedAt: toUtcIso24() })
-            .where(eq(authUsers.id, user.id));
+          await db.batch([
+            // Better Auth revokes sessions before it stores the new password, so
+            // the old one could still open a session in between.
+            db.delete(authSessions).where(eq(authSessions.userId, user.id)),
+            // Opening the emailed link proves mailbox ownership, which lets Google link later.
+            db
+              .update(authUsers)
+              .set({ emailVerified: true, updatedAt: toUtcIso24() })
+              .where(eq(authUsers.id, user.id)),
+          ]);
         } catch (err) {
           // The password has already changed, so failing here would only mislead
-          // the user. Another reset sets the flag again.
-          console.error('[auth] Could not mark the email verified:', describeError(err));
+          // the user. Another reset does both again.
+          console.error('[auth] Could not finish the password reset clean-up:', describeError(err));
         }
       },
     },
@@ -131,7 +139,11 @@ export function createAuth(env: WorkerEnv, reqUrl: string) {
       disableOriginCheck: false,
       disableCSRFCheck: false,
     },
-    databaseHooks: { user: createUserHooks(env), account: createAccountHooks(db) },
+    databaseHooks: {
+      user: createUserHooks(env),
+      account: createAccountHooks(db),
+      session: passwordSignInGuard.hooks,
+    },
     hooks: {
       // Reject a bad name before the email lookup, so the answer never depends
       // on whether the email is already registered.

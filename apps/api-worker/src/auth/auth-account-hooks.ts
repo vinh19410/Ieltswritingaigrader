@@ -4,7 +4,7 @@ import { and, eq } from 'drizzle-orm';
 
 type AccountHooks = NonNullable<NonNullable<BetterAuthOptions['databaseHooks']>['account']>;
 
-const CREDENTIAL_PROVIDER = 'credential';
+export const CREDENTIAL_PROVIDER = 'credential';
 
 export function createAccountHooks(db: WriteBuddyD1Db): AccountHooks {
   return {

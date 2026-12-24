@@ -165,7 +165,7 @@ describe('Better Auth integration (real library, real D1)', () => {
     expect((await h.post('/sign-in/email', { email: EMAIL, password: newPassword })).status).toBe(200);
 
     const logged = errorSpy.mock.calls.flat().map(String).join('\n');
-    expect(logged).toContain('Could not mark the email verified');
+    expect(logged).toContain('Could not finish the password reset clean-up');
     expect(logged).not.toContain(EMAIL);
   });
 

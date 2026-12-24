@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:test';
-import { authAccounts, authUsers, createD1Client } from '@writebuddy/db-d1';
+import { authAccounts, authSessions, authUsers, createD1Client } from '@writebuddy/db-d1';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorkerEnv } from '../src/env';
@@ -14,7 +14,7 @@ import {
   stubGoogle,
   type Harness,
 } from './google-sign-in-helpers';
-import { breakD1 } from './test-helpers';
+import { breakD1, interleaveD1 } from './test-helpers';
 
 const CREDENTIALS = { email: EMAIL, password: PASSWORD };
 const NEW_PASSWORD = 'the real owner password';
@@ -141,5 +141,78 @@ describe('Account pre-registration attack', () => {
     // Google is already linked, so signing in with it leaves the new password alone.
     await victimEntersWithGoogle(h);
     expect(await providers()).toEqual(['credential', 'google']);
+  });
+
+  // The attacker's password was right when checked; the owner acts before the session is stored.
+  describe.each([
+    ['off', {}],
+    ['on', VERIFICATION_ON],
+  ])('while the attacker is signing in, with the flag %s', (_flag, flagEnv) => {
+    const INSERT_SESSION = /^insert into "auth_sessions"/i;
+    const UPDATE_PASSWORD = /^update "auth_accounts"/i;
+
+    /** The registered victim, and an app whose D1 lets `action` in at `pattern`. */
+    async function setUp(pattern: RegExp, action: (h: Harness) => Promise<unknown>) {
+      const h = harness(flagEnv);
+      await h.signUp(EMAIL);
+      await markEmailVerified();
+      const ran = vi.fn(async () => void (await action(h)));
+      return { h, ran, DB: interleaveD1(env.DB, pattern, ran) };
+    }
+
+    const sessionCount = async () => (await db().select().from(authSessions)).length;
+
+    it('refuses the session when Google was linked meanwhile', async () => {
+      let victim = '';
+      const { ran, h, DB } = await setUp(INSERT_SESSION, async (owner) => {
+        victim = await victimEntersWithGoogle(owner);
+      });
+
+      const attacker = await harness({ ...flagEnv, DB }).post('/sign-in/email', CREDENTIALS);
+
+      expect(ran).toHaveBeenCalledOnce();
+      expect(attacker.status).toBe(401);
+      expect(attacker.body?.code).toBe('INVALID_EMAIL_OR_PASSWORD');
+      expect(attacker.headers.get('set-auth-token')).toBeNull();
+      expect(attacker.headers.getSetCookie()).toEqual([]);
+      expect(await h.settingsStatus(victim)).toBe(200);
+      expect(await sessionCount()).toBe(1);
+    });
+
+    it('refuses the session when the password was reset meanwhile', async () => {
+      const { ran, DB } = await setUp(INSERT_SESSION, async (owner) => {
+        expect((await resetPassword(owner, NEW_PASSWORD)).status).toBe(200);
+      });
+
+      const attacker = await harness({ ...flagEnv, DB }).post('/sign-in/email', CREDENTIALS);
+
+      expect(ran).toHaveBeenCalledOnce();
+      expect(attacker.status).toBe(401);
+      expect(attacker.headers.get('set-auth-token')).toBeNull();
+      expect(await sessionCount()).toBe(0);
+    });
+
+    it('ends a session opened between the clean-up and the new password', async () => {
+      let attacker = '';
+      const { ran, h, DB } = await setUp(UPDATE_PASSWORD, async (other) => {
+        attacker = bearerOf(await other.post('/sign-in/email', CREDENTIALS));
+      });
+
+      expect((await resetPassword(harness({ ...flagEnv, DB }), NEW_PASSWORD)).status).toBe(200);
+
+      expect(ran).toHaveBeenCalledOnce();
+      expect(await h.settingsStatus(attacker)).toBe(401);
+    });
+
+    it('never hands out the token when the refused session cannot be removed', async () => {
+      const { ran, DB } = await setUp(INSERT_SESSION, (owner) => resetPassword(owner, NEW_PASSWORD));
+      const broken = breakD1(DB, /^delete from "auth_sessions"/i);
+
+      const attacker = await harness({ ...flagEnv, DB: broken }).post('/sign-in/email', CREDENTIALS);
+
+      expect(ran).toHaveBeenCalledOnce();
+      expect(attacker.status).toBe(500);
+      expect(attacker.headers.get('set-auth-token')).toBeNull();
+    });
   });
 });
