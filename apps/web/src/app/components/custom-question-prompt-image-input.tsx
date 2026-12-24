@@ -10,7 +10,7 @@ interface CustomQuestionPromptImageInputProps {
 }
 
 export function CustomQuestionPromptImageInput({ value, onChange, disabled = false }: CustomQuestionPromptImageInputProps) {
-  const { t } = useTranslation("common");
+  const { t } = useTranslation(["common", "questions"]);
   const [imageError, setImageError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isTouchDevice] = useState(
@@ -83,7 +83,7 @@ export function CustomQuestionPromptImageInput({ value, onChange, disabled = fal
       <div className={value ? "w-fit max-w-full space-y-2" : "space-y-2"}>
         {value ? (
           <div className="relative inline-block">
-            <img src={value} alt="preview" className="max-h-48 rounded-md border object-contain" />
+            <img src={value} alt={t("questions:custom.promptImageAlt")} className="max-h-48 rounded-lg border object-contain" />
             <button
               type="button"
               disabled={disabled}
@@ -92,21 +92,17 @@ export function CustomQuestionPromptImageInput({ value, onChange, disabled = fal
                 onChange(null);
                 setImageError(null);
               }}
-              className="absolute -right-2 -top-2 rounded-full bg-destructive p-1 text-destructive-foreground disabled:cursor-not-allowed disabled:opacity-60"
+              className="absolute -right-2 -top-2 rounded-full bg-destructive p-1.5 text-destructive-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
               aria-label={t("customQuestion.imageRemove")}
             >
-              <X className="size-3" />
+              <X className="size-3" aria-hidden="true" />
             </button>
           </div>
         ) : (
-          <div
-            role="button"
-            tabIndex={disabled ? -1 : 0}
-            aria-disabled={disabled}
-            onClick={() => {
-              if (!disabled) fileInputRef.current?.click();
-            }}
-            onKeyDown={(event) => event.key === "Enter" && !disabled && fileInputRef.current?.click()}
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => fileInputRef.current?.click()}
             onDrop={handleDrop}
             onDragOver={(event) => {
               event.preventDefault();
@@ -114,12 +110,12 @@ export function CustomQuestionPromptImageInput({ value, onChange, disabled = fal
               setIsDragging(true);
             }}
             onDragLeave={() => setIsDragging(false)}
-            className={`flex flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center transition ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"} ${isDragging ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-primary/50"}`}
+            className={`flex w-full flex-col items-center gap-2 rounded-lg border border-dashed p-5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 ${isDragging ? "border-primary bg-brand-soft" : "border-border-strong hover:border-primary"}`}
           >
-            <ImagePlus className="size-8 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">{t("customQuestion.imageDropHint")}</p>
-            <p className="text-xs text-muted-foreground/70">{t("customQuestion.imageAccept")}</p>
-          </div>
+            <ImagePlus className="size-6 text-muted-foreground" aria-hidden="true" />
+            <span className="text-sm font-medium">{t("customQuestion.imageDropHint")}</span>
+            <span className="text-xs text-muted-foreground">{t("customQuestion.imageAccept")}</span>
+          </button>
         )}
         {!isTouchDevice && (
           <Button
@@ -128,14 +124,14 @@ export function CustomQuestionPromptImageInput({ value, onChange, disabled = fal
             size="sm"
             disabled={disabled}
             onClick={handleClipboardPaste}
-            className={`gap-1.5 ${value ? "w-full border-dashed bg-muted/30 text-muted-foreground hover:bg-muted hover:text-foreground" : ""}`}
+            className={value ? "w-full" : undefined}
           >
-            <Clipboard className="size-4" />
+            <Clipboard aria-hidden="true" />
             {t("customQuestion.imagePasteBtn")}
           </Button>
         )}
       </div>
-      {imageError && <p className="text-sm text-destructive">{imageError}</p>}
+      {imageError && <p role="alert" className="text-sm text-destructive">{imageError}</p>}
       <p className="text-xs text-muted-foreground">{t("customQuestion.imageReferenceHint")}</p>
     </div>
   );

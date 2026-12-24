@@ -1,15 +1,22 @@
-import { useEffect, useState } from "react";
+import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, FileText, ListChecks, Loader2, AlertCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, Eye } from "lucide-react";
 import { getTaskLabel, getTypeLabel } from "@writebuddy/contracts";
-import { Badge } from "./ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { writingQuestionsQueryOptions } from "../server-state-query-options";
-import { FullTestSetup } from "./full-test-setup";
-import { CustomQuestionSetup } from "./custom-question-setup";
 import type { EssaySubmissionPayload } from "../app-flow-store";
 import type { CustomQuestionFormState, QuestionSelectionTab } from "../revision-flow";
+import { CustomQuestionSetup } from "./custom-question-setup";
+import { EmptyState } from "./empty-state";
+import { FullTestSetup } from "./full-test-setup";
+import { useProductDeviceState } from "./product-device-guard";
+import { QuestionImage, QuestionPreviewDialog } from "./question-preview-dialog";
+import { Alert, AlertDescription } from "./ui/alert";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { Skeleton } from "./ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { cn } from "./ui/utils";
 import { FALLBACK_TASK1_QUESTIONS, FALLBACK_TASK2_QUESTIONS, type WritingQuestion, type WritingTaskType } from "./writing-questions";
 
 export type { QuestionSelectionTab } from "../revision-flow";
@@ -20,16 +27,15 @@ interface QuestionSelectionProps {
   onSubmitCustomEssay: (essay: EssaySubmissionPayload) => void;
   onSubmitCustomEssayWithFile: (essay: Omit<EssaySubmissionPayload, "content">, file: File) => void;
   isCustomGrading?: boolean;
-  defaultTab?: QuestionSelectionTab;
+  /** The tab named in the URL. Without one, the last question list the learner looked at is shown. */
+  urlTab?: QuestionSelectionTab;
+  onTabChange: (tab: QuestionSelectionTab) => void;
   customQuestionFormState: CustomQuestionFormState;
   isCustomRevision: boolean;
 }
 
 const PAGE_SIZE = 12;
-const QUESTION_TASK_TABS: Array<{ value: WritingTaskType; label: string }> = [
-  { value: "task1", label: "Task 1" },
-  { value: "task2", label: "Task 2" },
-];
+const QUESTION_TASKS: WritingTaskType[] = ["task1", "task2"];
 const TASK_TYPES_BY_TASK: Record<WritingTaskType, string[]> = {
   task1: ["bar chart", "line graph", "pie chart", "table", "map", "process", "mixed"],
   task2: [
@@ -52,267 +58,284 @@ export function QuestionSelection({
   onSubmitCustomEssay,
   onSubmitCustomEssayWithFile,
   isCustomGrading = false,
-  defaultTab,
+  urlTab,
+  onTabChange,
   customQuestionFormState,
   isCustomRevision,
 }: QuestionSelectionProps) {
-  const { t } = useTranslation("common");
-  const [activeTab, setActiveTab] = useState<QuestionSelectionTab>(defaultTab ?? "task1");
+  const { t } = useTranslation("questions");
+  const [listTask, setListTask] = useState<WritingTaskType>("task1");
+  const activeTab = urlTab ?? listTask;
+
+  function handleTabChange(value: string) {
+    // Leaving the custom tab unmounts its form, which would drop the essay being graded.
+    if (isCustomGrading) return;
+    const tab = value as QuestionSelectionTab;
+    if (tab === "task1" || tab === "task2") setListTask(tab);
+    onTabChange(tab);
+  }
+
+  return (
+    <Tabs value={activeTab} onValueChange={handleTabChange} className="gap-5">
+      <TabsList aria-label={t("tabs.label")} className="w-full sm:w-fit">
+        {QUESTION_TASKS.map((task) => (
+          <TabsTrigger key={task} value={task}>{getTaskLabel(task)}</TabsTrigger>
+        ))}
+        <TabsTrigger value="full-test">{t("tabs.fullTest")}</TabsTrigger>
+        <TabsTrigger value="custom">{t("tabs.custom")}</TabsTrigger>
+      </TabsList>
+
+      {QUESTION_TASKS.map((task) => (
+        <TabsContent key={task} value={task}>
+          <QuestionList task={task} onSelect={onSelectQuestion} onWriteYourOwn={() => handleTabChange("custom")} />
+        </TabsContent>
+      ))}
+
+      <TabsContent value="full-test">
+        <FullTestSetup onStart={onStartFullTest} />
+      </TabsContent>
+
+      <TabsContent value="custom">
+        <CustomQuestionSetup
+          key={isCustomRevision ? "revision" : "fresh"}
+          onSubmit={onSubmitCustomEssay}
+          onSubmitWithFile={onSubmitCustomEssayWithFile}
+          isGrading={isCustomGrading}
+          initialState={customQuestionFormState}
+          isRevision={isCustomRevision}
+        />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+function QuestionList({
+  task,
+  onSelect,
+  onWriteYourOwn,
+}: {
+  task: WritingTaskType;
+  onSelect: (question: WritingQuestion) => void;
+  onWriteYourOwn: () => void;
+}) {
+  const { t } = useTranslation(["questions", "shell"]);
   const [activeType, setActiveType] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
-  const questionTask: WritingTaskType = activeTab === "task2" ? "task2" : "task1";
-  const isQuestionTab = activeTab === "task1" || activeTab === "task2";
-  const questionsQuery = useQuery({
-    ...writingQuestionsQueryOptions({
-      task: questionTask,
-      type: activeType ?? undefined,
-      limit: PAGE_SIZE,
-      offset,
-    }),
-    enabled: isQuestionTab,
-  });
-
-  useEffect(() => {
-    setActiveTab(defaultTab ?? "task1");
-    setActiveType(null);
-    setOffset(0);
-  }, [defaultTab]);
-
-  function handleTabChange(tab: string) {
-    setActiveTab(tab as QuestionSelectionTab);
-    setActiveType(null);
-    setOffset(0);
-  }
+  const { data, isPending, isError, isFetching, refetch } = useQuery(
+    writingQuestionsQueryOptions({ task, type: activeType ?? undefined, limit: PAGE_SIZE, offset }),
+  );
 
   function handleTypeFilter(type: string | null) {
     setActiveType(type);
     setOffset(0);
   }
 
-  const displayQuestions = questionsQuery.data?.items ?? [];
-  const total = questionsQuery.data?.total ?? 0;
-  const showPagination = total > PAGE_SIZE;
-  const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
-  const totalPages = Math.ceil(total / PAGE_SIZE);
-  const activeTypes = TASK_TYPES_BY_TASK[questionTask];
-  const fallbackQuestions = FALLBACK_QUESTIONS_BY_TASK[questionTask];
-  const error = questionsQuery.isError ? t("questions.error") : null;
-  const activeSection =
-    activeTab === "full-test" ? "fullTest" : activeTab === "custom" ? "customQuestion" : "questions";
-  const questionTabContentProps = {
-    types: activeTypes,
-    activeType,
-    onFilter: handleTypeFilter,
-    loading: questionsQuery.isPending,
-    error,
-    questions: displayQuestions,
-    fallbackQuestions,
-    showPagination,
-    currentPage,
-    totalPages,
-    onPrev: () => setOffset((currentOffset) => Math.max(0, currentOffset - PAGE_SIZE)),
-    onNext: () => setOffset((currentOffset) => currentOffset + PAGE_SIZE),
-    onSelect: onSelectQuestion,
-  };
+  const total = data?.total ?? 0;
 
   return (
-    <section className="mx-auto w-full max-w-5xl space-y-6">
-      <div className="space-y-3">
-        <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
-          <ListChecks className="size-4 text-primary" />
-          {t(`${activeSection}.badge`)}
-        </div>
-        <div className="max-w-3xl space-y-2">
-          <h2 className="text-2xl font-bold md:text-3xl">{t(`${activeSection}.title`)}</h2>
-          <p className="text-muted-foreground">{t(`${activeSection}.subtitle`)}</p>
-        </div>
-      </div>
+    <div className="space-y-5">
+      <QuestionTypeFilter types={TASK_TYPES_BY_TASK[task]} activeType={activeType} onFilter={handleTypeFilter} />
 
-      <Tabs value={activeTab} onValueChange={handleTabChange}>
-        <TabsList className="grid h-auto w-full grid-cols-4 gap-1 p-1">
-          {QUESTION_TASK_TABS.map((tab) => (
-            <TabsTrigger
-              key={tab.value}
-              value={tab.value}
-              className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base"
-            >
-              {tab.label}
-            </TabsTrigger>
-          ))}
-          <TabsTrigger value="full-test" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">
-            {t("fullTest.tab")}
-          </TabsTrigger>
-          <TabsTrigger value="custom" className="px-2 py-2 text-sm font-semibold sm:px-8 sm:text-base">
-            {t("customQuestion.tab")}
-          </TabsTrigger>
-        </TabsList>
+      {isPending ? (
+        <QuestionGridSkeleton hasImages={task === "task1"} />
+      ) : isError ? (
+        <>
+          <Alert variant="destructive">
+            <AlertCircle aria-hidden="true" />
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+              {t("list.error")}
+              <Button type="button" variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
+                {t("shell:retry")}
+              </Button>
+            </AlertDescription>
+          </Alert>
+          <QuestionGrid questions={FALLBACK_QUESTIONS_BY_TASK[task]} onSelect={onSelect} />
+        </>
+      ) : data.items.length === 0 ? (
+        <EmptyState
+          title={t("list.emptyTitle")}
+          description={activeType ? t("list.emptyFiltered") : t("list.emptyAll")}
+          action={
+            activeType ? (
+              <Button type="button" variant="outline" onClick={() => handleTypeFilter(null)}>{t("list.showAll")}</Button>
+            ) : (
+              <Button type="button" onClick={onWriteYourOwn}>{t("writeYourOwn")}</Button>
+            )
+          }
+        />
+      ) : (
+        <QuestionGrid questions={data.items} onSelect={onSelect} />
+      )}
 
-        {QUESTION_TASK_TABS.map((tab) => (
-          <TabsContent key={tab.value} value={tab.value} className="mt-4 space-y-4">
-            <QuestionTabContent {...questionTabContentProps} />
-          </TabsContent>
-        ))}
-
-        <TabsContent value="full-test" className="mt-4 space-y-4">
-          <FullTestSetup onStart={onStartFullTest} />
-        </TabsContent>
-
-        <TabsContent value="custom" className="mt-4">
-          <CustomQuestionSetup
-            key={isCustomRevision ? "revision" : "fresh"}
-            onSubmit={onSubmitCustomEssay}
-            onSubmitWithFile={onSubmitCustomEssayWithFile}
-            isGrading={isCustomGrading}
-            initialState={customQuestionFormState}
-            isRevision={isCustomRevision}
-          />
-        </TabsContent>
-      </Tabs>
-    </section>
+      {total > PAGE_SIZE ? (
+        <PaginationControls
+          currentPage={Math.floor(offset / PAGE_SIZE) + 1}
+          totalPages={Math.ceil(total / PAGE_SIZE)}
+          onPrev={() => setOffset((current) => Math.max(0, current - PAGE_SIZE))}
+          onNext={() => setOffset((current) => current + PAGE_SIZE)}
+        />
+      ) : null}
+    </div>
   );
 }
 
-function QuestionTabContent({
-  types, activeType, onFilter, loading, error, questions, fallbackQuestions,
-  showPagination, currentPage, totalPages, onPrev, onNext, onSelect,
+function QuestionTypeFilter({
+  types,
+  activeType,
+  onFilter,
 }: {
-  types: string[]; activeType: string | null; onFilter: (t: string | null) => void;
-  loading: boolean; error: string | null;
-  questions: WritingQuestion[]; fallbackQuestions: WritingQuestion[];
-  showPagination: boolean; currentPage: number; totalPages: number;
-  onPrev: () => void; onNext: () => void; onSelect: (q: WritingQuestion) => void;
+  types: string[];
+  activeType: string | null;
+  onFilter: (type: string | null) => void;
 }) {
-  return (
-    <>
-      <QuestionTypeFilter types={types} activeType={activeType} onFilter={onFilter} />
-      {loading && <LoadingState />}
-      {error && (
-        <>
-          <ErrorState message={error} />
-          <QuestionGrid questions={fallbackQuestions} onSelect={onSelect} />
-        </>
-      )}
-      {!loading && !error && (
-        <>
-          <QuestionGrid questions={questions} onSelect={onSelect} />
-          {showPagination && (
-            <PaginationControls
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPrev={onPrev}
-              onNext={onNext}
-            />
-          )}
-        </>
-      )}
-    </>
-  );
-}
+  const { t } = useTranslation("questions");
 
-function QuestionTypeFilter({ types, activeType, onFilter }: { types: string[]; activeType: string | null; onFilter: (t: string | null) => void }) {
-  const { t } = useTranslation('common');
   return (
-    <div className="flex flex-wrap gap-2">
-      <button
-        type="button"
-        onClick={() => onFilter(null)}
-        className={`rounded-full border px-3 py-1 text-sm transition ${!activeType ? "border-primary bg-primary text-primary-foreground" : "hover:border-primary"}`}
-      >
-        {t('questions.all')}
-      </button>
-      {types.map((type) => (
+    <div role="group" aria-label={t("filter.label")} className="flex flex-wrap gap-2">
+      {[null, ...types].map((type) => (
         <button
-          key={type}
+          key={type ?? "all"}
           type="button"
+          aria-pressed={activeType === type}
           onClick={() => onFilter(type)}
-          className={`rounded-full border px-3 py-1 text-sm transition ${activeType === type ? "border-primary bg-primary text-primary-foreground" : "hover:border-primary"}`}
+          className={cn(
+            "rounded-full border px-3 py-1.5 text-[0.78125rem] leading-4 font-semibold transition-colors duration-150 pointer-coarse:min-h-11",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            activeType === type
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border-strong bg-card text-muted-foreground hover:border-primary hover:text-foreground",
+          )}
         >
-          {getTypeLabel(type)}
+          {type === null ? t("filter.all") : getTypeLabel(type)}
         </button>
       ))}
     </div>
   );
 }
 
-function WritingCard({ question, onSelect }: { question: WritingQuestion; onSelect: (q: WritingQuestion) => void }) {
-  const { t } = useTranslation('common');
-  return (
-    <button
-      type="button"
-      onClick={() => onSelect(question)}
-      className="group flex flex-col justify-between rounded-lg border bg-card p-5 text-left shadow-sm transition hover:border-primary hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-    >
-      <span className="min-w-0 space-y-3 overflow-hidden">
-        <span className="flex flex-wrap items-center gap-2">
-          <Badge>{getTaskLabel(question.task)}</Badge>
-          <Badge variant="outline">{getTypeLabel(question.type)}</Badge>
-        </span>
-        {question.imageUrl && (
-          <img
-            src={question.imageUrl}
-            alt={question.title}
-            className="h-32 w-full rounded-md border object-cover"
-            loading="lazy"
-          />
-        )}
-        <span className="block min-w-0">
-          <span className="block text-lg font-semibold line-clamp-2">{question.title}</span>
-        </span>
-      </span>
-      <span className="mt-4 flex items-center gap-2 text-sm font-medium text-primary">
-        <FileText className="size-4" />
-        {t('questions.selectQuestion')}
-        <ArrowRight className="size-4 transition group-hover:translate-x-1" />
-      </span>
-    </button>
-  );
-}
+const GRID_CLASS = "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3";
 
-export function QuestionGrid({ questions, onSelect }: { questions: WritingQuestion[]; onSelect: (q: WritingQuestion) => void }) {
-  const { t } = useTranslation('common');
-  if (questions.length === 0) {
-    return <p className="py-8 text-center text-muted-foreground">{t('questions.noResults')}</p>;
+export function QuestionGrid({
+  questions,
+  onSelect,
+}: {
+  questions: WritingQuestion[];
+  onSelect: (question: WritingQuestion) => void;
+}) {
+  const canWriteHere = useProductDeviceState() === "supported";
+  const [previewed, setPreviewed] = useState<WritingQuestion | null>(null);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+
+  function handlePreview(question: WritingQuestion) {
+    setPreviewed(question);
+    setIsPreviewOpen(true);
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-      {questions.map((question) => (
-        <WritingCard key={question.id} question={question} onSelect={onSelect} />
-      ))}
-    </div>
+    <>
+      <ul className={GRID_CLASS}>
+        {questions.map((question) => (
+          <QuestionCard
+            key={question.id}
+            question={question}
+            canWriteHere={canWriteHere}
+            onOpen={canWriteHere ? onSelect : handlePreview}
+          />
+        ))}
+      </ul>
+      <QuestionPreviewDialog question={previewed} open={isPreviewOpen} onOpenChange={setIsPreviewOpen} />
+    </>
   );
 }
 
-function PaginationControls({ currentPage, totalPages, onPrev, onNext }: { currentPage: number; totalPages: number; onPrev: () => void; onNext: () => void }) {
-  const { t } = useTranslation('common');
+function QuestionCard({
+  question,
+  canWriteHere,
+  onOpen,
+}: {
+  question: WritingQuestion;
+  canWriteHere: boolean;
+  onOpen: (question: WritingQuestion) => void;
+}) {
+  const { t } = useTranslation("questions");
+  const titleId = useId();
+
   return (
-    <div className="flex items-center justify-center gap-4 pt-2">
-      <button type="button" onClick={onPrev} disabled={currentPage <= 1} className="rounded-md border px-4 py-2 text-sm disabled:opacity-40">
-        {t('pagination.previous')}
-      </button>
-      <span className="text-sm text-muted-foreground">{t('pagination.page', { current: currentPage, total: totalPages })}</span>
-      <button type="button" onClick={onNext} disabled={currentPage >= totalPages} className="rounded-md border px-4 py-2 text-sm disabled:opacity-40">
-        {t('pagination.next')}
-      </button>
-    </div>
+    <li className="relative flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-5 shadow-xs transition-[border-color,box-shadow] duration-150 hover:border-primary hover:shadow-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant="brand">{getTaskLabel(question.task)}</Badge>
+        <Badge variant="outline">{getTypeLabel(question.type)}</Badge>
+      </div>
+      {question.imageUrl ? (
+        <QuestionImage src={question.imageUrl} title={question.title} className="h-32 object-cover" />
+      ) : null}
+      <div className="min-w-0 space-y-1">
+        <h2 id={titleId} lang="en" className="line-clamp-2 text-[0.9375rem] leading-5.5 font-semibold">
+          {question.title}
+        </h2>
+        <p lang="en" className="line-clamp-3 text-sm leading-5.5 text-muted-foreground">{question.prompt}</p>
+      </div>
+      {/* `static` lets the button's own ::after cover the card, so the whole card is one target. */}
+      <Button
+        type="button"
+        variant={canWriteHere ? "soft" : "outline"}
+        aria-describedby={titleId}
+        onClick={() => onOpen(question)}
+        className="static mt-auto w-fit after:absolute after:inset-0 after:rounded-xl"
+      >
+        {canWriteHere ? null : <Eye aria-hidden="true" />}
+        {canWriteHere ? t("card.start") : t("card.view")}
+        {canWriteHere ? <ArrowRight aria-hidden="true" /> : null}
+      </Button>
+    </li>
   );
 }
 
-function LoadingState() {
-  const { t } = useTranslation('common');
+function PaginationControls({
+  currentPage,
+  totalPages,
+  onPrev,
+  onNext,
+}: {
+  currentPage: number;
+  totalPages: number;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  const { t } = useTranslation(["questions", "common"]);
+
   return (
-    <div className="flex items-center justify-center py-12">
-      <Loader2 className="size-6 animate-spin text-primary" />
-      <span className="ml-2 text-muted-foreground">{t('questions.loading')}</span>
-    </div>
+    <nav aria-label={t("list.pages")} className="flex items-center justify-center gap-4 pt-1">
+      <Button type="button" variant="outline" onClick={onPrev} disabled={currentPage <= 1}>
+        {t("common:pagination.previous")}
+      </Button>
+      <span role="status" className="text-sm text-muted-foreground tabular-nums">
+        {t("common:pagination.page", { current: currentPage, total: totalPages })}
+      </span>
+      <Button type="button" variant="outline" onClick={onNext} disabled={currentPage >= totalPages}>
+        {t("common:pagination.next")}
+      </Button>
+    </nav>
   );
 }
 
-function ErrorState({ message }: { message: string }) {
+function QuestionGridSkeleton({ hasImages }: { hasImages: boolean }) {
+  const { t } = useTranslation("questions");
+
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-destructive/50 bg-destructive/5 p-4 text-sm text-destructive">
-      <AlertCircle className="size-4 shrink-0" />
-      {message}
+    <div role="status" aria-busy="true">
+      <span className="sr-only">{t("list.loading")}</span>
+      <div aria-hidden="true" className={GRID_CLASS}>
+        {Array.from({ length: 6 }, (_, index) => (
+          <div key={index} className="flex flex-col gap-3 rounded-xl border bg-card p-5 shadow-xs">
+            <Skeleton className="h-6 w-36 rounded-full" />
+            {hasImages ? <Skeleton className="h-32 w-full rounded-lg" /> : null}
+            <Skeleton className="h-5 w-3/4" />
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-9.5 w-36" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,7 +1,12 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { PenLine } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useAppFlowStore } from "../../app/app-flow-store";
 import { QuestionSelection, type QuestionSelectionTab } from "../../app/components/question-selection";
 import { GradingInProgressOverlay } from "../../app/components/grading-in-progress-overlay";
+import { PageHeader } from "../../app/components/page-header";
+import { QuestionStatsStrip } from "../../app/components/question-stats-strip";
+import { Button } from "../../app/components/ui/button";
 import type { WritingQuestion } from "../../app/components/writing-questions";
 import { useGradingSubmission } from "../../app/use-grading-submission";
 import {
@@ -15,6 +20,7 @@ export const Route = createFileRoute("/_app/questions")({
 });
 
 function QuestionsRoute() {
+  const { t } = useTranslation("questions");
   const navigate = useNavigate();
   const { tab, revise } = Route.useSearch();
   const setSelectedQuestion = useAppFlowStore((state) => state.setSelectedQuestion);
@@ -39,11 +45,38 @@ function QuestionsRoute() {
     void navigate({ to: "/full-test" });
   };
 
+  // `revise` stays in the URL across tabs so that coming back still shows the essay being revised.
+  const keepRevision = revise ? { revise } : {};
+
+  const handleTabChange = (nextTab: QuestionSelectionTab) => {
+    const isUrlTab = nextTab === "custom" || nextTab === "full-test";
+    void navigate({
+      to: "/questions",
+      search: { ...(isUrlTab ? { tab: nextTab } : {}), ...keepRevision },
+      replace: true,
+      resetScroll: false,
+    });
+  };
+
   return (
-    <div className="relative">
+    <div className="relative flex flex-col gap-6">
       {isPending && <GradingInProgressOverlay />}
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          <Button asChild variant="outline">
+            <Link to="/questions" search={{ tab: "custom", ...keepRevision }}>
+              <PenLine aria-hidden="true" />
+              {t("writeYourOwn")}
+            </Link>
+          </Button>
+        }
+      />
+      <QuestionStatsStrip />
       <QuestionSelection
-        defaultTab={tab}
+        urlTab={tab}
+        onTabChange={handleTabChange}
         onSelectQuestion={handleQuestionSelect}
         onStartFullTest={handleFullTestStart}
         onSubmitCustomEssay={submit}

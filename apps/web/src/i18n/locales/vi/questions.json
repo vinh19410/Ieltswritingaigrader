@@ -1,1 +1,94 @@
-{}
+{
+  "title": "Kho đề",
+  "description": "Chọn một đề để bắt đầu viết, hoặc gửi bài bạn đã viết để chấm.",
+  "writeYourOwn": "Viết đề của bạn",
+  "tabs": {
+    "label": "Loại đề",
+    "fullTest": "Full Test",
+    "custom": "Tự chọn"
+  },
+  "filter": {
+    "label": "Dạng bài",
+    "all": "Tất cả"
+  },
+  "list": {
+    "loading": "Đang tải đề…",
+    "error": "Không tải được kho đề. Bạn vẫn có thể viết với các đề có sẵn bên dưới.",
+    "emptyTitle": "Chưa có đề nào",
+    "emptyFiltered": "Dạng bài này chưa có đề. Hãy chọn dạng khác.",
+    "emptyAll": "Kho đề đang được cập nhật. Bạn có thể viết theo đề của mình.",
+    "showAll": "Xem tất cả đề",
+    "pages": "Trang đề"
+  },
+  "card": {
+    "start": "Bắt đầu viết",
+    "view": "Xem đề",
+    "imageAlt": "Hình của đề: {{title}}",
+    "imageMissing": "Không tải được hình của đề"
+  },
+  "openOnLargerScreen": "Mở trên iPad ngang hoặc máy tính để viết.",
+  "stats": {
+    "label": "Tình hình của bạn",
+    "loading": "Đang tải…",
+    "error": "Không tải được",
+    "gradings": {
+      "label": "Lượt chấm hôm nay",
+      "left": "Còn {{remaining}}/{{total}} lượt",
+      "resets": "Có lượt mới lúc {{when}}",
+      "last": "Đây là lượt cuối của hôm nay",
+      "none": "Đã hết lượt",
+      "reopens": "Mở lại lúc {{when}}"
+    },
+    "target": {
+      "label": "Band mục tiêu",
+      "value": "Band {{band}}",
+      "current": "Hiện tại: band {{band}}",
+      "noBandYet": "Nộp bài đầu tiên để biết band hiện tại",
+      "unset": "Chưa đặt",
+      "set": "Đặt mục tiêu"
+    },
+    "criterion": {
+      "label": "Tiêu chí hay sai nhất",
+      "count": "{{count}} lỗi trong các bài đã chấm",
+      "taskResponse": "Task Response",
+      "coherenceCohesion": "Coherence & Cohesion",
+      "lexicalResource": "Lexical Resource",
+      "grammaticalRange": "Grammatical Range"
+    }
+  },
+  "custom": {
+    "title": "Chấm bài theo đề của bạn",
+    "description": "Nhập đề, dán bài viết hoặc tải tệp lên, rồi gửi chấm ngay tại đây.",
+    "task": { "task1": "Task 1", "task2": "Task 2" },
+    "essayTypeLabel": "Dạng bài",
+    "essayTypes": {
+      "bar chart": "Biểu đồ cột",
+      "line graph": "Biểu đồ đường",
+      "pie chart": "Biểu đồ tròn",
+      "table": "Bảng số liệu",
+      "map": "Bản đồ",
+      "process": "Quy trình",
+      "mixed": "Biểu đồ kết hợp",
+      "opinion": "Nêu quan điểm",
+      "discussion": "Thảo luận hai quan điểm",
+      "agree or disagree": "Đồng ý hay không đồng ý",
+      "advantages and disadvantages": "Lợi ích và bất lợi",
+      "causes, problems and solutions": "Nguyên nhân, vấn đề và giải pháp",
+      "two-part question": "Câu hỏi hai phần",
+      "positive or negative development": "Xu hướng tích cực hay tiêu cực"
+    },
+    "promptImageAlt": "Hình đề bạn đã thêm",
+    "loading": "Đang tải biểu mẫu…",
+    "promptTooShort": "Đề cần ít nhất {{min}} ký tự để gửi chấm.",
+    "essayTooShort": "Bài cần ít nhất {{min}} từ để gửi chấm."
+  },
+  "fullTest": {
+    "loading": "Đang kiểm tra lượt chấm…",
+    "rulesTitle": "Trước khi bắt đầu",
+    "rules": {
+      "time": "Bạn có 60 phút cho cả Task 1 và Task 2.",
+      "gradings": "Bài thi dùng 2 lượt chấm.",
+      "proctor": "Bài thi mở toàn màn hình. Rời bài hoặc thoát toàn màn hình sẽ bị cảnh báo. Sau {{count}} lần cảnh báo, lần rời tiếp theo hệ thống tự nộp bài."
+    }
+  }
+}
