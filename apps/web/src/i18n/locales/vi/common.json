@@ -15,7 +15,7 @@
   "subscription": {
     "premium": "Premium",
     "free": "Miễn phí",
-    "upgrade": "Nâng cấp Pro",
+    "upgrade": "Nâng cấp Premium",
     "title": "Gói đăng ký",
     "status": {
       "active": "Đang hoạt động",
@@ -71,8 +71,8 @@
   "quota": {
     "blocked": {
       "title": "Đã đạt giới hạn ngày",
-      "desc": "Bạn đã dùng hết {{limit}} bài miễn phí hôm nay. Nâng cấp Pro để chấm không giới hạn.",
-      "upgradeCta": "Nâng cấp Pro",
+      "desc": "Bạn đã dùng hết {{limit}} bài miễn phí hôm nay. Nâng cấp Premium để chấm không giới hạn.",
+      "upgradeCta": "Nâng cấp Premium",
       "resetNote": "Quota miễn phí reset lúc nửa đêm."
     },
     "banner": {
@@ -86,7 +86,7 @@
     "retry": "Tải lại"
   },
   "renewal": {
-    "expiringSoon": "Gói Pro của bạn hết hạn sau {{days}} ngày.",
+    "expiringSoon": "Gói Premium của bạn hết hạn sau {{days}} ngày.",
     "renew": "Gia hạn ngay"
   },
   "pagination": {

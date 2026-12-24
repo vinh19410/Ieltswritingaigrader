@@ -15,7 +15,7 @@
   "subscription": {
     "premium": "Premium",
     "free": "Free",
-    "upgrade": "Upgrade to Pro",
+    "upgrade": "Upgrade to Premium",
     "title": "Subscription",
     "status": {
       "active": "Active",
@@ -71,8 +71,8 @@
   "quota": {
     "blocked": {
       "title": "Daily limit reached",
-      "desc": "You've used all {{limit}} free essays today. Upgrade to Pro for unlimited grading.",
-      "upgradeCta": "Upgrade to Pro",
+      "desc": "You've used all {{limit}} free essays today. Upgrade to Premium for unlimited grading.",
+      "upgradeCta": "Upgrade to Premium",
       "resetNote": "Free quota resets at midnight."
     },
     "banner": {
@@ -86,7 +86,7 @@
     "retry": "Refresh"
   },
   "renewal": {
-    "expiringSoon": "Your Pro subscription expires in {{days}} days.",
+    "expiringSoon": "Your Premium subscription expires in {{days}} days.",
     "renew": "Renew now"
   },
   "pagination": {

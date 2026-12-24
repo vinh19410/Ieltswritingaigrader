@@ -3,8 +3,10 @@ import { afterEach, describe, it } from "node:test";
 import { QueryClient } from "@tanstack/react-query";
 import { PRICING_TIERS, type SubscriptionResponse, type TransactionResponse } from "@writebuddy/contracts";
 import enBilling from "../src/i18n/locales/en/billing.json" with { type: "json" };
+import enCommon from "../src/i18n/locales/en/common.json" with { type: "json" };
 import enNav from "../src/i18n/locales/en/nav.json" with { type: "json" };
 import viBilling from "../src/i18n/locales/vi/billing.json" with { type: "json" };
+import viCommon from "../src/i18n/locales/vi/common.json" with { type: "json" };
 import viNav from "../src/i18n/locales/vi/nav.json" with { type: "json" };
 import { CheckoutCountdownTimer } from "../src/app/components/checkout-countdown-timer.tsx";
 import { CheckoutQrDisplay, copyText } from "../src/app/components/checkout-qr-display.tsx";
@@ -62,11 +64,22 @@ describe("plans", () => {
     });
   }
 
-  it("marks the current plan of a premium member instead of selling it again", async () => {
+  it("marks the current plan of a premium member and lets them renew it", async () => {
     const html = await render(() => <SubscriptionPlans />, withSubscription(subscription()));
 
     assert.ok(html.includes(viBilling.plans.current));
-    assert.doesNotMatch(html, /href="\/checkout/);
+    assert.match(html, new RegExp(`href="/checkout\\?tier=premium&amp;period=monthly"[^>]*>${viBilling.plans.renew}<`));
+    assert.ok(!html.includes(viBilling.plans.upgrade));
+  });
+
+  it("offers no renewal to someone without a plan", async () => {
+    const html = await render(() => <SubscriptionPlans />, withSubscription(null));
+
+    assert.ok(!html.includes(viBilling.plans.renew) && !html.includes(viBilling.plans.current));
+  });
+
+  it("calls the paid plan by the name it is sold under", () => {
+    for (const copy of [viCommon, enCommon].map((common) => JSON.stringify(common))) assert.doesNotMatch(copy, /\bPro\b/);
   });
 
   it("writes no price into the copy and makes no unproven promise", () => {

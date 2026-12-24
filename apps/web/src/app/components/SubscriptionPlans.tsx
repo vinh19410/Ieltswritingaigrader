@@ -60,18 +60,20 @@ export function SubscriptionPlans() {
           }
           features={premium.features}
           action={
-            hasPremium ? (
-              <p className="flex h-11.5 items-center justify-center gap-2 rounded-lg border border-success-soft-border bg-success-soft text-sm font-semibold text-success-soft-foreground">
-                <Check aria-hidden="true" className="size-4" />
-                {t("plans.current")}
-              </p>
-            ) : (
-              <Button asChild size="lg" className="w-full">
+            <div className="space-y-2.5">
+              {hasPremium ? (
+                <p className="flex h-11.5 items-center justify-center gap-2 rounded-lg border border-success-soft-border bg-success-soft text-sm font-semibold text-success-soft-foreground">
+                  <Check aria-hidden="true" className="size-4" />
+                  {t("plans.current")}
+                </p>
+              ) : null}
+              {/* Paying again while the plan is active adds the new period to the time left. */}
+              <Button asChild size="lg" variant={hasPremium ? "outline" : "default"} className="w-full">
                 <Link to="/checkout" search={{ tier: "premium", period: yearly ? "yearly" : "monthly" }}>
-                  {t("plans.upgrade")}
+                  {t(hasPremium ? "plans.renew" : "plans.upgrade")}
                 </Link>
               </Button>
-            )
+            </div>
           }
         />
       </div>
