@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "Khung app, Mèo Cam, trạng thái chung, chặn thiết bị"
-status: pending
+status: done
 depends_on: [2]
 ---
 
