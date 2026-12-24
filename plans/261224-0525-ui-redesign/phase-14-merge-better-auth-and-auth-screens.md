@@ -1,7 +1,7 @@
 ---
 phase: 14
 title: "Ghép Better Auth và làm màn xác thực"
-status: pending
+status: done
 depends_on: [12]
 external_depends_on: "feat/better-auth pha 5"
 ---

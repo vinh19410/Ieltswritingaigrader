@@ -48,6 +48,12 @@ Trang chủ, điều khoản, riêng tư, 404, lỗi toàn trang; onboarding 5 b
 - Bản tiếng Anh: câu dự phòng khi không có Collocation hoặc Dàn ý vẫn là tiếng Việt. Ghi lại màn và chữ cụ thể để sửa.
 - Trang kết quả: nút nổi "Góp ý" che ô đếm của tab GRA ở 1440 và mép khối Mèo Cam ở 390, thấy rõ trong ảnh. Cần sửa.
 - `apps/web/src/app/components/grading-results-inline-errors-section.tsx` không còn nơi dùng. Kiểm tra lại rồi xoá.
+- Chuyển từ pha 14 sang đây: ảnh các màn đăng nhập, đăng ký, quên và đặt lại mật khẩu, quay về từ Google, hồ sơ, chia sẻ, riêng tư theo ma trận; `tests/e2e/ui-redesign-visual.spec.ts`; `test/no-hardcoded-palette.test.ts` (không cần miễn trừ cho màn auth); chạy cả hai bộ e2e.
+- Mục đổi Sáng/Tối trong menu tài khoản chưa có (`<ThemeMenuItems />`), chèn khi mở nút.
+- Bảng giá: danh sách tính năng gói chưa có bản tiếng Anh ("Feedback chi tiết"), và có mục tiếng Anh trong bản tiếng Việt ("Writing guides").
+- Điều khoản ghi 10 lượt chấm miễn phí mỗi ngày, bảng giá ghi 3. Chữ điều khoản cần chủ dự án chốt.
+- Trang chia sẻ: sản phẩm bắt đăng nhập mới xem được (API, tài liệu và hộp thoại chia sẻ đều ghi vậy), khác tiêu chí pha 14. Đã giữ nguyên, chờ chủ dự án chốt.
+- Đăng nhập xong luôn về `/questions`, bỏ qua `returnUrl`: effect trong `apps/web/src/routes/_auth.tsx` chạy lần hai khi địa chỉ đã đổi. Sửa ở nhánh auth rồi merge lại; sau đó thử lại link chia sẻ khi chưa đăng nhập.
 
 ## Tiêu chí nghiệm thu
 

@@ -1,7 +1,7 @@
 ---
 phase: 11
 title: "Trang chủ, điều khoản, onboarding, hồ sơ"
-status: pending
+status: done
 depends_on: [3, 10]
 ---
 
