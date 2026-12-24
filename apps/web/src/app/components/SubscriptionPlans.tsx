@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PRICING_TIERS } from "@writebuddy/contracts";
-import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
+import { useSubscription } from "../hooks/use-has-active-subscription";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
@@ -19,9 +19,13 @@ const YEARLY_PRICE_PER_MONTH = Math.round(premium.annualPrice / 12 / 1000) * 100
 const formatPrice = (amount: number) => `${amount.toLocaleString("vi-VN")}đ`;
 
 export function SubscriptionPlans() {
-  const { t } = useTranslation(["billing", "common"]);
+  const { t, i18n } = useTranslation(["billing", "common"]);
   const [yearly, setYearly] = useState(false);
-  const hasPremium = useHasActiveSubscription();
+  const { data: subscription } = useSubscription();
+  const isActive = subscription?.status === "active";
+  const isCancelledWithTimeLeft =
+    subscription?.status === "cancelled" && Date.parse(subscription.endDate) > Date.now();
+  const hasPremium = isActive || isCancelledWithTimeLeft;
   const switchId = useId();
 
   return (
@@ -67,12 +71,24 @@ export function SubscriptionPlans() {
                   {t("plans.current")}
                 </p>
               ) : null}
-              {/* Paying again while the plan is active adds the new period to the time left. */}
-              <Button asChild size="lg" variant={hasPremium ? "outline" : "default"} className="w-full">
-                <Link to="/checkout" search={{ tier: "premium", period: yearly ? "yearly" : "monthly" }}>
-                  {t(hasPremium ? "plans.renew" : "plans.upgrade")}
-                </Link>
-              </Button>
+              {/* Paying adds to the time left only while the plan is active. For a cancelled plan it
+                  would restart the period and lose the days already paid for, so none is offered. */}
+              {isCancelledWithTimeLeft ? (
+                <p className="text-center text-sm leading-5.5 text-muted-foreground">
+                  {t("plans.cancelledUntil", {
+                    date: new Date(subscription.endDate).toLocaleDateString(
+                      i18n.language.startsWith("en") ? "en-US" : "vi-VN",
+                      { year: "numeric", month: "long", day: "numeric" },
+                    ),
+                  })}
+                </p>
+              ) : (
+                <Button asChild size="lg" variant={isActive ? "outline" : "default"} className="w-full">
+                  <Link to="/checkout" search={{ tier: "premium", period: yearly ? "yearly" : "monthly" }}>
+                    {t(isActive ? "plans.renew" : "plans.upgrade")}
+                  </Link>
+                </Button>
+              )}
             </div>
           }
         />

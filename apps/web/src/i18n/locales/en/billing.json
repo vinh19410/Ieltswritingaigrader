@@ -14,6 +14,7 @@
     "upgrade": "Upgrade to Premium",
     "current": "Current plan",
     "renew": "Renew",
+    "cancelledUntil": "You cancelled this plan. Premium stays available until {{date}}.",
     "paymentMethod": "Pay by bank transfer (VietQR)",
     "centers": "Looking for a plan for your centre?",
     "contact": "Contact us"

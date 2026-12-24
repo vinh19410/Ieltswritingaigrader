@@ -72,6 +72,33 @@ describe("plans", () => {
     assert.ok(!html.includes(viBilling.plans.upgrade));
   });
 
+  for (const lng of ["vi", "en"] as const) {
+    it(`shows a cancelled member when the plan ends and offers no payment that would cut it short (${lng})`, async () => {
+      const endDate = new Date(Date.now() + 10 * 86_400_000);
+      const html = await render(
+        () => <SubscriptionPlans />,
+        withSubscription(subscription({ status: "cancelled", autoRenew: false, endDate: endDate.toISOString() })),
+        lng,
+      );
+
+      const { plans } = lng === "vi" ? viBilling : enBilling;
+      const date = endDate.toLocaleDateString(lng === "vi" ? "vi-VN" : "en-US", { year: "numeric", month: "long", day: "numeric" });
+      assert.ok(html.includes(plans.cancelledUntil.replace("{{date}}", date)));
+      assert.ok(html.includes(plans.current));
+      assert.doesNotMatch(html, /href="\/checkout/);
+    });
+  }
+
+  for (const status of ["cancelled", "expired"] as const) {
+    it(`sells the plan again once a ${status} one has run out`, async () => {
+      const endDate = new Date(Date.now() - 86_400_000).toISOString();
+      const html = await render(() => <SubscriptionPlans />, withSubscription(subscription({ status, endDate })));
+
+      assert.match(html, new RegExp(`href="/checkout\\?tier=premium&amp;period=monthly"[^>]*>${viBilling.plans.upgrade}<`));
+      assert.ok(!html.includes(viBilling.plans.current) && !html.includes(viBilling.plans.renew));
+    });
+  }
+
   it("offers no renewal to someone without a plan", async () => {
     const html = await render(() => <SubscriptionPlans />, withSubscription(null));
 

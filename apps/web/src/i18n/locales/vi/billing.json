@@ -14,6 +14,7 @@
     "upgrade": "Nâng cấp Premium",
     "current": "Gói hiện tại",
     "renew": "Gia hạn",
+    "cancelledUntil": "Bạn đã hủy gói này. Premium vẫn dùng được đến {{date}}.",
     "paymentMethod": "Thanh toán qua chuyển khoản ngân hàng (VietQR)",
     "centers": "Giải pháp cho trung tâm?",
     "contact": "Liên hệ chúng tôi"
