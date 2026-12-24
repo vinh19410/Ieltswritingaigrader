@@ -12,6 +12,7 @@ import {
   makeAuthHarness,
   openResetLink,
 } from './auth-test-helpers';
+import { breakD1 } from './test-helpers';
 
 const RESET_REDIRECT = `${WEB}/reset-password`;
 const EMAIL = 'lan@example.com';
@@ -22,28 +23,6 @@ function findUser(email = EMAIL) {
     .from(authUsers)
     .where(eq(authUsers.email, email))
     .get();
-}
-
-/** D1 whose every statement touching `table` fails, like an outage. */
-function breakD1Table(base: D1Database, table: string): D1Database {
-  const wrap = <T extends object>(target: T): T =>
-    new Proxy(target, {
-      get(obj, prop) {
-        const value = Reflect.get(obj, prop, obj) as unknown;
-        if (typeof value !== 'function') return value;
-        if (prop === 'withSession') {
-          return (mode?: string) => wrap(value.call(obj, mode) as object);
-        }
-        if (prop === 'prepare') {
-          return (query: string) => {
-            if (query.includes(table)) throw new Error('D1_ERROR: simulated outage');
-            return value.call(obj, query) as unknown;
-          };
-        }
-        return value.bind(obj) as unknown;
-      },
-    });
-  return wrap(base);
 }
 
 describe('Better Auth integration (real library, real D1)', () => {
@@ -102,7 +81,7 @@ describe('Better Auth integration (real library, real D1)', () => {
   it('answers 500, not 401, when D1 fails while reading the session', async () => {
     const h = makeAuthHarness();
     const token = bearerOf(await h.signUp(EMAIL));
-    const broken = makeAuthHarness({ DB: breakD1Table(env.DB, 'auth_sessions') });
+    const broken = makeAuthHarness({ DB: breakD1(env.DB, /auth_sessions/) });
 
     expect(await broken.settingsStatus(token)).toBe(500);
     expect(await h.settingsStatus(token)).toBe(200);
@@ -342,7 +321,7 @@ describe('Better Auth integration (real library, real D1)', () => {
     expect(exposed).toContain('Retry-After');
 
     const token = bearerOf(reply);
-    const broken = makeAuthHarness({ DB: breakD1Table(env.DB, 'auth_users') });
+    const broken = makeAuthHarness({ DB: breakD1(env.DB, /auth_users/) });
     await broken.post('/sign-in/email', { email: EMAIL, password: PASSWORD });
     await broken.settingsStatus(token);
     const logged = [...errorSpy.mock.calls, ...warnSpy.mock.calls]

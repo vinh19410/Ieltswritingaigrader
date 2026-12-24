@@ -1,8 +1,9 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createD1Client, essays, gradingResults, gradingRewrites } from '@writebuddy/db-d1';
+import { authUsers, createD1Client, essays, gradingResults, gradingRewrites } from '@writebuddy/db-d1';
 import { createApp } from '../src/index';
 import { FIXED_NOW } from './fixtures';
+import { breakD1 } from './test-helpers';
 import {
   authHeaders,
   buildGradingResultJson,
@@ -122,7 +123,7 @@ describe('Shared Submissions & Comments CRUD on workerd', () => {
     );
     expect(ownerComment.status).toBe(403);
 
-    // Peer creates public comment using injected getClerkUserProfile
+    // Peer creates public comment using injected getUserProfile
     const pubRes = await app.request(
       `/shared-submissions/${shareToken}/comments`,
       { method: 'POST', headers: authHeaders('tok-u2'), body: JSON.stringify({ content: 'Strong thesis!', identityMode: 'public' }) },
@@ -173,5 +174,40 @@ describe('Shared Submissions & Comments CRUD on workerd', () => {
       env,
     );
     expect(delRes.status).toBe(204);
+  });
+
+  it('takes the public commenter identity from auth_users with safe fallbacks', async () => {
+    await seedOwnedSubmission();
+    const app = createApp(makeUserTestDeps({ getUserProfile: undefined }));
+    const shareRes = await app.request(
+      '/submissions/sub_share_1/share',
+      { method: 'PUT', headers: authHeaders('tok-u1'), body: JSON.stringify({ enabled: true }) },
+      env,
+    );
+    const { shareToken } = (await shareRes.json()) as { shareToken: string };
+    const comment = async (requestEnv: typeof env) => {
+      const res = await app.request(
+        `/shared-submissions/${shareToken}/comments`,
+        { method: 'POST', headers: authHeaders('tok-u2'), body: JSON.stringify({ content: 'Nice work', identityMode: 'public' }) },
+        requestEnv,
+      );
+      return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+    };
+
+    expect((await comment(env)).body).toMatchObject({ displayName: 'Learner', avatarUrl: null });
+
+    const db = createD1Client(env.DB, 'first-primary');
+    const createdAt = '2026-12-20T00:00:00.000Z';
+    await db.insert(authUsers).values({
+      id: 'user_2', name: 'Mai Tran', email: 'mai@example.com', image: 'https://img.example.com/mai.png', createdAt, updatedAt: createdAt,
+    });
+    expect((await comment(env)).body).toMatchObject({
+      displayName: 'Mai Tran',
+      avatarUrl: 'https://img.example.com/mai.png',
+    });
+    await db.update(authUsers).set({ image: 'http://insecure.example/x.png' });
+    expect((await comment(env)).body).toMatchObject({ displayName: 'Mai Tran', avatarUrl: null });
+
+    expect((await comment({ ...env, DB: breakD1(env.DB, /auth_users/) })).status).toBe(502);
   });
 });

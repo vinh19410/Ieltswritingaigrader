@@ -17,10 +17,7 @@ GOOGLE_CLIENT_SECRET=
 # Set only together with VITE_TURNSTILE_SITE_KEY on the web app
 TURNSTILE_SECRET_KEY=
 
-# Clerk (user directory and email lookup)
-CLERK_SECRET_KEY=sk_test_replace_me
-
-# Admin / Content Editor RBAC (comma-separated Clerk user IDs; empty = fail-closed)
+# Admin / Content Editor RBAC (comma-separated `auth_users.id` values; empty = fail-closed)
 ADMIN_USER_IDS=
 CONTENT_EDITOR_USER_IDS=
 

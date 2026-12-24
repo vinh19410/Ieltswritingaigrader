@@ -1,5 +1,6 @@
 import {
   aiUsageLogs,
+  authUsers,
   crawlRuns,
   createD1Client,
   essays,
@@ -11,7 +12,6 @@ import {
   writingQuestionSurfaces,
 } from '@writebuddy/db-d1';
 import type { WorkerEnv } from '../src/env';
-import type { AdminClerkUserLike } from '../src/types';
 
 export const ADMIN_TOKEN = 'tok_admin';
 export const EDITOR_TOKEN = 'tok_editor';
@@ -51,18 +51,38 @@ export async function clearAdminTables(dbBinding: D1Database): Promise<void> {
   await db.delete(aiUsageLogs);
   await db.delete(subscriptions);
   await db.delete(users);
+  await db.delete(authUsers);
 }
 
-export function makeClerkUser(id: string, index = 0): AdminClerkUserLike {
+export interface AuthUserSeed {
+  id: string;
+  name: string;
+  email: string;
+  image: string | null;
+  createdAt: string;
+}
+
+export function makeAuthUser(id: string, index = 0): AuthUserSeed {
   return {
     id,
-    firstName: `First${index}`,
-    lastName: `Last${index}`,
-    username: `user_${index}`,
-    imageUrl: `https://img.clerk.dev/${id}.png`,
-    createdAt: Date.UTC(2026, 11, 1, 0, index % 60),
-    primaryEmailAddress: { emailAddress: `${id}@example.com` },
+    name: `First${index} Last${index}`,
+    email: `${id}@example.com`,
+    image: `https://img.example.com/${id}.png`,
+    createdAt: new Date(Date.UTC(2026, 11, 1, 0, index)).toISOString(),
   };
+}
+
+/** Inserts any number of rows with one bound parameter. */
+export async function seedAuthUsers(dbBinding: D1Database, rows: AuthUserSeed[]): Promise<void> {
+  await dbBinding
+    .prepare(
+      `INSERT INTO auth_users (id, name, email, email_verified, image, created_at, updated_at)
+       SELECT value ->> 'id', value ->> 'name', value ->> 'email', 1, value ->> 'image',
+              value ->> 'createdAt', value ->> 'createdAt'
+       FROM json_each(?1)`,
+    )
+    .bind(JSON.stringify(rows))
+    .run();
 }
 
 /** Minimal valid 1x1 PNG bytes (with genuine PNG magic header). */

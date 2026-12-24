@@ -1,4 +1,3 @@
-import { createClerkClient } from '@clerk/backend';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import type {
@@ -9,7 +8,8 @@ import type {
 } from '@writebuddy/contracts';
 import { shareComments, toUtcIso24, type WriteBuddyD1Db } from '@writebuddy/db-d1';
 import type { WorkerEnv } from '../env';
-import type { ClerkUserProfile, WorkerDeps } from '../types';
+import type { PublicUserProfile, WorkerDeps } from '../types';
+import { getAuthUser } from './auth-user-directory';
 import { requireActiveShare } from './shared-submissions-service';
 
 type ShareCommentRow = typeof shareComments.$inferSelect;
@@ -28,27 +28,18 @@ function toCommentDto(row: ShareCommentRow, viewerUserId: string): ShareComment 
 }
 
 async function resolvePublicIdentity(
+  db: WriteBuddyD1Db,
   userId: string,
   env: WorkerEnv,
   deps?: WorkerDeps,
-): Promise<ClerkUserProfile> {
+): Promise<PublicUserProfile> {
   try {
-    if (deps?.getClerkUserProfile) {
-      return await deps.getClerkUserProfile(userId, env);
-    }
-    const secretKey = env.CLERK_SECRET_KEY?.trim();
-    if (!secretKey) throw new Error('CLERK_SECRET_KEY is not configured');
-
-    const user = await createClerkClient({ secretKey }).users.getUser(userId);
-    const displayName =
-      [user.firstName, user.lastName].filter(Boolean).join(' ').trim() ||
-      user.username ||
-      'Learner';
-    const avatarUrl =
-      typeof user.imageUrl === 'string' && user.imageUrl.startsWith('https://')
-        ? user.imageUrl
-        : null;
-    return { displayName, avatarUrl };
+    if (deps?.getUserProfile) return await deps.getUserProfile(userId, env);
+    const user = await getAuthUser(db, userId);
+    return {
+      displayName: user?.name.trim() || 'Learner',
+      avatarUrl: user?.image?.startsWith('https://') ? user.image : null,
+    };
   } catch (err) {
     console.warn(`[shared-comments] Identity lookup failed for ${userId}:`, err instanceof Error ? err.message : String(err));
     throw new HTTPException(502, { message: 'Unable to resolve public identity. Please try again.' });
@@ -122,7 +113,7 @@ export async function createShareComment(
 
   const nowIso = toUtcIso24(deps?.now ? deps.now() : new Date());
   const identity =
-    input.identityMode === 'public' ? await resolvePublicIdentity(userId, env, deps) : null;
+    input.identityMode === 'public' ? await resolvePublicIdentity(db, userId, env, deps) : null;
 
   const row: ShareCommentRow = {
     id: crypto.randomUUID(),

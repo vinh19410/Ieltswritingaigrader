@@ -15,7 +15,7 @@ import { handleTrackingRecomputeBatch } from './tracking-handler';
 export async function handleEventsQueueBatch(
   batch: MessageBatch<EventsQueueMessage>,
   env: WorkerEnv,
-  deps?: Pick<WorkerDeps, 'getClerkUserEmail' | 'fetchFn' | 'now'>,
+  deps?: Pick<WorkerDeps, 'getUserEmail' | 'fetchFn' | 'now'>,
 ): Promise<void> {
   const db = createD1Client(env.DB, 'first-primary');
   const now = deps?.now ? deps.now() : new Date();

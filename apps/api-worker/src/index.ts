@@ -22,6 +22,7 @@ import { createLocalMediaRoutes } from './routes/public/local-media';
 import { createVocabularyRoutes } from './routes/public/vocabulary';
 import { createWritingQuestionsRoutes } from './routes/public/writing-questions';
 import { createUploadPresignRoutes } from './routes/uploads/presign';
+import { createAvatarRoutes } from './routes/user/avatar';
 import { createFeedbackRoutes } from './routes/user/feedback';
 import { createOnboardingRoutes } from './routes/user/onboarding';
 import { createQuotaRoutes } from './routes/user/quota';
@@ -56,6 +57,7 @@ export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
   // Authenticated User CRUD routes (Phase 01b, all first-primary)
   instance.route('/', createQuotaRoutes(deps));
   instance.route('/', createUserSettingsRoutes(deps));
+  instance.route('/', createAvatarRoutes(deps));
   instance.route('/', createOnboardingRoutes(deps));
   instance.route('/', createSubmissionsRoutes(deps));
   instance.route('/', createSharedSubmissionsRoutes(deps));

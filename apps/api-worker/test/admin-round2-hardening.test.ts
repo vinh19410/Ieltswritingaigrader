@@ -14,13 +14,13 @@ import { COLLOCATION_PROMPT_VERSION } from '../src/services/collocation-surface'
 import type { SurfaceRow } from '../src/services/learning-content-ai';
 import { computeSampleSourceHash } from '../src/services/sample-essay-anchors';
 import type { WritingQuestionRow } from '../src/services/writing-questions-service';
-import type { AdminClerkClient } from '../src/types';
 import { seedCohortGrades, seedExpiredUserWithSubmission } from './admin-seed-helpers';
 import {
   ADMIN_TOKEN,
   clearAdminTables,
   EDITOR_TOKEN,
-  makeClerkUser,
+  makeAuthUser,
+  seedAuthUsers,
   makePngBytes,
   spyD1SqlQueries,
   verifyTestAdminToken,
@@ -162,13 +162,9 @@ describe('Admin Round-2 Hardening Regressions', () => {
   it('performs 0 D1 SQL writes on GET /admin/users list across sort modes', async () => {
     await seedCohortGrades(env.DB);
     await seedExpiredUserWithSubmission(env.DB);
-    const clerkClient: AdminClerkClient = {
-      getUser: async (id) => makeClerkUser(id),
-      getUserList: async () => ({ data: [makeClerkUser('u_exp'), makeClerkUser('clerk_u_010')], totalCount: 2 }),
-    };
+    await seedAuthUsers(env.DB, [makeAuthUser('u_exp'), makeAuthUser('cohort_u_010', 1)]);
     const app = createApp({
       verifyAuthToken: verifyTestAdminToken,
-      clerkAdminClient: clerkClient,
       now: () => new Date('2026-12-20T00:00:00.000Z'),
     });
     const spy = spyD1SqlQueries(withAdminEnv(env as WorkerEnv));

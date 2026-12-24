@@ -80,10 +80,10 @@ export async function seedUsageLogFixtures(dbBinding: D1Database): Promise<void>
 export async function seedCohortGrades(dbBinding: D1Database): Promise<void> {
   const db = createD1Client(dbBinding, 'first-primary');
   const essayRows = [
-    { id: 'e_old', userId: 'clerk_u_010', submittedAt: '2026-12-18T10:00:00.000Z' },
-    { id: 'e_new', userId: 'clerk_u_010', submittedAt: '2026-12-20T01:00:00.000Z' },
-    { id: 'e_499', userId: 'clerk_u_499', submittedAt: '2026-12-19T12:00:00.000Z' },
-    { id: 'e_out', userId: 'clerk_outside', submittedAt: '2026-12-20T02:00:00.000Z' },
+    { id: 'e_old', userId: 'cohort_u_010', submittedAt: '2026-12-18T10:00:00.000Z' },
+    { id: 'e_new', userId: 'cohort_u_010', submittedAt: '2026-12-20T01:00:00.000Z' },
+    { id: 'e_499', userId: 'cohort_u_499', submittedAt: '2026-12-19T12:00:00.000Z' },
+    { id: 'e_out', userId: 'u_outside', submittedAt: '2026-12-20T02:00:00.000Z' },
   ].map((e) => ({
     ...e,
     task: 'task2',
@@ -95,10 +95,10 @@ export async function seedCohortGrades(dbBinding: D1Database): Promise<void> {
   await db.insert(essays).values(essayRows);
 
   const gradeRows = [
-    { id: 'g_old', userId: 'clerk_u_010', essayId: 'e_old', band: 5.5, gradedAt: '2026-12-18T10:05:00.000Z' },
-    { id: 'g_new', userId: 'clerk_u_010', essayId: 'e_new', band: 7.5, gradedAt: '2026-12-20T01:05:00.000Z' },
-    { id: 'g_499', userId: 'clerk_u_499', essayId: 'e_499', band: 8.0, gradedAt: '2026-12-19T12:05:00.000Z' },
-    { id: 'g_out', userId: 'clerk_outside', essayId: 'e_out', band: 9.0, gradedAt: '2026-12-20T02:05:00.000Z' },
+    { id: 'g_old', userId: 'cohort_u_010', essayId: 'e_old', band: 5.5, gradedAt: '2026-12-18T10:05:00.000Z' },
+    { id: 'g_new', userId: 'cohort_u_010', essayId: 'e_new', band: 7.5, gradedAt: '2026-12-20T01:05:00.000Z' },
+    { id: 'g_499', userId: 'cohort_u_499', essayId: 'e_499', band: 8.0, gradedAt: '2026-12-19T12:05:00.000Z' },
+    { id: 'g_out', userId: 'u_outside', essayId: 'e_out', band: 9.0, gradedAt: '2026-12-20T02:05:00.000Z' },
   ].map((g) => ({
     id: g.id,
     userId: g.userId,

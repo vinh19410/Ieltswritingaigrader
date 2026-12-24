@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "Dữ liệu người dùng và gỡ Clerk khỏi API"
-status: pending
+status: done
 depends_on: [2]
 ---
 
@@ -47,12 +47,12 @@ Mọi nơi đang hỏi Clerk về email, tên, ảnh, danh sách người dùng 
 
 ## Tiêu chí nghiệm thu
 
-- [ ] `git grep -il clerk -- apps/api-worker ':!apps/api-worker/README.md'` không còn kết quả (README thuộc pha 5).
-- [ ] Admin: phân trang, tìm theo email và tên, `q` 200 ký tự không lỗi, 500 ID, ID mồ côi.
-- [ ] Ký tự `%` và `_` trong `q` được hiểu theo nghĩa đen.
-- [ ] Người không phải admin gọi `/admin/users` → 403; danh sách rỗng → không ai là admin.
-- [ ] Avatar: file giả MIME → 400; > 10 MB → 413; thiếu R2 → 503; tải lần hai xoá đúng ảnh cũ và không bao giờ xoá ảnh Google hay ảnh của người khác.
-- [ ] Email: user không tồn tại → ack; D1 lỗi → retry.
+- [x] `git grep -il clerk -- apps/api-worker ':!apps/api-worker/README.md'` không còn kết quả (README thuộc pha 5).
+- [x] Admin: phân trang, tìm theo email và tên, `q` 200 ký tự không lỗi, 500 ID, ID mồ côi.
+- [x] Ký tự `%` và `_` trong `q` được hiểu theo nghĩa đen.
+- [x] Người không phải admin gọi `/admin/users` → 403; danh sách rỗng → không ai là admin.
+- [x] Avatar: file giả MIME → 400; > 10 MB → 413; thiếu R2 → 503; tải lần hai xoá đúng ảnh cũ và không bao giờ xoá ảnh Google hay ảnh của người khác.
+- [x] Email: user không tồn tại → ack; D1 lỗi → retry.
 
 ## Lệnh kiểm tra
 

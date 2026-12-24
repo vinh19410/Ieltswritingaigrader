@@ -1,10 +1,12 @@
 import { env } from 'cloudflare:test';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createD1Client, essays, gradingResults, userProgressStats } from '@writebuddy/db-d1';
+import { authUsers, createD1Client, essays, gradingResults, userProgressStats } from '@writebuddy/db-d1';
 import { createApp } from '../src/index';
 import { handleEventsQueueBatch } from '../src/queues/events-consumer';
+import type { EventsQueueMessage } from '../src/queues/queue-types';
 import { makeMockBatch } from './payment-test-helpers';
+import { breakD1 } from './test-helpers';
 import { authHeaders, clearUserTables, makeUserTestDeps } from './user-test-helpers';
 
 const FIXED_NOW = '2026-12-20T09:00:00.000Z';
@@ -157,7 +159,7 @@ describe('TrackingStats <5MB streaming (1,200 x 40KB rows) & events-consumer bat
       return new Response('', { status: 204 });
     });
 
-    const getClerkUserEmail = vi.fn(async (userId: string) =>
+    const getUserEmail = vi.fn(async (userId: string) =>
       userId === 'user_no_email' ? null : `${userId}@example.com`,
     );
 
@@ -173,7 +175,7 @@ describe('TrackingStats <5MB streaming (1,200 x 40KB rows) & events-consumer bat
     await handleEventsQueueBatch(
       batch,
       { ...env, RESEND_API_KEY: 're_test_key', DISCORD_WEBHOOK_URL: 'https://discord.example/api/webhooks/secret-tok' },
-      { fetchFn, getClerkUserEmail },
+      { fetchFn, getUserEmail },
     );
 
     expect(acked.sort()).toEqual([0, 2, 3, 4]);
@@ -183,5 +185,44 @@ describe('TrackingStats <5MB streaming (1,200 x 40KB rows) & events-consumer bat
     expect(okCall?.body).toContain('WBOK234567');
     const discordCall = fetchCalls.find((c) => c.url.includes('discord.example') && c.body.includes('[NEW USER]'));
     expect(JSON.parse(discordCall!.body)).toMatchObject({ allowed_mentions: { parse: [] } });
+  });
+
+  it('reads receipt emails from auth_users: acks unknown users and retries when D1 fails', async () => {
+    const db = createD1Client(env.DB, 'first-primary');
+    await db.delete(authUsers);
+    await db.insert(authUsers).values({
+      id: 'u_real',
+      name: 'Real',
+      email: 'real@example.com',
+      createdAt: '2026-12-20T00:00:00.000Z',
+      updatedAt: '2026-12-20T00:00:00.000Z',
+    });
+    const sentMails: Array<{ to: string; from: string }> = [];
+    const fetchFn = async (_url: RequestInfo | URL, init?: RequestInit) => {
+      sentMails.push(JSON.parse(String(init?.body)) as { to: string; from: string });
+      return Response.json({ id: 'email_1' });
+    };
+    const receipt = (userId: string): EventsQueueMessage => ({
+      type: 'payment.receipt', userId, orderId: `ord_${userId}`, orderCode: 'WBOK234567', amount: 59000, tier: 'premium', period: 'monthly',
+    });
+    const mailEnv = { ...env, RESEND_API_KEY: 're_test_key', RESEND_FROM_EMAIL: '' };
+
+    const healthy = makeMockBatch([receipt('u_real'), receipt('u_unknown')]);
+    await handleEventsQueueBatch(healthy.batch, mailEnv, { fetchFn });
+    expect(healthy.acked).toEqual([0, 1]);
+    expect(healthy.retried).toEqual([]);
+    expect(sentMails.map(({ to, from }) => ({ to, from }))).toEqual([
+      { to: 'real@example.com', from: 'noreply@writebuddy.io.vn' },
+    ]);
+
+    const outage = makeMockBatch([receipt('u_real')]);
+    await handleEventsQueueBatch(
+      outage.batch,
+      { ...mailEnv, DB: breakD1(env.DB, /auth_users/) },
+      { fetchFn },
+    );
+    expect(outage.acked).toEqual([]);
+    expect(outage.retried).toEqual([0]);
+    expect(sentMails).toHaveLength(1);
   });
 });

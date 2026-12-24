@@ -92,7 +92,7 @@ describe('grading.completed queue & grading-email-service', () => {
     const t1 = createBatch([msg]);
     await handleEventsQueueBatch(t1.batch, queueEnv, {
       now: () => FIXED_DATE,
-      getClerkUserEmail: async () => 'u1@example.com',
+      getUserEmail: async () => 'u1@example.com',
       fetchFn: async () => new Response('down', { status: 503 }),
     });
     expect(t1.retried).toEqual([0]);
@@ -103,7 +103,7 @@ describe('grading.completed queue & grading-email-service', () => {
     const t2 = createBatch([msg, msg]);
     await handleEventsQueueBatch(t2.batch, queueEnv, {
       now: () => FIXED_DATE,
-      getClerkUserEmail: async () => 'u1@example.com',
+      getUserEmail: async () => 'u1@example.com',
       fetchFn: async (_url, init) => {
         const headers = new Headers(init?.headers);
         resendKeys.push(headers.get('Idempotency-Key') ?? '');
@@ -123,7 +123,7 @@ describe('grading.completed queue & grading-email-service', () => {
     const t3 = createBatch([{ ...msg, sendKey: 'bbbbbbbbbbbbbbbbbbbbbbbb' }]);
     await handleEventsQueueBatch(t3.batch, queueEnv, {
       now: () => FIXED_DATE,
-      getClerkUserEmail: async () => 'u1@example.com',
+      getUserEmail: async () => 'u1@example.com',
       fetchFn: async () => {
         resendKeys.push('SHOULD_NOT_SEND');
         return new Response('{}', { status: 200 });
@@ -146,7 +146,7 @@ describe('grading.completed queue & grading-email-service', () => {
     const t4 = createBatch([{ ...msg, sendKey: 'cccccccccccccccccccccccc' }]);
     await handleEventsQueueBatch(t4.batch, queueEnv, {
       now: () => FIXED_DATE,
-      getClerkUserEmail: async () => 'u1@example.com',
+      getUserEmail: async () => 'u1@example.com',
       fetchFn: async () => {
         resendKeys.push('OPT_OUT_FAIL');
         return new Response('{}', { status: 200 });

@@ -137,3 +137,25 @@ export async function seedGrade(
     gradedAt,
   });
 }
+
+/** D1 whose statements matching `pattern` fail, like an outage. */
+export function breakD1(base: D1Database, pattern: RegExp): D1Database {
+  const wrap = <T extends object>(target: T): T =>
+    new Proxy(target, {
+      get(obj, prop) {
+        const value = Reflect.get(obj, prop, obj) as unknown;
+        if (typeof value !== 'function') return value;
+        if (prop === 'withSession') {
+          return (mode?: string) => wrap(value.call(obj, mode) as object);
+        }
+        if (prop === 'prepare') {
+          return (query: string) => {
+            if (pattern.test(query)) throw new Error('D1_ERROR: simulated outage');
+            return value.call(obj, query) as unknown;
+          };
+        }
+        return value.bind(obj) as unknown;
+      },
+    });
+  return wrap(base);
+}

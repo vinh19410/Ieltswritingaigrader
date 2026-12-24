@@ -56,12 +56,12 @@ export function createAdminCoreRoutes(deps?: WorkerDeps): Hono<AppEnv> {
 
   router.get('/admin/users', auth, adminOnly, async (c) => {
     const query = adminUsersListQuerySchema.parse(c.req.query());
-    const result = await listAdminUsers(c.get('db'), c.env, query, deps);
+    const result = await listAdminUsers(c.get('db'), query, deps?.now?.());
     return c.json(result);
   });
 
   router.get('/admin/users/:userId', auth, adminOnly, async (c) => {
-    const detail = await getAdminUser(c.get('db'), c.env, c.req.param('userId'), deps);
+    const detail = await getAdminUser(c.get('db'), c.req.param('userId'), deps?.now?.());
     return c.json(detail);
   });
 

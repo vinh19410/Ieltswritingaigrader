@@ -4,10 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { authUsers, createD1Client, users } from '@writebuddy/db-d1';
 
 const NOW = '2026-12-24T05:00:00.000Z';
-const OLD_COLUMN = ['clerk', 'id'].join('_');
+// The previous column name comes from the migration itself.
+const OLD_COLUMN = /RENAME COLUMN [`"]?(\w+)[`"]? TO/i.exec(
+  env.TEST_MIGRATIONS.flatMap((migration) => migration.queries).join('\n'),
+)?.[1];
 const OLD_IDENTITY_TABLE = ['leaderboard', 'user', 'identities'].join('_');
 
-/** The manual rollback documented in plans/261224-0510-clerk-to-better-auth/phase-01. */
+/** The manual rollback documented in phase 01 of the Better Auth plan. */
 const ROLLBACK_SQL = [
   'DROP TABLE auth_sessions',
   'DROP TABLE auth_accounts',
