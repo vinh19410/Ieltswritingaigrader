@@ -1,7 +1,7 @@
 ---
 phase: 5
 title: "Phòng viết"
-status: pending
+status: done
 depends_on: [3]
 ---
 

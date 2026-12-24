@@ -27,6 +27,10 @@ Giao diện phiên thi 60 phút và trang kết quả chung. **Không đổi m�
 2. Hộp cảnh báo giám sát: chỉ đổi lớp và chữ hiển thị; giữ nút, sự kiện và điều kiện mở.
 3. Kết quả: 3 ô Task 1, Task 2, band chung; giữ tab dưới 1536 và 2 cột từ 1536; giữ thử lại Task 2 và trạng thái không có bài.
 
+## Lưu ý từ pha trước
+
+- Pha 05 đã đổi giao diện lớp phủ chờ chấm và cảnh báo độ dài, hai thành phần Full Test dùng chung. Kiểm tra cả hai trong phiên thi: lớp phủ khi đang nộp, cảnh báo khi bài ngắn, ở Task 1 và Task 2.
+
 ## Tiêu chí nghiệm thu
 
 - `tests/e2e/full-test.spec.ts` chạy xanh ở pha 12 mà **không** sửa file helper.

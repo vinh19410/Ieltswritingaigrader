@@ -43,6 +43,9 @@ Trang chủ, điều khoản, riêng tư, 404, lỗi toàn trang; onboarding 5 b
 ## Lưu ý từ pha trước
 
 - App dựng hoàn toàn ở trình duyệt nên script chống nháy của `next-themes` có thể không chạy; người chọn Tối có thể thấy nháy nền sáng khi tải trang (suy luận từ code, chưa thử). Kiểm tra trước khi mở nút. Nếu nháy thật, đặt script nhỏ trong `apps/web/index.html` đọc khoá `theme`; file này được phép sửa trong pha 12 cho đúng việc đó.
+- Phòng viết: chạy lại kịch bản hết giờ và xoay iPad (ngang sang dọc rồi ngang lại, đang có chữ trong ô soạn) trên giao diện cuối cùng.
+- Hộp phóng to ảnh dùng chung giữa phòng viết và admin: mở thử ở trang admin, mới thử ở phòng viết.
+- Bản tiếng Anh: câu dự phòng khi không có Collocation hoặc Dàn ý vẫn là tiếng Việt. Ghi lại màn và chữ cụ thể để sửa.
 
 ## Tiêu chí nghiệm thu
 

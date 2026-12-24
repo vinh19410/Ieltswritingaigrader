@@ -1,7 +1,7 @@
 ---
 phase: 4
 title: "Kho đề, đề tự chọn, thiết lập Full Test"
-status: pending
+status: done
 depends_on: [3]
 ---
 
