@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { PRICING_TIERS } from "@writebuddy/contracts";
 import { QuotaExceededError, submitForGrading, submitForGradingWithFile } from "./api-client";
-import { trackOpenFullTest, useAppFlowStore, type EssaySubmissionPayload } from "./app-flow-store";
+import { trackOpenFullTest, trackSignOut, useAppFlowStore, type EssaySubmissionPayload } from "./app-flow-store";
 import { showGradingErrorToast } from "./grading-error-message";
 
 interface UseGradingSubmissionOptions {
@@ -41,9 +41,13 @@ export function useGradingSubmission({
       file ? submitForGradingWithFile(essay, file) : submitForGrading(essay),
     gcTime: 0,
     retry: false,
-    onMutate: () => ({ isFullTestStillOpen: trackOpenFullTest() }),
-    onSuccess: (result, variables, { isFullTestStillOpen }) => {
-      if (fullTestTask2Retry && !isFullTestStillOpen()) {
+    onMutate: () => {
+      const hasSignedOut = trackSignOut();
+      const isFullTestStillOpen = trackOpenFullTest();
+      return { isStillWanted: () => !hasSignedOut() && (!fullTestTask2Retry || isFullTestStillOpen()) };
+    },
+    onSuccess: (result, variables, { isStillWanted }) => {
+      if (!isStillWanted()) {
         invalidateProgressQueries();
         return;
       }
@@ -65,7 +69,7 @@ export function useGradingSubmission({
       void navigate({ to: "/results" });
     },
     onError: (error, variables, submitted) => {
-      if (fullTestTask2Retry && submitted && !submitted.isFullTestStillOpen()) {
+      if (submitted && !submitted.isStillWanted()) {
         queryClient.invalidateQueries({ queryKey: ["quota"] });
         return;
       }

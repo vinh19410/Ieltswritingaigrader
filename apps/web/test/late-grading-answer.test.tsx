@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { useAppFlowStore } from "../src/app/app-flow-store.ts";
+import { discardEssaysInAllTabs, useAppFlowStore } from "../src/app/app-flow-store.ts";
 import type { WritingQuestion } from "../src/app/components/writing-questions.ts";
 import { useFullTestSubmission } from "../src/app/use-full-test-submission.ts";
 import { useGradingSubmission } from "../src/app/use-grading-submission.ts";
@@ -36,9 +36,14 @@ function openFullTest() {
 }
 
 /** Submits, lets `meanwhile` happen while the answer is on its way, then delivers the answer. */
-async function submitThen(kind: "full test" | "Task 2 retry", answer: () => Response, meanwhile: () => void) {
+type Submission = "full test" | "Task 2 retry" | "single essay" | "essay file";
+async function submitThen(kind: Submission, answer: () => Response, meanwhile: () => void) {
   let deliver: (response: Response) => void = () => {};
-  mock.method(globalThis, "fetch", () => new Promise<Response>((resolve) => { deliver = resolve; }));
+  mock.method(globalThis, "fetch", (input: RequestInfo | URL) =>
+    // Without presigned uploads the file travels with the grading request itself.
+    String(input).endsWith("/uploads/presign")
+      ? Promise.resolve(new Response(null, { status: 404 }))
+      : new Promise<Response>((resolve) => { deliver = resolve; }));
   mock.method(console, "error", () => undefined);
   const toastError = mock.method(toast, "error", () => "toast-id");
   const visited: unknown[] = [];
@@ -54,9 +59,14 @@ async function submitThen(kind: "full test" | "Task 2 retry", answer: () => Resp
       proctorRef: { current: null },
     });
     const retry = useGradingSubmission({ fullTestTask2Retry: true });
-    submit = kind === "full test"
-      ? () => void fullTest.submitFullTest()
-      : () => retry.submit({ task: "task2", type: "opinion", question: "P2", content: OLD_ESSAY });
+    const single = useGradingSubmission();
+    const essay = { task: "task2", type: "opinion", question: "P2" } as const;
+    submit = {
+      "full test": () => void fullTest.submitFullTest(),
+      "Task 2 retry": () => retry.submit({ ...essay, content: OLD_ESSAY }),
+      "single essay": () => single.submit({ ...essay, content: OLD_ESSAY }),
+      "essay file": () => single.submitFile(essay, new File([OLD_ESSAY], "essay.pdf")),
+    }[kind];
     return null;
   }, await createTestI18n("en"));
 
@@ -109,6 +119,29 @@ describe("a grading answer that arrives late", () => {
       });
     }
   }
+
+  for (const kind of ["single essay", "essay file", "Task 2 retry"] as const) {
+    for (const [name, answer] of [
+      ["graded", () => Response.json(gradedEssay("task2"))],
+      ["failed request", ANSWERS["failed request"]],
+      ["no quota left", ANSWERS["no quota left"]],
+    ] as const) {
+      it(`is ignored after signing out (${kind}, ${name})`, async () => {
+        // The retry must not depend on a Full Test being open.
+        store().resetFullTest();
+        const { visited, before, toastCount } = await submitThen(kind, answer, discardEssaysInAllTabs);
+        assert.deepEqual(store(), before);
+        assert.deepEqual(visited, []);
+        assert.equal(toastCount, 0);
+      });
+    }
+  }
+
+  it("still opens the results of a single essay", async () => {
+    const { visited } = await submitThen("essay file", () => Response.json(gradedEssay("task2")), () => {});
+    assert.deepEqual(visited, ["/results"]);
+    assert.equal(store().revisionEssayContent, OLD_ESSAY);
+  });
 
   it("still opens the results of the test that is open", async () => {
     const fullTest = await submitThen("full test", ANSWERS.completed, () => {});

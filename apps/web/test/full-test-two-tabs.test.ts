@@ -168,6 +168,42 @@ describe("Full Test open in two tabs", () => {
     });
   });
 
+  describe("with a single essay open in the other tab", () => {
+    const singleEssay = () => {
+      const { selectedQuestion, revisionEssayContent, revisionEssaySections } = tabs.storeA.getState();
+      return { selectedQuestion, revisionEssayContent, revisionEssaySections };
+    };
+
+    beforeEach(() => {
+      tabs.storeA.getState().setSelectedQuestion({ ...QUESTION, id: "q5", task: "task2" });
+      tabs.storeA.getState().setRevisionContent(ESSAY, []);
+    });
+
+    it("forgets the essay after signing out", async () => {
+      globalThis.fetch = (async () => Response.json({ success: true })) as typeof fetch;
+
+      await tabs.signOut();
+      browser.deliverEvents();
+
+      assert.deepEqual(singleEssay(), {
+        selectedQuestion: null,
+        revisionEssayContent: null,
+        revisionEssaySections: null,
+      });
+    });
+
+    it("keeps the essay when the session expires", async () => {
+      globalThis.fetch = (async () => new Response("{}", { status: 401 })) as typeof fetch;
+      const before = singleEssay();
+
+      await assert.rejects(tabs.fetchAdminMe());
+      browser.deliverEvents();
+
+      assert.equal(before.revisionEssayContent, ESSAY);
+      assert.deepEqual(singleEssay(), before);
+    });
+  });
+
   it("is gone from a tab that holds another test than the one signing out", async () => {
     globalThis.fetch = (async () => Response.json({ success: true })) as typeof fetch;
     tabs.storeB.getState().setFullTestQuestions(

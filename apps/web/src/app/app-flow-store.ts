@@ -415,6 +415,20 @@ export function trackOpenFullTest(): () => boolean {
   };
 }
 
+let signOutCount = 0;
+
+/** The returned function says whether the user has signed out since, in this tab or another. */
+export function trackSignOut(): () => boolean {
+  const countAtStart = signOutCount;
+  return () => signOutCount !== countAtStart;
+}
+
+/** The single essay lives in memory only, so whatever a tab holds is of the user who left. */
+function forgetSingleEssay(): void {
+  signOutCount += 1;
+  useAppFlowStore.getState().resetFlow();
+}
+
 /**
  * Forgets every Full Test started up to `signedOutAt`. A frozen tab hears about a
  * sign-out only when it wakes up, and by then the saved test may be the next user's.
@@ -429,12 +443,14 @@ function discardFullTestsStartedBy(signedOutAt: number): void {
 }
 
 /**
- * Forgets the Full Test in every open tab. Each tab keeps its own copy and would
- * save it again on the next keystroke, so clearing the storage is not enough.
+ * Forgets the essays, their results and the Full Test in every open tab. Each tab
+ * keeps its own copy, so clearing the storage is not enough: it would save the
+ * Full Test again on the next keystroke.
  * Tabs may hold different tests of this user, so they are told the time, not one test.
  * Never throws, because the rest of the sign-out must still run.
  */
-export function discardFullTestInAllTabs(): void {
+export function discardEssaysInAllTabs(): void {
+  forgetSingleEssay();
   useAppFlowStore.setState(NO_FULL_TEST);
   try {
     persistFullTestTimerStartedAt(null);
@@ -450,6 +466,7 @@ export function discardFullTestInAllTabs(): void {
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (event) => {
     if (event.key !== FULL_TEST_DISCARD_STORAGE_KEY || event.newValue === null) return;
+    forgetSingleEssay();
     discardFullTestsStartedBy(Number(event.newValue));
   });
 }
