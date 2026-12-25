@@ -7,7 +7,7 @@ Last updated: 2026-11-12
 > [!IMPORTANT]
 > **Everything about Clerk in this guide applies only to the legacy VPS API (`apps/api`).** That API still serves production and stays on standby for 14 days after the cutover. The current web app (`apps/web`) and `apps/api-worker` use Better Auth and need none of the `CLERK_*` variables. For them, see the [API Worker README](../apps/api-worker/README.md) and the [cutover runbook](./cloudflare-migration-maintenance-runbook.md#53-chuyển-mạch-active_backend--hono--rollback).
 
-Workspace release **v0.0.70**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while production deploys override it with the immutable SHA from the successful `main` publish (or from a manual redeploy input); the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Payment order-status SSE signaling and leaderboard caching are process-local inside the API (do not scale API replicas without a new cross-process transport). On this VPS API, set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Optionally set `CONTENT_EDITOR_USER_IDS` (Clerk CSV) for the content-editor role — full access to `/admin/questions` only, no usage/feedback/users sections; empty/missing fails closed. Both lists are read once at API startup, so restart the API after any change. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs serve the versioned cache and lazily generate one anchored entry per question on first access (see the rollout section below). File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
+Workspace release **v0.0.70**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while production deploys override it with the immutable SHA from the successful `main` publish (or from a manual redeploy input); the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, OpenAI, Clerk, SePay, and Cloudflare email env values are needed for full runtime behavior. Payment order-status SSE signaling and leaderboard caching are process-local inside the API (do not scale API replicas without a new cross-process transport). On this VPS API, set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Optionally set `CONTENT_EDITOR_USER_IDS` (Clerk CSV) for the content-editor role — full access to `/admin/questions` only, no usage/feedback/users sections; empty/missing fails closed. Both lists are read once at API startup, so restart the API after any change. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs serve the versioned cache and lazily generate one anchored entry per question on first access (see the rollout section below). File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
 
 ## Verified Commands
 
@@ -150,14 +150,40 @@ SEPAY_BANK_CODE=...
 SEPAY_ACCOUNT_NUMBER=...
 SEPAY_API_TOKEN=...
 SEPAY_WEBHOOK_KEY=...
-RESEND_API_KEY=...
-RESEND_FROM_EMAIL=noreply@writebuddy.vn
+# Email. The API does not boot without the token and CLOUDFLARE_ACCOUNT_ID. See "Email" below.
+CLOUDFLARE_ACCOUNT_ID=...
+CLOUDFLARE_EMAIL_API_TOKEN=...
+EMAIL_FROM=noreply@writebuddy.io.vn
 # Absolute https origin of the web app (no trailing slash). Required for grading
 # report auto-email deep links after PDF removal. When unset/non-https, auto-email is skipped.
 WEB_APP_ORIGIN=https://app.writebuddy.vn
 ```
 
 During live cutovers, preserve the full existing runtime env set rather than rebuilding from a short list. This avoids silently dropping values such as `CORS_ORIGIN`, `SENTRY_DSN`, `WEB_APP_ORIGIN`, throttle/quota flags, payment/email keys, or future operator-managed config. Verify `WEB_APP_ORIGIN` is present and https before promoting a release that relies on grading auto-email. `REDIS_URL` is no longer required; payment SSE and leaderboard cache are process-local.
+
+## Email (Cloudflare Email Service)
+
+Both APIs send all email through Cloudflare Email Service. `apps/api-worker` uses the `EMAIL` binding and needs no key; the VPS API calls the REST API with `CLOUDFLARE_EMAIL_API_TOKEN`.
+
+Finish these steps before deploying the Worker with `EMAIL_FROM` set, and **before merging to `main`**, because that merge deploys the VPS API:
+
+1. Enable Email Sending for `writebuddy.io.vn` in the Cloudflare account that owns the zone (Dashboard > Email Service, or `wrangler email sending enable writebuddy.io.vn`). Cloudflare adds records under `cf-bounce` and, when the domain has no DMARC record, `_dmarc` with `p=reject`. Every other service that sends as this domain must then pass DKIM or SPF alignment.
+2. Use a Workers Paid plan. The free plan only delivers to verified addresses.
+3. Check the account's daily sending limit and ask for more if it is too low. Password-reset links expire after 60 minutes, so reset emails are lost while the limit is exhausted.
+4. Create an API token limited to `Email Sending: Edit`. On the VPS set `CLOUDFLARE_EMAIL_API_TOKEN` and `EMAIL_FROM`, and confirm `CLOUDFLARE_ACCOUNT_ID` is the same account. On the Worker run `wrangler secret put EMAIL_FROM`: a plain variable set in the Dashboard is wiped by the next `wrangler deploy`, and email then stops with only a warning in the logs.
+5. Send one real email with the exact values the VPS will use, and check that it arrives. Do not test through the app at this point: until the merge, the VPS still runs the old image and sends through Resend.
+
+   ```bash
+   # With the three variables above loaded in the shell, and TEST_TO set to your own address:
+   curl -sS "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/email/sending/send" \
+     -H "Authorization: Bearer $CLOUDFLARE_EMAIL_API_TOKEN" -H "Content-Type: application/json" \
+     -d "{\"from\":\"$EMAIL_FROM\",\"to\":\"$TEST_TO\",\"subject\":\"WriteBuddy test\",\"html\":\"<p>Test</p>\"}"
+   # Expect "success": true. A wrong token or account still passes the deploy health check.
+   ```
+
+After the deploy, request a password reset (Worker) and grade one essay (VPS), and check that both emails arrive.
+
+The VPS API does not boot without the token or account id, so the deploy health check fails and rolls back. **Keep `RESEND_API_KEY` and `RESEND_FROM_EMAIL` on the VPS until no older image is a rollback target:** images from before this change do not boot without that key. Remove them, the Resend account and its DNS records (`send`, `resend._domainkey`) last.
 
 ## Clerk Webhook (New-User Discord Notification)
 
@@ -353,7 +379,7 @@ pnpm --filter @writebuddy/api run crawl:youpass-internal
 
 Every crawl downloads each record's YouPass `imageUrl` (`cms.youpass.vn/assets/{id}`), strips its watermark with the `magick` binary, and uploads the clean image to Cloudflare R2 under the key `writing-questions/{assetId}.png`; the record's `imageUrl` is rewritten to the R2 public URL and the original YouPass URL is kept in `sourceImageUrl` so `contentHash` (hashed on `sourceImageUrl ?? imageUrl`) stays stable across the migration — no duplicate drafts. A record already on R2 (HEAD hit) is skipped without re-downloading. A per-record failure keeps that record's YouPass URL as a fallback; if `failures / (attempted - skippedExisting) > 30%` with `>= 5` real (non-cached) attempts, the whole run aborts before the Mongo upsert (see [`guard-image-failure-rate.ts`](../apps/api/src/writing-question-crawler/guard-image-failure-rate.ts)). `crawl_runs` documents and the admin crawl-status response carry an optional `imageStats { attempted, processed, failures, skippedExisting }`.
 
-Env vars (see `apps/api/.env.example`) — a run with a YouPass image fails loud with a clear missing-var message if any are unset, but a missing/unset set of these does **not** block API boot in dev/CI (validated lazily, only when a run actually reaches the image step):
+Env vars (see `apps/api/.env.example`) — a run with a YouPass image fails loud with a clear missing-var message if any are unset, but missing R2 values do **not** block API boot in dev/CI (a missing `CLOUDFLARE_ACCOUNT_ID` does, because email needs it) (validated lazily, only when a run actually reaches the image step):
 
 ```bash
 CLOUDFLARE_ACCOUNT_ID=
@@ -486,7 +512,7 @@ sudo journalctl -u caddy -f                     # live logs
 - If a future routing layer is added, the host must support SPA fallback.
 - The current API runs as a compose-managed Docker service behind Caddy; production runtime values and package pull access must be configured on the VPS.
 - Real grading will need explicit environment, CORS, and sensitive-value handling before launch.
-- The deploy health check confirms the API boots and MongoDB responds; it does not validate OpenAI, Clerk (VPS API), Resend, SePay, or the file-grading extraction path.
+- The deploy health check confirms the API boots and MongoDB responds; it does not validate OpenAI, Clerk (VPS API), email delivery, SePay, or the file-grading extraction path.
 - MongoDB Atlas connection values are local operator-sensitive values for importer use. Do not commit `.env`; use least-privilege database users.
 
 ## Not Yet Defined

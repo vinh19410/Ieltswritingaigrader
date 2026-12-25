@@ -52,6 +52,7 @@ export function makeMockQueue() {
 export function makeMockBatch(bodies: EventsQueueMessage[]) {
   const acked: number[] = [];
   const retried: number[] = [];
+  const retryDelays: Array<number | undefined> = [];
   const messages = bodies.map((body, idx) => ({
     id: `msg_${idx}`,
     timestamp: new Date('2026-12-20T08:30:00.000Z'),
@@ -60,8 +61,9 @@ export function makeMockBatch(bodies: EventsQueueMessage[]) {
     ack: () => {
       acked.push(idx);
     },
-    retry: () => {
+    retry: (options?: QueueRetryOptions) => {
       retried.push(idx);
+      retryDelays.push(options?.delaySeconds);
     },
   })) as unknown as Message<EventsQueueMessage>[];
 
@@ -76,7 +78,7 @@ export function makeMockBatch(bodies: EventsQueueMessage[]) {
     },
   } as unknown as MessageBatch<EventsQueueMessage>;
 
-  return { batch, acked, retried };
+  return { batch, acked, retried, retryDelays };
 }
 
 export async function clearPaymentTables(dbBinding: D1Database) {

@@ -76,13 +76,13 @@ export class GradingEmailService implements OnModuleInit {
 
       if (await this.hasActiveSend(input.userId, input.sendKey)) return;
 
-      // Cheap local check before Clerk / Resend once the daily cap is exhausted.
+      // Cheap local check before Clerk / the email service once the daily cap is exhausted.
       if (await this.isDailyCapReached(input.userId)) return;
 
       const recipient = await this.notificationService.getVerifiedPrimaryEmail(input.userId);
       if (!recipient) return;
 
-      // Atomic concurrency lock: unique {userId, sendKey} must succeed before quota or Resend.
+      // Atomic concurrency lock: unique {userId, sendKey} must succeed before quota or sending.
       if (!(await this.reserveSendSlot(input.userId, input.sendKey))) return;
 
       if (!(await this.reserveDailySlot(input.userId))) {
@@ -151,7 +151,7 @@ export class GradingEmailService implements OnModuleInit {
 
   /**
    * Insert a pending send-log row to claim the unique {userId, sendKey} lock.
-   * Duplicate-key means a concurrent request already owns the send — do not call Resend again.
+   * Duplicate-key means a concurrent request already owns the send — do not send again.
    */
   private async reserveSendSlot(userId: string, sendKey: string): Promise<boolean> {
     try {
@@ -176,7 +176,7 @@ export class GradingEmailService implements OnModuleInit {
     );
   }
 
-  /** Allow retry after a failed Resend / quota reservation by clearing the pending lock. */
+  /** Allow retry after a failed send / quota reservation by clearing the pending lock. */
   private async releaseSendSlot(userId: string, sendKey: string): Promise<void> {
     try {
       await this.sentLog.deleteOne({ userId, submissionId: sendKey, status: 'pending' });
@@ -189,7 +189,7 @@ export class GradingEmailService implements OnModuleInit {
     return now.toISOString().slice(0, 10);
   }
 
-  /** Read-only short-circuit before Clerk / Resend when the daily counter is already at the cap. */
+  /** Read-only short-circuit before Clerk / the email service when the daily counter is already at the cap. */
   private async isDailyCapReached(userId: string): Promise<boolean> {
     const existing = await this.counters.findOne({ userId, dateKey: this.utcDateKey() });
     return Boolean(existing && typeof existing.count === 'number' && existing.count >= GRADING_EMAIL_DAILY_LIMIT);

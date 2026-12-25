@@ -41,6 +41,7 @@ Cloudflare Workers API runtime cho WriteBuddy, thay thế backend NestJS + Mongo
 | `REMOVE_WATERMARK_WORKFLOW` | `Workflow<RemoveWatermarkWorkflowParams>` | `name = "remove-watermark-workflow"`, `class_name = "RemoveWatermarkWorkflow"` |
 | `PAYMENT_SESSION_DO` | `DurableObjectNamespace<PaymentSessionDO>` | `class_name = "PaymentSessionDO"`, migration `v1` (`new_sqlite_classes`) |
 | `EVENTS_QUEUE` | `Queue<EventsQueueMessage>` | Producer + Consumer `writebuddy-events-staging`, `max_batch_size = 20`, `max_batch_timeout = 5`, `max_retries = 5`, `dead_letter_queue = "writebuddy-events-dlq-staging"` |
+| `EMAIL` | `SendEmail` | `[[send_email]]`, `allowed_sender_addresses = ["noreply@writebuddy.io.vn"]`. Đổi địa chỉ gửi thì sửa cả danh sách này lẫn `EMAIL_FROM` |
 | `INTERNAL_RATE_LIMITER` | `RateLimiterBinding` | `namespace_id = "1001"`, `simple = { limit = 60, period = 60 }` |
 
 ### Environment Variables & Secrets (`WorkerEnv` trong `src/env.ts`)
@@ -65,8 +66,8 @@ Cloudflare Workers API runtime cho WriteBuddy, thay thế backend NestJS + Mongo
 | Media & R2 | `R2_PUBLIC_URL`, `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `SAMPLE_ESSAY_IMAGE_HOSTS` | Var | Public base URL & allowlist ảnh Task 1 |
 | Payment (SePay) | `SEPAY_WEBHOOK_KEY` | Secret | Xác thực webhook `/payment/webhook/sepay` |
 | Payment (SePay) | `SEPAY_BANK_CODE`, `SEPAY_ACCOUNT_NUMBER` | Var | Thông tin tài khoản nhận thanh toán |
-| Notifications | `RESEND_API_KEY`, `DISCORD_WEBHOOK_URL` | Secret | Email (gồm email đặt lại mật khẩu) & thông báo Discord khi có người đăng ký. Thiếu `RESEND_API_KEY` thì email bị bỏ qua, chỉ ghi cảnh báo |
-| Notifications | `RESEND_FROM_EMAIL` | Var | Địa chỉ người gửi Resend, mặc định `noreply@writebuddy.io.vn` |
+| Notifications | `EMAIL_FROM` | Secret | Địa chỉ gửi, dạng trần: `noreply@writebuddy.io.vn`. **Không có mặc định:** thiếu biến này thì mọi email (gồm email đặt lại mật khẩu) bị bỏ qua, chỉ ghi cảnh báo. Giá trị không bí mật, nhưng phải đặt bằng `wrangler secret put EMAIL_FROM`: biến thường đặt trên Dashboard bị xóa ở lần `wrangler deploy` sau. Không thêm vào `[vars]` của `wrangler.toml`, vì như vậy mọi môi trường đều gửi mail thật |
+| Notifications | `DISCORD_WEBHOOK_URL` | Secret | Thông báo Discord khi có người đăng ký |
 | Internal & CI | `INTERNAL_SERVICE_TOKEN`, `GITHUB_WORKFLOW_DISPATCH_TOKEN` | Secret | Auth `/internal/*` & dispatch workflow |
 | Internal & CI | `GITHUB_REPO`, `GITHUB_WORKFLOW_REF` | Var | Repo & ref cho workflow dispatch |
 | Cloudflare Access | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | Secret | Service Token nếu `/internal/*` đứng sau Access |
@@ -93,6 +94,11 @@ Toàn bộ route được mount trong `createApp()` tại [`apps/api-worker/src/
 - **Đường dẫn:** chỉ các cặp method + path trong hàng **Auth** ở trên được chuyển vào Better Auth; mọi `/api/auth/*` khác trả `404`. `verify-email` chỉ mở khi `AUTH_REQUIRE_EMAIL_VERIFICATION=true`.
 - **Giới hạn theo IP** (đếm trong bảng `auth_rate_limits`, khoá theo `cf-connecting-ip`): đăng nhập 60 lần/5 phút, đăng ký 60 lần/giờ, yêu cầu đặt lại mật khẩu 5 lần/5 phút, bắt đầu Google 60 lần/5 phút, đổi mã một lần 60 lần/5 phút.
 - **Email** đi qua `EVENTS_QUEUE` (`auth.email`); link sống 60 phút. Đặt lại mật khẩu thành công sẽ thu hồi mọi phiên cũ và đánh dấu email đã xác minh.
+- **Gửi email** (`src/services/email-client.ts`): mọi email đi qua Cloudflare Email Service bằng binding `EMAIL`, không cần API key.
+  - Domain gửi phải được bật Email Sending; gửi tới người nhận bất kỳ cần Workers Paid.
+  - Lỗi của riêng một email (sai địa chỉ, người nhận bị chặn) được ghi log rồi bỏ. Lỗi hạn mức, sự cố và lỗi cấu hình được queue thử lại rồi chuyển vào DLQ: cách 60 giây, riêng `E_DAILY_LIMIT_EXCEEDED` cách 6 giờ.
+  - Dịch vụ không có idempotency key, nên một message bị queue giao lại có thể gửi trùng.
+  - Khi `LOCAL_DEV_MODE=true`, link đặt lại mật khẩu trỏ về localhost được in ra console thay vì gửi. Các email khác được `wrangler dev` giả lập nếu đã đặt `EMAIL_FROM`.
 - **Google:** lần liên kết đầu tiên với tài khoản có sẵn sẽ xoá mật khẩu và mọi phiên cũ của tài khoản đó. Token Google không được lưu.
 - **Ảnh đại diện:** đổi qua `POST /user/avatar` (multipart `file`, tối đa 10 MB), không đổi được qua `update-user`.
 - **Cấp quyền admin:** người cần quyền đăng nhập, mở trang Hồ sơ, sao chép "Mã tài khoản" rồi đưa cho người vận hành đặt vào `ADMIN_USER_IDS`. Không tra mã theo email trong D1 và không lấy từ tin Discord: khi email chưa xác minh, tài khoản mang email đó có thể do người khác tạo.

@@ -42,7 +42,10 @@ export interface AuthEmailQueueMessage {
   /** One-time link: treat it as a credential and never log it. */
   url: string;
   expiresAt: string;
-  /** SHA-256 of `url`, used as the Resend idempotency key. */
+  /**
+   * SHA-256 of `url`. Not read here: a rolled-back consumer uses it to deduplicate
+   * the messages this version queued.
+   */
   sendKey: string;
 }
 

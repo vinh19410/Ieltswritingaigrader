@@ -53,7 +53,7 @@ mongorestore --uri "$DEV_URI" --nsInclude "ielts_writing_ai_grader.*" --drop dum
 unset DEV_URI
 ```
 
-> Scope note: this isolation covers MongoDB only. Other services in the dev `.env` (SePay, Resend, R2) may still hold production tokens — treat them as shared until separately isolated.
+> Scope note: this isolation covers MongoDB only. Other services in the dev `.env` (SePay, Cloudflare Email Service, R2) may still hold production tokens — treat them as shared until separately isolated.
 
 ## Build
 

@@ -50,9 +50,9 @@ INTERNAL_SERVICE_TOKEN=local-internal-service-token
 # SAMPLE_ESSAY_IMAGE_HOSTS=
 # DAILY_GRADING_LIMIT=3
 #
-# Notifications (Resend & Discord)
-# RESEND_API_KEY=
-# RESEND_FROM_EMAIL=noreply@writebuddy.io.vn
+# Notifications (Cloudflare Email Service & Discord)
+# Local sends are simulated by `wrangler dev`; auth links are printed to the console.
+# EMAIL_FROM=noreply@writebuddy.io.vn
 # DISCORD_WEBHOOK_URL=
 #
 # GitHub Workflow Dispatch & Cloudflare Access
