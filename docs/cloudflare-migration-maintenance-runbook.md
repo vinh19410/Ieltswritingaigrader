@@ -273,14 +273,14 @@ Sau quyết định kiến trúc clean-slate (chỉ giữ lại dữ liệu `wri
 
    | Nơi đặt | Bắt buộc | Tùy lựa chọn |
    | --- | --- | --- |
-   | `apps/api-worker` | `BETTER_AUTH_SECRET` (từ 32 ký tự, khác Staging), `BETTER_AUTH_URL`, `WEB_APP_ORIGIN`, `CORS_ORIGIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `TURNSTILE_SECRET_KEY`, `ADMIN_USER_IDS` (đặt ở bước 7) | `AUTH_REQUIRE_EMAIL_VERIFICATION`, `CONTENT_EDITOR_USER_IDS`, `DISCORD_WEBHOOK_URL` |
+   | `apps/api-worker` | `BETTER_AUTH_SECRET` (từ 32 ký tự, khác Staging), `BETTER_AUTH_URL`, `WEB_APP_ORIGIN`, `CORS_ORIGIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `EMAIL_FROM`, `TURNSTILE_SECRET_KEY`, `ADMIN_USER_IDS` (đặt ở bước 7) | `AUTH_REQUIRE_EMAIL_VERIFICATION`, `CONTENT_EDITOR_USER_IDS`, `DISCORD_WEBHOOK_URL` |
    | Build `apps/web` | `VITE_API_URL`, `VITE_GOOGLE_SIGN_IN_ENABLED=true`, `VITE_TURNSTILE_SITE_KEY` | |
    | Chỉ lúc chạy chốt khi đang bảo trì | `WEB_AUTH_GUARD_API_URL` | |
    | `deploy/maintenance` | `BYPASS_IPS` có IP của người vận hành | |
 
-   Code vẫn chạy khi thiếu Google, Resend hoặc Turnstile, nhưng production cần đủ. Các việc phải xong trước:
+   Code vẫn chạy khi thiếu Google, `EMAIL_FROM` hoặc Turnstile, nhưng production cần đủ. Các việc phải xong trước:
    - **Google OAuth:** tạo client với redirect URI `https://api.writebuddy.io.vn/api/auth/callback/google`. Thiếu `VITE_GOOGLE_SIGN_IN_ENABLED=true` thì web ẩn nút Google.
-   - **Resend:** tạo khóa và xác minh tên miền gửi. Thiếu khóa thì email đặt lại mật khẩu bị bỏ qua, chỉ có cảnh báo trong log.
+   - **Cloudflare Email Service:** làm đủ các bước ở [deployment guide](./deployment-guide.md#email-cloudflare-email-service). Thiếu `EMAIL_FROM` thì email đặt lại mật khẩu bị bỏ qua, chỉ có cảnh báo trong log. Có `EMAIL_FROM` mà domain chưa bật thì email nằm trong DLQ.
    - **Turnstile:** site key ở web và secret ở API phải bật cùng lúc. Chỉ đặt secret thì đăng ký và quên mật khẩu bị từ chối.
    - **`WEB_APP_ORIGIN`** phải đúng origin mà người dùng mở web. API gửi kết quả đăng nhập Google về đó và từ chối yêu cầu đặt lại mật khẩu đến từ origin khác.
    - **Xác minh email:** chủ dự án quyết có bật `AUTH_REQUIRE_EMAIL_VERIFICATION=true` hay không. Mặc định tắt, khi đó ai cũng đăng ký được bằng email của người khác.

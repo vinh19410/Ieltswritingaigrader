@@ -1,6 +1,7 @@
 import { createD1Client } from '@writebuddy/db-d1';
 import type { WorkerEnv } from '../env';
 import { sendDiscordWebhook } from '../services/discord-client';
+import { EmailTransientError } from '../services/email-client';
 import {
   buildTrackingStatsUpsert,
   computeUserTrackingStats,
@@ -69,7 +70,7 @@ export async function handleEventsQueueBatch(
           break;
         }
         case 'auth.email':
-          await handleAuthEmailMessage(body, env, now, deps);
+          await handleAuthEmailMessage(body, env, now);
           msg.ack();
           break;
         default:
@@ -82,7 +83,9 @@ export async function handleEventsQueueBatch(
         `[events-consumer] Transient failure for ${body.type}; retrying:`,
         err instanceof Error ? err.message : String(err),
       );
-      msg.retry();
+      msg.retry(
+        err instanceof EmailTransientError ? { delaySeconds: err.retryDelaySeconds } : undefined,
+      );
     }
   }
 }

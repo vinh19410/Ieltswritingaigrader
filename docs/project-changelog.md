@@ -1,5 +1,12 @@
 # Project Changelog
 
+## 2026-12-25 (issue #323 — chưa phát hành)
+
+- **Chuyển toàn bộ gửi email từ Resend sang Cloudflare Email Service**: đặt lại và xác minh mật khẩu, biên lai, nhắc gia hạn, báo cáo điểm. `apps/api-worker` dùng binding `EMAIL`; `apps/api` gọi REST API. Đã gỡ gói `resend`.
+  - Biến mới: `EMAIL_FROM` (cả hai API), `CLOUDFLARE_EMAIL_API_TOKEN` (VPS). `CLOUDFLARE_ACCOUNT_ID` thành bắt buộc trên VPS. Bỏ `RESEND_API_KEY`, `RESEND_FROM_EMAIL`.
+  - Worker không gửi email nào khi thiếu `EMAIL_FROM`. API trên VPS không khởi động khi thiếu token hoặc account ID.
+- **Việc phải xong trước khi phát hành:** bật Email Sending cho `writebuddy.io.vn` và đặt biến. Các bước và lưu ý rollback: [deployment guide](./deployment-guide.md#email-cloudflare-email-service).
+
 ## 2026-12-24 (`feat/better-auth` — chưa phát hành)
 
 - **Chuyển đăng nhập của `apps/web` và `apps/api-worker` từ Clerk sang Better Auth 1.7.31.** Chưa merge vào `develop`, chưa lên Staging hay production. API trên VPS (`apps/api`) không đổi và vẫn dùng Clerk.

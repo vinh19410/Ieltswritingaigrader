@@ -15,6 +15,7 @@ export interface WorkerEnv {
   REMOVE_WATERMARK_WORKFLOW?: Workflow<RemoveWatermarkWorkflowParams>;
   PAYMENT_SESSION_DO?: DurableObjectNamespace<PaymentSessionDO>;
   EVENTS_QUEUE?: Queue<EventsQueueMessage>;
+  EMAIL?: SendEmail;
   INTERNAL_RATE_LIMITER?: RateLimiterBinding;
   APP_VERSION?: string;
   GIT_SHA?: string;
@@ -48,8 +49,8 @@ export interface WorkerEnv {
   SEPAY_WEBHOOK_KEY?: string;
   SEPAY_BANK_CODE?: string;
   SEPAY_ACCOUNT_NUMBER?: string;
-  RESEND_API_KEY?: string;
-  RESEND_FROM_EMAIL?: string;
+  /** Sender address; email stays off in an environment that does not set it. */
+  EMAIL_FROM?: string;
   DISCORD_WEBHOOK_URL?: string;
   ADMIN_USER_IDS?: string;
   CONTENT_EDITOR_USER_IDS?: string;

@@ -202,7 +202,7 @@ flowchart TD
 - `pnpm --filter @writebuddy/api score:grading-eval -- --input <cases.json> --runs <output.jsonl> --report-dir <dir>` scores saved runs into Markdown, CSV, and JSON reports.
 - Local development defaults the API to port `9001`.
 - The API needs MongoDB and OpenAI env values for full local grading behavior.
-- Dev/prod DB boundary: local dev reads `MONGODB_URI` from `apps/api/.env`/root `.env` and must target a dedicated dev database (local Docker or a separate dev Atlas cluster), never the production cluster. Production never reads these files — Render injects env at runtime (`MONGODB_URI` `sync:false`), the API Dockerfile strips `.env*`, and the VPS uses a server-side `env_file` — so repointing local `.env` isolates dev without touching prod. Seed dev from the committed `dump/` via `mongorestore` (see README "Dev Database"). This isolation covers MongoDB only; SePay/Resend/R2 dev tokens may still be shared with prod until separately split.
+- Dev/prod DB boundary: local dev reads `MONGODB_URI` from `apps/api/.env`/root `.env` and must target a dedicated dev database (local Docker or a separate dev Atlas cluster), never the production cluster. Production never reads these files — Render injects env at runtime (`MONGODB_URI` `sync:false`), the API Dockerfile strips `.env*`, and the VPS uses a server-side `env_file` — so repointing local `.env` isolates dev without touching prod. Seed dev from the committed `dump/` via `mongorestore` (see README "Dev Database"). This isolation covers MongoDB only; SePay/Cloudflare Email Service/R2 dev tokens may still be shared with prod until separately split.
 
 ### Auth Layer (`apps/web` + `apps/api-worker`)
 
@@ -210,7 +210,7 @@ flowchart TD
 - The web app keeps the signed session token in `localStorage` (`wb_auth_token`) and sends it as `Authorization: Bearer`; it never sends cookies.
 - Google sign-in is a redirect: web creates a nonce, `GET /auth/google/start` goes to Google, `GET /auth/google/finish` returns a one-time token to `/sso-callback`, and web exchanges it for a session only when the nonce matches.
 - The Worker forwards only the auth paths the web app uses to Better Auth and answers 404 for the rest. Limits are counted per IP in D1.
-- Password-reset and verification emails and the new-user Discord message go through `EVENTS_QUEUE`.
+- Password-reset and verification emails and the new-user Discord message go through `EVENTS_QUEUE`. All email is sent through Cloudflare Email Service: `apps/api-worker` uses the `EMAIL` binding, the legacy `apps/api` uses the REST API.
 - Endpoints and variables: [API Worker README](../apps/api-worker/README.md). Release order and rollback: [maintenance runbook, section 5.3](./cloudflare-migration-maintenance-runbook.md#53-chuyển-mạch-active_backend--hono--rollback).
 
 ### Admin Ops Layer
@@ -323,7 +323,7 @@ This section describes the legacy `apps/api`. On `apps/api-worker` the same env 
 - shadcn-style wrappers for reusable controls.
 - lucide-react for icons.
 - Recharts for charts and progress visuals.
-- Grading reports are delivered by server-side auto-email (Resend) with an in-app deep link; there is no client or server PDF generation.
+- Grading reports are delivered by server-side auto-email (Cloudflare Email Service) with an in-app deep link; there is no client or server PDF generation.
 - Official MongoDB Node driver for API persistence and importer operations.
 
 ## Current Architectural Constraints

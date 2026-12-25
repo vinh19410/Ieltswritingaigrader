@@ -51,6 +51,11 @@ max_batch_timeout = 5
 max_retries = 5
 dead_letter_queue = "writebuddy-events-dlq-staging"
 
+# Email Service. Changing the sender also means changing EMAIL_FROM in each environment.
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["noreply@writebuddy.io.vn"]
+
 [[ratelimits]]
 name = "INTERNAL_RATE_LIMITER"
 namespace_id = "1001"

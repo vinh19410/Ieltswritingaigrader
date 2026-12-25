@@ -236,7 +236,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - shadcn-style component wrappers.
 - lucide-react icons.
 - Recharts for charts.
-- Grading reports are auto-emailed server-side (Resend) with an in-app deep link; no client or server PDF generation.
+- Grading reports are auto-emailed server-side (Cloudflare Email Service) with an in-app deep link; no client or server PDF generation.
 - Motion, React Hook Form, MUI, and other UI packages are present in dependencies, but the current app scan shows the main demo does not rely on every package equally.
 
 ## Styling Stack
