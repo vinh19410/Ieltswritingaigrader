@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { MonitorSmartphone, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useMediaQuery } from "../hooks/use-media-query";
+import { hasUnsavedDraft } from "../open-draft";
 import { StateIcon, StatePage, StatePanel } from "./empty-state";
 import { Button } from "./ui/button";
 
@@ -42,8 +43,11 @@ export function useProductDeviceState(): ProductDeviceGuardState {
 }
 
 /**
- * Replaces `children` with a notice on screens too small to write on. Keep one
- * guard mounted and switch `enabled` per route: swapping the guard itself would
+ * Shows a notice instead of `children` on screens too small to write on. A page that was
+ * already open is hidden, not removed: turning a tablet must not cost the learner their
+ * essay or restart the clock. A page that never fitted is not started at all.
+ *
+ * Keep one guard mounted and switch `enabled` per route: swapping the guard itself would
  * remount the page and drop its state.
  */
 export function ProductDeviceGuard({
@@ -53,12 +57,25 @@ export function ProductDeviceGuard({
   enabled: boolean;
   children: ReactNode;
 }) {
-  const { t } = useTranslation("shell");
   const state = useProductDeviceState();
+  const wasWritable = useRef(false);
 
-  if (!enabled || state === "supported") return children;
+  const isBlocked = enabled && state !== "supported";
+  if (!isBlocked) wasWritable.current = enabled;
 
-  const isPhone = state === "unsupported-phone";
+  return (
+    <>
+      {(!isBlocked || wasWritable.current) && (
+        <div className={isBlocked ? "hidden" : "contents"}>{children}</div>
+      )}
+      {isBlocked && <DeviceNotice isPhone={state === "unsupported-phone"} />}
+    </>
+  );
+}
+
+function DeviceNotice({ isPhone }: { isPhone: boolean }) {
+  const { t } = useTranslation("shell");
+  const description = isPhone ? t("deviceGuard.phoneDesc") : t("deviceGuard.rotateDesc");
 
   return (
     <StatePage>
@@ -66,7 +83,7 @@ export function ProductDeviceGuard({
         headingLevel={1}
         visual={<StateIcon>{isPhone ? <MonitorSmartphone /> : <RotateCcw />}</StateIcon>}
         title={isPhone ? t("deviceGuard.phoneTitle") : t("deviceGuard.rotateTitle")}
-        description={isPhone ? t("deviceGuard.phoneDesc") : t("deviceGuard.rotateDesc")}
+        description={hasUnsavedDraft() ? t("deviceGuard.draftDesc") : description}
         action={
           <Button asChild>
             <Link to="/questions">{t("backToQuestions")}</Link>

@@ -172,7 +172,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/components/full-test-session.tsx` | Exam-like split fullscreen session with prompt panel, live persisted drafts, task switcher, proctor warnings, and forced submission flow |
 | `apps/web/src/app/hooks/use-exam-proctor.ts` | Client-side focus/visibility/fullscreen/reload monitoring, warning count, teardown, and capped forced-submit orchestration |
 | `apps/web/src/app/components/full-test-results.tsx` | Dual-result view with Task 2-weighted Overall, `no_response` display, and Task 2 retry path |
-| `apps/web/src/app/components/product-device-guard.tsx` | Product route group guard for unsupported phones and portrait tablet rotate notices |
+| `apps/web/src/app/components/product-device-guard.tsx` | Notice for phones and portrait tablets on the two writing routes; hides an already open page instead of unmounting it, so drafts and timers survive rotation |
 | `apps/web/src/app/components/essay-submission/writing-timer.tsx` | Task-based standalone submit countdown with final-five-minute warning and time-up state |
 | `apps/web/src/app/components/essay-submission/writing-guide-panel.tsx` | Per-question writing guide panel with API and generic fallback states |
 | `apps/web/src/app/components/essay-submission/collocation-suggestions-panel.tsx` | Per-question collocation panel with Vietnamese glosses, phrase-only copy, and generic fallback states |

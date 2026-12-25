@@ -20,7 +20,8 @@
     "phoneTitle": "Phòng viết cần màn hình lớn hơn",
     "phoneDesc": "Hãy mở bằng máy tính hoặc máy tính bảng xoay ngang để viết bài. Kho đề, kết quả và tiến bộ vẫn xem được trên điện thoại.",
     "rotateTitle": "Xoay ngang máy tính bảng để viết",
-    "rotateDesc": "Màn hình ngang đủ chỗ cho đề, bài viết và gợi ý."
+    "rotateDesc": "Màn hình ngang đủ chỗ cho đề, bài viết và gợi ý.",
+    "draftDesc": "Bài bạn đang viết vẫn còn đây. Về lại màn hình ngang đủ rộng để viết tiếp."
   },
   "theme": {
     "label": "Giao diện",

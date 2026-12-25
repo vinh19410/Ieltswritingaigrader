@@ -1,5 +1,9 @@
 # Project Changelog
 
+## 2026-12-25 (chưa phát hành)
+
+- **Xoay dọc máy tính bảng không còn làm mất bài đang viết.** `ProductDeviceGuard` trước đây gỡ cả trang khi hiện thông báo xoay ngang, nên bài ở `/submit/*` bị xóa và đồng hồ chạy lại từ đầu. Nay trang đã mở chỉ bị ẩn: bài còn nguyên, đồng hồ (kể cả Full Test) vẫn chạy tiếp, và thông báo nói rõ bài vẫn còn. Trang mở lần đầu trên màn hình quá hẹp vẫn không được tải.
+
 ## 2026-12-24 (`feat/better-auth` — chưa phát hành)
 
 - **Chuyển đăng nhập của `apps/web` và `apps/api-worker` từ Clerk sang Better Auth 1.7.31.** Chưa merge vào `develop`, chưa lên Staging hay production. API trên VPS (`apps/api`) không đổi và vẫn dùng Clerk.
