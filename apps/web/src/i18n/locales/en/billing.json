@@ -1,0 +1,87 @@
+{
+  "plans": {
+    "title": "Choose the plan that suits you",
+    "description": "Start for free, upgrade when you need to.",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "saving": "Save {{amount}}",
+    "perMonth": "/ month",
+    "perYear": "/ year",
+    "orYearly": "Or {{amount}} per year",
+    "approxPerMonth": "About {{amount}} per month",
+    "recommended": "Recommended",
+    "freeNote": "Ready to use, no payment needed.",
+    "upgrade": "Upgrade to Premium",
+    "current": "Current plan",
+    "renew": "Renew",
+    "cancelledUntil": "You cancelled this plan. Premium stays available until {{date}}.",
+    "paymentMethod": "Pay by bank transfer (VietQR)",
+    "centers": "Looking for a plan for your centre?",
+    "contact": "Contact us",
+    "features": {
+      "criteria": "Band scores for all 4 criteria",
+      "dailyGradings": "{{limit}} gradings a day",
+      "basicPractice": "Basic writing practice",
+      "unlimitedGradings": "Unlimited gradings",
+      "detailedFeedback": "Detailed feedback",
+      "fullPractice": "Full writing practice",
+      "guides": "Writing guides for each question",
+      "history": "Essay history"
+    }
+  },
+  "checkout": {
+    "title": "Payment",
+    "planMonthly": "Premium plan, billed monthly",
+    "planYearly": "Premium plan, billed yearly",
+    "creating": "Creating your order…",
+    "backToPlans": "Back to plans",
+    "cancel": "Cancel order",
+    "expiresIn": "Order expires in",
+    "error": {
+      "title": "Could not create your order",
+      "description": "Check your connection and try again."
+    },
+    "qr": {
+      "alt": "QR code to transfer {{amount}} with the content {{code}}",
+      "failed": "Could not load the QR code.",
+      "reload": "Reload the QR code"
+    },
+    "amount": "Amount",
+    "transferContent": "Transfer content",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyAmount": "Copy the amount",
+    "copyContent": "Copy the transfer content",
+    "copyFailed": "Your browser blocked copying. Select the text above and copy it by hand.",
+    "steps": {
+      "title": "How to pay",
+      "scan": "Open your banking app and scan the QR code above.",
+      "phone": "Paying on this phone? Press and hold the QR code to save it, then open that picture in your banking app's QR scanner.",
+      "content": "Keep the amount and transfer content exactly as shown. This page updates by itself once the money arrives."
+    },
+    "expired": {
+      "title": "This order has expired",
+      "description": "If you made the transfer just before it expired, we keep checking for it for the next few minutes.",
+      "newOrder": "Create a new order"
+    },
+    "success": {
+      "title": "Payment successful!",
+      "description": "You are now a Premium member. Enjoy everything WriteBuddy has to offer.",
+      "home": "Go to the home page"
+    }
+  },
+  "status": {
+    "loadFailed": "Could not load your plan",
+    "updateFailed": "Could not save the change. Please try again.",
+    "cancelFailed": "Could not cancel your plan. Please try again."
+  },
+  "history": {
+    "title": "Payment history",
+    "empty": "No payments yet.",
+    "loadFailed": "Could not load your payment history",
+    "date": "Date",
+    "amount": "Amount",
+    "code": "Transaction code",
+    "bank": "Bank"
+  }
+}

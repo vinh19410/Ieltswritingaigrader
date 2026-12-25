@@ -15,11 +15,11 @@ describe("GradingSubCriteriaGrid", () => {
     assert.ok(!html.includes("10.0"), "should not render raw 10.0");
   });
 
-  it("uses green badge for clamped 9 (>= 8 threshold)", () => {
+  it("uses the success colours for clamped 9 (>= 8 threshold)", () => {
     const html = renderToStaticMarkup(
       <GradingSubCriteriaGrid subCriteria={{ wordCount: 10 }} />,
     );
-    assert.ok(html.includes("bg-green-50"), "clamped score should get green badge");
+    assert.ok(html.includes("bg-success-soft"), "clamped score should get the success badge");
   });
 
   it("preserves in-range scores unchanged", () => {

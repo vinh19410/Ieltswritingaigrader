@@ -1,20 +1,27 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { getSubscription, toggleAutoRenew, cancelSubscription } from "../api-client";
+import { getCancelledPlanEnd } from "../hooks/use-has-active-subscription";
 import { CreditCard, Calendar, ArrowUpRight } from "lucide-react";
+import { ErrorState } from "./error-state";
+import { Alert, AlertDescription } from "./ui/alert";
+import { Label } from "./ui/label";
+import { Skeleton } from "./ui/skeleton";
+import { Switch } from "./ui/switch";
 
 export function SubscriptionStatusCard() {
-  const { t, i18n } = useTranslation('common');
+  const { t, i18n } = useTranslation(['common', 'billing']);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const autoRenewId = useId();
 
-  const { data: subscription, isLoading } = useQuery({
+  const { data: subscription, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ["subscription"],
     queryFn: getSubscription,
   });
@@ -32,12 +39,32 @@ export function SubscriptionStatusCard() {
     },
   });
 
+  // One message serves both requests, so a failure left from an earlier action must go before a new one.
+  // A request still under way is kept: resetting it would hide its failure.
+  const clearErrors = () => {
+    if (toggleMutation.isError) toggleMutation.reset();
+    if (cancelMutation.isError) cancelMutation.reset();
+  };
+
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="p-6">
-          <div className="h-24 animate-pulse rounded bg-muted" />
+        <CardContent className="p-5">
+          <Skeleton className="h-24" />
         </CardContent>
+      </Card>
+    );
+  }
+
+  // Without this a failed request would tell a paying member they are on the free plan.
+  if (isError && subscription === undefined) {
+    return (
+      <Card>
+        <ErrorState
+          title={t('billing:status.loadFailed')}
+          onRetry={() => void refetch()}
+          isRetrying={isFetching}
+        />
       </Card>
     );
   }
@@ -47,7 +74,7 @@ export function SubscriptionStatusCard() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <CreditCard className="size-5" />
+            <CreditCard aria-hidden="true" className="size-5 text-muted-foreground" />
             {t('subscription.title')}
           </CardTitle>
         </CardHeader>
@@ -57,8 +84,8 @@ export function SubscriptionStatusCard() {
           </div>
           <p className="text-sm text-muted-foreground">{t('subscription.freeDesc')}</p>
           <Button size="sm" onClick={() => void navigate({ to: "/plans" })}>
-            <ArrowUpRight className="size-4 mr-1" />
-            {t('subscription.upgrade')}
+            <ArrowUpRight aria-hidden="true" />
+            {t('billing:plans.upgrade')}
           </Button>
         </CardContent>
       </Card>
@@ -70,17 +97,17 @@ export function SubscriptionStatusCard() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <CreditCard className="size-5" />
+            <CreditCard aria-hidden="true" className="size-5 text-muted-foreground" />
             {t('subscription.title')}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-2">
-            <Badge variant="destructive">{t('subscription.status.expired')}</Badge>
+            <Badge variant="danger">{t('subscription.status.expired')}</Badge>
           </div>
           <p className="text-sm text-muted-foreground">{t('subscription.expiredDesc')}</p>
           <Button size="sm" onClick={() => void navigate({ to: "/plans" })}>
-            <ArrowUpRight className="size-4 mr-1" />
+            <ArrowUpRight aria-hidden="true" />
             {t('subscription.renew')}
           </Button>
         </CardContent>
@@ -89,60 +116,69 @@ export function SubscriptionStatusCard() {
   }
 
   const statusVariantMap = {
-    active: "default" as const,
+    active: "success" as const,
     cancelled: "secondary" as const,
-    expired: "destructive" as const,
+    expired: "danger" as const,
   };
 
   const statusVariant = statusVariantMap[subscription.status] ?? statusVariantMap.expired;
   const statusLabel = t(`subscription.status.${subscription.status}`);
   const endDate = new Date(subscription.endDate).toLocaleDateString(
-    i18n.language === 'vi' ? 'vi-VN' : 'en-US',
+    i18n.language.startsWith('en') ? 'en-US' : 'vi-VN',
     { year: "numeric", month: "long", day: "numeric" }
   );
+  const isCancelledWithTimeLeft = getCancelledPlanEnd(subscription) !== null;
   const periodLabel = t(`subscription.period.${subscription.period}`);
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <CreditCard className="size-5" />
+          <CreditCard aria-hidden="true" className="size-5 text-muted-foreground" />
           {t('subscription.title')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Badge>{t('subscription.premium')}</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="brand">{t('subscription.premium')}</Badge>
           <Badge variant={statusVariant}>{statusLabel}</Badge>
-          <span className="text-sm text-muted-foreground">• {periodLabel}</span>
+          <span className="text-sm text-muted-foreground">{periodLabel}</span>
         </div>
 
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Calendar className="size-4" />
-          <span>{t('subscription.expiresOn', { date: endDate })}</span>
+          <Calendar aria-hidden="true" className="size-4 shrink-0" />
+          <span>
+            {t(isCancelledWithTimeLeft ? 'billing:plans.cancelledUntil' : 'subscription.expiresOn', { date: endDate })}
+          </span>
         </div>
 
         {subscription.status === "active" && (
-          <div className="flex items-center justify-between rounded-lg border p-3">
-            <div>
-              <p className="text-sm font-medium">{t('subscription.autoRenew.label')}</p>
-              <p className="text-xs text-muted-foreground">
+          <div className="flex items-center justify-between gap-3 rounded-lg border px-4 py-3">
+            <div className="min-w-0 space-y-1">
+              <Label htmlFor={autoRenewId}>{t('subscription.autoRenew.label')}</Label>
+              <p id={`${autoRenewId}-hint`} className="text-xs leading-4.5 text-muted-foreground">
                 {subscription.autoRenew ? t('subscription.autoRenew.on') : t('subscription.autoRenew.off')}
               </p>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={subscription.autoRenew}
-              onClick={() => toggleMutation.mutate(!subscription.autoRenew)}
+            <Switch
+              id={autoRenewId}
+              aria-describedby={`${autoRenewId}-hint`}
+              checked={subscription.autoRenew}
+              onCheckedChange={(checked) => {
+                clearErrors();
+                toggleMutation.mutate(checked);
+              }}
               disabled={toggleMutation.isPending}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${subscription.autoRenew ? "bg-primary" : "bg-muted"}`}
-            >
-              <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${subscription.autoRenew ? "translate-x-6" : "translate-x-1"}`}
-              />
-            </button>
+            />
           </div>
+        )}
+
+        {(toggleMutation.isError || cancelMutation.isError) && (
+          <Alert variant="destructive">
+            <AlertDescription>
+              {t(cancelMutation.isError ? 'billing:status.cancelFailed' : 'billing:status.updateFailed')}
+            </AlertDescription>
+          </Alert>
         )}
 
         {subscription.status === "active" && !showCancelConfirm && (
@@ -150,23 +186,29 @@ export function SubscriptionStatusCard() {
             variant="ghost"
             size="sm"
             className="text-destructive hover:text-destructive"
-            onClick={() => setShowCancelConfirm(true)}
+            onClick={() => {
+              clearErrors();
+              setShowCancelConfirm(true);
+            }}
           >
             {t('subscription.cancel')}
           </Button>
         )}
 
         {showCancelConfirm && (
-          <div className="rounded-lg border border-destructive/50 bg-destructive/5 p-4 space-y-3">
+          <div className="rounded-lg border border-danger-soft-border bg-danger-soft p-4 space-y-3 text-danger-soft-foreground">
             <p className="text-sm font-medium">{t('subscription.confirmCancel.title')}</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm leading-5.5">
               {t('subscription.confirmCancel.desc', { date: endDate })}
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
                 variant="destructive"
-                onClick={() => cancelMutation.mutate()}
+                onClick={() => {
+                  clearErrors();
+                  cancelMutation.mutate();
+                }}
                 disabled={cancelMutation.isPending}
               >
                 {cancelMutation.isPending ? t('subscription.confirmCancel.cancelling') : t('subscription.confirmCancel.confirm')}
@@ -174,7 +216,10 @@ export function SubscriptionStatusCard() {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => setShowCancelConfirm(false)}
+                onClick={() => {
+                  clearErrors();
+                  setShowCancelConfirm(false);
+                }}
               >
                 {t('subscription.confirmCancel.keep')}
               </Button>
@@ -182,7 +227,7 @@ export function SubscriptionStatusCard() {
           </div>
         )}
 
-        {subscription.status === "cancelled" && (
+        {subscription.status === "cancelled" && !isCancelledWithTimeLeft && (
           <Button
             size="sm"
             onClick={() => void navigate({

@@ -7,7 +7,7 @@ import { authClient } from "../auth/auth-client";
 import { refreshSession, useUser } from "../auth/auth-context";
 import { settleAuthCall } from "../auth/auth-error-message";
 import type { AuthUser } from "../auth/auth-session-controller";
-import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { Card, CardContent, CardHeader } from "./ui/card";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Button } from "./ui/button";
@@ -19,7 +19,7 @@ export function CustomProfileForm() {
   if (!isLoaded || !user) {
     return (
       <div className="flex items-center justify-center py-10">
-        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+        <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
       </div>
     );
   }
@@ -105,7 +105,7 @@ function ProfileFormInner({ user }: { user: AuthUser }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('profile.title')}</CardTitle>
+        <h2 className="text-base leading-6 font-medium">{t('profile.title')}</h2>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="flex items-center gap-4">
@@ -122,25 +122,25 @@ function ProfileFormInner({ user }: { user: AuthUser }) {
             aria-label={t('profile.changeAvatar')}
             onClick={() => fileInputRef.current?.click()}
             disabled={isSaving || isUploading}
-            className="relative group rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="relative shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default"
           >
-            <Avatar className="h-16 w-16">
+            <Avatar className="size-16">
               <AvatarImage src={user.image ?? undefined} alt={user.name} />
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
-            <div className={`absolute inset-0 flex items-center justify-center rounded-full bg-black/50 transition-opacity ${isUploading ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
+            <span className="absolute -right-1 -bottom-1 flex size-7 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground">
               {isUploading ? (
-                <Loader2 className="h-5 w-5 animate-spin text-white" />
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
               ) : (
-                <Camera className="h-5 w-5 text-white" />
+                <Camera className="size-3.5" aria-hidden="true" />
               )}
-            </div>
+            </span>
           </button>
-          <div className="space-y-1">
-            <p className="text-sm font-medium">{user.name}</p>
+          <div className="min-w-0 space-y-1">
+            <p className="truncate text-sm font-semibold">{user.name}</p>
             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Mail className="h-3.5 w-3.5" />
-              <span>{user.email}</span>
+              <Mail className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{user.email}</span>
             </div>
           </div>
         </div>
@@ -149,7 +149,7 @@ function ProfileFormInner({ user }: { user: AuthUser }) {
           <div className="space-y-2">
             <Label htmlFor="profile-name">{t('profile.name')}</Label>
             <div className="relative">
-              <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <User aria-hidden="true" className="absolute top-3 left-3 size-4 text-muted-foreground" />
               <Input
                 id="profile-name"
                 type="text"
@@ -166,7 +166,7 @@ function ProfileFormInner({ user }: { user: AuthUser }) {
           <Button type="submit" disabled={isPristine || isSaving}>
             {isSaving ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="animate-spin" aria-hidden="true" />
                 {t('profile.saving')}
               </>
             ) : (
@@ -175,7 +175,7 @@ function ProfileFormInner({ user }: { user: AuthUser }) {
           </Button>
         </form>
 
-        <div className="space-y-1">
+        <div className="space-y-1 border-t pt-4">
           <p className="text-sm font-medium">{t('profile.accountId')}</p>
           <div className="flex items-center gap-2">
             <code className="break-all text-sm text-muted-foreground">{user.id}</code>
@@ -186,7 +186,7 @@ function ProfileFormInner({ user }: { user: AuthUser }) {
               aria-label={t('profile.copyAccountId')}
               onClick={() => void handleCopyAccountId()}
             >
-              <Copy className="h-4 w-4" />
+              <Copy aria-hidden="true" />
             </Button>
           </div>
         </div>

@@ -7,7 +7,7 @@ export function EssayLengthNotice({ content }: { content: string }) {
   const { t } = useTranslation("submission");
   if (!isEssayTooLong(content)) return null;
   return (
-    <span className="text-xs font-medium tabular-nums text-destructive">
+    <span className="rounded-md border border-danger-soft-border bg-danger-soft px-2 py-1 text-xs font-medium text-danger-soft-foreground tabular-nums">
       {t("characterCount", { length: content.length, limit: ESSAY_CONTENT_MAX_LENGTH })}
     </span>
   );

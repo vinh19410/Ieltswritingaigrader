@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { GradingResult } from "../app-flow-store";
 import { CardTitle } from "./ui/card";
 
@@ -22,11 +23,12 @@ export function GradingVocabularyEnhancementsSection({
 }: {
   enhancements?: GradingResult["vocabularyEnhancements"];
 }) {
+  const { t } = useTranslation("results");
   if (!enhancements || enhancements.length === 0) return null;
 
   return (
     <section className="space-y-3 xl:col-span-2">
-      <CardTitle className="text-lg">Từ vựng đáng học</CardTitle>
+      <CardTitle className="text-lg">{t("vocabulary.title")}</CardTitle>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {enhancements.map((item, index) => (
           <VocabularyCard key={`${item.word}-${index}`} item={item} />

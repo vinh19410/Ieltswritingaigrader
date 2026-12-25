@@ -25,7 +25,7 @@ export const PRICING_TIERS = {
       'Feedback chi tiết',
       'Bài tập luyện viết đầy đủ',
       'Writing guides',
-      'Lịch sử bài viết (sắp ra mắt)',
+      'Lịch sử bài viết',
     ],
   },
   pro: {

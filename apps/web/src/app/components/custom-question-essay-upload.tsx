@@ -61,8 +61,8 @@ export function CustomQuestionEssayUpload({ value, onChange, disabled = false }:
         }}
       />
       {value ? (
-        <div className="flex items-center gap-3 rounded-lg border bg-muted/30 p-3">
-          <Icon className="size-5 shrink-0 text-primary" />
+        <div className="flex items-center gap-3 rounded-lg border bg-muted p-3">
+          <Icon className="size-5 shrink-0 text-brand-soft-foreground" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{value.name}</p>
             <p className="text-xs text-muted-foreground">{formatFileSize(value.size)}</p>
@@ -75,7 +75,7 @@ export function CustomQuestionEssayUpload({ value, onChange, disabled = false }:
             onClick={() => onChange(null)}
             aria-label={t("customQuestion.essayUploadRemove")}
           >
-            <X className="size-4" />
+            <X aria-hidden="true" />
           </Button>
         </div>
       ) : (
@@ -89,9 +89,9 @@ export function CustomQuestionEssayUpload({ value, onChange, disabled = false }:
             if (!disabled) setIsDragging(true);
           }}
           onDragLeave={() => setIsDragging(false)}
-          className={`flex w-full flex-col items-center gap-2 rounded-lg border-2 border-dashed p-5 text-center transition disabled:cursor-not-allowed disabled:opacity-60 ${isDragging ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-primary/50"}`}
+          className={`flex w-full flex-col items-center gap-2 rounded-lg border border-dashed p-5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 ${isDragging ? "border-primary bg-brand-soft" : "border-border-strong hover:border-primary"}`}
         >
-          <Upload className="size-7 text-muted-foreground" />
+          <Upload className="size-6 text-muted-foreground" aria-hidden="true" />
           <span className="text-sm font-medium">{t("customQuestion.essayUploadHint")}</span>
           <span className="text-xs text-muted-foreground">{t("customQuestion.essayUploadAccept")}</span>
         </button>

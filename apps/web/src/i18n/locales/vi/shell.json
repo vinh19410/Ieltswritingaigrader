@@ -1,0 +1,33 @@
+{
+  "close": "Đóng",
+  "retry": "Thử lại",
+  "back": "Quay lại",
+  "backToQuestions": "Về kho đề",
+  "skipToContent": "Bỏ qua tới nội dung",
+  "mascotName": "Mèo Cam",
+  "footer": "Chấm bài IELTS Writing, band điểm bám theo tiêu chí chính thức của IELTS",
+  "gradingsLeft": "Còn {{remaining}}/{{total}} lượt chấm",
+  "sidebar": {
+    "title": "Menu",
+    "description": "Các mục chính của ứng dụng",
+    "toggle": "Đóng mở menu"
+  },
+  "notFound": {
+    "title": "Không tìm thấy trang",
+    "description": "Đường dẫn này không đúng hoặc trang đã được gỡ."
+  },
+  "deviceGuard": {
+    "phoneTitle": "Phòng viết cần màn hình lớn hơn",
+    "phoneDesc": "Hãy mở bằng máy tính hoặc máy tính bảng xoay ngang để viết bài. Kho đề, kết quả và tiến bộ vẫn xem được trên điện thoại.",
+    "rotateTitle": "Xoay ngang máy tính bảng để viết",
+    "rotateDesc": "Màn hình ngang đủ chỗ cho đề, bài viết và gợi ý."
+  },
+  "theme": {
+    "label": "Giao diện",
+    "light": "Sáng",
+    "dark": "Tối",
+    "system": "Theo máy",
+    "switchToLight": "Chuyển sang giao diện sáng",
+    "switchToDark": "Chuyển sang giao diện tối"
+  }
+}

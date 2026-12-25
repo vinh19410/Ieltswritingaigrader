@@ -48,6 +48,9 @@ export function installClientDom(url: string): void {
     scrollTo: () => {},
     getComputedStyle: () => ({}),
     HTMLIFrameElement: class {},
+    // A dialog watches the page around it.
+    MutationObserver: class { observe() {} disconnect() {} },
+    NodeFilter: { SHOW_ELEMENT: 1 },
     // The checkbox and the select mirror their state through the setters of these properties.
     HTMLInputElement: class { set checked(_value: boolean) {} },
     HTMLSelectElement: class { set value(_value: string) {} },
@@ -74,6 +77,10 @@ class FakeNode extends EventTarget {
     super();
   }
 
+  get children() {
+    return this.childNodes.filter((node) => node.nodeType === 1);
+  }
+
   get tagName() {
     return this.nodeName;
   }
@@ -84,6 +91,19 @@ class FakeNode extends EventTarget {
 
   closest() {
     return null;
+  }
+
+  focus() {}
+  getAttribute() {
+    return null;
+  }
+
+  querySelectorAll() {
+    return [];
+  }
+
+  contains() {
+    return false;
   }
 
   setAttribute() {}
@@ -99,6 +119,10 @@ class FakeNode extends EventTarget {
     this.childNodes.splice(index, 0, child);
     child.parentNode = this;
     return child;
+  }
+
+  insertAdjacentElement(_where: string, child: FakeNode) {
+    return this.appendChild(child);
   }
 
   removeChild(child: FakeNode) {
@@ -124,6 +148,14 @@ class FakeDocument extends FakeNode {
 
   createElement(name: string) {
     return new FakeNode(this, 1, name.toUpperCase());
+  }
+
+  createTreeWalker() {
+    return { nextNode: () => false };
+  }
+
+  getElementById() {
+    return null;
   }
 
   createElementNS(_namespace: string, name: string) {

@@ -1,0 +1,27 @@
+{
+  "history": {
+    "title": "Submission history",
+    "description": "Look back at your essays and the score for each criterion.",
+    "words_one": "{{count}} word",
+    "words_other": "{{count}} words",
+    "overall": "Overall band",
+    "loading": "Loading your essays",
+    "error": "Could not load your submission history",
+    "errorDesc": "Check your connection and try again.",
+    "empty": {
+      "title": "No essays yet",
+      "desc": "Essays you submit appear here with their scores and feedback.",
+      "action": "Choose a question"
+    }
+  },
+  "leaderboard": {
+    "description": "How learners rank by their graded essays.",
+    "period": "Time period",
+    "task": "Task",
+    "you": "You",
+    "yourRank": "Your rank",
+    "loading": "Loading the leaderboard",
+    "errorDesc": "Check your connection and try again.",
+    "emptyAction": "Choose a question"
+  }
+}

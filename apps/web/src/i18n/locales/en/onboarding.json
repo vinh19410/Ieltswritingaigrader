@@ -1,10 +1,15 @@
 {
+  "status": {
+    "loadFailed": "Could not load the setup steps",
+    "loadFailedHint": "Check your connection and try again."
+  },
   "wizard": {
     "next": "Next",
     "back": "Back",
     "skip": "Skip",
     "finish": "Finish",
-    "error": "Something went wrong. Please try again."
+    "error": "Something went wrong. Please try again.",
+    "step": "Step {{current}}/{{total}}"
   },
   "choosePath": {
     "title": "Determine your level",
@@ -27,14 +32,16 @@
   },
   "targetBand": {
     "title": "What's your target band?",
-    "subtitle": "Your current band is {{band}}. Select the band you're aiming for."
+    "subtitle": "Your current band is {{band}}. Select the band you're aiming for.",
+    "none": "You are already at the top band, so there is no target to set. Choose “Skip” to start writing."
   },
   "entryTest": {
     "title": "Quick writing test",
     "subtitle": "Write a short response (150–250 words) to the prompt below. We'll estimate your band.",
     "promptLabel": "Task 2 Prompt:",
     "placeholder": "Write your response here...",
-    "wordCount": "{{count}} words",
+    "wordCount_one": "{{count}} word",
+    "wordCount_other": "{{count}} words",
     "aimFor": "Aim for 150–250 words",
     "submit": "Submit for assessment",
     "analyzing": "Analyzing your writing...",
@@ -43,7 +50,8 @@
       "title": "Your estimated band",
       "useScore": "Use this score",
       "adjustManually": "Adjust manually"
-    }
+    },
+    "label": "Your response"
   },
   "completion": {
     "title": "You're all set!",

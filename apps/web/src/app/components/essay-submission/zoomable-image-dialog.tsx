@@ -5,7 +5,9 @@ import type {
   ReactNode,
 } from "react";
 import { RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
+import { useReturnFocus } from "./use-return-focus";
 import {
   MAX_SCALE,
   MIN_SCALE,
@@ -64,6 +66,8 @@ export function ZoomableImageDialog({
   src,
   alt,
 }: ZoomableImageDialogProps) {
+  const { t } = useTranslation("studio");
+  const returnFocus = useReturnFocus();
   const [zoom, setZoom] = useState<ZoomState>(INITIAL_ZOOM);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -549,7 +553,8 @@ export function ZoomableImageDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex h-[92vh] w-[95vw] max-w-none flex-col gap-0 overflow-hidden overscroll-contain p-0 sm:max-w-none"
+        className="flex h-[92dvh] w-[95vw] max-w-none flex-col gap-0 overflow-hidden overscroll-contain p-0 sm:max-w-none"
+        {...returnFocus}
         onPointerDownOutside={handlePointerDownOutside}
         onInteractOutside={handleInteractOutside}
       >
@@ -568,7 +573,7 @@ export function ZoomableImageDialog({
         >
           {loadError ? (
             <p className="p-6 text-center text-sm text-muted-foreground">
-              Không tải được ảnh đề bài.
+              {t("zoom.loadError")}
             </p>
           ) : (
             <img
@@ -586,9 +591,9 @@ export function ZoomableImageDialog({
             />
           )}
         </div>
-        <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/70 px-3 py-1.5 text-white shadow-lg backdrop-blur-sm">
+        <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-foreground/85 px-3 py-1.5 text-background shadow-lg backdrop-blur-sm">
           <ToolbarButton
-            label="Thu nhỏ"
+            label={t("zoom.out")}
             disabled={controlsDisabled || zoom.scale <= MIN_SCALE + 1e-9}
             onClick={() => zoomByStep(-1)}
           >
@@ -598,14 +603,14 @@ export function ZoomableImageDialog({
             {zoomPercent}%
           </span>
           <ToolbarButton
-            label="Phóng to"
+            label={t("zoom.in")}
             disabled={controlsDisabled || zoom.scale >= MAX_SCALE - 1e-9}
             onClick={() => zoomByStep(1)}
           >
             <ZoomIn className="size-4" />
           </ToolbarButton>
           <ToolbarButton
-            label="Đặt lại"
+            label={t("zoom.reset")}
             disabled={controlsDisabled || isAtInitialZoom}
             onClick={() => setZoom(INITIAL_ZOOM)}
           >
@@ -635,7 +640,7 @@ function ToolbarButton({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className="rounded-full p-1.5 transition-colors hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-40"
+      className="flex items-center justify-center rounded-full p-1.5 transition-colors pointer-coarse:size-11 hover:bg-background/20 focus-visible:ring-2 focus-visible:ring-background/70 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-40"
     >
       {children}
     </button>

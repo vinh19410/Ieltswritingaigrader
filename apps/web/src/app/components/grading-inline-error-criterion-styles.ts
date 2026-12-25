@@ -20,65 +20,65 @@ type CriterionStyle = {
   solidBarClass: string;        // saturated fill for the v2 hero criterion square + progress bar
 };
 
+/**
+ * Colours come from the --criterion-* tokens in styles/theme.css, which already
+ * switch with the theme, so no `dark:` variants are needed here.
+ * Keep every class name whole: Tailwind cannot see names built at runtime.
+ */
 export const CRITERION_STYLES: Record<CriterionKey, CriterionStyle> = {
   taskResponse: {
     labelKey: "grading.criterionNav.taskResponse",
-    buttonClass: "bg-blue-100 border-blue-400 dark:bg-blue-900/40 dark:border-blue-600",
-    badgeClass: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300",
-    highlightClass: "bg-blue-100 text-blue-900 dark:bg-blue-900/40 dark:text-blue-200",
-    activeHighlightClass:
-      "bg-blue-300 text-blue-950 ring-2 ring-blue-500 ring-offset-2 ring-offset-background dark:bg-blue-700 dark:text-blue-50",
+    buttonClass: "bg-criterion-tr-active border-criterion-tr-border",
+    badgeClass: "bg-criterion-tr-active text-criterion-tr-foreground",
+    highlightClass: "bg-criterion-tr-soft text-foreground underline decoration-2 underline-offset-4 decoration-criterion-tr-solid",
+    activeHighlightClass: "bg-criterion-tr-active text-foreground ring-2 ring-criterion-tr-solid",
     tabTriggerClass:
-      "border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 data-[state=active]:border-blue-500 data-[state=active]:bg-blue-100 data-[state=active]:text-blue-950 dark:border-blue-800/70 dark:bg-blue-950/30 dark:text-blue-300 dark:hover:bg-blue-900/40 dark:data-[state=active]:border-blue-500 dark:data-[state=active]:bg-blue-900/50 dark:data-[state=active]:text-blue-100",
-    textClass: "text-blue-800 dark:text-blue-300",
-    solidBarClass: "bg-blue-500",
+      "border-criterion-tr-border bg-criterion-tr-soft text-criterion-tr-foreground hover:bg-criterion-tr-active data-[state=active]:border-criterion-tr-solid data-[state=active]:bg-criterion-tr-active data-[state=active]:text-criterion-tr-foreground",
+    textClass: "text-criterion-tr-foreground",
+    solidBarClass: "bg-criterion-tr-solid",
   },
   coherenceCohesion: {
     labelKey: "grading.criterionNav.coherenceCohesion",
-    buttonClass: "bg-purple-100 border-purple-400 dark:bg-purple-900/40 dark:border-purple-600",
-    badgeClass: "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300",
-    highlightClass: "bg-purple-100 text-purple-900 dark:bg-purple-900/40 dark:text-purple-200",
-    activeHighlightClass:
-      "bg-purple-300 text-purple-950 ring-2 ring-purple-500 ring-offset-2 ring-offset-background dark:bg-purple-700 dark:text-purple-50",
+    buttonClass: "bg-criterion-cc-active border-criterion-cc-border",
+    badgeClass: "bg-criterion-cc-active text-criterion-cc-foreground",
+    highlightClass: "bg-criterion-cc-soft text-foreground underline decoration-2 underline-offset-4 decoration-criterion-cc-solid",
+    activeHighlightClass: "bg-criterion-cc-active text-foreground ring-2 ring-criterion-cc-solid",
     tabTriggerClass:
-      "border-purple-200 bg-purple-50 text-purple-800 hover:bg-purple-100 data-[state=active]:border-purple-500 data-[state=active]:bg-purple-100 data-[state=active]:text-purple-950 dark:border-purple-800/70 dark:bg-purple-950/30 dark:text-purple-300 dark:hover:bg-purple-900/40 dark:data-[state=active]:border-purple-500 dark:data-[state=active]:bg-purple-900/50 dark:data-[state=active]:text-purple-100",
-    textClass: "text-purple-800 dark:text-purple-300",
-    solidBarClass: "bg-purple-500",
+      "border-criterion-cc-border bg-criterion-cc-soft text-criterion-cc-foreground hover:bg-criterion-cc-active data-[state=active]:border-criterion-cc-solid data-[state=active]:bg-criterion-cc-active data-[state=active]:text-criterion-cc-foreground",
+    textClass: "text-criterion-cc-foreground",
+    solidBarClass: "bg-criterion-cc-solid",
   },
   lexicalResource: {
     labelKey: "grading.criterionNav.lexicalResource",
-    buttonClass: "bg-amber-100 border-amber-400 dark:bg-amber-900/40 dark:border-amber-600",
-    badgeClass: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
-    highlightClass: "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200",
-    activeHighlightClass:
-      "bg-amber-300 text-amber-950 ring-2 ring-amber-500 ring-offset-2 ring-offset-background dark:bg-amber-700 dark:text-amber-50",
+    buttonClass: "bg-criterion-lr-active border-criterion-lr-border",
+    badgeClass: "bg-criterion-lr-active text-criterion-lr-foreground",
+    highlightClass: "bg-criterion-lr-soft text-foreground underline decoration-2 underline-offset-4 decoration-criterion-lr-solid",
+    activeHighlightClass: "bg-criterion-lr-active text-foreground ring-2 ring-criterion-lr-solid",
     tabTriggerClass:
-      "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 data-[state=active]:border-amber-500 data-[state=active]:bg-amber-100 data-[state=active]:text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-300 dark:hover:bg-amber-900/40 dark:data-[state=active]:border-amber-500 dark:data-[state=active]:bg-amber-900/50 dark:data-[state=active]:text-amber-100",
-    textClass: "text-amber-800 dark:text-amber-300",
-    solidBarClass: "bg-amber-500",
+      "border-criterion-lr-border bg-criterion-lr-soft text-criterion-lr-foreground hover:bg-criterion-lr-active data-[state=active]:border-criterion-lr-solid data-[state=active]:bg-criterion-lr-active data-[state=active]:text-criterion-lr-foreground",
+    textClass: "text-criterion-lr-foreground",
+    solidBarClass: "bg-criterion-lr-solid",
   },
   grammaticalRange: {
     labelKey: "grading.criterionNav.grammaticalRange",
-    buttonClass: "bg-red-100 border-red-400 dark:bg-red-900/40 dark:border-red-600",
-    badgeClass: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
-    highlightClass: "bg-red-100 text-red-900 dark:bg-red-900/40 dark:text-red-200",
-    activeHighlightClass:
-      "bg-red-300 text-red-950 ring-2 ring-red-500 ring-offset-2 ring-offset-background dark:bg-red-700 dark:text-red-50",
+    buttonClass: "bg-criterion-gra-active border-criterion-gra-border",
+    badgeClass: "bg-criterion-gra-active text-criterion-gra-foreground",
+    highlightClass: "bg-criterion-gra-soft text-foreground underline decoration-2 underline-offset-4 decoration-criterion-gra-solid",
+    activeHighlightClass: "bg-criterion-gra-active text-foreground ring-2 ring-criterion-gra-solid",
     tabTriggerClass:
-      "border-red-200 bg-red-50 text-red-800 hover:bg-red-100 data-[state=active]:border-red-500 data-[state=active]:bg-red-100 data-[state=active]:text-red-950 dark:border-red-800/70 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-900/40 dark:data-[state=active]:border-red-500 dark:data-[state=active]:bg-red-900/50 dark:data-[state=active]:text-red-100",
-    textClass: "text-red-800 dark:text-red-300",
-    solidBarClass: "bg-red-500",
+      "border-criterion-gra-border bg-criterion-gra-soft text-criterion-gra-foreground hover:bg-criterion-gra-active data-[state=active]:border-criterion-gra-solid data-[state=active]:bg-criterion-gra-active data-[state=active]:text-criterion-gra-foreground",
+    textClass: "text-criterion-gra-foreground",
+    solidBarClass: "bg-criterion-gra-solid",
   },
   uncategorized: {
     labelKey: "grading.criterionNav.uncategorized",
-    buttonClass: "bg-gray-100 border-gray-400 dark:bg-gray-800/40 dark:border-gray-600",
-    badgeClass: "bg-gray-100 text-gray-700 dark:bg-gray-800/40 dark:text-gray-300",
-    highlightClass: "bg-gray-100 text-gray-900 dark:bg-gray-800/40 dark:text-gray-200",
-    activeHighlightClass:
-      "bg-gray-300 text-gray-950 ring-2 ring-gray-500 ring-offset-2 ring-offset-background dark:bg-gray-600 dark:text-gray-50",
+    buttonClass: "bg-muted border-border",
+    badgeClass: "bg-muted text-muted-foreground",
+    highlightClass: "bg-muted text-foreground underline decoration-2 underline-offset-4 decoration-muted-foreground",
+    activeHighlightClass: "bg-muted text-foreground ring-2 ring-muted-foreground",
     tabTriggerClass:
-      "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 data-[state=active]:border-gray-500 data-[state=active]:bg-gray-100 data-[state=active]:text-gray-950 dark:border-gray-700 dark:bg-gray-900/30 dark:text-gray-300 dark:hover:bg-gray-800/50 dark:data-[state=active]:border-gray-500 dark:data-[state=active]:bg-gray-800 dark:data-[state=active]:text-gray-100",
-    textClass: "text-gray-700 dark:text-gray-300",
-    solidBarClass: "bg-gray-400",
+      "border-border bg-muted text-muted-foreground hover:bg-muted data-[state=active]:border-muted-foreground data-[state=active]:bg-muted data-[state=active]:text-muted-foreground",
+    textClass: "text-muted-foreground",
+    solidBarClass: "bg-muted-foreground",
   },
 };

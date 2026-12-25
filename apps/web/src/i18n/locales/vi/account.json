@@ -1,0 +1,9 @@
+{
+  "title": "Hồ sơ và cài đặt",
+  "description": "Thông tin cá nhân, mục tiêu và gói của bạn.",
+  "goals": {
+    "title": "Mục tiêu band",
+    "description": "Dùng để tính tiến độ của bạn. Tự lưu khi bạn chọn."
+  },
+  "loadFailed": "Không tải được cài đặt"
+}

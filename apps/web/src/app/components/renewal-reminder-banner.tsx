@@ -10,7 +10,7 @@ import { usePaywallDisabled } from "../hooks/use-paywall-disabled";
 const DISMISS_KEY = "renewal_banner_dismissed";
 
 export function RenewalReminderBanner() {
-  const { t, i18n } = useTranslation('common');
+  const { t, i18n } = useTranslation(['common', 'shell']);
   const navigate = useNavigate();
   const paywallDisabled = usePaywallDisabled();
   const [dismissed, setDismissed] = useState(
@@ -40,15 +40,17 @@ export function RenewalReminderBanner() {
   });
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-900 dark:bg-amber-950">
-      <AlertTriangle className="size-5 shrink-0 text-amber-600" />
-      <p className="flex-1 text-sm text-amber-900 dark:text-amber-200">
-        {t('renewal.expiringSoon', { days: daysLeft })} {dateFormatted}.
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-warning-soft-border bg-warning-soft px-4 py-3 text-warning-soft-foreground"
+    >
+      <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
+      <p className="min-w-0 flex-1 basis-48 text-sm">
+        {t('renewal.expiringSoon', { count: daysLeft })} {dateFormatted}.
       </p>
       <Button
         size="sm"
         variant="outline"
-        className="shrink-0"
         onClick={() => void navigate({
           to: "/checkout",
           search: { tier: "premium", period: subscription.period },
@@ -56,14 +58,16 @@ export function RenewalReminderBanner() {
       >
         {t('renewal.renew')}
       </Button>
-      <button
+      <Button
         type="button"
+        size="icon"
+        variant="ghost"
+        className="size-8 hover:bg-warning-soft-border/60 hover:text-current"
         onClick={handleDismiss}
-        className="shrink-0 rounded p-1 text-amber-600 hover:bg-amber-100"
-        aria-label="Dismiss"
+        aria-label={t('shell:close')}
       >
-        <X className="size-4" />
-      </button>
+        <X aria-hidden="true" />
+      </Button>
     </div>
   );
 }

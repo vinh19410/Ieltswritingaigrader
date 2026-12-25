@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { I18nextProvider } from "react-i18next";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { WritingQuestion } from "../src/app/components/writing-questions";
 import { WritingGuidePanel } from "../src/app/components/essay-submission/writing-guide-panel";
 import { ZoomableImageDialog } from "../src/app/components/essay-submission/zoomable-image-dialog";
+import { createTestI18n } from "./render-under-root.tsx";
 
 (globalThis as { React?: typeof React }).React = React;
 
@@ -28,14 +30,18 @@ const TASK2_WITHOUT_IMAGE: WritingQuestion = {
   prompt: "Discuss both views and give your opinion.",
 };
 
+const i18n = await createTestI18n("vi");
+
 function renderPanel(question: WritingQuestion | null): string {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return renderToStaticMarkup(
-    <QueryClientProvider client={queryClient}>
-      <WritingGuidePanel question={question} />
-    </QueryClientProvider>,
+    <I18nextProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <WritingGuidePanel question={question} />
+      </QueryClientProvider>
+    </I18nextProvider>,
   );
 }
 
@@ -66,22 +72,16 @@ describe("WritingGuidePanel ↔ ZoomableImageDialog wiring", () => {
   // under static rendering in both open states.
   it("ZoomableImageDialog renders without crashing statically in both states", () => {
     const closed = renderToStaticMarkup(
-      <ZoomableImageDialog
-        open={false}
-        onOpenChange={() => {}}
-        src={IMAGE_URL}
-        alt="Chart"
-      />,
+      <I18nextProvider i18n={i18n}>
+        <ZoomableImageDialog open={false} onOpenChange={() => {}} src={IMAGE_URL} alt="Chart" />
+      </I18nextProvider>,
     );
     assert.equal(closed, "", "closed dialog renders nothing");
 
     const opened = renderToStaticMarkup(
-      <ZoomableImageDialog
-        open={true}
-        onOpenChange={() => {}}
-        src={IMAGE_URL}
-        alt="Chart"
-      />,
+      <I18nextProvider i18n={i18n}>
+        <ZoomableImageDialog open={true} onOpenChange={() => {}} src={IMAGE_URL} alt="Chart" />
+      </I18nextProvider>,
     );
     assert.equal(typeof opened, "string", "open dialog renders portal-gated (empty) markup");
   });

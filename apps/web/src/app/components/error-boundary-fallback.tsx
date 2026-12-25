@@ -1,26 +1,20 @@
 import { useTranslation } from "react-i18next";
-import { Button } from "./ui/button";
+import { StatePage } from "./empty-state";
+import { ErrorState } from "./error-state";
 
-export function ErrorBoundaryFallback({
-  error,
-  resetErrorBoundary,
-}: {
-  error: Error;
-  resetErrorBoundary?: () => void;
-}) {
-  const { t } = useTranslation('common');
+/** Says nothing about the cause: React already writes the error to the console. */
+export function ErrorBoundaryFallback({ resetErrorBoundary }: { resetErrorBoundary?: () => void }) {
+  const { t } = useTranslation("common");
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="text-center max-w-md">
-        <h1 className="text-2xl font-bold mb-4">{t('errorBoundary.title')}</h1>
-        <p className="text-muted-foreground mb-6">
-          {error.message || t('errorBoundary.desc')}
-        </p>
-        {resetErrorBoundary && (
-          <Button onClick={resetErrorBoundary}>{t('errorBoundary.retry')}</Button>
-        )}
-      </div>
-    </div>
+    <StatePage>
+      <ErrorState
+        headingLevel={1}
+        title={t("errorBoundary.title")}
+        description={t("errorBoundary.desc")}
+        onRetry={resetErrorBoundary}
+        retryLabel={t("errorBoundary.retry")}
+      />
+    </StatePage>
   );
 }

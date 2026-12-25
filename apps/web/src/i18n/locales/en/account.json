@@ -1,0 +1,9 @@
+{
+  "title": "Profile and settings",
+  "description": "Your details, goals and plan.",
+  "goals": {
+    "title": "Band goals",
+    "description": "Used to work out your progress. Saved as soon as you choose."
+  },
+  "loadFailed": "Could not load your settings"
+}

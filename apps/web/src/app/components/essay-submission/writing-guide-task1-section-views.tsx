@@ -1,58 +1,55 @@
+import { useTranslation } from "react-i18next";
 import type { GuideSection, Task1VisualType } from "@writebuddy/contracts";
+import { Badge } from "../ui/badge";
 import { GuideSection as GuideSectionFrame, LabeledHint } from "./writing-guide-section-primitives";
 
-/** Vietnamese labels for the four Task 1 visual families. */
-export const TASK1_VISUAL_TYPE_LABELS: Record<Task1VisualType, string> = {
-  "no-change": "Không thay đổi theo thời gian",
-  "changes-over-time": "Thay đổi theo thời gian",
-  map: "Bản đồ",
-  process: "Quy trình",
-};
+/** The four Task 1 visual families, labelled by `guide.sections.visualTypes` in the studio copy. */
+export const TASK1_VISUAL_TYPES = [
+  "no-change",
+  "changes-over-time",
+  "map",
+  "process",
+] as const satisfies readonly Task1VisualType[];
 
 export function Task1IntroductionSectionView({
   section,
-  color,
 }: {
   section: Extract<GuideSection, { kind: "t1-introduction" }>;
-  color: string;
 }) {
+  const { t } = useTranslation("studio");
   return (
-    <GuideSectionFrame title="Giới thiệu" color={color}>
-      <LabeledHint label="Paraphrase đề" text={section.paraphraseHint} />
+    <GuideSectionFrame title={t("guide.sections.introduction")}>
+      <LabeledHint label={t("guide.sections.paraphrase")} text={section.paraphraseHint} />
     </GuideSectionFrame>
   );
 }
 
 export function Task1OverviewSectionView({
   section,
-  color,
 }: {
   section: Extract<GuideSection, { kind: "t1-overview" }>;
-  color: string;
 }) {
+  const { t } = useTranslation("studio");
   return (
-    <GuideSectionFrame title="Tổng quan" color={color}>
+    <GuideSectionFrame title={t("guide.sections.overview")}>
       <div className="mb-1.5">
-        <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
-          {TASK1_VISUAL_TYPE_LABELS[section.visualType]}
-        </span>
+        <Badge variant="brand">{t(`guide.sections.visualTypes.${section.visualType}`)}</Badge>
       </div>
-      <LabeledHint label="Định hướng" text={section.overviewHint} />
+      <LabeledHint label={t("guide.sections.direction")} text={section.overviewHint} />
     </GuideSectionFrame>
   );
 }
 
 export function Task1BodySectionView({
   section,
-  color,
 }: {
   section: Extract<GuideSection, { kind: "t1-body" }>;
-  color: string;
 }) {
+  const { t } = useTranslation("studio");
   return (
-    <GuideSectionFrame title={section.title} color={color}>
-      <LabeledHint label="Gộp dữ liệu" text={section.dataGrouping} />
-      <LabeledHint label="So sánh" text={section.comparisonFocus} />
+    <GuideSectionFrame title={section.title}>
+      <LabeledHint label={t("guide.sections.grouping")} text={section.dataGrouping} />
+      <LabeledHint label={t("guide.sections.comparison")} text={section.comparisonFocus} />
     </GuideSectionFrame>
   );
 }

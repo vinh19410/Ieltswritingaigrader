@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from "./ui/select";
 import { Textarea } from "./ui/textarea";
+import { cn } from "./ui/utils";
 
 const FEEDBACK_TYPES: FeedbackType[] = [
   "bug",
@@ -44,7 +45,17 @@ const emptyForm = {
   allowContact: false,
 };
 
-export function GlobalFeedbackFab() {
+/**
+ * Opens the product-feedback form. It sits in the page chrome, never floating:
+ * a floating button covered part of whatever page was under it.
+ */
+export function GlobalFeedbackButton({
+  className,
+  labelClassName,
+}: {
+  className?: string;
+  labelClassName?: string;
+}) {
   const { t, i18n } = useTranslation("common");
   const { pathname, search } = useLocation();
   const gradingResult = useAppFlowStore((s) => s.gradingResult);
@@ -116,13 +127,12 @@ export function GlobalFeedbackFab() {
       <DialogTrigger asChild>
         <Button
           type="button"
-          variant="default"
-          size="sm"
-          className="fixed z-40 gap-2 rounded-full border border-border/60 px-3.5 py-2 shadow-md bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-[max(1.5rem,env(safe-area-inset-right))]"
-          aria-label={t("feedback.fabAria")}
+          variant="ghost"
+          className={cn("text-muted-foreground", className)}
+          aria-label={t("feedback.openAria")}
         >
-          <MessageSquarePlus className="size-4 shrink-0" aria-hidden />
-          <span className="text-sm font-medium">{t("feedback.fabLabel")}</span>
+          <MessageSquarePlus aria-hidden="true" />
+          <span className={labelClassName}>{t("feedback.openLabel")}</span>
         </Button>
       </DialogTrigger>
       <DialogContent

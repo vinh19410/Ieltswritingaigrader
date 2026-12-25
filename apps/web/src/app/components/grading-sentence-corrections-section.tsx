@@ -1,9 +1,11 @@
 import { useTranslation } from "react-i18next";
-import { ArrowDown } from "lucide-react";
 import type { InlineErrorCriterion } from "@writebuddy/contracts";
 import type { GradingResult } from "../app-flow-store";
+import { LabelledText } from "./grading-criteria-inline-errors";
+import { CRITERION_STYLES } from "./grading-inline-error-criterion-styles";
 import { Badge } from "./ui/badge";
-import { Card, CardContent, CardTitle } from "./ui/card";
+import { Card } from "./ui/card";
+import { cn } from "./ui/utils";
 
 type SentenceCorrection = NonNullable<GradingResult["sentenceCorrections"]>[number];
 
@@ -16,33 +18,26 @@ const CRITERION_SHORT_CODE: Record<InlineErrorCriterion, string> = {
 };
 
 /**
- * Task 2 sentence-rewrite table (examiner "Original → Problem(Criterion) → Rewrite").
- * Sits next to the annotated essay: it rewrites whole sentences, distinct from the
- * span-level inline errors. Renders nothing when the field is absent.
+ * Whole sentences rewritten, distinct from the span-level inline errors.
+ * Renders nothing when the field is absent.
  */
 function SentenceCorrectionCard({ item }: { item: SentenceCorrection }) {
-  const { t } = useTranslation("common");
+  const { t } = useTranslation(["common", "results"]);
 
   return (
-    <Card>
-      <CardContent className="space-y-3 pt-6">
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-sm italic leading-relaxed text-muted-foreground line-through decoration-destructive/40">
-            {item.original}
-          </p>
-          <Badge variant="outline" className="shrink-0">
-            {CRITERION_SHORT_CODE[item.criterion] ?? item.criterion}
-          </Badge>
-        </div>
-        <p className="text-sm leading-relaxed text-foreground">{item.problem}</p>
-        <div className="rounded-md border-l-4 border-primary/50 bg-primary/5 px-3 py-2">
-          <p className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-primary">
-            <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
-            {t("grading.sentenceCorrections.rewriteLabel")}
-          </p>
-          <p className="text-sm font-medium leading-relaxed text-foreground">{item.rewrite}</p>
-        </div>
-      </CardContent>
+    <Card className="h-full gap-2 px-4 py-3.5">
+      <Badge
+        className={cn("self-start", (CRITERION_STYLES[item.criterion] ?? CRITERION_STYLES.uncategorized).badgeClass)}
+      >
+        {CRITERION_SHORT_CODE[item.criterion] ?? item.criterion}
+      </Badge>
+      <LabelledText label={t("results:errors.original")} className="text-danger-soft-foreground line-through">
+        {item.original}
+      </LabelledText>
+      <LabelledText label={t("results:errors.fix")} className="font-semibold text-success-soft-foreground">
+        {item.rewrite}
+      </LabelledText>
+      <p className="text-[0.8125rem] leading-5 break-words text-muted-foreground">{item.problem}</p>
     </Card>
   );
 }
@@ -57,13 +52,15 @@ export function GradingSentenceCorrectionsSection({
   if (!sentenceCorrections || sentenceCorrections.length === 0) return null;
 
   return (
-    <section className="space-y-3 lg:col-span-2">
-      <CardTitle className="text-lg">{t("grading.sentenceCorrections.title")}</CardTitle>
-      <div className="grid gap-3 md:grid-cols-2">
+    <section className="space-y-3">
+      <h2 className="text-base leading-6 font-semibold">{t("grading.sentenceCorrections.title")}</h2>
+      <ul className={cn("grid gap-3", sentenceCorrections.length > 1 && "@3xl:grid-cols-2")}>
         {sentenceCorrections.map((item, index) => (
-          <SentenceCorrectionCard key={`sentence-${index}`} item={item} />
+          <li key={`sentence-${index}`} className="min-w-0">
+            <SentenceCorrectionCard item={item} />
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }

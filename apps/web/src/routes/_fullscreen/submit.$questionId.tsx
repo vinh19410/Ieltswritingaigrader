@@ -1,11 +1,13 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, ErrorComponent, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { Suspense, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useSignInRedirect } from "../../app/auth/use-sign-in-redirect";
 import { useAppFlowStore } from "../../app/app-flow-store";
+import { StatePage } from "../../app/components/empty-state";
+import { ErrorState } from "../../app/components/error-state";
 import { EssaySubmission } from "../../app/components/EssaySubmission";
 import { getDefaultSections, type EssaySection } from "../../app/components/essay-submission/structured-essay-form";
 import { usePaywallDisabled } from "../../app/hooks/use-paywall-disabled";
@@ -29,7 +31,8 @@ function SubmitPending() {
   );
 }
 
-function SubmitError({ error }: { error: Error }) {
+/** Says nothing about the cause: React already writes the error to the console. */
+function SubmitError() {
   const { t } = useTranslation("submission");
   const navigate = useNavigate();
 
@@ -38,7 +41,11 @@ function SubmitError({ error }: { error: Error }) {
     void navigate({ to: "/questions" });
   }, [navigate, t]);
 
-  return <ErrorComponent error={error} />;
+  return (
+    <StatePage>
+      <ErrorState headingLevel={1} title={t("toast.questionUnavailable")} />
+    </StatePage>
+  );
 }
 
 function SubmitRoute() {

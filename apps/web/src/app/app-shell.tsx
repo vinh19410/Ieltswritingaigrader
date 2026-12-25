@@ -1,30 +1,28 @@
 import { Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { WriteBuddyIcon } from "./components/writebuddy-logo";
 import {
   APP_SECTION_ROUTES,
   getAppSectionFromPathname,
+  getSidebarSection,
   type AppSection,
 } from "./app-section-routes";
-import { AppSidebarMenu } from "./components/app-sidebar-menu";
+import { AppSidebarMenu, useRemainingGradings } from "./components/app-sidebar-menu";
+import { MAIN_CONTENT_ID, PageHeader, SkipToContentLink } from "./components/page-header";
 import { RenewalReminderBanner } from "./components/renewal-reminder-banner";
-import { GlobalFeedbackFab } from "./components/global-feedback-fab";
+import { GlobalFeedbackButton } from "./components/global-feedback-button";
 import { VersionBadge } from "./components/version-badge";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "./components/ui/sidebar";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "./components/ui/sidebar";
 
 export function AppShell() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
+  const { t } = useTranslation("shell");
 
   const activeSection =
     pathname === "/questions" && (search as { tab?: string }).tab === "full-test"
       ? "full-test"
       : getAppSectionFromPathname(pathname);
-  const activeSidebarSection =
-    activeSection === "submit" || activeSection === "results" ? "questions" : activeSection;
 
   const navigateToSection = (section: AppSection) => {
     if (section === "full-test") {
@@ -36,50 +34,68 @@ export function AppShell() {
 
   return (
     <SidebarProvider>
+      <SkipToContentLink />
       <AppSidebarMenu
-        activeSection={activeSidebarSection}
+        activeSection={getSidebarSection(activeSection)}
         onNavigate={navigateToSection}
       />
 
-      <SidebarInset className="min-w-0 overflow-x-hidden">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur md:hidden">
-          <SidebarTrigger className="size-9" />
-          <div className="min-w-0">
-            <p className="truncate font-semibold">WriteBuddy</p>
-            <p className="truncate text-xs text-muted-foreground">Essay workspace</p>
-          </div>
-        </header>
+      {/* `clip`, not `hidden`: hidden would make this a scroll container and break sticky headers. */}
+      <SidebarInset className="min-w-0 overflow-x-clip">
+        <PhoneTopBar />
 
-        <div className="mx-auto flex min-w-0 w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-5 md:px-8 md:py-8">
-          <header className="hidden border-b pb-5 md:block">
-            <div className="max-w-3xl space-y-2">
-              <div className="flex items-center gap-2">
-                <SidebarTrigger className="size-9" />
-                <div className="inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-1 text-sm text-muted-foreground">
-                  <WriteBuddyIcon size={16} />
-                  WriteBuddy
-                </div>
-              </div>
-              <h1 className="text-3xl font-bold md:text-4xl">Essay feedback workspace</h1>
-              <p className="text-muted-foreground">
-                Get instant, detailed feedback on your IELTS essays with band scores and personalized improvement plans.
-              </p>
-            </div>
-          </header>
-
+        <div
+          id={MAIN_CONTENT_ID}
+          tabIndex={-1}
+          className="group/main mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-6 px-4 pt-4 pb-8 outline-none md:px-6 md:pt-7"
+        >
           <RenewalReminderBanner />
 
-          <Outlet />
+          <SectionTitle section={activeSection} />
 
-          <footer className="border-t pt-6 text-center text-sm text-muted-foreground">
-            <p>
-              IELTS Writing assessment | Band scores calibrated to official IELTS criteria
-            </p>
+          <div data-slot="page-content" className="flex min-w-0 flex-1 flex-col gap-6">
+            <Outlet />
+          </div>
+
+          <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-6 text-center text-xs text-muted-foreground">
+            <p>{t("footer")}</p>
+            <VersionBadge />
           </footer>
         </div>
       </SidebarInset>
-      <VersionBadge />
-      <GlobalFeedbackFab />
     </SidebarProvider>
+  );
+}
+
+/** Names the current section on pages that have no `h1` of their own, and steps aside on those that do. */
+function SectionTitle({ section }: { section: AppSection }) {
+  const { t } = useTranslation("nav");
+  const titledSection = section === "submit" ? "questions" : section;
+
+  return (
+    <PageHeader
+      title={t(`items.${titledSection}.label`)}
+      description={t(`items.${titledSection}.desc`)}
+      className="group-has-[[data-slot=page-content]_h1]/main:hidden"
+    />
+  );
+}
+
+function PhoneTopBar() {
+  const { t } = useTranslation("shell");
+  const gradings = useRemainingGradings();
+
+  return (
+    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-3 md:hidden">
+      <SidebarTrigger className="size-11" />
+      <WriteBuddyIcon size={28} />
+      <p className="min-w-0 flex-1 truncate font-semibold">WriteBuddy</p>
+      {gradings ? (
+        <p className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground tabular-nums">
+          {t("gradingsLeft", gradings)}
+        </p>
+      ) : null}
+      <GlobalFeedbackButton className="size-11 shrink-0 p-0" labelClassName="sr-only" />
+    </header>
   );
 }

@@ -28,3 +28,8 @@ export function getAppSectionFromPathname(pathname: string): AppSection {
 
   return "questions";
 }
+
+/** The sidebar item to highlight: writing and results both belong to the question bank. */
+export function getSidebarSection(section: AppSection): AppSection {
+  return section === "submit" || section === "results" ? "questions" : section;
+}

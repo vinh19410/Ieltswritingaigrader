@@ -1,0 +1,94 @@
+{
+  "title": "Question bank",
+  "description": "Pick a question to start writing, or send in an essay you have already written.",
+  "writeYourOwn": "Use your own question",
+  "tabs": {
+    "label": "Question source",
+    "fullTest": "Full Test",
+    "custom": "Your own"
+  },
+  "filter": {
+    "label": "Question type",
+    "all": "All"
+  },
+  "list": {
+    "loading": "Loading questions…",
+    "error": "Could not load the question bank. You can still write with the sample questions below.",
+    "emptyTitle": "No questions yet",
+    "emptyFiltered": "There are no questions of this type yet. Try another type.",
+    "emptyAll": "The question bank is being updated. You can write with your own question.",
+    "showAll": "Show all questions",
+    "pages": "Question pages"
+  },
+  "card": {
+    "start": "Start writing",
+    "view": "View question",
+    "imageAlt": "Picture for the question: {{title}}",
+    "imageMissing": "Could not load the picture for this question"
+  },
+  "openOnLargerScreen": "Open on an iPad in landscape or a computer to write.",
+  "stats": {
+    "label": "Where you stand",
+    "loading": "Loading…",
+    "error": "Could not load",
+    "gradings": {
+      "label": "Gradings today",
+      "left": "{{remaining}}/{{total}} left",
+      "resets": "New gradings at {{when}}",
+      "last": "This is your last one today",
+      "none": "None left",
+      "reopens": "Available again at {{when}}"
+    },
+    "target": {
+      "label": "Target band",
+      "value": "Band {{band}}",
+      "current": "Now: band {{band}}",
+      "noBandYet": "Submit your first essay to see your current band",
+      "unset": "Not set",
+      "set": "Set a target"
+    },
+    "criterion": {
+      "label": "Most frequent errors",
+      "count": "Errors in your graded essays: {{count}}",
+      "taskResponse": "Task Response",
+      "coherenceCohesion": "Coherence & Cohesion",
+      "lexicalResource": "Lexical Resource",
+      "grammaticalRange": "Grammatical Range"
+    }
+  },
+  "custom": {
+    "title": "Get your own question graded",
+    "description": "Enter the question, paste your essay or upload a file, then send it for grading right here.",
+    "task": { "task1": "Task 1", "task2": "Task 2" },
+    "essayTypeLabel": "Question type",
+    "essayTypes": {
+      "bar chart": "Bar chart",
+      "line graph": "Line graph",
+      "pie chart": "Pie chart",
+      "table": "Table",
+      "map": "Map",
+      "process": "Process",
+      "mixed": "Mixed charts",
+      "opinion": "Opinion",
+      "discussion": "Discussion",
+      "agree or disagree": "Agree or disagree",
+      "advantages and disadvantages": "Advantages and disadvantages",
+      "causes, problems and solutions": "Causes, problems and solutions",
+      "two-part question": "Two-part question",
+      "positive or negative development": "Positive or negative development"
+    },
+    "promptImageAlt": "The question picture you added",
+    "loading": "Loading the form…",
+    "promptTooShort": "The question needs at least {{min}} characters before you can submit.",
+    "essayTooShort": "Your essay needs at least {{min}} words before you can submit."
+  },
+  "fullTest": {
+    "loading": "Checking your gradings…",
+    "rulesTitle": "Before you start",
+    "rules": {
+      "time": "You have 60 minutes for Task 1 and Task 2 together.",
+      "gradings": "The test uses 2 gradings.",
+      "proctor": "The test opens in full screen. Leaving it or exiting full screen triggers a warning. After {{count}} warnings, leaving once more submits the test automatically."
+    }
+  }
+}

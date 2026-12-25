@@ -5,6 +5,7 @@ import { signOut } from "../auth/auth-client";
 import { useUser } from "../auth/auth-context";
 import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { Badge } from "./ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 import { useSidebar } from "./ui/sidebar";
+import { ThemeMenuItems } from "./theme-toggle";
 
 export function AccountMenu() {
   const { user } = useUser();
@@ -46,7 +48,7 @@ export function AccountMenu() {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:justify-center"
+          className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-data-[collapsible=icon]:justify-center"
         >
           <Avatar className="size-8">
             <AvatarImage src={user?.image ?? undefined} alt={fullName} />
@@ -60,16 +62,14 @@ export function AccountMenu() {
                     {fullName}
                   </p>
                   {hasActiveSub && (
-                    <span className="shrink-0 rounded-full bg-gradient-to-r from-purple-500 to-blue-500 px-2 py-0.5 text-[10px] font-semibold text-white">
-                      Premium
-                    </span>
+                    <Badge variant="brand">Premium</Badge>
                   )}
                 </div>
-                <p className="truncate text-xs text-sidebar-foreground/60">
+                <p className="truncate text-xs text-muted-foreground">
                   {email}
                 </p>
               </div>
-              <ChevronsUpDown className="size-4 shrink-0 text-sidebar-foreground/40" />
+              <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
             </>
           )}
         </button>
@@ -78,7 +78,7 @@ export function AccountMenu() {
       <DropdownMenuContent
         side="top"
         align="start"
-        className="w-[240px]"
+        className="w-60"
         sideOffset={8}
       >
         <DropdownMenuLabel className="font-normal">
@@ -99,7 +99,7 @@ export function AccountMenu() {
         <DropdownMenuGroup>
           <DropdownMenuItem
             onClick={() => navigate({ to: "/profile" })}
-            className="cursor-pointer"
+            className="min-h-11 cursor-pointer"
           >
             <User />
             <span>{t('profile.title')}</span>
@@ -108,17 +108,18 @@ export function AccountMenu() {
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem onClick={toggleLang} className="cursor-pointer">
+        <DropdownMenuItem onClick={toggleLang} className="min-h-11 cursor-pointer">
           <Globe />
           <span>{i18n.language === 'vi' ? t('language.switchToEn') : t('language.switchToVi')}</span>
         </DropdownMenuItem>
+        <ThemeMenuItems />
 
         <DropdownMenuSeparator />
 
         <DropdownMenuItem
           onClick={handleSignOut}
           variant="destructive"
-          className="cursor-pointer"
+          className="min-h-11 cursor-pointer"
         >
           <LogOut />
           <span>{t('profile.signOut')}</span>

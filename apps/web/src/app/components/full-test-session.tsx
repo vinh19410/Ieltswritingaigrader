@@ -13,6 +13,7 @@ import { FullTestProctorWarningDialog } from "./full-test-proctor-warning-dialog
 import { useExamProctor } from "../hooks/use-exam-proctor";
 import { useMediaQuery } from "../hooks/use-media-query";
 import { useWaitTelemetry } from "../hooks/use-wait-telemetry";
+import { QuestionImage } from "./question-preview-dialog";
 import type { WritingQuestion } from "./writing-questions";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./ui/resizable";
 import { Textarea } from "./ui/textarea";
@@ -27,7 +28,7 @@ function countWords(text: string): number {
 }
 
 export function FullTestSession() {
-  const { t } = useTranslation("common");
+  const { t } = useTranslation(["common", "exam"]);
   const submitHintId = useId();
   const task1Question = useAppFlowStore((state) => state.task1Question);
   const task2Question = useAppFlowStore((state) => state.task2Question);
@@ -99,12 +100,13 @@ export function FullTestSession() {
       <FullTestProctorWarningDialog
         open={proctor.showWarning}
         remainingWarnings={proctor.remainingWarnings}
+        canAutoSubmit={proctor.canAutoSubmit}
         onReturnToExam={proctor.acknowledgeWarning}
       />
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
-        <div>
-          <p className="text-sm font-medium text-muted-foreground">{t("fullTest.badge")}</p>
-          <h1 className="text-xl font-semibold">{activeTaskLabel}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-4 py-3 md:px-6">
+        <div className="min-w-0">
+          <p className="text-xs leading-4.5 font-medium text-muted-foreground">{t("fullTest.badge")}</p>
+          <h1 className="text-lg leading-6.5 font-bold">{activeTaskLabel}</h1>
         </div>
         <FullTestCountdownTimer
           totalSeconds={FULL_TEST_SECONDS}
@@ -115,47 +117,65 @@ export function FullTestSession() {
       <div className="relative min-h-0 flex-1">
         {isSubmitting && <GradingInProgressOverlay />}
         <ResizablePanelGroup direction={isLg ? "horizontal" : "vertical"} className="min-h-0 flex-1">
-            <ResizablePanel defaultSize={45} minSize={25}>
-              <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 md:p-6">
-                <p className="whitespace-pre-wrap text-sm leading-relaxed">{activeQuestion.prompt}</p>
-                {activeQuestion.task === "task1" && activeQuestion.imageUrl && (
-                  <img
-                    src={activeQuestion.imageUrl}
-                    alt={activeQuestion.title}
-                    className="max-w-full rounded-md border object-contain"
-                  />
-                )}
-              </div>
-            </ResizablePanel>
-            <ResizableHandle withHandle />
-            <ResizablePanel defaultSize={55} minSize={30}>
-              <div className="flex h-full flex-col gap-2 p-4 md:p-6">
+          <ResizablePanel defaultSize={45} minSize={25}>
+            {/* Keyed so a switched task starts at the top of its own prompt. */}
+            <section
+              key={activeTask}
+              aria-label={t("exam:session.promptLabel")}
+              tabIndex={0}
+              className="flex h-full flex-col gap-4 overflow-y-auto bg-card p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:p-6"
+            >
+              <p lang="en" className="text-base leading-7 whitespace-pre-wrap">
+                {activeQuestion.prompt}
+              </p>
+              {activeQuestion.task === "task1" && activeQuestion.imageUrl && (
+                <QuestionImage
+                  src={activeQuestion.imageUrl}
+                  title={activeQuestion.title}
+                  className="object-contain p-2"
+                />
+              )}
+            </section>
+          </ResizablePanel>
+          <ResizableHandle withHandle aria-label={t("exam:session.resize")} />
+          <ResizablePanel defaultSize={55} minSize={30}>
+            <section
+              aria-label={t("exam:session.editorLabel")}
+              className="flex h-full flex-col gap-3 bg-background p-4 md:p-6"
+            >
+              <div className="mx-auto flex min-h-0 w-full max-w-[760px] flex-1 flex-col rounded-xl border bg-card shadow-xs">
                 <Textarea
                   aria-label={`${activeTaskLabel} ${t("fullTest.session.essayPlaceholder")}`}
-                  className="field-sizing-fixed min-h-0 flex-1 resize-none leading-relaxed"
+                  lang="en"
+                  className="field-sizing-fixed min-h-0 flex-1 resize-none rounded-xl border-transparent bg-transparent px-5 py-5 font-serif text-base leading-[1.85] sm:px-8 md:text-base"
                   value={activeEssay}
                   placeholder={t("fullTest.session.essayPlaceholder")}
                   readOnly={isSubmitting}
                   onChange={(event) => updateEssay(activeTask, event.target.value)}
                 />
-                <div className="flex flex-wrap items-center justify-end gap-3">
-                  <EssayLengthNotice content={activeEssay.trim()} />
-                  <p className="text-xs text-muted-foreground">
-                    {t("customQuestion.wordCount", { count: wordCount })}
-                  </p>
-                </div>
               </div>
-            </ResizablePanel>
-          </ResizablePanelGroup>
+              <div className="mx-auto flex w-full max-w-[760px] flex-wrap items-center justify-end gap-3">
+                <EssayLengthNotice content={activeEssay.trim()} />
+                <p className="text-sm font-semibold tabular-nums">
+                  {t("customQuestion.wordCount", { count: wordCount })}
+                </p>
+              </div>
+            </section>
+          </ResizablePanel>
+        </ResizablePanelGroup>
       </div>
       {!isSubmitting && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
-          <div className="flex gap-2" role="group" aria-label={`${t("fullTest.setup.task1Label")} / ${t("fullTest.setup.task2Label")}`}>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-card px-4 py-3 md:px-6">
+          <div
+            className="flex gap-2"
+            role="group"
+            aria-label={`${t("fullTest.setup.task1Label")} / ${t("fullTest.setup.task2Label")}`}
+          >
             {(["task1", "task2"] as const).map((task) => (
               <Button
                 key={task}
                 type="button"
-                variant={activeTask === task ? "default" : "outline"}
+                variant={activeTask === task ? "soft" : "outline"}
                 aria-pressed={activeTask === task}
                 onClick={() => setActiveTask(task)}
               >
@@ -164,20 +184,19 @@ export function FullTestSession() {
             ))}
           </div>
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <p id={submitHintId} role="status" className="text-sm text-muted-foreground">
+            <p id={submitHintId} role="status" className="text-sm text-danger-soft-foreground">
               {isTooLong && t("fullTest.session.tooLongSubmitHint", {
                 tasks: tooLongTasks.join(", "),
                 limit: ESSAY_CONTENT_MAX_LENGTH,
               })}
             </p>
             <Button
-              className="gap-2"
               size="lg"
               disabled={isTooLong}
               aria-describedby={isTooLong ? submitHintId : undefined}
               onClick={submitFullTest}
             >
-              <Send className="size-4" />
+              <Send aria-hidden="true" />
               {t("fullTest.session.submitAll")}
             </Button>
           </div>

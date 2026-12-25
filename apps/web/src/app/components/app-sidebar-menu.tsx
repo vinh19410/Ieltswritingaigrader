@@ -6,8 +6,8 @@ import {
   Crown,
   History,
   ListChecks,
-  Sparkles,
   TrendingUp,
+  Trophy,
 } from "lucide-react";
 import { WriteBuddyIcon } from "./writebuddy-logo";
 import { Link } from "@tanstack/react-router";
@@ -18,19 +18,21 @@ import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
 import { usePaywallDisabled } from "../hooks/use-paywall-disabled";
 import { userSettingsQueryOptions, quotaQueryOptions, trackingProgressQueryOptions } from "../server-state-query-options";
 import { AccountMenu } from "./account-menu";
+import { GlobalFeedbackButton } from "./global-feedback-button";
+import { Button } from "./ui/button";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
   SidebarSeparator,
+  SidebarTrigger,
   useSidebar,
 } from "./ui/sidebar";
 
@@ -42,9 +44,26 @@ const navigationItems: {
 }[] = [
   { value: "questions", icon: ListChecks },
   { value: "full-test", icon: ClipboardList },
-  { value: "submissions", icon: History },
   { value: "tracking", icon: TrendingUp },
+  { value: "submissions", icon: History },
+  { value: "leaderboard", icon: Trophy },
 ];
+
+/** Gradings left today on the free plan, or null when nothing limits the learner. */
+export function useRemainingGradings(): { remaining: number; total: number } | null {
+  const hasActiveSub = useHasActiveSubscription();
+  const paywallDisabled = usePaywallDisabled();
+  const { data: quotaData } = useQuery(quotaQueryOptions());
+  const quotaInfo = useAppFlowStore((s) => s.quotaInfo);
+
+  if (paywallDisabled || hasActiveSub) return null;
+
+  const dailyLimit = PRICING_TIERS.free.dailyGradingLimit;
+  return {
+    remaining: quotaInfo?.remaining ?? quotaData?.remaining ?? dailyLimit,
+    total: quotaInfo?.total ?? quotaData?.total ?? dailyLimit,
+  };
+}
 
 export function AppSidebarMenu({
   activeSection,
@@ -53,108 +72,108 @@ export function AppSidebarMenu({
   activeSection: AppSection;
   onNavigate: (value: AppSection) => void;
 }) {
-  const { isMobile, setOpenMobile, state } = useSidebar();
-  const { t } = useTranslation('nav');
-  const isCollapsed = state === "collapsed";
-  const hasActiveSub = useHasActiveSubscription();
-  const paywallDisabled = usePaywallDisabled();
+  const { isMobile, setOpenMobile } = useSidebar();
+  const { t } = useTranslation("nav");
+  const gradings = useRemainingGradings();
   const { data: settings } = useQuery(userSettingsQueryOptions());
-  const { data: quotaData } = useQuery(quotaQueryOptions());
   const { data: trackingData } = useQuery(trackingProgressQueryOptions());
-  const quotaInfo = useAppFlowStore((s) => s.quotaInfo);
-  const dailyLimit = PRICING_TIERS.free.dailyGradingLimit;
+  const currentBand = trackingData?.overallBand ?? settings?.currentBand;
 
-  const displayRemaining = quotaInfo?.remaining ?? quotaData?.remaining ?? dailyLimit;
-  const displayTotal = quotaInfo?.total ?? quotaData?.total ?? dailyLimit;
-
-  const handleNavigate = (value: AppSection) => {
-    onNavigate(value);
+  const closeDrawer = () => {
     if (isMobile) setOpenMobile(false);
   };
 
   return (
     <Sidebar collapsible="icon" className="border-sidebar-border">
-      <SidebarHeader className="gap-3 p-4">
-        <div className="flex items-center gap-3">
-          <WriteBuddyIcon size={40} />
-          <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-            <p className="truncate font-semibold">{t('brand.name')}</p>
-            <p className="truncate text-xs text-sidebar-foreground/65">{t('brand.tagline')}</p>
-          </div>
+      <SidebarHeader className="flex-row items-center gap-2.5 group-data-[collapsible=icon]:flex-col">
+        <WriteBuddyIcon size={32} className="shrink-0" />
+        <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
+          <p className="truncate text-sm leading-5 font-semibold">{t("brand.name")}</p>
+          <p className="truncate text-xs text-muted-foreground">{t("brand.tagline")}</p>
         </div>
+        <SidebarTrigger className="size-8 shrink-0" />
       </SidebarHeader>
 
       <SidebarSeparator />
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>{t('sidebar.workspace')}</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
-              {navigationItems.map((item) => {
-                const Icon = item.icon;
+            <nav aria-label={t("sidebar.workspace")}>
+              <SidebarMenu>
+                {navigationItems.map(({ value, icon: Icon }) => {
+                  const isActive = activeSection === value;
 
-                return (
-                  <SidebarMenuItem key={item.value}>
-                    <SidebarMenuButton
-                      type="button"
-                      size="lg"
-                      tooltip={t(`items.${item.value}.label`)}
-                      isActive={activeSection === item.value}
-                      onClick={() => handleNavigate(item.value)}
-                      className="h-12 cursor-pointer rounded-lg px-3"
-                    >
-                      <Icon className="size-4 shrink-0" />
-                      <span className="flex min-w-0 flex-col items-start leading-tight group-data-[collapsible=icon]:hidden">
-                        <span className="truncate">{t(`items.${item.value}.label`)}</span>
-                        <span className="truncate text-xs font-normal text-sidebar-foreground/60">
-                          {t(`items.${item.value}.desc`)}
-                        </span>
-                      </span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
+                  return (
+                    <SidebarMenuItem key={value}>
+                      <SidebarMenuButton
+                        type="button"
+                        tooltip={t(`items.${value}.label`)}
+                        isActive={isActive}
+                        aria-current={isActive ? "page" : undefined}
+                        onClick={() => {
+                          onNavigate(value);
+                          closeDrawer();
+                        }}
+                        className="cursor-pointer"
+                      >
+                        <Icon aria-hidden="true" />
+                        <span>{t(`items.${value}.label`)}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </nav>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="gap-3 p-4 group-data-[collapsible=icon]:p-2">
-        {!paywallDisabled && !hasActiveSub && (
-          <Link
-            to="/plans"
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 px-3 py-2.5 text-sm font-medium text-white transition-all hover:from-blue-700 hover:to-purple-700 group-data-[collapsible=icon]:p-2"
-          >
-            <Crown className="size-4 shrink-0" />
-            <span className="group-data-[collapsible=icon]:hidden">{t('sidebar.upgradePro')}</span>
-            <Sparkles className="size-3.5 shrink-0 group-data-[collapsible=icon]:hidden" />
-          </Link>
+      <SidebarFooter className="gap-3">
+        {currentBand != null || gradings ? (
+          <dl className="space-y-1.5 rounded-md border border-sidebar-border px-3 py-2.5 text-xs group-data-[collapsible=icon]:hidden">
+            {currentBand != null ? (
+              <SidebarFact label={t("sidebar.currentBand")} value={currentBand.toFixed(1)} />
+            ) : null}
+            {gradings ? (
+              <SidebarFact
+                label={t("sidebar.essaysRemaining")}
+                value={`${gradings.remaining}/${gradings.total}`}
+              />
+            ) : null}
+          </dl>
+        ) : null}
+
+        {gradings ? (
+          <Button asChild className="w-full group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:p-0">
+            <Link to="/plans" aria-label={t("sidebar.upgradePro")} onClick={closeDrawer}>
+              <Crown aria-hidden="true" />
+              <span className="group-data-[collapsible=icon]:hidden">{t("sidebar.upgradePro")}</span>
+            </Link>
+          </Button>
+        ) : null}
+
+        {/* On phones the drawer closes over it, so the top bar carries this button instead. */}
+        {isMobile ? null : (
+          <GlobalFeedbackButton
+            className="w-full justify-start px-2 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
+            labelClassName="group-data-[collapsible=icon]:hidden"
+          />
         )}
 
         <AccountMenu />
-
-        <div className="space-y-1.5 rounded-lg bg-sidebar-accent/50 p-2.5 text-xs group-data-[collapsible=icon]:hidden">
-          {(trackingData?.overallBand != null || settings?.currentBand != null) && (
-            <div className="flex items-center justify-between">
-              <span className="text-sidebar-foreground/70">{t('sidebar.currentBand')}</span>
-              <span className="font-semibold text-sidebar-foreground">
-                {(trackingData?.overallBand ?? settings?.currentBand)!.toFixed(1)}
-              </span>
-            </div>
-          )}
-          {!paywallDisabled && !hasActiveSub && (
-            <div className="flex items-center justify-between">
-              <span className="text-sidebar-foreground/70">{t('sidebar.essaysRemaining')}</span>
-              <span className="font-semibold text-sidebar-foreground">
-                {displayRemaining} / {displayTotal}
-              </span>
-            </div>
-          )}
-        </div>
       </SidebarFooter>
 
       <SidebarRail />
     </Sidebar>
+  );
+}
+
+function SidebarFact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-semibold text-sidebar-foreground tabular-nums">{value}</dd>
+    </div>
   );
 }

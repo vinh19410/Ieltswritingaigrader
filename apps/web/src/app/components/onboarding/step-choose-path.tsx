@@ -1,6 +1,11 @@
-import { ClipboardCheck, Target } from "lucide-react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
+import { RadioGroup } from "../ui/radio-group";
+import { RadioCard, StepActions, StepHeading } from "./onboarding-step-parts";
+
+type Path = "entryTest" | "selfSelect";
 
 interface StepChoosePathProps {
   onChooseEntryTest: () => void;
@@ -8,51 +13,66 @@ interface StepChoosePathProps {
 }
 
 export function StepChoosePath({ onChooseEntryTest, onChooseSelfSelect }: StepChoosePathProps) {
-  const { t } = useTranslation('onboarding');
+  const { t } = useTranslation("onboarding");
+  const [path, setPath] = useState<Path>("entryTest");
+  const headingId = useId();
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2 text-center">
-        <h2 className="text-2xl font-bold">{t('choosePath.title')}</h2>
-        <p className="text-muted-foreground">{t('choosePath.subtitle')}</p>
-      </div>
+      <StepHeading
+        id={headingId}
+        title={t("choosePath.title")}
+        description={t("choosePath.subtitle")}
+      />
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <button
-          type="button"
-          onClick={onChooseEntryTest}
-          aria-label={`${t('choosePath.entryTest.title')} — ${t('choosePath.entryTest.badge')}`}
-          className="relative flex cursor-pointer flex-col items-center gap-4 rounded-xl border-2 border-primary p-6 text-center transition-shadow hover:shadow-md"
-        >
-          <span className="absolute -top-3 left-4 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
-            {t('choosePath.entryTest.badge')}
-          </span>
-          <ClipboardCheck className="h-10 w-10 text-primary" />
-          <div className="space-y-1">
-            <h3 className="text-lg font-semibold">{t('choosePath.entryTest.title')}</h3>
-            <p className="text-sm text-muted-foreground">{t('choosePath.entryTest.desc')}</p>
-          </div>
-          <Button size="lg" className="w-full" tabIndex={-1} asChild>
-            <span>{t('choosePath.entryTest.cta')}</span>
-          </Button>
-        </button>
+      <RadioGroup
+        aria-labelledby={headingId}
+        value={path}
+        onValueChange={(value) => setPath(value as Path)}
+      >
+        <RadioCard value="entryTest" className="items-start">
+          <PathText title={t("choosePath.entryTest.title")} description={t("choosePath.entryTest.desc")}>
+            <Badge variant="brand">{t("choosePath.entryTest.badge")}</Badge>
+          </PathText>
+        </RadioCard>
+        <RadioCard value="selfSelect" className="items-start">
+          <PathText
+            title={t("choosePath.selfSelect.title")}
+            description={t("choosePath.selfSelect.desc")}
+          />
+        </RadioCard>
+      </RadioGroup>
 
-        <button
+      <StepActions>
+        <Button
           type="button"
-          onClick={onChooseSelfSelect}
-          aria-label={`${t('choosePath.selfSelect.title')} — ${t('choosePath.selfSelect.desc')}`}
-          className="flex cursor-pointer flex-col items-center gap-4 rounded-xl border border-muted p-6 text-center transition-shadow hover:shadow-md"
+          size="lg"
+          className="flex-1"
+          onClick={path === "entryTest" ? onChooseEntryTest : onChooseSelfSelect}
         >
-          <Target className="h-8 w-8 text-muted-foreground" />
-          <div className="space-y-1">
-            <h3 className="text-lg font-semibold">{t('choosePath.selfSelect.title')}</h3>
-            <p className="text-sm text-muted-foreground">{t('choosePath.selfSelect.desc')}</p>
-          </div>
-          <Button variant="outline" className="w-full" tabIndex={-1} asChild>
-            <span>{t('choosePath.selfSelect.cta')}</span>
-          </Button>
-        </button>
-      </div>
+          {t(`choosePath.${path}.cta`)}
+        </Button>
+      </StepActions>
     </div>
+  );
+}
+
+function PathText({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <span className="min-w-0 flex-1 space-y-1">
+      <span className="flex flex-wrap items-center gap-2 text-[0.9375rem] leading-5 font-semibold">
+        {title}
+        {children}
+      </span>
+      <span className="block text-sm leading-5.5 text-muted-foreground">{description}</span>
+    </span>
   );
 }

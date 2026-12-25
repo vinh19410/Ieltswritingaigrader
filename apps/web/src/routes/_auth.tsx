@@ -43,8 +43,8 @@ function AuthLayoutInner() {
   if (!isCallback && (!isLoaded || isSignedIn)) return null;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-purple-50 dark:from-gray-900 dark:to-gray-800 p-4">
+    <main className="flex min-h-dvh items-center justify-center bg-background p-4 sm:py-10">
       <Outlet />
-    </div>
+    </main>
   );
 }

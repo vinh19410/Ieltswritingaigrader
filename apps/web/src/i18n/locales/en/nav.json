@@ -1,16 +1,18 @@
 {
-  "brand": { "name": "IELTS Writing", "tagline": "IELTS Teacher" },
+  "brand": { "name": "WriteBuddy", "tagline": "IELTS Teacher" },
   "items": {
-    "questions": { "label": "Questions", "desc": "Pick a prompt" },
-    "full-test": { "label": "Full Test", "desc": "60-min mock test" },
-    "submissions": { "label": "My History", "desc": "Past essays" },
-    "tracking": { "label": "Progress", "desc": "Error trends" },
-    "leaderboard": { "label": "Leaderboard", "desc": "Top performers" }
+    "questions": { "label": "Questions", "desc": "Pick a prompt to start writing" },
+    "full-test": { "label": "Full Test", "desc": "A 60-minute mock test with Task 1 and Task 2" },
+    "tracking": { "label": "Progress", "desc": "Your band scores and error trends" },
+    "submissions": { "label": "Submission history", "desc": "The essays you have submitted" },
+    "leaderboard": { "label": "Leaderboard", "desc": "How learners rank" },
+    "results": { "label": "Results", "desc": "Scores and feedback for your latest essay" },
+    "profile": { "label": "Profile", "desc": "Your account, plan and target band" }
   },
   "sidebar": {
     "workspace": "Workspace",
     "currentBand": "Current Band",
-    "essaysRemaining": "Essays Remaining",
-    "upgradePro": "Upgrade to Pro"
+    "essaysRemaining": "Gradings left",
+    "upgradePro": "Upgrade to Premium"
   }
 }

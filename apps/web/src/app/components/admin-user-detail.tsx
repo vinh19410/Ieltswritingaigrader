@@ -52,7 +52,7 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
         <Card>
           <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
             <div className="min-w-0">
-              <h2 className="text-xl font-semibold truncate">{user.displayName}</h2>
+              <h1 className="text-xl font-semibold truncate">{user.displayName}</h1>
               <p className="text-sm text-muted-foreground">{user.email ?? "—"}</p>
               <p className="text-xs text-muted-foreground">{user.userId}</p>
             </div>

@@ -1,16 +1,18 @@
 {
-  "brand": { "name": "IELTS Writing", "tagline": "Giáo viên IELTS" },
+  "brand": { "name": "WriteBuddy", "tagline": "Giáo viên IELTS" },
   "items": {
-    "questions": { "label": "Câu hỏi", "desc": "Chọn đề bài" },
-    "full-test": { "label": "Full Test", "desc": "Thi thử 60 phút" },
-    "submissions": { "label": "Lịch sử", "desc": "Bài đã nộp" },
-    "tracking": { "label": "Tiến độ", "desc": "Xu hướng lỗi" },
-    "leaderboard": { "label": "Xếp hạng", "desc": "Top học viên" }
+    "questions": { "label": "Kho đề", "desc": "Chọn một đề để bắt đầu viết" },
+    "full-test": { "label": "Full Test", "desc": "Thi thử Task 1 và Task 2 trong 60 phút" },
+    "tracking": { "label": "Tiến bộ", "desc": "Band điểm và xu hướng lỗi của bạn" },
+    "submissions": { "label": "Lịch sử bài nộp", "desc": "Các bài bạn đã nộp" },
+    "leaderboard": { "label": "Bảng xếp hạng", "desc": "Thứ hạng của học viên" },
+    "results": { "label": "Kết quả chấm", "desc": "Điểm và nhận xét cho bài vừa nộp" },
+    "profile": { "label": "Hồ sơ", "desc": "Thông tin tài khoản, gói và mục tiêu band" }
   },
   "sidebar": {
     "workspace": "Không gian làm việc",
     "currentBand": "Band hiện tại",
-    "essaysRemaining": "Bài còn lại",
-    "upgradePro": "Nâng cấp Pro"
+    "essaysRemaining": "Lượt chấm còn lại",
+    "upgradePro": "Nâng cấp Premium"
   }
 }

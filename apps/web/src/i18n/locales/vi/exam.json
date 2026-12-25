@@ -1,0 +1,20 @@
+{
+  "timer": {
+    "label": "Thời gian còn lại của Full Test",
+    "fiveMinutes": "Còn 5 phút cuối",
+    "lastMinute": "Còn 1 phút",
+    "expired": "Hết giờ, đang nộp bài"
+  },
+  "session": {
+    "promptLabel": "Đề bài",
+    "editorLabel": "Bài làm",
+    "resize": "Đổi độ rộng phần đề và phần bài làm"
+  },
+  "results": {
+    "description": "Band chung tính theo cách của IELTS: Task 2 có trọng số gấp đôi Task 1.",
+    "summaryLabel": "Tổng quan điểm",
+    "outOf": "trên 9.0",
+    "notGraded": "Chưa có điểm",
+    "emptyDescription": "Làm một bài Full Test 60 phút để xem band cho cả hai task."
+  }
+}

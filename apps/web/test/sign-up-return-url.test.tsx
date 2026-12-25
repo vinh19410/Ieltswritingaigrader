@@ -93,6 +93,12 @@ async function openApp(url: string, token?: string) {
     propsOf(button).onClick({ preventDefault() {}, isPropagationStopped: () => true });
     await settle();
   };
+  const choose = async (value: string) => {
+    const radio = findNode(container, (node) => propsOf(node)?.role === "radio" && propsOf(node)?.value === value);
+    assert.ok(radio, `no "${value}" choice in: ${textOf(container)}`);
+    propsOf(radio).onClick({ isPropagationStopped: () => true });
+    await settle();
+  };
   const fill = async (id: string, value: string) => {
     const input = findNode(container, (node) => propsOf(node)?.id === id);
     assert.ok(input, `no #${id} input`);
@@ -110,7 +116,7 @@ async function openApp(url: string, token?: string) {
     propsOf(findNode(container, (node) => node.nodeName === "FORM")!).onSubmit({ preventDefault() {} });
     await settle();
   };
-  return { visited, click, signUp, address: () => router.state.location.href };
+  return { visited, click, choose, signUp, address: () => router.state.location.href };
 }
 
 describe("the page asked for before signing up", () => {
@@ -168,11 +174,13 @@ describe("the page asked for before signing up", () => {
   });
 
   it("opens after a completed onboarding", async () => {
-    const { visited, click } = await openApp(PAGE, "token");
-    const { title, desc } = onboarding.choosePath.selfSelect;
-    await click(`${title}${desc}${onboarding.choosePath.selfSelect.cta}`);
-    await click("5.0");
-    await click("7.0");
+    const { visited, click, choose } = await openApp(PAGE, "token");
+    await choose("selfSelect");
+    await click(onboarding.choosePath.selfSelect.cta);
+    await choose("5");
+    await click(onboarding.wizard.next);
+    await choose("7");
+    await click(onboarding.wizard.next);
     await click(onboarding.completion.cta);
     assert.deepEqual(visited, [withReturnUrl("/onboarding"), PAGE]);
   });

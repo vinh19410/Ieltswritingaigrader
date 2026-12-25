@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Lock } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { StateIcon, StatePanel } from "./empty-state";
 import { Button } from "./ui/button";
 import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
 import { usePaywallDisabled } from "../hooks/use-paywall-disabled";
@@ -11,7 +12,7 @@ interface QuotaBlockedViewProps {
 }
 
 export function QuotaBlockedView({ resetAt }: QuotaBlockedViewProps) {
-  const { t, i18n } = useTranslation('common');
+  const { t, i18n } = useTranslation(['common', 'studio']);
   const { time: resetTime, date: resetDate } = formatQuotaReset(resetAt, i18n.language);
   const hasActiveSub = useHasActiveSubscription();
   const paywallDisabled = usePaywallDisabled();
@@ -19,35 +20,33 @@ export function QuotaBlockedView({ resetAt }: QuotaBlockedViewProps) {
   if (paywallDisabled) return null;
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center px-4">
-      <div className="flex max-w-md flex-col items-center gap-6 text-center">
-        <div className="flex size-16 items-center justify-center rounded-full bg-muted">
-          <Lock className="size-8 text-muted-foreground" />
-        </div>
-
-        <div className="space-y-2">
-          <h2 className="text-xl font-semibold">{t('quota.blocked.title')}</h2>
-          <p className="text-muted-foreground">
+    <div className="flex min-h-[60dvh] items-center justify-center">
+      <StatePanel
+        visual={
+          <StateIcon>
+            <Lock />
+          </StateIcon>
+        }
+        title={t('quota.blocked.title')}
+        description={
+          <>
             {t('quota.blocked.desc', { limit: 3 })}{" "}
-            <span className="font-medium">{resetTime}</span>{" "}
-            <span className="font-medium">{resetDate}</span>.
-          </p>
-        </div>
-
-        <div className="flex flex-col items-center gap-3">
-          {!hasActiveSub && (
-            <Button asChild size="lg">
-              <Link to="/plans">{t('quota.blocked.upgradeCta')}</Link>
+            {t('studio:quota.nextAt', { when: `${resetTime} ${resetDate}`.trim() })}
+          </>
+        }
+        action={
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {!hasActiveSub && (
+              <Button asChild>
+                <Link to="/plans">{t('quota.blocked.upgradeCta')}</Link>
+              </Button>
+            )}
+            <Button asChild variant="outline">
+              <Link to="/questions">{t('actions.back')}</Link>
             </Button>
-          )}
-          <Link
-            to="/questions"
-            className="text-sm text-muted-foreground hover:text-foreground"
-          >
-            ← {t('actions.back')}
-          </Link>
-        </div>
-      </div>
+          </div>
+        }
+      />
     </div>
   );
 }

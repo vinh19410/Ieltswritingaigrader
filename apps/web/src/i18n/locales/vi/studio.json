@@ -1,0 +1,380 @@
+{
+  "title": "Phòng viết",
+  "titleWithQuestion": "Phòng viết: ",
+  "editorLabel": "Khung soạn bài",
+  "guide": {
+    "toggle": "Dàn ý",
+    "title": "Đề và dàn ý",
+    "resize": "Đổi độ rộng cột dàn ý",
+    "noQuestion": "Chọn một đề bài để xem hướng dẫn viết bài",
+    "heading": "Hướng dẫn viết bài",
+    "forQuestion": "Theo đề bài",
+    "general": "Hướng dẫn chung",
+    "loading": "Đang tạo hướng dẫn...",
+    "sections": {
+      "introduction": "Giới thiệu",
+      "overview": "Tổng quan",
+      "conclusion": "Kết luận",
+      "paraphrasing": "Diễn đạt lại",
+      "untitled": "Hướng dẫn",
+      "paraphraseSentence": "Câu 1: Paraphrase đề",
+      "thesisSentence": "Câu 2: Thesis",
+      "paraphrase": "Paraphrase đề",
+      "direction": "Định hướng",
+      "grouping": "Gộp dữ liệu",
+      "comparison": "So sánh",
+      "idea": "Ý",
+      "explain": "Giải thích",
+      "example": "Ví dụ",
+      "effect": "Hệ quả",
+      "summary": "Tóm tắt",
+      "restate": "Khẳng định lại",
+      "visualTypes": {
+        "no-change": "Không thay đổi theo thời gian",
+        "changes-over-time": "Thay đổi theo thời gian",
+        "map": "Bản đồ",
+        "process": "Quy trình"
+      }
+    },
+    "fallback": {
+      "chartType": "Loại biểu đồ: {{type}}",
+      "task1": {
+        "intro": "Paraphrase lại đề bài, nêu tổng quan về dữ liệu được trình bày.",
+        "overview": "Nêu 2–3 câu tóm tắt đặc điểm chính (cao nhất/thấp nhất, xu hướng, giống/khác). Không viết số liệu. Số để phần Body.",
+        "overviewWarning": "Đây là phần quan trọng nhất. Thiếu Overview sẽ bị trừ điểm nặng.",
+        "body1Title": "Chi tiết Body 1",
+        "body1": "Mô tả chi tiết nhóm dữ liệu thứ nhất với số liệu cụ thể.",
+        "body2Title": "Chi tiết Body 2",
+        "body2": "Mô tả chi tiết nhóm dữ liệu thứ hai, so sánh nếu phù hợp."
+      },
+      "task2": {
+        "opinion": {
+          "intro": "Paraphrase đề bài + nêu rõ quan điểm của bạn (agree/disagree).",
+          "body1": "Lý do chính ủng hộ quan điểm của bạn + ví dụ cụ thể.",
+          "body2": "Lý do phụ hoặc phản biện quan điểm đối lập + giải thích.",
+          "conclusion": "Tóm tắt lại quan điểm, nhấn mạnh ý chính."
+        },
+        "discussion": {
+          "intro": "Paraphrase đề bài + nêu cả hai quan điểm sẽ được thảo luận.",
+          "body1": "Trình bày quan điểm thứ nhất + lý do + ví dụ.",
+          "body2": "Trình bày quan điểm thứ hai + lý do + ví dụ.",
+          "conclusion": "Nêu quan điểm cá nhân của bạn."
+        },
+        "advantages": {
+          "intro": "Paraphrase đề bài + giới thiệu sẽ phân tích lợi/hại.",
+          "body1": "Các lợi ích (advantages) + giải thích + ví dụ.",
+          "body2": "Các bất lợi (disadvantages) + giải thích + ví dụ.",
+          "conclusion": "Đánh giá lợi ích có vượt trội hơn bất lợi không."
+        },
+        "problemSolution": {
+          "intro": "Paraphrase đề bài + giới thiệu vấn đề sẽ được phân tích.",
+          "body1": "Nêu các vấn đề (problems) + nguyên nhân + hậu quả.",
+          "body2": "Đề xuất giải pháp (solutions) + cách thực hiện.",
+          "conclusion": "Tóm tắt vấn đề và giải pháp, nhấn mạnh tính khả thi."
+        },
+        "twoPart": {
+          "intro": "Paraphrase đề bài + giới thiệu hai câu hỏi sẽ được trả lời.",
+          "body1": "Trả lời câu hỏi thứ nhất + lý do + ví dụ.",
+          "body2": "Trả lời câu hỏi thứ hai + lý do + ví dụ.",
+          "conclusion": "Tóm tắt câu trả lời cho cả hai câu hỏi."
+        },
+        "development": {
+          "intro": "Paraphrase đề bài + nêu rõ đây là xu hướng tích cực hay tiêu cực.",
+          "body1": "Lý do chính cho quan điểm của bạn + ví dụ cụ thể.",
+          "body2": "Lý do phụ hoặc phân tích thêm khía cạnh khác + ví dụ.",
+          "conclusion": "Khẳng định lại quan điểm và tóm tắt lý do."
+        }
+      }
+    }
+  },
+  "collocations": {
+    "toggle": "Collocation",
+    "title": "Collocation",
+    "resize": "Đổi độ rộng cột collocation",
+    "noQuestion": "Chọn đề bài để xem gợi ý collocation",
+    "forQuestion": "Theo đề bài",
+    "general": "Gợi ý chung",
+    "loading": "Đang tải collocation...",
+    "copyHint": "Bấm vào một cụm từ để sao chép.",
+    "copyAction": "Sao chép",
+    "copied": "Đã sao chép",
+    "fallback": {
+      "task1": [
+        {
+          "category": "Mô tả xu hướng",
+          "items": [
+            {
+              "phrase": "rose sharply",
+              "meaning": "tăng mạnh"
+            },
+            {
+              "phrase": "declined gradually",
+              "meaning": "giảm dần"
+            },
+            {
+              "phrase": "remained relatively stable",
+              "meaning": "khá ổn định"
+            },
+            {
+              "phrase": "experienced a significant increase",
+              "meaning": "tăng đáng kể"
+            },
+            {
+              "phrase": "fluctuated considerably",
+              "meaning": "dao động đáng kể"
+            }
+          ]
+        },
+        {
+          "category": "So sánh",
+          "items": [
+            {
+              "phrase": "in contrast to",
+              "meaning": "trái ngược với"
+            },
+            {
+              "phrase": "compared with",
+              "meaning": "so với"
+            },
+            {
+              "phrase": "while the figure for",
+              "meaning": "trong khi số liệu"
+            },
+            {
+              "phrase": "significantly higher than",
+              "meaning": "cao hơn đáng kể"
+            },
+            {
+              "phrase": "by contrast",
+              "meaning": "ngược lại"
+            }
+          ]
+        },
+        {
+          "category": "Nêu đặc điểm nổi bật",
+          "items": [
+            {
+              "phrase": "the most notable feature",
+              "meaning": "đặc điểm nổi bật nhất"
+            },
+            {
+              "phrase": "it is clear that",
+              "meaning": "rõ ràng là"
+            },
+            {
+              "phrase": "a striking trend",
+              "meaning": "xu hướng nổi bật"
+            },
+            {
+              "phrase": "the dominant pattern",
+              "meaning": "mẫu hình chủ đạo"
+            },
+            {
+              "phrase": "particularly noteworthy",
+              "meaning": "đặc biệt đáng chú ý"
+            }
+          ]
+        },
+        {
+          "category": "Số liệu",
+          "items": [
+            {
+              "phrase": "at approximately",
+              "meaning": "xấp xỉ"
+            },
+            {
+              "phrase": "reaching a peak of",
+              "meaning": "đạt đỉnh ở"
+            },
+            {
+              "phrase": "accounting for",
+              "meaning": "chiếm"
+            },
+            {
+              "phrase": "a figure of roughly",
+              "meaning": "con số khoảng"
+            },
+            {
+              "phrase": "just over half",
+              "meaning": "hơn một nửa"
+            }
+          ]
+        },
+        {
+          "category": "Liên kết câu",
+          "items": [
+            {
+              "phrase": "furthermore",
+              "meaning": "hơn nữa"
+            },
+            {
+              "phrase": "in addition to this",
+              "meaning": "ngoài điều này"
+            },
+            {
+              "phrase": "similarly",
+              "meaning": "tương tự"
+            },
+            {
+              "phrase": "by the end of the period",
+              "meaning": "cuối giai đoạn"
+            },
+            {
+              "phrase": "over the same period",
+              "meaning": "trong cùng giai đoạn"
+            }
+          ]
+        }
+      ],
+      "task2": [
+        {
+          "category": "Nêu quan điểm",
+          "items": [
+            {
+              "phrase": "in my opinion",
+              "meaning": "theo tôi"
+            },
+            {
+              "phrase": "it is widely believed",
+              "meaning": "nhiều người tin"
+            },
+            {
+              "phrase": "many people argue that",
+              "meaning": "nhiều người cho rằng"
+            },
+            {
+              "phrase": "from my perspective",
+              "meaning": "theo góc nhìn tôi"
+            },
+            {
+              "phrase": "it can be argued that",
+              "meaning": "có thể lập luận"
+            }
+          ]
+        },
+        {
+          "category": "Đưa ra lý do",
+          "items": [
+            {
+              "phrase": "one of the main reasons",
+              "meaning": "một lý do chính"
+            },
+            {
+              "phrase": "this is due to the fact",
+              "meaning": "điều này do"
+            },
+            {
+              "phrase": "as a result of",
+              "meaning": "là kết quả của"
+            },
+            {
+              "phrase": "owing to this",
+              "meaning": "vì điều này"
+            },
+            {
+              "phrase": "a contributing factor is",
+              "meaning": "yếu tố góp phần"
+            }
+          ]
+        },
+        {
+          "category": "Ví dụ minh họa",
+          "items": [
+            {
+              "phrase": "for instance",
+              "meaning": "ví dụ"
+            },
+            {
+              "phrase": "a clear example of this",
+              "meaning": "ví dụ rõ ràng"
+            },
+            {
+              "phrase": "this is evident in",
+              "meaning": "thấy rõ ở"
+            },
+            {
+              "phrase": "to illustrate this point",
+              "meaning": "để minh họa"
+            },
+            {
+              "phrase": "take for example",
+              "meaning": "lấy ví dụ"
+            }
+          ]
+        },
+        {
+          "category": "Nhượng bộ / Phản biện",
+          "items": [
+            {
+              "phrase": "although it is true that",
+              "meaning": "dù đúng là"
+            },
+            {
+              "phrase": "while some people believe",
+              "meaning": "trong khi vài người tin"
+            },
+            {
+              "phrase": "despite this",
+              "meaning": "mặc dù vậy"
+            },
+            {
+              "phrase": "on the other hand",
+              "meaning": "mặt khác"
+            },
+            {
+              "phrase": "admittedly",
+              "meaning": "phải thừa nhận"
+            }
+          ]
+        },
+        {
+          "category": "Kết luận",
+          "items": [
+            {
+              "phrase": "in conclusion",
+              "meaning": "kết luận"
+            },
+            {
+              "phrase": "to sum up",
+              "meaning": "tóm lại"
+            },
+            {
+              "phrase": "overall it is clear that",
+              "meaning": "nhìn chung rõ là"
+            },
+            {
+              "phrase": "in light of the above",
+              "meaning": "xét các ý trên"
+            },
+            {
+              "phrase": "taking everything into account",
+              "meaning": "xét mọi yếu tố"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "zoom": {
+    "open": "Phóng to",
+    "in": "Phóng to",
+    "out": "Thu nhỏ",
+    "reset": "Đặt lại",
+    "loadError": "Không tải được ảnh đề bài."
+  },
+  "timer": {
+    "label": "Thời gian còn lại",
+    "lastMinute": "Còn 1 phút"
+  },
+  "words": {
+    "missing": "Còn thiếu {{count}} từ so với mức tối thiểu {{minimum}} từ",
+    "enough": "Đã đủ mức tối thiểu {{minimum}} từ"
+  },
+  "submit": {
+    "minWords": "Viết ít nhất {{minimum}} từ để nộp bài.",
+    "missingQuestion": "Chưa có đề bài nên chưa nộp được."
+  },
+  "quota": {
+    "nextAt": "Lượt mới có lúc {{when}}."
+  }
+}

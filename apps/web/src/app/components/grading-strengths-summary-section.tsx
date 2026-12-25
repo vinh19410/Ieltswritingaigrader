@@ -1,6 +1,6 @@
-import { Sparkles } from "lucide-react";
+import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { Card } from "./ui/card";
 
 export function shouldShowStrengthsSummary(
   strengthsSummary: string[] | undefined,
@@ -23,25 +23,24 @@ export function GradingStrengthsSummarySection({
   }
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Sparkles className="size-4 text-primary" aria-hidden="true" />
-          {t("grading.strengthsSummary.title")}
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">
+    <Card className="gap-3 px-5 py-4">
+      <div className="space-y-0.5">
+        <h2 className="text-base leading-6 font-semibold">{t("grading.strengthsSummary.title")}</h2>
+        <p className="text-[0.8125rem] leading-5 text-muted-foreground">
           {t("grading.strengthsSummary.subtitle")}
         </p>
-      </CardHeader>
-      <CardContent>
-        <ul className="list-disc space-y-2 pl-5">
-          {strengthsSummary.map((item, index) => (
-            <li key={`${index}-${item.slice(0, 24)}`} className="text-sm leading-relaxed text-foreground">
-              {item}
-            </li>
-          ))}
-        </ul>
-      </CardContent>
+      </div>
+      <ul className="grid gap-x-6 gap-y-2 @3xl:grid-cols-2">
+        {strengthsSummary.map((item, index) => (
+          <li key={`${index}-${item.slice(0, 24)}`} className="flex gap-2 text-sm leading-5.5">
+            <Check
+              className="mt-0.75 size-4 shrink-0 text-success-soft-foreground"
+              aria-hidden="true"
+            />
+            <span className="min-w-0 break-words">{item}</span>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

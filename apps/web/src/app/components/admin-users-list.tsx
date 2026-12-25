@@ -64,7 +64,7 @@ export function AdminUsersList() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold">Users</h2>
+        <h1 className="text-xl font-semibold">Users</h1>
         <p className="text-sm text-muted-foreground">
           Registered accounts with plan and latest graded overall band. Sort by band or
           last graded switches to the graded-user universe.

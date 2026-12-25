@@ -23,6 +23,22 @@
           window.history.replaceState(window.history.state, '', loc.pathname);
         })();
       </script>
+      <script>
+        // The app only applies the saved theme once it has started, so dark pages would flash white first.
+        // Keep the key and the default in sync with src/app/theme-config.ts and src/routes/__root.tsx.
+        (function () {
+          try {
+            var theme = window.localStorage.getItem('theme');
+            var dark = theme === 'dark' ||
+              (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            if (!dark) return;
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+          } catch (e) {
+            // Storage can be blocked; the app then starts in its default theme.
+          }
+        })();
+      </script>
       <!-- Google Analytics 4 -->
       <script>
         window.dataLayer = window.dataLayer || [];

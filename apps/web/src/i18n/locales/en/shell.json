@@ -1,0 +1,33 @@
+{
+  "close": "Close",
+  "retry": "Try again",
+  "back": "Back",
+  "backToQuestions": "Back to questions",
+  "skipToContent": "Skip to content",
+  "mascotName": "Mèo Cam",
+  "footer": "IELTS Writing assessment, with band scores that follow the official IELTS criteria",
+  "gradingsLeft": "{{remaining}}/{{total}} gradings left",
+  "sidebar": {
+    "title": "Menu",
+    "description": "The main sections of the app",
+    "toggle": "Toggle menu"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "This link is wrong, or the page has been removed."
+  },
+  "deviceGuard": {
+    "phoneTitle": "The writing room needs a bigger screen",
+    "phoneDesc": "Open it on a computer, or on a tablet held sideways, to write. You can still see questions, results and progress on your phone.",
+    "rotateTitle": "Turn your tablet sideways to write",
+    "rotateDesc": "A wide screen leaves room for the question, your essay and the suggestions."
+  },
+  "theme": {
+    "label": "Appearance",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "Match device",
+    "switchToLight": "Switch to light mode",
+    "switchToDark": "Switch to dark mode"
+  }
+}

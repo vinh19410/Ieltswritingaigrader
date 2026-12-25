@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { shouldShowGlobalFeedbackFab } from "../src/app/feedback-visibility";
+import { shouldShowGlobalFeedback } from "../src/app/feedback-visibility";
 
-describe("shouldShowGlobalFeedbackFab", () => {
+describe("shouldShowGlobalFeedback", () => {
   it("shows on normal app and submit/result paths", () => {
     for (const pathname of [
       "/questions",
@@ -12,7 +12,7 @@ describe("shouldShowGlobalFeedbackFab", () => {
       "/full-test/results",
     ]) {
       assert.equal(
-        shouldShowGlobalFeedbackFab({ pathname, hasFullTestQuestions: true }),
+        shouldShowGlobalFeedback({ pathname, hasFullTestQuestions: true }),
         true,
         pathname,
       );
@@ -21,11 +21,11 @@ describe("shouldShowGlobalFeedbackFab", () => {
 
   it("hides only on active full-test session route", () => {
     assert.equal(
-      shouldShowGlobalFeedbackFab({ pathname: "/full-test", hasFullTestQuestions: true }),
+      shouldShowGlobalFeedback({ pathname: "/full-test", hasFullTestQuestions: true }),
       false,
     );
     assert.equal(
-      shouldShowGlobalFeedbackFab({ pathname: "/full-test", hasFullTestQuestions: false }),
+      shouldShowGlobalFeedback({ pathname: "/full-test", hasFullTestQuestions: false }),
       true,
     );
   });

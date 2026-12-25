@@ -15,7 +15,7 @@
   "subscription": {
     "premium": "Premium",
     "free": "Free",
-    "upgrade": "Upgrade to Pro",
+    "upgrade": "Upgrade to Premium",
     "title": "Subscription",
     "status": {
       "active": "Active",
@@ -73,8 +73,8 @@
   "quota": {
     "blocked": {
       "title": "Daily limit reached",
-      "desc": "You've used all {{limit}} free essays today. Upgrade to Pro for unlimited grading.",
-      "upgradeCta": "Upgrade to Pro",
+      "desc": "You've used all {{limit}} free essays today. Upgrade to Premium for unlimited grading.",
+      "upgradeCta": "Upgrade to Premium",
       "resetNote": "Free quota resets at midnight."
     },
     "banner": {
@@ -88,7 +88,8 @@
     "retry": "Refresh"
   },
   "renewal": {
-    "expiringSoon": "Your Pro subscription expires in {{days}} days.",
+    "expiringSoon_one": "Your Premium subscription expires in {{count}} day.",
+    "expiringSoon_other": "Your Premium subscription expires in {{count}} days.",
     "renew": "Renew now"
   },
   "pagination": {
@@ -163,9 +164,10 @@
       "timeWarning": "Under 5 minutes left!"
     },
     "proctor": {
-      "warningTitle": "XIN HÃY QUAY LẠI BÀI LÀM",
-      "remainingWarning": "You left the exam. {{count}} warning(s) remaining before automatic submission.",
+      "warningTitle": "PLEASE RETURN TO YOUR TEST",
+      "remainingWarning": "You left the exam. If you leave {{count}} more times, your test will be submitted automatically.",
       "finalWarning": "Final warning. Leave again and your test will be submitted automatically.",
+      "submitYourself": "Your test could not be submitted automatically. Your essays are still on this page. Go back, then submit them yourself.",
       "returnCta": "Return to exam"
     },
     "results": {
@@ -192,7 +194,8 @@
     "suggestions": "Suggestions",
     "commonErrors": "Common Errors Detected",
     "commonErrorsDesc": "Track your recurring mistakes and get targeted practice",
-    "instances": "{{count}} instances",
+    "instances_one": "{{count}} instance",
+    "instances_other": "{{count}} instances",
     "newEssay": "Submit Another Essay",
     "reviseEssay": "Revise Essay",
     "annotatedEssay": "Annotated Essay",
@@ -236,7 +239,8 @@
     },
     "wordCountWarning": {
       "underTitle": "Word count below IELTS minimum",
-      "underBody": "Your essay has {{count}} words; the official minimum is {{min}}. Short answers often lose Task Response marks."
+      "underBody_one": "Your essay has {{count}} word; the official minimum is {{min}}. Short answers often lose Task Response marks.",
+      "underBody_other": "Your essay has {{count}} words; the official minimum is {{min}}. Short answers often lose Task Response marks."
     },
     "strengthsSummary": {
       "title": "Strengths & upgrade direction",
@@ -308,7 +312,8 @@
     "essayUploadUnsupported": "Please upload an image, PDF, or DOCX file.",
     "essayUploadRemove": "Remove essay file",
     "essayUploadSelected": "The uploaded essay file will be extracted and graded directly.",
-    "wordCount": "{{count}} words",
+    "wordCount_one": "{{count}} word",
+    "wordCount_other": "{{count}} words",
     "submitCta": "Grade essay",
     "gradingCta": "Sending your essay to your teacher...",
     "startCta": "Start Writing"
@@ -332,6 +337,11 @@
       "error": "Failed to save settings"
     }
   },
+  "savedSubmission": {
+    "title": "Saved submission",
+    "backToHistory": "Back to submission history",
+    "gradingUnavailable": "This submission has no grading result yet."
+  },
   "share": {
     "button": "Share",
     "title": "Share this submission",
@@ -345,6 +355,13 @@
     "privacyNote": "Author identity is never shown on the shared page.",
     "error": "Could not update sharing. Try again.",
     "notFound": "This shared submission is unavailable.",
+    "notFoundHint": "The link may have been turned off or replaced. Ask the sender for a new one.",
+    "tryWriteBuddy": "Try WriteBuddy",
+    "pageTitle": "Shared result",
+    "loadingSubmission": "Loading the shared submission...",
+    "gradingUnavailable": "This submission has no grading result yet.",
+    "commentLabel": "Your comment",
+    "commentsLoadError": "Could not load comments. Reload the page.",
     "commentsTitle": "Comments",
     "ownerCannotComment": "You cannot comment on your own shared submission.",
     "commentPlaceholder": "Write a short review comment...",
@@ -362,8 +379,8 @@
     "next": "Next"
   },
   "feedback": {
-    "fabLabel": "Feedback",
-    "fabAria": "Send product feedback",
+    "openLabel": "Feedback",
+    "openAria": "Send product feedback",
     "title": "Send feedback",
     "description": "Tell us about a bug, idea, or grading experience. Essay content is never included.",
     "typeLabel": "Type",

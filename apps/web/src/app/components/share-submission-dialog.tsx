@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, ExternalLink, Share2 } from "lucide-react";
+import { Check, Copy, ExternalLink, Share2 } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { updateSubmissionShareState } from "../api-client";
@@ -8,7 +8,8 @@ import {
   buildAbsoluteShareUrl,
   shouldShowOpenSharedSubmissionAction,
 } from "./share-url-helpers";
-import { Button } from "./ui/button";
+import { Alert, AlertDescription } from "./ui/alert";
+import { Button, buttonVariants } from "./ui/button";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +19,7 @@ import {
   DialogTrigger,
 } from "./ui/dialog";
 import { Switch } from "./ui/switch";
+import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { cn } from "./ui/utils";
 
@@ -33,15 +35,15 @@ export function ShareSubmissionDialog({
   triggerVariant?: ShareTriggerVariant;
   triggerClassName?: string;
 }) {
-  const { t } = useTranslation("common");
+  const { t } = useTranslation(["common", "results"]);
   const reactId = useId();
   const enabledFieldId = `${reactId}-share-enabled`;
   const urlFieldId = `${reactId}-share-url`;
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     ...submissionShareStateQueryOptions(submissionId),
     enabled: open,
   });
@@ -65,23 +67,30 @@ export function ShareSubmissionDialog({
     if (!shareUrl) return;
     try {
       await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
+      setCopyState("copied");
+      window.setTimeout(() => setCopyState("idle"), 1500);
     } catch {
-      // fallback: select input
+      // Clipboard access can be denied; the link can still be copied by hand.
+      setCopyState("failed");
+      // Focusing the field selects its text.
+      document.getElementById(urlFieldId)?.focus();
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          variant={triggerVariant}
-          className={cn("w-full sm:flex-1", triggerClassName)}
-        >
-          <Share2 className="mr-2 h-4 w-4" />
-          {t("share.button")}
-        </Button>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        setCopyState("idle");
+      }}
+    >
+      {/* The trigger is already a button, so it only borrows the look of `Button`. */}
+      <DialogTrigger
+        className={cn(buttonVariants({ variant: triggerVariant }), "w-full sm:flex-1", triggerClassName)}
+      >
+        <Share2 aria-hidden="true" />
+        <span>{t("share.button")}</span>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
@@ -89,59 +98,74 @@ export function ShareSubmissionDialog({
           <DialogDescription>{t("share.description")}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center justify-between gap-3 rounded-md border p-3">
-          <div className="min-w-0 flex-1 space-y-1">
-            <Label htmlFor={enabledFieldId}>{t("share.enabled")}</Label>
-            <p className="text-xs text-muted-foreground">{t("share.enabledHint")}</p>
-          </div>
-          <Switch
-            id={enabledFieldId}
-            className="shrink-0"
-            checked={Boolean(data?.enabled)}
-            disabled={isLoading || mutation.isPending}
-            onCheckedChange={(checked) => mutation.mutate(checked)}
-          />
-        </div>
-
-        {showOpenSharedPage && shareUrl && (
-          <div className="space-y-2">
-            <Label htmlFor={urlFieldId}>{t("share.link")}</Label>
-            {/*
-              Stack URL and actions vertically. A single sm:flex-row with
-              shrink-0 action buttons overflows sm:max-w-md when labels are long
-              (e.g. Vietnamese "Mở trang chia sẻ"). Full-width stacked actions
-              stay inside the dialog for any locale length.
-            */}
-            <input
-              id={urlFieldId}
-              readOnly
-              value={shareUrl}
-              className="w-full min-w-0 rounded-md border bg-muted/40 px-3 py-2 text-sm"
-              onFocus={(e) => e.currentTarget.select()}
-            />
-            <div className="flex flex-col gap-2">
+        {isError && !data ? (
+          <Alert variant="destructive">
+            <AlertDescription className="gap-2.5">
+              <p>{t("results:share.loadFailed")}</p>
               <Button
                 type="button"
-                variant="secondary"
-                className="w-full"
-                onClick={() => void handleCopy()}
+                variant="outline"
+                size="sm"
+                disabled={isFetching}
+                onClick={() => void refetch()}
               >
-                <Copy className="mr-2 h-4 w-4" />
-                {copied ? t("share.copied") : t("share.copy")}
+                {t("results:share.retry")}
               </Button>
-              <Button asChild variant="outline" className="w-full">
-                <a href={shareUrl}>
-                  <ExternalLink className="mr-2 h-4 w-4" aria-hidden />
-                  {t("share.openSharedPage")}
-                </a>
-              </Button>
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <div className="flex items-center justify-between gap-3 rounded-lg border px-4 py-3">
+            <div className="min-w-0 flex-1 space-y-1">
+              <Label htmlFor={enabledFieldId}>{t("share.enabled")}</Label>
+              <p id={`${enabledFieldId}-hint`} className="text-xs leading-4.5 text-muted-foreground">
+                {t("share.enabledHint")}
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground">{t("share.privacyNote")}</p>
+            <Switch
+              id={enabledFieldId}
+              aria-describedby={`${enabledFieldId}-hint`}
+              checked={Boolean(data?.enabled)}
+              disabled={isLoading || mutation.isPending}
+              onCheckedChange={(checked) => mutation.mutate(checked)}
+            />
           </div>
         )}
 
         {mutation.isError && (
-          <p className="text-sm text-destructive">{t("share.error")}</p>
+          <Alert variant="destructive">
+            <AlertDescription>{t("share.error")}</AlertDescription>
+          </Alert>
+        )}
+
+        {showOpenSharedPage && shareUrl && (
+          <div className="space-y-2.5">
+            <Label htmlFor={urlFieldId}>{t("share.link")}</Label>
+            {/* Link and actions are stacked: side by side they overflow the dialog when labels are long. */}
+            <Input
+              id={urlFieldId}
+              readOnly
+              value={shareUrl}
+              onFocus={(event) => event.currentTarget.select()}
+            />
+            <Button type="button" className="w-full" onClick={() => void handleCopy()}>
+              {copyState === "copied" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+              <span aria-live="polite">
+                {copyState === "copied" ? t("share.copied") : t("share.copy")}
+              </span>
+            </Button>
+            {copyState === "failed" && (
+              <p role="alert" className="text-[0.8125rem] leading-5 text-danger-soft-foreground">
+                {t("results:share.copyFailed")}
+              </p>
+            )}
+            <Button asChild variant="outline" className="w-full">
+              <a href={shareUrl}>
+                <ExternalLink aria-hidden="true" />
+                {t("share.openSharedPage")}
+              </a>
+            </Button>
+            <p className="text-xs leading-4.5 text-muted-foreground">{t("share.privacyNote")}</p>
+          </div>
         )}
       </DialogContent>
     </Dialog>

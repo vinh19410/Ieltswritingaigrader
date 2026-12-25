@@ -1,13 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useSignInRedirect } from "../app/auth/use-sign-in-redirect";
 import type { GradingResult } from "../app/app-flow-store";
+import { EmptyState } from "../app/components/empty-state";
 import { GradingResults } from "../app/components/GradingResults";
 import { MaintenanceGate } from "../app/components/maintenance-gate";
+import { MAIN_CONTENT_ID, SkipToContentLink } from "../app/components/page-header";
 import { ResultsBackButton } from "../app/components/results-back-button";
 import { SharedCommentsSection } from "../app/components/shared-comments-section";
+import { Button } from "../app/components/ui/button";
+import { WriteBuddyLogo } from "../app/components/writebuddy-logo";
 import { sharedSubmissionQueryOptions } from "../app/server-state-query-options";
 import { maskSharedAnalyticsPath } from "../app/shared-analytics-hygiene";
 
@@ -34,7 +38,34 @@ function SharedSubmissionInner() {
 
   if (!isAllowed) return null;
 
-  return <SharedSubmissionBody shareToken={shareToken} notFoundLabel={t("share.notFound")} />;
+  return (
+    <div className="min-h-dvh bg-background">
+      <SharedPageHeader />
+      <main
+        id={MAIN_CONTENT_ID}
+        tabIndex={-1}
+        className="mx-auto max-w-7xl space-y-5 px-4 py-5 outline-none sm:px-6"
+      >
+        <SharedSubmissionBody shareToken={shareToken} notFoundLabel={t("share.notFound")} />
+      </main>
+    </div>
+  );
+}
+
+function SharedPageHeader() {
+  const { t } = useTranslation("common");
+
+  return (
+    <header className="border-b bg-background">
+      <SkipToContentLink />
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        <WriteBuddyLogo size={28} />
+        <Button asChild size="sm" className="pointer-coarse:h-11">
+          <Link to="/">{t("share.tryWriteBuddy")}</Link>
+        </Button>
+      </div>
+    </header>
+  );
 }
 
 function SharedSubmissionBody({
@@ -44,29 +75,26 @@ function SharedSubmissionBody({
   shareToken: string;
   notFoundLabel: string;
 }) {
+  const { t } = useTranslation("common");
   const { data, isLoading, isError } = useQuery(sharedSubmissionQueryOptions(shareToken));
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-7xl p-4 text-sm text-muted-foreground">
-        Loading shared submission...
-      </div>
+      <p role="status" className="py-10 text-center text-sm text-muted-foreground">
+        {t("share.loadingSubmission")}
+      </p>
     );
   }
 
   if (isError || !data) {
-    return (
-      <div className="mx-auto max-w-7xl p-4">
-        <h1 className="text-lg font-semibold">{notFoundLabel}</h1>
-      </div>
-    );
+    return <EmptyState headingLevel={1} title={notFoundLabel} description={t("share.notFoundHint")} />;
   }
 
   const grading = data.gradingResult as GradingResult | null;
 
   return (
-    <div className="mx-auto min-h-full max-w-7xl space-y-4 p-4">
-      <ResultsBackButton fallbackTo="/" />
+    <>
+      <ResultsBackButton fallbackTo="/" className="-ml-2" />
       {grading ? (
         // Full-page embedded results; the title shows inside the question summary card.
         <GradingResults
@@ -75,20 +103,16 @@ function SharedSubmissionBody({
           question={{
             task: data.essay.task,
             type: data.essay.type,
-            title: "WriteBuddy review",
+            title: t("share.pageTitle"),
             prompt: data.essay.question,
           }}
           readOnly
         />
       ) : (
-        <header className="space-y-1">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">Shared submission</p>
-          <h1 className="text-xl font-semibold">WriteBuddy review</h1>
-          <p className="text-sm text-muted-foreground">Grading not available for this submission.</p>
-        </header>
+        <EmptyState headingLevel={1} title={t("share.pageTitle")} description={t("share.gradingUnavailable")} />
       )}
 
       <SharedCommentsSection shareToken={shareToken} canComment={data.canComment} />
-    </div>
+    </>
   );
 }

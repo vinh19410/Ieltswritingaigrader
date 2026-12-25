@@ -1,0 +1,381 @@
+{
+  "title": "Writing room",
+  "titleWithQuestion": "Writing room: ",
+  "editorLabel": "Essay editor",
+  "guide": {
+    "toggle": "Outline",
+    "title": "Question and outline",
+    "resize": "Resize the outline column",
+    "noQuestion": "Choose a question to see its writing guide",
+    "heading": "Writing guide",
+    "forQuestion": "For this question",
+    "general": "General guide",
+    "loading": "Preparing the guide...",
+    "sections": {
+      "introduction": "Introduction",
+      "overview": "Overview",
+      "conclusion": "Conclusion",
+      "paraphrasing": "Paraphrasing",
+      "untitled": "Guide",
+      "paraphraseSentence": "Sentence 1: Paraphrase",
+      "thesisSentence": "Sentence 2: Thesis",
+      "paraphrase": "Paraphrase",
+      "direction": "Direction",
+      "grouping": "Group the data",
+      "comparison": "Compare",
+      "idea": "Idea",
+      "explain": "Explanation",
+      "example": "Example",
+      "effect": "Effect",
+      "summary": "Summary",
+      "restate": "Restate",
+      "visualTypes": {
+        "no-change": "No change over time",
+        "changes-over-time": "Change over time",
+        "map": "Map",
+        "process": "Process"
+      }
+    },
+    "fallback": {
+      "chartType": "Chart type: {{type}}",
+      "task1": {
+        "intro": "Paraphrase the question and say what the data shows.",
+        "overview": "Sum up the main features in 2–3 sentences (highest and lowest, trends, similarities and differences). Leave the figures for the body.",
+        "overviewWarning": "This is the most important part. Leaving out the overview costs a lot of marks.",
+        "body1Title": "Body 1 details",
+        "body1": "Describe the first group of data in detail, with exact figures.",
+        "body2Title": "Body 2 details",
+        "body2": "Describe the second group of data in detail and compare where it helps."
+      },
+      "task2": {
+        "opinion": {
+          "intro": "Paraphrase the question + state your opinion clearly (agree/disagree).",
+          "body1": "Your main reason + a specific example.",
+          "body2": "A second reason, or an answer to the opposing view + explanation.",
+          "conclusion": "Sum up your opinion and stress the main point."
+        },
+        "discussion": {
+          "intro": "Paraphrase the question + introduce both views.",
+          "body1": "Present the first view + reasons + an example.",
+          "body2": "Present the second view + reasons + an example.",
+          "conclusion": "Give your own opinion."
+        },
+        "advantages": {
+          "intro": "Paraphrase the question + say you will weigh the advantages and disadvantages.",
+          "body1": "The advantages + explanation + examples.",
+          "body2": "The disadvantages + explanation + examples.",
+          "conclusion": "Judge whether the advantages outweigh the disadvantages."
+        },
+        "problemSolution": {
+          "intro": "Paraphrase the question + introduce the problem.",
+          "body1": "The problems + their causes + their effects.",
+          "body2": "Your solutions + how to carry them out.",
+          "conclusion": "Sum up the problems and solutions, and stress that they are workable."
+        },
+        "twoPart": {
+          "intro": "Paraphrase the question + introduce the two questions you will answer.",
+          "body1": "Answer the first question + reasons + an example.",
+          "body2": "Answer the second question + reasons + an example.",
+          "conclusion": "Sum up your answers to both questions."
+        },
+        "development": {
+          "intro": "Paraphrase the question + say whether this is a positive or negative development.",
+          "body1": "Your main reason + a specific example.",
+          "body2": "A second reason or another side of the topic + an example.",
+          "conclusion": "Restate your opinion and sum up your reasons."
+        }
+      }
+    }
+  },
+  "collocations": {
+    "toggle": "Collocations",
+    "title": "Collocations",
+    "resize": "Resize the collocations column",
+    "noQuestion": "Choose a question to see suggested collocations",
+    "forQuestion": "For this question",
+    "general": "General suggestions",
+    "loading": "Loading collocations...",
+    "copyHint": "Select a phrase to copy it.",
+    "copyAction": "Copy",
+    "copied": "Copied",
+    "fallback": {
+      "task1": [
+        {
+          "category": "Describe trends",
+          "items": [
+            {
+              "phrase": "rose sharply",
+              "meaning": "went up quickly by a lot"
+            },
+            {
+              "phrase": "declined gradually",
+              "meaning": "went down slowly"
+            },
+            {
+              "phrase": "remained relatively stable",
+              "meaning": "hardly changed"
+            },
+            {
+              "phrase": "experienced a significant increase",
+              "meaning": "went up by a large amount"
+            },
+            {
+              "phrase": "fluctuated considerably",
+              "meaning": "went up and down a lot"
+            }
+          ]
+        },
+        {
+          "category": "Compare",
+          "items": [
+            {
+              "phrase": "in contrast to",
+              "meaning": "shows a clear difference"
+            },
+            {
+              "phrase": "compared with",
+              "meaning": "sets two figures side by side"
+            },
+            {
+              "phrase": "while the figure for",
+              "meaning": "contrasts one figure with another"
+            },
+            {
+              "phrase": "significantly higher than",
+              "meaning": "much larger than"
+            },
+            {
+              "phrase": "by contrast",
+              "meaning": "introduces an opposite result"
+            }
+          ]
+        },
+        {
+          "category": "Point out key features",
+          "items": [
+            {
+              "phrase": "the most notable feature",
+              "meaning": "the feature that stands out most"
+            },
+            {
+              "phrase": "it is clear that",
+              "meaning": "introduces an obvious fact"
+            },
+            {
+              "phrase": "a striking trend",
+              "meaning": "a trend that is easy to notice"
+            },
+            {
+              "phrase": "the dominant pattern",
+              "meaning": "the pattern seen most often"
+            },
+            {
+              "phrase": "particularly noteworthy",
+              "meaning": "worth special attention"
+            }
+          ]
+        },
+        {
+          "category": "Report figures",
+          "items": [
+            {
+              "phrase": "at approximately",
+              "meaning": "close to a figure"
+            },
+            {
+              "phrase": "reaching a peak of",
+              "meaning": "rising to its highest point"
+            },
+            {
+              "phrase": "accounting for",
+              "meaning": "making up a share of"
+            },
+            {
+              "phrase": "a figure of roughly",
+              "meaning": "about this number"
+            },
+            {
+              "phrase": "just over half",
+              "meaning": "slightly more than 50 per cent"
+            }
+          ]
+        },
+        {
+          "category": "Link sentences",
+          "items": [
+            {
+              "phrase": "furthermore",
+              "meaning": "adds another point"
+            },
+            {
+              "phrase": "in addition to this",
+              "meaning": "adds to the point just made"
+            },
+            {
+              "phrase": "similarly",
+              "meaning": "introduces a matching point"
+            },
+            {
+              "phrase": "by the end of the period",
+              "meaning": "when the period ends"
+            },
+            {
+              "phrase": "over the same period",
+              "meaning": "during the same years"
+            }
+          ]
+        }
+      ],
+      "task2": [
+        {
+          "category": "Give an opinion",
+          "items": [
+            {
+              "phrase": "in my opinion",
+              "meaning": "states your own view"
+            },
+            {
+              "phrase": "it is widely believed",
+              "meaning": "introduces a common belief"
+            },
+            {
+              "phrase": "many people argue that",
+              "meaning": "introduces a view held by many"
+            },
+            {
+              "phrase": "from my perspective",
+              "meaning": "says how you see the issue"
+            },
+            {
+              "phrase": "it can be argued that",
+              "meaning": "puts forward a possible argument"
+            }
+          ]
+        },
+        {
+          "category": "Give reasons",
+          "items": [
+            {
+              "phrase": "one of the main reasons",
+              "meaning": "introduces a key cause"
+            },
+            {
+              "phrase": "this is due to the fact",
+              "meaning": "explains why something happens"
+            },
+            {
+              "phrase": "as a result of",
+              "meaning": "links a cause to its result"
+            },
+            {
+              "phrase": "owing to this",
+              "meaning": "points back to the cause just given"
+            },
+            {
+              "phrase": "a contributing factor is",
+              "meaning": "adds one of several causes"
+            }
+          ]
+        },
+        {
+          "category": "Give examples",
+          "items": [
+            {
+              "phrase": "for instance",
+              "meaning": "introduces an example"
+            },
+            {
+              "phrase": "a clear example of this",
+              "meaning": "introduces an obvious example"
+            },
+            {
+              "phrase": "this is evident in",
+              "meaning": "points to where it can be seen"
+            },
+            {
+              "phrase": "to illustrate this point",
+              "meaning": "introduces an example for your point"
+            },
+            {
+              "phrase": "take for example",
+              "meaning": "introduces one case to consider"
+            }
+          ]
+        },
+        {
+          "category": "Concede and counter",
+          "items": [
+            {
+              "phrase": "although it is true that",
+              "meaning": "accepts a point before countering it"
+            },
+            {
+              "phrase": "while some people believe",
+              "meaning": "contrasts a view with your own"
+            },
+            {
+              "phrase": "despite this",
+              "meaning": "introduces a surprising contrast"
+            },
+            {
+              "phrase": "on the other hand",
+              "meaning": "introduces the opposite side"
+            },
+            {
+              "phrase": "admittedly",
+              "meaning": "accepts that a point is true"
+            }
+          ]
+        },
+        {
+          "category": "Conclude",
+          "items": [
+            {
+              "phrase": "in conclusion",
+              "meaning": "opens the conclusion"
+            },
+            {
+              "phrase": "to sum up",
+              "meaning": "opens a short summary"
+            },
+            {
+              "phrase": "overall it is clear that",
+              "meaning": "states the overall judgement"
+            },
+            {
+              "phrase": "in light of the above",
+              "meaning": "concludes from the points above"
+            },
+            {
+              "phrase": "taking everything into account",
+              "meaning": "concludes after weighing every point"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "zoom": {
+    "open": "Zoom in",
+    "in": "Zoom in",
+    "out": "Zoom out",
+    "reset": "Reset",
+    "loadError": "The question image could not be loaded."
+  },
+  "timer": {
+    "label": "Time left",
+    "lastMinute": "1 minute left"
+  },
+  "words": {
+    "missing_one": "{{count}} more word to reach the {{minimum}}-word minimum",
+    "missing_other": "{{count}} more words to reach the {{minimum}}-word minimum",
+    "enough": "{{minimum}}-word minimum reached"
+  },
+  "submit": {
+    "minWords": "Write at least {{minimum}} words to submit.",
+    "missingQuestion": "There is no question yet, so this cannot be submitted."
+  },
+  "quota": {
+    "nextAt": "New gradings arrive at {{when}}."
+  }
+}

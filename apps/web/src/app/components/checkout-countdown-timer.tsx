@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { Clock } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { cn } from "./ui/utils";
 
 interface CheckoutCountdownTimerProps {
   expiresAt: string;
@@ -7,6 +9,7 @@ interface CheckoutCountdownTimerProps {
 }
 
 export function CheckoutCountdownTimer({ expiresAt, onExpired }: CheckoutCountdownTimerProps) {
+  const { t } = useTranslation("billing");
   const [remaining, setRemaining] = useState(() => getRemaining(expiresAt));
 
   useEffect(() => {
@@ -28,11 +31,18 @@ export function CheckoutCountdownTimer({ expiresAt, onExpired }: CheckoutCountdo
   const isLow = remaining < 120;
 
   return (
-    <div className={`flex items-center gap-2 text-sm ${isLow ? "text-destructive" : "text-muted-foreground"}`}>
-      <Clock className="size-4" />
+    // A timer is not a live region: screen readers can read it but are not interrupted every second.
+    <div
+      role="timer"
+      className={cn(
+        "flex items-center justify-center gap-2 text-sm",
+        isLow ? "text-destructive" : "text-muted-foreground",
+      )}
+    >
+      <Clock aria-hidden="true" className="size-4" />
       <span>
-        Hết hạn trong{" "}
-        <span className="font-mono font-medium">
+        {t("checkout.expiresIn")}{" "}
+        <span className="font-mono font-semibold tabular-nums">
           {String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
         </span>
       </span>

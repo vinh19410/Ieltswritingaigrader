@@ -85,10 +85,10 @@ describe("severity badge helpers", () => {
 
   it("returns badge class and label for visible severities", () => {
     assert.equal(getSeverityBadgeClass(undefined), undefined);
-    assert.match(getSeverityBadgeClass("low") ?? "", /bg-gray/);
-    assert.match(getSeverityBadgeClass("critical") ?? "", /bg-red/);
-    assert.match(getSeverityBadgeClass("major") ?? "", /bg-orange/);
-    assert.match(getSeverityBadgeClass("minor") ?? "", /bg-yellow/);
+    assert.match(getSeverityBadgeClass("low") ?? "", /bg-muted/);
+    assert.match(getSeverityBadgeClass("critical") ?? "", /bg-destructive/);
+    assert.match(getSeverityBadgeClass("major") ?? "", /bg-danger-soft/);
+    assert.match(getSeverityBadgeClass("minor") ?? "", /bg-warning-soft/);
     assert.equal(getSeverityBadgeLabel(undefined), undefined);
     assert.equal(getSeverityBadgeLabel("critical"), "critical");
     assert.equal(getSeverityBadgeLabel("low"), "low");

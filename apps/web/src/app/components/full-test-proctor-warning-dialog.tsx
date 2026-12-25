@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   AlertDialog,
@@ -12,16 +13,22 @@ import {
 type FullTestProctorWarningDialogProps = {
   open: boolean;
   remainingWarnings: number;
+  canAutoSubmit: boolean;
   onReturnToExam: () => void;
 };
 
 export function FullTestProctorWarningDialog({
   open,
   remainingWarnings,
+  canAutoSubmit,
   onReturnToExam,
 }: FullTestProctorWarningDialogProps) {
   const { t } = useTranslation("common");
-  const isFinal = remainingWarnings <= 1;
+  const message = !canAutoSubmit
+    ? t("fullTest.proctor.submitYourself")
+    : remainingWarnings <= 1
+      ? t("fullTest.proctor.finalWarning")
+      : t("fullTest.proctor.remainingWarning", { count: remainingWarnings });
 
   return (
     <AlertDialog open={open}>
@@ -30,11 +37,15 @@ export function FullTestProctorWarningDialog({
         aria-live="assertive"
       >
         <AlertDialogHeader>
+          <div
+            aria-hidden="true"
+            className="mx-auto flex size-12 items-center justify-center rounded-full border border-danger-soft-border bg-danger-soft text-danger-soft-foreground sm:mx-0"
+          >
+            <TriangleAlert className="size-6" />
+          </div>
           <AlertDialogTitle>{t("fullTest.proctor.warningTitle")}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {isFinal
-              ? t("fullTest.proctor.finalWarning", { count: remainingWarnings })
-              : t("fullTest.proctor.remainingWarning", { count: remainingWarnings })}
+          <AlertDialogDescription className="text-sm leading-5.5 text-foreground">
+            {message}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

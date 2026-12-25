@@ -9,7 +9,16 @@ export const Route = createFileRoute("/_app/submissions/$submissionId")({
 
 function SubmissionDetailRoute() {
   const { submissionId } = Route.useParams();
-  const { data } = useSuspenseQuery(submissionDetailQueryOptions(submissionId));
+  const { data, isFetching, isRefetchError, refetch } = useSuspenseQuery(
+    submissionDetailQueryOptions(submissionId),
+  );
 
-  return <SubmissionDetailView submission={data} />;
+  return (
+    <SubmissionDetailView
+      submission={data}
+      onReload={() => void refetch()}
+      isReloading={isFetching}
+      reloadFailed={isRefetchError}
+    />
+  );
 }

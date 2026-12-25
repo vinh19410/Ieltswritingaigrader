@@ -15,7 +15,7 @@
   "subscription": {
     "premium": "Premium",
     "free": "Miễn phí",
-    "upgrade": "Nâng cấp Pro",
+    "upgrade": "Nâng cấp Premium",
     "title": "Gói đăng ký",
     "status": {
       "active": "Đang hoạt động",
@@ -73,8 +73,8 @@
   "quota": {
     "blocked": {
       "title": "Đã đạt giới hạn ngày",
-      "desc": "Bạn đã dùng hết {{limit}} bài miễn phí hôm nay. Nâng cấp Pro để chấm không giới hạn.",
-      "upgradeCta": "Nâng cấp Pro",
+      "desc": "Bạn đã dùng hết {{limit}} bài miễn phí hôm nay. Nâng cấp Premium để chấm không giới hạn.",
+      "upgradeCta": "Nâng cấp Premium",
       "resetNote": "Quota miễn phí reset lúc nửa đêm."
     },
     "banner": {
@@ -88,7 +88,7 @@
     "retry": "Tải lại"
   },
   "renewal": {
-    "expiringSoon": "Gói Pro của bạn hết hạn sau {{days}} ngày.",
+    "expiringSoon": "Gói Premium của bạn hết hạn sau {{count}} ngày.",
     "renew": "Gia hạn ngay"
   },
   "pagination": {
@@ -164,8 +164,9 @@
     },
     "proctor": {
       "warningTitle": "XIN HÃY QUAY LẠI BÀI LÀM",
-      "remainingWarning": "Bạn đã rời bài thi. Còn {{count}} lần cảnh báo trước khi hệ thống tự động nộp bài.",
+      "remainingWarning": "Bạn đã rời bài thi. Nếu rời thêm {{count}} lần nữa, hệ thống sẽ tự động nộp bài.",
       "finalWarning": "Cảnh báo lần cuối. Nếu rời bài thêm lần nữa, bài sẽ được nộp tự động.",
+      "submitYourself": "Hệ thống chưa nộp được bài tự động. Bài làm vẫn còn trên trang này. Bạn hãy quay lại và tự bấm nộp bài.",
       "returnCta": "Quay lại bài làm"
     },
     "results": {
@@ -332,6 +333,11 @@
       "error": "Không thể lưu cài đặt"
     }
   },
+  "savedSubmission": {
+    "title": "Bài đã nộp",
+    "backToHistory": "Về lịch sử bài nộp",
+    "gradingUnavailable": "Bài này chưa có kết quả chấm."
+  },
   "share": {
     "button": "Chia sẻ",
     "title": "Chia sẻ bài nộp",
@@ -345,6 +351,13 @@
     "privacyNote": "Trang chia sẻ không hiển thị danh tính tác giả.",
     "error": "Không cập nhật được chia sẻ. Thử lại.",
     "notFound": "Bài chia sẻ không còn khả dụng.",
+    "notFoundHint": "Link có thể đã bị tắt hoặc thay bằng link mới. Hãy hỏi lại người gửi.",
+    "tryWriteBuddy": "Thử WriteBuddy",
+    "pageTitle": "Bài chấm được chia sẻ",
+    "loadingSubmission": "Đang tải bài chia sẻ...",
+    "gradingUnavailable": "Bài này chưa có kết quả chấm.",
+    "commentLabel": "Nội dung bình luận",
+    "commentsLoadError": "Không tải được bình luận. Hãy tải lại trang.",
     "commentsTitle": "Bình luận",
     "ownerCannotComment": "Bạn không thể bình luận vào bài chia sẻ của chính mình.",
     "commentPlaceholder": "Viết nhận xét ngắn...",
@@ -362,8 +375,8 @@
     "next": "Sau"
   },
   "feedback": {
-    "fabLabel": "Góp ý",
-    "fabAria": "Gửi góp ý sản phẩm",
+    "openLabel": "Góp ý",
+    "openAria": "Gửi góp ý sản phẩm",
     "title": "Gửi góp ý",
     "description": "Báo lỗi, đề xuất cải tiến hoặc trải nghiệm chấm bài. Nội dung bài viết không được gửi kèm.",
     "typeLabel": "Loại",

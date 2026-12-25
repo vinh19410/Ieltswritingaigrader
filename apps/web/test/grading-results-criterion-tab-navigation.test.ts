@@ -25,10 +25,10 @@ describe("criterion tab navigation helpers", () => {
 
   it("keeps inactive and active criterion color tokens on tab triggers", () => {
     const tokenChecks: Record<InlineErrorCriterion, string[]> = {
-      taskResponse: ["bg-blue-50", "text-blue-800", "data-[state=active]:border-blue-500"],
-      coherenceCohesion: ["bg-purple-50", "text-purple-800", "data-[state=active]:border-purple-500"],
-      lexicalResource: ["bg-amber-50", "text-amber-800", "data-[state=active]:border-amber-500"],
-      grammaticalRange: ["bg-red-50", "text-red-800", "data-[state=active]:border-red-500"],
+      taskResponse: ["bg-criterion-tr-soft", "text-criterion-tr-foreground", "data-[state=active]:border-criterion-tr-solid"],
+      coherenceCohesion: ["bg-criterion-cc-soft", "text-criterion-cc-foreground", "data-[state=active]:border-criterion-cc-solid"],
+      lexicalResource: ["bg-criterion-lr-soft", "text-criterion-lr-foreground", "data-[state=active]:border-criterion-lr-solid"],
+      grammaticalRange: ["bg-criterion-gra-soft", "text-criterion-gra-foreground", "data-[state=active]:border-criterion-gra-solid"],
     };
 
     for (const [criterion, expectedTokens] of Object.entries(tokenChecks) as [InlineErrorCriterion, string[]][]) {

@@ -1,0 +1,59 @@
+{
+  "nav": {
+    "label": "Home",
+    "menu": "Open menu",
+    "features": "Features",
+    "sample": "Sample feedback",
+    "pricing": "Pricing",
+    "blog": "Blog"
+  },
+  "hero": {
+    "seeSample": "See sample feedback",
+    "freeDaily": "{{count}} free gradings a day",
+    "tasks": "Task 1 and Task 2",
+    "devices": "Write on a computer or iPad"
+  },
+  "sample": {
+    "heading": "Sample feedback",
+    "badge": "Illustrative example",
+    "overall": "Overall band {{band}} out of 9",
+    "overallShort": "Band {{band}}",
+    "scores": "Scores for the 4 criteria",
+    "notes": "Notes on each mistake",
+    "task": "Task 2",
+    "lr": "“Very complicated” is rather informal. Try “increasingly complex” for an academic tone.",
+    "gra": "The subject “it” needs a verb ending in -s, and “convenience” does not go with “many” here. Write “brings great convenience”.",
+    "criteria": {
+      "tr": "Task Response",
+      "cc": "Coherence & Cohesion",
+      "lr": "Lexical Resource",
+      "gra": "Grammatical Range & Accuracy"
+    }
+  },
+  "features": {
+    "heading": "Everything you need to practise Writing on your own",
+    "rewrite": {
+      "title": "A higher-band rewrite",
+      "desc": "Read a rewrite that keeps your ideas, with useful phrases to learn from"
+    }
+  },
+  "pricing": {
+    "heading": "Pricing",
+    "subtitle": "Start for free and upgrade when you want to practise more.",
+    "perMonth": "/month",
+    "perYear": "or {{price}}/year",
+    "startFree": "Start for free",
+    "choosePremium": "Sign up to get Premium"
+  },
+  "email": {
+    "title": "Get IELTS Writing tips by email",
+    "desc": "Leave your email and we will write when there is something new. No spam.",
+    "label": "Your email",
+    "success": "Your email has been saved.",
+    "error": "Your email could not be saved. Please try again."
+  },
+  "footer": {
+    "label": "Footer links",
+    "contact": "Contact"
+  }
+}
