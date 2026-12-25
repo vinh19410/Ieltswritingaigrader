@@ -1,0 +1,92 @@
+name: Crawl YouPass Writing Questions
+
+on:
+  workflow_dispatch:
+    inputs:
+      triggered_by:
+        description: Actor or user ID triggering the crawl
+        required: false
+        default: 'manual'
+        type: string
+      apply:
+        description: Persist crawled draft questions via /internal/* API
+        required: false
+        default: true
+        type: boolean
+      source:
+        description: Source label recorded on crawled records
+        required: false
+        default: 'youpass'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crawl-youpass
+  cancel-in-progress: false
+
+jobs:
+  crawl_youpass:
+    name: Crawl YouPass & Sync via Internal API
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install ImageMagick and ensure magick binary
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends imagemagick
+          command -v magick || sudo ln -sf "$(command -v convert)" /usr/local/bin/magick
+          magick -version
+
+      - name: Validate required secrets
+        shell: bash
+        env:
+          INTERNAL_API_BASE_URL: ${{ secrets.INTERNAL_API_BASE_URL }}
+          INTERNAL_SERVICE_TOKEN: ${{ secrets.INTERNAL_SERVICE_TOKEN }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+        run: |
+          for key in INTERNAL_API_BASE_URL INTERNAL_SERVICE_TOKEN R2_PUBLIC_URL; do
+            if [ -z "${!key}" ]; then
+              echo "Missing required secret: ${key}" >&2
+              exit 1
+            fi
+          done
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.2.2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared packages
+        run: |
+          pnpm --filter @writebuddy/contracts build
+          pnpm --filter @writebuddy/domain build
+
+      - name: Run YouPass crawler via Internal API
+        shell: bash
+        env:
+          INTERNAL_API_BASE_URL: ${{ secrets.INTERNAL_API_BASE_URL }}
+          INTERNAL_SERVICE_TOKEN: ${{ secrets.INTERNAL_SERVICE_TOKEN }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          INTERNAL_ACTOR: gh-actions:crawl-youpass:${{ inputs.triggered_by }}
+          CRAWL_IDEMPOTENCY_KEY: gh-crawl-youpass-${{ github.run_id }}-${{ github.run_attempt }}
+          CRAWL_APPLY: ${{ inputs.apply }}
+          CRAWL_SOURCE: ${{ inputs.source }}
+          CRAWL_TRIGGERED_BY: ${{ inputs.triggered_by }}
+        run: pnpm --filter @writebuddy/api run crawl:youpass-internal
