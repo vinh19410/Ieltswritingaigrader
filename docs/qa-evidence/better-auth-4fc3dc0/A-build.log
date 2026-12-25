@@ -1,0 +1,136 @@
+$ node ../../scripts/check-web-auth-backend.mjs --production-branch-only && pnpm --filter @writebuddy/contracts build && vite build
+$ tsc -p tsconfig.json
+vite v6.4.2 building for production...
+transforming...
+✓ 3288 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                    2.77 kB │ gzip:   1.19 kB
+dist/assets/index-TfxfCGPo.css                                   154.06 kB │ gzip:  24.21 kB
+dist/assets/useQuery-ApWJ5H5e.js                                   0.10 kB │ gzip:   0.11 kB
+dist/assets/index-DAlRo81r.js                                      0.23 kB │ gzip:   0.17 kB
+dist/assets/index-Bgc-Ghlf.js                                      0.24 kB │ gzip:   0.21 kB
+dist/assets/users-C8vvNcK0.js                                      0.25 kB │ gzip:   0.22 kB
+dist/assets/questions-DCm68DjB.js                                  0.25 kB │ gzip:   0.22 kB
+dist/assets/submissions-CzMVvtgL.js                                0.25 kB │ gzip:   0.22 kB
+dist/assets/users._userId-xbmYuVCL.js                              0.25 kB │ gzip:   0.22 kB
+dist/assets/useSuspenseQuery-B-bo53J6.js                           0.29 kB │ gzip:   0.24 kB
+dist/assets/check-BRWIEcjb.js                                      0.30 kB │ gzip:   0.25 kB
+dist/assets/use-paywall-disabled-CQwd94MY.js                       0.31 kB │ gzip:   0.25 kB
+dist/assets/use-media-query-BO0bPd1J.js                            0.32 kB │ gzip:   0.22 kB
+dist/assets/skeleton-BkKmS1hs.js                                   0.33 kB │ gzip:   0.26 kB
+dist/assets/x-hDvXS5Ym.js                                          0.33 kB │ gzip:   0.26 kB
+dist/assets/arrow-right-gxYTGKaZ.js                                0.34 kB │ gzip:   0.27 kB
+dist/assets/arrow-left-CLfEL3sq.js                                 0.34 kB │ gzip:   0.27 kB
+dist/assets/circle-check-p2_eMRVd.js                               0.35 kB │ gzip:   0.27 kB
+dist/assets/clock-YgrAePuo.js                                      0.36 kB │ gzip:   0.28 kB
+dist/assets/user-Dagu_mbq.js                                       0.37 kB │ gzip:   0.29 kB
+dist/assets/index-GmORzIx8.js                                      0.37 kB │ gzip:   0.29 kB
+dist/assets/rotate-ccw-B20a0jrH.js                                 0.37 kB │ gzip:   0.29 kB
+dist/assets/trending-up-D8-SimpV.js                                0.38 kB │ gzip:   0.29 kB
+dist/assets/lock-CEe99Jgz.js                                       0.38 kB │ gzip:   0.30 kB
+dist/assets/mail-C1splP9Q.js                                       0.39 kB │ gzip:   0.30 kB
+dist/assets/target-lZILPfTo.js                                     0.40 kB │ gzip:   0.27 kB
+dist/assets/auth-callback-url-DEBzMM-s.js                          0.41 kB │ gzip:   0.26 kB
+dist/assets/copy-Dfo4khkX.js                                       0.41 kB │ gzip:   0.31 kB
+dist/assets/history-C6-4SQex.js                                    0.41 kB │ gzip:   0.30 kB
+dist/assets/circle-alert-CQPmC2po.js                               0.42 kB │ gzip:   0.29 kB
+dist/assets/chart-column-fByPlBoZ.js                               0.43 kB │ gzip:   0.30 kB
+dist/assets/triangle-alert-azCMjf7E.js                             0.44 kB │ gzip:   0.31 kB
+dist/assets/submit._questionId-DeTTowrG.js                         0.44 kB │ gzip:   0.33 kB
+dist/assets/list-checks-CFdh0F84.js                                0.45 kB │ gzip:   0.30 kB
+dist/assets/index-C8CxcYAQ.js                                      0.47 kB │ gzip:   0.35 kB
+dist/assets/useRouterState-B5nSUZBN.js                             0.49 kB │ gzip:   0.29 kB
+dist/assets/file-text-1bV-GtnJ.js                                  0.51 kB │ gzip:   0.32 kB
+dist/assets/index-YfXNpb5J.js                                      0.55 kB │ gzip:   0.34 kB
+dist/assets/chevron-right-BkfqfSJE.js                              0.56 kB │ gzip:   0.29 kB
+dist/assets/results-back-button-DM3jFiY-.js                        0.67 kB │ gzip:   0.42 kB
+dist/assets/sparkles-D7dHHuSP.js                                   0.68 kB │ gzip:   0.40 kB
+dist/assets/use-wait-telemetry-DhHDC_LJ.js                         0.68 kB │ gzip:   0.37 kB
+dist/assets/exam-proctor-dom-O1-Rx7G8.js                           0.69 kB │ gzip:   0.33 kB
+dist/assets/textarea-By4uxRwz.js                                   0.76 kB │ gzip:   0.47 kB
+dist/assets/grading-collocation-highlight-segments-1wTj8eUO.js     0.78 kB │ gzip:   0.40 kB
+dist/assets/label-CJLFuTR5.js                                      0.81 kB │ gzip:   0.52 kB
+dist/assets/maintenance-D_L8yDK_.js                                0.83 kB │ gzip:   0.47 kB
+dist/assets/clipboard-list-SDH0JNi1.js                             0.88 kB │ gzip:   0.43 kB
+dist/assets/use-grading-progress-phases-XeDa4JqZ.js                0.89 kB │ gzip:   0.54 kB
+dist/assets/separator-DdsBH63J.js                                  0.92 kB │ gzip:   0.51 kB
+dist/assets/input-Ctn1uSC2.js                                      0.93 kB │ gzip:   0.53 kB
+dist/assets/eye-BzUKZBQ0.js                                        0.98 kB │ gzip:   0.46 kB
+dist/assets/maintenance-gate-BMesqywn.js                           1.13 kB │ gzip:   0.60 kB
+dist/assets/badge-DjdVQnhq.js                                      1.28 kB │ gzip:   0.64 kB
+dist/assets/index-KBi0LaEn.js                                      1.29 kB │ gzip:   0.64 kB
+dist/assets/google-sign-in-dH6U5KL4.js                             1.32 kB │ gzip:   0.73 kB
+dist/assets/alert-BS0FhkSo.js                                      1.41 kB │ gzip:   0.62 kB
+dist/assets/_auth-yMXGMoUe.js                                      1.55 kB │ gzip:   0.75 kB
+dist/assets/writing-question-contracts-DnrIFpbZ.js                 1.70 kB │ gzip:   0.88 kB
+dist/assets/turnstile-widget-CdtHNOp0.js                           1.91 kB │ gzip:   0.93 kB
+dist/assets/writebuddy-logo-Bf2y1YEf.js                            2.02 kB │ gzip:   0.67 kB
+dist/assets/table-DvXX8yuB.js                                      2.08 kB │ gzip:   0.59 kB
+dist/assets/index-ov94tzsH.js                                      2.12 kB │ gzip:   0.94 kB
+dist/assets/avatar-CSXgYQGG.js                                     2.15 kB │ gzip:   0.93 kB
+dist/assets/index-BHTAdbMQ.js                                      2.22 kB │ gzip:   1.00 kB
+dist/assets/switch-BGEwUmUw.js                                     2.83 kB │ gzip:   1.36 kB
+dist/assets/submissions.index-Bw3zo4tT.js                          2.87 kB │ gzip:   0.77 kB
+dist/assets/useMutation-D2LcGlV-.js                                3.11 kB │ gzip:   1.27 kB
+dist/assets/submissions._submissionId-BpDZSBEL.js                  3.24 kB │ gzip:   1.17 kB
+dist/assets/users._userId.submissions._submissionId-C_CFu-3D.js    3.27 kB │ gzip:   1.24 kB
+dist/assets/sso-callback-HKmEaP7i.js                               3.37 kB │ gzip:   0.92 kB
+dist/assets/index-BU8tGPgd.js                                      3.47 kB │ gzip:   1.56 kB
+dist/assets/server-state-query-options-D5LsLN3V.js                 3.58 kB │ gzip:   1.00 kB
+dist/assets/checkbox-Cq7XEt-w.js                                   3.58 kB │ gzip:   1.61 kB
+dist/assets/_fullscreen-UGrVLXhn.js                                4.02 kB │ gzip:   1.27 kB
+dist/assets/dialog-B609HydW.js                                     4.06 kB │ gzip:   1.02 kB
+dist/assets/tabs-Co_Gu3VB.js                                       4.13 kB │ gzip:   1.63 kB
+dist/assets/onboarding-CvRqPES6.js                                 4.83 kB │ gzip:   1.16 kB
+dist/assets/forgot-password-DvSBmtRs.js                            4.88 kB │ gzip:   1.31 kB
+dist/assets/grading-in-progress-overlay-MEq4A1MI.js                4.91 kB │ gzip:   1.90 kB
+dist/assets/index-BeiHvV9P.js                                      5.33 kB │ gzip:   2.02 kB
+dist/assets/use-grading-submission-C6ZnPHbB.js                     5.48 kB │ gzip:   1.79 kB
+dist/assets/terms-CNFdalOT.js                                      5.87 kB │ gzip:   1.26 kB
+dist/assets/results-CEeCXoza.js                                    6.16 kB │ gzip:   1.80 kB
+dist/assets/alert-dialog-CfKT4DzZ.js                               6.25 kB │ gzip:   1.85 kB
+dist/assets/submission-history-list-UwGFpdCT.js                    6.43 kB │ gzip:   1.23 kB
+dist/assets/privacy-G_-OFpHe.js                                    6.80 kB │ gzip:   1.42 kB
+dist/assets/users._userId.index-DaJkgdjH.js                        6.89 kB │ gzip:   1.34 kB
+dist/assets/reset-password-DcAhvRQH.js                             7.14 kB │ gzip:   1.52 kB
+dist/assets/plans-l8jC37SF.js                                     10.30 kB │ gzip:   1.83 kB
+dist/assets/sign-in-DUF9Osko.js                                   10.63 kB │ gzip:   2.24 kB
+dist/assets/admin-C2BJjrmM.js                                     11.05 kB │ gzip:   2.64 kB
+dist/assets/users.index-DcizZWY1.js                               11.05 kB │ gzip:   2.18 kB
+dist/assets/useBaseQuery-BCrPmrq4.js                              11.14 kB │ gzip:   4.06 kB
+dist/assets/zoomable-image-dialog-CP_eniDy.js                     11.73 kB │ gzip:   3.77 kB
+dist/assets/index-DtwlrVYw.js                                     11.99 kB │ gzip:   2.54 kB
+dist/assets/index-CvQHAw_l.js                                     12.64 kB │ gzip:   1.90 kB
+dist/assets/product-device-guard-C5Au-olO.js                      13.88 kB │ gzip:   3.68 kB
+dist/assets/checkout-CWHoSipI.js                                  14.55 kB │ gzip:   3.74 kB
+dist/assets/full-test.results-Di4tfP36.js                         14.83 kB │ gzip:   3.09 kB
+dist/assets/collocation-groups-view-oLVJXkTT.js                   15.29 kB │ gzip:   2.42 kB
+dist/assets/shared._shareToken-Ga35ZFlh.js                        15.34 kB │ gzip:   3.34 kB
+dist/assets/sign-up-moKi5IhB.js                                   17.31 kB │ gzip:   3.05 kB
+dist/assets/full-test-DF-IHQy8.js                                 19.02 kB │ gzip:   5.41 kB
+dist/assets/feedback-DHN15dcd.js                                  19.72 kB │ gzip:   3.60 kB
+dist/assets/leaderboard-DpQi8qpj.js                               19.97 kB │ gzip:   3.14 kB
+dist/assets/index-DNw2FX10.js                                     20.67 kB │ gzip:   7.45 kB
+dist/assets/index-v_igFkTN.js                                     24.65 kB │ gzip:   3.60 kB
+dist/assets/select-BrBxm3X0.js                                    24.77 kB │ gzip:   7.97 kB
+dist/assets/sidebar-DXcad9Ik.js                                   26.90 kB │ gzip:   6.82 kB
+dist/assets/index-BhJ3_epT.js                                     27.19 kB │ gzip:  10.48 kB
+dist/assets/resizable-BcDRztn9.js                                 29.58 kB │ gzip:  10.34 kB
+dist/assets/questions.index-BB3Xhnxs.js                           31.37 kB │ gzip:   5.94 kB
+dist/assets/maintenance-page-D9dgOcDo.js                          31.93 kB │ gzip:   7.05 kB
+dist/assets/profile-jyYYDTaG.js                                   35.33 kB │ gzip:   5.49 kB
+dist/assets/_app-WAkHB5_t.js                                      46.59 kB │ gzip:  11.11 kB
+dist/assets/questions-C7y4-Ax1.js                                 47.86 kB │ gzip:   9.23 kB
+dist/assets/admin-question-form-DLToknzn.js                       52.99 kB │ gzip:  16.30 kB
+dist/assets/questions._questionId-CyrrW8dN.js                     55.77 kB │ gzip:   8.80 kB
+dist/assets/submit._questionId-BxAGDev7.js                        70.80 kB │ gzip:  14.97 kB
+dist/assets/GradingResults-CdHzueGq.js                           118.56 kB │ gzip:  20.44 kB
+dist/assets/tracking-Dan5GFZS.js                                 431.49 kB │ gzip: 116.88 kB
+dist/assets/index-pDec0yTA.js                                    831.06 kB │ gzip: 255.25 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 16.11s

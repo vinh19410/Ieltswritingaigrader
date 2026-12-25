@@ -1,0 +1,3 @@
+B1v2-_submit_custom-same {"route":"/submit/custom","mode":"same","pre":{"pathname":"/results","bodyChars":2636,"markerSeen":true,"ok":false},"status":"INVALID","reason":"tab A did not reach the target page","durationSec":45}
+B1v2-_submit_custom-other {"route":"/submit/custom","mode":"other","pre":{"pathname":"/results","bodyChars":2636,"markerSeen":true,"ok":false},"status":"INVALID","reason":"tab A did not reach the target page","durationSec":45}
+pageErrors 0

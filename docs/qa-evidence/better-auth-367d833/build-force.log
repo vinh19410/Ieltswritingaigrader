@@ -1,0 +1,249 @@
+• turbo 2.9.14
+
+   • Packages in scope: @writebuddy/api, @writebuddy/api-worker, @writebuddy/blog, @writebuddy/contracts, @writebuddy/db-d1, @writebuddy/domain, @writebuddy/web
+   • Running build in 7 packages
+   • Remote caching disabled, using shared worktree cache
+
+@writebuddy/db-d1:build: cache bypass, force executing 2b3e1c2b6d6c0b6c
+@writebuddy/contracts:build: cache bypass, force executing ecf744c68813d10f
+@writebuddy/blog:build: cache bypass, force executing 94a6d47ba106cfa4
+@writebuddy/db-d1:build: $ tsc -p tsconfig.json
+@writebuddy/contracts:build: $ tsc -p tsconfig.json
+@writebuddy/blog:build: $ astro build
+@writebuddy/web:build: cache bypass, force executing 98d323b99b8feac7
+@writebuddy/domain:build: cache bypass, force executing e868383cb061f209
+@writebuddy/domain:build: $ tsc -p tsconfig.json
+@writebuddy/web:build: $ node ../../scripts/check-web-auth-backend.mjs --production-branch-only && pnpm --filter @writebuddy/contracts build && vite build
+@writebuddy/web:build: $ tsc -p tsconfig.json
+@writebuddy/api-worker:build: cache bypass, force executing e8199048e32d1223
+@writebuddy/api:build: cache bypass, force executing 38f68524458bd30c
+@writebuddy/blog:build: 14:58:04 [content] Syncing content
+@writebuddy/blog:build: 14:58:04 [content] Synced content
+@writebuddy/blog:build: 14:58:04 [types] Generated 2.82s
+@writebuddy/blog:build: 14:58:04 [build] output: "static"
+@writebuddy/blog:build: 14:58:04 [build] mode: "static"
+@writebuddy/blog:build: 14:58:04 [build] directory: /data/projects/wt-better-auth/apps/blog/dist/
+@writebuddy/blog:build: 14:58:04 [build] Collecting build info...
+@writebuddy/blog:build: 14:58:04 [build] ✓ Completed in 3.04s.
+@writebuddy/blog:build: 14:58:04 [build] Building static entrypoints...
+@writebuddy/api-worker:build: $ wrangler deploy --dry-run --outdir dist
+@writebuddy/api:build: $ nest build
+@writebuddy/blog:build: 14:58:07 [WARN] [vite] ../../node_modules/.pnpm/zod@4.6.6/node_modules/zod/v4/core/util.js (400:0): A comment
+@writebuddy/blog:build: 
+@writebuddy/blog:build: "// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+@writebuddy/blog:build: 
+@writebuddy/blog:build: in "../../node_modules/.pnpm/zod@4.6.6/node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+@writebuddy/blog:build: 14:58:07 [WARN] [vite] ../../node_modules/.pnpm/zod@4.6.6/node_modules/zod/v4/core/regexes.js (74:0): A comment
+@writebuddy/blog:build: 
+@writebuddy/blog:build: "/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+@writebuddy/blog:build:  * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+@writebuddy/blog:build:  * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+@writebuddy/blog:build: 
+@writebuddy/blog:build: in "../../node_modules/.pnpm/zod@4.6.6/node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+@writebuddy/web:build: vite v6.4.2 building for production...
+@writebuddy/web:build: transforming...
+@writebuddy/api-worker:build: 
+@writebuddy/api-worker:build:  ⛅️ wrangler 4.176.0
+@writebuddy/api-worker:build: ────────────────────
+@writebuddy/blog:build: 14:58:15 [vite] ✓ built in 11.01s
+@writebuddy/blog:build: 14:58:15 [vite] ✓ built in 98ms
+@writebuddy/blog:build: 14:58:15 [build] Rearranging server assets...
+@writebuddy/blog:build: 
+@writebuddy/blog:build:  generating static routes 
+@writebuddy/api-worker:build: Total Upload: 3495.17 KiB / gzip: 652.87 KiB
+@writebuddy/api-worker:build: Your Worker has access to the following bindings:
+@writebuddy/api-worker:build: Binding                                                               Resource                  
+@writebuddy/api-worker:build: env.PAYMENT_SESSION_DO (PaymentSessionDO)                             Durable Object            
+@writebuddy/api-worker:build: env.GRADING_WORKFLOW (GradingWorkflow)                                Workflow                  
+@writebuddy/api-worker:build: env.REMOVE_WATERMARK_WORKFLOW (RemoveWatermarkWorkflow)               Workflow                  
+@writebuddy/api-worker:build: env.LEADERBOARD_KV (00000000000000000000000000000000)                 KV Namespace              
+@writebuddy/api-worker:build: env.EVENTS_QUEUE (writebuddy-events-staging)                          Queue                     
+@writebuddy/api-worker:build: env.DB (writebuddy-db-staging)                                        D1 Database               
+@writebuddy/api-worker:build: env.R2_BUCKET (writebuddy-media-staging)                              R2 Bucket                 
+@writebuddy/api-worker:build: env.INTERNAL_RATE_LIMITER (60 requests/60s)                           Rate Limit                
+@writebuddy/api-worker:build: env.APP_VERSION ("0.0.1")                                             Environment Variable      
+@writebuddy/api-worker:build: env.GIT_SHA ("local")                                                 Environment Variable      
+@writebuddy/api-worker:build: env.BUILD_AT ("1970-01-01T00:00:00.000Z")                             Environment Variable      
+@writebuddy/api-worker:build: 
+@writebuddy/api-worker:build: --dry-run: exiting now.
+@writebuddy/blog:build: 14:58:15   ├─ /rss.xml (+318ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/IELTS Writing/index.html (+28ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Từ vựng/index.html (+11ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Môi trường/index.html (+7ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Band 7/index.html (+7ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Task 2/index.html (+7ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Dạng đề/index.html (+4ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Cấu trúc/index.html (+6ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Cách chấm điểm/index.html (+7ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Band Score/index.html (+6ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Bài mẫu/index.html (+5ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Education/index.html (+8ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/AI Tool/index.html (+5ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/So sánh/index.html (+4ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/WriteBuddy/index.html (+4ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Cải thiện/index.html (+4ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Task 1/index.html (+4ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Hướng dẫn/index.html (+4ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Người mới/index.html (+4ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Lộ trình/index.html (+9ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Tự học/index.html (+6ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Band 6.5/index.html (+10ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Lỗi thường gặp/index.html (+10ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Người Việt/index.html (+5ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/Đề thi thật/index.html (+7ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tag/2026/index.html (+11ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /150-tu-vung-ielts-writing-chu-de-moi-truong/index.html (+68ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /4-dang-cau-hoi-ielts-writing-task-2/index.html (+21ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /4-tieu-chi-cham-diem-ielts-writing/index.html (+13ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /bai-mau-ielts-writing-task-2-band-7-chu-de-education/index.html (+17ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /cham-diem-ielts-writing-bang-ai-so-sanh-writebuddy-writing9/index.html (+18ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /diem-ielts-writing-band-5-6-7-khac-nhau-nhu-the-nao/index.html (+13ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /huong-dan-viet-ielts-writing-task-1-tu-a-z/index.html (+15ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /lo-trinh-tu-hoc-ielts-writing-tu-band-5-len-6-5/index.html (+16ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /loi-sai-thuong-gap-ielts-writing-nguoi-viet/index.html (+14ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /tong-hop-de-thi-ielts-writing-task-2-that-2026/index.html (+9ms) 
+@writebuddy/blog:build: 14:58:16   ├─ /index.html (+9ms) 
+@writebuddy/blog:build: 14:58:16 ✓ Completed in 840ms.
+@writebuddy/blog:build: 
+@writebuddy/blog:build: 14:58:16 [build] ✓ Completed in 12.28s.
+@writebuddy/blog:build: 14:58:16 [@astrojs/sitemap] `sitemap-index.xml` created at `dist`
+@writebuddy/blog:build: 14:58:16 [build] 36 page(s) built in 15.50s
+@writebuddy/blog:build: 14:58:16 [build] Complete!
+@writebuddy/web:build: ✓ 3287 modules transformed.
+@writebuddy/web:build: rendering chunks...
+@writebuddy/web:build: computing gzip size...
+@writebuddy/web:build: dist/index.html                                                    2.77 kB │ gzip:   1.19 kB
+@writebuddy/web:build: dist/assets/index-TfxfCGPo.css                                   154.06 kB │ gzip:  24.21 kB
+@writebuddy/web:build: dist/assets/useQuery-DJuuGtc_.js                                   0.10 kB │ gzip:   0.11 kB
+@writebuddy/web:build: dist/assets/index-D-6AzaOW.js                                      0.23 kB │ gzip:   0.17 kB
+@writebuddy/web:build: dist/assets/index-5AxDbFf5.js                                      0.24 kB │ gzip:   0.21 kB
+@writebuddy/web:build: dist/assets/users-DJVKhQ5v.js                                      0.25 kB │ gzip:   0.22 kB
+@writebuddy/web:build: dist/assets/questions-anw2_sUz.js                                  0.25 kB │ gzip:   0.22 kB
+@writebuddy/web:build: dist/assets/submissions-BjThsqpq.js                                0.26 kB │ gzip:   0.22 kB
+@writebuddy/web:build: dist/assets/users._userId-DTXZbeou.js                              0.26 kB │ gzip:   0.22 kB
+@writebuddy/web:build: dist/assets/useSuspenseQuery-CoP4UdD2.js                           0.29 kB │ gzip:   0.24 kB
+@writebuddy/web:build: dist/assets/check-MqFtTk0P.js                                      0.30 kB │ gzip:   0.25 kB
+@writebuddy/web:build: dist/assets/use-paywall-disabled-Dvk1p73T.js                       0.31 kB │ gzip:   0.25 kB
+@writebuddy/web:build: dist/assets/useLocation-QpxOBZ5s.js                                0.31 kB │ gzip:   0.23 kB
+@writebuddy/web:build: dist/assets/use-media-query-DaskfiJq.js                            0.32 kB │ gzip:   0.23 kB
+@writebuddy/web:build: dist/assets/x-BgvaVax_.js                                          0.33 kB │ gzip:   0.26 kB
+@writebuddy/web:build: dist/assets/skeleton-UEb0egGl.js                                   0.33 kB │ gzip:   0.26 kB
+@writebuddy/web:build: dist/assets/arrow-right-D7ZnRpk2.js                                0.34 kB │ gzip:   0.27 kB
+@writebuddy/web:build: dist/assets/arrow-left-HPWNsa8j.js                                 0.34 kB │ gzip:   0.27 kB
+@writebuddy/web:build: dist/assets/circle-check-Cbaa3xXv.js                               0.35 kB │ gzip:   0.28 kB
+@writebuddy/web:build: dist/assets/clock-DJZjblHD.js                                      0.36 kB │ gzip:   0.28 kB
+@writebuddy/web:build: dist/assets/user-CxfGztTJ.js                                       0.37 kB │ gzip:   0.29 kB
+@writebuddy/web:build: dist/assets/index-Bz1_x0Gk.js                                      0.37 kB │ gzip:   0.29 kB
+@writebuddy/web:build: dist/assets/rotate-ccw-BDfKuFIJ.js                                 0.37 kB │ gzip:   0.29 kB
+@writebuddy/web:build: dist/assets/trending-up-Bdo0Pu9E.js                                0.38 kB │ gzip:   0.29 kB
+@writebuddy/web:build: dist/assets/lock-edzypxiw.js                                       0.38 kB │ gzip:   0.30 kB
+@writebuddy/web:build: dist/assets/mail-y3b_Tk4h.js                                       0.39 kB │ gzip:   0.31 kB
+@writebuddy/web:build: dist/assets/target-BU4jIXSY.js                                     0.40 kB │ gzip:   0.27 kB
+@writebuddy/web:build: dist/assets/auth-callback-url-DEBzMM-s.js                          0.41 kB │ gzip:   0.26 kB
+@writebuddy/web:build: dist/assets/copy-CdfAygeT.js                                       0.41 kB │ gzip:   0.31 kB
+@writebuddy/web:build: dist/assets/history-BPcaFJ-Z.js                                    0.41 kB │ gzip:   0.30 kB
+@writebuddy/web:build: dist/assets/circle-alert-Bgy-5-W1.js                               0.42 kB │ gzip:   0.29 kB
+@writebuddy/web:build: dist/assets/chart-column-4IgGcn-f.js                               0.43 kB │ gzip:   0.30 kB
+@writebuddy/web:build: dist/assets/triangle-alert-1EfKZZ1w.js                             0.44 kB │ gzip:   0.32 kB
+@writebuddy/web:build: dist/assets/submit._questionId-BrBqaP2V.js                         0.45 kB │ gzip:   0.33 kB
+@writebuddy/web:build: dist/assets/list-checks-amqKHaTD.js                                0.45 kB │ gzip:   0.30 kB
+@writebuddy/web:build: dist/assets/index-Cjm38oQR.js                                      0.47 kB │ gzip:   0.36 kB
+@writebuddy/web:build: dist/assets/useRouterState-CMH_U27a.js                             0.49 kB │ gzip:   0.29 kB
+@writebuddy/web:build: dist/assets/file-text-CinAsOFa.js                                  0.51 kB │ gzip:   0.32 kB
+@writebuddy/web:build: dist/assets/index-ZubRg29T.js                                      0.55 kB │ gzip:   0.35 kB
+@writebuddy/web:build: dist/assets/chevron-right-D2BLnEmY.js                              0.56 kB │ gzip:   0.29 kB
+@writebuddy/web:build: dist/assets/results-back-button-dtdD4kKf.js                        0.68 kB │ gzip:   0.42 kB
+@writebuddy/web:build: dist/assets/sparkles-CGDaIqbQ.js                                   0.68 kB │ gzip:   0.40 kB
+@writebuddy/web:build: dist/assets/use-wait-telemetry-D5W6aHbz.js                         0.68 kB │ gzip:   0.38 kB
+@writebuddy/web:build: dist/assets/exam-proctor-dom-O1-Rx7G8.js                           0.69 kB │ gzip:   0.33 kB
+@writebuddy/web:build: dist/assets/textarea-DB4hS1v-.js                                   0.76 kB │ gzip:   0.47 kB
+@writebuddy/web:build: dist/assets/grading-collocation-highlight-segments-1wTj8eUO.js     0.78 kB │ gzip:   0.40 kB
+@writebuddy/web:build: dist/assets/label-CPGACHks.js                                      0.81 kB │ gzip:   0.52 kB
+@writebuddy/web:build: dist/assets/maintenance-CVaZoUcr.js                                0.83 kB │ gzip:   0.48 kB
+@writebuddy/web:build: dist/assets/clipboard-list-CcSmHMi-.js                             0.88 kB │ gzip:   0.43 kB
+@writebuddy/web:build: dist/assets/use-grading-progress-phases-Bhm_SzcJ.js                0.89 kB │ gzip:   0.54 kB
+@writebuddy/web:build: dist/assets/separator-BxiWRkZO.js                                  0.92 kB │ gzip:   0.51 kB
+@writebuddy/web:build: dist/assets/input-rgfyymL3.js                                      0.93 kB │ gzip:   0.53 kB
+@writebuddy/web:build: dist/assets/eye-Buy7J7Qx.js                                        0.98 kB │ gzip:   0.46 kB
+@writebuddy/web:build: dist/assets/maintenance-gate-Fl_BKcq-.js                           1.14 kB │ gzip:   0.60 kB
+@writebuddy/web:build: dist/assets/badge-DAnt72aj.js                                      1.28 kB │ gzip:   0.64 kB
+@writebuddy/web:build: dist/assets/index-BwPmrcQY.js                                      1.29 kB │ gzip:   0.65 kB
+@writebuddy/web:build: dist/assets/google-sign-in-B4Ifges9.js                             1.32 kB │ gzip:   0.73 kB
+@writebuddy/web:build: dist/assets/_auth-C4FTJlCz.js                                      1.40 kB │ gzip:   0.66 kB
+@writebuddy/web:build: dist/assets/alert-CS_vDJC0.js                                      1.42 kB │ gzip:   0.62 kB
+@writebuddy/web:build: dist/assets/writing-question-contracts-DFjkoa37.js                 1.70 kB │ gzip:   0.88 kB
+@writebuddy/web:build: dist/assets/turnstile-widget-BDuwvo_H.js                           1.93 kB │ gzip:   0.93 kB
+@writebuddy/web:build: dist/assets/writebuddy-logo-kAYzxJ73.js                            2.05 kB │ gzip:   0.67 kB
+@writebuddy/web:build: dist/assets/table-DuZD7YvO.js                                      2.11 kB │ gzip:   0.59 kB
+@writebuddy/web:build: dist/assets/index-Cp1hgytE.js                                      2.12 kB │ gzip:   0.94 kB
+@writebuddy/web:build: dist/assets/avatar-ARlSTI_0.js                                     2.16 kB │ gzip:   0.93 kB
+@writebuddy/web:build: dist/assets/index-BChY3LbW.js                                      2.22 kB │ gzip:   1.00 kB
+@writebuddy/web:build: dist/assets/switch-D7VXHsDD.js                                     2.83 kB │ gzip:   1.36 kB
+@writebuddy/web:build: dist/assets/submissions.index-C1lp_e-D.js                          2.92 kB │ gzip:   0.77 kB
+@writebuddy/web:build: dist/assets/useMutation-CZXupvcS.js                                3.11 kB │ gzip:   1.27 kB
+@writebuddy/web:build: dist/assets/submissions._submissionId-C63f0E4X.js                  3.27 kB │ gzip:   1.18 kB
+@writebuddy/web:build: dist/assets/users._userId.submissions._submissionId-C1F5nZ4L.js    3.30 kB │ gzip:   1.24 kB
+@writebuddy/web:build: dist/assets/sso-callback-BCOZNJLV.js                               3.42 kB │ gzip:   0.92 kB
+@writebuddy/web:build: dist/assets/index-B-7M8isI.js                                      3.47 kB │ gzip:   1.57 kB
+@writebuddy/web:build: dist/assets/server-state-query-options-DUebDPb1.js                 3.59 kB │ gzip:   1.01 kB
+@writebuddy/web:build: dist/assets/checkbox-Bj6RzEPC.js                                   3.59 kB │ gzip:   1.61 kB
+@writebuddy/web:build: dist/assets/grading-in-progress-overlay-ko3Fy5rZ.js                4.01 kB │ gzip:   1.52 kB
+@writebuddy/web:build: dist/assets/_fullscreen-Ch8Pg48Q.js                                4.10 kB │ gzip:   1.28 kB
+@writebuddy/web:build: dist/assets/dialog-CfNhJnlI.js                                     4.12 kB │ gzip:   1.03 kB
+@writebuddy/web:build: dist/assets/tabs-CIM7bP7s.js                                       4.15 kB │ gzip:   1.63 kB
+@writebuddy/web:build: dist/assets/onboarding-C8ESaNl_.js                                 4.87 kB │ gzip:   1.15 kB
+@writebuddy/web:build: dist/assets/forgot-password-BTbJ9wIQ.js                            4.95 kB │ gzip:   1.32 kB
+@writebuddy/web:build: dist/assets/use-grading-submission-DtL-ZsO7.js                     5.03 kB │ gzip:   1.62 kB
+@writebuddy/web:build: dist/assets/index-Bc3KIUu5.js                                      5.33 kB │ gzip:   2.02 kB
+@writebuddy/web:build: dist/assets/terms-CiD-RlUE.js                                      5.97 kB │ gzip:   1.26 kB
+@writebuddy/web:build: dist/assets/results-Bl8z46cz.js                                    6.24 kB │ gzip:   1.80 kB
+@writebuddy/web:build: dist/assets/alert-dialog-BzeocWPI.js                               6.30 kB │ gzip:   1.85 kB
+@writebuddy/web:build: dist/assets/submission-history-list-D24eWUmx.js                    6.55 kB │ gzip:   1.23 kB
+@writebuddy/web:build: dist/assets/privacy-Dva76504.js                                    6.90 kB │ gzip:   1.42 kB
+@writebuddy/web:build: dist/assets/users._userId.index-CI7omP1Y.js                        7.01 kB │ gzip:   1.34 kB
+@writebuddy/web:build: dist/assets/reset-password-C71q9YhK.js                             7.24 kB │ gzip:   1.51 kB
+@writebuddy/web:build: dist/assets/plans-p8r3YlqE.js                                     10.49 kB │ gzip:   1.83 kB
+@writebuddy/web:build: dist/assets/sign-in-CbpJcOBy.js                                   10.77 kB │ gzip:   2.23 kB
+@writebuddy/web:build: dist/assets/useBaseQuery-CWNbZuzM.js                              11.14 kB │ gzip:   4.06 kB
+@writebuddy/web:build: dist/assets/admin-BI3czohX.js                                     11.21 kB │ gzip:   2.64 kB
+@writebuddy/web:build: dist/assets/users.index-CQCgSysT.js                               11.25 kB │ gzip:   2.18 kB
+@writebuddy/web:build: dist/assets/zoomable-image-dialog-wFPl-uK5.js                     11.79 kB │ gzip:   3.77 kB
+@writebuddy/web:build: dist/assets/index-DYimZ9-a.js                                     12.18 kB │ gzip:   2.55 kB
+@writebuddy/web:build: dist/assets/index-B_6iABO2.js                                     12.87 kB │ gzip:   1.91 kB
+@writebuddy/web:build: dist/assets/product-device-guard-DHA7D2HP.js                      13.81 kB │ gzip:   3.58 kB
+@writebuddy/web:build: dist/assets/checkout-33oaRkAI.js                                  14.73 kB │ gzip:   3.74 kB
+@writebuddy/web:build: dist/assets/full-test.results--A0PJgCm.js                         15.05 kB │ gzip:   3.09 kB
+@writebuddy/web:build: dist/assets/collocation-groups-view-Dp2OO52_.js                   15.53 kB │ gzip:   2.43 kB
+@writebuddy/web:build: dist/assets/shared._shareToken-CXplQ-o8.js                        15.55 kB │ gzip:   3.34 kB
+@writebuddy/web:build: dist/assets/sign-up-BgBeyBAg.js                                   17.42 kB │ gzip:   2.99 kB
+@writebuddy/web:build: dist/assets/full-test-DYJ3a7RE.js                                 18.74 kB │ gzip:   5.22 kB
+@writebuddy/web:build: dist/assets/feedback-CwTkDdhm.js                                  20.04 kB │ gzip:   3.61 kB
+@writebuddy/web:build: dist/assets/leaderboard-CiEyWpHT.js                               20.29 kB │ gzip:   3.15 kB
+@writebuddy/web:build: dist/assets/index-CoWC-1Xy.js                                     20.67 kB │ gzip:   7.45 kB
+@writebuddy/web:build: dist/assets/select-BwEcP6xx.js                                    24.85 kB │ gzip:   7.97 kB
+@writebuddy/web:build: dist/assets/index-Cmvs4jP0.js                                     25.01 kB │ gzip:   3.54 kB
+@writebuddy/web:build: dist/assets/sidebar-maPWUkmp.js                                   27.11 kB │ gzip:   6.83 kB
+@writebuddy/web:build: dist/assets/index-B0lOfG61.js                                     27.19 kB │ gzip:  10.49 kB
+@writebuddy/web:build: dist/assets/resizable-D9PL2Clr.js                                 29.60 kB │ gzip:  10.34 kB
+@writebuddy/web:build: dist/assets/questions.index-CP19qHpC.js                           31.86 kB │ gzip:   5.94 kB
+@writebuddy/web:build: dist/assets/maintenance-page-L_I7Uh9Y.js                          32.26 kB │ gzip:   7.06 kB
+@writebuddy/web:build: dist/assets/profile-Cbo421jU.js                                   35.91 kB │ gzip:   5.49 kB
+@writebuddy/web:build: dist/assets/_app-DGh1tNye.js                                      46.87 kB │ gzip:  11.03 kB
+@writebuddy/web:build: dist/assets/questions-BzyPlVGx.js                                 48.51 kB │ gzip:   9.22 kB
+@writebuddy/web:build: dist/assets/admin-question-form-BlV3Xc9Q.js                       53.29 kB │ gzip:  16.30 kB
+@writebuddy/web:build: dist/assets/questions._questionId-C4LJNnVb.js                     56.57 kB │ gzip:   8.81 kB
+@writebuddy/web:build: dist/assets/submit._questionId-9ZRMs57I.js                        71.61 kB │ gzip:  14.96 kB
+@writebuddy/web:build: dist/assets/GradingResults-DOkIdFSP.js                           120.03 kB │ gzip:  20.46 kB
+@writebuddy/web:build: dist/assets/tracking-lZRLre3-.js                                 431.90 kB │ gzip: 116.89 kB
+@writebuddy/web:build: dist/assets/index-IGyhfoGq.js                                    828.79 kB │ gzip: 254.77 kB
+@writebuddy/web:build: 
+@writebuddy/web:build: (!) Some chunks are larger than 500 kB after minification. Consider:
+@writebuddy/web:build: - Using dynamic import() to code-split the application
+@writebuddy/web:build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+@writebuddy/web:build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+@writebuddy/web:build: ✓ built in 50.34s
+
+ Tasks:    7 successful, 7 total
+Cached:    0 cached, 7 total
+  Time:    1m14.266s 
+

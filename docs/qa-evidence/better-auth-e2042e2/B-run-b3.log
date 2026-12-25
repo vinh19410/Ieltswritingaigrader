@@ -1,0 +1,3 @@
+B2b {"status":"NOT RUN","reason":"Full Test grading job did not complete in this sandbox (no network to the AI provider); results page never reached; the Task 2 retry path cannot run","mutated":false,"tab1Url":"http://localhost:9000/full-test","jobStatusesSeen":["failed"],"durationSec":128}
+B3 {"blockedWindowMs":75000,"tab1DoneAfterBlockStartMs":11738,"tab2Visibility":"busy-loop (main thread blocked)","freezeEffective":true,"tabs2SawAMarkerBeforeFreeze":true,"bNewTestStoredBeforeWake":true,"tab2UrlAfterWake":"http://localhost:9000/full-test","tab2ShowsAMarkerAfterWake":true,"aMarkerInStorageAfterWake":false,"bMarkerInStorageAfterWake":true,"tab1ShowsBMarker":true,"tab2TextareaHoldsA":fa
+DONE { B2b: 'NOT RUN', B3: 'FAIL' }

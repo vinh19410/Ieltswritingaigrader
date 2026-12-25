@@ -1,0 +1,12 @@
+B2 {"heldRequests":1,"essayEntry":"questions-list","pollsAfterRelease":1,"tab1UrlAfterLateAnswer":"http://localhost:9000/sign-in?returnUrl=%2Fsubmit%2Fq-task1-housing-1918-2011","navigatedToResults":false,"markerInStorage":false,"markerInTab1Dom":false,"status":"PASS","note":"app still polled the grading job 1x after sign-out; the result was not written and the page did not navigate","durationSec":23}
+B2ctl {"heldRequests":1,"essayEntry":"questions-list","reachedResults":true,"pollsAfterRelease":1,"status":"PASS (control: live page delivers result)","durationSec":11}
+B8 {"reload":{"url":"http://localhost:9000/full-test","markerInDom":true,"startUnchanged":true,"timerBefore":"59:56","timerAfter":"59:54","countdownSec":2},"fullTestNormal":{"url":"http://localhost:9000/full-test/results","reached":true,"resultsVisible":true},"singleNormal":{"essayEntry":"questions-list","url":"http://localhost:9000/results","reached":true,"resultsVisible":true},"status":"PASS","durationSec":25}
+DONE {
+  B1: 'PASS',
+  B1ctl: 'PASS (control: live page delivers result)',
+  B2: 'PASS',
+  B2ctl: 'PASS (control: live page delivers result)',
+  B2b: 'PASS',
+  B3: 'PASS',
+  B8: 'PASS'
+}
