@@ -1,5 +1,12 @@
 # Project Changelog
 
+## 2026-12-26 (v0.0.71 — chưa phát hành)
+
+- **CI/CD cho Staging và production trên Cloudflare.** Mỗi push vào `develop` được kiểm tra, deploy API + web lên Staging rồi gắn tag `vX.Y.Z`. Workflow `Deploy production` nhận một tag đã qua Staging, chờ người duyệt rồi deploy đúng commit đó. Pull request vào `develop` và `main` có thêm CI.
+- `deploy-api.yml` chỉ còn chạy tay để redeploy image cũ của API trên VPS. Push vào `main` không còn build hay deploy API này.
+- Production Cloudflare bị khóa tới khi đặt `PRODUCTION_CLOUDFLARE_ENABLED=true` lúc cutover.
+- Cách cài đặt và vận hành: [deployment guide](./deployment-guide.md#staging-and-production-releases).
+
 ## 2026-12-25 (issue #323 — chưa phát hành)
 
 - **Chuyển toàn bộ gửi email từ Resend sang Cloudflare Email Service**: đặt lại và xác minh mật khẩu, biên lai, nhắc gia hạn, báo cáo điểm. `apps/api-worker` dùng binding `EMAIL`; `apps/api` gọi REST API. Đã gỡ gói `resend`.

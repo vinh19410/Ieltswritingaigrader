@@ -1,6 +1,6 @@
 # Docker Hub VPS Deploy Runbook
 
-Last updated: 2026-10-05
+Last updated: 2026-12-26
 
 ## Overview
 
@@ -12,9 +12,9 @@ Tài liệu này mô tả flow deploy API hiện tại của WriteBuddy.
 Scope hiện tại:
 
 - Flow này không deploy web. Merge vào `main` có thể vẫn làm web production được deploy từ phía Cloudflare; xem [mục 5.1 của runbook chuyển đổi](./cloudflare-migration-maintenance-runbook.md#51-cổng-tiền-điều-kiện-pre-cutover-gates).
-- Push lên `main` test, build, publish Docker image, rồi tự deploy SHA đó lên VPS khi job publish thành công và `PRODUCTION_MONGODB_DB_NAME` đã set.
-- Production DB gate dùng Actions variable `PRODUCTION_MONGODB_DB_NAME` (push) hoặc input `confirm_database` (`workflow_dispatch` redeploy).
-- `workflow_dispatch` vẫn dùng để redeploy một SHA đã publish sẵn mà không rebuild.
+- `deploy-api.yml` chỉ chạy tay (`workflow_dispatch`): redeploy một SHA đã có image trên Docker Hub, không build image mới. Cần runner `[self-hosted, Linux, X64]` đang online.
+- Production DB gate dùng input `confirm_database`.
+- Bản mới được phát hành qua Cloudflare: xem [Staging and production releases](./deployment-guide.md#staging-and-production-releases).
 - Docker image publish lên Docker Hub repo `vinhth102/writebuddy-api`.
 - VPS chạy Docker Compose tại `/opt/writebuddy` (API + MongoDB only; không còn Redis service / `REDIS_URL`).
 - Caddy public ingress: `https://api.writebuddy.io.vn` -> `localhost:9001`.
@@ -24,22 +24,18 @@ Scope hiện tại:
 
 ```mermaid
 flowchart TD
-  A["Push API change to main"] --> B["Run pnpm run test:ci"]
-  B --> C["Build linux/amd64 image"]
-  C --> D["Publish latest and immutable SHA tags"]
-  D --> E["Auto deploy exact SHA to VPS"]
-  E --> F["Confirm DB matches PRODUCTION_MONGODB_DB_NAME"]
+  A["Manual workflow_dispatch redeploy"] --> E["Pull exact SHA image on VPS"]
+  E --> F["Confirm DB matches confirm_database"]
   F --> G["Deploy exact SHA with rollback tag"]
   G --> H["Health and version checks"]
   H --> I["Caddy serves production API"]
-  J["Manual workflow_dispatch redeploy"] --> E
 ```
 
 Vocabulary migration and the optional sample-framework prewarm are **not** part of this deploy job; run them from the sections below when a release needs them.
 
 ## Current Image Contract
 
-GitHub Actions builds and pushes:
+Images already on Docker Hub (no workflow builds new ones):
 
 ```text
 vinhth102/writebuddy-api:latest
@@ -62,24 +58,22 @@ Required Actions variable:
 | Name | Value |
 | --- | --- |
 | `DOCKERHUB_USERNAME` | `vinhth102` |
-| `PRODUCTION_MONGODB_DB_NAME` | Exact production `MONGODB_DB_NAME` used for auto-deploy DB confirmation |
 
 Required Actions secrets:
 
 | Name | Purpose |
 | --- | --- |
-| `DOCKERHUB_TOKEN` | Docker Hub token with push access to `writebuddy-api` |
 | `VPS_HOST` | VPS IP or DNS |
 | `VPS_USER` | SSH user that can run Docker Compose in `/opt/writebuddy` |
 | `VPS_SSH_KEY` | Private SSH key for `VPS_USER` |
 | `DISCORD_WEBHOOK_URL` | Optional Discord incoming webhook URL for API deploy success/failure notifications |
 
-Optional manual workflow inputs (`workflow_dispatch` redeploy only):
+Required workflow inputs:
 
 | Name | Purpose |
 | --- | --- |
-| `release_sha` | Full 40-character lowercase commit SHA already published by a `main` push |
-| `confirm_database` | Exact production `MONGODB_DB_NAME`; overrides `PRODUCTION_MONGODB_DB_NAME` for that run |
+| `release_sha` | Full 40-character lowercase commit SHA of an image on Docker Hub |
+| `confirm_database` | Exact production `MONGODB_DB_NAME` |
 
 Notes:
 
@@ -194,14 +188,14 @@ Issue #63 changes the public pronunciation field to `phonetic` and requires cano
 Required order:
 
 1. Choose the exact published SHA image and confirm `/opt/writebuddy/.env` contains the intended `MONGODB_URI` plus explicit `MONGODB_DB_NAME`.
-2. **Pause auto-deploy** before stopping the API. The slim deploy job no longer runs migration dry-run, so a concurrent `main` push can still `compose up` and reopen the API during maintenance. Until migration finishes, either temporarily clear the GitHub Actions variable `PRODUCTION_MONGODB_DB_NAME` (auto-deploy skips when unset) or avoid pushing API/package changes to `main`. Re-enable auto-deploy only after migration verification and the intentional deploy/redeploy.
+2. Do not run the Deploy API workflow until the migration is verified: it would start the API again during maintenance.
 3. Stop/verify every vocabulary seed or writer job.
 4. Stop the API container to keep the maintenance window fenced.
 5. Snapshot only `vocabulary_cache` (or take a provider point-in-time snapshot) and record its timestamp.
 6. Pull the exact API image to be released.
 7. Run dry-run, inspect counts/conflicts/invalid rows, then run apply with exact DB confirmation.
 8. Run dry-run again; it must report zero updates, zero invalid rows, and zero legacy-field documents.
-9. With auto-deploy still paused, run the deploy workflow manually with the same SHA and confirmed DB (or restore `PRODUCTION_MONGODB_DB_NAME` and redeploy only after migration verification), then perform the authenticated rewrite replay smoke before reopening traffic.
+9. Run the deploy workflow manually with the same SHA and confirmed DB, then perform the authenticated rewrite replay smoke before reopening traffic.
 
 Example commands (replace only environment-managed values; never paste secrets into this document):
 
@@ -231,9 +225,8 @@ WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps api node
 WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps api node dist/scripts/migrate-vocabulary-cache-phonetic.js --apply --confirm-db "$MONGODB_DB_NAME"
 WRITEBUDDY_API_IMAGE="$RELEASE_IMAGE" docker compose run --rm --no-deps api node dist/scripts/migrate-vocabulary-cache-phonetic.js --dry-run --confirm-db "$MONGODB_DB_NAME"
 
-# Keep the API stopped and auto-deploy paused. In GitHub Actions, run "Deploy API" manually with:
+# Keep the API stopped. In GitHub Actions, run "Deploy API" manually with:
 # release_sha=$RELEASE_SHA and confirm_database=$MONGODB_DB_NAME.
-# Restore PRODUCTION_MONGODB_DB_NAME only after migration verification if you cleared it for the maintenance window.
 ```
 
 The command uses per-document compare-and-set updates. If a batch is interrupted, keep the API stopped, resolve the writer/backup issue, and rerun; do not bypass the DB confirmation. Apply exits non-zero on invalid rows, CAS conflicts, or failed post-check. Use the pre-migration snapshot for rollback before reopening traffic; code rollback alone cannot recreate the removed legacy field.
@@ -274,34 +267,11 @@ echo "<DOCKERHUB_READ_TOKEN>" | docker login -u vinhth102 --password-stdin
 
 Use a read token. Do not paste real token into docs or shell history beyond the stdin pipe.
 
-## Image Publish and Manual Deploy
-
-Image publication starts when:
-
-- A commit is pushed to `main`.
-
-Image publication is skipped when the pushed commit message contains:
-
-```text
-[skip ci]
-```
-
-Push workflow steps:
-
-1. Checkout repo.
-2. Set up pnpm and Node.js, then install with `pnpm install --frozen-lockfile`.
-3. Run `pnpm run test:ci` (workspace tests, build, and typecheck); stop before image publication on failure.
-4. Validate Docker Hub config.
-5. Login Docker Hub.
-6. Set up Buildx.
-7. Build `linux/amd64`.
-8. Push `latest` and `${{ github.sha }}`.
-9. Auto-deploy that exact SHA to the VPS when publish succeeds.
-10. Send a non-blocking production-deploy notification when `DISCORD_WEBHOOK_URL` is configured.
+## Manual Deploy
 
 `workflow_dispatch` redeploy steps:
 
-1. Require a full `release_sha` and exact `confirm_database` (or fall back to `PRODUCTION_MONGODB_DB_NAME`).
+1. Require a full `release_sha` and exact `confirm_database`.
 2. SSH to `/opt/writebuddy` and verify the Compose image repository.
 3. Pull the exact SHA image; never deploy `latest` implicitly.
 4. Read `MONGODB_DB_NAME` from the Compose API service environment and compare it with the confirmed DB name.
@@ -310,7 +280,7 @@ Push workflow steps:
 7. Roll back automatically on health/version failure; otherwise prune the rollback tag and unused images.
 8. Send a non-blocking deployment notification when `DISCORD_WEBHOOK_URL` is configured.
 
-Auto-deploy on `main` push runs the same VPS steps as redeploy, but uses `github.sha` and `PRODUCTION_MONGODB_DB_NAME`. Migration dry-run, the optional sample-framework prewarm, and vocabulary/sample feature smokes stay outside this job.
+Migration dry-run, the optional sample-framework prewarm, and vocabulary/sample feature smokes stay outside this job.
 
 ## Manual VPS Smoke Check
 
@@ -399,10 +369,10 @@ Use old GHCR image only as fallback history, not normal rollback path.
 
 | Symptom | Likely Cause | Fix |
 | --- | --- | --- |
-| Workflow fails at Docker Hub validation | Missing `DOCKERHUB_USERNAME` or `DOCKERHUB_TOKEN` | Add variable/secret in GitHub Actions |
-| Manual deploy rejects `release_sha` | Input is not a full lowercase 40-character SHA | Copy the immutable SHA tag published by the `main` workflow |
+| Workflow fails with `DOCKERHUB_USERNAME variable is required` | Missing Actions variable | Add `DOCKERHUB_USERNAME` in GitHub Actions |
+| Manual deploy rejects `release_sha` | Input is not a full lowercase 40-character SHA | Copy the full SHA tag from Docker Hub |
 | Workflow fails before exact-image pull | VPS `.env` repository mismatch | Set `WRITEBUDDY_API_IMAGE=vinhth102/writebuddy-api:latest` |
-| API restarts during vocabulary migration | Auto-deploy still enabled while API is stopped for maintenance | Pause auto-deploy (clear `PRODUCTION_MONGODB_DB_NAME` or avoid `main` pushes) before stopping the API; redeploy only after migration dry-run verification |
+| API restarts during vocabulary migration | The Deploy API workflow was run during maintenance | Redeploy only after migration dry-run verification |
 | Manual deploy reports DB mismatch | `confirm_database` differs from Compose service env | Verify the intended DB; do not bypass the comparison |
 | SSH step cannot `cd /opt/writebuddy` | `VPS_USER` lacks directory access | Fix ownership model for `/opt/writebuddy` |
 | `docker compose pull api` fails | Docker Hub auth/rate/private repo issue | Run Docker Hub login on VPS |
