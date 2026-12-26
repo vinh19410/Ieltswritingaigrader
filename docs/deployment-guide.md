@@ -81,7 +81,7 @@ Set these in **both** environments (`gh secret set NAME --env ENV`, `gh variable
 | `D1_DATABASE_ID`, `LEADERBOARD_KV_ID` | Variable | Replace the placeholders in `apps/api-worker/wrangler.toml` |
 | `VITE_TURNSTILE_SITE_KEY`, `VITE_GOOGLE_SIGN_IN_ENABLED`, `VITE_SENTRY_DSN`, `VITE_FB_PIXEL_ID`, `VITE_PAYWALL_DISABLED` | Variable | Optional. They end up in the public bundle. If the API has `TURNSTILE_SECRET_KEY`, the site key is required or sign-up fails |
 
-Only in `staging`: the secrets `E2E_USER_EMAIL` and `E2E_USER_PASSWORD`, a normal account signed up on the Staging web app. A free account gets 3 gradings a day, and the fourth push of that day then fails with HTTP 429. Raise `DAILY_GRADING_LIMIT` on the Staging API Worker; it applies to every free account there.
+Only in `staging`: the secrets `E2E_USER_EMAIL` and `E2E_USER_PASSWORD`, a normal account signed up on the Staging web app. Each push grades one essay, so `scripts/deploy-api-worker.mjs` sets `DAILY_GRADING_LIMIT` to 50 for every free account on Staging. A value set in the Dashboard is replaced on the next deploy. Production keeps the default of 3.
 
 Only in `production`: the variables `D1_DATABASE_NAME`, `R2_BUCKET_NAME`, `EVENTS_QUEUE_NAME` and `EVENTS_DLQ_NAME`. Create those resources first. Names that contain `staging` are refused.
 

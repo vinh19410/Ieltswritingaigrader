@@ -35,6 +35,8 @@ const TEMPLATE = {
   queue: 'writebuddy-events-staging',
   deadLetterQueue: 'writebuddy-events-dlq-staging',
 };
+/** The browser tests grade an essay on every push; the default free limit is 3 a day. */
+const STAGING_DAILY_GRADING_LIMIT = 50;
 const RESOURCE_NAME = /^[a-z0-9][a-z0-9_-]{1,62}$/;
 const FULL_SHA = /^[0-9a-f]{40}$/;
 /** Wrangler would let these replace the Worker name or pick another environment. */
@@ -92,6 +94,9 @@ export function renderConfig(template, target, resources) {
   replace(`bucket_name = "${TEMPLATE.bucket}"`, `bucket_name = "${resources.bucket}"`);
   replace(`queue = "${TEMPLATE.queue}"`, `queue = "${resources.queue}"`, 2);
   replace(`dead_letter_queue = "${TEMPLATE.deadLetterQueue}"`, `dead_letter_queue = "${resources.deadLetterQueue}"`);
+  if (target === 'staging') {
+    replace('[vars]\n', `[vars]\nDAILY_GRADING_LIMIT = "${STAGING_DAILY_GRADING_LIMIT}"\n`);
+  }
   if (target === 'production') {
     // Workflow names and rate-limit namespaces are shared by the whole account.
     replace('name = "grading-workflow"', 'name = "grading-workflow-production"');
