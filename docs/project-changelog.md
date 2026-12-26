@@ -3,6 +3,7 @@
 ## 2026-12-26 (v0.0.71 — chưa phát hành)
 
 - **CI/CD cho Staging và production trên Cloudflare.** Mỗi push vào `develop` được kiểm tra, deploy API + web lên Staging rồi gắn tag `vX.Y.Z`. Workflow `Deploy production` nhận một tag đã qua Staging, chờ người duyệt rồi deploy đúng commit đó. Pull request vào `develop` và `main` có thêm CI.
+- **Test e2e trên Staging thật** (`tests/staging`, `pnpm run test:e2e:staging`): đăng nhập, đăng xuất, kho đề, hướng dẫn, chấm một bài Task 2. `Deploy staging` chạy bộ này sau khi deploy; lỗi thì không gắn tag. Cần secret `E2E_USER_EMAIL` và `E2E_USER_PASSWORD` trong environment `staging`.
 - `deploy-api.yml` chỉ còn chạy tay để redeploy image cũ của API trên VPS. Push vào `main` không còn build hay deploy API này.
 - Production Cloudflare bị khóa tới khi đặt `PRODUCTION_CLOUDFLARE_ENABLED=true` lúc cutover.
 - Cách cài đặt và vận hành: [deployment guide](./deployment-guide.md#staging-and-production-releases).

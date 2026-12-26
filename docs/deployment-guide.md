@@ -42,6 +42,7 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 push to develop (docs-only changes are skipped)
   -> ci.yml: unit tests | build + typecheck | release guards
   -> deploy-staging.yml: migrate D1, deploy API, deploy web, check both
+  -> test the deployed apps in a browser (tests/staging)
   -> tag vX.Y.Z on that commit
 run "Deploy production" with vX.Y.Z
   -> verify: the switch is on, approval is configured, the tag passed Staging
@@ -50,6 +51,7 @@ run "Deploy production" with vX.Y.Z
 ```
 
 - **Version:** the patch number goes up by one for each release. To start a new minor or major, raise `version` in the root `package.json`. Re-running a commit keeps its version.
+- **Browser tests:** `tests/staging` signs in with a real account, reads the question bank and grades one Task 2 essay. Nothing is mocked, so each run uses one AI grading. If a test fails, Staging keeps the new version but the commit gets no tag, so it cannot go to production. Fix the cause, then push again or re-run the failed job.
 - **What "the same version" means:** production checks out the tagged commit and builds it again with the frozen lockfile. The web bundle cannot be copied from Staging because Vite writes the API address into it.
 - **See what is running:** `/version` on the API and `/build-info.json` on the web.
 - **Roll back:** run Deploy production with the previous version. D1 migrations are not reversed, so first check that the older code works with the current schema. The run summary holds the D1 bookmark taken before the migrations, for `wrangler d1 time-travel restore`; a restore also discards everything written since.
@@ -78,6 +80,8 @@ Set these in **both** environments (`gh secret set NAME --env ENV`, `gh variable
 | `CLOUDFLARE_ACCOUNT_ID` | Secret | |
 | `D1_DATABASE_ID`, `LEADERBOARD_KV_ID` | Variable | Replace the placeholders in `apps/api-worker/wrangler.toml` |
 | `VITE_TURNSTILE_SITE_KEY`, `VITE_GOOGLE_SIGN_IN_ENABLED`, `VITE_SENTRY_DSN`, `VITE_FB_PIXEL_ID`, `VITE_PAYWALL_DISABLED` | Variable | Optional. They end up in the public bundle. If the API has `TURNSTILE_SECRET_KEY`, the site key is required or sign-up fails |
+
+Only in `staging`: the secrets `E2E_USER_EMAIL` and `E2E_USER_PASSWORD`, a normal account signed up on the Staging web app. A free account gets 3 gradings a day, and the fourth push of that day then fails with HTTP 429. Raise `DAILY_GRADING_LIMIT` on the Staging API Worker; it applies to every free account there.
 
 Only in `production`: the variables `D1_DATABASE_NAME`, `R2_BUCKET_NAME`, `EVENTS_QUEUE_NAME` and `EVENTS_DLQ_NAME`. Create those resources first. Names that contain `staging` are refused.
 

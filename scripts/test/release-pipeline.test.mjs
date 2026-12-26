@@ -234,6 +234,7 @@ test('workflows: tag after the Staging checks, approve before production secrets
     'deploy-api-worker.mjs staging --deploy',
     'deploy-web-staging.mjs --deploy',
     'build-info.json',
+    'pnpm run test:e2e:staging',
     'git push origin "refs/tags/${RELEASE_VERSION}"',
   ]);
 

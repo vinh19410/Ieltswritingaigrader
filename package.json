@@ -29,6 +29,7 @@
     "test:e2e:profile": "PLAYWRIGHT_AUTH_STATE=.playwright/auth/writebuddy-storage-state.json playwright test --config=playwright.config.ts",
     "test:e2e:profile:setup": "node scripts/setup-project-chrome-profile.mjs",
     "test:e2e:profile:setup:ci": "node scripts/setup-project-chrome-profile.mjs --headless --no-wait",
+    "test:e2e:staging": "playwright test --config=playwright.staging.config.ts",
     "test:e2e:ui": "playwright test --config=playwright.config.ts --ui",
     "typecheck": "turbo run typecheck",
     "deploy:web": "node scripts/check-web-auth-backend.mjs && pnpm --filter @writebuddy/web build && wrangler pages deploy apps/web/dist --project-name writebuddy",

@@ -51,6 +51,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Install the test browser
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
       - name: Choose the version
         run: |
           version="$(node scripts/next-release-version.mjs)"
@@ -91,6 +94,13 @@ jobs:
           done
           echo "::error::Staging does not serve ${GITHUB_SHA}."
           exit 1
+
+      # The repository is public: never upload traces or screenshots of this account.
+      - name: Test the deployed apps
+        env:
+          E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
+          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+        run: pnpm run test:e2e:staging
 
       - name: Tag the version
         env:
