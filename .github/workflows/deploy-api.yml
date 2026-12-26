@@ -1,20 +1,12 @@
 name: Deploy API
 
+# Redeploys an API image that is already on Docker Hub to the VPS. New versions go
+# out through deploy-staging.yml and deploy-production.yml.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'apps/api/**'
-      - 'packages/**'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'turbo.json'
-      - '.github/workflows/deploy-api.yml'
   workflow_dispatch:
     inputs:
       release_sha:
-        description: Full commit SHA of an image already published by a main push
+        description: Full commit SHA of an image that is already on Docker Hub
         required: true
         type: string
       confirm_database:
@@ -31,108 +23,15 @@ env:
   VPS_APP_DIR: /opt/writebuddy
 
 jobs:
-  build_and_push:
-    runs-on: [self-hosted, Linux, X64]
-    timeout-minutes: 30
-    if: ${{ github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip ci]') }}
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11.2.2
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run tests and checks
-        run: pnpm run test:ci
-
-      - name: Validate Docker Hub config
-        id: image
-        shell: bash
-        env:
-          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-        run: |
-          if [ -z "$DOCKERHUB_USERNAME" ]; then
-            echo "DOCKERHUB_USERNAME variable is required"
-            exit 1
-          fi
-
-          if [ -z "$DOCKERHUB_TOKEN" ]; then
-            echo "DOCKERHUB_TOKEN secret is required"
-            exit 1
-          fi
-
-          app_version="$(node -p 'require("./apps/api/package.json").version')"
-          build_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-
-          echo "image=${DOCKERHUB_USERNAME}/${IMAGE_REPOSITORY}" >> "$GITHUB_OUTPUT"
-          echo "app_version=${app_version}" >> "$GITHUB_OUTPUT"
-          echo "build_at=${build_at}" >> "$GITHUB_OUTPUT"
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v4
-        with:
-          username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Build and push
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: apps/api/Dockerfile
-          platforms: linux/amd64
-          push: true
-          tags: |
-            ${{ steps.image.outputs.image }}:latest
-            ${{ steps.image.outputs.image }}:${{ github.sha }}
-          labels: |
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=${{ steps.image.outputs.app_version }}
-            org.opencontainers.image.created=${{ steps.image.outputs.build_at }}
-          build-args: |
-            APP_VERSION=${{ steps.image.outputs.app_version }}
-            GIT_SHA=${{ github.sha }}
-            BUILD_AT=${{ steps.image.outputs.build_at }}
-          cache-from: type=registry,ref=${{ steps.image.outputs.image }}:buildcache
-          cache-to: type=registry,ref=${{ steps.image.outputs.image }}:buildcache,mode=max
-
   deploy_production:
     name: Deploy production
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 15
-    needs:
-      - build_and_push
-    # Push: deploy the just-published SHA after a successful build.
-    # Manual dispatch: redeploy an already-published SHA while build_and_push stays skipped.
-    if: >-
-      always() &&
-      !cancelled() &&
-      (
-        (github.event_name == 'push' && needs.build_and_push.result == 'success') ||
-        (github.event_name == 'workflow_dispatch' && needs.build_and_push.result == 'skipped')
-      )
     permissions:
       contents: read
     env:
-      RELEASE_SHA: ${{ inputs.release_sha || github.sha }}
-      CONFIRM_DATABASE: ${{ inputs.confirm_database || vars.PRODUCTION_MONGODB_DB_NAME }}
+      RELEASE_SHA: ${{ inputs.release_sha }}
+      CONFIRM_DATABASE: ${{ inputs.confirm_database }}
 
     steps:
       - name: Checkout release history
@@ -153,7 +52,7 @@ jobs:
             exit 1
           fi
           if [ -z "$CONFIRM_DATABASE" ]; then
-            echo "confirm_database is required (workflow_dispatch input or PRODUCTION_MONGODB_DB_NAME variable)"
+            echo "confirm_database is required"
             exit 1
           fi
           if [ -z "$DOCKERHUB_USERNAME" ]; then
@@ -284,17 +183,14 @@ jobs:
     name: Notify Discord
     runs-on: [self-hosted, Linux, X64]
     needs:
-      - build_and_push
       - deploy_production
-    if: ${{ always() && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[skip ci]')) }}
+    if: ${{ always() }}
     permissions:
       contents: read
     env:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-      PUBLISH_RESULT: ${{ needs.build_and_push.result }}
       DEPLOY_RESULT: ${{ needs.deploy_production.result }}
-      EVENT_NAME: ${{ github.event_name }}
-      DEPLOY_SHA: ${{ inputs.release_sha || github.sha }}
+      DEPLOY_SHA: ${{ inputs.release_sha }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
@@ -313,15 +209,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$DEPLOY_RESULT" != "skipped" ]; then
-            pipeline_result="$DEPLOY_RESULT"
-            action_name="production deploy"
-          else
-            pipeline_result="$PUBLISH_RESULT"
-            action_name="image publish"
-          fi
-
-          case "$pipeline_result" in
+          case "$DEPLOY_RESULT" in
             success)
               status="[SUCCESS]"
               status_vi="thanh cong"
@@ -340,13 +228,13 @@ jobs:
               ;;
             *)
               status="[UNKNOWN]"
-              status_vi="$pipeline_result"
+              status_vi="$DEPLOY_RESULT"
               ;;
           esac
 
           short_sha="${DEPLOY_SHA:-$GITHUB_SHA}"
           short_sha="${short_sha:0:7}"
-          message="${status} WriteBuddy API ${action_name} ${status_vi}
+          message="${status} WriteBuddy API production deploy ${status_vi}
           Repo: ${GITHUB_REPOSITORY}
           Branch: ${GITHUB_REF_NAME}
           Commit: ${short_sha}
