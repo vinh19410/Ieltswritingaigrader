@@ -1,13 +1,13 @@
 # Deployment Guide
 
-Last updated: 2026-11-12
+Last updated: 2026-12-26
 
 ## Current Reality
 
 > [!IMPORTANT]
 > **Everything about Clerk in this guide applies only to the legacy VPS API (`apps/api`).** That API still serves production and stays on standby for 14 days after the cutover. The current web app (`apps/web`) and `apps/api-worker` use Better Auth and need none of the `CLERK_*` variables. For them, see the [API Worker README](../apps/api-worker/README.md) and the [cutover runbook](./cloudflare-migration-maintenance-runbook.md#53-chuyển-mạch-active_backend--hono--rollback).
 
-Workspace release **v0.0.70**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while production deploys override it with the immutable SHA from the successful `main` publish (or from a manual redeploy input); the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, OpenAI, Clerk, SePay, and Cloudflare email env values are needed for full runtime behavior. Payment order-status SSE signaling and leaderboard caching are process-local inside the API (do not scale API replicas without a new cross-process transport). On this VPS API, set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Optionally set `CONTENT_EDITOR_USER_IDS` (Clerk CSV) for the content-editor role — full access to `/admin/questions` only, no usage/feedback/users sections; empty/missing fails closed. Both lists are read once at API startup, so restart the API after any change. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs serve the versioned cache and lazily generate one anchored entry per question on first access (see the rollout section below). File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
+Workspace release **v0.0.71**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while production deploys override it with the immutable SHA given to a manual redeploy; the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, OpenAI, Clerk, SePay, and Cloudflare email env values are needed for full runtime behavior. Payment order-status SSE signaling and leaderboard caching are process-local inside the API (do not scale API replicas without a new cross-process transport). On this VPS API, set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Optionally set `CONTENT_EDITOR_USER_IDS` (Clerk CSV) for the content-editor role — full access to `/admin/questions` only, no usage/feedback/users sections; empty/missing fails closed. Both lists are read once at API startup, so restart the API after any change. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs serve the versioned cache and lazily generate one anchored entry per question on first access (see the rollout section below). File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
 
 ## Verified Commands
 
@@ -24,7 +24,8 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 - Web build output in `apps/web/dist/`.
 - API build output in `apps/api/dist/`.
 - Contracts build output in `packages/contracts/dist/`.
-- `.github/workflows/deploy-api.yml` runs on the `[self-hosted, Linux, X64]` GitHub Actions runner (`build_and_push`, `deploy_production`, `notify_discord`), installs with the frozen lockfile, runs `pnpm run test:ci`, builds `apps/api/Dockerfile` for `linux/amd64`, and publishes `latest` plus immutable SHA tags on API/package/workspace/workflow pushes to `main`. After a successful publish, the same workflow auto-deploys that SHA to the VPS using `PRODUCTION_MONGODB_DB_NAME` for DB confirmation, pulls the exact image, deploys with rollback protection, then checks `/health` and `/version` only. Vocabulary migration and sample-framework prewarm stay operator/runbook steps outside the deploy job. `workflow_dispatch` remains available to redeploy an already-published SHA with an explicit `confirm_database`.
+- `.github/workflows/ci.yml`, `deploy-staging.yml` and `deploy-production.yml` test, release and promote the Cloudflare apps. See [Staging and production releases](#staging-and-production-releases).
+- `.github/workflows/deploy-api.yml` is manual only: it redeploys an API image that is already on Docker Hub to the VPS, with database confirmation, automatic rollback, and `/health` plus `/version` checks. It needs a `[self-hosted, Linux, X64]` runner. Nothing builds new VPS images any more.
 - `deploy/vps-docker-compose.yml` is the VPS compose template for API and MongoDB, with Mongo healthchecks before API startup and API port `9001` bound to `127.0.0.1` only.
 - Root `.dockerignore` keeps local dependencies, build output, docs, plans, and env files out of the Docker build context.
 - No hosting adapter.
@@ -32,6 +33,59 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 - NestJS API server process only.
 - API-local importer env placeholders in `.env.example`.
 - The custom file-grading route accepts only in-memory uploads, so there is no file volume or bucket to provision.
+
+## Staging and production releases
+
+`apps/api-worker` and `apps/web` are released together, under one version tag.
+
+```text
+push to develop (docs-only changes are skipped)
+  -> ci.yml: unit tests | build + typecheck | release guards
+  -> deploy-staging.yml: migrate D1, deploy API, deploy web, check both
+  -> tag vX.Y.Z on that commit
+run "Deploy production" with vX.Y.Z
+  -> verify: the switch is on, approval is configured, the tag passed Staging
+  -> wait for a reviewer of the `production` environment
+  -> migrate D1, deploy API, check API, check Better Auth, deploy web, check web
+```
+
+- **Version:** the patch number goes up by one for each release. To start a new minor or major, raise `version` in the root `package.json`. Re-running a commit keeps its version.
+- **What "the same version" means:** production checks out the tagged commit and builds it again with the frozen lockfile. The web bundle cannot be copied from Staging because Vite writes the API address into it.
+- **See what is running:** `/version` on the API and `/build-info.json` on the web.
+- **Roll back:** run Deploy production with the previous version. D1 migrations are not reversed, so first check that the older code works with the current schema. The run summary holds the D1 bookmark taken before the migrations, for `wrangler d1 time-travel restore`; a restore also discards everything written since.
+
+### One-time setup
+
+The Deploy production button only appears once `deploy-production.yml` is on the default branch, `main`. Bring only the workflow files to `main`; merging all of `develop` stays blocked until the [cutover](./cloudflare-migration-maintenance-runbook.md#53-chuyển-mạch-active_backend--hono--rollback).
+
+Create the environments. `production` must have a required reviewer, otherwise the workflow refuses to run:
+
+```bash
+R=vinh19410/Ieltswritingaigrader
+gh api -X PUT "repos/$R/environments/staging" --input - <<< \
+  '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+gh api -X POST "repos/$R/environments/staging/deployment-branch-policies" -f name=develop
+gh api -X PUT "repos/$R/environments/production" --input - <<< \
+  "{\"reviewers\":[{\"type\":\"User\",\"id\":$(gh api user --jq .id)}],\"deployment_branch_policy\":{\"protected_branches\":false,\"custom_branch_policies\":true}}"
+gh api -X POST "repos/$R/environments/production/deployment-branch-policies" -f name=main
+```
+
+Set these in **both** environments (`gh secret set NAME --env ENV`, `gh variable set NAME --env ENV`):
+
+| Name | Kind | Notes |
+| --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Secret | Must be able to edit Workers scripts, D1 and Queues, and read KV and R2. Use a separate token for each environment |
+| `CLOUDFLARE_ACCOUNT_ID` | Secret | |
+| `D1_DATABASE_ID`, `LEADERBOARD_KV_ID` | Variable | Replace the placeholders in `apps/api-worker/wrangler.toml` |
+| `VITE_TURNSTILE_SITE_KEY`, `VITE_GOOGLE_SIGN_IN_ENABLED`, `VITE_SENTRY_DSN`, `VITE_FB_PIXEL_ID`, `VITE_PAYWALL_DISABLED` | Variable | Optional. They end up in the public bundle. If the API has `TURNSTILE_SECRET_KEY`, the site key is required or sign-up fails |
+
+Only in `production`: the variables `D1_DATABASE_NAME`, `R2_BUCKET_NAME`, `EVENTS_QUEUE_NAME` and `EVENTS_DLQ_NAME`. Create those resources first. Names that contain `staging` are refused.
+
+Runtime secrets of the Worker (`BETTER_AUTH_SECRET`, `OPENAI_API_KEY` and so on) are not in GitHub. Set them with `wrangler secret put`; deploys keep them, and they also keep plain variables set in the Dashboard.
+
+### First production release
+
+Production still runs the VPS API with Clerk, so Deploy production stops until the repository variable `PRODUCTION_CLOUDFLARE_ENABLED` is `true`. Set it inside the maintenance window, following the [cutover runbook](./cloudflare-migration-maintenance-runbook.md#thứ-tự-chuyển).
 
 ## Manual Static Deployment Path
 
@@ -48,16 +102,13 @@ Legacy API (`apps/api`) only.
 
 Vietnamese operator runbook: [Docker Hub VPS deploy runbook](./docker-hub-vps-deploy-runbook.md).
 
-Pushes to `main` publish and deploy an API image through `.github/workflows/deploy-api.yml`:
+Pushes no longer build or deploy this API. `.github/workflows/deploy-api.yml` redeploys an existing image by hand:
 
 ```text
-main push
-  -> pnpm install --frozen-lockfile
-  -> pnpm run test:ci
-  -> Docker build from repo root
-  -> vinhth102/writebuddy-api:latest and vinhth102/writebuddy-api:<github-sha>
-  -> auto deploy exact SHA to VPS
-  -> confirm DB via PRODUCTION_MONGODB_DB_NAME
+Run workflow (release_sha, confirm_database)
+  -> pull that exact image on the VPS
+  -> confirm the database name
+  -> deploy with a rollback tag
   -> health + version only
 ```
 
@@ -68,19 +119,17 @@ Required GitHub Actions variables:
 | Variable | Purpose |
 | --- | --- |
 | `DOCKERHUB_USERNAME` | Docker Hub namespace, currently `vinhth102` |
-| `PRODUCTION_MONGODB_DB_NAME` | Exact production `MONGODB_DB_NAME` used by auto-deploy confirmation |
 
 Required GitHub Actions secrets:
 
 | Secret | Purpose |
 | --- | --- |
-| `DOCKERHUB_TOKEN` | Docker Hub access token with push access to `writebuddy-api` |
 | `VPS_HOST` | VPS IP or DNS name |
 | `VPS_USER` | SSH user that can run Docker commands |
 | `VPS_SSH_KEY` | Private SSH key for that user |
 | `DISCORD_WEBHOOK_URL` | Optional Discord incoming webhook URL for API deploy success/failure notifications; also set on the VPS as an API runtime value so new-user registration notifications reach the same channel (see "Clerk webhook" below) |
 
-The publish job uses Docker Hub token auth and fails fast if `DOCKERHUB_USERNAME` or `DOCKERHUB_TOKEN` is missing. The manual deploy checks that VPS Compose uses the expected repository before pulling the requested immutable SHA. Add `environment: production` only after confirming the GitHub production environment already exists and contains the Docker Hub variable/secret plus the VPS SSH secrets.
+The manual deploy checks that VPS Compose uses the expected repository before pulling the requested immutable SHA.
 
 One-time VPS setup:
 
@@ -295,7 +344,7 @@ For file grading, run a separate multipart request against `POST /grading/from-f
 
 ## Vocabulary Cache Migration Before Strict Contract Deploy
 
-The vocabulary API expects `phonetic` and canonical `/.../` values. The deploy workflow does **not** run migration dry-run or vocabulary smoke; operators must finish any required cache migration via the [one-time vocabulary cache migration procedure](./docker-hub-vps-deploy-runbook.md#one-time-vocabulary-cache-migration) before relying on strict phonetic contract behavior in production. Typical sequence: **pause auto-deploy** (clear `PRODUCTION_MONGODB_DB_NAME` or avoid `main` pushes during the window), stop/verify writers, stop the API, snapshot `vocabulary_cache`, pull the exact SHA image, derive and confirm the DB name from the Compose API service env, run dry-run → apply → dry-run verification, then redeploy via `workflow_dispatch` or restore auto-deploy. The migration never calls OpenAI and is resumable after CAS conflict/interruption.
+The vocabulary API expects `phonetic` and canonical `/.../` values. The deploy workflow does **not** run migration dry-run or vocabulary smoke; operators must finish any required cache migration via the [one-time vocabulary cache migration procedure](./docker-hub-vps-deploy-runbook.md#one-time-vocabulary-cache-migration) before relying on strict phonetic contract behavior in production. Typical sequence: stop/verify writers, stop the API, snapshot `vocabulary_cache`, pull the exact SHA image, derive and confirm the DB name from the Compose API service env, run dry-run → apply → dry-run verification, then redeploy via `workflow_dispatch`. The migration never calls OpenAI and is resumable after CAS conflict/interruption.
 
 ## Sample Essay Framework Rollout
 
@@ -520,13 +569,11 @@ sudo journalctl -u caddy -f                     # live logs
 - Canonical hosting provider.
 - Cache or CDN strategy.
 - Domain and SSL strategy.
-- Preview or staging environment.
 - Managed secret storage beyond GitHub Actions secrets and VPS `.env`.
 
 ## Deployment Gaps
 
 - No automated VPS provisioning.
-- GitHub `environment: production` is not enabled in the workflow until the existing environment and required secrets/variables are confirmed.
 - No deep post-deploy smoke test for grading/auth/payment dependencies.
 - No release checklist.
 - No config for environment-specific URLs.

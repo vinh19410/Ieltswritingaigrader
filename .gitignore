@@ -47,6 +47,8 @@ yarn.lock
 .env*
 !.env.example
 .wrangler/
+# Written by scripts/deploy-api-worker.mjs with one environment's resource IDs
+apps/api-worker/wrangler.deploy.toml
 .dev.vars
 !.dev.vars.example
 

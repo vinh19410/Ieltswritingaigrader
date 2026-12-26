@@ -1,0 +1,254 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { TARGETS, readResources, renderConfig, runApiDeploy } from '../deploy-api-worker.mjs';
+import {
+  PRODUCTION_API_ORIGIN,
+  PRODUCTION_WEB_ORIGIN,
+  PRODUCTION_WORKER,
+  runProductionWebDeploy,
+} from '../deploy-web-production.mjs';
+import { resolveReleaseVersion } from '../next-release-version.mjs';
+
+const REPO = fileURLToPath(new URL('../..', import.meta.url));
+const TEMPLATE = readFileSync(path.join(REPO, 'apps/api-worker/wrangler.toml'), 'utf8');
+const HEAD = 'a'.repeat(40);
+const RUNNING = 'b'.repeat(40);
+const SECRET = 'not-for-the-log';
+const STAGING = {
+  RELEASE_VERSION: 'v0.0.71',
+  D1_DATABASE_ID: '11111111-2222-3333-4444-555555555555',
+  LEADERBOARD_KV_ID: 'c'.repeat(32),
+  CLOUDFLARE_API_TOKEN: SECRET,
+};
+const PRODUCTION = {
+  ...STAGING,
+  D1_DATABASE_NAME: 'writebuddy-db',
+  R2_BUCKET_NAME: 'writebuddy-media',
+  EVENTS_QUEUE_NAME: 'writebuddy-events',
+  EVENTS_DLQ_NAME: 'writebuddy-events-dlq',
+};
+
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
+
+function tempRoot(t) {
+  const root = mkdtempSync(path.join(tmpdir(), 'release-pipeline-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  return root;
+}
+
+test('versions: first release, next patch, a higher package.json and a repeated run', () => {
+  const next = (packageVersion, allTags, commitTags = []) =>
+    resolveReleaseVersion({ packageVersion, allTags, commitTags });
+
+  assert.equal(next('0.0.71', []), 'v0.0.71');
+  assert.equal(next('0.0.71', ['v0.0.71']), 'v0.0.72');
+  assert.equal(next('0.0.71', ['v0.0.9', 'v0.0.100', 'v0.0.99']), 'v0.0.101');
+  assert.equal(next('0.1.0', ['v0.0.100']), 'v0.1.0');
+  assert.equal(next('0.0.71', ['v0.0.71', 'v0.0.72'], ['v0.0.71']), 'v0.0.71');
+  assert.equal(next('0.0.71', ['v0.0.71-beta', 'vnext']), 'v0.0.71');
+  assert.throws(() => next('0.1', []), /MAJOR\.MINOR\.PATCH/);
+});
+
+test('the production config shares no resource with Staging', () => {
+  const staging = renderConfig(TEMPLATE, 'staging', readResources('staging', STAGING));
+  const production = renderConfig(TEMPLATE, 'production', readResources('production', PRODUCTION));
+
+  assert.match(staging, /^name = "writebuddy-api-worker-staging"$/m);
+  assert.match(production, /^name = "writebuddy-api-worker"$/m);
+  assert.doesNotMatch(production, /staging/i);
+  for (const config of [staging, production]) assert.doesNotMatch(config, /0{8}/);
+  const values = (config, key) => [...config.matchAll(new RegExp(`^${key} = "(.*)"$`, 'gm'))].map((match) => match[1]);
+  for (const key of ['database_name', 'bucket_name', 'queue', 'dead_letter_queue', 'namespace_id']) {
+    assert.ok(values(production, key).length > 0, key);
+    assert.ok(!values(staging, key).some((value) => values(production, key).includes(value)), key);
+  }
+  assert.ok(values(production, 'name').includes('grading-workflow-production'));
+});
+
+test('missing, placeholder and Staging resources are refused', () => {
+  const production = (over) => () => readResources('production', { ...PRODUCTION, ...over });
+  assert.throws(production({ D1_DATABASE_ID: '' }), /D1_DATABASE_ID is not set/);
+  assert.throws(production({ D1_DATABASE_ID: '00000000-0000-0000-0000-000000000000' }), /placeholder/);
+  assert.throws(production({ LEADERBOARD_KV_ID: '0'.repeat(32) }), /placeholder/);
+  assert.throws(production({ D1_DATABASE_NAME: 'writebuddy-db-staging' }), /Staging resource/);
+  assert.throws(production({ R2_BUCKET_NAME: 'a"\nname = "x' }), /unexpected format/);
+  assert.throws(production({ EVENTS_DLQ_NAME: 'writebuddy-events' }), /must differ/);
+  assert.throws(() => renderConfig('name = "other"', 'staging', readResources('staging', STAGING)), /expected 1/);
+});
+
+/** Runs the API release with fake commands and answers. */
+async function releaseApi(t, target, over = {}) {
+  const root = tempRoot(t);
+  mkdirSync(path.join(root, 'apps/api-worker'), { recursive: true });
+  writeFileSync(path.join(root, 'apps/api-worker/wrangler.toml'), TEMPLATE);
+  const calls = [];
+  const output = [];
+  let deployed = false;
+  const run = (command, args, { env }) => {
+    const line = [command, ...args].join(' ');
+    if (line === 'git rev-parse HEAD') return { code: 0, stdout: `${HEAD}\n` };
+    if (line.startsWith('git merge-base')) return { code: over.ancestor ?? 0, stdout: '' };
+    calls.push({ line, env });
+    if (line.includes('time-travel')) return { code: 0, stdout: over.bookmark ?? '{"bookmark":"0000-ab-cd"}' };
+    if (line.includes('migrations apply')) return { code: over.migrateCode ?? 0, stdout: '' };
+    if (line.includes('--keep-vars')) deployed = true;
+    return { code: 0, stdout: '' };
+  };
+  const fetchImpl = async (url) => {
+    assert.ok(url.startsWith(`${TARGETS[target].origin}/`), url);
+    if (url.endsWith('/version')) {
+      if (deployed && !over.stuck) return json({ version: '0.0.71', gitSha: HEAD });
+      return over.running === null ? json({}, 404) : json({ version: '0.0.70', gitSha: RUNNING });
+    }
+    return json(url.endsWith('/health') ? { status: over.health ?? 'ok' } : { ok: true });
+  };
+  const log = (line) => output.push(line);
+  const code = await runApiDeploy([target, ...(over.flags ?? ['--deploy'])], over.env ?? PRODUCTION, {
+    root, run, fetchImpl, sleep: async () => {}, attempts: 2, now: () => new Date('2026-12-26T00:00:00Z'), log, logError: log,
+  });
+  return { code, calls, output: output.join('\n'), did: (text) => calls.some(({ line }) => line.includes(text)) };
+}
+
+test('the API release bundles, saves a restore point, migrates, then deploys the exact version', async (t) => {
+  const env = { ...PRODUCTION, CLOUDFLARE_ENV: 'x', WRANGLER_CI_OVERRIDE_NAME: 'y' };
+  const result = await releaseApi(t, 'production', { env });
+
+  assert.equal(result.code, 0, result.output);
+  const steps = ['--dry-run', 'time-travel info writebuddy-db', 'migrations apply writebuddy-db --remote', '--keep-vars'];
+  assert.equal(result.calls.length, steps.length);
+  steps.forEach((text, index) => assert.ok(result.calls[index].line.includes(text), text));
+  for (const { line, env: used } of result.calls) {
+    assert.match(line, /--config \S+wrangler\.deploy\.toml$/);
+    assert.ok(!('CLOUDFLARE_ENV' in used) && !('WRANGLER_CI_OVERRIDE_NAME' in used));
+  }
+  assert.ok(result.did(`--var APP_VERSION:0.0.71 --var GIT_SHA:${HEAD}`));
+  assert.ok(result.output.includes('0000-ab-cd') && !result.output.includes(SECRET));
+});
+
+test('without --deploy the API is only bundled', async (t) => {
+  const result = await releaseApi(t, 'staging', { flags: [] });
+  assert.equal(result.code, 0, result.output);
+  assert.equal(result.calls.length, 1);
+});
+
+test('the API release stops at the first problem', async (t) => {
+  const unversioned = await releaseApi(t, 'production', { env: { ...PRODUCTION, RELEASE_VERSION: 'latest' } });
+  assert.equal(unversioned.code, 1);
+  assert.equal(unversioned.calls.length, 0);
+
+  const noBookmark = await releaseApi(t, 'production', { bookmark: '{}' });
+  assert.equal(noBookmark.code, 1);
+  assert.ok(!noBookmark.did('migrations apply'));
+
+  const badMigration = await releaseApi(t, 'production', { migrateCode: 1 });
+  assert.equal(badMigration.code, 1);
+  assert.ok(!badMigration.did('--keep-vars'));
+
+  assert.equal((await releaseApi(t, 'production', { stuck: true })).code, 1);
+  assert.equal((await releaseApi(t, 'production', { health: 'error' })).code, 1);
+});
+
+test('only Staging refuses to go back; a first production release has nothing to compare', async (t) => {
+  const staging = await releaseApi(t, 'staging', { ancestor: 1 });
+  assert.equal(staging.code, 1);
+  assert.equal(staging.calls.length, 0);
+  assert.equal((await releaseApi(t, 'production', { ancestor: 1 })).code, 0);
+  assert.equal((await releaseApi(t, 'production', { running: null })).code, 0);
+});
+
+/** Runs the production web release with a fake build. */
+async function releaseWeb(t, over = {}) {
+  const root = tempRoot(t);
+  const dist = path.join(root, 'apps/web/dist');
+  const calls = [];
+  const output = [];
+  const backends = [];
+  const run = (command, args) => {
+    const line = [command, ...args].join(' ');
+    if (line === 'git rev-parse HEAD') return { code: 0, stdout: `${HEAD}\n` };
+    calls.push(line);
+    if (line.endsWith('@writebuddy/web build')) {
+      mkdirSync(dist, { recursive: true });
+      writeFileSync(path.join(dist, 'index.html'), '<div id="root"></div>');
+      writeFileSync(path.join(dist, 'app.js'), over.bundle ?? `fetch("${PRODUCTION_API_ORIGIN}")`);
+    }
+    return { code: 0, stdout: '' };
+  };
+  const log = (line) => output.push(line);
+  const code = await runProductionWebDeploy(over.args ?? ['--deploy'], { RELEASE_VERSION: 'v0.0.71' }, {
+    root, run, sleep: async () => {}, attempts: 2, log, logError: log,
+    assertBackend: async (env) => {
+      backends.push(env);
+      if (over.backendError) throw new Error(over.backendError);
+    },
+    fetchImpl: async (url) => {
+      assert.equal(url, `${PRODUCTION_WEB_ORIGIN}/build-info.json`);
+      return over.spa ? new Response('<!DOCTYPE html>') : json({ commit: HEAD });
+    },
+  });
+  return { code, calls, backends, dist, output: output.join('\n') };
+}
+
+test('the production web release targets the Worker behind writebuddy.io.vn', async (t) => {
+  const result = await releaseWeb(t);
+  assert.equal(result.code, 0, result.output);
+  assert.equal(result.calls.length, 2);
+  assert.ok(result.calls[1].includes(`--name ${PRODUCTION_WORKER} --tag v0.0.71`));
+  assert.deepEqual(result.backends, [
+    { VITE_API_URL: PRODUCTION_API_ORIGIN, WEB_AUTH_GUARD_API_URL: TARGETS.production.origin },
+  ]);
+  const info = JSON.parse(readFileSync(path.join(result.dist, 'build-info.json'), 'utf8'));
+  assert.equal(info.version, '0.0.71');
+  assert.equal(info.commit, HEAD);
+});
+
+test('the production web release is refused for a Clerk API or a bundle that calls Staging', async (t) => {
+  assert.deepEqual((await releaseWeb(t, { backendError: 'HTTP 404' })).calls, []);
+  const staging = await releaseWeb(t, { bundle: `"${PRODUCTION_API_ORIGIN}" "${TARGETS.staging.origin}"` });
+  assert.equal(staging.code, 1);
+  assert.equal(staging.calls.length, 1);
+  assert.equal((await releaseWeb(t, { bundle: '' })).code, 1);
+  assert.equal((await releaseWeb(t, { spa: true })).code, 1);
+  assert.equal((await releaseWeb(t, { args: [] })).calls.length, 1);
+});
+
+test('workflows: tag after the Staging checks, approve before production secrets', () => {
+  const read = (name) => readFileSync(path.join(REPO, '.github/workflows', name), 'utf8');
+  const inOrder = (text, parts) => {
+    let from = 0;
+    for (const part of parts) {
+      const at = text.indexOf(part, from);
+      assert.notEqual(at, -1, `missing or out of order: ${part}`);
+      from = at + part.length;
+    }
+  };
+
+  inOrder(read('deploy-staging.yml'), [
+    '      - develop',
+    'needs: checks',
+    'name: staging',
+    'deploy-api-worker.mjs staging --deploy',
+    'deploy-web-staging.mjs --deploy',
+    'build-info.json',
+    'git push origin "refs/tags/${RELEASE_VERSION}"',
+  ]);
+
+  const production = read('deploy-production.yml');
+  inOrder(production, [
+    'PRODUCTION_CLOUDFLARE_ENABLED',
+    'required_reviewers',
+    'deploy-staging.yml/runs?branch=develop&event=push&status=success',
+    'needs: verify',
+    'name: production',
+    'ref: ${{ needs.verify.outputs.sha }}',
+    'deploy-api-worker.mjs production --deploy',
+    'deploy-web-production.mjs --deploy',
+  ]);
+  assert.doesNotMatch(production.slice(0, production.indexOf('needs: verify')), /secrets\./);
+  // Triggers other than a manual run would skip choosing a version.
+  assert.doesNotMatch(production, /^ {2}(?:push|pull_request|schedule):/m);
+});

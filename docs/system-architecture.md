@@ -234,7 +234,8 @@ This section describes the legacy `apps/api`. On `apps/api-worker` the same env 
 ### Deployment Layer
 
 - `apps/api/Dockerfile` builds the contracts package, builds `@writebuddy/api`, and uses `pnpm deploy --filter @writebuddy/api --prod --legacy` for a pruned production image.
-- `.github/workflows/deploy-api.yml` separates publication from rollout. API/package/workspace pushes to `main` run `pnpm run test:ci`, publish `latest` plus an immutable SHA tag for `linux/amd64`, then auto-deploy that SHA when `PRODUCTION_MONGODB_DB_NAME` is set. Manual dispatch still redeploys an already-published SHA with explicit DB confirmation. Both paths pull the SHA image, confirm the Compose DB name, deploy with a temporary rollback tag, then check `/health` and commit `/version` only. Vocabulary migration and sample-framework prewarm remain operator/runbook work outside the deploy job.
+- `.github/workflows/deploy-staging.yml` releases `apps/api-worker` and `apps/web` to Staging on every push to `develop` and tags the commit `vX.Y.Z` once Staging serves it. `deploy-production.yml` releases one such tag after approval. Flow and setup: [deployment guide](./deployment-guide.md#staging-and-production-releases).
+- `.github/workflows/deploy-api.yml` is manual only and redeploys an existing legacy API image to the VPS: pull the SHA image, confirm the Compose DB name, deploy with a temporary rollback tag, then check `/health` and commit `/version`.
 - `deploy/vps-docker-compose.yml` is the production VPS template for the API and MongoDB, and binds the API to `127.0.0.1:${API_HOST_PORT:-9001}:9001`. Payment SSE signaling and leaderboard caching are process-local; do not run multiple API replicas without a replacement cross-process transport.
 - `/opt/writebuddy/.env` remains operator-managed and must not be committed.
 

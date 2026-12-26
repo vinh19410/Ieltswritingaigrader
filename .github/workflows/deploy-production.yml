@@ -1,0 +1,138 @@
+name: Deploy production
+run-name: Deploy ${{ inputs.version }} to production
+
+# Releases a version that already passed Staging. An older version is also
+# accepted, which is how production is rolled back.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version tag created by Deploy staging, for example v0.0.71
+        required: true
+        type: string
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify the version
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # Staging runs and the environment's protection rules
+    env:
+      VERSION: ${{ inputs.version }}
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Check that production may be deployed
+        env:
+          ENABLED: ${{ vars.PRODUCTION_CLOUDFLARE_ENABLED }}
+        run: |
+          if [ "$ENABLED" != "true" ]; then
+            echo "::error::Production still runs the VPS API with Clerk. Set the repository variable PRODUCTION_CLOUDFLARE_ENABLED to true during the cutover."
+            exit 1
+          fi
+          if ! [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The version must look like v0.0.71."
+            exit 1
+          fi
+
+      - name: Check that someone has to approve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # GitHub creates a missing environment without any protection, which would skip the approval.
+          reviewers="$(gh api "repos/${GITHUB_REPOSITORY}/environments/production" \
+            --jq '[.protection_rules[] | select(.type == "required_reviewers")] | length')" || reviewers=0
+          if [ "$reviewers" != "1" ]; then
+            echo "::error::The production environment has no required reviewers."
+            exit 1
+          fi
+
+      - name: Checkout the version
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.version }}
+          persist-credentials: false
+
+      - name: Check that the version passed Staging
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha="$(git rev-parse HEAD)"
+          runs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/deploy-staging.yml/runs?branch=develop&event=push&status=success&head_sha=${sha}" \
+            --jq '.total_count')"
+          if [ "$runs" = "0" ]; then
+            echo "::error::${VERSION} (${sha}) has no successful Deploy staging run."
+            exit 1
+          fi
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Production ${VERSION}"
+            echo "- Commit: \`${sha}\`"
+            echo "- Running now: \`$(curl -fsS --max-time 10 https://writebuddy.io.vn/build-info.json | jq -r '.version // "unknown"' 2>/dev/null || echo unknown)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production # waits here for approval
+      url: https://writebuddy.io.vn
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+    steps:
+      - name: Checkout the approved commit
+        uses: actions/checkout@v7
+        with:
+          # The commit, not the tag: a tag moved while waiting for approval changes nothing.
+          ref: ${{ needs.verify.outputs.sha }}
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared packages
+        run: pnpm exec turbo run build --filter='@writebuddy/api-worker^...'
+
+      - name: Migrate D1 and deploy the API
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+          D1_DATABASE_NAME: ${{ vars.D1_DATABASE_NAME }}
+          LEADERBOARD_KV_ID: ${{ vars.LEADERBOARD_KV_ID }}
+          R2_BUCKET_NAME: ${{ vars.R2_BUCKET_NAME }}
+          EVENTS_QUEUE_NAME: ${{ vars.EVENTS_QUEUE_NAME }}
+          EVENTS_DLQ_NAME: ${{ vars.EVENTS_DLQ_NAME }}
+        run: node scripts/deploy-api-worker.mjs production --deploy
+
+      - name: Deploy the web app
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+          VITE_GOOGLE_SIGN_IN_ENABLED: ${{ vars.VITE_GOOGLE_SIGN_IN_ENABLED }}
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+          VITE_FB_PIXEL_ID: ${{ vars.VITE_FB_PIXEL_ID }}
+          VITE_PAYWALL_DISABLED: ${{ vars.VITE_PAYWALL_DISABLED }}
+        run: node scripts/deploy-web-production.mjs --deploy

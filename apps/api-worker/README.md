@@ -28,7 +28,7 @@ Cloudflare Workers API runtime cho WriteBuddy, thay thế backend NestJS + Mongo
 Đối chiếu 1-1 với [`apps/api-worker/wrangler.toml`](./wrangler.toml) và [`apps/api-worker/src/env.ts`](./src/env.ts):
 
 > [!IMPORTANT]
-> Trong `apps/api-worker/wrangler.toml`, `database_id` (`00000000-0000-0000-0000-000000000000`) và `LEADERBOARD_KV` `id` (`00000000000000000000000000000000`) đang là **placeholder**. Phải thay bằng ID tài nguyên Cloudflare Staging/Prod thật trước khi deploy.
+> Trong `apps/api-worker/wrangler.toml`, `database_id` (`00000000-0000-0000-0000-000000000000`) và `LEADERBOARD_KV` `id` (`00000000000000000000000000000000`) đang là **placeholder**. Không commit ID thật: workflow điền ID từ biến của từng GitHub environment qua `scripts/deploy-api-worker.mjs`. Xem [Staging and production releases](../../docs/deployment-guide.md#staging-and-production-releases).
 
 ### Cloudflare Bindings (`wrangler.toml` & `WorkerEnv`)
 
