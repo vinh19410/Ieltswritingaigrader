@@ -106,7 +106,7 @@ Toàn bộ route được mount trong `createApp()` tại [`apps/api-worker/src/
 
 ---
 
-## 4. Hướng Dẫn Chạy Localhost (`:9001` API + `:9000` Web)
+## 4. Hướng Dẫn Chạy Localhost (`:9201` API + `:9200` Web)
 
 ### Thiết lập lần đầu
 
@@ -117,7 +117,7 @@ cp apps/api-worker/.dev.vars.example apps/api-worker/.dev.vars
 # 2. Áp dụng migration D1 local & seed dữ liệu mẫu (idempotent, chạy lại an toàn)
 pnpm run db:local:setup
 
-# 3. Chạy đồng thời apps/web (http://localhost:9000) và apps/api-worker (http://localhost:9001)
+# 3. Chạy đồng thời apps/web (http://localhost:9200) và apps/api-worker (http://localhost:9201)
 pnpm dev
 ```
 
@@ -139,7 +139,7 @@ pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts run \
 ### Tùy chọn: Kiểm thử SePay Webhook local
 
 ```bash
-curl -i -X POST http://localhost:9001/payment/webhook/sepay \
+curl -i -X POST http://localhost:9201/payment/webhook/sepay \
   -H "Authorization: Apikey local-sepay-dev-secret" \
   -H "Content-Type: application/json" \
   -d '{
@@ -157,7 +157,7 @@ curl -i -X POST http://localhost:9001/payment/webhook/sepay \
 ### Lệnh Phát Triển & Kiểm Thử
 
 ```bash
-# Local dev riêng api-worker (port 9001, D1/R2/KV local)
+# Local dev riêng api-worker (port 9201, D1/R2/KV local)
 pnpm --filter @writebuddy/api-worker dev
 
 # Setup D1 local (migrate + seed)

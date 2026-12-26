@@ -148,7 +148,7 @@ for (const [name, over, reason, built = false] of [
   ['a failed build', { buildCode: 2 }, /exit code 2/, true],
   ['a build without index.html', { files: { 'assets/app.js': STAGING_API_ORIGIN } }, /no index\.html/, true],
   ['a build that calls production', bundle('https://api.writebuddy.io.vn'), /"api\.writebuddy\.io\.vn" in assets/, true],
-  ['a build that calls localhost', bundle('http://localhost:9001'), /"localhost:9001"/, true],
+  ['a build that calls localhost', bundle('http://localhost:9201'), /"localhost:9201"/, true],
   ['a build that never calls Staging', { files: { 'index.html': '' } }, /never mentions/, true],
   ['a build that changes tracked files', { gitStatus: ['', ' M routeTree.gen.ts'] }, /uncommitted/, true],
 ]) {

@@ -39,7 +39,7 @@ export default defineConfig({
     },
   },
   server: {
-    port: 9000,
+    port: 9200,
     strictPort: true,
   },
 

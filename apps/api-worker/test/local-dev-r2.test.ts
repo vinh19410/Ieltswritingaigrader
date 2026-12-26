@@ -34,7 +34,7 @@ const localEnv = (overrides: Partial<WorkerEnv> = {}): WorkerEnv =>
   ({
     ...env,
     LOCAL_DEV_MODE: 'true',
-    R2_PUBLIC_URL: 'http://localhost:9001/media',
+    R2_PUBLIC_URL: 'http://localhost:9201/media',
     R2_ACCOUNT_ID: '',
     R2_BUCKET_NAME: '',
     R2_ACCESS_KEY_ID: '',
@@ -52,7 +52,7 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
     const prodEnv = localEnv({ LOCAL_DEV_MODE: undefined });
 
     const presignRes = await app.fetch(
-      new Request('http://localhost:9001/uploads/presign', {
+      new Request('http://localhost:9201/uploads/presign', {
         method: 'POST',
         headers: AUTH_JSON,
         body: JSON.stringify({ filename: 'scan.png', contentType: 'image/png', sizeBytes: PNG_BYTES.byteLength }),
@@ -62,7 +62,7 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
     expect(presignRes.status).toBe(503);
 
     const putRes = await app.fetch(
-      new Request('http://localhost:9001/uploads/local-put?key=tmp/grading-uploads/user_fc/a.png', {
+      new Request('http://localhost:9201/uploads/local-put?key=tmp/grading-uploads/user_fc/a.png', {
         method: 'PUT',
         headers: { 'Content-Type': 'image/png' },
         body: PNG_BYTES,
@@ -75,7 +75,7 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
       httpMetadata: { contentType: 'image/png' },
     });
     const mediaRes = await app.fetch(
-      new Request('http://localhost:9001/media/writing-questions/manual/fc.png'),
+      new Request('http://localhost:9201/media/writing-questions/manual/fc.png'),
       prodEnv,
     );
     expect(mediaRes.status).toBe(404);
@@ -90,18 +90,18 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
     ).rejects.toMatchObject({ status: 503 });
 
     const vh = await resolveVisualHashStream(
-      'http://localhost:9001/media/writing-questions/manual/fc.png',
-      { defaultHosts: ['cms.youpass.vn'], r2PublicUrl: 'http://localhost:9001/media' },
+      'http://localhost:9201/media/writing-questions/manual/fc.png',
+      { defaultHosts: ['cms.youpass.vn'], r2PublicUrl: 'http://localhost:9201/media' },
       async () => { throw new Error('must not fetch'); },
       { enabled: false, bucket: env.R2_BUCKET },
     );
     expect(vh).toBeUndefined();
 
     expect(() =>
-      validateWatermarkSourceUrl('http://localhost:9001/media/writing-questions/manual/fc.png', prodEnv),
+      validateWatermarkSourceUrl('http://localhost:9201/media/writing-questions/manual/fc.png', prodEnv),
     ).toThrow();
     await expect(
-      downloadBoundedSourceImage('http://localhost:9001/media/writing-questions/manual/fc.png', prodEnv),
+      downloadBoundedSourceImage('http://localhost:9201/media/writing-questions/manual/fc.png', prodEnv),
     ).rejects.toMatchObject({ status: 400 });
   });
 
@@ -116,7 +116,7 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
     const testEnv = localEnv();
 
     const presignRes = await app.fetch(
-      new Request('http://localhost:9001/uploads/presign', {
+      new Request('http://localhost:9201/uploads/presign', {
         method: 'POST',
         headers: AUTH_JSON,
         body: JSON.stringify({ filename: 'essay.png', contentType: 'image/png', sizeBytes: PNG_BYTES.byteLength }),
@@ -212,7 +212,7 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
 
     // Full POST /grading/from-file -> workflow execution succeeds
     const submitRes = await app.fetch(
-      new Request('http://localhost:9001/grading/from-file', {
+      new Request('http://localhost:9201/grading/from-file', {
         method: 'POST',
         headers: { ...AUTH_JSON, 'Idempotency-Key': 'local-put-grade-1' },
         body: JSON.stringify({
@@ -254,7 +254,7 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
     });
 
     const ok = await app.fetch(
-      new Request('http://localhost:9001/media/writing-questions/manual/chart1.png'),
+      new Request('http://localhost:9201/media/writing-questions/manual/chart1.png'),
       testEnv,
     );
     expect(ok.status).toBe(200);
@@ -264,16 +264,16 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
     expect(new Uint8Array(await ok.arrayBuffer())).toEqual(PNG_BYTES);
 
     expect(
-      (await app.fetch(new Request('http://localhost:9001/media/tmp/grading-uploads/user_1/private.png'), testEnv)).status,
+      (await app.fetch(new Request('http://localhost:9201/media/tmp/grading-uploads/user_1/private.png'), testEnv)).status,
     ).toBe(404);
     expect(
-      (await app.fetch(new Request('http://localhost:9001/media/writing-questions/%2e%2e/tmp/grading-uploads/user_1/private.png'), testEnv)).status,
+      (await app.fetch(new Request('http://localhost:9201/media/writing-questions/%2e%2e/tmp/grading-uploads/user_1/private.png'), testEnv)).status,
     ).toBe(404);
     expect(
-      (await app.fetch(new Request('http://localhost:9001/media/writing-questions//chart1.png'), testEnv)).status,
+      (await app.fetch(new Request('http://localhost:9201/media/writing-questions//chart1.png'), testEnv)).status,
     ).toBe(404);
     expect(
-      (await app.fetch(new Request('http://localhost:9001/media/writing-questions/%252e%252e/tmp/grading-uploads/user_1/private.png'), testEnv)).status,
+      (await app.fetch(new Request('http://localhost:9201/media/writing-questions/%252e%252e/tmp/grading-uploads/user_1/private.png'), testEnv)).status,
     ).toBe(404);
     expect(
       (await app.fetch(new Request('https://api.writebuddy.io.vn/media/writing-questions/manual/chart1.png'), testEnv)).status,
@@ -283,7 +283,7 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
   it('reads directly from R2 in resolveVisualHashStream and remove-watermark-io in local dev without self-fetch', async () => {
     const testEnv = localEnv();
     const key = 'writing-questions/manual/direct-read.png';
-    const mediaUrl = `http://localhost:9001/media/${key}`;
+    const mediaUrl = `http://localhost:9201/media/${key}`;
     await env.R2_BUCKET!.put(key, PNG_BYTES, { httpMetadata: { contentType: 'image/png' } });
 
     const forbiddenFetch = async () => {
@@ -292,7 +292,7 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
 
     const visual = await resolveVisualHashStream(
       mediaUrl,
-      { defaultHosts: ['cms.youpass.vn'], r2PublicUrl: 'http://localhost:9001/media' },
+      { defaultHosts: ['cms.youpass.vn'], r2PublicUrl: 'http://localhost:9201/media' },
       forbiddenFetch,
       { enabled: true, bucket: env.R2_BUCKET },
     );
@@ -314,10 +314,10 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
 
     // Missing R2 key -> 502; tmp/* key rejected -> 400
     await expect(
-      downloadBoundedSourceImage('http://localhost:9001/media/writing-questions/manual/missing.png', testEnv, forbiddenFetch),
+      downloadBoundedSourceImage('http://localhost:9201/media/writing-questions/manual/missing.png', testEnv, forbiddenFetch),
     ).rejects.toMatchObject({ status: 502 });
     expect(() =>
-      validateWatermarkSourceUrl('http://localhost:9001/media/tmp/grading-uploads/user_1/a.png', testEnv),
+      validateWatermarkSourceUrl('http://localhost:9201/media/tmp/grading-uploads/user_1/a.png', testEnv),
     ).toThrow();
   });
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useUser } from '../auth/auth-context';
 
 const LS_KEY = 'wb_email_captured';
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9001';
+const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9201';
 
 export function useEmailCapture() {
   const { isSignedIn, isLoaded } = useUser();

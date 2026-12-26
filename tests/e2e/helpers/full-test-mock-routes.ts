@@ -177,7 +177,7 @@ export async function installFullTestMocks(page: Page, options?: { submitDelayMs
     window.localStorage.setItem(tokenKey, 'e2e-mock-token');
   }, AUTH_TOKEN_STORAGE_KEY);
 
-  await page.route('http://localhost:9001/**', async (route) => {
+  await page.route('http://localhost:9201/**', async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: corsHeaders });
     const url = new URL(route.request().url());
     const json = (body: unknown, extraHeaders?: Record<string, string>) =>

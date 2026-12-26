@@ -200,7 +200,7 @@ flowchart TD
 - `pnpm --filter @writebuddy/api eval:grading -- --input src/grading-evals/fixtures/sample-cases.json --dry-run` validates smoke fixtures without calling OpenAI.
 - `pnpm --filter @writebuddy/api eval:grading -- --input <file> --models <a,b>` runs provider-backed offline comparisons when the OpenAI API key is configured.
 - `pnpm --filter @writebuddy/api score:grading-eval -- --input <cases.json> --runs <output.jsonl> --report-dir <dir>` scores saved runs into Markdown, CSV, and JSON reports.
-- Local development defaults the API to port `9001`.
+- Local development defaults the API to port `9201`.
 - The API needs MongoDB and OpenAI env values for full local grading behavior.
 - Dev/prod DB boundary: local dev reads `MONGODB_URI` from `apps/api/.env`/root `.env` and must target a dedicated dev database (local Docker or a separate dev Atlas cluster), never the production cluster. Production never reads these files — Render injects env at runtime (`MONGODB_URI` `sync:false`), the API Dockerfile strips `.env*`, and the VPS uses a server-side `env_file` — so repointing local `.env` isolates dev without touching prod. Seed dev from the committed `dump/` via `mongorestore` (see README "Dev Database"). This isolation covers MongoDB only; SePay/Cloudflare Email Service/R2 dev tokens may still be shared with prod until separately split.
 

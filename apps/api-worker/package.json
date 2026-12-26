@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "wrangler deploy --dry-run --outdir dist",
-    "dev": "wrangler dev --port 9001 --local",
+    "dev": "wrangler dev --port 9201 --local",
     "db:migrate:local": "wrangler d1 migrations apply DB --local -y",
     "db:seed:local": "wrangler d1 execute DB --local -y --file=./scripts/seed-local-d1.sql",
     "db:setup:local": "pnpm run db:migrate:local && pnpm run db:seed:local",

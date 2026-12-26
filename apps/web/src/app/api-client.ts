@@ -10,7 +10,7 @@ import {
 import { useMaintenanceStore, type RuntimeMaintenancePayload } from './maintenance-store'
 import { submitFileGradingWithPresign } from './r2-presigned-upload'
 
-export const API_BASE_URL = import.meta.env?.VITE_API_URL ?? 'http://localhost:9001'
+export const API_BASE_URL = import.meta.env?.VITE_API_URL ?? 'http://localhost:9201'
 
 type TokenGetter = () => Promise<string | null>
 let tokenGetter: TokenGetter | null = null
