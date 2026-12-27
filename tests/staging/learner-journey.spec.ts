@@ -29,13 +29,14 @@ test('signs in, stays signed in after a reload, and signs out', async ({ page })
 });
 
 test('lists the question bank and opens a question with its own guide and collocations', async ({ page }) => {
-  await signIn(page);
   // The list falls back to built-in questions when the API fails, so check the answer itself.
-  const bank = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === '/writing-questions' && response.request().method() === 'GET',
-  );
-  await page.reload();
-  const answer = await bank;
+  // Do not reload in between: the browser drops the answers of the page it leaves.
+  const [answer] = await Promise.all([
+    page.waitForResponse(
+      (response) => new URL(response.url()).pathname === '/writing-questions' && response.request().method() === 'GET',
+    ),
+    signIn(page),
+  ]);
   expect(answer.status(), 'GET /writing-questions').toBe(200);
   const { items } = (await answer.json()) as { items: { title: string }[] };
   expect(items.length).toBeGreaterThan(0);
