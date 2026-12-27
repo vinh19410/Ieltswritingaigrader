@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { UserRound } from "lucide-react";
-import type { ShareCommentIdentityMode } from "@writebuddy/contracts";
+import type { ShareCommentIdentityMode, ShareCommentList } from "@writebuddy/contracts";
 import { createSharedComment, deleteSharedComment, updateSharedComment } from "../api-client";
 import { sharedCommentsQueryOptions } from "../server-state-query-options";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -31,8 +31,9 @@ export function SharedCommentsSection({
 
   const { data, isLoading, isError } = useQuery(sharedCommentsQueryOptions(shareToken, page));
 
+  const commentsKey = ["shared-comments", shareToken];
   const invalidate = async () => {
-    await queryClient.invalidateQueries({ queryKey: ["shared-comments", shareToken] });
+    await queryClient.invalidateQueries({ queryKey: commentsKey });
   };
 
   const createMutation = useMutation({
@@ -44,10 +45,15 @@ export function SharedCommentsSection({
   });
 
   const updateMutation = useMutation({
-    mutationFn: () => updateSharedComment(shareToken, editingId!, { content: editingContent }),
-    onSuccess: async () => {
-      setEditingId(null);
-      setEditingContent("");
+    mutationFn: ({ commentId, content }: { commentId: string; content: string }) =>
+      updateSharedComment(shareToken, commentId, { content }),
+    onSuccess: async (updated) => {
+      // A list request still in flight may hold the old text.
+      await queryClient.cancelQueries({ queryKey: commentsKey });
+      queryClient.setQueriesData<ShareCommentList>({ queryKey: commentsKey }, (list) =>
+        list && { ...list, items: list.items.map((item) => (item.id === updated.id ? updated : item)) },
+      );
+      setEditingId((current) => (current === updated.id ? null : current));
       await invalidate();
     },
   });
@@ -159,7 +165,7 @@ export function SharedCommentsSection({
                         size="sm"
                         className="pointer-coarse:h-11"
                         disabled={editingContent.trim().length === 0 || updateMutation.isPending}
-                        onClick={() => updateMutation.mutate()}
+                        onClick={() => updateMutation.mutate({ commentId: comment.id, content: editingContent })}
                       >
                         {t("share.save")}
                       </Button>
