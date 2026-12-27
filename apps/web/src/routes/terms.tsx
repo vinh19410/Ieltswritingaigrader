@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PRICING_TIERS } from "@writebuddy/contracts";
 import { MAIN_CONTENT_ID } from "../app/components/page-header";
 import { PublicPageHeader } from "../app/components/public-page-header";
 
@@ -53,7 +54,7 @@ function TermsPage() {
           <div>
             <h2 className="mb-2 text-lg leading-7 font-semibold text-foreground">5. Giới hạn sử dụng</h2>
             <p>
-              Tài khoản miễn phí được giới hạn 10 lượt chấm bài mỗi ngày. Chúng tôi
+              Tài khoản miễn phí được giới hạn {PRICING_TIERS.free.dailyGradingLimit} lượt chấm bài mỗi ngày. Chúng tôi
               có quyền thay đổi giới hạn này mà không cần thông báo trước.
             </p>
           </div>

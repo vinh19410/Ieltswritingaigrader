@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ESSAY_CONTENT_MAX_LENGTH, PRICING_TIERS, type EssayType } from "@writebuddy/contracts";
+import { ESSAY_CONTENT_MAX_LENGTH, type EssayType } from "@writebuddy/contracts";
 import { QuotaExceededError, submitFullTestForGrading } from "./api-client";
 import { trackOpenFullTest, useAppFlowStore, type EssaySubmissionPayload } from "./app-flow-store";
 import type { WritingQuestion } from "./components/writing-questions";
@@ -121,7 +121,7 @@ export function useFullTestSubmission({
       didSubmitRef.current = false;
       proctorRef.current?.cancelTeardown();
       if (error instanceof QuotaExceededError) {
-        setQuotaInfo({ remaining: 0, resetAt: error.resetAt, total: PRICING_TIERS.free.dailyGradingLimit });
+        setQuotaInfo({ remaining: 0, resetAt: error.resetAt, total: error.total });
         toast.error(t("submission:toast.quotaExceeded"));
       } else {
         showGradingErrorToast(t, error, [task1Payload.content, task2Payload.content]);

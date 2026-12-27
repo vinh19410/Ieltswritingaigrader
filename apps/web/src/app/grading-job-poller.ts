@@ -16,10 +16,12 @@ export interface QuotaInfo {
 
 export class QuotaExceededError extends Error {
   public resetAt: string
-  constructor(resetAt: string) {
+  public total: number
+  constructor(resetAt: string, total: number) {
     super('Đã hết lượt chấm hôm nay')
     this.name = 'QuotaExceededError'
     this.resetAt = resetAt
+    this.total = total
   }
 }
 
@@ -52,13 +54,20 @@ export class GradingStatusUnknownError extends Error {
   }
 }
 
+/** The user's daily total as the API reports it; the free plan's total when it reports none. */
+function parseDailyTotal(res: Response): number {
+  const raw = res.headers.get('X-RateLimit-Limit') ?? ''
+  const total = Number(raw)
+  return /^\d+$/.test(raw) && total > 0 ? total : PRICING_TIERS.free.dailyGradingLimit
+}
+
 export function parseQuotaHeaders(res: Response): QuotaInfo | null {
   const remaining = res.headers.get('X-RateLimit-Remaining')
   if (remaining === null) return null
   return {
     remaining: Number.parseInt(remaining, 10),
     resetAt: res.headers.get('X-RateLimit-Reset') ?? '',
-    total: PRICING_TIERS.free.dailyGradingLimit,
+    total: parseDailyTotal(res),
   }
 }
 
@@ -112,7 +121,7 @@ export async function throwSubmitHttpError(res: Response, fallbackPrefix: string
   if (res.status === 429) {
     const quotaErr = err as { code?: string; resetAt?: string }
     if (quotaErr.code === 'QUOTA_EXCEEDED' || quotaErr.code === 'DAILY_LIMIT_REACHED') {
-      throw new QuotaExceededError(quotaErr.resetAt ?? '')
+      throw new QuotaExceededError(quotaErr.resetAt ?? '', parseDailyTotal(res))
     }
   }
   const message = (err as { message?: string }).message

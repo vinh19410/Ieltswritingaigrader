@@ -18,15 +18,9 @@ import {
   upsertSurfaceRow,
   type SurfaceGenerateOptions,
 } from './learning-content-ai';
-import {
-  isTask1SurfaceStampCurrent,
-  requireTask1VisualInventory,
-} from './surface-task1-guard';
-import {
-  findPublishedQuestionRow,
-  findQuestionRowById,
-  type WritingQuestionRow,
-} from './writing-questions-service';
+import { isTask1SurfaceStampCurrent } from './surface-task1-guard';
+import { loadSurfaceQuestion } from './task1-visual-inventory-surface';
+import type { WritingQuestionRow } from './writing-questions-service';
 
 export const COLLOCATION_PROMPT_VERSION = '2026-08-15-v1';
 const MAX_COMPLETION_TOKENS = 6_000;
@@ -110,15 +104,13 @@ export async function getOrGenerateCollocations(
   deps?: WorkerDeps,
   options?: SurfaceGenerateOptions,
 ): Promise<CollocationSuggestionsResponse | null> {
-  const question = options?.allowUnpublished
-    ? await findQuestionRowById(readDb, questionId)
-    : await findPublishedQuestionRow(readDb, questionId);
-  if (!question) return null;
+  const loaded = await loadSurfaceQuestion(readDb, env, questionId, deps, options);
+  if (!loaded) return null;
+  const { question, inventory } = loaded;
   if (question.task !== 'task1' && question.task !== 'task2') {
     throw new Error(`Unsupported writing task "${question.task}"`);
   }
 
-  const inventory = requireTask1VisualInventory(question);
   const cached = await readSurfaceRow(readDb, questionId, 'collocations', COLLOCATION_PROMPT_VERSION);
 
   if (cached && !options?.force) {

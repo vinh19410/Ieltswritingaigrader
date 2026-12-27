@@ -4,7 +4,7 @@ import { writingQuestions, type WriteBuddyD1Db } from '@writebuddy/db-d1';
 import type { EssaySubmission } from '@writebuddy/contracts';
 import { normalizeWritingQuestionType } from '@writebuddy/domain';
 import type { WorkerEnv } from '../env';
-import { resolveVisualHashStream } from '../extraction/visual-hash-stream';
+import { resolveVisualHashStream, type VisualHashIdentity } from '../extraction/visual-hash-stream';
 import type { WorkerDeps } from '../types';
 import { isLocalDevEnabled } from '../utils/local-dev';
 
@@ -28,6 +28,25 @@ export function computeQuestionSourceHash(
       }),
     )
     .digest('hex');
+}
+
+/** Hashes a question image; undefined when its host is not allowed or it cannot be read. */
+export async function resolveTask1Image(
+  imageUrl: string,
+  env: WorkerEnv,
+  deps?: Pick<WorkerDeps, 'fetchFn' | 'resolveVisualHash'>,
+): Promise<VisualHashIdentity | undefined> {
+  if (deps?.resolveVisualHash) return deps.resolveVisualHash(imageUrl, env);
+  return resolveVisualHashStream(
+    imageUrl,
+    {
+      configuredHosts: env.SAMPLE_ESSAY_IMAGE_HOSTS,
+      defaultHosts: ['cms.youpass.vn'],
+      r2PublicUrl: env.R2_PUBLIC_URL,
+    },
+    deps?.fetchFn,
+    { enabled: isLocalDevEnabled(env), bucket: env.R2_BUCKET },
+  );
 }
 
 export async function resolveTask1VisualIdentity(
@@ -58,19 +77,7 @@ export async function resolveTask1VisualIdentity(
     return undefined;
   }
 
-  const visual = deps?.resolveVisualHash
-    ? await deps.resolveVisualHash(q.sourceImageUrl, env)
-    : await resolveVisualHashStream(
-        q.sourceImageUrl,
-        {
-          configuredHosts: env.SAMPLE_ESSAY_IMAGE_HOSTS,
-          defaultHosts: ['cms.youpass.vn'],
-          r2PublicUrl: env.R2_PUBLIC_URL,
-        },
-        deps?.fetchFn,
-        { enabled: isLocalDevEnabled(env), bucket: env.R2_BUCKET },
-      );
-
+  const visual = await resolveTask1Image(q.sourceImageUrl, env, deps);
   if (!visual) return undefined;
   return { hash: computeQuestionSourceHash(q, visual.url, visual.contentHash), url: visual.url };
 }

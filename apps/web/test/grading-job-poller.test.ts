@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { PRICING_TIERS } from '@writebuddy/contracts'
 import {
   GRADING_POLL_BACKOFF_MS,
   GradingJobFailedError,
   GradingRequestError,
   GradingStatusUnknownError,
   QuotaExceededError,
+  parseQuotaHeaders,
+  throwSubmitHttpError,
   submitAndPollJob,
   unwrapGradingResult,
 } from '../src/app/grading-job-poller.ts'
@@ -269,4 +272,35 @@ describe('grading-job-poller: outcome the learner is told', () => {
       isAbort,
     )
   })
+})
+
+describe('daily grading total', () => {
+  const planTotal = PRICING_TIERS.free.dailyGradingLimit
+  const cases: Array<[string, string | null, number]> = [
+    ['the total the API sends', '50', 50],
+    ['the plan total when the header is missing', null, planTotal],
+    ['the plan total when the header is empty', '', planTotal],
+    ['the plan total when the header is not a number', 'many', planTotal],
+    ['the plan total when the header is zero', '0', planTotal],
+    ['the plan total when the header is negative', '-5', planTotal],
+    ['the plan total when the header is a fraction', '2.5', planTotal],
+    ['the plan total when the header has trailing text', '50abc', planTotal],
+  ]
+
+  for (const [name, limit, total] of cases) {
+    const headers: Record<string, string> = { 'X-RateLimit-Remaining': '1' }
+    if (limit !== null) headers['X-RateLimit-Limit'] = limit
+
+    it(`reads ${name} from a grading answer`, () => {
+      assert.equal(parseQuotaHeaders(new Response(null, { headers }))?.total, total)
+    })
+
+    it(`carries ${name} on a used-up quota`, async () => {
+      const refused = Response.json({ code: 'QUOTA_EXCEEDED', resetAt: 'x' }, { status: 429, headers })
+      await assert.rejects(
+        throwSubmitHttpError(refused, 'Grading failed'),
+        (err: unknown) => err instanceof QuotaExceededError && err.total === total,
+      )
+    })
+  }
 })

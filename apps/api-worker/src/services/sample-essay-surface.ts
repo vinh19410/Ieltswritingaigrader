@@ -30,11 +30,7 @@ import {
   parseJsonSafe,
   tryParseCachedSampleEssay,
 } from './sample-essay-anchors';
-import { requireTask1VisualInventory } from './surface-task1-guard';
-import {
-  findPublishedQuestionRow,
-  findQuestionRowById,
-} from './writing-questions-service';
+import { loadSurfaceQuestion } from './task1-visual-inventory-surface';
 
 const MAX_COMPLETION_TOKENS = 8_000;
 const MIN_VERBATIM_COLLOCATIONS = 3;
@@ -46,16 +42,14 @@ export async function getOrGenerateSampleEssay(
   deps?: WorkerDeps,
   options?: SurfaceGenerateOptions,
 ): Promise<SampleEssayResponse | null> {
-  const question = options?.allowUnpublished
-    ? await findQuestionRowById(readDb, questionId)
-    : await findPublishedQuestionRow(readDb, questionId);
-  if (!question) return null;
+  const loaded = await loadSurfaceQuestion(readDb, env, questionId, deps, options);
+  if (!loaded) return null;
+  const { question, inventory } = loaded;
   if (question.task !== 'task1' && question.task !== 'task2') {
     throw new Error(`Unsupported writing task "${question.task}"`);
   }
 
   const task: IeltsWritingTask = question.task;
-  const inventory = requireTask1VisualInventory(question);
 
   const [initialSample, initialGuide, initialCollocations] = await Promise.all([
     readSurfaceRow(readDb, questionId, 'sample_essay', IELTS_WRITING_FRAMEWORK_VERSION),

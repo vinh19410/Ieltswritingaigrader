@@ -47,6 +47,13 @@ export interface ChatCompletionResult {
   usage?: ChatCompletionUsage;
 }
 
+export interface VisualInventoryLlmCallInput {
+  model: string;
+  system: string;
+  user: string;
+  imageUrl: string;
+}
+
 export interface PublicUserProfile {
   displayName: string;
   avatarUrl: string | null;
@@ -91,6 +98,10 @@ export interface WorkerDeps {
   gradeWithOpenAi?: (input: GradingLlmCallInput, env: WorkerEnv) => Promise<GradingLlmCallResult>;
   rewriteWithOpenAi?: (input: RewriteLlmCallInput, env: WorkerEnv) => Promise<RewriteLlmCallResult>;
   extractViaOpenAiFileBridge?: (input: OpenAiFileExtractInput, env: WorkerEnv) => Promise<string>;
+  readTask1VisualWithOpenAi?: (
+    input: VisualInventoryLlmCallInput,
+    env: WorkerEnv,
+  ) => Promise<ChatCompletionResult>;
   resolveVisualHash?: (imageUrl: string, env: WorkerEnv) => Promise<VisualHashIdentity | undefined>;
   createGradingWorkflow?: (
     options: { id: string; params: GradingWorkflowParams },

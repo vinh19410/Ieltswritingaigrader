@@ -407,3 +407,35 @@ describe("a grading answer for an essay the learner has left", () => {
     assert.equal(app.address(), "/results");
   });
 });
+
+describe("the daily total after a refused submission", () => {
+  beforeEach(() => {
+    store().resetFullTest();
+    store().resetFlow();
+  });
+  afterEach(() => {
+    unmount();
+    mock.restoreAll();
+  });
+
+  const refused = () =>
+    Response.json(
+      { code: "QUOTA_EXCEEDED", resetAt: "x" },
+      { status: 429, headers: { "X-RateLimit-Limit": "50", "X-RateLimit-Remaining": "0" } },
+    );
+
+  it("is the API's total for a single essay", async () => {
+    const app = await openApp();
+    await app.submitOn("/submit/a");
+    await app.answer(refused());
+    assert.deepEqual(store().quotaInfo, { remaining: 0, resetAt: "x", total: 50 });
+  });
+
+  it("is the API's total for a full test", async () => {
+    openFullTest();
+    const app = await openApp();
+    await app.submitOn("/full-test");
+    await app.answer(refused());
+    assert.deepEqual(store().quotaInfo, { remaining: 0, resetAt: "x", total: 50 });
+  });
+});
