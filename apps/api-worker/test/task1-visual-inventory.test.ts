@@ -189,6 +189,27 @@ describe('Task 1 visual inventory created on first use', () => {
     });
   });
 
+  it.each([
+    ['describes the new image when it was replaced at the same URL', 'hash-of-the-old-image', 1],
+    ['keeps the inventory when the image is unchanged', IMAGE_HASH, 0],
+  ])('forced regeneration %s', async (_label, imageContentHash, visionCalls) => {
+    await seedTask1Question({ id: 'q_force', visualInventoryJson: makeInventoryJson({ imageContentHash }) });
+    const { app, vision } = setup();
+
+    for (const surface of SURFACES) {
+      const res = await app.request(
+        `/admin/questions/q_force/generate-${surface}?force=true`,
+        { method: 'POST', headers: { Authorization: `Bearer ${EDITOR_TOKEN}` } },
+        withAdminEnv(env as WorkerEnv),
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ validity: 'current' });
+    }
+    expect(vision).toHaveBeenCalledTimes(visionCalls);
+    const stored = JSON.parse((await readQuestion('q_force')).visualInventoryJson!) as unknown;
+    expect(stored).toEqual(JSON.parse(makeInventoryJson()));
+  });
+
   it('generates all surfaces of a draft for an editor and reports them current while reads lag', async () => {
     await seedTask1Question({ id: 'q_draft', status: 'draft' });
     const { app, open, vision } = setup();

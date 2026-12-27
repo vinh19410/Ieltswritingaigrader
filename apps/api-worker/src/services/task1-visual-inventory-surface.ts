@@ -85,6 +85,8 @@ async function persistInventory(
  * Loads the question a learning surface is built from. A Task 1 question without a current
  * visual inventory gets one here, so every surface can rely on it.
  *
+ * `force` checks the image itself, because editors can replace an image without changing its URL.
+ *
  * Concurrent requests may each call the model on first open; they all end on one stored inventory.
  */
 export async function loadSurfaceQuestion(
@@ -98,18 +100,20 @@ export async function loadSurfaceQuestion(
 
   const found = await findQuestion(readDb, questionId);
   if (!found) return null;
+  const mustCheckImage = found.task === 'task1' && options?.force === true;
   const ready = toReadySurfaceQuestion(found);
-  if (ready) return ready;
+  if (ready && !mustCheckImage) return ready;
 
   // A lagging replica may not have the inventory yet, so ask the primary before paying for one.
   const question = await findQuestion(createD1Client(env.DB, 'first-primary'), questionId);
   if (!question) return null;
   const readyOnPrimary = toReadySurfaceQuestion(question);
-  if (readyOnPrimary) return readyOnPrimary;
+  if (readyOnPrimary && !mustCheckImage) return readyOnPrimary;
 
   const { sourceImageUrl } = question;
   const visual = sourceImageUrl ? await resolveTask1Image(sourceImageUrl, env, deps) : undefined;
   if (!sourceImageUrl || !visual) throw new Error(MISSING_TASK1_VISUAL_MESSAGE);
+  if (readyOnPrimary?.inventory?.imageContentHash === visual.contentHash) return readyOnPrimary;
 
   const inventory =
     restampStoredInventory(question, visual) ??
