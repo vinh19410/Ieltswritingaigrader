@@ -16,7 +16,7 @@ import {
   downloadBoundedSourceImage,
   validateWatermarkSourceUrl,
 } from '../src/services/remove-watermark-io';
-import { requireTask1VisualInventory } from '../src/services/surface-task1-guard';
+import { findCurrentTask1VisualInventory } from '../src/services/surface-task1-guard';
 import type { GradingWorkflowParams } from '../src/workflows/grading-types';
 import { executeGradingWorkflow } from '../src/workflows/grading-workflow';
 import {
@@ -321,7 +321,7 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
     ).toThrow();
   });
 
-  it('validates all seeded rows in scripts/seed-local-d1.sql against essayTypeSchema, requireTask1VisualInventory, and vocabularyResultSchema', async () => {
+  it('validates all seeded rows in scripts/seed-local-d1.sql against essayTypeSchema, findCurrentTask1VisualInventory, and vocabularyResultSchema', async () => {
     const statements = seedLocalSql
       .split('\n')
       .filter((line) => !line.trimStart().startsWith('--'))
@@ -340,7 +340,7 @@ describe('Local Dev R2 double-gated flows (P0-3, P0-4, P0-5)', () => {
     for (const q of questions) {
       expect(essayTypeSchema.safeParse(q.type).success).toBe(true);
       if (q.task === 'task1') {
-        const inv = requireTask1VisualInventory(q);
+        const inv = findCurrentTask1VisualInventory(q);
         expect(inv).toBeDefined();
       }
     }

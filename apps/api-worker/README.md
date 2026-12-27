@@ -89,6 +89,14 @@ Toàn bộ route được mount trong `createApp()` tại [`apps/api-worker/src/
 | **Admin** | `first-primary` | `GET /admin/me`, `GET/PATCH /admin/feedback*`, `GET /admin/users*`, `GET /admin/usage-stats`, CRUD & bulk-status `/admin/questions*`, `GET /admin/questions/crawl-status`, `POST /admin/questions/crawl`, `POST /admin/questions/:id/remove-watermark`, `GET /admin/questions/remove-watermark-jobs/:jobId`, `GET/PATCH/POST /admin/questions/:id/{writing-guide,collocations,sample-essay,generate-*}` |
 | **Internal (`/internal`)** | `first-primary` (0 CORS) | `POST /internal/writing-questions/:id/surfaces`, `POST /internal/uploads/presign`, `POST /internal/writing-questions/batch-upsert`, `POST /internal/writing-questions/lookup-hashes`, `POST /internal/writing-questions/orphan-candidates`, `POST /internal/crawl-runs` |
 
+### Hướng dẫn, collocations và bài mẫu của đề Task 1
+
+- Ba nội dung này dựa trên bản mô tả hình của đề, lưu ở `writing_questions.visual_inventory_json`. Đề chưa có bản mô tả, hoặc bản cũ không còn khớp ảnh, thì Worker đọc ảnh bằng model vision ở lần mở đầu tiên rồi lưu lại. Các lần sau không tải ảnh và không gọi AI cho bước này.
+- Nhiều request mở cùng một đề lần đầu có thể cùng gọi model, nhưng tất cả dùng chung một bản được lưu.
+- Ảnh phải là `https` và thuộc `cms.youpass.vn`, host của `R2_PUBLIC_URL` hoặc `SAMPLE_ESSAY_IMAGE_HOSTS`. Đề không có ảnh hoặc ảnh ở host khác trả `503` và không gọi AI.
+- **Model:** `OPENAI_VISION_MODEL`, rồi `OPENAI_MODEL_TASK1`, rồi `OPENAI_MODEL`.
+- **Key và endpoint:** `OPENAI_VISION_API_KEY` chỉ đi với `OPENAI_VISION_BASE_URL` hoặc endpoint OpenAI chính thức. Không có key riêng thì dùng `OPENAI_API_KEY` với `OPENAI_VISION_BASE_URL`, rồi `OPENAI_BASE_URL`.
+
 ### Đăng nhập (Better Auth)
 
 - **Đường dẫn:** chỉ các cặp method + path trong hàng **Auth** ở trên được chuyển vào Better Auth; mọi `/api/auth/*` khác trả `404`. `verify-email` chỉ mở khi `AUTH_REQUIRE_EMAIL_VERIFICATION=true`.
@@ -122,7 +130,7 @@ pnpm dev
 ```
 
 > [!NOTE]
-> - `LOCAL_DEV_MODE=true` **chỉ** đặt trong `apps/api-worker/.dev.vars` (không thêm vào `wrangler.toml`). Khi bật kèm request loopback (`localhost` / `127.0.0.1` / `::1`), Worker cho phép fallback upload qua `PUT /uploads/local-put`, phục vụ ảnh đề bài qua `GET /media/writing-questions/*`, đọc R2 local trực tiếp cho visual-hash & remove-watermark, và mã hoá ảnh grading sang `data:` URL khi thiếu R2 S3 credentials.
+> - `LOCAL_DEV_MODE=true` **chỉ** đặt trong `apps/api-worker/.dev.vars` (không thêm vào `wrangler.toml`). Khi bật kèm request loopback (`localhost` / `127.0.0.1` / `::1`), Worker cho phép fallback upload qua `PUT /uploads/local-put`, phục vụ ảnh đề bài qua `GET /media/writing-questions/*`, đọc R2 local trực tiếp cho visual-hash & remove-watermark, mã hoá ảnh grading sang `data:` URL khi thiếu R2 S3 credentials, và gửi ảnh Task 1 trên localhost cho model vision dưới dạng `data:` URL.
 > - Để chạy thêm blog: `pnpm run dev:all`. Để chạy legacy NestJS API: `pnpm run dev:legacy` (không đăng nhập được từ web hiện tại, vì API đó chỉ nhận token Clerk).
 
 ### Tùy chọn: Nạp bộ đề `writing_questions.json` vào D1 local
