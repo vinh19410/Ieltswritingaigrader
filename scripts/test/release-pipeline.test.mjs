@@ -60,6 +60,8 @@ test('the production config shares no resource with Staging', () => {
   assert.match(staging, /^name = "writebuddy-api-worker-staging"$/m);
   assert.match(production, /^name = "writebuddy-api-worker"$/m);
   assert.doesNotMatch(production, /staging/i);
+  assert.match(staging, /^\[vars\]\nDAILY_GRADING_LIMIT = "50"$/m);
+  assert.doesNotMatch(production, /DAILY_GRADING_LIMIT/);
   for (const config of [staging, production]) assert.doesNotMatch(config, /0{8}/);
   const values = (config, key) => [...config.matchAll(new RegExp(`^${key} = "(.*)"$`, 'gm'))].map((match) => match[1]);
   for (const key of ['database_name', 'bucket_name', 'queue', 'dead_letter_queue', 'namespace_id']) {
@@ -234,6 +236,7 @@ test('workflows: tag after the Staging checks, approve before production secrets
     'deploy-api-worker.mjs staging --deploy',
     'deploy-web-staging.mjs --deploy',
     'build-info.json',
+    'pnpm run test:e2e:staging',
     'git push origin "refs/tags/${RELEASE_VERSION}"',
   ]);
 
