@@ -87,6 +87,19 @@ Only in `production`: the variables `D1_DATABASE_NAME`, `R2_BUCKET_NAME`, `EVENT
 
 Runtime secrets of the Worker (`BETTER_AUTH_SECRET`, `OPENAI_API_KEY` and so on) are not in GitHub. Set them with `wrangler secret put`; deploys keep them, and they also keep plain variables set in the Dashboard.
 
+The Worker starts without these settings, so a missing one only shows up when a learner uses the feature:
+
+| Feature | Settings on the API Worker | Without them |
+| --- | --- | --- |
+| Grade an uploaded image, PDF or DOCX | `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (an R2 token with Object Read & Write on that bucket only) | `POST /uploads/presign` answers 503 |
+| The same upload from the browser | A CORS rule on the bucket: `PUT` from the web origin with the header `content-type` | The browser blocks the upload |
+| Avatars and question images uploaded by admins | `R2_PUBLIC_URL`, the public address of the bucket bound as `R2_BUCKET` | The upload succeeds but the image answers 404 |
+| Task 1 images on another host | `SAMPLE_ESSAY_IMAGE_HOSTS`, comma-separated host names | Task 1 guides, collocations and sample essays answer 503 |
+| Writing guide, collocations, sample essay | `LEARNING_CONTENT_API_KEY`, `LEARNING_CONTENT_BASE_URL`, and `LEARNING_CONTENT_MODEL` unless that provider serves the default model | 503 for every question without saved content |
+| Payment QR | `SEPAY_BANK_CODE`, `SEPAY_ACCOUNT_NUMBER` | The order is created but no QR appears |
+
+On Staging, question images stay on `cms.writebuddy.io.vn` while uploads go to the Staging bucket. Set `SAMPLE_ESSAY_IMAGE_HOSTS=cms.writebuddy.io.vn` together with `R2_PUBLIC_URL`; the host of `R2_PUBLIC_URL` is the only other one that is trusted besides `cms.youpass.vn`.
+
 ### First production release
 
 Production still runs the VPS API with Clerk, so Deploy production stops until the repository variable `PRODUCTION_CLOUDFLARE_ENABLED` is `true`. Set it inside the maintenance window, following the [cutover runbook](./cloudflare-migration-maintenance-runbook.md#thứ-tự-chuyển).
