@@ -13,6 +13,17 @@ export const DEFAULT_TOP_N = 25;
 
 const MULTIPART_ETAG_RE = /-\d+$/;
 const OPTIMIZABLE_IMAGE_EXT_RE = /\.(png|jpe?g|webp)$/i;
+const WQ_ASSET_UUID_RE =
+  /^writing-questions\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[^/]+$/i;
+const WQ_LEGACY_OBJECT_ID_RE = /^writing-questions\/[0-9a-f]{24}\.[^/]+$/i;
+const WQ_MANUAL_TMP_RE = /^writing-questions\/manual\/tmp-[^/]+$/;
+const WQ_MANUAL_NAMED_RE = /^writing-questions\/manual\/(?!tmp-)[^/]+$/;
+
+export interface WritingQuestionsKeyTypeStat {
+  kind: 'assetUuid' | 'legacyObjectId' | 'manualNamed' | 'manualTmp' | 'other';
+  count: number;
+  totalBytes: number;
+}
 
 export interface PrefixStat {
   prefix: string;
@@ -80,6 +91,7 @@ export interface R2BucketAuditReport {
   totalBytes: number;
   topLevelPrefixes: PrefixStat[];
   secondLevelPrefixes: PrefixStat[];
+  writingQuestionsKeyTypes: WritingQuestionsKeyTypeStat[];
   extensions: ExtensionStat[];
   sizeBuckets: SizeBucketStat[];
   oversizedVisuals: R2ObjectEntry[];
@@ -162,6 +174,16 @@ export function analyzeR2Bucket(input: AuditBucketInput): R2BucketAuditReport {
   ];
 
   const dupMap = new Map<string, { etag: string; size: number; keys: string[] }>();
+  const wqKeyTypeMap = new Map<
+    WritingQuestionsKeyTypeStat['kind'],
+    { count: number; totalBytes: number }
+  >([
+    ['assetUuid', { count: 0, totalBytes: 0 }],
+    ['legacyObjectId', { count: 0, totalBytes: 0 }],
+    ['manualNamed', { count: 0, totalBytes: 0 }],
+    ['manualTmp', { count: 0, totalBytes: 0 }],
+    ['other', { count: 0, totalBytes: 0 }],
+  ]);
   const oversizedVisuals: R2ObjectEntry[] = [];
   const optimizableImageItems: R2ObjectEntry[] = [];
   const gradingPdfs: R2ObjectEntry[] = [];
@@ -209,6 +231,19 @@ export function analyzeR2Bucket(input: AuditBucketInput): R2BucketAuditReport {
     }
 
     if (obj.key.startsWith('writing-questions/')) {
+      const wqKind: WritingQuestionsKeyTypeStat['kind'] = WQ_ASSET_UUID_RE.test(obj.key)
+        ? 'assetUuid'
+        : WQ_LEGACY_OBJECT_ID_RE.test(obj.key)
+          ? 'legacyObjectId'
+          : WQ_MANUAL_TMP_RE.test(obj.key)
+            ? 'manualTmp'
+            : WQ_MANUAL_NAMED_RE.test(obj.key)
+              ? 'manualNamed'
+              : 'other';
+      const wqStat = wqKeyTypeMap.get(wqKind)!;
+      wqStat.count += 1;
+      wqStat.totalBytes += obj.size;
+
       if (obj.size > MAX_VISUAL_BYTES) oversizedVisuals.push(obj);
       if (obj.size >= minOptimizeBytes && OPTIMIZABLE_IMAGE_EXT_RE.test(obj.key)) {
         optimizableImageItems.push(obj);
@@ -262,6 +297,11 @@ export function analyzeR2Bucket(input: AuditBucketInput): R2BucketAuditReport {
 
   const totalDuplicateWastedBytes = duplicateGroups.reduce((sum, g) => sum + g.wastedBytes, 0);
 
+  const writingQuestionsKeyTypes: WritingQuestionsKeyTypeStat[] = [...wqKeyTypeMap.entries()]
+    .filter(([, stat]) => stat.count > 0)
+    .map(([kind, stat]) => ({ kind, count: stat.count, totalBytes: stat.totalBytes }))
+    .sort((a, b) => b.totalBytes - a.totalBytes);
+
   return {
     bucket: input.bucket,
     scannedAt: input.scannedAt.toISOString(),
@@ -269,6 +309,7 @@ export function analyzeR2Bucket(input: AuditBucketInput): R2BucketAuditReport {
     totalBytes,
     topLevelPrefixes: toPrefixStats(topPrefixMap),
     secondLevelPrefixes: toPrefixStats(secondPrefixMap),
+    writingQuestionsKeyTypes,
     extensions,
     sizeBuckets,
     oversizedVisuals,
@@ -310,6 +351,17 @@ export function formatAuditReportMarkdown(report: R2BucketAuditReport): string {
     ...report.topLevelPrefixes.map(
       (p) => `| \`${p.prefix}\` | ${p.count} | ${formatBytes(p.totalBytes)} | ${p.percentOfTotal}% |`,
     ),
+    ...(report.writingQuestionsKeyTypes.length > 0
+      ? [
+          '',
+          '### Phân loại key trong `writing-questions/`',
+          '| Nhóm key | Số file | Dung lượng |',
+          '| --- | ---: | ---: |',
+          ...report.writingQuestionsKeyTypes.map(
+            (k) => `| \`${k.kind}\` | ${k.count} | ${formatBytes(k.totalBytes)} |`,
+          ),
+        ]
+      : []),
     '',
     '## 2. Phân bổ theo định dạng & kích thước',
     '| Định dạng | Số file | Dung lượng |',

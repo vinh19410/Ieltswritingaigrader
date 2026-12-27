@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -95,6 +96,42 @@ describe('optimizePngBuffer (real Pillow encoder)', () => {
   it('skips non-image payloads safely', async () => {
     const res = await optimizePngBuffer(Buffer.from('not-an-image'));
     assert.equal(res.status, 'skipped_unsupported');
+  });
+
+  it('auto-falls back to 2000px palette when Pass 1 stays > 5 MiB, unless disabled', async () => {
+    const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const hugeInput = Buffer.concat([pngMagic, Buffer.alloc(6 * 1024 * 1024, 2)]);
+    const pass1Out = Buffer.concat([pngMagic, Buffer.alloc(5 * 1024 * 1024 + 512, 3)]);
+    const pass2Out = Buffer.concat([pngMagic, Buffer.alloc(100 * 1024, 4)]);
+
+    const calls: string[][] = [];
+    const fakeExec = async (_file: string, args: string[]) => {
+      calls.push(args);
+      const outPath = args[args.length - 1];
+      await writeFile(outPath, calls.length === 1 ? pass1Out : pass2Out);
+      return { stdout: '', stderr: '' };
+    };
+
+    const withFallback = await optimizePngBuffer(hugeInput, {
+      encoder: 'magick',
+      ensureUnderVisualCap: true,
+      execFileAsync: fakeExec,
+    });
+    assert.equal(withFallback.status, 'optimized');
+    assert.equal(withFallback.strategy, 'fallback-palette-2000');
+    assert.equal(calls.length, 2);
+    assert.ok(calls[1].includes('-colors'));
+
+    calls.length = 0;
+    const withoutFallback = await optimizePngBuffer(hugeInput, {
+      encoder: 'magick',
+      ensureUnderVisualCap: false,
+      minSavingsRatio: 0.01,
+      execFileAsync: fakeExec,
+    });
+    assert.equal(withoutFallback.status, 'optimized');
+    assert.equal(withoutFallback.strategy, 'lossless');
+    assert.equal(calls.length, 1);
   });
 });
 

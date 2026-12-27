@@ -200,13 +200,13 @@ describe('analyzeR2Bucket & audit-r2-bucket', () => {
           etag: 'multi-4',
         },
         {
-          key: 'writing-questions/dup1.png',
+          key: 'writing-questions/3808439c-7357-4d92-aeba-ea81938633c7.png',
           size: 700_000,
           lastModified: oldDate,
           etag: 'singlehash',
         },
         {
-          key: 'writing-questions/dup2.png',
+          key: 'writing-questions/6a16a00148e1713b2ca3793e.png',
           size: 700_000,
           lastModified: oldDate,
           etag: 'singlehash',
@@ -238,12 +238,27 @@ describe('analyzeR2Bucket & audit-r2-bucket', () => {
       ],
       multipartUploads: { supported: true, items: [] },
       lifecycleRules: { supported: true, items: [] },
-      referencedKeys: new Set(['writing-questions/huge.png', 'writing-questions/dup1.png']),
+      referencedKeys: new Set([
+        'writing-questions/huge.png',
+        'writing-questions/3808439c-7357-4d92-aeba-ea81938633c7.png',
+      ]),
       referenceSourceLabel: 'test-db',
     });
 
     assert.equal(report.totalObjects, 8);
     assert.equal(report.oversizedVisuals.length, 2);
+    assert.equal(
+      report.writingQuestionsKeyTypes.find((k) => k.kind === 'assetUuid')?.count,
+      1,
+    );
+    assert.equal(
+      report.writingQuestionsKeyTypes.find((k) => k.kind === 'legacyObjectId')?.count,
+      1,
+    );
+    assert.equal(
+      report.writingQuestionsKeyTypes.find((k) => k.kind === 'manualTmp')?.count,
+      1,
+    );
     assert.equal(report.duplicateGroups.length, 1);
     assert.equal(report.duplicateGroups[0].etag, 'singlehash');
     assert.equal(report.totalDuplicateWastedBytes, 700_000);
@@ -256,6 +271,7 @@ describe('analyzeR2Bucket & audit-r2-bucket', () => {
 
     const md = formatAuditReportMarkdown(report);
     assert.match(md, /write-buddy/);
+    assert.match(md, /legacyObjectId/);
     assert.match(md, /visualContentHash/);
     assert.match(md, /writing-questions\/huge\.png/);
 
