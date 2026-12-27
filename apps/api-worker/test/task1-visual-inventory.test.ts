@@ -194,7 +194,7 @@ describe('Task 1 visual inventory created on first use', () => {
     ['keeps the inventory when the image is unchanged', IMAGE_HASH, 0],
   ])('forced regeneration %s', async (_label, imageContentHash, visionCalls) => {
     await seedTask1Question({ id: 'q_force', visualInventoryJson: makeInventoryJson({ imageContentHash }) });
-    const { app, vision } = setup();
+    const { app, fetchFn, vision } = setup();
 
     for (const surface of SURFACES) {
       const res = await app.request(
@@ -205,6 +205,7 @@ describe('Task 1 visual inventory created on first use', () => {
       expect(res.status).toBe(200);
       expect(await res.json()).toMatchObject({ validity: 'current' });
     }
+    expect(fetchFn).toHaveBeenCalledTimes(SURFACES.length);
     expect(vision).toHaveBeenCalledTimes(visionCalls);
     const stored = JSON.parse((await readQuestion('q_force')).visualInventoryJson!) as unknown;
     expect(stored).toEqual(JSON.parse(makeInventoryJson()));

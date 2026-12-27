@@ -91,7 +91,7 @@ Toàn bộ route được mount trong `createApp()` tại [`apps/api-worker/src/
 
 ### Hướng dẫn, collocations và bài mẫu của đề Task 1
 
-- Ba nội dung này dựa trên bản mô tả hình của đề, lưu ở `writing_questions.visual_inventory_json`. Đề chưa có bản mô tả, hoặc bản cũ không còn khớp ảnh, thì Worker đọc ảnh bằng model vision ở lần mở đầu tiên rồi lưu lại. Các lần sau không tải ảnh và không gọi AI cho bước này. Khi quản trị viên tạo lại với `force=true`, Worker kiểm tra lại ảnh, vì ảnh có thể đã được thay ở cùng địa chỉ.
+- Ba nội dung này dựa trên bản mô tả hình của đề, lưu ở `writing_questions.visual_inventory_json`. Đề chưa có bản mô tả, hoặc bản cũ không còn khớp ảnh, thì Worker đọc ảnh bằng model vision ở lần mở đầu tiên rồi lưu lại. Các lần sau không tải ảnh và không gọi AI cho bước này. Khi quản trị viên tạo lại với `force=true`, Worker kiểm tra lại ảnh, vì ảnh có thể đã được thay ở cùng địa chỉ. Nếu CDN còn giữ ảnh cũ thì kết quả vẫn theo ảnh cũ; hãy dùng địa chỉ mới cho ảnh thay thế.
 - Nhiều request mở cùng một đề lần đầu có thể cùng gọi model, nhưng tất cả dùng chung một bản được lưu.
 - Ảnh phải là `https` và thuộc `cms.youpass.vn`, host của `R2_PUBLIC_URL` hoặc `SAMPLE_ESSAY_IMAGE_HOSTS`. Ảnh tối đa 5 MB. Đề không có ảnh, ảnh ở host khác, quá lớn hoặc không tải được thì trả `503` và không gọi AI.
 - **Model:** `OPENAI_VISION_MODEL`, rồi `OPENAI_MODEL_TASK1`, rồi `OPENAI_MODEL`.

@@ -95,7 +95,7 @@ The Worker starts without these settings, so a missing one only shows up when a 
 | The same upload from the browser | A CORS rule on the bucket: `PUT` from the web origin with the header `content-type` | The browser blocks the upload |
 | Avatars and question images uploaded by admins | `R2_PUBLIC_URL`, the public address of the bucket bound as `R2_BUCKET` | Not set: the upload answers 503. Set to the address of another bucket: the upload succeeds but the image answers 404 |
 | Task 1 images on another host | `SAMPLE_ESSAY_IMAGE_HOSTS`, comma-separated host names | Task 1 guides, collocations and sample essays answer 503 |
-| Writing guide, collocations, sample essay | `LEARNING_CONTENT_API_KEY`, `LEARNING_CONTENT_BASE_URL`, `LEARNING_CONTENT_MODEL` | The Worker uses `OPENAI_API_KEY`, `OPENAI_BASE_URL` and the default model `deepseek-v4-flash`. If that provider does not serve the model, every question without saved content answers 503 |
+| Writing guide, collocations, sample essay | `LEARNING_CONTENT_API_KEY`, `LEARNING_CONTENT_BASE_URL`, `LEARNING_CONTENT_MODEL` | The Worker uses `OPENAI_API_KEY`, `OPENAI_BASE_URL` and the default model `deepseek-v4-flash`. If that provider does not serve the model, every question without saved content answers 503. `api.deepseek.com` always needs `LEARNING_CONTENT_API_KEY` |
 | The same for Task 1, first use of a question | `OPENAI_VISION_API_KEY` or `OPENAI_API_KEY`, with a model that reads images | 503 for Task 1 while Task 2 works |
 | Payment QR | `SEPAY_BANK_CODE`, `SEPAY_ACCOUNT_NUMBER` | The order is created but no QR appears |
 
