@@ -27,8 +27,8 @@ const EXPECTED_VARIABLES = [
   'VITE_SENTRY_DSN',
   'VITE_FB_PIXEL_ID',
 ];
-/** Wrangler would let these replace the Worker name or pick another environment. */
-const WRANGLER_TARGET_VARIABLES = ['CLOUDFLARE_ENV', 'WRANGLER_CI_OVERRIDE_NAME'];
+/** Prevent ambient overrides from redirecting the deploy target. */
+const TARGET_OVERRIDE_VARIABLES = ['CLOUDFLARE_ENV', 'WRANGLER_CI_OVERRIDE_NAME'];
 
 /** Throws when the bundle is incomplete or calls an API other than production. */
 export function assertProductionBundle(distDir) {
@@ -100,19 +100,19 @@ export async function runProductionWebDeploy(argv, env, options = {}) {
     }
 
     step = 'deploy';
-    const deployEnv = { ...env };
-    for (const name of WRANGLER_TARGET_VARIABLES) delete deployEnv[name];
+    const deployEnv = { ...env, CF_SEND_TELEMETRY: 'false' };
+    for (const name of TARGET_OVERRIDE_VARIABLES) delete deployEnv[name];
+    const webDir = path.join(root, 'apps/web');
     const deploy = run(
       'pnpm',
-      // Wrangler is only installed for the API Worker.
       [
-        '--filter', '@writebuddy/api-worker', 'exec', 'wrangler', 'deploy',
-        '--config', path.join(root, 'apps/web/wrangler.toml'), '--name', PRODUCTION_WORKER,
+        '--dir', webDir, 'exec', 'cf', 'deploy', './dist',
+        '--mode', 'production',
         '--tag', release, '--message', `${release} ${commit}`,
       ],
       { cwd: root, env: deployEnv, inherit: true },
     );
-    if (deploy.code !== 0) throw new Error(`wrangler deploy failed with exit code ${deploy.code}.`);
+    if (deploy.code !== 0) throw new Error(`cf deploy failed with exit code ${deploy.code}.`);
 
     step = 'check after deploy';
     for (let attempt = 1; attempt <= attempts; attempt += 1) {

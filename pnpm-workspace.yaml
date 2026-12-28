@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - deploy/maintenance
 overrides:
   multer: ^2.2.0
   # react-pdf pulls React 19 typings, which clash with the React 18 types the apps compile against.
