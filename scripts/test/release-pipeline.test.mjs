@@ -174,6 +174,9 @@ test('only Staging refuses to go back; a first production release has nothing to
   assert.equal((await releaseApi(t, 'production', { running: null })).code, 0);
 });
 
+const WEB_ENTRY = '/assets/index-new.js';
+const WEB_PAGE = `<script type="module" src="${WEB_ENTRY}"></script>`;
+
 /** Runs the production web release with a fake build. */
 async function releaseWeb(t, over = {}) {
   const root = tempRoot(t);
@@ -187,21 +190,24 @@ async function releaseWeb(t, over = {}) {
     calls.push(line);
     if (line.endsWith('@writebuddy/web build')) {
       mkdirSync(dist, { recursive: true });
-      writeFileSync(path.join(dist, 'index.html'), '<div id="root"></div>');
+      for (const name of ['index.html', '404.html']) writeFileSync(path.join(dist, name), WEB_PAGE);
+      writeFileSync(path.join(dist, '_redirects'), '');
       writeFileSync(path.join(dist, 'app.js'), over.bundle ?? `fetch("${PRODUCTION_API_ORIGIN}")`);
     }
     return { code: 0, stdout: '' };
   };
   const log = (line) => output.push(line);
   const code = await runProductionWebDeploy(over.args ?? ['--deploy'], { RELEASE_VERSION: 'v0.0.71' }, {
-    root, run, sleep: async () => {}, attempts: 2, log, logError: log,
+    root, run, sleep: async () => {}, attempts: 5, log, logError: log,
     assertBackend: async (env) => {
       backends.push(env);
       if (over.backendError) throw new Error(over.backendError);
     },
     fetchImpl: async (url) => {
-      assert.equal(url, `${PRODUCTION_WEB_ORIGIN}/build-info.json`);
-      return over.spa ? new Response('<!DOCTYPE html>') : json({ commit: HEAD });
+      const address = url.slice(PRODUCTION_WEB_ORIGIN.length);
+      if (address === '/build-info.json' && !over.spa) return Response.json({ commit: HEAD });
+      if (address === WEB_ENTRY) return new Response('', { headers: { 'content-type': 'text/javascript' } });
+      return new Response(WEB_PAGE, { status: address.startsWith('/assets/') ? 404 : 200 });
     },
   });
   return { code, calls, backends, dist, output: output.join('\n') };
@@ -247,7 +253,7 @@ test('workflows: tag after the Staging checks, approve before production secrets
     'name: staging',
     'deploy-api-worker.mjs staging --deploy',
     'deploy-web-staging.mjs --deploy',
-    'build-info.json',
+    'node scripts/check-web-release.mjs',
     'pnpm run test:e2e:staging',
     'git push origin "refs/tags/${RELEASE_VERSION}"',
   ]);

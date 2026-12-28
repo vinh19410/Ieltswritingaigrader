@@ -32,7 +32,7 @@ deploy/maintenance/
 
 ### How It Integrates with `apps/web`
 
-`apps/web` is a static Vite SPA deployed to Cloudflare Workers Static Assets (`apps/web/cloudflare.config.ts`, `name = "write-buddy"`, `assets.notFoundHandling = "single-page-application"`). Maintenance handling spans two layers:
+`apps/web` is a static Vite SPA deployed to Cloudflare Workers Static Assets (`apps/web/cloudflare.config.ts`, `name = "write-buddy"`, `assets.notFoundHandling = "404-page"` with the routes in `apps/web/public/_redirects`). Maintenance handling spans two layers:
 
 1. **Edge / Gateway Layer (`deploy/maintenance`)**:
      - Intercepts requests at Cloudflare Edge (`src/worker.js`) or on the VPS via Caddy (`Caddyfile.maintenance.example`).

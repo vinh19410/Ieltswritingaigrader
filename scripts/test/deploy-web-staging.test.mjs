@@ -16,6 +16,8 @@ const answer = (status, body, type = 'application/json') => async () =>
 const deployedInfo = answer(200, JSON.stringify({ commit: DEPLOYED }));
 const spaFallback = answer(200, '<!DOCTYPE html><title>WriteBuddy</title>', 'text/html');
 
+const PAGES = { 'index.html': '<div id="root"></div>', '404.html': '<div id="root"></div>', _redirects: '' };
+
 /** A fake repository; no process is started and no request leaves the test. */
 async function release(t, args = [], over = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'deploy-web-staging-'));
@@ -35,7 +37,7 @@ async function release(t, args = [], over = {}) {
     if (line === 'git rev-parse HEAD') return { code: 0, stdout: `${HEAD}\n` };
     if (line.startsWith('git merge-base')) return { code: over.ancestor ?? 0, stdout: '' };
     if (line.endsWith('@writebuddy/web build')) {
-      const files = over.files ?? { 'index.html': '<div id="root"></div>', 'assets/app.js': `fetch("${STAGING_API_ORIGIN}")` };
+      const files = over.files ?? { ...PAGES, 'assets/app.js': `fetch("${STAGING_API_ORIGIN}")` };
       for (const [name, content] of Object.entries(files)) {
         mkdirSync(path.dirname(path.join(web, 'dist', name)), { recursive: true });
         writeFileSync(path.join(web, 'dist', name), content);
@@ -120,7 +122,7 @@ test('the first release needs --first-deploy', async (t) => {
 });
 
 const withWorker = (patch) => ({ worker: { ...STAGING_CONFIG.worker, ...patch } });
-const bundle = (content) => ({ files: { 'index.html': '', 'assets/app.js': `${STAGING_API_ORIGIN} ${content}` } });
+const bundle = (content) => ({ files: { ...PAGES, 'assets/app.js': `${STAGING_API_ORIGIN} ${content}` } });
 
 /** [case, overrides, reason, whether the build may have run] */
 for (const [name, over, reason, built = false] of [
@@ -131,6 +133,7 @@ for (const [name, over, reason, built = false] of [
   ['a routes list', { config: withWorker({ routes: ['writebuddy.io.vn/*'] }) }, /must not contain routes/],
   ['a triggers list', { config: withWorker({ triggers: [{ pattern: 'writebuddy.io.vn/*' }] }) }, /must not contain routes/],
   ['a domains list', { config: withWorker({ domains: ['writebuddy.io.vn'] }) }, /must not contain routes/],
+  ['pages in place of missing files', { config: withWorker({ assets: { notFoundHandling: 'single-page-application' } }) }, /404-page/],
   ['no API address', { env: { VITE_API_URL: ' ' } }, /not set/],
   ['the production API', { env: { VITE_API_URL: 'https://api.writebuddy.io.vn' } }, /points at api\.writebuddy\.io\.vn/],
   ['a host that only starts the same', { env: { VITE_API_URL: `${STAGING_API_ORIGIN}.example.com` } }, /expected exactly/],
@@ -146,9 +149,11 @@ for (const [name, over, reason, built = false] of [
   ['a stamp without a commit', { fetchImpl: answer(200, '{"commit":"main"}') }, /does not name a commit/],
   ['a failed build', { buildCode: 2 }, /exit code 2/, true],
   ['a build without index.html', { files: { 'assets/app.js': STAGING_API_ORIGIN } }, /no index\.html/, true],
+  ['a build without 404.html', { files: { 'index.html': '', _redirects: '' } }, /no 404\.html/, true],
+  ['a build without _redirects', { files: { 'index.html': '', '404.html': '' } }, /no _redirects/, true],
   ['a build that calls production', bundle('https://api.writebuddy.io.vn'), /"api\.writebuddy\.io\.vn" in assets/, true],
   ['a build that calls localhost', bundle('http://localhost:9001'), /"localhost:9001"/, true],
-  ['a build that never calls Staging', { files: { 'index.html': '' } }, /never mentions/, true],
+  ['a build that never calls Staging', { files: PAGES }, /never mentions/, true],
   ['a build that changes tracked files', { gitStatus: ['', ' M routeTree.gen.ts'] }, /uncommitted/, true],
 ]) {
   test(`stops on ${name}`, async (t) => {

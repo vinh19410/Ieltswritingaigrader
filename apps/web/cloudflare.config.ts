@@ -5,6 +5,10 @@ export const WEB_WORKER_NAMES = {
   production: 'write-buddy',
 } as const;
 
+/**
+ * `404-page` rather than `single-page-application`: that one answers a missing JavaScript file with
+ * index.html and status 200. The routes of the app are listed in public/_redirects instead.
+ */
 export function resolveWebWorkerConfig(mode: string | undefined) {
   if (mode === 'staging') {
     return {
@@ -12,7 +16,7 @@ export function resolveWebWorkerConfig(mode: string | undefined) {
         name: WEB_WORKER_NAMES.staging,
         compatibilityDate: '2026-05-05',
         assets: {
-          notFoundHandling: 'single-page-application' as const,
+          notFoundHandling: '404-page' as const,
         },
       },
     };
@@ -24,7 +28,7 @@ export function resolveWebWorkerConfig(mode: string | undefined) {
         name: WEB_WORKER_NAMES.production,
         compatibilityDate: '2026-05-05',
         assets: {
-          notFoundHandling: 'single-page-application' as const,
+          notFoundHandling: '404-page' as const,
         },
         observability: {
           enabled: false,

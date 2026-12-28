@@ -14,6 +14,121 @@
       <meta property="og:type" content="website" />
       <style>html, body { height: 100%; margin: 0; } #root { height: 100%; }</style>
       <script>
+        // While a release spreads over Cloudflare, a page of one release can ask a server with the
+        // other for its main file. Nothing of the app then runs, so this reloads the page a few
+        // times and, if that does not help, shows a button. For later files the router reloads the page.
+        (function () {
+          var KEY = 'wb_entry_reloads';
+          var DELAYS_MS = [500, 2000, 4000];
+          var hasFailed = false;
+          var isHandled = false;
+
+          /** Returns NaN if the browser blocks storage: without a count, reloading might never end. */
+          function readCount() {
+            try {
+              return Number(window.sessionStorage.getItem(KEY));
+            } catch (e) {
+              return NaN;
+            }
+          }
+
+          function saveCount(count) {
+            try {
+              if (count) window.sessionStorage.setItem(KEY, count);
+              else window.sessionStorage.removeItem(KEY);
+              return true;
+            } catch (e) {
+              return false;
+            }
+          }
+
+          function reload() {
+            window.location.reload();
+          }
+
+          /** Puts the one-time code that the next script took out back, or a reload would lose it. */
+          function restoreAuthCallback() {
+            var callback = window.__wbAuthCallback;
+            if (!callback) return;
+            // gtag() turns this flag off again, and gtag.js would then report the code.
+            Object.defineProperty(window, GA_OFF, { value: true, writable: false });
+            // Not window.history.replaceState: analytics listens to that one.
+            window.History.prototype.replaceState.call(
+              window.history, window.history.state, '', window.location.pathname + callback.search + callback.hash
+            );
+          }
+
+          function showMessage() {
+            if (!document.body) return window.addEventListener('DOMContentLoaded', showMessage);
+            var isEnglish = false;
+            try {
+              isEnglish = window.localStorage.getItem('locale') === 'en';
+            } catch (e) {
+              // Storage can be blocked; the app is in Vietnamese by default.
+            }
+            // The styles of the app may be missing too.
+            var box = document.createElement('div');
+            box.setAttribute('role', 'alert');
+            box.setAttribute('lang', isEnglish ? 'en' : 'vi');
+            box.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;' +
+              'justify-content:center;gap:12px;padding:16px;text-align:center;font-family:system-ui,sans-serif;' +
+              'background:Canvas;color:CanvasText';
+            function add(tag, text, css) {
+              var element = document.createElement(tag);
+              element.textContent = text;
+              element.style.cssText = css;
+              return box.appendChild(element);
+            }
+            add('h1', isEnglish ? 'This page could not load' : 'Không tải được trang', 'margin:0;font-size:20px;font-weight:600');
+            add('p', isEnglish
+              ? 'WriteBuddy was just updated, or your connection dropped. Please refresh the page.'
+              : 'WriteBuddy vừa cập nhật hoặc kết nối mạng bị gián đoạn. Vui lòng tải lại trang.',
+              'margin:0;max-width:28rem;font-size:16px;line-height:1.5');
+            var button = add('button', isEnglish ? 'Refresh' : 'Tải lại', 'min-height:44px;padding:0 20px;border:0;' +
+              'border-radius:12px;background:#4f46e5;color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer');
+            button.setAttribute('type', 'button');
+            button.addEventListener('click', function () {
+              saveCount(0);
+              reload();
+            });
+            document.body.appendChild(box);
+          }
+
+          function onError(event) {
+            var element = event.target;
+            var isScript = element.tagName === 'SCRIPT' && element.type === 'module';
+            var isStyles = element.tagName === 'LINK' && element.rel === 'stylesheet';
+            if (!isScript && !isStyles) return;
+            if (String(element.src || element.href).indexOf(window.location.origin + '/assets/') !== 0) return;
+            hasFailed = true;
+
+            var count = readCount();
+            if (isStyles) {
+              // The app still runs. Reload at once, before anything is typed, and never where it
+              // may already be using a one-time code.
+              if (isHandled || count !== 0 || window.__wbAuthCallback || !saveCount(1)) return;
+              isHandled = true;
+              return reload();
+            }
+
+            restoreAuthCallback();
+            if (isHandled) return;
+            isHandled = true;
+            var delay = DELAYS_MS[count];
+            if (delay === undefined || !saveCount(count + 1)) return showMessage();
+            window.setTimeout(reload, delay);
+          }
+
+          // Vite reports a later file that is missing, before the router reloads the page.
+          window.addEventListener('vite:preloadError', restoreAuthCallback);
+          window.addEventListener('error', onError, true);
+          window.addEventListener('load', function () {
+            window.removeEventListener('error', onError, true);
+            if (!hasFailed) saveCount(0);
+          });
+        })();
+      </script>
+      <script>
         // Must run before any analytics: these pages receive one-time codes in their URL.
         // Keep the paths in sync with src/app/auth/auth-callback-url.ts.
         (function () {

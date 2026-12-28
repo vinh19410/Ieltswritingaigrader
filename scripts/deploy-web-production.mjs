@@ -7,12 +7,14 @@
  * because every user would be locked out.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { assertWebAuthBackend } from './check-web-auth-backend.mjs';
+import { readEntryPath, waitForWebRelease } from './check-web-release.mjs';
 import { TARGETS } from './deploy-api-worker.mjs';
+import { assertRequiredFiles } from './deploy-web-staging.mjs';
 import { isVersionTag } from './next-release-version.mjs';
 
 export const PRODUCTION_WORKER = 'write-buddy';
@@ -32,7 +34,7 @@ const TARGET_OVERRIDE_VARIABLES = ['CLOUDFLARE_ENV', 'WRANGLER_CI_OVERRIDE_NAME'
 
 /** Throws when the bundle is incomplete or calls an API other than production. */
 export function assertProductionBundle(distDir) {
-  if (!existsSync(path.join(distDir, 'index.html'))) throw new Error('The build has no index.html.');
+  assertRequiredFiles(distDir);
   let callsProduction = false;
   for (const entry of readdirSync(distDir, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile() || !TEXT_FILE.test(entry.name)) continue;
@@ -59,8 +61,8 @@ export async function runProductionWebDeploy(argv, env, options = {}) {
     fetchImpl = fetch,
     assertBackend = assertWebAuthBackend,
     now = () => new Date(),
-    sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-    attempts = 20,
+    sleep,
+    attempts,
     log = console.log,
     logError = console.error,
   } = options;
@@ -115,24 +117,10 @@ export async function runProductionWebDeploy(argv, env, options = {}) {
     if (deploy.code !== 0) throw new Error(`cf deploy failed with exit code ${deploy.code}.`);
 
     step = 'check after deploy';
-    for (let attempt = 1; attempt <= attempts; attempt += 1) {
-      if (attempt > 1) await sleep(3_000);
-      try {
-        const response = await fetchImpl(`${PRODUCTION_WEB_ORIGIN}/build-info.json`, {
-          cache: 'no-store',
-          signal: AbortSignal.timeout(10_000),
-        });
-        // A release without this file answers with index.html, which is not JSON.
-        if ((await response.json()).commit === commit) {
-          log(`[web-production] ${PRODUCTION_WEB_ORIGIN} runs ${release} (${commit}).`);
-          return 0;
-        }
-      } catch {
-        // Tried again below.
-      }
-      log(`[web-production] Check ${attempt}/${attempts}: still another release.`);
-    }
-    throw new Error(`${PRODUCTION_WEB_ORIGIN} does not serve ${release}.`);
+    const entry = readEntryPath(readFileSync(path.join(distDir, 'index.html'), 'utf8'));
+    await waitForWebRelease({ origin: PRODUCTION_WEB_ORIGIN, commit, entry, attempts, fetchImpl, sleep, log });
+    log(`[web-production] ${PRODUCTION_WEB_ORIGIN} runs ${release} (${commit}).`);
+    return 0;
   } catch (error) {
     logError(`[web-production] STOPPED at "${step}": ${error.message}`);
     return 1;
