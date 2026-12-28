@@ -1,5 +1,11 @@
 # Project Changelog
 
+## 2026-12-28 (issue #337 — chưa phát hành)
+
+- **Trang mở đúng lúc deploy không còn trắng.** Khi không tải được tệp chính của app, trang tự tải lại tối đa 3 lần rồi hiện nút "Tải lại". Mã trong link đặt lại mật khẩu và đăng nhập Google được giữ lại.
+- **Tệp không tồn tại trả 404** thay vì `200` kèm trang chủ. Route mới của `apps/web` phải có một dòng trong `apps/web/public/_redirects`; unit test sẽ báo nếu thiếu.
+- **`Deploy staging` và `Deploy production` chờ bản web mới trả lời đúng 5 lần liên tiếp** (`scripts/check-web-release.mjs`) rồi mới đi tiếp.
+
 ## 2026-12-26 (v0.0.71 — chưa phát hành)
 
 - **CI/CD cho Staging và production trên Cloudflare.** Mỗi push vào `develop` được kiểm tra, deploy API + web lên Staging rồi gắn tag `vX.Y.Z`. Workflow `Deploy production` nhận một tag đã qua Staging, chờ người duyệt rồi deploy đúng commit đó. Pull request vào `develop` và `main` có thêm CI.

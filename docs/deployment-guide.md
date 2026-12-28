@@ -52,9 +52,13 @@ run "Deploy production" with vX.Y.Z
 
 - **Version:** the patch number goes up by one for each release. To start a new minor or major, raise `version` in the root `package.json`. Re-running a commit keeps its version.
 - **Browser tests:** `tests/staging` signs in with a real account, reads the question bank and grades one Task 2 essay. Nothing is mocked, so each run uses one AI grading. If a test fails, Staging keeps the new version but the commit gets no tag, so it cannot go to production. Fix the cause, then push again or re-run the failed job.
+- **Waiting for a release:** a release takes a few seconds to reach all of Cloudflare. `scripts/check-web-release.mjs` therefore asks for the commit, three pages, the main file and a missing file, and continues only after five good rounds in a row. Both workflows use it.
+- **Addresses of the web app:** a file that does not exist answers 404, never `index.html`. Every route therefore needs a line in `apps/web/public/_redirects`; a unit test compares that file with the router. An address without a line still opens the app, but with status 404, which search engines drop.
+- **Pages from an earlier release:** if the main file cannot be loaded, a script in `apps/web/index.html` reloads the page up to three times and then shows a reload button. For later files the router reloads once and then shows the error page.
 - **What "the same version" means:** production checks out the tagged commit and builds it again with the frozen lockfile. The web bundle cannot be copied from Staging because Vite writes the API address into it.
 - **See what is running:** `/version` on the API and `/build-info.json` on the web.
-- **Roll back:** run Deploy production with the previous version. D1 migrations are not reversed, so first check that the older code works with the current schema. The run summary holds the D1 bookmark taken before the migrations, for `wrangler d1 time-travel restore`; a restore also discards everything written since.
+- **Roll back Staging:** revert the merge and push to `develop`. Staging refuses any commit that does not contain the one it runs, so re-running an older workflow does not work.
+- **Roll back production:** run Deploy production with the previous version. D1 migrations are not reversed, so first check that the older code works with the current schema. The run summary holds the D1 bookmark taken before the migrations, for `wrangler d1 time-travel restore`; a restore also discards everything written since.
 
 ### One-time setup
 
@@ -112,7 +116,7 @@ Do not use this path for production web before the API cutover: the web app sign
 1. Install dependencies.
 2. Build the workspace.
 3. Publish `apps/web/dist/` to a static host.
-4. Configure the host to serve `index.html` for the SPA entry point.
+4. Configure the host to serve `index.html` for the routes in `apps/web/public/_redirects`, and 404 for missing files.
 
 ## API Docker Hub To VPS Deployment Path
 

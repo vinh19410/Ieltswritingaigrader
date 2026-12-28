@@ -1,0 +1,27 @@
+# Serves the app for each of its addresses. Any other address also opens the app, but with
+# status 404 (see notFoundPage in vite.config.ts), and a missing file is not taken for a page.
+# These rules win over files, so never add one that covers a file, such as /*.
+/admin / 200
+/admin/* / 200
+/checkout / 200
+/forgot-password / 200
+/full-test / 200
+/full-test/results / 200
+/leaderboard / 200
+/maintenance / 200
+/onboarding / 200
+/plans / 200
+/privacy / 200
+/profile / 200
+/questions / 200
+/reset-password / 200
+/results / 200
+/shared/* / 200
+/sign-in / 200
+/sign-up / 200
+/sso-callback / 200
+/submissions / 200
+/submissions/* / 200
+/submit/* / 200
+/terms / 200
+/tracking / 200

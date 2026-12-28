@@ -38,8 +38,8 @@ export function assertStagingWorkerConfig(config) {
   if (worker.triggers?.length || worker.domains?.length || worker.routes?.length) {
     throw new Error('cloudflare.config.ts staging config must not contain routes, triggers, or domains.');
   }
-  if (worker.assets?.notFoundHandling !== 'single-page-application') {
-    throw new Error('cloudflare.config.ts staging config must use single-page-application notFoundHandling.');
+  if (worker.assets?.notFoundHandling !== '404-page') {
+    throw new Error('cloudflare.config.ts staging config must use 404-page notFoundHandling.');
   }
 }
 
@@ -74,7 +74,7 @@ export async function readDeployedCommit(fetchImpl = fetch) {
     throw new Error(`Could not read build-info.json from Staging (${error?.name ?? 'unknown error'}).`);
   }
   const isHtml = /^text\/html\b/.test(response.headers.get('content-type') ?? '');
-  // The Worker answers unknown paths with the app's index.html.
+  // The Worker answers unknown paths with the app; before it had a 404.html, with status 200.
   if (response.status === 404 || (response.status === 200 && isHtml)) return null;
   if (response.status !== 200) throw new Error(`build-info.json on Staging answered HTTP ${response.status}.`);
   let commit;
@@ -89,9 +89,19 @@ export async function readDeployedCommit(fetchImpl = fetch) {
   return commit;
 }
 
+/** Without the last two, every address but / answers 404. */
+const REQUIRED_FILES = ['index.html', '404.html', '_redirects'];
+
+/** Throws when a file is missing that Cloudflare needs to serve the app. */
+export function assertRequiredFiles(distDir) {
+  for (const file of REQUIRED_FILES) {
+    if (!existsSync(path.join(distDir, file))) throw new Error(`The build has no ${file}.`);
+  }
+}
+
 /** Throws when the bundle is incomplete or calls an API other than Staging. */
 export function assertBundle(distDir) {
-  if (!existsSync(path.join(distDir, 'index.html'))) throw new Error('The build has no index.html.');
+  assertRequiredFiles(distDir);
   let callsStaging = false;
   for (const entry of readdirSync(distDir, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile() || !TEXT_FILE.test(entry.name)) continue;

@@ -7,7 +7,7 @@ Tài liệu vận hành thực chiến cho operator WriteBuddy khi migrate hệ 
 ## 1. Tổng Quan Kiến Trúc Bảo Trì 2 Lớp
 
 Hệ thống WriteBuddy hiện tại gồm:
-- **Frontend (`apps/web`)**: Static Vite SPA triển khai trên **Cloudflare Workers Static Assets** (`apps/web/wrangler.toml`: `name = "writebuddy"`, `directory = "dist"`, `not_found_handling = "single-page-application"`). Worker đang phục vụ `writebuddy.io.vn` là `write-buddy`, **khác** tên trong file này; xem cổng 3 ở [mục 5.1](#51-cổng-tiền-điều-kiện-pre-cutover-gates). Tên Worker `writebuddy` ở các mục dưới là theo file cấu hình.
+- **Frontend (`apps/web`)**: Static Vite SPA triển khai trên **Cloudflare Workers Static Assets** (`apps/web/cloudflare.config.ts`: `name = "write-buddy"`, `notFoundHandling = "404-page"`; các route nằm trong `apps/web/public/_redirects`). Đây là Worker đang phục vụ `writebuddy.io.vn`; xem cổng 3 ở [mục 5.1](#51-cổng-tiền-điều-kiện-pre-cutover-gates). Các mục dưới còn ghi tên Worker cũ `writebuddy` và file cũ `apps/web/wrangler.toml`; hiểu là `write-buddy` và `cloudflare.config.ts`.
 - **Backend (`apps/api`)**: NestJS API chạy trong Docker Compose tại `/opt/writebuddy` trên **VPS `116.118.9.81`** (`127.0.0.1:9001`), đứng sau **Caddy v2** (`api.writebuddy.io.vn`) và đang chuyển dần sang Cloudflare. API này xác thực bằng **Clerk**.
 - **Backend mới (`apps/api-worker`)**: Hono + Cloudflare D1, xác thực bằng **Better Auth**, chưa phục vụ production. Web trên nhánh hiện tại chỉ đăng nhập được với API này.
 
