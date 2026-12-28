@@ -1,7 +1,7 @@
 ---
 title: "Trang mở từ bản web cũ không còn trắng sau khi deploy"
 description: "Tự hồi phục khi tệp chính của bản web bị thiếu, trả 404 cho tệp thiếu trong /assets, chỉ chạy test Staging khi bản mới đã ổn định."
-status: in-progress
+status: completed
 priority: P1
 effort: "4h"
 tags: [web, deploy, bugfix]
@@ -31,16 +31,16 @@ Issue: https://github.com/vinh19410/Ieltswritingaigrader/issues/337 · Mode: bet
 
 | # | Phase | Status |
 |---|-------|--------|
-| 1 | [Phase 1: Trang tự hồi phục](./phase-01-entry-recovery.md) | Pending |
-| 2 | [Phase 2: 404 cho tệp thiếu và chờ bản mới ổn định](./phase-02-missing-assets-and-release-check.md) | Pending |
+| 1 | [Phase 1: Trang tự hồi phục](./phase-01-entry-recovery.md) | Completed |
+| 2 | [Phase 2: 404 cho tệp thiếu và chờ bản mới ổn định](./phase-02-missing-assets-and-release-check.md) | Completed |
 
 ## Success Criteria
 
-- [ ] Tệp chính thiếu một lần: trang tự tải lại và dùng được.
-- [ ] Tệp chính thiếu mãi: sau tối đa 3 lần tự tải lại, hiện thông báo có nút "Tải lại"; không lặp vô hạn.
-- [ ] Mã một lần của `/reset-password` và `/sso-callback` không mất khi tự tải lại, bấm nút hay F5, và không lọt vào analytics.
-- [ ] `/assets/<không tồn tại>` trả 404; mọi route của app trả 200.
-- [ ] Test Staging chỉ chạy sau 5 lần kiểm tra đúng liên tiếp.
+- [x] Tệp chính thiếu một lần: trang tự tải lại và dùng được.
+- [x] Tệp chính thiếu mãi: sau tối đa 3 lần tự tải lại, hiện thông báo có nút "Tải lại"; không lặp vô hạn.
+- [x] Mã một lần của `/reset-password` và `/sso-callback` không mất khi tự tải lại, bấm nút hay F5, và không lọt vào analytics.
+- [x] `/assets/<không tồn tại>` trả 404; mọi route của app trả 200.
+- [x] Test Staging chỉ chạy sau 5 lần kiểm tra đúng liên tiếp.
 - [ ] `Deploy staging` xanh sau khi merge.
 
 ## Non-goals
