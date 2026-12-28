@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { assertWebAuthBackend } from './check-web-auth-backend.mjs';
 
 export const STAGING_WORKER = 'writebuddy-staging';
@@ -23,21 +23,23 @@ const FLAGS = ['--deploy', '--first-deploy'];
 const BETTER_AUTH_FILE = 'apps/web/src/app/auth/auth-client.ts';
 const FORBIDDEN_IN_BUNDLE = ['api.writebuddy.io.vn', 'localhost:9001'];
 const TEXT_FILE = /\.(?:css|html|js|json|map|mjs|svg|txt|webmanifest|xml)$/;
-/** Wrangler would let these replace the Worker name or pick another environment. */
-const WRANGLER_TARGET_VARIABLES = ['CLOUDFLARE_ENV', 'WRANGLER_CI_OVERRIDE_NAME'];
+/** Prevent ambient overrides from redirecting the deploy target. */
+const TARGET_OVERRIDE_VARIABLES = ['CLOUDFLARE_ENV', 'WRANGLER_CI_OVERRIDE_NAME'];
 
-/** Throws unless the Wrangler config can only reach the Staging Worker. */
-export function assertStagingWorkerConfig(toml) {
-  const lines = toml.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
-  if (lines.some((line) => /^\[*\s*["']?(?:routes?|env)["']?\s*(?:[.=\]]|$)/.test(line))) {
-    throw new Error('wrangler.staging.toml must not contain routes or other environments.');
+/** Throws unless the Staging Worker config can only reach the Staging Worker without routes. */
+export function assertStagingWorkerConfig(config) {
+  const worker = config?.worker;
+  if (!worker || typeof worker !== 'object') {
+    throw new Error('cloudflare.config.ts staging config has no worker definition.');
   }
-  const firstTable = lines.findIndex((line) => line.startsWith('['));
-  const topLevel = firstTable === -1 ? lines : lines.slice(0, firstTable);
-  const names = topLevel.filter((line) => /^["']?name["']?\s*=/.test(line));
-  const name = names.length === 1 ? names[0].match(/=\s*(["'])(.*?)\1\s*(?:#.*)?$/)?.[2] : undefined;
-  if (name !== STAGING_WORKER) {
-    throw new Error(`wrangler.staging.toml names the Worker "${name ?? 'unknown'}", expected "${STAGING_WORKER}".`);
+  if (worker.name !== STAGING_WORKER) {
+    throw new Error(`cloudflare.config.ts names the Staging Worker "${worker.name ?? 'unknown'}", expected "${STAGING_WORKER}".`);
+  }
+  if (worker.triggers?.length || worker.domains?.length || worker.routes?.length) {
+    throw new Error('cloudflare.config.ts staging config must not contain routes, triggers, or domains.');
+  }
+  if (worker.assets?.notFoundHandling !== 'single-page-application') {
+    throw new Error('cloudflare.config.ts staging config must use single-page-application notFoundHandling.');
   }
 }
 
@@ -115,6 +117,7 @@ export async function runStagingDeploy(argv, env, options = {}) {
     run = defaultRun,
     fetchImpl = fetch,
     assertBackend = assertWebAuthBackend,
+    loadStagingConfig,
     now = () => new Date(),
     log = console.log,
     logError = console.error,
@@ -125,8 +128,9 @@ export async function runStagingDeploy(argv, env, options = {}) {
     return 1;
   }
 
-  const configPath = path.join(root, 'apps/web/wrangler.staging.toml');
-  const distDir = path.join(root, 'apps/web/dist');
+  const webDir = path.join(root, 'apps/web');
+  const configPath = path.join(webDir, 'cloudflare.config.ts');
+  const distDir = path.join(webDir, 'dist');
   const git = (...args) => run('git', args, { cwd: root, env });
   const readCleanCommit = () => {
     const status = git('status', '--porcelain');
@@ -144,7 +148,11 @@ export async function runStagingDeploy(argv, env, options = {}) {
     log(`[staging] 1/8 Clean tree at ${commit}.`);
 
     step = 'Worker';
-    assertStagingWorkerConfig(readFileSync(configPath, 'utf8'));
+    if (!existsSync(configPath)) throw new Error('apps/web/cloudflare.config.ts is missing.');
+    const stagingConfig = loadStagingConfig
+      ? await loadStagingConfig(configPath)
+      : (await import(pathToFileURL(configPath).href)).resolveWebWorkerConfig('staging');
+    assertStagingWorkerConfig(stagingConfig);
     log(`[staging] 2/8 Worker is ${STAGING_WORKER}, without routes.`);
 
     step = 'API address';
@@ -202,15 +210,14 @@ export async function runStagingDeploy(argv, env, options = {}) {
     }
 
     step = 'deploy';
-    const deployEnv = { ...env };
-    for (const name of WRANGLER_TARGET_VARIABLES) delete deployEnv[name];
+    const deployEnv = { ...env, CF_SEND_TELEMETRY: 'false' };
+    for (const name of TARGET_OVERRIDE_VARIABLES) delete deployEnv[name];
     const deploy = run(
       'pnpm',
-      // Wrangler is only installed for the API Worker.
-      ['--filter', '@writebuddy/api-worker', 'exec', 'wrangler', 'deploy', '--config', configPath, '--name', STAGING_WORKER],
+      ['--dir', webDir, 'exec', 'cf', 'deploy', './dist', '--mode', 'staging'],
       { cwd: root, env: deployEnv, inherit: true },
     );
-    if (deploy.code !== 0) throw new Error(`wrangler deploy failed with exit code ${deploy.code}.`);
+    if (deploy.code !== 0) throw new Error(`cf deploy failed with exit code ${deploy.code}.`);
     log(`[staging] Deployed ${commit}. Check ${STAGING_WEB_ORIGIN}/build-info.json, then sign in.`);
     return 0;
   } catch (error) {

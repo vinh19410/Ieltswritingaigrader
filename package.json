@@ -5,12 +5,13 @@
   "packageManager": "pnpm@11.2.2",
   "type": "module",
   "engines": {
-    "node": ">=22.13",
+    "node": ">=22.19",
     "pnpm": ">=11.2.2"
   },
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "deploy/maintenance"
   ],
   "scripts": {
     "build": "node scripts/check-web-auth-backend.mjs --production-branch-only && turbo run build",
@@ -32,14 +33,16 @@
     "test:e2e:staging": "playwright test --config=playwright.staging.config.ts",
     "test:e2e:ui": "playwright test --config=playwright.config.ts --ui",
     "typecheck": "turbo run typecheck",
-    "deploy:web": "node scripts/check-web-auth-backend.mjs && pnpm --filter @writebuddy/web build && wrangler pages deploy apps/web/dist --project-name writebuddy",
+    "deploy:web": "node scripts/check-web-auth-backend.mjs && pnpm --filter @writebuddy/web build && pnpm --dir apps/web exec cf deploy ./dist --mode production",
     "deploy:blog": "pnpm --filter @writebuddy/blog build && wrangler pages deploy apps/blog/dist --project-name writebuddy-blog"
   },
   "devDependencies": {
     "@playwright/test": "^1.61.1",
     "@types/node": "^25.9.1",
+    "cf": "^1.4.0",
     "tsx": "^4.22.3",
     "turbo": "^2.9.14",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "wrangler": "^4.176.0"
   }
 }

@@ -8,7 +8,7 @@ Edge maintenance-mode layer for WriteBuddy during the VPS-to-Cloudflare migratio
 deploy/maintenance/
 ├── Caddyfile.maintenance.example   # Caddy v2 VPS config (api.writebuddy.io.vn + optional web fallback)
 ├── package.json                    # Scripts: build, check:sync, test, verify
-├── wrangler.toml                   # Cloudflare Worker config (name: writebuddy-maintenance)
+├── cloudflare.config.ts            # Cloudflare Worker config (name: writebuddy-maintenance)
 ├── public/
 │   └── maintenance.html            # Generated static HTML fallback (do not edit manually)
 ├── scripts/
@@ -32,14 +32,14 @@ deploy/maintenance/
 
 ### How It Integrates with `apps/web`
 
-`apps/web` is a static Vite SPA deployed to Cloudflare Workers Static Assets (`apps/web/wrangler.toml`, `name = "writebuddy"`, `directory = "dist"`, `not_found_handling = "single-page-application"`). Maintenance handling spans two layers:
+`apps/web` is a static Vite SPA deployed to Cloudflare Workers Static Assets (`apps/web/cloudflare.config.ts`, `name = "write-buddy"`, `assets.notFoundHandling = "single-page-application"`). Maintenance handling spans two layers:
 
 1. **Edge / Gateway Layer (`deploy/maintenance`)**:
      - Intercepts requests at Cloudflare Edge (`src/worker.js`) or on the VPS via Caddy (`Caddyfile.maintenance.example`).
      - Returns `503` with `X-WriteBuddy-Maintenance: 1` and `Retry-After` (HTML for browser navigations, JSON for `api.writebuddy.io.vn`, `/api/*`, `Sec-Fetch-Dest: empty`, `Accept: application/json`, or non-`GET`/`HEAD` requests).
      - Serves `GET`/`HEAD /_maintenance/status` with HTTP `200` and `Cache-Control: no-store, no-cache, must-revalidate, max-age=0`.
      - **CORS `OPTIONS` preflight behavior**: In `src/worker.js`, `BYPASS_IPS` (`CF-Connecting-IP`) and out-of-scope routes when `MAINTENANCE_SCOPE="login"` (routes outside `LOGIN_PATHS`) are passed through directly to origin **before** `OPTIONS` preflight interception; only in-scope blocked routes return `204` preflight responses from the Worker.
-   - **Worker Route (`originFetch`) vs Workers Static Assets boundary**: `worker.js` passes non-blocked requests through using `originFetch(request)` (`fetch(request)`). This works for origin-backed hostnames such as `api.writebuddy.io.vn/*` (pointing to VPS Caddy), whereas `writebuddy.io.vn` is attached as a Custom Domain on Cloudflare Workers Static Assets (`apps/web/wrangler.toml`, `name = "writebuddy"`). A separate Worker Route on `writebuddy.io.vn` using standard `fetch(request)` will not automatically invoke the `writebuddy` Worker (or may be bypassed by Custom Domain precedence). Use `VITE_MAINTENANCE_MODE` on the Workers Static Assets frontend, or configure a **Service Binding** to the `writebuddy` Worker if you want `deploy/maintenance` to intercept and proxy to it at the Edge.
+   - **Worker Route (`originFetch`) vs Workers Static Assets boundary**: `worker.js` passes non-blocked requests through using `originFetch(request)` (`fetch(request)`). This works for origin-backed hostnames such as `api.writebuddy.io.vn/*` (pointing to VPS Caddy), whereas `writebuddy.io.vn` is attached as a Custom Domain on Cloudflare Workers Static Assets (`apps/web/cloudflare.config.ts`, `name = "write-buddy"`). A separate Worker Route on `writebuddy.io.vn` using standard `fetch(request)` will not automatically invoke the `write-buddy` Worker (or may be bypassed by Custom Domain precedence). Use `VITE_MAINTENANCE_MODE` on the Workers Static Assets frontend, or configure a **Service Binding** to the `write-buddy` Worker if you want `deploy/maintenance` to intercept and proxy to it at the Edge.
 
 2. **Web SPA Layer (`apps/web`)**:
    - **Build-time gate** (`apps/web/src/app/maintenance-config.ts`, `apps/web/src/app/components/maintenance-gate.tsx`): Reads `VITE_MAINTENANCE_*` variables from Vite env (`apps/web/.env.example`). Also exposes a preview route at `/maintenance` (`apps/web/src/routes/maintenance.tsx`).
@@ -55,18 +55,18 @@ Runtime configuration in `src/config.js` (`resolveConfig`) merges three layers i
 
 > **Important Security & Default Rules:**
 > - `SUPPORT_EMAIL` defaults to `""` (empty string). No placeholder/fake email is rendered; when empty, the support email block is hidden.
-> - **KV cannot override secrets**: `resolveConfig` calls `applyOverlay(fromEnv, parsed, false)` for KV, so `bypassSecret` and `bypassIps` inside `maintenance_config` in KV are **ignored**. Always set `BYPASS_SECRET` via `wrangler secret put BYPASS_SECRET` and `BYPASS_IPS` via Worker env/vars.
+> - **KV cannot override secrets**: `resolveConfig` calls `applyOverlay(fromEnv, parsed, false)` for KV, so `bypassSecret` and `bypassIps` inside `maintenance_config` in KV are **ignored**. Always set `BYPASS_SECRET` via `pnpm exec cf workers secrets update BYPASS_SECRET --worker writebuddy-maintenance --type secret_text --text "<secret>"` and `BYPASS_IPS` via Worker env/vars.
 
 ### Worker Env Vars & KV Keys
 
-| Worker Env Var (`wrangler.toml`) | KV JSON Key (`maintenance_config`) | Default (`DEFAULT_CONFIG`) | Description |
+| Worker Env Var (`cloudflare.config.ts`) | KV JSON Key (`maintenance_config`) | Default (`DEFAULT_CONFIG`) | Description |
 | --- | --- | --- | --- |
-| `MAINTENANCE_MODE` | `maintenanceMode` | `false` (`"false"` in `wrangler.toml`) | Enable (`"true"` / `"1"` / `true`) or disable maintenance |
+| `MAINTENANCE_MODE` | `maintenanceMode` | `false` (`"false"` in `cloudflare.config.ts`) | Enable (`"true"` / `"1"` / `true`) or disable maintenance |
 | `MAINTENANCE_SCOPE` | `scope` | `"all"` | `"all"` (block all routes) or `"login"` (only `loginPaths`) |
 | `APP_NAME` | `appName` | `"WriteBuddy"` | Display brand name (max 80 chars) |
 | `DEFAULT_LANG` | `defaultLang` | `"vi"` | Default UI language: `"vi"` or `"en"` |
-| `ESTIMATED_END_TIME` | `estimatedEndTime` | `null` (`""` in `wrangler.toml`) | ISO-8601 UTC timestamp (e.g. `"2026-12-18T10:00:00Z"`), used for countdown and `Retry-After` (clamped `[60, 86400]`, fallback `300`) |
-| `MAINTENANCE_STEP` | `step` | `2` (`"2"` in `wrangler.toml`) | Active progress step, clamped `1..4` (`totalSteps` is fixed at `4`) |
+| `ESTIMATED_END_TIME` | `estimatedEndTime` | `null` (`""` in `cloudflare.config.ts`) | ISO-8601 UTC timestamp (e.g. `"2026-12-18T10:00:00Z"`), used for countdown and `Retry-After` (clamped `[60, 86400]`, fallback `300`) |
+| `MAINTENANCE_STEP` | `step` | `2` (`"2"` in `cloudflare.config.ts`) | Active progress step, clamped `1..4` (`totalSteps` is fixed at `4`) |
 | `MESSAGE_VI` | `messageVi` | `""` (uses `DEFAULT_MESSAGE_VI`) | Custom Vietnamese message (max 500 chars) |
 | `MESSAGE_EN` | `messageEn` | `""` (uses `DEFAULT_MESSAGE_EN`) | Custom English message (max 500 chars) |
 | `SUPPORT_EMAIL` | `supportEmail` | `""` | Validated email (max 254 chars); hidden when empty |
@@ -76,7 +76,7 @@ Runtime configuration in `src/config.js` (`resolveConfig`) merges three layers i
 | `API_HOSTS` | `apiHosts` | `["api.writebuddy.io.vn"]` | CSV/array of hostnames that always receive JSON `503` |
 | `CORS_ALLOW_ORIGINS` | `corsAllowOrigins` | `["https://writebuddy.io.vn", "https://app.writebuddy.vn"]` | Allowed `Origin` values for CORS preflight & `503` / status headers |
 | `BYPASS_SECRET` | *(Ignored in KV)* | `""` | Shared secret for `?maintenance_bypass=` and `X-Maintenance-Bypass` (max 256 chars) |
-| `BYPASS_IPS` | *(Ignored in KV)* | `[]` (`""` in `wrangler.toml`) | CSV of client IPs matched against `CF-Connecting-IP` |
+| `BYPASS_IPS` | *(Ignored in KV)* | `[]` (`""` in `cloudflare.config.ts`) | CSV of client IPs matched against `CF-Connecting-IP` |
 
 Default `DEFAULT_LOGIN_PATHS` matched when `scope: "login"`:
 `/sign-in`, `/sign-up`, `/sso-callback`, `/login`, `/signin`, `/register`, `/forgot-password`, `/auth/*`, `/oauth/*`, `/api/auth/*`.
@@ -138,44 +138,47 @@ npm run verify
 ```bash
 cd deploy/maintenance
 
-# Deploy Worker (uses wrangler.toml)
-npx wrangler deploy
+# Deploy Worker (uses cloudflare.config.ts)
+pnpm exec cf deploy
 
-# Set BYPASS_SECRET securely (never commit in wrangler.toml or KV)
-npx wrangler secret put BYPASS_SECRET
+# Set BYPASS_SECRET securely (never commit in cloudflare.config.ts or KV)
+pnpm exec cf workers secrets update BYPASS_SECRET \
+  --worker writebuddy-maintenance \
+  --type secret_text \
+  --text "<secret>"
 ```
 
 ### 2. Optional KV Setup for Instant Toggles
 
-Create a KV namespace and uncomment `[[kv_namespaces]]` in `deploy/maintenance/wrangler.toml`:
+Create a KV namespace and uncomment `MAINTENANCE_KV` in `deploy/maintenance/cloudflare.config.ts`:
 
 ```bash
-npx wrangler kv namespace create MAINTENANCE_KV
-# Add the returned id to deploy/maintenance/wrangler.toml under [[kv_namespaces]]
-npx wrangler deploy
+pnpm exec cf kv namespaces create --title MAINTENANCE_KV
+# Add the returned id to deploy/maintenance/cloudflare.config.ts under env.MAINTENANCE_KV
+pnpm exec cf deploy
 ```
 
 > **KV Propagation Note:** Cloudflare KV is eventually consistent; config updates to `maintenance_config` can take up to ~60 seconds to propagate across all edge POPs.
 
 ### 3. Quick Toggle via KV or Env
 
-**Via KV (no redeploy needed):** keep `--remote`. Without it, Wrangler 4 writes to local storage and still reports success.
+**Via KV (no redeploy needed):** `cf` targets remote Cloudflare KV by default unless `--local` is passed.
 
 ```bash
 # Enable login-only lock (Step 1)
-npx wrangler kv key put --remote --binding=MAINTENANCE_KV "maintenance_config" \
-  '{"maintenanceMode":true,"scope":"login","step":1,"estimatedEndTime":"2026-12-18T10:00:00Z"}'
+pnpm exec cf kv keys put maintenance_config --namespace-id <KV_ID> \
+  --body '{"maintenanceMode":true,"scope":"login","step":1,"estimatedEndTime":"2026-12-18T10:00:00Z"}'
 
 # Switch to full maintenance (Step 2)
-npx wrangler kv key put --remote --binding=MAINTENANCE_KV "maintenance_config" \
-  '{"maintenanceMode":true,"scope":"all","step":2,"estimatedEndTime":"2026-12-18T10:00:00Z"}'
+pnpm exec cf kv keys put maintenance_config --namespace-id <KV_ID> \
+  --body '{"maintenanceMode":true,"scope":"all","step":2,"estimatedEndTime":"2026-12-18T10:00:00Z"}'
 
 # Disable maintenance
-npx wrangler kv key put --remote --binding=MAINTENANCE_KV "maintenance_config" \
-  '{"maintenanceMode":false,"scope":"all","step":4,"estimatedEndTime":null}'
+pnpm exec cf kv keys put maintenance_config --namespace-id <KV_ID> \
+  --body '{"maintenanceMode":false,"scope":"all","step":4,"estimatedEndTime":null}'
 ```
 
-**Via `wrangler.toml` `[vars]` (if not using KV):** update `MAINTENANCE_MODE`, `MAINTENANCE_SCOPE`, `MAINTENANCE_STEP`, `ESTIMATED_END_TIME`, then run `npx wrangler deploy`.
+**Via `cloudflare.config.ts` `env` (if not using KV):** update `MAINTENANCE_MODE`, `MAINTENANCE_SCOPE`, `MAINTENANCE_STEP`, `ESTIMATED_END_TIME`, then run `pnpm exec cf deploy`.
 
 ---
 
@@ -232,7 +235,7 @@ See [docs/cloudflare-migration-maintenance-runbook.md](../../docs/cloudflare-mig
 ## Testing Ops Bypass
 
 1. **By IP (`BYPASS_IPS` / Caddy `not remote_ip`)**:
-   - Add your Ops static IP(s) to `BYPASS_IPS` (CSV) in `wrangler.toml` and `not remote_ip 127.0.0.1 ::1 <OPS_IP>` in Caddyfile.
+   - Add your Ops static IP(s) to `BYPASS_IPS` (CSV) in `cloudflare.config.ts` and `not remote_ip 127.0.0.1 ::1 <OPS_IP>` in Caddyfile.
    - Worker checks `CF-Connecting-IP` against `config.bypassIps`.
 2. **By HTTP Header (`X-Maintenance-Bypass`) — for API / `curl` smoke tests**:
    ```bash

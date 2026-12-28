@@ -1,6 +1,6 @@
 # Local development environment for @writebuddy/api-worker
 # Copy to .dev.vars (gitignored) and fill in your local credentials.
-# NEVER add LOCAL_DEV_MODE to wrangler.toml or staging/production deployments.
+# NEVER add LOCAL_DEV_MODE to cloudflare.config.ts or staging/production deployments.
 
 LOCAL_DEV_MODE=true
 CORS_ORIGIN=http://localhost:9000,http://127.0.0.1:9000,http://localhost:5173
@@ -51,7 +51,7 @@ INTERNAL_SERVICE_TOKEN=local-internal-service-token
 # DAILY_GRADING_LIMIT=3
 #
 # Notifications (Cloudflare Email Service & Discord)
-# Local sends are simulated by `wrangler dev`; auth links are printed to the console.
+# Local sends are simulated by `cf dev`; auth links are printed to the console.
 # EMAIL_FROM=noreply@writebuddy.io.vn
 # DISCORD_WEBHOOK_URL=
 #

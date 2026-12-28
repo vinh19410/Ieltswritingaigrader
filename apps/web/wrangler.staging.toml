@@ -1,8 +1,0 @@
-# Staging web. Deploy only with scripts/deploy-web-staging.mjs, which checks this file first.
-# Never add routes here: the Worker is served from its workers.dev address.
-name = "writebuddy-staging"
-compatibility_date = "2026-05-05"
-
-[assets]
-directory = "dist"
-not_found_handling = "single-page-application"
