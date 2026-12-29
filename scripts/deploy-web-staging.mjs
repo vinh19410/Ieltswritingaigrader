@@ -203,7 +203,7 @@ export async function runStagingDeploy(argv, env, options = {}) {
       log('[staging] WARNING: VITE_TURNSTILE_SITE_KEY is not set. Sign-up will show no Turnstile check.');
     }
     const buildEnv = { ...env, VITE_API_URL: STAGING_API_ORIGIN };
-    const build = run('pnpm', ['--filter', '@writebuddy/web', 'build'], { cwd: root, env: buildEnv, inherit: true });
+    const build = run('pnpm', ['--filter', '@writebuddy/web...', 'build'], { cwd: root, env: buildEnv, inherit: true });
     if (build.code !== 0) throw new Error(`The build failed with exit code ${build.code}.`);
     assertBundle(distDir);
     if (readCleanCommit() !== commit) throw new Error('The commit changed during the build.');

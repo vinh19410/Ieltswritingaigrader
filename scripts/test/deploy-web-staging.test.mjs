@@ -36,7 +36,7 @@ async function release(t, args = [], over = {}) {
     if (line === 'git status --porcelain') return { code: 0, stdout: statuses.shift() ?? '' };
     if (line === 'git rev-parse HEAD') return { code: 0, stdout: `${HEAD}\n` };
     if (line.startsWith('git merge-base')) return { code: over.ancestor ?? 0, stdout: '' };
-    if (line.endsWith('@writebuddy/web build')) {
+    if (line === 'pnpm --filter @writebuddy/web... build') {
       const files = over.files ?? { ...PAGES, 'assets/app.js': `fetch("${STAGING_API_ORIGIN}")` };
       for (const [name, content] of Object.entries(files)) {
         mkdirSync(path.dirname(path.join(web, 'dist', name)), { recursive: true });
@@ -76,7 +76,7 @@ async function release(t, args = [], over = {}) {
     calls,
     requests,
     output: output.join('\n'),
-    built: lines.some((line) => line.endsWith('@writebuddy/web build')),
+    built: lines.some((line) => line === 'pnpm --filter @writebuddy/web... build'),
     deploys: calls.filter(({ line }) => line.includes('cf deploy')),
   };
 }
