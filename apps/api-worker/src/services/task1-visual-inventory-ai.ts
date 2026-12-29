@@ -11,7 +11,8 @@ import { encodeBytesToDataUrl, extractLocalMediaR2Key, readBoundedStream } from 
 import {
   createZeroRetryOpenAi,
   DEFAULT_GRADING_MODEL,
-  OFFICIAL_OPENAI_BASE_URL,
+  redactApiKey,
+  resolveVisionCredentials,
 } from '../workflows/grading-rewrite-openai';
 
 const MAX_COMPLETION_TOKENS = 2_000;
@@ -31,23 +32,6 @@ function resolveVisionModel(env: WorkerEnv): string {
     env.OPENAI_MODEL?.trim() ||
     DEFAULT_GRADING_MODEL
   );
-}
-
-/** A dedicated vision key never goes to OPENAI_BASE_URL, which belongs to OPENAI_API_KEY. */
-function resolveVisionCredentials(env: WorkerEnv): { apiKey: string; baseURL: string } {
-  const visionKey = env.OPENAI_VISION_API_KEY?.trim();
-  const visionBaseUrl = env.OPENAI_VISION_BASE_URL?.trim();
-  if (visionKey) {
-    return { apiKey: visionKey, baseURL: visionBaseUrl || OFFICIAL_OPENAI_BASE_URL };
-  }
-  const apiKey = env.OPENAI_API_KEY?.trim();
-  if (!apiKey) {
-    throw new Error('OPENAI_API_KEY or OPENAI_VISION_API_KEY is required to read Task 1 visuals');
-  }
-  return {
-    apiKey,
-    baseURL: visionBaseUrl || env.OPENAI_BASE_URL?.trim() || OFFICIAL_OPENAI_BASE_URL,
-  };
 }
 
 /**
@@ -91,9 +75,7 @@ async function callVisionModel(
     });
     return { content: response.choices[0]?.message?.content ?? '' };
   } catch (error) {
-    // Some gateways echo the rejected key, and this message reaches the logs.
-    if (error instanceof Error) error.message = error.message.replaceAll(apiKey, '[redacted]');
-    throw error;
+    throw redactApiKey(error, apiKey);
   }
 }
 
