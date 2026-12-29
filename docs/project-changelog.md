@@ -1,5 +1,11 @@
 # Project Changelog
 
+## 2026-12-29 (issue #349 — chưa phát hành)
+
+- **"Xóa watermark" không còn ghi đè ảnh đề.** Mỗi lần chạy lưu ảnh ở một địa chỉ mới, nên học viên và AI không còn nhận ảnh cũ từ cache. Tệp cũ được giữ trên R2.
+- **Crawl lại không thay ảnh do admin tải lên hoặc đã xóa watermark** (ảnh trong `writing-questions/manual/`).
+- **Admin được hỏi trước khi chạy** nếu đề đang published và ảnh mới làm nội dung AI hết hạn, vì lượt truy cập công khai tiếp theo sẽ tạo lại nội dung đó (tốn chi phí AI).
+
 ## 2026-12-29 (issue #344 — chưa phát hành)
 
 - **Khóa AI không còn bị lưu vào D1 khi chấm bài lỗi** (`apps/api-worker`). Có nhà cung cấp nhắc lại khóa trong câu lỗi 401; Worker giờ che khóa trước khi ghi `ai_usage_logs.error`, ở bước chấm bài, đọc ảnh hoặc PDF, và bài kiểm tra đầu vào. Chỉ che được khi khóa được nhắc lại nguyên văn.
@@ -25,7 +31,7 @@
 
 - **Ảnh đề thay mới luôn có địa chỉ mới.** `POST /admin/questions/upload-image` không còn ghi đè tệp cũ, nên học viên và AI không còn nhận ảnh cũ từ cache. Ảnh công khai chỉ đổi khi bấm Save; tệp cũ được giữ trên R2.
 - **Nút "tạo lại 3 nội dung" chạy từ đầu khi đề hoặc ảnh vừa đổi**, thay vì tiếp tục từ bước lỗi. Đề đổi trong lúc đang tạo thì lượt đó dừng và báo.
-- Đề crawl từ YouPass đã thay ảnh sẽ có thêm một bản nháp trùng ở lần crawl sau. "Xóa watermark" vẫn ghi đè tại chỗ.
+- Đề crawl từ YouPass đã thay ảnh sẽ có thêm một bản nháp trùng ở lần crawl sau.
 
 ## 2026-12-29 (issue #335 — chưa phát hành)
 

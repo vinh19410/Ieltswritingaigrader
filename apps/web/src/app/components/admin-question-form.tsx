@@ -104,6 +104,24 @@ const ESSAY_SOURCE_FIELDS = ["task", "type", "prompt", "imageUrl"] as const;
 const CHANGE_TASK_CONFIRM_MESSAGE =
   "Đổi Task sẽ khiến hướng dẫn AI đã cache không còn dùng được (tab hướng dẫn sẽ trống cho đến khi tạo lại). Tiếp tục?";
 
+const REMOVE_WATERMARK_CONFIRM_MESSAGE =
+  "Câu hỏi đang published. Ảnh mới sẽ làm nội dung AI tạo từ ảnh cũ hết hạn, và lượt truy cập công khai tiếp theo sẽ tự tạo lại (tốn chi phí AI). Tiếp tục xóa watermark?";
+
+/**
+ * True when a cleaned image makes the next public visit pay for new AI content. A Task 1 image is
+ * the source of all three surfaces; for Task 2 only the sample essay is tied to the image address.
+ */
+export function watermarkRemovalNeedsConfirm(
+  question: Pick<
+    AdminWritingQuestionResponse,
+    "status" | "task" | "hasWritingGuide" | "hasCollocations" | "hasSampleEssay"
+  >,
+): boolean {
+  if (question.status !== "published") return false;
+  if (question.hasSampleEssay) return true;
+  return question.task === "task1" && (question.hasWritingGuide || question.hasCollocations);
+}
+
 export type AdminQuestionFormUpdateMeta = {
   /** True when any essay-source field (task/type/prompt/imageUrl) was edited before Save. */
   essaySourceDirty: boolean;
@@ -159,10 +177,6 @@ export function AdminQuestionForm({
   onDirtyChange,
 }: AdminQuestionFormProps) {
   const [imagePreviewFailed, setImagePreviewFailed] = useState(false);
-  // Cache-busting token for the preview <img>: undefined until a
-  // re-dewatermark round-trip completes, so the first render always shows
-  // the plain imageUrl (no `?v=`).
-  const [previewVersion, setPreviewVersion] = useState<number | undefined>(undefined);
   // Edit-mode only: after any successful manual upload, Save clears sourceImageUrl.
   const [didManualUpload, setDidManualUpload] = useState(false);
   const isInitializingRef = useRef(false);
@@ -179,7 +193,6 @@ export function AdminQuestionForm({
     isInitializingRef.current = true;
     form.reset(toFormValues(question ?? null));
     setImagePreviewFailed(false);
-    setPreviewVersion(undefined);
     setDidManualUpload(false);
     queueMicrotask(() => {
       isInitializingRef.current = false;
@@ -227,7 +240,7 @@ export function AdminQuestionForm({
 
   useEffect(() => {
     setImagePreviewFailed(false);
-  }, [imageUrl, previewVersion]);
+  }, [imageUrl]);
 
   function handleTaskChange(nextTask: string) {
     if (mode === "edit" && question && nextTask !== question.task) {
@@ -263,20 +276,15 @@ export function AdminQuestionForm({
   }
 
   async function handleRemoveWatermark() {
-    if (mode !== "edit" || !questionId || !onRemoveWatermark) return;
+    if (mode !== "edit" || !question || !onRemoveWatermark) return;
+    // Ask first: this can outlast the request, so a warning afterwards might never be shown.
+    if (watermarkRemovalNeedsConfirm(question) && !window.confirm(REMOVE_WATERMARK_CONFIRM_MESSAGE)) return;
     try {
-      const updated = await onRemoveWatermark(questionId);
+      const updated = await onRemoveWatermark(question.id);
       form.setValue("imageUrl", updated.imageUrl ?? "", { shouldDirty: false });
-      setImagePreviewFailed(false);
-      setPreviewVersion(Date.now());
     } catch {
-      // Error toast is already surfaced by the mutation hook. Still bump the
-      // cache-bust token: if the server actually finished the pipeline
-      // despite a client-perceived failure (e.g. a proxy timeout) and reused
-      // the same R2 key, this forces a refetch of the same URL instead of
-      // silently keeping a stale cached image.
-      setImagePreviewFailed(false);
-      setPreviewVersion(Date.now());
+      // The mutation hook shows the error and refetches the question, which
+      // brings in the new image if the server finished despite the failure.
     }
   }
 
@@ -371,7 +379,6 @@ export function AdminQuestionForm({
               showImage={showPreview}
               failed={imagePreviewFailed}
               onError={() => setImagePreviewFailed(true)}
-              previewVersion={previewVersion}
               questionId={mode === "edit" ? questionId : undefined}
               isRemovingWatermark={isRemovingWatermark}
               // After a manual upload, disable remove-watermark until Save: it

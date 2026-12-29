@@ -85,7 +85,7 @@ async function persistInventory(
  * Loads the question a learning surface is built from. A Task 1 question without a current
  * visual inventory gets one here, so every surface can rely on it.
  *
- * `force` checks the image itself, because editors can replace an image without changing its URL.
+ * `force` checks the image itself, because an older image may have been replaced without changing its URL.
  *
  * Concurrent requests may each call the model on first open; they all end on one stored inventory.
  */

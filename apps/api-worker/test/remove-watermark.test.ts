@@ -24,6 +24,17 @@ import { createD1StepSpy, createMockStepRunner } from './grading-test-helpers';
 
 const YOUPASS_ASSET_ID = '11111111-2222-3333-4444-555555555555';
 const YOUPASS_URL = `https://cms.youpass.vn/assets/${YOUPASS_ASSET_ID}`;
+const R2_PUBLIC_URL = 'https://r2.writebuddy.io.vn';
+const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+
+function uniqueImageUrl(questionId: string): RegExp {
+  return new RegExp(`^${R2_PUBLIC_URL}/writing-questions/manual/${questionId}-${UUID}\\.png$`);
+}
+
+async function readStoredImage(imageUrl: string): Promise<Uint8Array | null> {
+  const stored = await env.R2_BUCKET!.get(imageUrl.slice(R2_PUBLIC_URL.length + 1));
+  return stored ? new Uint8Array(await stored.arrayBuffer()) : null;
+}
 
 describe('RemoveWatermarkWorkflow & Chunked 64 KB Zero-OOM Engine', () => {
   beforeEach(async () => {
@@ -94,21 +105,60 @@ describe('RemoveWatermarkWorkflow & Chunked 64 KB Zero-OOM Engine', () => {
       },
     );
 
-    const expectedKey = `writing-questions/${YOUPASS_ASSET_ID}.png`;
-    const expectedUrl = `https://r2.writebuddy.io.vn/${expectedKey}`;
-    expect(outcome).toEqual({ status: 'completed', questionId: 'q_wm_1', imageUrl: expectedUrl, r2Key: expectedKey });
+    expect(outcome).toEqual({
+      status: 'completed',
+      questionId: 'q_wm_1',
+      imageUrl: expect.stringMatching(uniqueImageUrl('q_wm_1')),
+      r2Key: outcome.imageUrl.slice(R2_PUBLIC_URL.length + 1),
+    });
     expect(runner.steps.find((s) => s.name === 'edit-image')?.retries).toBe(0);
     expect(spy.callsByStep['edit-image']).toBeUndefined();
 
-    const stored = await env.R2_BUCKET!.get(expectedKey);
+    const stored = await readStoredImage(outcome.imageUrl);
     expect(stored).not.toBeNull();
-    expect(Buffer.compare(Buffer.from(new Uint8Array(await stored!.arrayBuffer())), Buffer.from(cleanedPng))).toBe(0);
+    expect(Buffer.compare(Buffer.from(stored!), Buffer.from(cleanedPng))).toBe(0);
 
     const rows = await db.select().from(writingQuestions).where(eq(writingQuestions.id, 'q_wm_1'));
-    expect(rows[0]?.sourceImageUrl).toBe(expectedUrl);
+    expect(rows[0]?.sourceImageUrl).toBe(outcome.imageUrl);
     expect(JSON.parse(rows[0]!.metaJson!)).toMatchObject({
-      sourceName: 'youpass', imageUrl: expectedUrl, sourceImageUrl: YOUPASS_URL,
+      sourceName: 'youpass', imageUrl: outcome.imageUrl, sourceImageUrl: YOUPASS_URL,
     });
+  });
+
+  it('writes every result to a new address and keeps the images that were there before', async () => {
+    const db = createD1Client(env.DB, 'first-primary');
+    const crawledUrl = `${R2_PUBLIC_URL}/writing-questions/${YOUPASS_ASSET_ID}.png`;
+    const crawledPng = makePngBytes(48);
+    await env.R2_BUCKET!.put(`writing-questions/${YOUPASS_ASSET_ID}.png`, crawledPng);
+    await db.insert(writingQuestions).values({
+      id: 'q_wm_twice', contentHash: 'hash_q_wm_twice', task: 'task1', type: 'bar chart',
+      status: 'published', title: 'Crawled Chart', promptText: 'Describe the chart.',
+      sourceImageUrl: crawledUrl, tagsJson: '[]', metaJson: JSON.stringify({ sourceImageUrl: YOUPASS_URL }),
+      createdAt: '2026-12-20T00:00:00.000Z', updatedAt: '2026-12-20T00:00:00.000Z',
+    });
+
+    const run = (cleaned: Uint8Array) =>
+      executeRemoveWatermarkWorkflow(
+        { questionId: 'q_wm_twice' },
+        withAdminEnv(env as WorkerEnv),
+        createMockStepRunner().step,
+        {
+          fetchFn: async () => new Response(makePngBytes(32), { status: 200 }),
+          editWatermarkImage: async () => Buffer.from(cleaned).toString('base64'),
+        },
+      );
+    const first = await run(makePngBytes(64));
+    const second = await run(makePngBytes(96));
+
+    expect(first.imageUrl).toMatch(uniqueImageUrl('q_wm_twice'));
+    expect(second.imageUrl).toMatch(uniqueImageUrl('q_wm_twice'));
+    expect(second.imageUrl).not.toBe(first.imageUrl);
+    expect(await readStoredImage(crawledUrl)).toEqual(new Uint8Array(crawledPng));
+    expect(await readStoredImage(first.imageUrl)).toEqual(new Uint8Array(makePngBytes(64)));
+    expect(await readStoredImage(second.imageUrl)).toEqual(new Uint8Array(makePngBytes(96)));
+
+    const [row] = await db.select().from(writingQuestions).where(eq(writingQuestions.id, 'q_wm_twice'));
+    expect(row?.sourceImageUrl).toBe(second.imageUrl);
   });
 
   it('supports both default sync 200 and ?async=true 202 + job status route', async () => {
@@ -139,7 +189,7 @@ describe('RemoveWatermarkWorkflow & Chunked 64 KB Zero-OOM Engine', () => {
     expect(syncRes.status).toBe(200);
     expect(await syncRes.json()).toMatchObject({
       id: 'q_wm_route',
-      imageUrl: `https://r2.writebuddy.io.vn/writing-questions/${YOUPASS_ASSET_ID}.png`,
+      imageUrl: expect.stringMatching(uniqueImageUrl('q_wm_route')),
     });
 
     const asyncRes = await app.fetch(new Request('http://localhost/admin/questions/q_wm_route/remove-watermark?async=true', { method: 'POST', headers: auth }), adminEnv);

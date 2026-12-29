@@ -147,7 +147,6 @@ export function QuestionImagePreview({
   showImage,
   failed,
   onError,
-  previewVersion,
   questionId,
   isRemovingWatermark = false,
   removeWatermarkDisabled = false,
@@ -162,8 +161,6 @@ export function QuestionImagePreview({
   showImage: boolean;
   failed: boolean;
   onError: () => void;
-  /** Cache-busting token appended as `?v=`; bumped after a successful re-dewatermark so the browser refetches the (possibly same-URL) image instead of serving a stale cached copy. */
-  previewVersion?: number;
   /** Present only in edit mode (undefined at create mode) — gates the remove-watermark button's visibility. */
   questionId?: string;
   isRemovingWatermark?: boolean;
@@ -182,7 +179,6 @@ export function QuestionImagePreview({
 
   const trimmedUrl = url.trim();
   const isSafeHttpUrl = /^https?:\/\/.+/i.test(trimmedUrl);
-  const displayUrl = showImage && previewVersion ? `${trimmedUrl}?v=${previewVersion}` : trimmedUrl;
   const actionsDisabled = isUploading || isRemovingWatermark || removeWatermarkDisabled;
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -225,7 +221,7 @@ export function QuestionImagePreview({
                 className="block w-full cursor-zoom-in"
               >
                 <img
-                  src={displayUrl}
+                  src={trimmedUrl}
                   alt="Xem trước ảnh câu hỏi"
                   className="max-h-48 w-full object-contain"
                   onError={onError}
@@ -234,7 +230,7 @@ export function QuestionImagePreview({
               <ZoomableImageDialog
                 open={zoomOpen}
                 onOpenChange={setZoomOpen}
-                src={displayUrl}
+                src={trimmedUrl}
                 alt="Xem trước ảnh câu hỏi"
               />
             </>

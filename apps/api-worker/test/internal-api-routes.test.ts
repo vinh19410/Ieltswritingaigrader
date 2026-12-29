@@ -81,6 +81,33 @@ describe('Internal API routes end-to-end on workerd', () => {
     expect(JSON.parse(rawRow.rawPayloadJson!)).toEqual({ raw: 2 });
   });
 
+  it('keeps an image an admin made when the question is crawled again, but updates crawled images', async () => {
+    const app = createApp({ internalRateLimiter: allowLimiter });
+    const db = createD1Client(env.DB, 'first-primary');
+    const imageBase = 'https://r2.writebuddy.io.vn/writing-questions';
+    const adminImage = `${imageBase}/manual/q_admin-0b0e6f5c-1111-4222-8333-444455556666.png`;
+    const crawl = async (contentHash: string, sourceImageUrl: string) => {
+      const res = await app.fetch(
+        postInternal('/writing-questions/batch-upsert', {
+          items: [{ contentHash, task: 'task1', type: 'bar chart', title: 'Chart', promptText: 'P', sourceImageUrl }],
+        }),
+        makeEnv(),
+      );
+      expect(res.status).toBe(200);
+    };
+    const storedImage = async (contentHash: string) =>
+      (await db.select().from(writingQuestions).where(eq(writingQuestions.contentHash, contentHash)))[0]?.sourceImageUrl;
+
+    await crawl('h_admin', `${imageBase}/a1.png`);
+    await db.update(writingQuestions).set({ sourceImageUrl: adminImage }).where(eq(writingQuestions.contentHash, 'h_admin'));
+    await crawl('h_admin', `${imageBase}/a1.png`);
+    expect(await storedImage('h_admin')).toBe(adminImage);
+
+    await crawl('h_crawled', `${imageBase}/a2.png`);
+    await crawl('h_crawled', `${imageBase}/a2-new.png`);
+    expect(await storedImage('h_crawled')).toBe(`${imageBase}/a2-new.png`);
+  });
+
   it('supports lookup-hashes and orphan-candidates (published only)', async () => {
     const app = createApp({ internalRateLimiter: allowLimiter });
     const db = createD1Client(env.DB, 'first-primary');
