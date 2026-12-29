@@ -30,6 +30,14 @@ function redactBody(text: string, redact: (value: string) => string): string {
   }
 }
 
+/** An error body that stalls or breaks counts as empty, so it never holds a call past the SDK timeout. */
+async function readErrorBody(response: Response, signal: AbortSignal | null | undefined): Promise<string> {
+  const aborted = new Promise<never>((_resolve, reject) => {
+    signal?.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+  });
+  return Promise.race([response.text(), aborted]).catch(() => '');
+}
+
 /**
  * Some providers echo the rejected key. The SDK copies an error response into the message, stack, body
  * and headers of the error it throws, so the key is removed before the SDK reads the response.
@@ -43,7 +51,7 @@ function withoutKeyInErrors(apiKey: string, fetchFn: FetchFn): FetchFn {
     const response = await fetchFn(input, init);
     if (response.ok) return response;
 
-    const text = await response.text().catch(() => '');
+    const text = await readErrorBody(response, init?.signal);
     const headers = new Headers();
     response.headers.forEach((value, name) => headers.append(name, redact(value)));
     // They describe the original body, not the rewritten one.
@@ -57,7 +65,7 @@ function withoutKeyInErrors(apiKey: string, fetchFn: FetchFn): FetchFn {
   };
 }
 
-/** The only place that creates an OpenAI client, so that no provider error can carry the key. */
+/** The only place that creates an OpenAI client, so that a key echoed by a provider stays out of its errors. */
 export function createWorkerOpenAi(options: WorkerOpenAiOptions): OpenAI {
   const apiKey = options.apiKey.trim();
   if (!apiKey) throw new Error('An API key is required to create the OpenAI client');

@@ -75,6 +75,7 @@ Nơi thứ hai ghi log: khi tạo bài mẫu mà bước collocation lỗi, `ens
 ### Session 1 — 2026-12-29
 - Kiểm chứng (Light, Fact Checker): bốn nơi tạo client, năm chỗ gọi `redactApiKey`, timeout, số lần thử lại và danh sách tệp đều đúng. Hai claim sai đã sửa (dòng 1 và 3 ở trên).
 - Cố vấn `kongming`: CONDITIONAL với ba điều kiện, đã đưa cả ba vào Phase 1: chặn khóa rỗng; không đường nào trả phản hồi lỗi gốc; test quét toàn bộ đối tượng lỗi. Nhận thêm test chặn `new OpenAI(` và test cho phản hồi 200 không phải JSON.
+- Trước khi ship, chấm rủi ro và cố vấn cùng nêu: phản hồi lỗi bị treo chỉ dừng nếu runtime hủy được việc đọc. Đã sửa: hàm tự dừng theo tín hiệu hủy của SDK, có test.
 - Câu hỏi cho người dùng: không có. Issue đã nêu cách sửa.
 
 ### Whole-Plan Consistency Sweep

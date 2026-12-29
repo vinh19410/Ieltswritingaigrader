@@ -86,6 +86,26 @@ describe('createWorkerOpenAi', () => {
     expect(result).toMatchObject(completion);
   });
 
+  it('gives up on a stalled error body at the timeout and retries', async () => {
+    let attempts = 0;
+    const client = createWorkerOpenAi({
+      apiKey: API_KEY,
+      timeout: 50,
+      maxRetries: 1,
+      // This body never ends and does not react to the abort signal.
+      fetchFn: async () => {
+        attempts += 1;
+        return new Response(new ReadableStream(), { status: 503, headers: { 'retry-after-ms': '1' } });
+      },
+    });
+
+    await expect(client.chat.completions.create({ model: 'm', messages: [] })).rejects.toMatchObject({
+      status: 503,
+      message: '503 status code (no body)',
+    });
+    expect(attempts).toBe(2);
+  });
+
   it('keeps the headers that the SDK acts on', async () => {
     const { result, attempts } = await callProvider(
       () => new Response('busy', { status: 503, headers: { 'x-should-retry': 'false', 'x-request-id': 'req_1' } }),

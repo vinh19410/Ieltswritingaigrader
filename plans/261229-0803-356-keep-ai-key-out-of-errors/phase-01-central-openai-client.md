@@ -33,7 +33,7 @@ Chuẩn bị một lần: `pnpm exec turbo run build --filter='./packages/*'`.
   1. Chuyển `OFFICIAL_OPENAI_BASE_URL` về file này, bỏ các bản sao.
   2. Cắt khoảng trắng của khóa một lần, rỗng thì báo lỗi, dùng đúng chuỗi đó để gửi đi và để lọc. `createWorkerOpenAi({ apiKey, baseURL, timeout?, maxRetries?, fetchFn? })`: `baseURL` trống thì dùng địa chỉ chính thức; `timeout` và `maxRetries` bỏ trống thì theo mặc định của SDK; không có `fetchFn` thì gọi `fetch` toàn cục lúc chạy, không giữ tham chiếu lúc tạo client.
   3. Phản hồi `ok`: trả nguyên đối tượng, không đọc.
-  4. Phản hồi lỗi: đọc văn bản (đọc hỏng thì coi như rỗng); parse được JSON thì lọc từng chuỗi rồi `JSON.stringify`; lọc cả văn bản; lọc giá trị header; bỏ `content-encoding` và `content-length`; trả `Response` mới cùng `status`, `statusText`. Văn bản rỗng thì body là `null`. Không đường nào trả phản hồi lỗi gốc.
+  4. Phản hồi lỗi: đọc văn bản (đọc hỏng, hoặc SDK hủy vì hết timeout, thì coi như rỗng); parse được JSON thì lọc từng chuỗi rồi `JSON.stringify`; lọc cả văn bản; lọc giá trị header; bỏ `content-encoding` và `content-length`; trả `Response` mới cùng `status`, `statusText`. Văn bản rỗng thì body là `null`. Không đường nào trả phản hồi lỗi gốc.
   5. Test: quét `message`, `stack`, `error`, `headers`, `cause` cho JSON thường, JSON có `\/`, khóa là tên trường, văn bản thường, header có khóa; đọc phản hồi hỏng; 500 vẫn thử lại đúng số lần và theo `x-should-retry`; phản hồi thành công trả về nguyên đối tượng; phản hồi 200 không phải JSON không lộ trọn khóa dài; khóa rỗng báo lỗi.
 - Verify: `pnpm --filter @writebuddy/api-worker exec vitest run test/openai-client.test.ts` thoát 0.
 

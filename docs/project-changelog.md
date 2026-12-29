@@ -3,7 +3,7 @@
 ## 2026-12-29 (issue #356 — chưa phát hành)
 
 - **Khóa AI không còn bị in ra log khi tạo hướng dẫn, collocation hoặc bài mẫu bị lỗi** (`apps/api-worker`). Có nhà cung cấp nhắc lại khóa trong câu lỗi 401. Mọi lệnh gọi AI qua SDK OpenAI của Worker giờ dùng chung một hàm tạo client; hàm này lọc khóa khỏi phản hồi lỗi trước khi lỗi được tạo ra. Không nhận ra được khóa đã bị cắt bớt hoặc mã hóa.
-- **Cần kiểm tra log cũ:** nếu dòng lỗi 401 của ba tính năng trên trong Workers Logs có khóa, hãy đổi khóa.
+- **Cần kiểm tra log cũ:** tìm trong Workers Logs các dòng lỗi 401 của ba tính năng trên và dòng cảnh báo "Collocation generation failed". Nếu thấy khóa thì đổi khóa đó: `LEARNING_CONTENT_API_KEY` nếu có đặt, nếu không thì `OPENAI_API_KEY`.
 
 ## 2026-12-29 (issue #349 — chưa phát hành)
 
