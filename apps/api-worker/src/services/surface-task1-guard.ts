@@ -1,9 +1,10 @@
 import {
   hasMatchingTask1VisualStamp,
   isCurrentTask1VisualInventory,
-  MISSING_TASK1_VISUAL_MESSAGE,
+  type Task1InventoryQuestion,
   type Task1VisualInventory,
 } from '@writebuddy/domain';
+import { isLoopbackHostname } from '../utils/local-dev';
 import type { WritingQuestionRow } from './writing-questions-service';
 
 const VISUAL_TYPES = new Set(['no-change', 'changes-over-time', 'map', 'process']);
@@ -49,20 +50,39 @@ export function parseVisualInventoryJson(raw: string | null): Task1VisualInvento
   }
 }
 
-export function requireTask1VisualInventory(
+/**
+ * Local dev serves question images from http://localhost, while the domain rules only compare
+ * https URLs. Loopback images can never be read outside local dev, so nothing else is loosened.
+ */
+function toComparableImageUrl(imageUrl: string): string {
+  try {
+    const url = new URL(imageUrl);
+    if (url.protocol === 'http:' && isLoopbackHostname(url.hostname)) url.protocol = 'https:';
+    return url.toString();
+  } catch {
+    return imageUrl;
+  }
+}
+
+function toInventoryQuestion(
+  question: WritingQuestionRow,
+  inventory: Task1VisualInventory,
+): Task1InventoryQuestion {
+  return {
+    task: question.task,
+    imageUrl: question.sourceImageUrl ? toComparableImageUrl(question.sourceImageUrl) : undefined,
+    visualInventory: { ...inventory, imageUrl: toComparableImageUrl(inventory.imageUrl) },
+  };
+}
+
+export function findCurrentTask1VisualInventory(
   question: WritingQuestionRow,
 ): Task1VisualInventory | undefined {
-  if (question.task !== 'task1') return undefined;
   const inventory = parseVisualInventoryJson(question.visualInventoryJson);
-  const valid = isCurrentTask1VisualInventory({
-    task: question.task,
-    imageUrl: question.sourceImageUrl ?? undefined,
-    visualInventory: inventory,
-  });
-  if (!valid || !inventory) {
-    throw new Error(MISSING_TASK1_VISUAL_MESSAGE);
-  }
-  return inventory;
+  if (!inventory) return undefined;
+  return isCurrentTask1VisualInventory(toInventoryQuestion(question, inventory))
+    ? inventory
+    : undefined;
 }
 
 export function isTask1SurfaceStampCurrent(
@@ -72,12 +92,5 @@ export function isTask1SurfaceStampCurrent(
 ): boolean {
   if (question.task !== 'task1') return true;
   if (!inventory) return false;
-  return hasMatchingTask1VisualStamp(
-    {
-      task: question.task,
-      imageUrl: question.sourceImageUrl ?? undefined,
-      visualInventory: inventory,
-    },
-    surfaceSourceHash,
-  );
+  return hasMatchingTask1VisualStamp(toInventoryQuestion(question, inventory), surfaceSourceHash);
 }

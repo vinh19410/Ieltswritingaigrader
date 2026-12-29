@@ -4,12 +4,11 @@ import { HTTPException } from 'hono/http-exception';
 import type { AdminWritingQuestionResponse } from '@writebuddy/contracts';
 import { createD1Client, toUtcIso24, writingQuestions } from '@writebuddy/db-d1';
 import type { WorkerEnv } from '../env';
-import { isReusableWritingQuestionsKey } from '../services/admin-r2-upload';
+import { createQuestionImageKey } from '../services/admin-r2-upload';
 import {
   loadSurfacesByQuestionIds,
   mapAdminQuestionRow,
   parseQuestionMeta,
-  parseYoupassAssetId,
   serializeQuestionMeta,
 } from '../services/admin-writing-questions-helpers';
 import {
@@ -22,7 +21,6 @@ import { findQuestionRowById } from '../services/writing-questions-service';
 import type { WorkerDeps } from '../types';
 import type { WorkflowStepLike } from './grading-types';
 
-const R2_KEY_PREFIX = 'writing-questions';
 const NOT_FOUND_MESSAGE = 'Writing question not found';
 
 export interface RemoveWatermarkWorkflowParams {
@@ -54,27 +52,14 @@ export async function runLoadWatermarkQuestionStep(
   const validatedSourceUrl = validateWatermarkSourceUrl(sourceUrl, env);
 
   const r2PublicUrlPrefix = (env.R2_PUBLIC_URL ?? '').trim().replace(/\/+$/, '');
-  const reusesExistingR2Key =
+  const isAlreadyOnR2 =
     r2PublicUrlPrefix.length > 0 && currentImageUrl.startsWith(`${r2PublicUrlPrefix}/`);
 
-  let r2Key: string;
-  if (reusesExistingR2Key) {
-    const candidate = currentImageUrl.slice(r2PublicUrlPrefix.length + 1);
-    r2Key = isReusableWritingQuestionsKey(candidate)
-      ? candidate
-      : `${R2_KEY_PREFIX}/manual/${questionId}.png`;
-  } else {
-    const assetId = parseYoupassAssetId(validatedSourceUrl);
-    r2Key = assetId
-      ? `${R2_KEY_PREFIX}/${assetId}.png`
-      : `${R2_KEY_PREFIX}/manual/${questionId}.png`;
-  }
-
-  const shouldSelfHealSource = !meta.sourceImageUrl && !reusesExistingR2Key;
+  const shouldSelfHealSource = !meta.sourceImageUrl && !isAlreadyOnR2;
   return {
     questionId,
     sourceUrl: validatedSourceUrl,
-    r2Key,
+    r2Key: createQuestionImageKey(questionId, 'png'),
     shouldSelfHealSource,
     originalImageUrl: currentImageUrl,
   };
@@ -116,7 +101,7 @@ export async function runPersistWatermarkImageStep(
 
 /**
  * Testable core of `RemoveWatermarkWorkflow`:
- * - Step 1 (`load-question`): D1 `first-primary` lookup + safe `writing-questions/` R2 key
+ * - Step 1 (`load-question`): D1 `first-primary` lookup + a new R2 key, kept across retries because the step result is stored
  * - Step 2 (`edit-image`): `retries: { limit: 0 }`, `openAiOnlyEnv` omits `DB` (0 D1 calls),
  *   bounded <=8MB streaming download + GPT Image 2 + chunked 64 KB `b64_json` decode + `R2_BUCKET.put()`
  * - Step 3 (`persist-image-url`): D1 `first-primary` update + self-heal `sourceImageUrl`

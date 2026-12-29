@@ -1,0 +1,197 @@
+{
+  "sha": "7fb9004",
+  "base": "http://localhost:9000",
+  "api": "http://localhost:9001",
+  "mocked": "grading only (/grading, /grading/full-test, /grading/jobs/*, /writing-questions); analytics collect answered 204",
+  "results": {
+    "B1-frozen-_full-test-same": {
+      "route": "/full-test",
+      "mode": "same",
+      "before": {
+        "url": "/questions?tab=full-test",
+        "name": true
+      },
+      "timing": {
+        "freezeMs": 12000,
+        "freezeStartToSignOutMs": 3601,
+        "freezeStartToSignInMs": 5718,
+        "tabAUnfrozenAfterMs": 0
+      },
+      "urlAfter": "/questions",
+      "bodyChars": 708,
+      "rootChildren": 2,
+      "otherAccountNameVisible": false,
+      "criteria": "PASS iff tab A ends on the /questions path (query string ignored), the body is not blank, and for mode=other no name of the first account is shown.",
+      "status": "PASS",
+      "durationSec": 25
+    },
+    "B1-frozen-_full-test-other": {
+      "route": "/full-test",
+      "mode": "other",
+      "before": {
+        "url": "/questions?tab=full-test",
+        "name": true
+      },
+      "urlAfter": "/questions?tab=full-test",
+      "bodyChars": 759,
+      "rootChildren": 2,
+      "otherAccountNameVisible": false,
+      "criteria": "PASS iff tab A ends on the /questions path (query string ignored), the body is not blank, and for mode=other no name of the first account is shown.",
+      "status": "PASS",
+      "durationSec": 25
+    },
+    "B1-frozen-_full-test_results-same": {
+      "route": "/full-test/results",
+      "mode": "same",
+      "before": {
+        "url": "/questions?tab=full-test",
+        "name": true
+      },
+      "urlAfter": "/questions?tab=full-test",
+      "bodyChars": 759,
+      "rootChildren": 2,
+      "otherAccountNameVisible": false,
+      "criteria": "PASS iff tab A ends on the /questions path (query string ignored), the body is not blank, and for mode=other no name of the first account is shown.",
+      "status": "PASS",
+      "durationSec": 25
+    },
+    "B1-frozen-_full-test_results-other": {
+      "route": "/full-test/results",
+      "mode": "other",
+      "before": {
+        "url": "/questions?tab=full-test",
+        "name": true
+      },
+      "urlAfter": "/questions?tab=full-test",
+      "bodyChars": 759,
+      "rootChildren": 2,
+      "otherAccountNameVisible": false,
+      "criteria": "PASS iff tab A ends on the /questions path (query string ignored), the body is not blank, and for mode=other no name of the first account is shown.",
+      "status": "PASS",
+      "durationSec": 25
+    },
+    "B1-frozen-_submit_custom-same": {
+      "route": "/submit/custom",
+      "mode": "same",
+      "before": {
+        "url": "/questions?tab=custom",
+        "name": true
+      },
+      "urlAfter": "/questions?tab=custom",
+      "bodyChars": 1016,
+      "rootChildren": 2,
+      "otherAccountNameVisible": false,
+      "criteria": "PASS iff tab A ends on the /questions path (query string ignored), the body is not blank, and for mode=other no name of the first account is shown.",
+      "status": "PASS",
+      "durationSec": 25
+    },
+    "B1-frozen-_submit_custom-other": {
+      "route": "/submit/custom",
+      "mode": "other",
+      "before": {
+        "url": "/questions?tab=custom",
+        "name": true
+      },
+      "urlAfter": "/questions?tab=custom",
+      "bodyChars": 1016,
+      "rootChildren": 2,
+      "otherAccountNameVisible": false,
+      "criteria": "PASS iff tab A ends on the /questions path (query string ignored), the body is not blank, and for mode=other no name of the first account is shown.",
+      "status": "PASS",
+      "durationSec": 25
+    },
+    "B1v2-_full-test-same": {
+      "route": "/full-test",
+      "mode": "same",
+      "pre": {
+        "pathname": "/full-test",
+        "bodyChars": 332,
+        "markerSeen": true,
+        "ok": true
+      },
+      "timing": {
+        "freezeMs": 12000,
+        "freezeStartToSignOutMs": 3727,
+        "freezeStartToSignInMs": 6046,
+        "tabAUnfrozenAfterMs": 12006
+      },
+      "before": "/full-test",
+      "urlAfter": "/full-test",
+      "bodyChars": 21,
+      "otherAccountNameVisible": false,
+      "status": "FAIL",
+      "criteria": "INVALID unless tab A reached the route (path + >200 chars) and was unfrozen only after the tab-B sign-in. PASS iff tab A path is /questions, body > 0 chars, and (other account) the first account name is not shown.",
+      "durationSec": 37
+    },
+    "B1v2-_full-test-other": {
+      "route": "/full-test",
+      "mode": "other",
+      "pre": {
+        "pathname": "/full-test",
+        "bodyChars": 332,
+        "markerSeen": true,
+        "ok": true
+      },
+      "timing": {
+        "freezeMs": 12000,
+        "freezeStartToSignOutMs": 3746,
+        "freezeStartToSignInMs": 6002,
+        "tabAUnfrozenAfterMs": 12004
+      },
+      "before": "/full-test",
+      "urlAfter": "/full-test",
+      "bodyChars": 21,
+      "otherAccountNameVisible": false,
+      "status": "FAIL",
+      "criteria": "INVALID unless tab A reached the route (path + >200 chars) and was unfrozen only after the tab-B sign-in. PASS iff tab A path is /questions, body > 0 chars, and (other account) the first account name is not shown.",
+      "durationSec": 36
+    },
+    "B1v2-_full-test_results-same": {
+      "route": "/full-test/results",
+      "mode": "same",
+      "pre": {
+        "pathname": "/full-test/results",
+        "bodyChars": 2437,
+        "markerSeen": true,
+        "ok": true
+      },
+      "timing": {
+        "freezeMs": 12000,
+        "freezeStartToSignOutMs": 3749,
+        "freezeStartToSignInMs": 6041,
+        "tabAUnfrozenAfterMs": 12003
+      },
+      "before": "/full-test/results",
+      "urlAfter": "/full-test/results",
+      "bodyChars": 21,
+      "otherAccountNameVisible": false,
+      "status": "FAIL",
+      "criteria": "INVALID unless tab A reached the route (path + >200 chars) and was unfrozen only after the tab-B sign-in. PASS iff tab A path is /questions, body > 0 chars, and (other account) the first account name is not shown.",
+      "durationSec": 40
+    },
+    "B1v2-_full-test_results-other": {
+      "route": "/full-test/results",
+      "mode": "other",
+      "pre": {
+        "pathname": "/full-test/results",
+        "bodyChars": 2437,
+        "markerSeen": true,
+        "ok": true
+      },
+      "timing": {
+        "freezeMs": 12000,
+        "freezeStartToSignOutMs": 3622,
+        "freezeStartToSignInMs": 5937,
+        "tabAUnfrozenAfterMs": 12003
+      },
+      "before": "/full-test/results",
+      "urlAfter": "/full-test/results",
+      "bodyChars": 21,
+      "otherAccountNameVisible": false,
+      "status": "FAIL",
+      "criteria": "INVALID unless tab A reached the route (path + >200 chars) and was unfrozen only after the tab-B sign-in. PASS iff tab A path is /questions, body > 0 chars, and (other account) the first account name is not shown.",
+      "durationSec": 40
+    }
+  },
+  "pageErrors": []
+}

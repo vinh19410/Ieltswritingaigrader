@@ -1,0 +1,20 @@
+C1 {"returnUrl":"/submissions","preVisit":null,"urlAfterPreVisit":null,"dest":"/submissions","reached":true,"reachedMs":415,"finalUrl":"/submissions","navTimeline":["/sign-in?returnUrl=%2Fsubmissions","/submissions"],"spaTimeline":["/sign-in?returnUrl=%2Fsubmissions","/submissions"],"questionsVisited":false,"heldChunks":0,"heldChunkNames":[],"bodyChars":550,"externalRequests":0,"status":"PASS","durationSec":5}
+C2 {"returnUrl":"/submissions","preVisit":null,"urlAfterPreVisit":null,"dest":"/submissions","reached":true,"reachedMs":412,"finalUrl":"/submissions","navTimeline":["/sign-in?returnUrl=%2Fsubmissions","/submissions"],"spaTimeline":["/sign-in?returnUrl=%2Fsubmissions","/submissions"],"questionsVisited":false,"heldChunks":41,"heldChunkNames":["_app-B00nrawj.js","product-device-guard-CI6YpJ4a.js","useMutation-CMXdhhZ-.js","checkbox-BlTEXFuB.js","index-Cs7l0ciQ.js","index-CJBX_tFN.js","index-6JbJEo_e.js","index-BpH_GMoD.js","dialog-iaHJdkuz.js","index-B-_ZPfEu.js","index-r1kEYAsH.js","index-B8fXNPUi.js","x-BYnnzp6B.js","select-j2Kz7d0W.js","index-DKzlZPj-.js","index-kNTTu1kJ.js","index-pfBF6F4p.js"
+C3 {"returnUrl":"(none)","preVisit":"/shared/QA-NO-SUCH-TOKEN","urlAfterPreVisit":"/sign-in?returnUrl=%2Fshared%2FQA-NO-SUCH-TOKEN","dest":"/shared/QA-NO-SUCH-TOKEN","reached":true,"reachedMs":354,"finalUrl":"/shared/QA-NO-SUCH-TOKEN","navTimeline":["/shared/QA-NO-SUCH-TOKEN","/sign-in?returnUrl=%2Fshared%2FQA-NO-SUCH-TOKEN"],"spaTimeline":["/shared/QA-NO-SUCH-TOKEN","/sign-in?returnUrl=%2Fshared%2FQA-NO-SUCH-TOKEN"],"questionsVisited":false,"heldChunks":0,"heldChunkNames":[],"bodyChars":31,"externalRequests":0,"status":"PASS","durationSec":7}
+C4 {"returnUrl":"/submissions","signUpLinkFound":true,"signUpUrl":"/sign-up","afterSignUp":"/onboarding","onboardingShown":true,"finalUrl":"/questions","navTimeline":["/sign-in?returnUrl=%2Fsubmissions","/sign-up","/questions","/onboarding"],"spaTimeline":["/sign-in?returnUrl=%2Fsubmissions","/sign-up","/questions","/onboarding"],"questionsVisited":true,"bodyChars":700,"criteria":"PASS iff final path is /submissions. Recorded as observed behaviour; no fix assumed.","status":"FAIL","durationSec":8}
+C5 {"returnUrl":"(none)","preVisit":null,"urlAfterPreVisit":null,"dest":"/questions","reached":true,"reachedMs":401,"finalUrl":"/questions","navTimeline":["/sign-in","/questions"],"spaTimeline":["/sign-in","/questions"],"questionsVisited":true,"heldChunks":0,"heldChunkNames":[],"bodyChars":700,"externalRequests":0,"status":"PASS","durationSec":5}
+C6a {"status":"ERROR","error":"locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n  - waiting for locator('#email') to be visible\n","durationSec":20}
+C6b {"status":"ERROR","error":"locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n  - waiting for locator('#email') to be visible\n","durationSec":20}
+C7 {"returnUrl":"/submissions","reached":true,"reachedMs":177,"finalUrl":"/submissions","spaTimeline":["/sign-in?returnUrl=%2Fsubmissions","/submissions"],"navTimeline":["/sign-in","/questions","/sign-in?returnUrl=%2Fsubmissions","/submissions"],"questionsVisited":false,"bodyChars":550,"criteria":"PASS iff within 15 s the path is /submissions, the page shows text after 5 s (not blank), and /questions was never visited.","status":"PASS","durationSec":8}
+D {"criteria":"PASS iff (sanity) A has MARK-D-A in DOM or storage before the signal, AND tab 1 is free of MARK-D-A in DOM and storage within 10 s after the signal and at the last sample, AND B has no MARK-D-A in DOM or storage after signing in and after starting a Full Test.","tokenAndDataRemovedInTab2":["wb_auth_token","wb_full_test_start","wb_full_test_session"],"before":{"url":"/full-test","domA":true,"storageA":true},"afterSignal":{"cleanAtMs":500,"last":{"ms":10121,"url":"/sign-in?returnUrl=%2Ffull-test","domA":false,"storageA":false}},"samplesAfterSignal":[{"ms":500,"url":"/sign-in?returnUrl=%2Ffull-test","domA":false,"storageA":false},{"ms":1007,"url":"/sign-in?returnUrl=%2Ffull-test","
+DONE {
+  C1: 'PASS',
+  C2: 'PASS',
+  C3: 'PASS',
+  C4: 'FAIL',
+  C5: 'PASS',
+  C6a: 'ERROR',
+  C6b: 'ERROR',
+  C7: 'PASS',
+  D: 'PASS'
+}

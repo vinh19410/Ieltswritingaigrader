@@ -1,0 +1,229 @@
+{
+  "sha": "4fc3dc06e93aa4e76b47abf78a9ede8f09850aff",
+  "base": "http://localhost:9000",
+  "api": "http://localhost:9001",
+  "mocked": "grading only (/grading, /grading/full-test, /grading/jobs/*, /writing-questions); analytics collect answered 204",
+  "results": {
+    "B1-share-analytics-leak": {
+      "steps": [
+        {
+          "name": "shared-anon",
+          "path": "/sign-in?returnUrl=%2Fshared%2F<SHARE>",
+          "bodyChars": 129,
+          "requestsSoFar": 3
+        },
+        {
+          "name": "sign-in-with-returnUrl",
+          "path": "/sign-in?returnUrl=%2Fshared%2F<SHARE>",
+          "bodyChars": 129,
+          "requestsSoFar": 7
+        },
+        {
+          "name": "sign-up-with-returnUrl",
+          "path": "/sign-up?returnUrl=%2Fshared%2F<SHARE>",
+          "bodyChars": 207,
+          "requestsSoFar": 11
+        },
+        {
+          "name": "sign-in-direct",
+          "path": "/sign-in?returnUrl=%2Fshared%2F<SHARE>",
+          "bodyChars": 129,
+          "requestsSoFar": 15
+        },
+        {
+          "name": "shared-maintenance",
+          "path": "/sign-in?returnUrl=%2Fshared%2F<SHARE>",
+          "bodyChars": 129,
+          "requestsSoFar": 20
+        },
+        {
+          "name": "sign-in-maintenance",
+          "path": "/sign-in?returnUrl=%2Fshared%2F<SHARE>%3Fmaintenance_bypass%3D<redacted>",
+          "bodyChars": 129,
+          "requestsSoFar": 24
+        }
+      ],
+      "requestsToAnalyticsOrSentry": 24,
+      "leakingRequests": [
+        {
+          "host": "www.google-analytics.com",
+          "path": "/g/collect"
+        },
+        {
+          "host": "www.google-analytics.com",
+          "path": "/g/collect"
+        },
+        {
+          "host": "www.google-analytics.com",
+          "path": "/g/collect"
+        },
+        {
+          "host": "www.google-analytics.com",
+          "path": "/g/collect"
+        },
+        {
+          "host": "www.google-analytics.com",
+          "path": "/g/collect"
+        },
+        {
+          "host": "www.google-analytics.com",
+          "path": "/g/collect"
+        },
+        {
+          "host": "www.google-analytics.com",
+          "path": "/g/collect"
+        },
+        {
+          "host": "www.google-analytics.com",
+          "path": "/g/collect"
+        },
+        {
+          "host": "www.google-analytics.com",
+          "path": "/g/collect"
+        },
+        {
+          "host": "www.google-analytics.com",
+          "path": "/g/collect"
+        },
+        {
+          "host": "www.google-analytics.com",
+          "path": "/g/collect"
+        },
+        {
+          "host": "www.google-analytics.com",
+          "path": "/g/collect"
+        },
+        {
+          "host": "www.google-analytics.com",
+          "path": "/g/collect"
+        },
+        {
+          "host": "www.google-analytics.com",
+          "path": "/g/collect"
+        },
+        {
+          "host": "www.google-analytics.com",
+          "path": "/g/collect"
+        },
+        {
+          "host": "www.google-analytics.com",
+          "path": "/g/collect"
+        }
+      ],
+      "leakCount": 16,
+      "pageViewPaths": [
+        "/shared/:shareToken",
+        "/sign-in?returnUrl=%2Fshared%2F<redacted>",
+        "/sign-in?returnUrl=%2Fshared%2F<redacted>",
+        "/sign-up?returnUrl=%2Fshared%2F<redacted>",
+        "/sign-in?returnUrl=%2Fshared%2F<redacted>",
+        "/shared/:shareToken",
+        "/sign-in?returnUrl=%2Fshared%2F<redacted>",
+        "/sign-in?returnUrl=%2Fshared%2F<redacted>%3Fmaintenance_bypass%3D<redacted>"
+      ],
+      "maskedSharedPageViews": 2,
+      "facebookRequests": 0,
+      "note": "gtag.js and fbevents.js were loaded from the network; collect requests were answered 204 and recorded. Share code is a random unmatched code, so the shared page shows not-found.",
+      "criteria": "PASS iff leakCount = 0 (no request URL, body or referer contains the share code or the maintenance key, in plain or encoded form) and at least one page_view for the shared page was sent with the masked path /shared/:shareToken.",
+      "status": "FAIL",
+      "durationSec": 18
+    },
+    "B1b-pageview-per-visit": {
+      "loads": [
+        "/questions",
+        "/submissions",
+        "/questions?tab=full-test",
+        "/profile",
+        "/questions"
+      ],
+      "pageViewLoads": [
+        "/onboarding?returnUrl=%2Fquestions",
+        "/questions",
+        "/submissions",
+        "/questions?tab=full-test",
+        "/profile",
+        "/questions"
+      ],
+      "spaVisits": [
+        "/submissions",
+        "/questions",
+        "/profile"
+      ],
+      "pageViewSpa": [],
+      "spaCollectRequests": 2,
+      "criteria": "PASS iff each of the 5 full page loads sends exactly one page_view, in order, with its own path (no loss, no duplicate). CLARIFICATION (run 2): the first load of /questions was redirected to /onboarding (new user who had not finished onboarding); that redirect page_view is app behaviour and is listed separately, not counted as a load. SPA counts are reported and compared with 4fc3dc0.",
+      "status": "PASS",
+      "durationSec": 26
+    },
+    "B2a-fulltest-back-forward": {
+      "onResults": true,
+      "afterBack": "/full-test",
+      "submitVisibleAfterBack": true,
+      "postsAfterBackTry": 2,
+      "afterForward": "/full-test/results",
+      "postsAfterForward": 2,
+      "newFullTestEmpty": true,
+      "newResultsReached": true,
+      "postsAfterNew": 3,
+      "criteria": "PASS iff the first submission reached results; Forward returns to /full-test/results; the submit count stays 1 after Back and Forward (no second submission from Back); and a new Full Test from results opens an empty essay and submits (count 2).",
+      "status": "FAIL",
+      "durationSec": 44
+    },
+    "B2c-task2-fail-reload-retry": {
+      "onResults": true,
+      "retryBefore": true,
+      "retryAfterReload": true,
+      "retryDone": true,
+      "task2BandShown": "7.0",
+      "singlePosts": 1,
+      "criteria": "PASS iff the retry button is shown before and after a reload, the retry result returns to /full-test/results, and the Task 2 band is shown after it.",
+      "status": "PASS",
+      "durationSec": 15
+    },
+    "B4-task2-retry-order": {
+      "held1": true,
+      "retry2": true,
+      "retry2Done": true,
+      "bandBeforeOld": "8.0",
+      "bandAfterOld": "5.5",
+      "toast": true,
+      "linkTarget": "/full-test/results",
+      "singlePosts": 2,
+      "criteria": "PASS iff the saved Task 2 band after the older retry answers and a reload is 8 (the newer retry), not 5.5. The notice link must lead to a page showing that result (/full-test/results or /submissions/<id>).",
+      "criteria2": "CHANGED in run 6: band is compared as a number (the page shows \"8.0\", not \"8\"); the notice must show and its link must lead to a result page.",
+      "status": "FAIL",
+      "durationSec": 35
+    },
+    "B5a-custom-prompt-link": {
+      "held": true,
+      "kind": "prompt",
+      "uploadErr": null,
+      "draftBeforeRelease": true,
+      "toast": true,
+      "linkTarget": "/submissions/671000000000000000000007",
+      "afterLinkUrl": "/submissions/671000000000000000000007",
+      "draftAfterLink": false,
+      "backUrl": "/questions?tab=custom",
+      "draftAfterBack": false,
+      "criteria": "PASS iff the custom draft (prompt text, or the uploaded file name) is still there before the result arrives and right after the notice link is pressed (the learner stays on the custom tab when the link opens a new tab; CHANGED in run 4: the check moved from history Back, which left the custom tab and unmounted the draft, to the page right after the link), and the link leads to a result page. draftAfterBack is informational.",
+      "status": "FAIL",
+      "durationSec": 57
+    },
+    "B5b-custom-file-link": {
+      "held": true,
+      "kind": "file",
+      "uploadErr": null,
+      "draftBeforeRelease": true,
+      "toast": true,
+      "linkTarget": "/submissions/671000000000000000000008",
+      "afterLinkUrl": "/submissions/671000000000000000000008",
+      "draftAfterLink": false,
+      "backUrl": "/questions?tab=custom",
+      "draftAfterBack": false,
+      "criteria": "PASS iff the custom draft (prompt text, or the uploaded file name) is still there before the result arrives and right after the notice link is pressed (the learner stays on the custom tab when the link opens a new tab; CHANGED in run 4: the check moved from history Back, which left the custom tab and unmounted the draft, to the page right after the link), and the link leads to a result page. draftAfterBack is informational.",
+      "status": "FAIL",
+      "durationSec": 29
+    }
+  },
+  "pageErrors": []
+}

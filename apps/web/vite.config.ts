@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 
 const require = createRequire(import.meta.url)
 const pkg = require('./package.json')
@@ -23,6 +23,23 @@ function figmaAssetResolver() {
   }
 }
 
+/**
+ * Cloudflare sends 404.html, with status 404, for an address that is neither a file nor in
+ * public/_redirects. It is the app itself, so a route that has no rule yet still opens.
+ */
+function notFoundPage(): Plugin {
+  return {
+    name: 'not-found-page',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const index = bundle['index.html']
+      if (index?.type !== 'asset') this.error('The build has no index.html to copy to 404.html.')
+      this.emitFile({ type: 'asset', fileName: '404.html', source: index.source })
+    },
+  }
+}
+
 export default defineConfig({
   plugins: [
     figmaAssetResolver(),
@@ -31,6 +48,7 @@ export default defineConfig({
     // Tailwind is not being actively used – do not remove them
     react(),
     tailwindcss(),
+    notFoundPage(),
   ],
   resolve: {
     alias: {

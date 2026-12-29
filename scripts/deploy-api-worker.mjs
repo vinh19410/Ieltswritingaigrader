@@ -1,15 +1,20 @@
 #!/usr/bin/env node
 /**
- * Migrates D1 and releases the API Worker to Staging or production.
+ * Migrates D1 and releases the API Worker to Staging or production using `cf`.
  *
  *   node scripts/deploy-api-worker.mjs staging|production [--deploy]
  *
- * apps/api-worker/wrangler.toml is a template with placeholder IDs. This script
- * fills in one environment, writes the result to a Git-ignored file and uses
- * only that file. Without --deploy it stops after bundling the Worker.
+ * apps/api-worker/cloudflare.config.ts selects resource IDs and names by `--mode`
+ * (`staging` or `production`) from validated environment variables. Without
+ * `--deploy`, this script stops after `cf build` and `cf deploy --prebuilt --dry-run`.
+ *
+ * Note: `cf deploy` preserves remote Secrets (`keepSecrets: true`) but does NOT
+ * preserve plaintext variables set only in the Cloudflare Dashboard (`keepVars: false`).
+ * Store per-environment runtime values as Secrets (`cf workers secrets update`) or
+ * declare non-secret values in `apps/api-worker/cloudflare.config.ts`.
  */
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -28,7 +33,7 @@ export const TARGETS = {
 
 const PLACEHOLDER_D1_ID = '00000000-0000-0000-0000-000000000000';
 const PLACEHOLDER_KV_ID = '0'.repeat(32);
-/** Names in the template belong to Staging. */
+/** Names in the Staging configuration. */
 const TEMPLATE = {
   database: 'writebuddy-db-staging',
   bucket: 'writebuddy-media-staging',
@@ -37,8 +42,9 @@ const TEMPLATE = {
 };
 const RESOURCE_NAME = /^[a-z0-9][a-z0-9_-]{1,62}$/;
 const FULL_SHA = /^[0-9a-f]{40}$/;
-/** Wrangler would let these replace the Worker name or pick another environment. */
-const WRANGLER_TARGET_VARIABLES = ['CLOUDFLARE_ENV', 'WRANGLER_CI_OVERRIDE_NAME'];
+/** Prevent ambient overrides from redirecting the deploy target. */
+const TARGET_OVERRIDE_VARIABLES = ['CLOUDFLARE_ENV', 'WRANGLER_CI_OVERRIDE_NAME'];
+const D1_MIGRATIONS_DIR = '../../packages/db-d1/drizzle';
 
 function read(env, name, pattern) {
   const value = env[name]?.trim();
@@ -72,34 +78,6 @@ export function readResources(target, env) {
     throw new Error('EVENTS_QUEUE_NAME and EVENTS_DLQ_NAME must differ.');
   }
   return resources;
-}
-
-/** Fills the template. A line that moved or was renamed stops the release instead of being skipped. */
-export function renderConfig(template, target, resources) {
-  let config = template;
-  const replace = (from, to, times = 1) => {
-    const parts = config.split(from);
-    if (parts.length !== times + 1) {
-      throw new Error(`wrangler.toml has \`${from}\` ${parts.length - 1} times, expected ${times}.`);
-    }
-    config = parts.join(to);
-  };
-
-  replace('name = "writebuddy-api-worker"', `name = "${TARGETS[target].worker}"`);
-  replace(`database_id = "${PLACEHOLDER_D1_ID}"`, `database_id = "${resources.databaseId}"`);
-  replace(`id = "${PLACEHOLDER_KV_ID}"`, `id = "${resources.kvId}"`);
-  replace(`database_name = "${TEMPLATE.database}"`, `database_name = "${resources.database}"`);
-  replace(`bucket_name = "${TEMPLATE.bucket}"`, `bucket_name = "${resources.bucket}"`);
-  replace(`queue = "${TEMPLATE.queue}"`, `queue = "${resources.queue}"`, 2);
-  replace(`dead_letter_queue = "${TEMPLATE.deadLetterQueue}"`, `dead_letter_queue = "${resources.deadLetterQueue}"`);
-  if (target === 'production') {
-    // Workflow names and rate-limit namespaces are shared by the whole account.
-    replace('name = "grading-workflow"', 'name = "grading-workflow-production"');
-    replace('name = "remove-watermark-workflow"', 'name = "remove-watermark-workflow-production"');
-    replace('namespace_id = "1001"', 'namespace_id = "2001"');
-    if (/staging/i.test(config)) throw new Error('The production config still mentions Staging.');
-  }
-  return config;
 }
 
 async function getJson(fetchImpl, url) {
@@ -142,15 +120,8 @@ export async function runApiDeploy(argv, env, options = {}) {
   }
 
   const { worker, origin } = TARGETS[target];
-  const configPath = path.join(root, 'apps/api-worker/wrangler.deploy.toml');
-  const wranglerEnv = { ...env };
-  for (const name of WRANGLER_TARGET_VARIABLES) delete wranglerEnv[name];
-  const wrangler = (args, inherit = true) =>
-    run('pnpm', ['--filter', '@writebuddy/api-worker', 'exec', 'wrangler', ...args, '--config', configPath], {
-      cwd: root,
-      env: wranglerEnv,
-      inherit,
-    });
+  const workerDir = path.join(root, 'apps/api-worker');
+  const configPath = path.join(workerDir, 'cloudflare.config.ts');
   const git = (...args) => run('git', args, { cwd: root, env });
   const summary = (text) => {
     log(`[api-deploy] ${text}`);
@@ -165,8 +136,24 @@ export async function runApiDeploy(argv, env, options = {}) {
     const commit = git('rev-parse', 'HEAD').stdout.trim();
     if (!FULL_SHA.test(commit)) throw new Error('Could not read the current commit.');
     const resources = readResources(target, env);
-    const template = readFileSync(path.join(root, 'apps/api-worker/wrangler.toml'), 'utf8');
-    writeFileSync(configPath, renderConfig(template, target, resources));
+    if (!existsSync(configPath)) throw new Error('apps/api-worker/cloudflare.config.ts is missing.');
+
+    const cfEnv = {
+      ...env,
+      CI: 'true',
+      APP_VERSION: version,
+      GIT_SHA: commit,
+      BUILD_AT: now().toISOString(),
+      CF_SEND_TELEMETRY: 'false',
+    };
+    for (const name of TARGET_OVERRIDE_VARIABLES) delete cfEnv[name];
+
+    const cf = (args, inherit = true) =>
+      run('pnpm', ['--dir', workerDir, 'exec', 'cf', ...args], {
+        cwd: root,
+        env: cfEnv,
+        inherit,
+      });
 
     step = 'running version';
     let running = null;
@@ -184,36 +171,39 @@ export async function runApiDeploy(argv, env, options = {}) {
     }
 
     step = 'bundle';
-    if (wrangler(['deploy', '--dry-run']).code !== 0) throw new Error('The Worker does not bundle.');
+    if (cf(['build', '--mode', target]).code !== 0) throw new Error('The Worker does not build.');
+    if (cf(['deploy', '--prebuilt', '--dry-run', '--mode', target, '--no-provision']).code !== 0) {
+      throw new Error('The Worker bundle failed dry-run validation.');
+    }
     if (!flags.includes('--deploy')) {
       log('[api-deploy] OK: nothing was deployed; add --deploy to release.');
       return 0;
     }
 
     step = 'D1 restore point';
-    const info = wrangler(['d1', 'time-travel', 'info', resources.database, '--json'], false);
+    const info = cf(['d1', 'time-travel', 'get-bookmark', resources.databaseId], false);
     const bookmark = /"bookmark"\s*:\s*"([0-9a-f-]+)"/.exec(info.stdout)?.[1];
     if (info.code !== 0 || !bookmark) throw new Error('Could not read the D1 bookmark, so there is no way back.');
     summary(`API before this deploy: \`${running?.version ?? 'unknown'}\` (\`${running?.gitSha ?? 'unknown'}\`)`);
     summary(`D1 bookmark before migrations: \`${bookmark}\``);
 
     step = 'D1 migrations';
-    if (wrangler(['d1', 'migrations', 'apply', resources.database, '--remote']).code !== 0) {
+    if (cf(['d1', 'migrations', 'apply', resources.databaseId, '--dir', D1_MIGRATIONS_DIR]).code !== 0) {
       throw new Error('A migration failed. The Worker was not changed.');
     }
 
     step = 'deploy';
-    const deploy = wrangler([
+    // `--force` prevents CI aborts when secrets were updated remotely on the Dashboard.
+    const deploy = cf([
       'deploy',
-      // Without this flag Wrangler deletes the variables that were set in the Dashboard.
-      '--keep-vars',
-      '--var', `APP_VERSION:${version}`,
-      '--var', `GIT_SHA:${commit}`,
-      '--var', `BUILD_AT:${now().toISOString()}`,
+      '--prebuilt',
+      '--mode', target,
+      '--no-provision',
+      '--force',
       '--tag', release,
       '--message', `${release} ${commit}`,
     ]);
-    if (deploy.code !== 0) throw new Error('wrangler deploy failed.');
+    if (deploy.code !== 0) throw new Error('cf deploy failed.');
 
     step = 'check after deploy';
     let problem;

@@ -7,12 +7,14 @@
  * because every user would be locked out.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { assertWebAuthBackend } from './check-web-auth-backend.mjs';
+import { readEntryPath, waitForWebRelease } from './check-web-release.mjs';
 import { TARGETS } from './deploy-api-worker.mjs';
+import { assertRequiredFiles } from './deploy-web-staging.mjs';
 import { isVersionTag } from './next-release-version.mjs';
 
 export const PRODUCTION_WORKER = 'write-buddy';
@@ -27,12 +29,12 @@ const EXPECTED_VARIABLES = [
   'VITE_SENTRY_DSN',
   'VITE_FB_PIXEL_ID',
 ];
-/** Wrangler would let these replace the Worker name or pick another environment. */
-const WRANGLER_TARGET_VARIABLES = ['CLOUDFLARE_ENV', 'WRANGLER_CI_OVERRIDE_NAME'];
+/** Prevent ambient overrides from redirecting the deploy target. */
+const TARGET_OVERRIDE_VARIABLES = ['CLOUDFLARE_ENV', 'WRANGLER_CI_OVERRIDE_NAME'];
 
 /** Throws when the bundle is incomplete or calls an API other than production. */
 export function assertProductionBundle(distDir) {
-  if (!existsSync(path.join(distDir, 'index.html'))) throw new Error('The build has no index.html.');
+  assertRequiredFiles(distDir);
   let callsProduction = false;
   for (const entry of readdirSync(distDir, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile() || !TEXT_FILE.test(entry.name)) continue;
@@ -59,8 +61,8 @@ export async function runProductionWebDeploy(argv, env, options = {}) {
     fetchImpl = fetch,
     assertBackend = assertWebAuthBackend,
     now = () => new Date(),
-    sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-    attempts = 20,
+    sleep,
+    attempts,
     log = console.log,
     logError = console.error,
   } = options;
@@ -89,7 +91,7 @@ export async function runProductionWebDeploy(argv, env, options = {}) {
 
     step = 'build';
     const buildEnv = { ...env, VITE_API_URL: PRODUCTION_API_ORIGIN };
-    const build = run('pnpm', ['--filter', '@writebuddy/web', 'build'], { cwd: root, env: buildEnv, inherit: true });
+    const build = run('pnpm', ['--filter', '@writebuddy/web...', 'build'], { cwd: root, env: buildEnv, inherit: true });
     if (build.code !== 0) throw new Error(`The build failed with exit code ${build.code}.`);
     assertProductionBundle(distDir);
     const buildInfo = { version: release.slice(1), commit, auth: 'better-auth', builtAt: now().toISOString() };
@@ -100,39 +102,25 @@ export async function runProductionWebDeploy(argv, env, options = {}) {
     }
 
     step = 'deploy';
-    const deployEnv = { ...env };
-    for (const name of WRANGLER_TARGET_VARIABLES) delete deployEnv[name];
+    const deployEnv = { ...env, CF_SEND_TELEMETRY: 'false' };
+    for (const name of TARGET_OVERRIDE_VARIABLES) delete deployEnv[name];
+    const webDir = path.join(root, 'apps/web');
     const deploy = run(
       'pnpm',
-      // Wrangler is only installed for the API Worker.
       [
-        '--filter', '@writebuddy/api-worker', 'exec', 'wrangler', 'deploy',
-        '--config', path.join(root, 'apps/web/wrangler.toml'), '--name', PRODUCTION_WORKER,
+        '--dir', webDir, 'exec', 'cf', 'deploy', './dist',
+        '--mode', 'production',
         '--tag', release, '--message', `${release} ${commit}`,
       ],
       { cwd: root, env: deployEnv, inherit: true },
     );
-    if (deploy.code !== 0) throw new Error(`wrangler deploy failed with exit code ${deploy.code}.`);
+    if (deploy.code !== 0) throw new Error(`cf deploy failed with exit code ${deploy.code}.`);
 
     step = 'check after deploy';
-    for (let attempt = 1; attempt <= attempts; attempt += 1) {
-      if (attempt > 1) await sleep(3_000);
-      try {
-        const response = await fetchImpl(`${PRODUCTION_WEB_ORIGIN}/build-info.json`, {
-          cache: 'no-store',
-          signal: AbortSignal.timeout(10_000),
-        });
-        // A release without this file answers with index.html, which is not JSON.
-        if ((await response.json()).commit === commit) {
-          log(`[web-production] ${PRODUCTION_WEB_ORIGIN} runs ${release} (${commit}).`);
-          return 0;
-        }
-      } catch {
-        // Tried again below.
-      }
-      log(`[web-production] Check ${attempt}/${attempts}: still another release.`);
-    }
-    throw new Error(`${PRODUCTION_WEB_ORIGIN} does not serve ${release}.`);
+    const entry = readEntryPath(readFileSync(path.join(distDir, 'index.html'), 'utf8'));
+    await waitForWebRelease({ origin: PRODUCTION_WEB_ORIGIN, commit, entry, attempts, fetchImpl, sleep, log });
+    log(`[web-production] ${PRODUCTION_WEB_ORIGIN} runs ${release} (${commit}).`);
+    return 0;
   } catch (error) {
     logError(`[web-production] STOPPED at "${step}": ${error.message}`);
     return 1;

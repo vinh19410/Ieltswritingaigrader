@@ -51,6 +51,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Install the test browser
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
       - name: Choose the version
         run: |
           version="$(node scripts/next-release-version.mjs)"
@@ -80,17 +83,16 @@ jobs:
           VITE_PAYWALL_DISABLED: ${{ vars.VITE_PAYWALL_DISABLED }}
         run: node scripts/deploy-web-staging.mjs --deploy
 
+      # The tests must not start while a part of Cloudflare still serves the release before this one.
       - name: Check the web app
-        run: |
-          for _ in $(seq 1 20); do
-            if curl -fsS --max-time 10 https://writebuddy-staging.th-vinh102.workers.dev/build-info.json \
-              | grep -Fq "$GITHUB_SHA"; then
-              exit 0
-            fi
-            sleep 3
-          done
-          echo "::error::Staging does not serve ${GITHUB_SHA}."
-          exit 1
+        run: node scripts/check-web-release.mjs
+
+      # The repository is public: never upload traces or screenshots of this account.
+      - name: Test the deployed apps
+        env:
+          E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
+          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+        run: pnpm run test:e2e:staging
 
       - name: Tag the version
         env:

@@ -1,0 +1,16 @@
+B1 {"heldRequests":1,"heldPostSeen":true,"tab1UrlBeforeRelease":"http://localhost:9000/sign-in?returnUrl=%2Ffull-test","pollsAfterRelease":1,"tab1UrlAfterLateAnswer":"http://localhost:9000/sign-in?returnUrl=%2Ffull-test","navigatedToResults":false,"markerInStorage":false,"task1ResultInStorage":null,"markerInTab1Dom":false,"status":"FAIL","durationSec":24}
+B1ctl {"heldRequests":1,"heldPostSeen":true,"pollsAfterRelease":1,"reachedResults":true,"status":"PASS (control: live page delivers result)","durationSec":10}
+B2 {"status":"ERROR","error":"locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: /Chọn câu hỏi/ }).first()\n","durationSec":37}
+B2ctl {"status":"ERROR","error":"locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: /Chọn câu hỏi/ }).first()\n","durationSec":37}
+B2b {"status":"ERROR","error":"page.fill: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('#introduction')\n    - waiting for\" http://localhost:9000/submit/fallback-task2-technology?revise=false&fullTestTask2Retry=true\" navigation to finish...\n    - navigated to \"http://localhost:9000/submit/fallback-task2-technology?revise=false&fullTestTask2Retry=true\"\n","durationSec":43}
+B3 {"criteria":"PASS iff the wb_full_test_discard event was processed in tab 2 AND no sample at or after that time shows MARK-B3A in DOM or storage AND MARK-B3B is in storage at the end. Samples before the event are reported separately and do not decide the verdict. NOT VERIFIED if no discard event is logged.","busyBlockMs":75000,"tab1DoneMs":12857,"wakeToFirstSampleMs":67257,"storageEventKeys":["i18next.translate.boo","i18next.translate.boo","wb_auth_token","wb_full_test_start","wb_full_test_sessi
+B8 {"status":"ERROR","error":"locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: /Chọn câu hỏi/ }).first()\n","durationSec":50}
+DONE {
+  B1: 'FAIL',
+  B1ctl: 'PASS (control: live page delivers result)',
+  B2: 'ERROR',
+  B2ctl: 'ERROR',
+  B2b: 'ERROR',
+  B3: 'PASS',
+  B8: 'ERROR'
+}

@@ -49,8 +49,8 @@ export function buildWritingGuideMessages(
       : 'Viết đầy đủ teacher scaffold Task 1 dạng JSON only. Chỉ dùng label trong visual-inventory; mỗi label phải nằm trong ngoặc kép.',
   ].filter(Boolean).join('\n')
 
-  // Task 1 learning is inventory-text only. Never attach image_url here —
-  // official DeepSeek is text-only and custom hosts must not see raw pixels.
+  // Task 1 learning is inventory-text only. Never attach image_url here: the guide
+  // must follow the saved inventory, not a second reading of the image.
   const user: string | DomainChatContentPart[] =
     isTask2 && question.imageUrl
       ? [

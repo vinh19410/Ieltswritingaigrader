@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import {
-  LEARNING_CONTENT_DEFAULT_MODEL,
-  isOfficialDeepSeekHost,
-  resolveLearningContentRuntime,
-} from './learning-content-openai-runtime';
+import { GRADING_DEFAULT_MODEL } from '../grading/grading-openai-runtime';
+import { resolveLearningContentRuntime } from './learning-content-openai-runtime';
 
 function createConfig(values: Record<string, string | undefined>) {
   return {
@@ -14,97 +11,55 @@ function createConfig(values: Record<string, string | undefined>) {
   };
 }
 
-describe('isOfficialDeepSeekHost', () => {
-  it('matches api.deepseek.com with or without a path', () => {
-    assert.equal(isOfficialDeepSeekHost('https://api.deepseek.com'), true);
-    assert.equal(isOfficialDeepSeekHost('https://api.deepseek.com/v1'), true);
-    assert.equal(isOfficialDeepSeekHost('https://API.DEEPSEEK.COM/v1'), true);
-  });
-
-  it('treats empty, invalid, and other hosts as custom', () => {
-    assert.equal(isOfficialDeepSeekHost(undefined), false);
-    assert.equal(isOfficialDeepSeekHost(''), false);
-    assert.equal(isOfficialDeepSeekHost('   '), false);
-    assert.equal(isOfficialDeepSeekHost('test-value'), false);
-    assert.equal(isOfficialDeepSeekHost('https://gateway.example.com/v1'), false);
-  });
-});
-
 describe('resolveLearningContentRuntime', () => {
-  it('defaults the model to Flash when LEARNING_CONTENT_MODEL is unset', () => {
-    const runtime = resolveLearningContentRuntime(createConfig({ OPENAI_API_KEY: 'sk-openai' }));
-    assert.equal(runtime.model, LEARNING_CONTENT_DEFAULT_MODEL);
-    assert.equal(runtime.apiKey, 'sk-openai');
-    assert.equal(runtime.baseURL, undefined);
+  it('uses official OpenAI and the grading default model when only the key is set', () => {
+    assert.deepEqual(resolveLearningContentRuntime(createConfig({ OPENAI_API_KEY: 'sk-openai' })), {
+      model: GRADING_DEFAULT_MODEL,
+      apiKey: 'sk-openai',
+      baseURL: 'https://api.openai.com/v1',
+    });
   });
 
-  it('trims a configured model name', () => {
+  it('shares the trimmed OPENAI_* settings with grading', () => {
     const runtime = resolveLearningContentRuntime(createConfig({
-      LEARNING_CONTENT_MODEL: ' gpt-5.6-luna ',
-      OPENAI_API_KEY: 'sk-openai',
+      OPENAI_API_KEY: ' sk-openai\n',
+      OPENAI_BASE_URL: ' https://gateway.example.com/v1 ',
+      OPENAI_MODEL: ' gpt-5.6-luna ',
     }));
-    assert.equal(runtime.model, 'gpt-5.6-luna');
+    assert.deepEqual(runtime, {
+      model: 'gpt-5.6-luna',
+      apiKey: 'sk-openai',
+      baseURL: 'https://gateway.example.com/v1',
+    });
   });
 
-  it('treats empty or whitespace model as Flash', () => {
-    const empty = resolveLearningContentRuntime(createConfig({
-      LEARNING_CONTENT_MODEL: '   ',
-      OPENAI_API_KEY: 'sk-openai',
-    }));
-    assert.equal(empty.model, LEARNING_CONTENT_DEFAULT_MODEL);
-  });
-
-  it('falls back key and url to OPENAI_*', () => {
+  it('treats blank settings as unset', () => {
     const runtime = resolveLearningContentRuntime(createConfig({
       OPENAI_API_KEY: 'sk-openai',
-      OPENAI_BASE_URL: 'https://gateway.example.com/v1',
+      OPENAI_BASE_URL: ' ',
+      OPENAI_MODEL: '   ',
     }));
-    assert.equal(runtime.apiKey, 'sk-openai');
-    assert.equal(runtime.baseURL, 'https://gateway.example.com/v1');
+    assert.equal(runtime.model, GRADING_DEFAULT_MODEL);
+    assert.equal(runtime.baseURL, 'https://api.openai.com/v1');
   });
 
-  it('lets dedicated key and url win', () => {
+  it('ignores leftover LEARNING_CONTENT_* settings', () => {
     const runtime = resolveLearningContentRuntime(createConfig({
-      LEARNING_CONTENT_API_KEY: 'sk-learning',
-      LEARNING_CONTENT_BASE_URL: 'https://gateway.example.com/learning',
       OPENAI_API_KEY: 'sk-openai',
-      OPENAI_BASE_URL: 'https://gateway.example.com/v1',
-    }));
-    assert.equal(runtime.apiKey, 'sk-learning');
-    assert.equal(runtime.baseURL, 'https://gateway.example.com/learning');
-  });
-
-  it('constructs when only LEARNING_CONTENT_API_KEY is set', () => {
-    const runtime = resolveLearningContentRuntime(createConfig({
-      LEARNING_CONTENT_API_KEY: 'sk-learning',
-    }));
-    assert.equal(runtime.apiKey, 'sk-learning');
-  });
-
-  it('throws when both keys are missing', () => {
-    assert.throws(
-      () => resolveLearningContentRuntime(createConfig({})),
-      /LEARNING_CONTENT_API_KEY or OPENAI_API_KEY is required/,
-    );
-  });
-
-  it('refuses to send OPENAI_API_KEY to official DeepSeek', () => {
-    assert.throws(
-      () => resolveLearningContentRuntime(createConfig({
-        LEARNING_CONTENT_BASE_URL: 'https://api.deepseek.com',
-        OPENAI_API_KEY: 'sk-openai',
-      })),
-      /LEARNING_CONTENT_API_KEY is required for api.deepseek.com/,
-    );
-  });
-
-  it('accepts official DeepSeek when a dedicated key is set', () => {
-    const runtime = resolveLearningContentRuntime(createConfig({
-      LEARNING_CONTENT_BASE_URL: 'https://api.deepseek.com/v1',
       LEARNING_CONTENT_API_KEY: 'sk-deepseek',
-      OPENAI_API_KEY: 'sk-openai',
+      LEARNING_CONTENT_BASE_URL: 'https://api.deepseek.com',
+      LEARNING_CONTENT_MODEL: 'deepseek-v4-flash',
     }));
-    assert.equal(runtime.apiKey, 'sk-deepseek');
-    assert.equal(runtime.baseURL, 'https://api.deepseek.com/v1');
+    assert.deepEqual(runtime, {
+      model: GRADING_DEFAULT_MODEL,
+      apiKey: 'sk-openai',
+      baseURL: 'https://api.openai.com/v1',
+    });
+  });
+
+  it('requires OPENAI_API_KEY even when an old learning-content key is set', () => {
+    for (const values of [{}, { OPENAI_API_KEY: '  ' }, { LEARNING_CONTENT_API_KEY: 'sk-learning' }]) {
+      assert.throws(() => resolveLearningContentRuntime(createConfig(values)), /^Error: OPENAI_API_KEY is required/);
+    }
   });
 });

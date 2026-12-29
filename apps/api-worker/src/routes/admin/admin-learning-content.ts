@@ -5,7 +5,8 @@ import {
   adminSampleEssayPatchSchema,
   adminWritingGuidePatchSchema,
 } from '@writebuddy/contracts';
-import type { WriteBuddyD1Db } from '@writebuddy/db-d1';
+import { createD1Client, type WriteBuddyD1Db } from '@writebuddy/db-d1';
+import type { WorkerEnv } from '../../env';
 import { requireAdminRoles } from '../../middleware/admin-auth';
 import { createAuthMiddleware } from '../../middleware/auth';
 import {
@@ -26,6 +27,11 @@ import { parseJsonBody, requireUserId } from '../user/request-helpers';
 
 const ARCHIVED_GENERATE_MESSAGE = 'Không tạo nội dung AI cho câu hỏi archived';
 const ESSAY_DEPS_MESSAGE = 'Cần hướng dẫn và collocations current trước khi tạo bài mẫu';
+
+/** Generation writes through its own D1 sessions, which the request's session may not see yet. */
+function openReadBackDb(env: WorkerEnv): WriteBuddyD1Db {
+  return createD1Client(env.DB, 'first-primary');
+}
 
 async function assertGeneratable(db: WriteBuddyD1Db, id: string): Promise<void> {
   const question = await getAdminQuestionById(db, id);
@@ -117,7 +123,7 @@ export function createAdminLearningContentRoutes(deps?: WorkerDeps): Hono<AppEnv
         force: c.req.query('force') === 'true',
       });
       if (!generated) throw new HTTPException(404, { message: 'Writing question not found' });
-      return c.json(await getAdminWritingGuide(c.get('db'), id), 200);
+      return c.json(await getAdminWritingGuide(openReadBackDb(c.env), id), 200);
     } catch (err) {
       if (err instanceof HTTPException && (err.status === 404 || err.status === 409)) throw err;
       throw new HTTPException(503, { message: 'Writing guide generation failed' });
@@ -135,7 +141,7 @@ export function createAdminLearningContentRoutes(deps?: WorkerDeps): Hono<AppEnv
         force: c.req.query('force') === 'true',
       });
       if (!generated) throw new HTTPException(404, { message: 'Writing question not found' });
-      return c.json(await getAdminCollocations(c.get('db'), id), 200);
+      return c.json(await getAdminCollocations(openReadBackDb(c.env), id), 200);
     } catch (err) {
       if (err instanceof HTTPException && (err.status === 404 || err.status === 409)) throw err;
       throw new HTTPException(503, { message: 'Collocation generation failed' });
@@ -154,7 +160,7 @@ export function createAdminLearningContentRoutes(deps?: WorkerDeps): Hono<AppEnv
         force: c.req.query('force') === 'true',
       });
       if (!generated) throw new HTTPException(404, { message: 'Writing question not found' });
-      return c.json(await getAdminSampleEssay(c.get('db'), id), 200);
+      return c.json(await getAdminSampleEssay(openReadBackDb(c.env), id), 200);
     } catch (err) {
       if (err instanceof HTTPException && (err.status === 404 || err.status === 409)) throw err;
       throw new HTTPException(503, { message: 'Sample essay generation failed' });

@@ -148,7 +148,7 @@ export function useAdminQuestionMutations(options: { onBulkStatusSuccess?: () =>
 
   // R2-only upload; no invalidation (DB unchanged until form Save).
   const uploadImageMutation = useMutation({
-    mutationFn: (params: { file: File; existingImageUrl?: string; questionId?: string }) =>
+    mutationFn: (params: { file: File; questionId?: string }) =>
       uploadAdminQuestionImage(params),
     onError: (err) =>
       toast.error(err instanceof Error ? err.message : "Tải ảnh lên thất bại"),

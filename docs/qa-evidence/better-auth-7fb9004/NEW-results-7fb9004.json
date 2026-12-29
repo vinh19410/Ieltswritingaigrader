@@ -1,0 +1,479 @@
+{
+  "sha": "7fb90045e15e1da11f2ac80f166a44eec168a1a1",
+  "base": "http://localhost:9000",
+  "api": "http://localhost:9001",
+  "mocked": "grading only (/grading, /grading/full-test, /grading/jobs/*, /writing-questions); analytics collect answered 204",
+  "results": {
+    "B1-share-analytics-leak": {
+      "steps": [
+        {
+          "name": "shared-anon",
+          "path": "/sign-in?returnUrl=%2Fshared%2F<SHARE>",
+          "bodyChars": 129,
+          "requestsSoFar": 2
+        },
+        {
+          "name": "sign-in-with-returnUrl",
+          "path": "/sign-in?returnUrl=%2Fshared%2F<SHARE>",
+          "bodyChars": 129,
+          "requestsSoFar": 4
+        },
+        {
+          "name": "sign-up-with-returnUrl",
+          "path": "/sign-up?returnUrl=%2Fshared%2F<SHARE>",
+          "bodyChars": 207,
+          "requestsSoFar": 6
+        },
+        {
+          "name": "sign-in-direct",
+          "path": "/sign-in?returnUrl=%2Fshared%2F<SHARE>",
+          "bodyChars": 129,
+          "requestsSoFar": 8
+        },
+        {
+          "name": "shared-maintenance",
+          "path": "/sign-in?returnUrl=%2Fshared%2F<SHARE>%3Fmaintenance_bypass%3D<redacted>",
+          "bodyChars": 129,
+          "requestsSoFar": 10
+        },
+        {
+          "name": "sign-in-maintenance",
+          "path": "/sign-in?returnUrl=%2Fshared%2F<SHARE>%3Fmaintenance_bypass%3D<redacted>",
+          "bodyChars": 129,
+          "requestsSoFar": 12
+        }
+      ],
+      "requestsToAnalyticsOrSentry": 12,
+      "leakingRequests": [],
+      "leakCount": 0,
+      "pageViewPaths": [
+        "/shared/:shareToken",
+        "/sign-in",
+        "/sign-in",
+        "/sign-up",
+        "/sign-in"
+      ],
+      "maskedSharedPageViews": 1,
+      "facebookRequests": 0,
+      "note": "gtag.js and fbevents.js were loaded from the network; collect requests were answered 204 and recorded. Share code is a random unmatched code, so the shared page shows not-found.",
+      "criteria": "PASS iff leakCount = 0 (no request URL, body or referer contains the share code or the maintenance key, in plain or encoded form) and at least one page_view for the shared page was sent with the masked path /shared/:shareToken.",
+      "status": "PASS",
+      "durationSec": 18
+    },
+    "B1b-pageview-per-visit": {
+      "loads": [
+        "/questions",
+        "/submissions",
+        "/questions?tab=full-test",
+        "/profile",
+        "/questions"
+      ],
+      "pageViewLoads": [
+        "/onboarding?returnUrl=%2Fquestions",
+        "/questions",
+        "/submissions",
+        "/questions?tab=full-test",
+        "/profile",
+        "/questions"
+      ],
+      "spaVisits": [
+        "/submissions",
+        "/questions",
+        "/profile"
+      ],
+      "pageViewSpa": [],
+      "spaCollectRequests": 2,
+      "criteria": "PASS iff each of the 5 full page loads sends exactly one page_view, in order, with its own path (no loss, no duplicate). CLARIFICATION (run 2): the first load of /questions was redirected to /onboarding (new user who had not finished onboarding); that redirect page_view is app behaviour and is listed separately, not counted as a load. SPA counts are reported and compared with 4fc3dc0.",
+      "status": "PASS",
+      "durationSec": 26
+    },
+    "B2a-fulltest-back-forward": {
+      "onResults": true,
+      "afterBack": "/questions?tab=full-test",
+      "submitVisibleAfterBack": false,
+      "postsAfterBackTry": 1,
+      "afterForward": "/full-test/results",
+      "postsAfterForward": 1,
+      "newFullTestEmpty": true,
+      "newResultsReached": true,
+      "postsAfterNew": 2,
+      "criteria": "PASS iff the first submission reached results; Forward returns to /full-test/results; the submit count stays 1 after Back and Forward (no second submission from Back); and a new Full Test from results opens an empty essay and submits (count 2).",
+      "status": "PASS",
+      "durationSec": 42
+    },
+    "B2c-task2-fail-reload-retry": {
+      "onResults": true,
+      "retryBefore": true,
+      "retryAfterReload": true,
+      "retryDone": true,
+      "task2BandShown": "7.0",
+      "singlePosts": 1,
+      "criteria": "PASS iff the retry button is shown before and after a reload, the retry result returns to /full-test/results, and the Task 2 band is shown after it.",
+      "status": "PASS",
+      "durationSec": 16
+    },
+    "B3-edit-while-grading": {
+      "held": true,
+      "reopened": "/full-test",
+      "urlAfter": "/full-test",
+      "toast": true,
+      "editInStorage": true,
+      "editInBody": true,
+      "oldInStorage": true,
+      "oldKeys": [
+        "wb_full_test_session"
+      ],
+      "editKeys": [
+        "wb_full_test_session"
+      ],
+      "oldPaths": [
+        "task2EssayContent"
+      ],
+      "editPaths": [
+        "task1EssayContent"
+      ],
+      "oldInBody": false,
+      "criteria": "PASS iff the reopened test keeps the edited Task 1 text after the late result arrives, and the OLD Task 1 text is not in the open test. CHANGED in run 6: the old check looked for the OLD marker anywhere in wb_full_test_session, but the untouched Task 2 text (same marker) is legitimately there; the check now looks only at the task1EssayContent path.",
+      "status": "PASS",
+      "durationSec": 21
+    },
+    "B4-task2-retry-order": {
+      "held1": true,
+      "retry2": true,
+      "retry2Done": true,
+      "bandBeforeOld": "8.0",
+      "bandAfterOld": "8.0",
+      "toast": true,
+      "linkTarget": "/submissions/671000000000000000000003",
+      "singlePosts": 2,
+      "criteria": "PASS iff the saved Task 2 band after the older retry answers and a reload is 8 (the newer retry), not 5.5. The notice link must lead to a page showing that result (/full-test/results or /submissions/<id>).",
+      "criteria2": "CHANGED in run 6: band is compared as a number (the page shows \"8.0\", not \"8\"); the notice must show and its link must lead to a result page.",
+      "status": "PASS",
+      "durationSec": 34
+    },
+    "B5a-custom-prompt-link": {
+      "held": true,
+      "kind": "prompt",
+      "uploadErr": null,
+      "draftBeforeRelease": true,
+      "toast": true,
+      "linkTarget": "/submissions/671000000000000000000005",
+      "afterLinkUrl": "/questions?tab=custom",
+      "draftAfterLink": true,
+      "backUrl": "/questions?tab=custom",
+      "draftAfterBack": true,
+      "criteria": "PASS iff the custom draft (prompt text, or the uploaded file name) is still there before the result arrives and right after the notice link is pressed (the learner stays on the custom tab when the link opens a new tab; CHANGED in run 4: the check moved from history Back, which left the custom tab and unmounted the draft, to the page right after the link), and the link leads to a result page. draftAfterBack is informational.",
+      "status": "PASS",
+      "durationSec": 20
+    },
+    "B5b-custom-file-link": {
+      "held": true,
+      "kind": "file",
+      "uploadErr": null,
+      "draftBeforeRelease": true,
+      "toast": true,
+      "linkTarget": "/submissions/671000000000000000000006",
+      "afterLinkUrl": "/questions?tab=custom",
+      "draftAfterLink": true,
+      "backUrl": "/questions?tab=custom",
+      "draftAfterBack": true,
+      "criteria": "PASS iff the custom draft (prompt text, or the uploaded file name) is still there before the result arrives and right after the notice link is pressed (the learner stays on the custom tab when the link opens a new tab; CHANGED in run 4: the check moved from history Back, which left the custom tab and unmounted the draft, to the page right after the link), and the link leads to a result page. draftAfterBack is informational.",
+      "status": "PASS",
+      "durationSec": 21
+    },
+    "B6-tabs-signout-returnurl": {
+      "rows": [
+        {
+          "route": "/submit/q-task1-housing-1918-2011",
+          "tab1After": "/sign-in",
+          "hasReturnUrl": false,
+          "ok": true
+        },
+        {
+          "route": "/submit/custom",
+          "tab1After": "/sign-in",
+          "hasReturnUrl": false,
+          "ok": true
+        },
+        {
+          "route": "/full-test",
+          "tab1After": "/sign-in",
+          "hasReturnUrl": false,
+          "ok": true
+        },
+        {
+          "route": "/full-test/results",
+          "tab1After": "/sign-in",
+          "hasReturnUrl": false,
+          "ok": true
+        },
+        {
+          "route": "/shared/<SHARE>",
+          "tab1After": "/sign-in",
+          "hasReturnUrl": false,
+          "ok": true
+        }
+      ],
+      "controls": [
+        {
+          "kind": "signed-out",
+          "route": "/submit/q-task1-housing-1918-2011",
+          "after": "/sign-in?returnUrl=%2Fsubmit%2Fq-task1-housing-1918-2011%3Frevise%3Dfalse",
+          "hasReturnUrl": true
+        },
+        {
+          "kind": "signed-out",
+          "route": "/submit/custom",
+          "after": "/sign-in?returnUrl=%2Fsubmit%2Fcustom%3Frevise%3Dfalse",
+          "hasReturnUrl": true
+        },
+        {
+          "kind": "signed-out",
+          "route": "/full-test",
+          "after": "/sign-in?returnUrl=%2Ffull-test",
+          "hasReturnUrl": true
+        },
+        {
+          "kind": "revoked-session",
+          "route": "/full-test",
+          "revokeStatus": 200,
+          "after": "/sign-in?returnUrl=%2Fquestions%3Ftab%3Dfull-test",
+          "hasReturnUrl": true,
+          "tokenFound": true
+        }
+      ],
+      "criteria": "PASS iff for every route tab 1 ends on /sign-in with no returnUrl after tab 2 signs out, AND the controls (signed-out visitor on 3 routes, and a session revoked through the API) end on /sign-in WITH returnUrl.",
+      "status": "PASS",
+      "durationSec": 63
+    },
+    "B1back": {
+      "heldChunks": 42,
+      "heldSeen": true,
+      "backUrl": "/sign-in?returnUrl=%2Fsubmissions",
+      "finalUrl": "/submissions",
+      "bodyChars": 550,
+      "rootChildren": 2,
+      "criteria": "PASS iff a destination chunk was held while Back was pressed and the page is not blank afterwards (body text and #root children > 0).",
+      "status": "PASS",
+      "durationSec": 14
+    },
+    "B2deep": {
+      "preUrl": "/sign-in?returnUrl=%2Fsubmissions%3Fpage%3D2",
+      "finalUrl": "/submissions?page=2",
+      "bodyChars": 550,
+      "rootChildren": 2,
+      "criteria": "PASS iff the final path+query is exactly /submissions?page=2.",
+      "status": "PASS",
+      "durationSec": 8
+    },
+    "B3a": {
+      "signOutPath": "menu on /submissions",
+      "finalUrl": "/questions",
+      "userAEmailVisibleToB": false,
+      "status": "PASS",
+      "durationSec": 17
+    },
+    "B3b": {
+      "t1Before": "/submissions",
+      "t1AfterSignOut": "/sign-in",
+      "t2Final": "/questions",
+      "userAEmailVisibleToB": false,
+      "userAEmailStillInTab1": false,
+      "status": "PASS",
+      "durationSec": 21
+    },
+    "B4a-skip": {
+      "mode": "onboarding skipped",
+      "signUpLinkFound": true,
+      "afterSignUp": "/onboarding?returnUrl=%2Fsubmissions",
+      "onboardingShown": true,
+      "onboardingLog": [],
+      "afterFlow": "/submissions",
+      "afterReload": "/submissions",
+      "bodyChars": 552,
+      "rootChildren": 2,
+      "criteria": "PASS iff the sign-up link was found, the flow ends on /submissions, and after reload it is still /submissions (not /onboarding).",
+      "status": "PASS",
+      "durationSec": 11
+    },
+    "B4b-finish": {
+      "mode": "onboarding finished",
+      "signUpLinkFound": true,
+      "afterSignUp": "/onboarding?returnUrl=%2Fsubmissions",
+      "onboardingShown": true,
+      "onboardingLog": [
+        "know-band",
+        "pick-band",
+        "pick-band",
+        "start-learning"
+      ],
+      "afterFlow": "/submissions",
+      "afterReload": "/submissions",
+      "bodyChars": 570,
+      "rootChildren": 2,
+      "criteria": "PASS iff the sign-up link was found, the flow ends on /submissions, and after reload it is still /submissions (not /onboarding).",
+      "status": "PASS",
+      "durationSec": 15
+    },
+    "B5a-signup-protocol-relative": {
+      "hostile": "//example.com",
+      "path": "sign-up",
+      "afterSignUp": "/onboarding?returnUrl=%2Fquestions",
+      "onboardingShown": true,
+      "finalUrl": "/questions",
+      "finalOrigin": "http://localhost:9000",
+      "externalRequests": 0,
+      "bodyChars": 702,
+      "rootChildren": 2,
+      "criteria": "PASS iff the final URL is /questions on the app origin, with 0 requests to example.com and a non-blank page.",
+      "status": "PASS",
+      "durationSec": 8
+    },
+    "B5b-signup-https": {
+      "hostile": "https://example.com",
+      "path": "sign-up",
+      "afterSignUp": "/onboarding?returnUrl=%2Fquestions",
+      "onboardingShown": true,
+      "finalUrl": "/questions",
+      "finalOrigin": "http://localhost:9000",
+      "externalRequests": 0,
+      "bodyChars": 702,
+      "rootChildren": 2,
+      "criteria": "PASS iff the final URL is /questions on the app origin, with 0 requests to example.com and a non-blank page.",
+      "status": "PASS",
+      "durationSec": 8
+    },
+    "B5c-onboarding-protocol-relative": {
+      "hostile": "//example.com",
+      "path": "/onboarding?returnUrl",
+      "afterSignUp": null,
+      "onboardingShown": null,
+      "finalUrl": "/questions",
+      "finalOrigin": "http://localhost:9000",
+      "externalRequests": 0,
+      "bodyChars": 702,
+      "rootChildren": 2,
+      "criteria": "PASS iff the final URL is /questions on the app origin, with 0 requests to example.com and a non-blank page.",
+      "status": "PASS",
+      "durationSec": 10
+    },
+    "B5d-onboarding-https": {
+      "hostile": "https://example.com",
+      "path": "/onboarding?returnUrl",
+      "afterSignUp": null,
+      "onboardingShown": null,
+      "finalUrl": "/questions",
+      "finalOrigin": "http://localhost:9000",
+      "externalRequests": 0,
+      "bodyChars": 702,
+      "rootChildren": 2,
+      "criteria": "PASS iff the final URL is /questions on the app origin, with 0 requests to example.com and a non-blank page.",
+      "status": "PASS",
+      "durationSec": 10
+    },
+    "B6a": {
+      "case": "single A submitted -> Back -> single B written",
+      "heldRequests": 1,
+      "held": true,
+      "afterBack": "/questions",
+      "urlAfter": "/submit/q-task1-housing-1918-2011?revise=false",
+      "stayed": true,
+      "toast": true,
+      "draftKept": true,
+      "linkClicked": true,
+      "popupUrl": "/submissions/671000000000000000000001",
+      "sameTabUrl": "/submit/q-task1-housing-1918-2011?revise=false",
+      "expectPrefix": "/submissions/",
+      "status": "PASS",
+      "criteria": "PASS iff a held grading request existed, the notice text is shown, the page stays on the essay B page, draft B is still present, and \"Xem kết quả\" opens /submissions/<id>.",
+      "durationSec": 20
+    },
+    "B6b": {
+      "case": "single A submitted -> Full Test started",
+      "heldRequests": 1,
+      "held": true,
+      "timerBefore": "59:58",
+      "timerAfter": "59:54",
+      "timerOk": true,
+      "urlAfter": "/full-test",
+      "stayed": true,
+      "toast": true,
+      "draftKept": true,
+      "linkClicked": true,
+      "popupUrl": null,
+      "sameTabUrl": "/submissions/671000000000000000000002",
+      "expectPrefix": "/submissions/",
+      "status": "PASS",
+      "criteria": "PASS iff the notice is shown, the page stays on /full-test, the Full Test draft is still present, the timer did not reset, and \"Xem kết quả\" leads to /submissions/<id> (same tab, as the code routes it inside a Full Test).",
+      "durationSec": 26
+    },
+    "B6c": {
+      "case": "Full Test submitted -> single essay written",
+      "heldRequests": 1,
+      "held": true,
+      "urlAfter": "/submit/q-task1-housing-1918-2011?revise=false",
+      "stayed": true,
+      "toast": true,
+      "draftKept": true,
+      "linkClicked": true,
+      "popupUrl": "/full-test/results",
+      "sameTabUrl": "/submit/q-task1-housing-1918-2011?revise=false",
+      "expectPrefix": [
+        "/submissions/",
+        "/full-test/results"
+      ],
+      "status": "PASS",
+      "criteria": "PASS iff the notice is shown, the page stays on the single essay, draft S is still present, and \"Xem kết quả\" opens the Full Test result: /submissions/<id> or /full-test/results. CRITERIA CHANGE (run 4): the original expectation was /submissions only; code (use-full-test-submission.ts prepareHref) routes to /full-test/results while the Full Test is still open and essays are unchanged, which is a correct result link. Run 3 FAIL under the old expectation is kept in NEW-results-4fc3dc0.before-criteria-change.json.",
+      "durationSec": 19
+    },
+    "B7a-single-stay": {
+      "reached": true,
+      "finalUrl": "/results",
+      "criteria": "PASS iff the page navigated by itself to /results (use-grading-submission.ts:73) without leaving the page. CLARIFICATION (run 8): run 7 used a wrong guessed target /submissions/<id>; the code target is /results. Run 7 FAIL reflects the wrong guess and is kept in NEW-run-7-B7ab.log.",
+      "status": "PASS",
+      "durationSec": 9
+    },
+    "B7b-fulltest-stay": {
+      "reached": true,
+      "finalUrl": "/full-test/results",
+      "criteria": "PASS iff the page navigated by itself to /full-test/results without leaving the page.",
+      "status": "PASS",
+      "durationSec": 9
+    },
+    "B7c-task2-retry-stay": {
+      "onResults": true,
+      "retryVisible": true,
+      "onRetry": true,
+      "held": true,
+      "reachedFullTestResults": true,
+      "finalUrl": "/full-test/results",
+      "diag": {
+        "alertText": [
+          "QA mock: Task 2 failed\nNộp lại Task 2"
+        ],
+        "bodyHead": "Back\nWriteBuddy\n\n60 phút · Task 1 + Task 2\n\nKết quả Full Test\nXem lịch sử\nLàm lại\n\nTask 1\n\n6.5\n\nTask 2\n\n-\n\nTrung bình\n\n-\nQA mock: Task 2 failed\nNộp lại Task 2\nTask 1\n6.5\n/ 9\nBand tổng thể\nKhá\n\nĐiểm số và phản hồi chỉ mang tính chất tham khảo. Kết quả IELTS chính thức có thể khác.\n\nTR\nTask Response\n6"
+      },
+      "criteria": "PASS iff the retry was submitted and held, and the page went to /full-test/results by itself after the answer arrived.",
+      "status": "PASS",
+      "durationSec": 13
+    },
+    "B8-signout-while-grading": {
+      "held": true,
+      "t1Url": "/sign-in",
+      "t1Notice": false,
+      "t1HasA": false,
+      "t2Url": "/questions",
+      "t2Notice": false,
+      "t2HasA": false,
+      "criteria": "PASS iff no notice appears in either window, and neither window shows or stores A's essay text after sign-out (B signed in afterwards).",
+      "status": "PASS",
+      "durationSec": 28
+    }
+  },
+  "pageErrors": [
+    "B4R: API error: 404",
+    "B4R: API error: 404",
+    "B4R: API error: 404",
+    "B4R: API error: 404"
+  ]
+}

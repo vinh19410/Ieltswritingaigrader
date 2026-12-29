@@ -1,0 +1,25 @@
+{
+  "A": "qa-a-1798125163069@example.com",
+  "B": "qa-b-1798125163069@example.com",
+  "results": {
+    "B_created": "qa-b-1798125163069@example.com",
+    "A_session": "qa-a-1798125163069@example.com",
+    "tab1_has_marker": true,
+    "tab2_before_signout_email": "qa-a-1798125163069@example.com",
+    "tab2_before_signout_marker": true,
+    "after_signout_session": null,
+    "tab1_marker_after_signout_live": false,
+    "tab1_storage_has_marker_after_signout": false,
+    "tab1_url_after_reload": "http://localhost:9000/sign-in?returnUrl=%2Ffull-test",
+    "tab1_marker_after_reload": false,
+    "tab1_storage_has_marker_after_reload": false,
+    "B_session_in_tab2": "qa-b-1798125163069@example.com",
+    "B_fulltest_url": "http://localhost:9000/questions?tab=full-test",
+    "B_sees_A_marker_fulltest": false,
+    "B_storage_has_A_marker": false,
+    "B_sees_A_marker_submissions": false,
+    "B_submissions_text_sample": "IELTS Writing\n\nGiáo viên IELTS\n\nKhông gian làm việc\nCâu hỏi\nChọn đề bài\nFull Test\nThi thử 60 phút\nLịch sử\nBài đã nộp\nTiến độ\nXu hướng lỗi\nNâng cấp Pro\nQB\n\nQA Bravo\n\nqa-b-1798125163069@example.com\n\nBài còn lại\n3 / 3\nToggle Sidebar\nWriteBuddy\nEssay feedback workspace\n\nGet instant, detailed feedback on",
+    "tab1_session_now": "qa-b-1798125163069@example.com",
+    "tab1_marker_now": false
+  }
+}

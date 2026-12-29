@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import type { AdminWritingQuestionUpdate, WritingQuestionStatus } from "@writebuddy/contracts";
 import { adminQuestionQueryOptions } from "../server-state-query-options";
 import { describeAdminQuestionMutationError, useAdminQuestionMutations } from "../hooks/use-admin-question-mutations";
+import { resetFailedStep } from "../hooks/run-admin-question-regenerate-all-learning-content";
 import { AdminQuestionForm, type AdminQuestionFormUpdateMeta } from "./admin-question-form";
 import { AdminQuestionLearningSurfaces } from "./admin-question-learning-surfaces";
 import { Badge } from "./ui/badge";
@@ -57,6 +58,8 @@ export function AdminQuestionEditPage({ questionId }: AdminQuestionEditPageProps
     setFormError(null);
     try {
       const updated = await updateMutation.mutateAsync({ id, body });
+      // The server adds `cascade` only when a field the learning content is built from changed.
+      if (meta.essaySourceDirty || "cascade" in updated) resetFailedStep(id);
       toast.success("Đã lưu thay đổi.");
       // Prefer the server's cascade verdict; fall back to dirty essay-source
       // fields on a published question when the response omits `cascade`.
@@ -66,6 +69,7 @@ export function AdminQuestionEditPage({ questionId }: AdminQuestionEditPageProps
       if (willSpend) toast.warning(SPEND_WARNING_MESSAGE);
       await invalidateQuestion(id);
     } catch (err) {
+      if (meta.essaySourceDirty) resetFailedStep(id);
       setFormError(describeAdminQuestionMutationError(err, "Cập nhật câu hỏi thất bại"));
       // Same hedge as watermark/surface mutations: a client-perceived failure
       // (e.g. proxy timeout) may have persisted server-side — refresh anyway.
@@ -117,7 +121,9 @@ export function AdminQuestionEditPage({ questionId }: AdminQuestionEditPageProps
             submitError={formError}
             onUpdate={handleUpdate}
             isRemovingWatermark={removeWatermarkMutation.isPending}
-            onRemoveWatermark={(id) => removeWatermarkMutation.mutateAsync(id)}
+            onRemoveWatermark={(id) =>
+              removeWatermarkMutation.mutateAsync(id).finally(() => resetFailedStep(id))
+            }
             isUploadingImage={uploadImageMutation.isPending}
             onUploadImage={(params) => uploadImageMutation.mutateAsync(params)}
             submitLabel="Lưu thay đổi"

@@ -1082,12 +1082,10 @@ export async function removeAdminQuestionWatermark(id: string): Promise<AdminWri
  */
 export async function uploadAdminQuestionImage(params: {
   file: File
-  existingImageUrl?: string
   questionId?: string
 }): Promise<AdminQuestionUploadImageResponse> {
   const formData = new FormData()
   formData.append('file', params.file)
-  if (params.existingImageUrl) formData.append('existingImageUrl', params.existingImageUrl)
   if (params.questionId) formData.append('questionId', params.questionId)
 
   const res = await authFetch(`${API_BASE_URL}/admin/questions/upload-image`, {

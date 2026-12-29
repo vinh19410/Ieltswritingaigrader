@@ -72,10 +72,15 @@ pnpm test
 pnpm run test:e2e
 pnpm run test:e2e:profile:setup
 pnpm run test:e2e:profile
+pnpm run test:e2e:staging
 pnpm --filter @writebuddy/api test:writing-questions-importer
 ```
 
+To build, typecheck or test one workspace, go through Turborepo, for example `pnpm exec turbo run test --filter=@writebuddy/api`. It builds the shared packages first. `pnpm --filter @writebuddy/api test` does not: it fails on a fresh clone and silently uses an old `packages/contracts` build otherwise.
+
 `test:e2e:profile:setup` opens a project-local Chrome profile under `.playwright/chrome-profile/writebuddy` and saves Playwright auth state to `.playwright/auth/writebuddy-storage-state.json`. Use it for local automation that should not touch your daily Chrome profile.
+
+`test:e2e:staging` tests the deployed Staging apps without mocks. It needs `E2E_USER_EMAIL` and `E2E_USER_PASSWORD` in the environment and uses one real AI grading per run. Deploy staging runs it before it tags a version.
 
 ## Writing Question Importer
 
@@ -159,7 +164,7 @@ docs/                    # Project docs
 - Custom checker supports a single typed essay textarea or one uploaded image/PDF/DOCX file; selected file state is transient, extraction is server-side, and raw uploads are not persisted.
 - URL routes exist for app sections, but selected question and displayable latest grading result are still transient browser memory state.
 - Tracking progress is API-backed; drills and pricing remain static demo content.
-- Root Playwright E2E covers only Full Test (`tests/e2e/full-test.spec.ts`), and there is still no root lint script.
+- `tests/e2e` runs against mocked API answers. `tests/staging` covers sign-in, the question bank and one Task 2 grading against the real Staging API; Google sign-in, payment, email and admin have no real end-to-end test. There is still no root lint script.
 - The API has a Docker Hub/VPS deploy path, but production secrets, Docker Hub auth, and web hosting are still operator-managed.
 - A manual CLI command (`crawl:writing-questions`, operator-side) crawls YouPass Task 1/2 on-demand and upserts new/changed questions as `draft` for admin review; the admin questions UI has no crawl trigger (the manual-scan button was removed on 2026-10-14). The pipeline never auto-publishes or auto-archives, and there is still no public sample-answer exposure.
 

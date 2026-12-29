@@ -711,12 +711,15 @@ describe('GradingRewriteService collocation cache validation', () => {
     assert.equal(context.gradingUpdates[0]?.update.$set.rewriteSourceCompleteness, 'unverifiable');
   });
 
-  it('routes fresh text rewrites through official DeepSeek params when LEARNING_CONTENT_BASE_URL points there', async () => {
+  it('sends text rewrites to the grading provider and ignores leftover LEARNING_CONTENT_* settings', async () => {
     const context = createServiceContext({
       grading: {},
       configOverrides: {
+        OPENAI_BASE_URL: 'https://gateway.example.com/v1',
+        OPENAI_MODEL: 'shared-model',
+        LEARNING_CONTENT_API_KEY: 'sk-deepseek',
         LEARNING_CONTENT_BASE_URL: 'https://api.deepseek.com',
-        LEARNING_CONTENT_API_KEY: 'sk-deepseek-dedicated',
+        LEARNING_CONTENT_MODEL: 'deepseek-v4-flash',
       },
     });
 
@@ -724,28 +727,11 @@ describe('GradingRewriteService collocation cache validation', () => {
 
     assert.equal(context.textCalls.length, 1);
     assert.equal(context.visionCalls.length, 0);
-    const payload = context.textCalls[0] as {
-      max_tokens?: number;
-      max_completion_tokens?: number;
-      thinking?: { type?: string };
-      messages: Array<{ role: string; content: unknown }>;
-    };
-    assert.equal(payload.max_tokens, 12000);
-    assert.deepEqual(payload.thinking, { type: 'disabled' });
-    assert.equal(payload.max_completion_tokens, undefined);
-    assert.equal(typeof payload.messages[1]?.content, 'string');
-    assert.doesNotMatch(JSON.stringify(payload), /image_url/u);
-    assert.equal((context.usageLogs[0] as { model?: string })?.model, 'deepseek-v4-flash');
-  });
-
-  it('refuses to construct the rewrite service when the official DeepSeek host lacks a dedicated key', () => {
-    assert.throws(
-      () => createServiceContext({
-        grading: {},
-        configOverrides: { LEARNING_CONTENT_BASE_URL: 'https://api.deepseek.com' },
-      }),
-      /LEARNING_CONTENT_API_KEY is required for api.deepseek.com/u,
-    );
+    const payload = context.textCalls[0] as { model?: string; max_completion_tokens?: number };
+    assert.equal(payload.model, 'shared-model');
+    assert.equal(payload.max_completion_tokens, 12000);
+    assert.equal((context.usageLogs[0] as { model?: string })?.model, 'shared-model');
+    assert.deepEqual(context.textClient, { apiKey: 'test-key', baseURL: 'https://gateway.example.com/v1' });
   });
 
   it('replaces an existing non-string rewrite value with an exact CAS filter', async () => {
@@ -954,8 +940,8 @@ function createServiceContext({
     },
   };
 
-  // The rewrite service resolves two runtimes at construction: LEARNING_CONTENT_*
-  // for text and OPENAI_* for Task 1 visuals. Keep every key explicit so tests
+  // The rewrite service resolves two runtimes at construction: OPENAI_BASE_URL for
+  // text and OPENAI_VISION_BASE_URL for Task 1 visuals. Keep every key explicit so tests
   // can see (and override) exactly what the service reads.
   const configValues: Record<string, string | undefined> = {
     OPENAI_API_KEY: 'test-key',
@@ -980,6 +966,9 @@ function createServiceContext({
       dataUrl: `data:image/png;base64,${Buffer.from(visualContentHash).toString('base64')}`,
       url: imageUrl,
     });
+  // Read before the client is replaced by a mock below.
+  const { apiKey, baseURL } = (service as unknown as { openai: { apiKey: string; baseURL: string } }).openai;
+  const textClient = { apiKey, baseURL };
   // Separate text and vision client mocks with their own call logs; openAiCalls
   // stays the combined history most legacy assertions count on.
   const openAiCalls: unknown[] = [];
@@ -1013,7 +1002,7 @@ function createServiceContext({
   clients.openai = textOpenAiMock;
   clients.visionOpenai = visionOpenAiMock;
 
-  return { service, gradingUpdates, openAiCalls, textCalls, visionCalls, usageLogs };
+  return { service, gradingUpdates, openAiCalls, textCalls, textClient, visionCalls, usageLogs };
 }
 
 function createRewriteContent(overrides: Partial<RewriteContent> = {}): RewriteContent {

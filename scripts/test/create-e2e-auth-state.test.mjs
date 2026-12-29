@@ -31,7 +31,7 @@ async function startApi(t, handler) {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => server.close());
   const url = `http://127.0.0.1:${server.address().port}`;
-  return { requests, config: { apiUrl: url, webOrigin: 'http://localhost:9000', email: 'e2e@example.test', password: 'hunter2-secret' } };
+  return { requests, config: { apiUrl: url, webOrigin: 'http://localhost:9200', email: 'e2e@example.test', password: 'hunter2-secret' } };
 }
 
 test('reads the configuration and keeps the password exactly as given', () => {
@@ -68,7 +68,7 @@ test('accepts the Staging API Worker', () => {
 
 test('refuses plain http except for local servers', () => {
   assert.throws(() => readE2eConfig({ ...ENV, E2E_API_URL: 'http://staging.example' }), /https/);
-  assert.equal(readE2eConfig({ ...ENV, E2E_API_URL: 'http://localhost:9001' }).apiUrl, 'http://localhost:9001');
+  assert.equal(readE2eConfig({ ...ENV, E2E_API_URL: 'http://localhost:9201' }).apiUrl, 'http://localhost:9201');
 });
 
 test('signs in and returns the token from the response header', async (t) => {
@@ -78,7 +78,7 @@ test('signs in and returns the token from the response header', async (t) => {
   });
   assert.equal(await signIn(config), 'signed.token');
   assert.equal(requests[0].url, '/api/auth/sign-in/email');
-  assert.equal(requests[0].headers.origin, 'http://localhost:9000');
+  assert.equal(requests[0].headers.origin, 'http://localhost:9200');
   assert.deepEqual(JSON.parse(requests[0].body), { email: config.email, password: config.password });
 });
 
@@ -102,9 +102,9 @@ test('does not follow redirects and does not accept an answer without a token', 
 test('stores the token under the key the web app reads', async () => {
   const source = await readFile(new URL('../../apps/web/src/app/auth/auth-token-store.ts', import.meta.url), 'utf8');
   const [, webKey] = source.match(/AUTH_TOKEN_STORAGE_KEY = "([^"]+)"/);
-  assert.deepEqual(buildAuthState('http://localhost:9000', 'signed.token'), {
+  assert.deepEqual(buildAuthState('http://localhost:9200', 'signed.token'), {
     cookies: [],
-    origins: [{ origin: 'http://localhost:9000', localStorage: [{ name: webKey, value: 'signed.token' }] }],
+    origins: [{ origin: 'http://localhost:9200', localStorage: [{ name: webKey, value: 'signed.token' }] }],
   });
 });
 
@@ -123,7 +123,7 @@ test('replaces a readable file with one only the owner can read', async (t) => {
   await writeFile(file, 'old');
   await chmod(file, 0o644);
 
-  await writeAuthState(file, buildAuthState('http://localhost:9000', 'signed.token'));
+  await writeAuthState(file, buildAuthState('http://localhost:9200', 'signed.token'));
 
   assert.equal((await stat(file)).mode & 0o777, 0o600);
   assert.equal(JSON.parse(await readFile(file, 'utf8')).origins.length, 1);

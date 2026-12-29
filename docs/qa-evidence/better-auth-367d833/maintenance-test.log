@@ -1,0 +1,62 @@
+
+> writebuddy-maintenance@1.0.0 test
+> node --test tests/*.test.mjs
+
+Edge rate limiter failure (fail-open): rate-limiter-down
+Edge rate limiter failure (fail-open): strict-limiter-down
+▶ Edge Gateway Security, Unified CORS, Rate Limit & Backend Routing
+  ✔ returns 410 Gone for POST /sepay-payment (normalized paths) even when MAINTENANCE_MODE=false (111.270817ms)
+  ✔ enforces Unified CORS: 5 exposed headers, Idempotency-Key allowed, no x-d1-bookmark, no wildcard (6.094447ms)
+  ✔ scopes API vs STRICT rate limiters by route/method, exempts webhooks/OPTIONS, and fails open on limiter error (49.461405ms)
+  ✔ routes to HONO_API.fetch when ACTIVE_BACKEND=hono (env or KV) without reading/mutating request.body (6.718494ms)
+✔ Edge Gateway Security, Unified CORS, Rate Limit & Backend Routing (180.524366ms)
+▶ Maintenance HTML Template & Caddyfile (EDGE-16..EDGE-19 + P1-02 + P2-02 + P3-01)
+  ✔ EDGE-16 & P1-02: escapes HTML/script XSS, strips unsafe URL schemes, and blocks control-char open redirects (13.395006ms)
+  ✔ EDGE-17 & P3-01: uses WriteBuddy #6366F1 W logo, has no fake email, and renders SSR EN when defaultLang=en (8.266953ms)
+  ✔ EDGE-18 & P2-03: static public/maintenance.html matches generator, passes CSP/offline audit, and manages timer lifecycle (16.636811ms)
+  ✔ EDGE-19 & P2-02: Caddyfile.maintenance.example hoists matchers for Caddy v2.0+ and includes all required directives (3.952674ms)
+  ✔ R1-P2 & R1-P3: syncs VI/EN body copy with apps/web i18n and enforces Edge a11y + restored Hero SVG + hover CSS (7.950562ms)
+✔ Maintenance HTML Template & Caddyfile (EDGE-16..EDGE-19 + P1-02 + P2-02 + P3-01) (53.333267ms)
+▶ vps-remote-maintenance.sh edge cases & fail-closed guarantees
+  ✔ rejects newline/traversal injection in MAINT_DIR and REMOTE_TMP using strict bash regex (190.425497ms)
+  ✔ validates before writing in stage and enforces 0755 dir mode even under strict umask 0077 (202.910559ms)
+  ✔ fails closed in enable for all 4 invalid states, supports idempotent enable, and warns on un-reloaded Caddy (333.662218ms)
+  ✔ keeps disable and status resilient (exit 0) even when systemctl=3 and curl=7, and disable is idempotent (195.264485ms)
+✔ vps-remote-maintenance.sh edge cases & fail-closed guarantees (927.640634ms)
+▶ vps-remote-maintenance.sh apply-caddy action
+  ✔ fails closed when maintenance.html is missing without touching Caddyfile or creating backup (30.378995ms)
+  ✔ fails closed for missing, duplicate, multi-host, and unbalanced api.writebuddy.io.vn blocks (372.555365ms)
+  ✔ fails closed when pre-write caddy validate fails without modifying live Caddyfile or creating backup (57.511386ms)
+  ✔ automatically rolls back byte-for-byte from .bak when systemctl reload caddy fails (157.142165ms)
+  ✔ replaces custom MAINT_DIR preserving :80 and secondary blocks, and is idempotent on JSON backticks & placeholders (252.309169ms)
+  ✔ rejects symlink CADDYFILE fail-closed while preserving symlink and target untouched (23.945036ms)
+  ✔ preserves 0640 mode across both successful apply-caddy and rollback (320.980318ms)
+  ✔ rolls back byte-for-byte with preserved 0640 mode when post-write caddy validate fails (137.368593ms)
+  ✔ reports CRITICAL: rollback FAILED and leaves no leftover .Caddyfile.* temps when rollback cannot restore backup (141.73852ms)
+✔ vps-remote-maintenance.sh apply-caddy action (1499.512044ms)
+▶ VPS Maintenance GitHub Actions workflow & ops script
+  ✔ enforces workflow contract, secret scoping, and zero input interpolation in single/multi-line run entries (9.57074ms)
+  ✔ passes bash -n syntax checks and keeps ops script executable with hardened SSH opts (35.879658ms)
+  ✔ rejects invalid inputs, phrases, traversals, newlines, and missing secrets before SSH (180.334539ms)
+  ✔ executes full lifecycle under OpenSSH bash -c semantics, preserves empty $3, and cleans all temp dirs (1402.730572ms)
+✔ VPS Maintenance GitHub Actions workflow & ops script (1634.994843ms)
+▶ Cloudflare Maintenance Worker (EDGE-01..EDGE-15 + P1-03 + P3-02)
+  ✔ EDGE-01: passes through to origin when MAINTENANCE_MODE=false (139.263694ms)
+  ✔ EDGE-02: overlays KV config over env vars (4.871414ms)
+  ✔ EDGE-03: handles corrupt/throwing/undefined KV safely without 500 (16.786289ms)
+  ✔ EDGE-04: ignores bypassSecret and bypassIps inside KV (3.366888ms)
+  ✔ EDGE-05: enforces login scope with percent-decoding and path boundaries (16.292546ms)
+  ✔ EDGE-06: serves GET/HEAD /_maintenance/status with exact 5 keys and no-store (5.288206ms)
+  ✔ EDGE-07 & EDGE-08: negotiates JSON/HTML/HEAD and sets mandatory anti-cache & security headers (10.648852ms)
+  ✔ EDGE-09: computes Retry-After clamped to [60, 86400] with 300 fallback (0.610848ms)
+  ✔ EDGE-10, EDGE-11 & P1-03: CORS preflight passes through for non-login scope & BYPASS_IPS, intercepts in-scope (3.75055ms)
+  ✔ EDGE-12..EDGE-15, P3-02 & QA Note #2: enforces empty-secret guards, bypass flow, open-redirect & IPv6 case-insensitivity (74.804218ms)
+✔ Cloudflare Maintenance Worker (EDGE-01..EDGE-15 + P1-03 + P3-02) (287.068863ms)
+ℹ tests 36
+ℹ suites 6
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2771.123862

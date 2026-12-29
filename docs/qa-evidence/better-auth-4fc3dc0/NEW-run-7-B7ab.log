@@ -1,0 +1,3 @@
+B7a-single-stay {"reached":false,"finalUrl":"/results","criteria":"PASS iff the page navigated by itself to /submissions/<id> without leaving the page.","status":"FAIL","durationSec":68}
+B7b-fulltest-stay {"reached":true,"finalUrl":"/full-test/results","criteria":"PASS iff the page navigated by itself to /full-test/results without leaving the page.","status":"PASS","durationSec":8}
+pageErrors 0

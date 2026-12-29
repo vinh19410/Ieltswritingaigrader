@@ -1,0 +1,47 @@
+$ node scripts/validate-api-deploy-workflow.mjs && node --test "scripts/test/*.test.mjs"
+Deploy workflow safety contract passed
+✔ passes when the API serves Better Auth (67.410457ms)
+✔ blocks the legacy Clerk API without retrying (20.044005ms)
+✔ blocks an HTML page with status 200 (9.272257ms)
+✔ blocks JSON with ok: false (14.432731ms)
+✔ blocks JSON with ok as a string (11.099463ms)
+✔ blocks JSON null (10.345148ms)
+✔ blocks {"ok":true} with another status (9.966826ms)
+✔ blocks a redirect (7.94189ms)
+✔ blocks HTTP 429 after three attempts (19.244661ms)
+✔ blocks HTTP 500 after three attempts (13.527569ms)
+✔ blocks HTTP 503 after three attempts (14.668902ms)
+✔ passes when the API recovers before the last attempt (15.42064ms)
+✔ blocks an API that never answers (614.171577ms)
+✔ blocks an API that sends headers and then stalls (609.477279ms)
+✔ blocks an API that refuses connections (9.468705ms)
+✔ blocks a missing or unusable VITE_API_URL (0.697022ms)
+✔ never repeats credentials from a URL (0.263645ms)
+✔ during maintenance, asks the host in WEB_AUTH_GUARD_API_URL (6.463497ms)
+✔ during maintenance, blocks without a direct host or when that host is not Better Auth (7.998037ms)
+✔ WEB_AUTH_GUARD_API_URL cannot hide a Clerk API (5.035867ms)
+✔ recognises production builds from either Cloudflare branch variable (2.230215ms)
+✔ rejects unknown arguments instead of skipping the check (0.571616ms)
+✔ command line: main is checked, other branches and local builds are not (978.004402ms)
+✔ command line: without the flag, the check runs on any branch (170.838597ms)
+✔ package scripts run the guard before anything is built (1.188986ms)
+✔ Turborepo passes the guard variables to the web build (0.430522ms)
+✔ reads the configuration and keeps the password exactly as given (3.923333ms)
+✔ names the missing variables (0.994383ms)
+✔ refuses production hosts (0.917067ms)
+✔ accepts the Staging API Worker (0.608087ms)
+✔ refuses plain http except for local servers (0.542976ms)
+✔ signs in and returns the token from the response header (70.459744ms)
+✔ a failed sign-in reports only the status and the error code (16.660744ms)
+✔ does not follow redirects and does not accept an answer without a token (18.995887ms)
+✔ stores the token under the key the web app reads (7.970773ms)
+✔ writes only to paths git ignores (44.792664ms)
+✔ replaces a readable file with one only the owner can read (32.878334ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2845.213178

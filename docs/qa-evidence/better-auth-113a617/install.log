@@ -1,0 +1,27 @@
+Scope: all 8 workspace projects
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +1196
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 1196, reused 1188, downloaded 0, added 140
+Progress: resolved 1196, reused 1189, downloaded 0, added 1134
+Progress: resolved 1196, reused 1189, downloaded 0, added 1195
+Progress: resolved 1196, reused 1189, downloaded 0, added 1196
+Progress: resolved 1196, reused 1189, downloaded 0, added 1196, done
+.../node_modules/@clerk/shared postinstall$ node ./scripts/postinstall.mjs
+.../node_modules/@tailwindcss/oxide postinstall$ node ./scripts/install.js
+.../node_modules/@nestjs/core postinstall$ opencollective || exit 0
+.../sharp@0.34.5/node_modules/sharp install$ node install/check.js || npm run build
+.../node_modules/@clerk/shared postinstall: Done
+.../node_modules/@tailwindcss/oxide postinstall: Done
+.../node_modules/@nestjs/core postinstall: Done
+.../sharp@0.34.5/node_modules/sharp install: Done
+
+devDependencies:
++ @playwright/test 1.61.1
++ @types/node 25.9.1
++ tsx 4.22.3
++ turbo 2.9.14
++ typescript 6.0.3
+
+Done in 20.2s using pnpm v11.2.2
