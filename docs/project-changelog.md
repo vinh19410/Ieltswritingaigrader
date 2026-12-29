@@ -1,5 +1,10 @@
 # Project Changelog
 
+## 2026-12-29 (issue #344 — chưa phát hành)
+
+- **Khóa AI không còn bị lưu vào D1 khi chấm bài lỗi** (`apps/api-worker`). Có nhà cung cấp nhắc lại khóa trong câu lỗi 401; Worker giờ che khóa trước khi ghi `ai_usage_logs.error`, ở bước chấm bài, đọc ảnh hoặc PDF, và bài kiểm tra đầu vào. Chỉ che được khi khóa được nhắc lại nguyên văn.
+- **Cần kiểm tra dữ liệu cũ:** bản sửa chỉ chặn lần ghi mới. Nếu `ai_usage_logs.error` đang có khóa, hãy đổi khóa trước rồi mới xóa dòng đó.
+
 ## 2026-12-29 (issue #339 — chưa phát hành)
 
 - **Viết lại bài Task 1 có ảnh không còn gửi khóa AI sang nhà cung cấp khác** (`apps/api-worker`). Khi không có `OPENAI_VISION_API_KEY`, Worker gửi `OPENAI_API_KEY` tới `OPENAI_VISION_BASE_URL`, rồi `OPENAI_BASE_URL`, rồi mới tới OpenAI chính thức. Trước đây Worker bỏ qua `OPENAI_BASE_URL`.

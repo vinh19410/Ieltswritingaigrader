@@ -64,8 +64,10 @@ function resolveTextRewriteCredentials(env: OpenAiOnlyEnv): OpenAiCredentials {
 }
 
 /** Some gateways echo the rejected key, and provider errors reach the logs and D1. */
-export function redactApiKey(error: unknown, apiKey: string): unknown {
-  if (error instanceof Error) error.message = error.message.replaceAll(apiKey, '[redacted]');
+export function redactApiKey(error: unknown, apiKey: string | undefined): unknown {
+  if (apiKey && error instanceof Error && error.message.includes(apiKey)) {
+    error.message = error.message.replaceAll(apiKey, '[redacted]');
+  }
   return error;
 }
 
