@@ -10,6 +10,7 @@ import { aiUsageLogs, toUtcIso24, userSettings, type WriteBuddyD1Db } from '@wri
 import { buildEntryTestPrompt } from '@writebuddy/domain/shared';
 import type { WorkerEnv } from '../env';
 import type { ChatCompletionResult, WorkerDeps } from '../types';
+import { redactApiKey } from '../workflows/grading-rewrite-openai';
 import { getUserSettings } from './user-settings-service';
 
 const ENTRY_TEST_DEFAULT_MODEL = 'gpt-6-luna';
@@ -120,6 +121,8 @@ async function runEntryTestCompletion(
     messages,
     response_format: { type: 'json_object' },
     max_completion_tokens: ENTRY_TEST_MAX_TOKENS,
+  }).catch((error: unknown) => {
+    throw redactApiKey(error, apiKey);
   });
   return {
     content: response.choices[0]?.message?.content ?? '',
