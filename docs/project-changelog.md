@@ -6,6 +6,12 @@
 - **Crawl lại không thay ảnh do admin tải lên hoặc đã xóa watermark** (ảnh trong `writing-questions/manual/`).
 - **Admin được hỏi trước khi chạy** nếu đề đang published và ảnh mới làm nội dung AI hết hạn, vì lượt truy cập công khai tiếp theo sẽ tạo lại nội dung đó (tốn chi phí AI).
 
+## 2026-12-29 (issue #345 — chưa phát hành)
+
+- **Viết lại bài không có ảnh không còn gửi khóa AI sang nhà cung cấp khác** (`apps/api-worker`). Worker chỉ dùng `LEARNING_CONTENT_API_KEY` và `LEARNING_CONTENT_BASE_URL` khi có đủ cả hai. Thiếu cả hai thì dùng `OPENAI_API_KEY` và `OPENAI_BASE_URL` như trước.
+- **Cần kiểm tra cấu hình:** nếu chỉ đặt một trong hai biến, viết lại bài không có ảnh sẽ lỗi cho tới khi đặt đủ hoặc bỏ cả hai. Khi đó cũng nên đổi khóa đã bị gửi nhầm: khóa học liệu nếu thiếu địa chỉ, `OPENAI_API_KEY` nếu thiếu khóa học liệu. Đặt cả hai dưới dạng Secret: biến thường chỉ đặt trên Dashboard bị xóa ở lần deploy sau.
+- Hướng dẫn viết, collocation, bài mẫu và API trên VPS chưa đổi (issue #354).
+
 ## 2026-12-29 (issue #339 — chưa phát hành)
 
 - **Viết lại bài Task 1 có ảnh không còn gửi khóa AI sang nhà cung cấp khác** (`apps/api-worker`). Khi không có `OPENAI_VISION_API_KEY`, Worker gửi `OPENAI_API_KEY` tới `OPENAI_VISION_BASE_URL`, rồi `OPENAI_BASE_URL`, rồi mới tới OpenAI chính thức. Trước đây Worker bỏ qua `OPENAI_BASE_URL`.
