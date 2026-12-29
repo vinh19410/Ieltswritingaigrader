@@ -256,8 +256,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - Root build command: `pnpm run build` -> release guard (`scripts/check-web-auth-backend.mjs --production-branch-only`), then `turbo run build`.
 - Root dev command: `pnpm run dev` -> `turbo run dev` for `apps/web` and `apps/api-worker`. `dev:legacy` swaps in `apps/api`, where the current web app cannot sign in.
 - Required Node version: `>=22.13`.
-- Local web dev port: `9000`.
-- Local API default port: `9001`.
+- Local web dev port: `9200`.
+- Local API default port: `9201`.
 - Root typecheck command: `pnpm run typecheck`.
 - Root unit-test command: `pnpm test`; `ci.yml` runs the parts of `pnpm run test:ci` side by side on pull requests and before each Staging release.
 - API importer test command: `pnpm --filter @writebuddy/api test:writing-questions-importer`.
@@ -275,7 +275,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - API importer write command: add `--apply`.
 - Owner self-comment cleanup: `pnpm --filter @writebuddy/api cleanup:owner-share-comments` (dry-run) or append `-- --apply` after the owner-comment guard is deployed.
 - Web deploy command: `pnpm run deploy:web` (release guard, `contracts` and Vite build, then `cf deploy ./dist --mode production`). **It releases straight to the production Worker `write-buddy`**, without the approval, bundle check and version tag of `deploy-production.yml`, so do not use it; see the [maintenance runbook, section 5.1](./cloudflare-migration-maintenance-runbook.md#51-cổng-tiền-điều-kiện-pre-cutover-gates).
-- Blog dev/build: `pnpm --filter @writebuddy/blog dev` (Astro on port `9002`) / `build`; deploy via `pnpm run deploy:blog` (`wrangler pages deploy apps/blog/dist --project-name writebuddy-blog`).
+- Blog dev/build: `pnpm --filter @writebuddy/blog dev` (Astro on port `9202`) / `build`; deploy via `pnpm run deploy:blog` (`wrangler pages deploy apps/blog/dist --project-name writebuddy-blog`).
 - Web output directory: `apps/web/dist/`.
 - API output directory: `apps/api/dist/`.
 - Contracts output directory: `packages/contracts/dist/`.

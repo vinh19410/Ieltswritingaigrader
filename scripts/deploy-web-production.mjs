@@ -21,7 +21,7 @@ export const PRODUCTION_WORKER = 'write-buddy';
 export const PRODUCTION_API_ORIGIN = 'https://api.writebuddy.io.vn';
 export const PRODUCTION_WEB_ORIGIN = 'https://writebuddy.io.vn';
 
-const FORBIDDEN_IN_BUNDLE = [TARGETS.staging.origin, 'localhost:9001'];
+const FORBIDDEN_IN_BUNDLE = [TARGETS.staging.origin, 'localhost:9201'];
 const TEXT_FILE = /\.(?:css|html|js|json|map|mjs|svg|txt|webmanifest|xml)$/;
 const EXPECTED_VARIABLES = [
   'VITE_TURNSTILE_SITE_KEY',

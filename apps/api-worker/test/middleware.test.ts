@@ -146,7 +146,7 @@ describe('Core middleware (d1-mode, auth, optional-auth, error-handler)', () => 
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
       const missingSecretRes = await testApp.request(
-        'http://localhost:9001/protected',
+        'http://localhost:9201/protected',
         { headers: { authorization: 'Bearer token.sig' } },
         { ...env, BETTER_AUTH_SECRET: '' },
       );
@@ -156,7 +156,7 @@ describe('Core middleware (d1-mode, auth, optional-auth, error-handler)', () => 
       );
 
       const malformedRes = await testApp.request(
-        'http://localhost:9001/protected',
+        'http://localhost:9201/protected',
         { headers: { authorization: 'Bearer not-a-valid-token' } },
         { ...env, BETTER_AUTH_SECRET: 'test-only-secret-with-at-least-32-characters' },
       );

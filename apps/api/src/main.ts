@@ -22,7 +22,7 @@ async function bootstrap() {
   // wildcard + credentials is rejected by browsers; require explicit origins in prod
   const origin = corsOrigin
     ? corsOrigin.split(',').map((s) => s.trim())
-    : ['http://localhost:9000', 'http://localhost:5173'];
+    : ['http://localhost:9200', 'http://localhost:5173'];
   app.enableCors({
     origin,
     credentials: true,
@@ -36,7 +36,7 @@ async function bootstrap() {
   });
 
   app.useGlobalFilters(new GlobalExceptionFilter(), new ZodExceptionFilter());
-  const port = process.env.PORT ?? 9001;
+  const port = process.env.PORT ?? 9201;
   await app.listen(port);
   console.log(`API listening on http://localhost:${port}`);
 }

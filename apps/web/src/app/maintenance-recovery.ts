@@ -1,7 +1,7 @@
 import type { RuntimeMaintenancePayload } from './maintenance-store'
 
 // Keep this a plain `||`: the bundler then drops the local address from release builds.
-const DEFAULT_API_BASE_URL = import.meta.env?.VITE_API_URL || 'http://localhost:9001'
+const DEFAULT_API_BASE_URL = import.meta.env?.VITE_API_URL || 'http://localhost:9201'
 const DEFAULT_TIMEOUT_MS = 5000
 
 export type MaintenanceRecoveryResult =

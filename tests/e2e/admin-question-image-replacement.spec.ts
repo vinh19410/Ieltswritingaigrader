@@ -5,8 +5,8 @@ import { FIXED_NOW, installUiMocks, type MockReply } from './helpers/ui-redesign
 /** Replacing a question image, and where "tạo lại 3 nội dung" continues after a failed step. */
 test.use({ viewport: { width: 1440, height: 900 }, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh', actionTimeout: 8_000 });
 
-const OLD_IMAGE_URL = 'http://localhost:9001/question-chart.svg?original';
-const NEW_IMAGE_URL = 'http://localhost:9001/question-chart.svg?replacement';
+const OLD_IMAGE_URL = 'http://localhost:9201/question-chart.svg?original';
+const NEW_IMAGE_URL = 'http://localhost:9201/question-chart.svg?replacement';
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64',

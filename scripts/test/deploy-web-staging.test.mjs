@@ -152,7 +152,7 @@ for (const [name, over, reason, built = false] of [
   ['a build without 404.html', { files: { 'index.html': '', _redirects: '' } }, /no 404\.html/, true],
   ['a build without _redirects', { files: { 'index.html': '', '404.html': '' } }, /no _redirects/, true],
   ['a build that calls production', bundle('https://api.writebuddy.io.vn'), /"api\.writebuddy\.io\.vn" in assets/, true],
-  ['a build that calls localhost', bundle('http://localhost:9001'), /"localhost:9001"/, true],
+  ['a build that calls localhost', bundle('http://localhost:9201'), /"localhost:9201"/, true],
   ['a build that never calls Staging', { files: PAGES }, /never mentions/, true],
   ['a build that changes tracked files', { gitStatus: ['', ' M routeTree.gen.ts'] }, /uncommitted/, true],
 ]) {

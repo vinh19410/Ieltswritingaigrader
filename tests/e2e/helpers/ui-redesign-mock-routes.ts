@@ -6,7 +6,7 @@ import {
   SAMPLE_TASK1_ESSAY,
 } from './full-test-mock-routes';
 
-const API_ORIGIN = 'http://localhost:9001';
+const API_ORIGIN = 'http://localhost:9201';
 const DAY_MS = 86_400_000;
 
 /** The clock every screen is drawn at, so two runs give the same picture. */

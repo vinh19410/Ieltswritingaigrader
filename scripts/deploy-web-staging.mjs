@@ -21,7 +21,7 @@ export const STAGING_WEB_ORIGIN = 'https://writebuddy-staging.th-vinh102.workers
 const FLAGS = ['--deploy', '--first-deploy'];
 /** The web app only knows Better Auth; without this file the source is the old Clerk version. */
 const BETTER_AUTH_FILE = 'apps/web/src/app/auth/auth-client.ts';
-const FORBIDDEN_IN_BUNDLE = ['api.writebuddy.io.vn', 'localhost:9001'];
+const FORBIDDEN_IN_BUNDLE = ['api.writebuddy.io.vn', 'localhost:9201'];
 const TEXT_FILE = /\.(?:css|html|js|json|map|mjs|svg|txt|webmanifest|xml)$/;
 /** Prevent ambient overrides from redirecting the deploy target. */
 const TARGET_OVERRIDE_VARIABLES = ['CLOUDFLARE_ENV', 'WRANGLER_CI_OVERRIDE_NAME'];

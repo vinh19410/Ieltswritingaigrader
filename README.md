@@ -34,7 +34,7 @@ pnpm run dev
 Runs `apps/web` (Vite) and `apps/api-worker` (Hono Worker with local D1) through Turborepo. First-time setup for the Worker (`.dev.vars`, local D1) is in the [API Worker README](./apps/api-worker/README.md).
 `pnpm run dev:legacy` runs the web app with the legacy NestJS API (`apps/api`) instead. You cannot sign in there: the web app uses Better Auth, and that API only accepts Clerk tokens.
 Turbo is configured to use the interactive TUI, so `pnpm run dev` opens task-specific logs in the terminal.
-Local dev ports are fixed at `http://localhost:9000` for the web UI and `http://localhost:9001` for the API.
+Local dev ports are fixed at `http://localhost:9200` for the web UI and `http://localhost:9201` for the API.
 
 ## Dev Database (isolated from production)
 

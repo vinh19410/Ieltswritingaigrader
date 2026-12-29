@@ -12,8 +12,8 @@ import { createApp } from '../src/index';
 import type { AuthEmailQueueMessage } from '../src/queues/queue-types';
 import { makeMockQueue } from './payment-test-helpers';
 
-export const API = 'http://localhost:9001';
-export const WEB = 'http://localhost:9000';
+export const API = 'http://localhost:9201';
+export const WEB = 'http://localhost:9200';
 export const PASSWORD = 'correct horse battery';
 
 export interface AuthReply {
