@@ -1,0 +1,2 @@
+B1-frozen-_full-test-same {"route":"/full-test","mode":"same","before":{"url":"/questions?tab=full-test","name":true},"timing":{"freezeStartToSignOutMs":3719,"freezeStartToSignInMs":5985,"tabAUnfrozenAfterMs":5999},"urlAfter":"/questions?tab=full-test","bodyChars":759,"rootChildren":2,"otherAccountNameVisible":false,"criteria":"PASS iff tab A ends on the /questions path (query string ignored), the body is not blank, and for mode=other no name of the first account is shown.","status":"PASS","durationSec":25}
+pageErrors 0

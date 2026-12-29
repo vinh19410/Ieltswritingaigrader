@@ -1,0 +1,117 @@
+• turbo 2.9.14
+
+   • Packages in scope: @writebuddy/api, @writebuddy/api-worker, @writebuddy/blog, @writebuddy/contracts, @writebuddy/db-d1, @writebuddy/domain, @writebuddy/web
+   • Running typecheck in 7 packages
+   • Remote caching disabled, using shared worktree cache
+
+@writebuddy/blog:typecheck: cache bypass, force executing a00c5b0cf88065ef
+@writebuddy/db-d1:build: cache bypass, force executing 2b3e1c2b6d6c0b6c
+@writebuddy/db-d1:typecheck: cache bypass, force executing a58322daa18ad98f
+@writebuddy/contracts:typecheck: cache bypass, force executing 764203f8a6919d33
+@writebuddy/contracts:build: cache bypass, force executing ecf744c68813d10f
+@writebuddy/db-d1:typecheck: $ tsc --noEmit -p tsconfig.json
+@writebuddy/contracts:build: $ tsc -p tsconfig.json
+@writebuddy/db-d1:build: $ tsc -p tsconfig.json
+@writebuddy/blog:typecheck: $ astro check
+@writebuddy/contracts:typecheck: $ tsc --noEmit -p tsconfig.json
+@writebuddy/domain:typecheck: cache bypass, force executing 9d55ee331a42f353
+@writebuddy/web:typecheck: cache bypass, force executing 9974f27ab57a0a20
+@writebuddy/domain:build: cache bypass, force executing e868383cb061f209
+@writebuddy/domain:build: $ tsc -p tsconfig.json
+@writebuddy/web:typecheck: $ tsc --noEmit -p tsconfig.json
+@writebuddy/domain:typecheck: $ tsc --noEmit -p tsconfig.json
+@writebuddy/api:typecheck: cache bypass, force executing 7efab32346942b5d
+@writebuddy/api-worker:typecheck: cache bypass, force executing 753877ad90e7c06b
+@writebuddy/blog:typecheck: 14:57:07 [vite] Re-optimizing dependencies because vite config has changed
+@writebuddy/api:typecheck: $ tsc --noEmit
+@writebuddy/api-worker:typecheck: $ tsc --noEmit -p tsconfig.json
+@writebuddy/blog:typecheck: 14:57:10 [content] Syncing content
+@writebuddy/blog:typecheck: 14:57:10 [content] Synced content
+@writebuddy/blog:typecheck: 14:57:10 [types] Generated 3.37s
+@writebuddy/blog:typecheck: 14:57:10 [check] Getting diagnostics for Astro files in /data/projects/wt-better-auth/apps/blog...
+@writebuddy/blog:typecheck: [96msrc/content.config.ts[0m:[93m13[0m:[93m12[0m - [93mwarning[0m[90m ts(6385): [0m'z' is deprecated.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [7m13[0m     draft: z.boolean().default(false),
+@writebuddy/blog:typecheck: [7m  [0m [93m           ~[0m
+@writebuddy/blog:typecheck: [96msrc/content.config.ts[0m:[93m12[0m:[93m14[0m - [93mwarning[0m[90m ts(6385): [0m'z' is deprecated.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [7m12[0m     ogImage: z.string().optional(),
+@writebuddy/blog:typecheck: [7m  [0m [93m             ~[0m
+@writebuddy/blog:typecheck: [96msrc/content.config.ts[0m:[93m11[0m:[93m19[0m - [93mwarning[0m[90m ts(6385): [0m'z' is deprecated.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [7m11[0m     tags: z.array(z.string()).default([]),
+@writebuddy/blog:typecheck: [7m  [0m [93m                  ~[0m
+@writebuddy/blog:typecheck: [96msrc/content.config.ts[0m:[93m11[0m:[93m11[0m - [93mwarning[0m[90m ts(6385): [0m'z' is deprecated.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [7m11[0m     tags: z.array(z.string()).default([]),
+@writebuddy/blog:typecheck: [7m  [0m [93m          ~[0m
+@writebuddy/blog:typecheck: [96msrc/content.config.ts[0m:[93m10[0m:[93m16[0m - [93mwarning[0m[90m ts(6385): [0m'z' is deprecated.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [7m10[0m     updatedAt: z.date().optional(),
+@writebuddy/blog:typecheck: [7m  [0m [93m               ~[0m
+@writebuddy/blog:typecheck: [96msrc/content.config.ts[0m:[93m9[0m:[93m18[0m - [93mwarning[0m[90m ts(6385): [0m'z' is deprecated.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [7m9[0m     publishedAt: z.date(),
+@writebuddy/blog:typecheck: [7m [0m [93m                 ~[0m
+@writebuddy/blog:typecheck: [96msrc/content.config.ts[0m:[93m8[0m:[93m18[0m - [93mwarning[0m[90m ts(6385): [0m'z' is deprecated.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [7m8[0m     description: z.string(),
+@writebuddy/blog:typecheck: [7m [0m [93m                 ~[0m
+@writebuddy/blog:typecheck: [96msrc/content.config.ts[0m:[93m7[0m:[93m12[0m - [93mwarning[0m[90m ts(6385): [0m'z' is deprecated.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [7m7[0m     title: z.string(),
+@writebuddy/blog:typecheck: [7m [0m [93m           ~[0m
+@writebuddy/blog:typecheck: [96msrc/content.config.ts[0m:[93m6[0m:[93m11[0m - [93mwarning[0m[90m ts(6385): [0m'z' is deprecated.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [7m6[0m   schema: z.object({
+@writebuddy/blog:typecheck: [7m [0m [93m          ~[0m
+@writebuddy/blog:typecheck: [96msrc/content.config.ts[0m:[93m1[0m:[93m28[0m - [93mwarning[0m[90m ts(6385): [0m'z' is deprecated.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [7m1[0m import { defineCollection, z } from 'astro:content'
+@writebuddy/blog:typecheck: [7m [0m [93m                           ~[0m
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [96msrc/layouts/blog-post-layout.astro[0m:[93m63[0m:[93m11[0m - [93mwarning[0m[90m astro(4000): [0mThis script will be treated as if it has the `is:inline` directive because it contains an attribute. Therefore, features that require processing (e.g. using TypeScript or npm packages in the script) are unavailable.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: See docs for more details: https://docs.astro.build/en/guides/client-side-scripts/#script-processing.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: Add the `is:inline` directive explicitly to silence this hint.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [7m63[0m   <script type="application/ld+json" set:html={JSON.stringify({
+@writebuddy/blog:typecheck: [7m  [0m [93m          ~~~~[0m
+@writebuddy/blog:typecheck: [96msrc/layouts/blog-post-layout.astro[0m:[93m29[0m:[93m11[0m - [93mwarning[0m[90m astro(4000): [0mThis script will be treated as if it has the `is:inline` directive because it contains an attribute. Therefore, features that require processing (e.g. using TypeScript or npm packages in the script) are unavailable.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: See docs for more details: https://docs.astro.build/en/guides/client-side-scripts/#script-processing.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: Add the `is:inline` directive explicitly to silence this hint.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [7m29[0m   <script type="application/ld+json" set:html={JSON.stringify({
+@writebuddy/blog:typecheck: [7m  [0m [93m          ~~~~[0m
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [96msrc/pages/index.astro[0m:[93m13[0m:[93m11[0m - [93mwarning[0m[90m astro(4000): [0mThis script will be treated as if it has the `is:inline` directive because it contains an attribute. Therefore, features that require processing (e.g. using TypeScript or npm packages in the script) are unavailable.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: See docs for more details: https://docs.astro.build/en/guides/client-side-scripts/#script-processing.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: Add the `is:inline` directive explicitly to silence this hint.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [7m13[0m   <script type="application/ld+json" set:html={JSON.stringify({
+@writebuddy/blog:typecheck: [7m  [0m [93m          ~~~~[0m
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [96msrc/pages/tag/[tag].astro[0m:[93m21[0m:[93m11[0m - [93mwarning[0m[90m astro(4000): [0mThis script will be treated as if it has the `is:inline` directive because it contains an attribute. Therefore, features that require processing (e.g. using TypeScript or npm packages in the script) are unavailable.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: See docs for more details: https://docs.astro.build/en/guides/client-side-scripts/#script-processing.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: Add the `is:inline` directive explicitly to silence this hint.
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: [7m21[0m   <script type="application/ld+json" set:html={JSON.stringify({
+@writebuddy/blog:typecheck: [7m  [0m [93m          ~~~~[0m
+@writebuddy/blog:typecheck: 
+@writebuddy/blog:typecheck: Result (14 files): 
+@writebuddy/blog:typecheck: - 0 errors
+@writebuddy/blog:typecheck: - 0 warnings
+@writebuddy/blog:typecheck: - 14 hints
+@writebuddy/blog:typecheck: 
+
+ Tasks:    10 successful, 10 total
+Cached:    0 cached, 10 total
+  Time:    58.602s 
+

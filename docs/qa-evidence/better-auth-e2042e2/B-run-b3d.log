@@ -1,0 +1,2 @@
+B3 {"blockedWindowMs":75000,"tab1DoneAfterBlockStartMs":11559,"tab2Visibility":"busy-loop (main thread blocked)","freezeEffective":true,"tabs2SawAMarkerBeforeFreeze":true,"bNewTestStoredBeforeWake":true,"tab2UrlAfterWake":"http://localhost:9000/full-test","tab2ShowsAMarkerAtFirstCheck_beforeStorageEventsRan":true,"aMarkerInStorageAfterWake":false,"bMarkerInStorageAfterWake":true,"tab1ShowsBMarker":tr
+DONE { B3: 'PASS' }

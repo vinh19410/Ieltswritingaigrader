@@ -1,0 +1,2 @@
+B1b-pageview-per-visit {"loads":["/questions","/submissions","/questions?tab=full-test","/profile","/questions"],"pageViewLoads":["/onboarding?returnUrl=%2Fquestions","/questions","/submissions","/questions?tab=full-test","/profile","/questions"],"spaVisits":["/submissions","/questions","/profile"],"pageViewSpa":[],"spaCollectRequests":2,"criteria":"PASS iff each of the 5 full page loads sends exactly one page_view, in order, with its own path (no loss, no duplicate). SPA counts are reported and compared with 4fc3dc0.","status":"FAIL","durationSec":26}
+pageErrors 0

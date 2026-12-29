@@ -1,0 +1,7 @@
+Scope: 3 of 8 workspace projects
+packages/contracts build$ tsc -p tsconfig.json
+packages/db-d1 build$ tsc -p tsconfig.json
+packages/contracts build: Done
+packages/db-d1 build: Done
+packages/domain build$ tsc -p tsconfig.json
+packages/domain build: Done

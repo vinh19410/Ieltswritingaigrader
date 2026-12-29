@@ -1,0 +1,25 @@
+import { createRequire } from 'node:module';
+const require = createRequire('/data/projects/wt-better-auth/package.json');
+const { chromium } = require('@playwright/test');
+const BASE = 'http://localhost:9000';
+const ts = Date.now();
+const U = { email: `qa-x-${ts}@example.com`, pw: 'REDACTED', name: 'QA Xray' };
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const page = await ctx.newPage();
+await page.goto(`${BASE}/sign-up`, { waitUntil: 'domcontentloaded' });
+await page.fill('#signup-name', U.name); await page.fill('#signup-email', U.email);
+await page.fill('#signup-password', U.pw); await page.fill('#confirm-password', U.pw);
+await page.locator('#terms').click();
+await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
+await page.waitForURL((u) => !u.pathname.startsWith('/sign-up'), { timeout: 30000 });
+console.log('after signup url', page.url());
+await page.waitForTimeout(1500);
+if (page.url().includes('/onboarding')) { await page.getByRole('button', { name: 'Bỏ qua' }).click(); await page.waitForTimeout(1500); }
+await page.goto(`${BASE}/questions`, { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(3000);
+const hrefs = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).filter(h => h && (h.includes('submit') || h.includes('question'))).slice(0, 10));
+console.log('hrefs', JSON.stringify(hrefs));
+const btns = await page.evaluate(() => [...document.querySelectorAll('button')].map(b => b.innerText.trim()).filter(Boolean).slice(0, 40));
+console.log('buttons', JSON.stringify(btns));
+await browser.close();

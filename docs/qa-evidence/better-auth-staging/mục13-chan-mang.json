@@ -1,0 +1,2312 @@
+{
+  "out": {
+    "signin": {
+      "ok": true,
+      "path": "/questions",
+      "alerts": [],
+      "token": true
+    },
+    "blocked": {
+      "aborted_api_requests": 4,
+      "samples": [
+        {
+          "s": 1,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 2,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 3,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 4,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 5,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 6,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 7,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 8,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 9,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 10,
+          "path": "/questions",
+          "token": true
+        }
+      ],
+      "stayed_in_app": true,
+      "token_kept": true,
+      "alerts": [
+        "Không kết nối được máy chủ. Bạn vẫn đang đăng nhập, hệ thống đang thử lại.\n\nThử lại"
+      ]
+    },
+    "after_unblock_auto": {
+      "samples": [
+        {
+          "s": 1,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 2,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 3,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 4,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 5,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 6,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 7,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 8,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 9,
+          "path": "/questions",
+          "token": true
+        },
+        {
+          "s": 10,
+          "path": "/questions",
+          "token": true
+        }
+      ],
+      "back_in_app_without_action": true
+    },
+    "api_failed_requests": 4
+  },
+  "log": [
+    {
+      "t": 0.08,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/sign-in",
+      "type": "document"
+    },
+    {
+      "t": 0.34,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/sign-in"
+    },
+    {
+      "t": 0.34,
+      "tag": "E",
+      "ev": "nav",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/sign-in"
+    },
+    {
+      "t": 0.35,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-FBm2SgaU.js",
+      "type": "script"
+    },
+    {
+      "t": 0.35,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-TfxfCGPo.css",
+      "type": "stylesheet"
+    },
+    {
+      "t": 0.5,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-TfxfCGPo.css"
+    },
+    {
+      "t": 0.61,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-FBm2SgaU.js"
+    },
+    {
+      "t": 0.76,
+      "tag": "E",
+      "ev": "nav",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/sign-in"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/_auth-7W1Pw471.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useLocation-z_DLed4o.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/auth-callback-url-DEBzMM-s.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/maintenance-gate-CxU55CeI.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/maintenance-page-BhN9HIpH.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/check-DaUHks9a.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/writebuddy-logo-BGz7s2iO.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/circle-check-Do9PMfp9.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/arrow-right-C1DTB0rv.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/sign-in-D4FRONuT.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/input-DlPNONPJ.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/label-BtVQ_MdT.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-C0e4LhMw.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/separator-Tiog9-R_.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/alert-Db1Upw1n.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/google-sign-in-2kn51De1.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/mail-BAp95QkP.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/lock-CFyDVKC_.js",
+      "type": "script"
+    },
+    {
+      "t": 0.8,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/eye-CpT_70zv.js",
+      "type": "script"
+    },
+    {
+      "t": 0.93,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/_auth-7W1Pw471.js"
+    },
+    {
+      "t": 0.93,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/maintenance-gate-CxU55CeI.js"
+    },
+    {
+      "t": 0.93,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/mail-BAp95QkP.js"
+    },
+    {
+      "t": 0.93,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/maintenance-page-BhN9HIpH.js"
+    },
+    {
+      "t": 1,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/writebuddy-logo-BGz7s2iO.js"
+    },
+    {
+      "t": 1,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/auth-callback-url-DEBzMM-s.js"
+    },
+    {
+      "t": 1.01,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/circle-check-Do9PMfp9.js"
+    },
+    {
+      "t": 1.01,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/eye-CpT_70zv.js"
+    },
+    {
+      "t": 1.01,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useLocation-z_DLed4o.js"
+    },
+    {
+      "t": 1.01,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/label-BtVQ_MdT.js"
+    },
+    {
+      "t": 1.01,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/google-sign-in-2kn51De1.js"
+    },
+    {
+      "t": 1.01,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/sign-in-D4FRONuT.js"
+    },
+    {
+      "t": 1.01,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/check-DaUHks9a.js"
+    },
+    {
+      "t": 1.01,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/lock-CFyDVKC_.js"
+    },
+    {
+      "t": 1.01,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/separator-Tiog9-R_.js"
+    },
+    {
+      "t": 1.02,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/alert-Db1Upw1n.js"
+    },
+    {
+      "t": 1.03,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-C0e4LhMw.js"
+    },
+    {
+      "t": 1.03,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/arrow-right-C1DTB0rv.js"
+    },
+    {
+      "t": 1.03,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/input-DlPNONPJ.js"
+    },
+    {
+      "t": 1.25,
+      "tag": "E",
+      "ev": "request",
+      "m": "POST",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/api/auth/sign-in/email",
+      "type": "fetch"
+    },
+    {
+      "t": 2.17,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/api/auth/sign-in/email"
+    },
+    {
+      "t": 2.18,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/api/auth/get-session",
+      "type": "fetch"
+    },
+    {
+      "t": 2.36,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/api/auth/get-session"
+    },
+    {
+      "t": 2.38,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/_app-K_xQjMh7.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useQuery-DTqwfX8G.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useBaseQuery-DIqlTZqt.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/use-paywall-disabled-DSw2UAde.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/server-state-query-options-CJGoTwIi.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/avatar-Dy71xyd1.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-BB7TN9p_.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-DY3Be5xb.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-CN_crxwR.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-BjBv7JH_.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-CMArO6YX.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-r-aGHNnd.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-Bi_jg92b.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-C3BLZ3RA.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/sidebar-CgCLcr01.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-BIkoRxUY.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/x-CeMjOFJ9.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-BGlWEleJ.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/clipboard-list-je7HgM8M.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/user-Iza82tzc.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/list-checks-DcegFQdO.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/history-ax79yHc6.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/trending-up-DPquobWH.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/sparkles-Bh_GRvmy.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/triangle-alert-DyqHdlTi.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/product-device-guard-qq71Pa9J.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useMutation-GjUWf6_P.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/checkbox-viM5j9aG.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-XXMWm_U6.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/dialog-Bb_57A0Y.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/select-Bg89CyKe.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/textarea-vKCPgCBq.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/use-media-query-DGxb32db.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/rotate-ccw-Ce6dgCvl.js",
+      "type": "script"
+    },
+    {
+      "t": 2.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/questions-iFPHaozu.js",
+      "type": "script"
+    },
+    {
+      "t": 2.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/badge-CLbdxJWj.js",
+      "type": "script"
+    },
+    {
+      "t": 2.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/tabs-DF9MHvUx.js",
+      "type": "script"
+    },
+    {
+      "t": 2.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/exam-proctor-dom-O1-Rx7G8.js",
+      "type": "script"
+    },
+    {
+      "t": 2.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/circle-alert-C-l51P-8.js",
+      "type": "script"
+    },
+    {
+      "t": 2.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/grading-in-progress-overlay-DIu31jdb.js",
+      "type": "script"
+    },
+    {
+      "t": 2.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/use-grading-progress-phases-DnlEVfrW.js",
+      "type": "script"
+    },
+    {
+      "t": 2.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/use-grading-submission-CcMSqkAm.js",
+      "type": "script"
+    },
+    {
+      "t": 2.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/file-text-Bm8Tqz5F.js",
+      "type": "script"
+    },
+    {
+      "t": 2.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/writing-question-contracts-46riEuYA.js",
+      "type": "script"
+    },
+    {
+      "t": 2.4,
+      "tag": "E",
+      "ev": "nav",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/questions"
+    },
+    {
+      "t": 2.45,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/avatar-Dy71xyd1.js"
+    },
+    {
+      "t": 2.45,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useQuery-DTqwfX8G.js"
+    },
+    {
+      "t": 2.46,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/_app-K_xQjMh7.js"
+    },
+    {
+      "t": 2.46,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/server-state-query-options-CJGoTwIi.js"
+    },
+    {
+      "t": 2.48,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/sparkles-Bh_GRvmy.js"
+    },
+    {
+      "t": 2.48,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/product-device-guard-qq71Pa9J.js"
+    },
+    {
+      "t": 2.48,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-BjBv7JH_.js"
+    },
+    {
+      "t": 2.48,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-CMArO6YX.js"
+    },
+    {
+      "t": 2.48,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-C3BLZ3RA.js"
+    },
+    {
+      "t": 2.49,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-DY3Be5xb.js"
+    },
+    {
+      "t": 2.49,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-Bi_jg92b.js"
+    },
+    {
+      "t": 2.49,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/use-paywall-disabled-DSw2UAde.js"
+    },
+    {
+      "t": 2.49,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-r-aGHNnd.js"
+    },
+    {
+      "t": 2.5,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-BIkoRxUY.js"
+    },
+    {
+      "t": 2.5,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/trending-up-DPquobWH.js"
+    },
+    {
+      "t": 2.5,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-BB7TN9p_.js"
+    },
+    {
+      "t": 2.5,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-CN_crxwR.js"
+    },
+    {
+      "t": 2.5,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/list-checks-DcegFQdO.js"
+    },
+    {
+      "t": 2.5,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/clipboard-list-je7HgM8M.js"
+    },
+    {
+      "t": 2.51,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/checkbox-viM5j9aG.js"
+    },
+    {
+      "t": 2.51,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/triangle-alert-DyqHdlTi.js"
+    },
+    {
+      "t": 2.51,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-XXMWm_U6.js"
+    },
+    {
+      "t": 2.51,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/dialog-Bb_57A0Y.js"
+    },
+    {
+      "t": 2.52,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/use-media-query-DGxb32db.js"
+    },
+    {
+      "t": 2.52,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-BGlWEleJ.js"
+    },
+    {
+      "t": 2.52,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/user-Iza82tzc.js"
+    },
+    {
+      "t": 2.52,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/questions-iFPHaozu.js"
+    },
+    {
+      "t": 2.52,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/x-CeMjOFJ9.js"
+    },
+    {
+      "t": 2.52,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/badge-CLbdxJWj.js"
+    },
+    {
+      "t": 2.52,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/circle-alert-C-l51P-8.js"
+    },
+    {
+      "t": 2.53,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/textarea-vKCPgCBq.js"
+    },
+    {
+      "t": 2.54,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/sidebar-CgCLcr01.js"
+    },
+    {
+      "t": 2.54,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/history-ax79yHc6.js"
+    },
+    {
+      "t": 2.54,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/use-grading-progress-phases-DnlEVfrW.js"
+    },
+    {
+      "t": 2.54,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/tabs-DF9MHvUx.js"
+    },
+    {
+      "t": 2.54,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/exam-proctor-dom-O1-Rx7G8.js"
+    },
+    {
+      "t": 2.54,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/use-grading-submission-CcMSqkAm.js"
+    },
+    {
+      "t": 2.55,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/grading-in-progress-overlay-DIu31jdb.js"
+    },
+    {
+      "t": 2.55,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useMutation-GjUWf6_P.js"
+    },
+    {
+      "t": 2.55,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/rotate-ccw-Ce6dgCvl.js"
+    },
+    {
+      "t": 2.55,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useBaseQuery-DIqlTZqt.js"
+    },
+    {
+      "t": 2.55,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/writing-question-contracts-46riEuYA.js"
+    },
+    {
+      "t": 2.56,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/select-Bg89CyKe.js"
+    },
+    {
+      "t": 2.56,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/file-text-Bm8Tqz5F.js"
+    },
+    {
+      "t": 2.66,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/writing-questions?task=task1&limit=12",
+      "type": "fetch"
+    },
+    {
+      "t": 2.66,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/onboarding/status",
+      "type": "fetch"
+    },
+    {
+      "t": 2.66,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/subscription",
+      "type": "fetch"
+    },
+    {
+      "t": 2.66,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/user-settings",
+      "type": "fetch"
+    },
+    {
+      "t": 2.66,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/quota",
+      "type": "fetch"
+    },
+    {
+      "t": 2.66,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/tracking/progress",
+      "type": "fetch"
+    },
+    {
+      "t": 2.82,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/writing-questions?task=task1&limit=12"
+    },
+    {
+      "t": 2.91,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/onboarding/status"
+    },
+    {
+      "t": 2.96,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/tracking/progress"
+    },
+    {
+      "t": 2.97,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/user-settings"
+    },
+    {
+      "t": 3.05,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/quota"
+    },
+    {
+      "t": 3.44,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/subscription"
+    },
+    {
+      "t": 4.05,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/questions",
+      "type": "document"
+    },
+    {
+      "t": 4.12,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/questions"
+    },
+    {
+      "t": 4.13,
+      "tag": "E",
+      "ev": "nav",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/questions"
+    },
+    {
+      "t": 4.14,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-FBm2SgaU.js",
+      "type": "script"
+    },
+    {
+      "t": 4.14,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-TfxfCGPo.css",
+      "type": "stylesheet"
+    },
+    {
+      "t": 4.22,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-TfxfCGPo.css"
+    },
+    {
+      "t": 4.29,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-FBm2SgaU.js"
+    },
+    {
+      "t": 4.36,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/_app-K_xQjMh7.js",
+      "type": "script"
+    },
+    {
+      "t": 4.36,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useLocation-z_DLed4o.js",
+      "type": "script"
+    },
+    {
+      "t": 4.36,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/writebuddy-logo-BGz7s2iO.js",
+      "type": "script"
+    },
+    {
+      "t": 4.36,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useQuery-DTqwfX8G.js",
+      "type": "script"
+    },
+    {
+      "t": 4.36,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useBaseQuery-DIqlTZqt.js",
+      "type": "script"
+    },
+    {
+      "t": 4.36,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/use-paywall-disabled-DSw2UAde.js",
+      "type": "script"
+    },
+    {
+      "t": 4.36,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/server-state-query-options-CJGoTwIi.js",
+      "type": "script"
+    },
+    {
+      "t": 4.37,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/avatar-Dy71xyd1.js",
+      "type": "script"
+    },
+    {
+      "t": 4.37,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-BB7TN9p_.js",
+      "type": "script"
+    },
+    {
+      "t": 4.37,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-C0e4LhMw.js",
+      "type": "script"
+    },
+    {
+      "t": 4.37,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-DY3Be5xb.js",
+      "type": "script"
+    },
+    {
+      "t": 4.37,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-CN_crxwR.js",
+      "type": "script"
+    },
+    {
+      "t": 4.37,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-BjBv7JH_.js",
+      "type": "script"
+    },
+    {
+      "t": 4.37,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-CMArO6YX.js",
+      "type": "script"
+    },
+    {
+      "t": 4.37,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-r-aGHNnd.js",
+      "type": "script"
+    },
+    {
+      "t": 4.37,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-Bi_jg92b.js",
+      "type": "script"
+    },
+    {
+      "t": 4.38,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-C3BLZ3RA.js",
+      "type": "script"
+    },
+    {
+      "t": 4.38,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/sidebar-CgCLcr01.js",
+      "type": "script"
+    },
+    {
+      "t": 4.38,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/separator-Tiog9-R_.js",
+      "type": "script"
+    },
+    {
+      "t": 4.38,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-BIkoRxUY.js",
+      "type": "script"
+    },
+    {
+      "t": 4.38,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/x-CeMjOFJ9.js",
+      "type": "script"
+    },
+    {
+      "t": 4.38,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-BGlWEleJ.js",
+      "type": "script"
+    },
+    {
+      "t": 4.38,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/clipboard-list-je7HgM8M.js",
+      "type": "script"
+    },
+    {
+      "t": 4.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/user-Iza82tzc.js",
+      "type": "script"
+    },
+    {
+      "t": 4.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/list-checks-DcegFQdO.js",
+      "type": "script"
+    },
+    {
+      "t": 4.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/history-ax79yHc6.js",
+      "type": "script"
+    },
+    {
+      "t": 4.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/trending-up-DPquobWH.js",
+      "type": "script"
+    },
+    {
+      "t": 4.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/sparkles-Bh_GRvmy.js",
+      "type": "script"
+    },
+    {
+      "t": 4.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/triangle-alert-DyqHdlTi.js",
+      "type": "script"
+    },
+    {
+      "t": 4.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/product-device-guard-qq71Pa9J.js",
+      "type": "script"
+    },
+    {
+      "t": 4.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useMutation-GjUWf6_P.js",
+      "type": "script"
+    },
+    {
+      "t": 4.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/checkbox-viM5j9aG.js",
+      "type": "script"
+    },
+    {
+      "t": 4.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-XXMWm_U6.js",
+      "type": "script"
+    },
+    {
+      "t": 4.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/check-DaUHks9a.js",
+      "type": "script"
+    },
+    {
+      "t": 4.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/dialog-Bb_57A0Y.js",
+      "type": "script"
+    },
+    {
+      "t": 4.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/label-BtVQ_MdT.js",
+      "type": "script"
+    },
+    {
+      "t": 4.39,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/select-Bg89CyKe.js",
+      "type": "script"
+    },
+    {
+      "t": 4.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/textarea-vKCPgCBq.js",
+      "type": "script"
+    },
+    {
+      "t": 4.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/use-media-query-DGxb32db.js",
+      "type": "script"
+    },
+    {
+      "t": 4.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/rotate-ccw-Ce6dgCvl.js",
+      "type": "script"
+    },
+    {
+      "t": 4.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/maintenance-gate-CxU55CeI.js",
+      "type": "script"
+    },
+    {
+      "t": 4.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/maintenance-page-BhN9HIpH.js",
+      "type": "script"
+    },
+    {
+      "t": 4.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/circle-check-Do9PMfp9.js",
+      "type": "script"
+    },
+    {
+      "t": 4.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/arrow-right-C1DTB0rv.js",
+      "type": "script"
+    },
+    {
+      "t": 4.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/questions-iFPHaozu.js",
+      "type": "script"
+    },
+    {
+      "t": 4.4,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/badge-CLbdxJWj.js",
+      "type": "script"
+    },
+    {
+      "t": 4.41,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/tabs-DF9MHvUx.js",
+      "type": "script"
+    },
+    {
+      "t": 4.41,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/exam-proctor-dom-O1-Rx7G8.js",
+      "type": "script"
+    },
+    {
+      "t": 4.41,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/alert-Db1Upw1n.js",
+      "type": "script"
+    },
+    {
+      "t": 4.41,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/circle-alert-C-l51P-8.js",
+      "type": "script"
+    },
+    {
+      "t": 4.41,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/grading-in-progress-overlay-DIu31jdb.js",
+      "type": "script"
+    },
+    {
+      "t": 4.41,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/use-grading-progress-phases-DnlEVfrW.js",
+      "type": "script"
+    },
+    {
+      "t": 4.41,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/use-grading-submission-CcMSqkAm.js",
+      "type": "script"
+    },
+    {
+      "t": 4.41,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/lock-CFyDVKC_.js",
+      "type": "script"
+    },
+    {
+      "t": 4.42,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/file-text-Bm8Tqz5F.js",
+      "type": "script"
+    },
+    {
+      "t": 4.42,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/writing-question-contracts-46riEuYA.js",
+      "type": "script"
+    },
+    {
+      "t": 4.42,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/api/auth/get-session",
+      "type": "fetch"
+    },
+    {
+      "t": 4.43,
+      "tag": "E",
+      "ev": "failed",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/api/auth/get-session",
+      "err": "net::ERR_FAILED"
+    },
+    {
+      "t": 4.49,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useLocation-z_DLed4o.js"
+    },
+    {
+      "t": 4.49,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/_app-K_xQjMh7.js"
+    },
+    {
+      "t": 4.49,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/writebuddy-logo-BGz7s2iO.js"
+    },
+    {
+      "t": 4.49,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useQuery-DTqwfX8G.js"
+    },
+    {
+      "t": 4.49,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useBaseQuery-DIqlTZqt.js"
+    },
+    {
+      "t": 4.49,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/use-paywall-disabled-DSw2UAde.js"
+    },
+    {
+      "t": 4.49,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/server-state-query-options-CJGoTwIi.js"
+    },
+    {
+      "t": 4.55,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-BB7TN9p_.js"
+    },
+    {
+      "t": 4.55,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/sidebar-CgCLcr01.js"
+    },
+    {
+      "t": 4.58,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/avatar-Dy71xyd1.js"
+    },
+    {
+      "t": 4.58,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-DY3Be5xb.js"
+    },
+    {
+      "t": 4.58,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/separator-Tiog9-R_.js"
+    },
+    {
+      "t": 4.58,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-C0e4LhMw.js"
+    },
+    {
+      "t": 4.59,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/product-device-guard-qq71Pa9J.js"
+    },
+    {
+      "t": 4.62,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-CMArO6YX.js"
+    },
+    {
+      "t": 4.62,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-BjBv7JH_.js"
+    },
+    {
+      "t": 4.62,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-BIkoRxUY.js"
+    },
+    {
+      "t": 4.62,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-Bi_jg92b.js"
+    },
+    {
+      "t": 4.62,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-C3BLZ3RA.js"
+    },
+    {
+      "t": 4.62,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-CN_crxwR.js"
+    },
+    {
+      "t": 4.62,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/x-CeMjOFJ9.js"
+    },
+    {
+      "t": 4.62,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-r-aGHNnd.js"
+    },
+    {
+      "t": 4.62,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-BGlWEleJ.js"
+    },
+    {
+      "t": 4.62,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/clipboard-list-je7HgM8M.js"
+    },
+    {
+      "t": 4.62,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/user-Iza82tzc.js"
+    },
+    {
+      "t": 4.63,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/list-checks-DcegFQdO.js"
+    },
+    {
+      "t": 4.63,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/history-ax79yHc6.js"
+    },
+    {
+      "t": 4.63,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/trending-up-DPquobWH.js"
+    },
+    {
+      "t": 4.63,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/triangle-alert-DyqHdlTi.js"
+    },
+    {
+      "t": 4.63,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/sparkles-Bh_GRvmy.js"
+    },
+    {
+      "t": 4.64,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useMutation-GjUWf6_P.js"
+    },
+    {
+      "t": 4.64,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/checkbox-viM5j9aG.js"
+    },
+    {
+      "t": 4.65,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/check-DaUHks9a.js"
+    },
+    {
+      "t": 4.65,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/dialog-Bb_57A0Y.js"
+    },
+    {
+      "t": 4.65,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-XXMWm_U6.js"
+    },
+    {
+      "t": 4.65,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/label-BtVQ_MdT.js"
+    },
+    {
+      "t": 4.65,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/textarea-vKCPgCBq.js"
+    },
+    {
+      "t": 4.65,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/select-Bg89CyKe.js"
+    },
+    {
+      "t": 4.65,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/circle-check-Do9PMfp9.js"
+    },
+    {
+      "t": 4.65,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/use-media-query-DGxb32db.js"
+    },
+    {
+      "t": 4.65,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/maintenance-page-BhN9HIpH.js"
+    },
+    {
+      "t": 4.65,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/rotate-ccw-Ce6dgCvl.js"
+    },
+    {
+      "t": 4.66,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/arrow-right-C1DTB0rv.js"
+    },
+    {
+      "t": 4.66,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/maintenance-gate-CxU55CeI.js"
+    },
+    {
+      "t": 4.66,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/circle-alert-C-l51P-8.js"
+    },
+    {
+      "t": 4.66,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/tabs-DF9MHvUx.js"
+    },
+    {
+      "t": 4.66,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/exam-proctor-dom-O1-Rx7G8.js"
+    },
+    {
+      "t": 4.67,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/alert-Db1Upw1n.js"
+    },
+    {
+      "t": 4.67,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/grading-in-progress-overlay-DIu31jdb.js"
+    },
+    {
+      "t": 4.67,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/use-grading-progress-phases-DnlEVfrW.js"
+    },
+    {
+      "t": 4.67,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/file-text-Bm8Tqz5F.js"
+    },
+    {
+      "t": 4.67,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/use-grading-submission-CcMSqkAm.js"
+    },
+    {
+      "t": 4.67,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/badge-CLbdxJWj.js"
+    },
+    {
+      "t": 4.67,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/lock-CFyDVKC_.js"
+    },
+    {
+      "t": 4.67,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/writing-question-contracts-46riEuYA.js"
+    },
+    {
+      "t": 4.67,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/questions-iFPHaozu.js"
+    },
+    {
+      "t": 5.43,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/api/auth/get-session",
+      "type": "fetch"
+    },
+    {
+      "t": 5.43,
+      "tag": "E",
+      "ev": "failed",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/api/auth/get-session",
+      "err": "net::ERR_FAILED"
+    },
+    {
+      "t": 7.44,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/api/auth/get-session",
+      "type": "fetch"
+    },
+    {
+      "t": 7.44,
+      "tag": "E",
+      "ev": "failed",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/api/auth/get-session",
+      "err": "net::ERR_FAILED"
+    },
+    {
+      "t": 11.45,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/api/auth/get-session",
+      "type": "fetch"
+    },
+    {
+      "t": 11.45,
+      "tag": "E",
+      "ev": "failed",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/api/auth/get-session",
+      "err": "net::ERR_FAILED"
+    },
+    {
+      "t": 19.45,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/api/auth/get-session",
+      "type": "fetch"
+    },
+    {
+      "t": 19.67,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/api/auth/get-session"
+    },
+    {
+      "t": 19.73,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/writing-questions?task=task1&limit=12",
+      "type": "fetch"
+    },
+    {
+      "t": 19.73,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/onboarding/status",
+      "type": "fetch"
+    },
+    {
+      "t": 19.73,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/subscription",
+      "type": "fetch"
+    },
+    {
+      "t": 19.73,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/user-settings",
+      "type": "fetch"
+    },
+    {
+      "t": 19.74,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/quota",
+      "type": "fetch"
+    },
+    {
+      "t": 19.74,
+      "tag": "E",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/tracking/progress",
+      "type": "fetch"
+    },
+    {
+      "t": 19.8,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/writing-questions?task=task1&limit=12"
+    },
+    {
+      "t": 19.86,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/subscription"
+    },
+    {
+      "t": 19.93,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/user-settings"
+    },
+    {
+      "t": 19.99,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/quota"
+    },
+    {
+      "t": 20.13,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/tracking/progress"
+    },
+    {
+      "t": 20.33,
+      "tag": "E",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-api-worker-staging.th-vinh102.workers.dev/onboarding/status"
+    }
+  ]
+}

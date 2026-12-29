@@ -1,0 +1,399 @@
+{
+  "sha": "113a6174b11fd0aaef453279b8bed73b8f49e2a5",
+  "base": "http://localhost:9000",
+  "api": "http://localhost:9001",
+  "mocked": "grading only (/grading, /grading/full-test, /grading/jobs/*, /writing-questions); analytics collect answered 204",
+  "results": {
+    "B1-frozen-_full-test-same": {
+      "route": "/full-test",
+      "mode": "same",
+      "before": {
+        "url": "/questions?tab=full-test",
+        "name": true
+      },
+      "urlAfter": "/questions?tab=full-test",
+      "bodyChars": 759,
+      "rootChildren": 2,
+      "otherAccountNameVisible": false,
+      "criteria": "PASS iff tab A ends on the /questions path (query string ignored), the body is not blank, and for mode=other no name of the first account is shown.",
+      "status": "PASS",
+      "durationSec": 25
+    },
+    "B1-frozen-_full-test-other": {
+      "route": "/full-test",
+      "mode": "other",
+      "before": {
+        "url": "/questions?tab=full-test",
+        "name": true
+      },
+      "urlAfter": "/questions?tab=full-test",
+      "bodyChars": 759,
+      "rootChildren": 2,
+      "otherAccountNameVisible": false,
+      "criteria": "PASS iff tab A ends on the /questions path (query string ignored), the body is not blank, and for mode=other no name of the first account is shown.",
+      "status": "PASS",
+      "durationSec": 25
+    },
+    "B1-frozen-_full-test_results-same": {
+      "route": "/full-test/results",
+      "mode": "same",
+      "before": {
+        "url": "/questions?tab=full-test",
+        "name": true
+      },
+      "urlAfter": "/questions?tab=full-test",
+      "bodyChars": 759,
+      "rootChildren": 2,
+      "otherAccountNameVisible": false,
+      "criteria": "PASS iff tab A ends on the /questions path (query string ignored), the body is not blank, and for mode=other no name of the first account is shown.",
+      "status": "PASS",
+      "durationSec": 25
+    },
+    "B1-frozen-_full-test_results-other": {
+      "route": "/full-test/results",
+      "mode": "other",
+      "before": {
+        "url": "/questions?tab=full-test",
+        "name": true
+      },
+      "urlAfter": "/questions?tab=full-test",
+      "bodyChars": 759,
+      "rootChildren": 2,
+      "otherAccountNameVisible": false,
+      "criteria": "PASS iff tab A ends on the /questions path (query string ignored), the body is not blank, and for mode=other no name of the first account is shown.",
+      "status": "PASS",
+      "durationSec": 24
+    },
+    "B1-frozen-_submit_custom-same": {
+      "route": "/submit/custom",
+      "mode": "same",
+      "before": {
+        "url": "/questions?tab=custom",
+        "name": true
+      },
+      "urlAfter": "/questions?tab=custom",
+      "bodyChars": 1016,
+      "rootChildren": 2,
+      "otherAccountNameVisible": false,
+      "criteria": "PASS iff tab A ends on the /questions path (query string ignored), the body is not blank, and for mode=other no name of the first account is shown.",
+      "status": "PASS",
+      "durationSec": 24
+    },
+    "B1-frozen-_submit_custom-other": {
+      "route": "/submit/custom",
+      "mode": "other",
+      "before": {
+        "url": "/questions?tab=custom",
+        "name": true
+      },
+      "urlAfter": "/questions?tab=custom",
+      "bodyChars": 1016,
+      "rootChildren": 2,
+      "otherAccountNameVisible": false,
+      "criteria": "PASS iff tab A ends on the /questions path (query string ignored), the body is not blank, and for mode=other no name of the first account is shown.",
+      "status": "PASS",
+      "durationSec": 25
+    },
+    "B3-share-mixed-case-analytics": {
+      "requests": 8,
+      "leakHits": 0,
+      "hosts": [
+        "www.googletagmanager.com",
+        "www.google-analytics.com"
+      ],
+      "visits": [
+        {
+          "path": "/SHARED/<redacted>",
+          "landed": "/sign-in?returnUrl=%2Fquestions"
+        },
+        {
+          "path": "/Shared/<redacted>",
+          "landed": "/sign-in?returnUrl=%2Fquestions"
+        },
+        {
+          "path": "/shared/QA-SHARE-MY21ACA3",
+          "landed": "/sign-in?returnUrl=%2Fshared%2FQA-SHARE-MY21ACA3"
+        },
+        {
+          "path": "/SHARED/<redacted>",
+          "landed": "/sign-in?returnUrl=%2Fquestions"
+        }
+      ],
+      "criteria": "PASS iff no analytics/error/ads request (url, body or referer, case-insensitive, plain or encoded) contains the share code.",
+      "status": "PASS",
+      "durationSec": 13
+    },
+    "B4-profile-rename-then-open": {
+      "renameSaved": true,
+      "pages": {
+        "fullTest": {
+          "path": "/questions?tab=full-test",
+          "bodyChars": 761,
+          "rootChildren": 2,
+          "apiCallsIn8s": 1
+        },
+        "submit": {
+          "path": "/submit/q-task1-housing-1918-2011?revise=false",
+          "bodyChars": 1805,
+          "rootChildren": 2
+        }
+      },
+      "pageErrors": [],
+      "criteria": "PASS iff the name is saved, /full-test and /submit/<id> render (body > 100 chars), no page does more than 40 /api/ calls in 8 s, and no page error is thrown.",
+      "status": "PASS",
+      "durationSec": 23
+    },
+    "B6-tabs-signout-returnurl": {
+      "rows": [
+        {
+          "route": "/submit/q-task1-housing-1918-2011",
+          "tab1After": "/sign-in",
+          "hasReturnUrl": false,
+          "ok": true
+        },
+        {
+          "route": "/submit/custom",
+          "tab1After": "/sign-in",
+          "hasReturnUrl": false,
+          "ok": true
+        },
+        {
+          "route": "/full-test",
+          "tab1After": "/sign-in",
+          "hasReturnUrl": false,
+          "ok": true
+        },
+        {
+          "route": "/full-test/results",
+          "tab1After": "/sign-in",
+          "hasReturnUrl": false,
+          "ok": true
+        },
+        {
+          "route": "/shared/<SHARE>",
+          "tab1After": "/sign-in",
+          "hasReturnUrl": false,
+          "ok": true
+        }
+      ],
+      "controls": [
+        {
+          "kind": "signed-out",
+          "route": "/submit/q-task1-housing-1918-2011",
+          "after": "/sign-in?returnUrl=%2Fsubmit%2Fq-task1-housing-1918-2011%3Frevise%3Dfalse",
+          "hasReturnUrl": true
+        },
+        {
+          "kind": "signed-out",
+          "route": "/submit/custom",
+          "after": "/sign-in?returnUrl=%2Fsubmit%2Fcustom%3Frevise%3Dfalse",
+          "hasReturnUrl": true
+        },
+        {
+          "kind": "signed-out",
+          "route": "/full-test",
+          "after": "/sign-in?returnUrl=%2Ffull-test",
+          "hasReturnUrl": true
+        },
+        {
+          "kind": "revoked-session",
+          "route": "/full-test",
+          "revokeStatus": 200,
+          "after": "/sign-in?returnUrl=%2Fquestions%3Ftab%3Dfull-test",
+          "hasReturnUrl": true,
+          "tokenFound": true
+        }
+      ],
+      "criteria": "PASS iff for every route tab 1 ends on /sign-in with no returnUrl after tab 2 signs out, AND the controls (signed-out visitor on 3 routes, and a session revoked through the API) end on /sign-in WITH returnUrl.",
+      "status": "PASS",
+      "durationSec": 62
+    },
+    "B2a-fulltest-back-forward": {
+      "onResults": true,
+      "afterBack": "/questions?tab=full-test",
+      "submitVisibleAfterBack": false,
+      "postsAfterBackTry": 1,
+      "afterForward": "/full-test/results",
+      "postsAfterForward": 1,
+      "newFullTestEmpty": true,
+      "newResultsReached": true,
+      "postsAfterNew": 2,
+      "criteria": "PASS iff the first submission reached results; Forward returns to /full-test/results; the submit count stays 1 after Back and Forward (no second submission from Back); and a new Full Test from results opens an empty essay and submits (count 2).",
+      "status": "PASS",
+      "durationSec": 42
+    },
+    "B4-task2-retry-order": {
+      "held1": true,
+      "retry2": true,
+      "retry2Done": true,
+      "bandBeforeOld": "8.0",
+      "bandAfterOld": "8.0",
+      "toast": true,
+      "linkTarget": "/submissions/671000000000000000000005",
+      "singlePosts": 2,
+      "criteria": "PASS iff the saved Task 2 band after the older retry answers and a reload is 8 (the newer retry), not 5.5. The notice link must lead to a page showing that result (/full-test/results or /submissions/<id>).",
+      "criteria2": "CHANGED in run 6: band is compared as a number (the page shows \"8.0\", not \"8\"); the notice must show and its link must lead to a result page.",
+      "status": "PASS",
+      "durationSec": 34
+    },
+    "B5a-custom-prompt-link": {
+      "held": true,
+      "kind": "prompt",
+      "uploadErr": null,
+      "draftBeforeRelease": true,
+      "toast": true,
+      "linkTarget": "/submissions/671000000000000000000006",
+      "afterLinkUrl": "/questions?tab=custom",
+      "draftAfterLink": true,
+      "backUrl": "/questions?tab=custom",
+      "draftAfterBack": true,
+      "criteria": "PASS iff the custom draft (prompt text, or the uploaded file name) is still there before the result arrives and right after the notice link is pressed (the learner stays on the custom tab when the link opens a new tab; CHANGED in run 4: the check moved from history Back, which left the custom tab and unmounted the draft, to the page right after the link), and the link leads to a result page. draftAfterBack is informational.",
+      "status": "PASS",
+      "durationSec": 19
+    },
+    "B1v2-_full-test-same": {
+      "route": "/full-test",
+      "mode": "same",
+      "pre": {
+        "pathname": "/full-test",
+        "bodyChars": 332,
+        "markerSeen": true,
+        "ok": true
+      },
+      "timing": {
+        "freezeMs": 12000,
+        "freezeStartToSignOutMs": 3830,
+        "freezeStartToSignInMs": 6157,
+        "tabAUnfrozenAfterMs": 12006
+      },
+      "before": "/full-test",
+      "urlAfter": "/questions?tab=full-test",
+      "bodyChars": 759,
+      "otherAccountNameVisible": false,
+      "status": "PASS",
+      "criteria": "INVALID unless tab A reached the route (path + >200 chars) and was unfrozen only after the tab-B sign-in. PASS iff tab A path is /questions, body > 0 chars, and (other account) the first account name is not shown.",
+      "durationSec": 37
+    },
+    "B1v2-_full-test-other": {
+      "route": "/full-test",
+      "mode": "other",
+      "pre": {
+        "pathname": "/full-test",
+        "bodyChars": 243,
+        "markerSeen": true,
+        "ok": true
+      },
+      "timing": {
+        "freezeMs": 12000,
+        "freezeStartToSignOutMs": 3870,
+        "freezeStartToSignInMs": 6408,
+        "tabAUnfrozenAfterMs": 12006
+      },
+      "before": "/full-test",
+      "urlAfter": "/questions?tab=full-test",
+      "bodyChars": 759,
+      "otherAccountNameVisible": false,
+      "status": "PASS",
+      "criteria": "INVALID unless tab A reached the route (path + >200 chars) and was unfrozen only after the tab-B sign-in. PASS iff tab A path is /questions, body > 0 chars, and (other account) the first account name is not shown.",
+      "durationSec": 37
+    },
+    "B1v2-_full-test_results-same": {
+      "route": "/full-test/results",
+      "mode": "same",
+      "pre": {
+        "pathname": "/full-test/results",
+        "bodyChars": 2437,
+        "markerSeen": true,
+        "ok": true
+      },
+      "timing": {
+        "freezeMs": 12000,
+        "freezeStartToSignOutMs": 3821,
+        "freezeStartToSignInMs": 6392,
+        "tabAUnfrozenAfterMs": 12004
+      },
+      "before": "/full-test/results",
+      "urlAfter": "/questions?tab=full-test",
+      "bodyChars": 759,
+      "otherAccountNameVisible": false,
+      "status": "PASS",
+      "criteria": "INVALID unless tab A reached the route (path + >200 chars) and was unfrozen only after the tab-B sign-in. PASS iff tab A path is /questions, body > 0 chars, and (other account) the first account name is not shown.",
+      "durationSec": 41
+    },
+    "B1v2-_full-test_results-other": {
+      "route": "/full-test/results",
+      "mode": "other",
+      "pre": {
+        "pathname": "/full-test/results",
+        "bodyChars": 2437,
+        "markerSeen": true,
+        "ok": true
+      },
+      "timing": {
+        "freezeMs": 12000,
+        "freezeStartToSignOutMs": 3721,
+        "freezeStartToSignInMs": 6095,
+        "tabAUnfrozenAfterMs": 12005
+      },
+      "before": "/full-test/results",
+      "urlAfter": "/questions?tab=full-test",
+      "bodyChars": 759,
+      "otherAccountNameVisible": false,
+      "status": "PASS",
+      "criteria": "INVALID unless tab A reached the route (path + >200 chars) and was unfrozen only after the tab-B sign-in. PASS iff tab A path is /questions, body > 0 chars, and (other account) the first account name is not shown.",
+      "durationSec": 40
+    },
+    "B1v2-_submit_custom-same": {
+      "route": "/submit/custom",
+      "mode": "same",
+      "pre": {
+        "pathname": "/results",
+        "bodyChars": 2636,
+        "markerSeen": true,
+        "ok": false
+      },
+      "status": "INVALID",
+      "reason": "tab A did not reach the target page",
+      "durationSec": 45
+    },
+    "B1v2-_submit_custom-other": {
+      "route": "/submit/custom",
+      "mode": "other",
+      "pre": {
+        "pathname": "/results",
+        "bodyChars": 2636,
+        "markerSeen": true,
+        "ok": false
+      },
+      "status": "INVALID",
+      "reason": "tab A did not reach the target page",
+      "durationSec": 45
+    },
+    "B2v2-_full-test": {
+      "route": "/full-test",
+      "pre": "/full-test",
+      "after": "/sign-in",
+      "hasReturnUrl": false,
+      "status": "PASS",
+      "durationSec": 14
+    },
+    "B2v2-_full-test_results": {
+      "route": "/full-test/results",
+      "pre": "/full-test/results",
+      "after": "/sign-in",
+      "hasReturnUrl": false,
+      "status": "PASS",
+      "durationSec": 18
+    },
+    "B2v2-control-revoked-full-test": {
+      "pre": "/full-test",
+      "revokeStatus": 200,
+      "tokenFound": true,
+      "after": "/sign-in?returnUrl=%2Ffull-test",
+      "hasReturnUrl": true,
+      "status": "PASS (control: returnUrl kept)",
+      "durationSec": 11
+    }
+  },
+  "pageErrors": []
+}
