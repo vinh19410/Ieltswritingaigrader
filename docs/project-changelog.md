@@ -1,5 +1,9 @@
 # Project Changelog
 
+## 2026-12-29 (issue #347 — chưa phát hành)
+
+- **Không còn mất chữ khi gửi bình luận mới ở bài chia sẻ.** Ô viết bị khóa từ lúc bấm Gửi tới khi gửi xong, rồi viết tiếp được ngay, không phải chờ danh sách tải lại. Gửi lỗi thì ô mở khóa và giữ chữ.
+
 ## 2026-12-29 (issue #335 — chưa phát hành)
 
 - **Không còn mất chữ khi sửa bình luận ở bài chia sẻ.** Ô sửa bị khóa từ lúc bấm Lưu tới khi lưu xong, kể cả khi bấm Hủy rồi mở lại. Lưu lỗi thì ô mở khóa và giữ chữ; nếu đã bấm Hủy, trang vẫn báo lỗi.

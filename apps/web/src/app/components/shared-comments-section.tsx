@@ -38,9 +38,10 @@ export function SharedCommentsSection({
 
   const createMutation = useMutation({
     mutationFn: () => createSharedComment(shareToken, { content, identityMode }),
-    onSuccess: async () => {
+    onSuccess: () => {
       setContent("");
-      await invalidate();
+      // Not awaited: the comment is posted, so the next one can be written before the list reloads.
+      void invalidate();
     },
   });
 
@@ -80,6 +81,8 @@ export function SharedCommentsSection({
               rows={3}
               aria-label={t("share.commentLabel")}
               placeholder={t("share.commentPlaceholder")}
+              // The box is emptied once the comment is posted, so text typed until then would be lost.
+              disabled={createMutation.isPending}
               onChange={(e) => setContent(e.target.value)}
             />
             <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg border bg-background px-3 py-2.5">
