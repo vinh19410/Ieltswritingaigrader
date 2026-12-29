@@ -11,7 +11,6 @@ import { encodeBytesToDataUrl, extractLocalMediaR2Key, readBoundedStream } from 
 import {
   createZeroRetryOpenAi,
   DEFAULT_GRADING_MODEL,
-  redactApiKey,
   resolveVisionCredentials,
 } from '../workflows/grading-rewrite-openai';
 
@@ -57,26 +56,22 @@ async function callVisionModel(
   if (deps?.readTask1VisualWithOpenAi) return deps.readTask1VisualWithOpenAi(input, env);
 
   const { apiKey, baseURL } = resolveVisionCredentials(env);
-  try {
-    const response = await createZeroRetryOpenAi(apiKey, baseURL, deps).chat.completions.create({
-      model: input.model,
-      messages: [
-        { role: 'system', content: input.system },
-        {
-          role: 'user',
-          content: [
-            { type: 'text', text: input.user },
-            { type: 'image_url', image_url: { url: input.imageUrl } },
-          ],
-        },
-      ],
-      max_completion_tokens: MAX_COMPLETION_TOKENS,
-      response_format: { type: 'json_object' },
-    });
-    return { content: response.choices[0]?.message?.content ?? '' };
-  } catch (error) {
-    throw redactApiKey(error, apiKey);
-  }
+  const response = await createZeroRetryOpenAi(apiKey, baseURL, deps).chat.completions.create({
+    model: input.model,
+    messages: [
+      { role: 'system', content: input.system },
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: input.user },
+          { type: 'image_url', image_url: { url: input.imageUrl } },
+        ],
+      },
+    ],
+    max_completion_tokens: MAX_COMPLETION_TOKENS,
+    response_format: { type: 'json_object' },
+  });
+  return { content: response.choices[0]?.message?.content ?? '' };
 }
 
 export async function generateTask1VisualInventory(

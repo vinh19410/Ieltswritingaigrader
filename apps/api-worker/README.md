@@ -72,6 +72,8 @@ Cloudflare Workers API runtime cho WriteBuddy, thay thế backend NestJS + Mongo
 | Cloudflare Access | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | Secret | Service Token nếu `/internal/*` đứng sau Access |
 | Cloudflare Access | `CF_ACCESS_AUD`, `CF_ACCESS_TEAM_DOMAIN` | Var | Xác thực Access JWT |
 
+**Gọi AI trong Worker:** tạo client OpenAI bằng `createWorkerOpenAi` (`src/utils/openai-client.ts`), không dùng `new OpenAI` trực tiếp. Hàm này lọc khóa khỏi phản hồi lỗi, nên lỗi ghi ra log hoặc D1 không chứa khóa mà nhà cung cấp nhắc lại nguyên văn.
+
 ---
 
 ## 3. Route Groups (`src/index.ts`)

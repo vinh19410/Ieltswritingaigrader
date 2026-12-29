@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm';
-import OpenAI from 'openai';
+import type OpenAI from 'openai';
 import {
   createD1Client,
   writingQuestionSurfaces,
@@ -13,6 +13,7 @@ import {
 } from '@writebuddy/domain';
 import type { WorkerEnv } from '../env';
 import type { ChatCompletionResult, WorkerDeps } from '../types';
+import { createWorkerOpenAi } from '../utils/openai-client';
 
 export type SurfaceType = 'writing_guide' | 'collocations' | 'sample_essay';
 
@@ -126,7 +127,11 @@ export async function completeLearningChat(
   const runtime = resolveLearningContentRuntime({
     get: <T = string>(key: string) => env[key as keyof WorkerEnv] as T | undefined,
   });
-  const openai = new OpenAI({ apiKey: runtime.apiKey, baseURL: runtime.baseURL });
+  const openai = createWorkerOpenAi({
+    apiKey: runtime.apiKey,
+    baseURL: runtime.baseURL,
+    fetchFn: deps?.fetchFn,
+  });
   const params = buildLearningContentCompletionParams({
     model: runtime.model,
     messages,
