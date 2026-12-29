@@ -8,6 +8,7 @@ import {
   isLocalDevEnabled,
   readBoundedStream,
 } from '../utils/local-dev';
+import { redactApiKey } from '../workflows/grading-rewrite-openai';
 import { DOCX_MAX_EXTRACTED_CHARS } from './docx-stream-extractor';
 import {
   createR2PresignedGetUrl,
@@ -172,14 +173,18 @@ async function extractPdfViaOpenAiFiles(
  * Step 2 (`call-openai`, 0 D1, maxRetries: 0):
  * - Images (`image/png`, `image/jpeg`, `image/webp`): R2 `head()` + presigned GET (180s) + `type: 'image_url'`.
  * - PDF (`application/pdf`): `openai.files.create` + `type: 'file'` + `finally` delete.
+ * - Error messages leave without the API key, because the workflow stores them in D1.
  */
 export async function extractBinaryViaOpenAi(
   input: ExtractFromR2Input,
   env: ExtractionEnv,
   deps?: Pick<WorkerDeps, 'fetchFn' | 'extractViaOpenAiFileBridge'>,
 ): Promise<string> {
-  if (input.contentType.startsWith('image/')) {
-    return extractImageViaPresignedGet(input, env, deps);
+  try {
+    return input.contentType.startsWith('image/')
+      ? await extractImageViaPresignedGet(input, env, deps)
+      : await extractPdfViaOpenAiFiles(input, env, deps);
+  } catch (error) {
+    throw redactApiKey(error, env.OPENAI_API_KEY?.trim());
   }
-  return extractPdfViaOpenAiFiles(input, env, deps);
 }
