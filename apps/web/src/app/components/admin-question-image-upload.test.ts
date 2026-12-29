@@ -8,6 +8,7 @@ import {
   validateAdminQuestionImageFile,
 } from "./admin-question-form-fields";
 import { toUpdatePayload } from "./admin-question-form-dialog";
+import { watermarkRemovalNeedsConfirm } from "./admin-question-form";
 
 (globalThis as { React?: typeof React }).React = React;
 
@@ -67,6 +68,36 @@ describe("toUpdatePayload image fields", () => {
   });
 });
 
+describe("watermarkRemovalNeedsConfirm", () => {
+  const published = {
+    status: "published" as const,
+    task: "task1" as const,
+    hasWritingGuide: false,
+    hasCollocations: false,
+    hasSampleEssay: false,
+  };
+
+  it("asks when a published Task 1 question would lose any AI content", () => {
+    for (const flag of ["hasWritingGuide", "hasCollocations", "hasSampleEssay"]) {
+      assert.equal(watermarkRemovalNeedsConfirm({ ...published, [flag]: true }), true, flag);
+    }
+  });
+
+  it("asks for Task 2 only when there is a sample essay", () => {
+    const task2 = { ...published, task: "task2" as const, hasWritingGuide: true, hasCollocations: true };
+    assert.equal(watermarkRemovalNeedsConfirm(task2), false);
+    assert.equal(watermarkRemovalNeedsConfirm({ ...task2, hasSampleEssay: true }), true);
+  });
+
+  it("does not ask when no visitor would trigger new AI spending", () => {
+    assert.equal(watermarkRemovalNeedsConfirm(published), false);
+    assert.equal(
+      watermarkRemovalNeedsConfirm({ ...published, status: "draft", hasSampleEssay: true }),
+      false,
+    );
+  });
+});
+
 describe("QuestionImagePreview markup", () => {
   it("renders copy + upload actions and no text Image URL field", () => {
     const markup = renderPreview();
@@ -83,11 +114,6 @@ describe("QuestionImagePreview markup", () => {
     const markup = renderPreview({ url: "", showImage: false });
     assert.match(markup, /aria-label="Copy Image URL"/);
     assert.match(markup, /disabled/);
-  });
-
-  it("appends cache-bust query when previewVersion is set", () => {
-    const markup = renderPreview({ previewVersion: 12345 });
-    assert.match(markup, /v=12345/);
   });
 
   it("shows remove-watermark only when questionId is present", () => {

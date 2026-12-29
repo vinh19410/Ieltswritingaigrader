@@ -16,9 +16,15 @@ import { generateObjectIdHex } from '../../services/admin-writing-questions-help
 import type { AppEnv, WorkerDeps } from '../../types';
 import { parseJsonBody } from '../user/request-helpers';
 
+/**
+ * A crawl always sends its own copy of the image. Keep the stored one when an admin made it
+ * (`manual/`), or when the crawl only has the YouPass original. D1 allows LIKE patterns of at
+ * most 50 bytes, so the admin check matches the folder without the host.
+ */
 const PRESERVE_R2_IMAGE_URL_SQL = sql`
   CASE
     WHEN excluded.source_image_url IS NULL THEN writing_questions.source_image_url
+    WHEN writing_questions.source_image_url LIKE '%/writing-questions/manual/%' THEN writing_questions.source_image_url
     WHEN writing_questions.source_image_url IS NOT NULL
       AND lower(writing_questions.source_image_url) NOT LIKE 'https://cms.youpass.vn/%'
       AND lower(writing_questions.source_image_url) NOT LIKE 'http://cms.youpass.vn/%'

@@ -9,9 +9,6 @@ import type { SurfaceRow } from './learning-content-ai';
 import type { WritingQuestionRow } from './writing-questions-service';
 import { computeAdminSurfaceFlags } from './admin-learning-content-helpers';
 
-const YOUPASS_ASSET_URL_PATTERN =
-  /^https?:\/\/cms\.youpass\.vn\/assets\/([a-f0-9-]{36})\/?$/;
-
 export interface QuestionMeta {
   difficulty?: string;
   sampleAnswer?: string;
@@ -19,11 +16,6 @@ export interface QuestionMeta {
   sourceImageUrl?: string;
   imageUrl?: string;
   [key: string]: unknown;
-}
-
-export function parseYoupassAssetId(url: string): string | null {
-  const match = YOUPASS_ASSET_URL_PATTERN.exec(url);
-  return match ? match[1] : null;
 }
 
 export function generateObjectIdHex(): string {

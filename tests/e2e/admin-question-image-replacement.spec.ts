@@ -13,7 +13,14 @@ const PNG = Buffer.from(
 );
 
 /** Opens the edit page with a pipeline whose collocations step fails, and records what the page sends. */
-async function openEditPage(page: Page, saveReply: MockReply = { body: {} }) {
+async function openEditPage(
+  page: Page,
+  {
+    saveReply = { body: {} },
+    watermarkReply = { status: 502, body: { message: 'Watermark service failed' } },
+    questionFields = {},
+  }: { saveReply?: MockReply; watermarkReply?: MockReply; questionFields?: Record<string, unknown> } = {},
+) {
   const question = {
     ...MOCK_TASK1_QUESTION,
     imageUrl: OLD_IMAGE_URL,
@@ -21,6 +28,7 @@ async function openEditPage(page: Page, saveReply: MockReply = { body: {} }) {
     status: 'published',
     createdAt: '2026-12-01T00:00:00.000Z',
     updatedAt: '2026-12-01T00:00:00.000Z',
+    ...questionFields,
   };
   const failure: MockReply = { status: 503, body: { message: 'Collocation generation failed' } };
   await page.clock.setFixedTime(FIXED_NOW);
@@ -28,7 +36,7 @@ async function openEditPage(page: Page, saveReply: MockReply = { body: {} }) {
     'POST /admin/questions/upload-image': { body: { imageUrl: NEW_IMAGE_URL } },
     'GET /admin/questions/*': { body: question },
     'PATCH /admin/questions/*': saveReply,
-    'POST /admin/questions/*/remove-watermark': { status: 502, body: { message: 'Watermark service failed' } },
+    'POST /admin/questions/*/remove-watermark': watermarkReply,
     'POST /admin/questions/*/generate-writing-guide': { body: {} },
     'POST /admin/questions/*/generate-collocations': failure,
     'POST /admin/questions/*/generate-sample-essay': { body: {} },
@@ -103,7 +111,9 @@ test('a title edit keeps the image and continues from the failed step', async ({
 
 // The server may have stored the change even though the request failed.
 test('a failed save of a new image also starts over', async ({ page }) => {
-  const { steps } = await openEditPage(page, { status: 503, body: { message: 'unavailable' } });
+  const { steps } = await openEditPage(page, {
+    saveReply: { status: 503, body: { message: 'unavailable' } },
+  });
   await regenerateUntilCollocationsFail(page);
   await uploadNewImage(page);
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
@@ -123,6 +133,38 @@ test('a failed watermark removal also starts over', async ({ page }) => {
   steps.length = 0;
   await regenerateUntilCollocationsFail(page);
   expect(steps).toEqual(['writing-guide', 'collocations']);
+});
+
+test('removing a watermark from a published question asks before AI content expires', async ({ page }) => {
+  const { question } = await openEditPage(page, {
+    questionFields: { hasWritingGuide: true, hasCollocations: true, hasSampleEssay: true },
+    watermarkReply: { body: { ...MOCK_TASK1_QUESTION, imageUrl: NEW_IMAGE_URL } },
+  });
+  const removals: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/remove-watermark')) removals.push(request.url());
+  });
+  const preview = page.getByAltText('Xem trước ảnh câu hỏi');
+  const removeButton = page.getByRole('button', { name: /Xóa watermark/ });
+  const answerNextDialog = async (accept: boolean) => {
+    const dialogPromise = page.waitForEvent('dialog');
+    const click = removeButton.click();
+    const dialog = await dialogPromise;
+    expect(dialog.message()).toContain('tốn chi phí AI');
+    await (accept ? dialog.accept() : dialog.dismiss());
+    await click;
+  };
+
+  await answerNextDialog(false);
+  await expect(removeButton).toBeEnabled();
+  await expect(preview).toHaveAttribute('src', OLD_IMAGE_URL);
+  expect(removals).toHaveLength(0);
+
+  question.imageUrl = NEW_IMAGE_URL;
+  await answerNextDialog(true);
+  await expect(page.getByText(/Đã xóa watermark/)).toBeVisible();
+  await expect(preview).toHaveAttribute('src', NEW_IMAGE_URL);
+  expect(removals).toHaveLength(1);
 });
 
 test('a form opened before someone else replaced the image keeps and shows the new one', async ({ page }) => {

@@ -17,10 +17,11 @@ export function isReusableWritingQuestionsKey(key: string): boolean {
 }
 
 /**
- * Every upload gets its own key. Browsers, the CDN and the AI provider cache images by address,
- * so overwriting an object would keep serving the replaced image.
+ * Every image an admin uploads or cleans gets its own key. Browsers, the CDN and the AI provider
+ * cache images by address, so overwriting an object would keep serving the replaced image.
+ * Crawls recognise these images by the `manual/` folder and leave them in place.
  */
-function createUploadKey(questionId: string | undefined, ext: string): string {
+export function createQuestionImageKey(questionId: string | undefined, ext: string): string {
   if (questionId && !SAFE_QUESTION_ID_RE.test(questionId)) {
     throw new HTTPException(400, { message: 'questionId không hợp lệ' });
   }
@@ -44,7 +45,7 @@ export async function uploadAdminQuestionImageToR2(
     throw new HTTPException(503, { message: 'R2_PUBLIC_URL is not configured' });
   }
 
-  const key = createUploadKey(params.questionId, image.ext);
+  const key = createQuestionImageKey(params.questionId, image.ext);
 
   await env.R2_BUCKET.put(key, image.bytes, {
     httpMetadata: { contentType: image.mime },
