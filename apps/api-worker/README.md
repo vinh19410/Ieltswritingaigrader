@@ -96,7 +96,8 @@ Toàn bộ route được mount trong `createApp()` tại [`apps/api-worker/src/
 - Nhiều request mở cùng một đề lần đầu có thể cùng gọi model, nhưng tất cả dùng chung một bản được lưu.
 - Ảnh phải là `https` và thuộc `cms.youpass.vn`, host của `R2_PUBLIC_URL` hoặc `SAMPLE_ESSAY_IMAGE_HOSTS`. Ảnh tối đa 5 MB. Đề không có ảnh, ảnh ở host khác, quá lớn hoặc không tải được thì trả `503` và không gọi AI.
 - **Model:** `OPENAI_VISION_MODEL`, rồi `OPENAI_MODEL_TASK1`, rồi `OPENAI_MODEL`.
-- **Key và endpoint:** `OPENAI_VISION_API_KEY` chỉ đi với `OPENAI_VISION_BASE_URL` hoặc endpoint OpenAI chính thức. Không có key riêng thì dùng `OPENAI_API_KEY` với `OPENAI_VISION_BASE_URL`, rồi `OPENAI_BASE_URL`.
+- **Key và endpoint:** `OPENAI_VISION_API_KEY` chỉ đi với `OPENAI_VISION_BASE_URL` hoặc endpoint OpenAI chính thức. Không có key riêng thì dùng `OPENAI_API_KEY` với `OPENAI_VISION_BASE_URL`, rồi `OPENAI_BASE_URL`. Model ở địa chỉ được dùng phải đọc được ảnh.
+- Viết lại bài Task 1 có ảnh (`POST /grading/:submissionId/rewrite`) dùng cùng quy tắc model, key và endpoint.
 
 ### Đăng nhập (Better Auth)
 

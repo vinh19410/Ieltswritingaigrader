@@ -1,5 +1,11 @@
 # Project Changelog
 
+## 2026-12-29 (issue #339 — chưa phát hành)
+
+- **Viết lại bài Task 1 có ảnh không còn gửi khóa AI sang nhà cung cấp khác** (`apps/api-worker`). Khi không có `OPENAI_VISION_API_KEY`, Worker gửi `OPENAI_API_KEY` tới `OPENAI_VISION_BASE_URL`, rồi `OPENAI_BASE_URL`, rồi mới tới OpenAI chính thức. Trước đây Worker bỏ qua `OPENAI_BASE_URL`.
+- **Cần kiểm tra cấu hình:** nếu `OPENAI_BASE_URL` là gateway không đọc được ảnh, hãy đặt `OPENAI_VISION_API_KEY`. Nếu không, bài viết lại sẽ lỗi, hoặc được viết mà không xem ảnh rồi bị lưu lại.
+- Khóa bị nhà cung cấp nhắc lại trong thông báo lỗi khi viết lại bài được che trước khi lưu. API trên VPS không đổi.
+
 ## 2026-12-29 (issue #347 — chưa phát hành)
 
 - **Không còn mất chữ khi gửi bình luận mới ở bài chia sẻ.** Ô viết bị khóa từ lúc bấm Gửi tới khi gửi xong, rồi viết tiếp được ngay, không phải chờ danh sách tải lại. Gửi lỗi thì ô mở khóa và giữ chữ.

@@ -29,6 +29,46 @@ export function createZeroRetryOpenAi(
   });
 }
 
+interface OpenAiCredentials {
+  apiKey: string;
+  baseURL: string;
+}
+
+/**
+ * For reading a Task 1 question image and for rewriting an essay with that image.
+ * A dedicated vision key never goes to OPENAI_BASE_URL, which belongs to OPENAI_API_KEY.
+ */
+export function resolveVisionCredentials(env: OpenAiOnlyEnv): OpenAiCredentials {
+  const visionKey = env.OPENAI_VISION_API_KEY?.trim();
+  const visionBaseUrl = env.OPENAI_VISION_BASE_URL?.trim();
+  if (visionKey) {
+    return { apiKey: visionKey, baseURL: visionBaseUrl || OFFICIAL_OPENAI_BASE_URL };
+  }
+  const apiKey = env.OPENAI_API_KEY?.trim();
+  if (!apiKey) {
+    throw new Error('OPENAI_API_KEY or OPENAI_VISION_API_KEY is required for Task 1 images');
+  }
+  return {
+    apiKey,
+    baseURL: visionBaseUrl || env.OPENAI_BASE_URL?.trim() || OFFICIAL_OPENAI_BASE_URL,
+  };
+}
+
+function resolveTextRewriteCredentials(env: OpenAiOnlyEnv): OpenAiCredentials {
+  const apiKey = env.LEARNING_CONTENT_API_KEY?.trim() || env.OPENAI_API_KEY?.trim();
+  if (!apiKey) throw new Error('OPENAI_API_KEY is required for rewrite');
+  return {
+    apiKey,
+    baseURL: env.LEARNING_CONTENT_BASE_URL?.trim() || env.OPENAI_BASE_URL?.trim() || OFFICIAL_OPENAI_BASE_URL,
+  };
+}
+
+/** Some gateways echo the rejected key, and provider errors reach the logs and D1. */
+export function redactApiKey(error: unknown, apiKey: string): unknown {
+  if (error instanceof Error) error.message = error.message.replaceAll(apiKey, '[redacted]');
+  return error;
+}
+
 export async function runRewriteOpenAi(
   loaded: LoadedRewriteInput,
   env: OpenAiOnlyEnv,
@@ -57,15 +97,9 @@ export async function runRewriteOpenAi(
     aiText = mocked.content;
     usage = mocked.usage;
   } else {
-    const apiKey = hasVisual
-      ? env.OPENAI_VISION_API_KEY?.trim() || env.OPENAI_API_KEY?.trim()
-      : env.LEARNING_CONTENT_API_KEY?.trim() || env.OPENAI_API_KEY?.trim();
-    if (!apiKey) throw new Error('OPENAI_API_KEY is required for rewrite');
-
-    const baseURL = hasVisual
-      ? env.OPENAI_VISION_BASE_URL?.trim() || OFFICIAL_OPENAI_BASE_URL
-      : env.LEARNING_CONTENT_BASE_URL?.trim() || env.OPENAI_BASE_URL?.trim() || OFFICIAL_OPENAI_BASE_URL;
-
+    const { apiKey, baseURL } = hasVisual
+      ? resolveVisionCredentials(env)
+      : resolveTextRewriteCredentials(env);
     const client = createZeroRetryOpenAi(apiKey, baseURL, deps);
     const userContent = loaded.visualImageUrl
       ? [
@@ -82,6 +116,8 @@ export async function runRewriteOpenAi(
       ],
       response_format: { type: 'json_object' },
       max_completion_tokens: REWRITE_MAX_COMPLETION_TOKENS,
+    }).catch((error: unknown) => {
+      throw redactApiKey(error, apiKey);
     });
     aiText = response.choices[0]?.message?.content ?? '';
     usage = {

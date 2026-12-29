@@ -101,6 +101,7 @@ The Worker starts without these settings, so a missing one only shows up when a 
 | Task 1 images on another host | `SAMPLE_ESSAY_IMAGE_HOSTS`, comma-separated host names | Task 1 guides, collocations and sample essays answer 503 |
 | Writing guide, collocations, sample essay | `LEARNING_CONTENT_API_KEY`, `LEARNING_CONTENT_BASE_URL`, `LEARNING_CONTENT_MODEL` | The Worker uses `OPENAI_API_KEY`, `OPENAI_BASE_URL` and the default model `deepseek-v4-flash`. If that provider does not serve the model, every question without saved content answers 503. `api.deepseek.com` always needs `LEARNING_CONTENT_API_KEY` |
 | The same for Task 1, first use of a question | `OPENAI_VISION_API_KEY` or `OPENAI_API_KEY`, with a model that reads images | 503 for Task 1 while Task 2 works |
+| Rewrite of a Task 1 essay with an image | The same. A vision key goes to `OPENAI_VISION_BASE_URL` or official OpenAI, never to `OPENAI_BASE_URL`. `OPENAI_API_KEY` goes to `OPENAI_VISION_BASE_URL`, then `OPENAI_BASE_URL`, then official OpenAI | The rewrite fails, or a gateway that ignores images returns one written without the image, which is then saved. If `OPENAI_BASE_URL` cannot read images, set `OPENAI_VISION_API_KEY` |
 | Payment QR | `SEPAY_BANK_CODE`, `SEPAY_ACCOUNT_NUMBER` | The order is created but no QR appears |
 
 On Staging, question images stay on `cms.writebuddy.io.vn` while uploads go to the Staging bucket. Set `SAMPLE_ESSAY_IMAGE_HOSTS=cms.writebuddy.io.vn` together with `R2_PUBLIC_URL`; the host of `R2_PUBLIC_URL` is the only other one that is trusted besides `cms.youpass.vn`.
@@ -313,6 +314,8 @@ Operator smoke (dev DB, no secrets in tickets):
 Official `api.deepseek.com` requires `LEARNING_CONTENT_API_KEY`. Do not send the grading `OPENAI_API_KEY` to DeepSeek.
 
 ## Post-grade rewrite model
+
+This section is about the VPS API (`apps/api`) only. The API Worker differs: without `LEARNING_CONTENT_MODEL` its text rewrites use `OPENAI_MODEL`, and its image rewrites follow the settings table under [Staging and production releases](#staging-and-production-releases).
 
 `POST /grading/:submissionId/rewrite` (UI auto-fetch after grading) shares the
 learning runtime for **text** rewrites (Task 2 and Task 1 `text_only` /
