@@ -1,5 +1,9 @@
 # Project Changelog
 
+## 2026-12-29 (issue #335 — chưa phát hành)
+
+- **Không còn mất chữ khi sửa bình luận ở bài chia sẻ.** Ô sửa bị khóa từ lúc bấm Lưu tới khi lưu xong, kể cả khi bấm Hủy rồi mở lại. Lưu lỗi thì ô mở khóa và giữ chữ; nếu đã bấm Hủy, trang vẫn báo lỗi.
+
 ## 2026-12-28 (issue #337 — chưa phát hành)
 
 - **Trang mở đúng lúc deploy không còn trắng.** Khi không tải được tệp chính của app, trang tự tải lại tối đa 3 lần rồi hiện nút "Tải lại". Mã trong link đặt lại mật khẩu và đăng nhập Google được giữ lại.
