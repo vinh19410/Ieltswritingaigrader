@@ -6,6 +6,10 @@
 - **Cần kiểm tra cấu hình:** nếu `OPENAI_BASE_URL` là gateway không đọc được ảnh, hãy đặt `OPENAI_VISION_API_KEY`. Nếu không, bài viết lại sẽ lỗi, hoặc được viết mà không xem ảnh rồi bị lưu lại.
 - Khóa bị nhà cung cấp nhắc lại trong thông báo lỗi khi viết lại bài được che trước khi lưu. API trên VPS không đổi.
 
+## 2026-12-29 (issue #347 — chưa phát hành)
+
+- **Không còn mất chữ khi gửi bình luận mới ở bài chia sẻ.** Ô viết bị khóa từ lúc bấm Gửi tới khi gửi xong, rồi viết tiếp được ngay, không phải chờ danh sách tải lại. Gửi lỗi thì ô mở khóa và giữ chữ.
+
 ## 2026-12-29 (issue #336 — chưa phát hành)
 
 - **Ảnh đề thay mới luôn có địa chỉ mới.** `POST /admin/questions/upload-image` không còn ghi đè tệp cũ, nên học viên và AI không còn nhận ảnh cũ từ cache. Ảnh công khai chỉ đổi khi bấm Save; tệp cũ được giữ trên R2.
