@@ -1,5 +1,9 @@
 # Project Changelog
 
+## 2026-12-29 (issue #347 — chưa phát hành)
+
+- **Không còn mất chữ khi gửi bình luận mới ở bài chia sẻ.** Ô viết bị khóa từ lúc bấm Gửi tới khi gửi xong, rồi viết tiếp được ngay, không phải chờ danh sách tải lại. Gửi lỗi thì ô mở khóa và giữ chữ.
+
 ## 2026-12-29 (issue #336 — chưa phát hành)
 
 - **Ảnh đề thay mới luôn có địa chỉ mới.** `POST /admin/questions/upload-image` không còn ghi đè tệp cũ, nên học viên và AI không còn nhận ảnh cũ từ cache. Ảnh công khai chỉ đổi khi bấm Save; tệp cũ được giữ trên R2.
