@@ -695,29 +695,25 @@ describe('WritingGuideService Task 1 image input (fail-closed)', () => {
     assert.equal(written.$set?.writingGuide?.visualContentHash, 'inv-hash')
   })
 
-  it('flattens Task 1 image_url on official DeepSeek host', async () => {
+  it('sends the image of a Task 2 question to the grading model', async () => {
     const questionId = new ObjectId()
     const { service } = makeService(
-      async () =>
-        makeDoc({ _id: questionId, task: 'task1', type: 'bar chart', imageUrl: 'https://cms.youpass.vn/chart.png' }),
-      {
-        LEARNING_CONTENT_BASE_URL: 'https://api.deepseek.com',
-        LEARNING_CONTENT_API_KEY: 'sk-deepseek',
-      },
+      async () => makeDoc({ _id: questionId, task: 'task2', imageUrl: 'https://cms.youpass.vn/prompt.png' }),
+      { OPENAI_MODEL: 'shared-model' },
     )
     const requests = stubModel(service)
 
-    const result = await service.getOrGenerateGuide(questionId.toString())
+    // The stub answers with a Task 1 guide, so only the request matters here.
+    await service.getOrGenerateGuide(questionId.toString()).catch(() => undefined)
 
-    assert.equal(result?.sections.length, 4)
-    const request = requests[0]
-    assert.doesNotMatch(JSON.stringify(request?.messages), /"type":"image_url"/)
-    assert.match(JSON.stringify(request?.messages), /untrusted-visual-inventory/)
-    assert.equal(request?.max_tokens, 12000)
-    assert.equal(request?.max_completion_tokens, undefined)
-    assert.deepEqual(request?.thinking, { type: 'disabled' })
-    const messages = (request?.messages ?? []) as Array<{ content: unknown }>
-    assert.equal(typeof messages[1]?.content, 'string')
+    assert.equal(requests[0]?.model, 'shared-model')
+    assert.equal(requests[0]?.max_completion_tokens, 12000)
+    const messages = requests[0]?.messages as Array<{ content: unknown }>
+    assert.ok(Array.isArray(messages[1]?.content))
+    assert.deepEqual(messages[1].content[1], {
+      type: 'image_url',
+      image_url: { url: 'https://cms.youpass.vn/prompt.png' },
+    })
   })
 
   it('throws when inventory generation fails for an invalid image', async () => {

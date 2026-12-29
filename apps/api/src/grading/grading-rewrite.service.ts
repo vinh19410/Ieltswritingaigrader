@@ -30,7 +30,6 @@ export class GradingRewriteService {
   private readonly visionOpenai: OpenAI;
   private readonly model: string;
   private readonly visionModel: string;
-  private readonly textBaseURL: string | undefined;
   private readonly logger = new Logger(GradingRewriteService.name);
   private readonly inFlight = new Map<string, Promise<GradingRewriteResponse>>();
   private readonly resolveQuestionVisualContent: QuestionVisualContentResolver = resolveQuestionVisualContentIdentity;
@@ -43,7 +42,6 @@ export class GradingRewriteService {
     const textRuntime = resolveLearningContentRuntime(this.configService);
     const visionRuntime = resolveVisionRuntime(this.configService);
     this.model = textRuntime.model;
-    this.textBaseURL = textRuntime.baseURL;
     this.openai = createGradingOpenAiClient({ apiKey: textRuntime.apiKey, baseURL: textRuntime.baseURL });
     this.visionModel = visionRuntime.model;
     this.visionOpenai = createGradingOpenAiClient({
@@ -120,7 +118,6 @@ export class GradingRewriteService {
         originalBands,
         rewriteSource,
         userId,
-        providerBaseURL: this.textBaseURL,
         // Feed the rewrite the Task 2 feedback already persisted at grading time so the new essay
         // realizes the same sentence corrections and reasoning chains. Guarded so Task 1 and legacy
         // grading docs missing these fields simply pass undefined and keep the prior behaviour.

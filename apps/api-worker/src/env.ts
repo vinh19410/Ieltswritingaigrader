@@ -27,9 +27,6 @@ export interface WorkerEnv {
   AUTH_REQUIRE_EMAIL_VERIFICATION?: string;
   TURNSTILE_SECRET_KEY?: string;
   DAILY_GRADING_LIMIT?: string;
-  LEARNING_CONTENT_MODEL?: string;
-  LEARNING_CONTENT_BASE_URL?: string;
-  LEARNING_CONTENT_API_KEY?: string;
   OPENAI_API_KEY?: string;
   OPENAI_BASE_URL?: string;
   OPENAI_MODEL?: string;

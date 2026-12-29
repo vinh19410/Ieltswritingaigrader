@@ -17,10 +17,7 @@ import {
   questionFilter,
   type WritingSurfaceGenerationOptions,
 } from './writing-surface-generation-options';
-import {
-  resolveLearningContentRuntime,
-  type LearningContentRuntime,
-} from './learning-content-openai-runtime';
+import { resolveLearningContentRuntime } from './learning-content-openai-runtime';
 import { buildLearningContentCompletionParams } from './learning-content-completion-params';
 import { Task1VisualInventoryService } from './task1-visual-inventory.service';
 import {
@@ -36,7 +33,6 @@ function sleep(ms: number): Promise<void> {
 
 const PUBLIC_WRITING_QUESTION_STATUS = 'published';
 
-// Learning-content runtime; token budget is applied through the host-aware adapter.
 const MAX_COMPLETION_TOKENS = 12000;
 
 interface WritingQuestionDoc {
@@ -79,17 +75,15 @@ export class WritingGuideService {
   // write instead of fanning out into duplicate token spend + duplicate writes.
   private readonly inFlight = new Map<string, Promise<{ sections: GuideSection[]; generatedAt: Date }>>();
 
-  private readonly runtime: LearningContentRuntime;
-
   constructor(
     @Inject(MONGO_DB) private readonly db: Db,
     private readonly configService: ConfigService,
     private readonly aiUsageLogService: AiUsageLogService,
     private readonly visualInventoryService: Task1VisualInventoryService,
   ) {
-    this.runtime = resolveLearningContentRuntime(this.configService);
-    this.model = this.runtime.model;
-    this.openai = new OpenAI({ apiKey: this.runtime.apiKey, baseURL: this.runtime.baseURL });
+    const runtime = resolveLearningContentRuntime(this.configService);
+    this.model = runtime.model;
+    this.openai = new OpenAI({ apiKey: runtime.apiKey, baseURL: runtime.baseURL });
   }
 
   async getOrGenerateGuide(
@@ -332,7 +326,6 @@ export class WritingGuideService {
               { visualInventoryText },
             ),
             maxTokens: MAX_COMPLETION_TOKENS,
-            baseURL: this.runtime.baseURL,
           }),
         );
         responses.set(attemptKind, response);

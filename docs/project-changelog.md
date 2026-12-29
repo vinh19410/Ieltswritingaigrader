@@ -1,5 +1,12 @@
 # Project Changelog
 
+## 2026-12-29 (issue #361, #354 — chưa phát hành)
+
+- **Mọi tính năng AI dùng OpenAI, bỏ DeepSeek** (`apps/api-worker`, `apps/api`). Hướng dẫn viết, collocation, bài mẫu và viết lại bài không có ảnh dùng chung `OPENAI_API_KEY`, `OPENAI_BASE_URL` và `OPENAI_MODEL` (mặc định `gpt-6-luna`) với chấm bài.
+- **`LEARNING_CONTENT_API_KEY`, `LEARNING_CONTENT_BASE_URL` và `LEARNING_CONTENT_MODEL` không còn được đọc.** Khóa của học liệu vì vậy không thể bị gửi sang nhà cung cấp khác (#354).
+- **Cần lưu ý khi vận hành:** đổi `OPENAI_MODEL` giờ đổi cả học liệu. Kiểm tra ngay ba biến cũ: nếu chỉ thấy khóa hoặc chỉ thấy địa chỉ, hãy đổi khóa có thể đã bị gửi nhầm. Chỉ xóa chúng sau khi bản mới chạy ổn, vì bản cũ vẫn cần nếu phải quay lại. Các bước ở `deployment-guide.md`, mục "Learning content and rewrite model".
+- Nội dung đã lưu giữ nguyên. Chi phí của các lần gọi DeepSeek trước đây vẫn hiện trong trang quản trị.
+
 ## 2026-12-29 (issue #359 — chưa phát hành)
 
 - **CI không còn đỏ thỉnh thoảng với lỗi `TS2305` từ `@writebuddy/contracts`.** `build` của `apps/web` và `test` của `apps/api` không tự build lại gói dùng chung trong lúc task khác đang đọc; Turbo đã build trước. Có test canh để bước này không bị thêm lại.
