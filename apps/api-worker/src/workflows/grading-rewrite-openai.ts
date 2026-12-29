@@ -54,13 +54,24 @@ export function resolveVisionCredentials(env: OpenAiOnlyEnv): OpenAiCredentials 
   };
 }
 
+/**
+ * For rewriting an essay without an image. The learning-content key and URL only work as a pair:
+ * filling a missing half from OPENAI_* would send a key to another provider.
+ */
 function resolveTextRewriteCredentials(env: OpenAiOnlyEnv): OpenAiCredentials {
-  const apiKey = env.LEARNING_CONTENT_API_KEY?.trim() || env.OPENAI_API_KEY?.trim();
+  const learningKey = env.LEARNING_CONTENT_API_KEY?.trim();
+  const learningBaseUrl = env.LEARNING_CONTENT_BASE_URL?.trim();
+  if (learningKey && learningBaseUrl) return { apiKey: learningKey, baseURL: learningBaseUrl };
+  if (learningKey) {
+    throw new Error('LEARNING_CONTENT_BASE_URL is required when LEARNING_CONTENT_API_KEY is set');
+  }
+  if (learningBaseUrl) {
+    throw new Error('LEARNING_CONTENT_API_KEY is required when LEARNING_CONTENT_BASE_URL is set');
+  }
+
+  const apiKey = env.OPENAI_API_KEY?.trim();
   if (!apiKey) throw new Error('OPENAI_API_KEY is required for rewrite');
-  return {
-    apiKey,
-    baseURL: env.LEARNING_CONTENT_BASE_URL?.trim() || env.OPENAI_BASE_URL?.trim() || OFFICIAL_OPENAI_BASE_URL,
-  };
+  return { apiKey, baseURL: env.OPENAI_BASE_URL?.trim() || OFFICIAL_OPENAI_BASE_URL };
 }
 
 /** Some gateways echo the rejected key, and provider errors reach the logs and D1. */
