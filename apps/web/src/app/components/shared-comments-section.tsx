@@ -54,7 +54,8 @@ export function SharedCommentsSection({
         list && { ...list, items: list.items.map((item) => (item.id === updated.id ? updated : item)) },
       );
       setEditingId((current) => (current === updated.id ? null : current));
-      await invalidate();
+      // Not awaited: the save is over, so the comment can be edited again before the list reloads.
+      void invalidate();
     },
   });
 
@@ -158,6 +159,8 @@ export function SharedCommentsSection({
                       maxLength={2000}
                       rows={3}
                       aria-label={t("share.commentLabel")}
+                      // The editor closes once the save lands, so text typed until then would be lost.
+                      disabled={updateMutation.isPending && updateMutation.variables.commentId === comment.id}
                       onChange={(e) => setEditingContent(e.target.value)}
                     />
                     <div className="flex gap-2">
@@ -175,7 +178,8 @@ export function SharedCommentsSection({
                         className="pointer-coarse:h-11"
                         onClick={() => {
                           setEditingId(null);
-                          updateMutation.reset();
+                          // Resetting forgets a save that is still running, which would unlock its editor.
+                          if (!updateMutation.isPending) updateMutation.reset();
                         }}
                       >
                         {t("share.cancel")}

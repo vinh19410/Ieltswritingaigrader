@@ -36,7 +36,7 @@ describe('Admin Round-2 Hardening Regressions', () => {
     await clearAdminTables(env.DB);
   });
 
-  it('rejects >10MB+64KB body with 413 via bodyLimit before formData() and rejects path-traversal existingImageUrl', async () => {
+  it('rejects >10MB+64KB body with 413 via bodyLimit before formData() and ignores the former existingImageUrl field', async () => {
     const app = createApp({ verifyAuthToken: verifyTestAdminToken });
     const adminEnv = withAdminEnv(env as WorkerEnv);
     const overLimit = ADMIN_UPLOAD_IMAGE_MAX_BYTES + 64 * 1024 + 1;

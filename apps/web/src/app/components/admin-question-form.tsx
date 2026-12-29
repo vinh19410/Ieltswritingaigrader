@@ -72,8 +72,10 @@ function toPayload(values: QuestionFormValues): AdminWritingQuestionCreate {
 
 // On edit, send `null` (not `undefined`) for a cleared optional field so the
 // server `$unset`s it — an omitted key would leave the old value in place.
-// After a manual image upload, also clear sourceImageUrl so remove-watermark
-// cannot re-download the old YouPass anchor over the admin image.
+// The image is sent only after a manual upload: a form opened before someone
+// replaced the image still holds the old address and would put it back.
+// The upload also clears sourceImageUrl so remove-watermark cannot re-download
+// the old YouPass anchor over the admin image.
 export function toUpdatePayload(
   values: QuestionFormValues,
   options: { didManualUpload?: boolean } = {},
@@ -83,12 +85,13 @@ export function toUpdatePayload(
     type: values.type,
     title: values.title.trim(),
     prompt: values.prompt.trim(),
-    imageUrl: values.imageUrl?.trim() ? values.imageUrl.trim() : null,
     sourceUrl: values.sourceUrl?.trim() ? values.sourceUrl.trim() : null,
     tags: parseTags(values.tags),
     difficulty: values.difficulty?.trim() ? values.difficulty.trim() : null,
     sampleAnswer: values.sampleAnswer?.trim() ? values.sampleAnswer.trim() : null,
-    ...(options.didManualUpload ? { sourceImageUrl: null } : {}),
+    ...(options.didManualUpload
+      ? { imageUrl: values.imageUrl?.trim() || null, sourceImageUrl: null }
+      : {}),
   };
 }
 
@@ -125,7 +128,6 @@ type AdminQuestionFormProps = {
   isUploadingImage?: boolean;
   onUploadImage: (params: {
     file: File;
-    existingImageUrl?: string;
     questionId?: string;
   }) => Promise<{ imageUrl: string }>;
   submitLabel?: string;
@@ -158,7 +160,7 @@ export function AdminQuestionForm({
 }: AdminQuestionFormProps) {
   const [imagePreviewFailed, setImagePreviewFailed] = useState(false);
   // Cache-busting token for the preview <img>: undefined until a
-  // re-dewatermark/upload round-trip completes, so the first render always shows
+  // re-dewatermark round-trip completes, so the first render always shows
   // the plain imageUrl (no `?v=`).
   const [previewVersion, setPreviewVersion] = useState<number | undefined>(undefined);
   // Edit-mode only: after any successful manual upload, Save clears sourceImageUrl.
@@ -184,6 +186,16 @@ export function AdminQuestionForm({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, questionId]);
+
+  // Someone else may have replaced the image: show the stored one unless an upload here awaits Save.
+  const storedImageUrl = question?.imageUrl ?? "";
+  useEffect(() => {
+    if (mode !== "edit" || didManualUpload) return;
+    // The image has no input of its own, and resetField skips fields that are not registered.
+    form.register("imageUrl");
+    form.resetField("imageUrl", { defaultValue: storedImageUrl });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, storedImageUrl]);
 
   const isDirty = form.formState.isDirty;
   useEffect(() => {
@@ -242,7 +254,8 @@ export function AdminQuestionForm({
       }
       // The saved values are now the persisted baseline: clear dirty flags and
       // the manual-upload gate (Save already sent `sourceImageUrl: null`).
-      form.reset(values);
+      // The refetch after Save may already have brought in a newer image.
+      form.reset({ ...values, imageUrl: form.getValues("imageUrl") });
       setDidManualUpload(false);
     } else if (onCreate) {
       await onCreate(toPayload(values));
@@ -281,16 +294,9 @@ export function AdminQuestionForm({
     try {
       const result = await onUploadImage({
         file,
-        existingImageUrl: imageUrl || undefined,
         questionId,
       });
-      const nextUrl = result.imageUrl;
-      const previous = imageUrl.trim();
-      if (nextUrl === previous) {
-        setPreviewVersion(Date.now());
-      } else {
-        form.setValue("imageUrl", nextUrl, { shouldDirty: true, shouldValidate: true });
-      }
+      form.setValue("imageUrl", result.imageUrl, { shouldDirty: true, shouldValidate: true });
       setImagePreviewFailed(false);
       if (mode === "edit") setDidManualUpload(true);
       toast.success("Đã tải ảnh lên");
@@ -368,9 +374,8 @@ export function AdminQuestionForm({
               previewVersion={previewVersion}
               questionId={mode === "edit" ? questionId : undefined}
               isRemovingWatermark={isRemovingWatermark}
-              // After a manual upload, hide/disable remove-watermark until Save
-              // clears sourceImageUrl — otherwise it can re-download the old
-              // YouPass source and overwrite the just-uploaded R2 object.
+              // After a manual upload, disable remove-watermark until Save: it
+              // works on the stored image and would put that one back in the form.
               removeWatermarkDisabled={
                 isSubmitting || isUploadingImage || didManualUpload
               }
