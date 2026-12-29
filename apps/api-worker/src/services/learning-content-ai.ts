@@ -119,8 +119,8 @@ export async function completeLearningChat(
   maxTokens: number,
 ): Promise<ChatCompletionResult> {
   if (deps?.completeChat) {
-    const model = env.LEARNING_CONTENT_MODEL?.trim() || LEARNING_CONTENT_DEFAULT_MODEL;
-    const baseURL = env.LEARNING_CONTENT_BASE_URL?.trim() || env.OPENAI_BASE_URL?.trim() || undefined;
+    const model = env.OPENAI_MODEL?.trim() || LEARNING_CONTENT_DEFAULT_MODEL;
+    const baseURL = env.OPENAI_BASE_URL?.trim() || undefined;
     return deps.completeChat({ model, messages, maxTokens, baseURL }, env);
   }
 
@@ -136,7 +136,6 @@ export async function completeLearningChat(
     model: runtime.model,
     messages,
     maxTokens,
-    baseURL: runtime.baseURL,
   });
   const response = await openai.chat.completions.create(
     params as unknown as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming,

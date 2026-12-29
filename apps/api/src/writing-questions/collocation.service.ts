@@ -13,10 +13,7 @@ import {
   questionFilter,
   type WritingSurfaceGenerationOptions,
 } from './writing-surface-generation-options';
-import {
-  resolveLearningContentRuntime,
-  type LearningContentRuntime,
-} from './learning-content-openai-runtime';
+import { resolveLearningContentRuntime } from './learning-content-openai-runtime';
 import { buildLearningContentCompletionParams } from './learning-content-completion-params';
 import { Task1VisualInventoryService } from './task1-visual-inventory.service';
 import {
@@ -63,17 +60,15 @@ export class CollocationService {
   // share ONE paid AI call instead of fanning out duplicate token spend.
   private readonly inFlight = new Map<string, Promise<CollocationSuggestionsResponse>>();
 
-  private readonly runtime: LearningContentRuntime;
-
   constructor(
     @Inject(MONGO_DB) private readonly db: Db,
     private readonly configService: ConfigService,
     private readonly aiUsageLogService: AiUsageLogService,
     private readonly visualInventoryService: Task1VisualInventoryService,
   ) {
-    this.runtime = resolveLearningContentRuntime(this.configService);
-    this.model = this.runtime.model;
-    this.openai = new OpenAI({ apiKey: this.runtime.apiKey, baseURL: this.runtime.baseURL });
+    const runtime = resolveLearningContentRuntime(this.configService);
+    this.model = runtime.model;
+    this.openai = new OpenAI({ apiKey: runtime.apiKey, baseURL: runtime.baseURL });
   }
 
   private isFreshCollocations(doc: WritingQuestionDoc): boolean {
@@ -280,7 +275,6 @@ export class CollocationService {
             model: this.model,
             messages,
             maxTokens: 6000,
-            baseURL: this.runtime.baseURL,
           }),
         );
       } catch (err) {
