@@ -20,7 +20,6 @@ type AdminQuestionFormDialogProps = {
   isUploadingImage?: boolean;
   onUploadImage: (params: {
     file: File;
-    existingImageUrl?: string;
     questionId?: string;
   }) => Promise<{ imageUrl: string }>;
 };

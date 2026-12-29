@@ -7,7 +7,7 @@ import {
   regenerateAdminQuestionWritingGuide,
 } from "../api-client";
 import {
-  peekFailedStep,
+  RegenerateStepError,
   runRegenerateAllLearningContent,
   stepNumber,
   type LearningContentStep,
@@ -55,13 +55,8 @@ export function useAdminQuestionRegenerateAllLearningContent() {
       toast.success("Đã tạo lại 3 nội dung theo framework hiện tại.");
     },
     onError: (err, input) => {
-      const failedStep = peekFailedStep(input.questionId);
-      const label = failedStep ? STEP_LABEL[failedStep] : "không rõ";
-      toast.error(
-        err instanceof Error
-          ? `${err.message} (dừng ở ${label})`
-          : `Tạo lại thất bại (dừng ở ${label})`,
-      );
+      const failedStep = err instanceof RegenerateStepError ? err.step : undefined;
+      toast.error(failedStep ? `${err.message} (dừng ở ${STEP_LABEL[failedStep]})` : err.message);
       if (input.published && failedStep && failedStep !== "writing-guide") {
         toast.warning(PUBLISHED_ABORT_AFTER_GUIDE);
       }

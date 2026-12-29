@@ -4,6 +4,12 @@
 
 - **Không còn mất chữ khi gửi bình luận mới ở bài chia sẻ.** Ô viết bị khóa từ lúc bấm Gửi tới khi gửi xong, rồi viết tiếp được ngay, không phải chờ danh sách tải lại. Gửi lỗi thì ô mở khóa và giữ chữ.
 
+## 2026-12-29 (issue #336 — chưa phát hành)
+
+- **Ảnh đề thay mới luôn có địa chỉ mới.** `POST /admin/questions/upload-image` không còn ghi đè tệp cũ, nên học viên và AI không còn nhận ảnh cũ từ cache. Ảnh công khai chỉ đổi khi bấm Save; tệp cũ được giữ trên R2.
+- **Nút "tạo lại 3 nội dung" chạy từ đầu khi đề hoặc ảnh vừa đổi**, thay vì tiếp tục từ bước lỗi. Đề đổi trong lúc đang tạo thì lượt đó dừng và báo.
+- Đề crawl từ YouPass đã thay ảnh sẽ có thêm một bản nháp trùng ở lần crawl sau. "Xóa watermark" vẫn ghi đè tại chỗ.
+
 ## 2026-12-29 (issue #335 — chưa phát hành)
 
 - **Không còn mất chữ khi sửa bình luận ở bài chia sẻ.** Ô sửa bị khóa từ lúc bấm Lưu tới khi lưu xong, kể cả khi bấm Hủy rồi mở lại. Lưu lỗi thì ô mở khóa và giữ chữ; nếu đã bấm Hủy, trang vẫn báo lỗi.

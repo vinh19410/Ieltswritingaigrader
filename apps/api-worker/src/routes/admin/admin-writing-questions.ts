@@ -78,11 +78,9 @@ export function createAdminWritingQuestionsRoutes(deps?: WorkerDeps): Hono<AppEn
     if (!(fileEntry instanceof File)) {
       throw new HTTPException(400, { message: 'Thiếu file' });
     }
-    const existingRaw = formData.get('existingImageUrl');
     const questionIdRaw = formData.get('questionId');
     const result = await uploadAdminQuestionImageToR2(c.env, {
       file: fileEntry,
-      existingImageUrl: typeof existingRaw === 'string' ? existingRaw : undefined,
       questionId: typeof questionIdRaw === 'string' ? questionIdRaw : undefined,
     });
     return c.json(result, 200);

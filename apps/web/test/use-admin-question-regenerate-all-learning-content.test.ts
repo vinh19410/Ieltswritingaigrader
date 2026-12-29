@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it, beforeEach } from "node:test";
 import {
   isRegenerateAllInFlight,
+  RegenerateStepError,
   resetFailedStep,
   runRegenerateAllLearningContent,
   startStepFor,
@@ -131,4 +132,61 @@ describe("runRegenerateAllLearningContent", () => {
     await first;
     assert.equal(isRegenerateAllInFlight("q1"), false);
   });
+
+  it("names the failed step in the error", async () => {
+    await assert.rejects(
+      () => runRegenerateAllLearningContent("q1", makeDeps({ failAt: "collocations", calls: [], invalidations: [] })),
+      (error: unknown) => error instanceof RegenerateStepError && error.step === "collocations",
+    );
+  });
+
+  it("starts over after the question changed", async () => {
+    await assert.rejects(
+      () => runRegenerateAllLearningContent("q1", makeDeps({ failAt: "sample-essay", calls: [], invalidations: [] })),
+    );
+    resetFailedStep("q1");
+    assert.equal(startStepFor("q1"), "writing-guide");
+  });
+
+  it("starts over when the server refuses the essay because the guide is outdated", async () => {
+    const deps = makeDeps({ calls: [], invalidations: [] });
+    await assert.rejects(() =>
+      runRegenerateAllLearningContent("q1", {
+        ...deps,
+        regenerateSampleEssay: async () => {
+          throw Object.assign(new Error("outdated guide"), { status: 409 });
+        },
+      }),
+    );
+    assert.equal(startStepFor("q1"), "writing-guide");
+  });
+
+  for (const changedDuring of ["writing-guide", "sample-essay"] as const) {
+    it(`does not mix two versions when the question changes during ${changedDuring}`, async () => {
+      const calls: Call[] = [];
+      const deps = makeDeps({ calls, invalidations: [] });
+      const changeQuestion = (step: LearningContentStep, run: typeof deps.regenerateWritingGuide) =>
+        async (id: string, options: { force: boolean }) => {
+          if (step === changedDuring) {
+            resetFailedStep(id);
+            // The running pass still blocks a second one.
+            assert.equal(isRegenerateAllInFlight(id), true);
+          }
+          return run(id, options);
+        };
+
+      await assert.rejects(
+        () =>
+          runRegenerateAllLearningContent("q1", {
+            ...deps,
+            regenerateWritingGuide: changeQuestion("writing-guide", deps.regenerateWritingGuide),
+            regenerateSampleEssay: changeQuestion("sample-essay", deps.regenerateSampleEssay),
+          }),
+        /Đề vừa thay đổi/,
+      );
+      assert.equal(calls.at(-1)?.fn, changedDuring);
+      assert.equal(startStepFor("q1"), "writing-guide");
+      assert.equal(isRegenerateAllInFlight("q1"), false);
+    });
+  }
 });
