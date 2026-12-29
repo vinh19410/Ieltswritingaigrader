@@ -175,13 +175,13 @@ pnpm --filter @writebuddy/api-worker dev
 pnpm run db:local:setup
 
 # Typecheck
-pnpm --filter @writebuddy/api-worker typecheck
+pnpm exec turbo run typecheck --filter=@writebuddy/api-worker
 
 # Unit & integration tests (@cloudflare/vitest-plugin chạy trên workerd)
-pnpm --filter @writebuddy/api-worker test
+pnpm exec turbo run test --filter=@writebuddy/api-worker
 
 # Build Worker bundle (cf build --mode development)
-pnpm --filter @writebuddy/api-worker build
+pnpm exec turbo run build --filter=@writebuddy/api-worker
 
 # Toàn bộ CI check từ repo root
 pnpm run test:ci

@@ -5,6 +5,12 @@
 - **Khóa AI không còn bị in ra log khi tạo hướng dẫn, collocation hoặc bài mẫu bị lỗi** (`apps/api-worker`). Có nhà cung cấp nhắc lại khóa trong câu lỗi 401. Mọi lệnh gọi AI qua SDK OpenAI của Worker giờ dùng chung một hàm tạo client; hàm này lọc khóa khỏi phản hồi lỗi trước khi lỗi được tạo ra. Không nhận ra được khóa đã bị cắt bớt hoặc mã hóa.
 - **Cần kiểm tra log cũ:** tìm trong Workers Logs các dòng lỗi 401 của ba tính năng trên và dòng cảnh báo "Collocation generation failed". Nếu thấy khóa thì đổi khóa đó: `LEARNING_CONTENT_API_KEY` nếu có đặt, nếu không thì `OPENAI_API_KEY`.
 
+## 2026-12-29 (issue #359 — chưa phát hành)
+
+- **CI không còn đỏ thỉnh thoảng với lỗi `TS2305` từ `@writebuddy/contracts`.** `build` của `apps/web` và `test` của `apps/api` không tự build lại gói dùng chung trong lúc task khác đang đọc; Turbo đã build trước. Có test canh để bước này không bị thêm lại.
+- **Lệnh deploy web build `contracts` trước web** bằng `pnpm --filter @writebuddy/web... build`. Nếu Cloudflare còn tự build web từ `main`, lệnh build ở đó cần dùng cùng bộ lọc (runbook mục 5.1).
+- **Sửa tài liệu về `pnpm deploy:web`:** lệnh này đưa thẳng lên Worker production, không phải Pages project như trước đây ghi. Không dùng lệnh này.
+
 ## 2026-12-29 (issue #349 — chưa phát hành)
 
 - **"Xóa watermark" không còn ghi đè ảnh đề.** Mỗi lần chạy lưu ảnh ở một địa chỉ mới, nên học viên và AI không còn nhận ảnh cũ từ cache. Tệp cũ được giữ trên R2.

@@ -91,7 +91,7 @@ export async function runProductionWebDeploy(argv, env, options = {}) {
 
     step = 'build';
     const buildEnv = { ...env, VITE_API_URL: PRODUCTION_API_ORIGIN };
-    const build = run('pnpm', ['--filter', '@writebuddy/web', 'build'], { cwd: root, env: buildEnv, inherit: true });
+    const build = run('pnpm', ['--filter', '@writebuddy/web...', 'build'], { cwd: root, env: buildEnv, inherit: true });
     if (build.code !== 0) throw new Error(`The build failed with exit code ${build.code}.`);
     assertProductionBundle(distDir);
     const buildInfo = { version: release.slice(1), commit, auth: 'better-auth', builtAt: now().toISOString() };
