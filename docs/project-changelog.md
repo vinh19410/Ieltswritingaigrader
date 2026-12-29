@@ -1,5 +1,11 @@
 # Project Changelog
 
+## 2026-12-29 (issue #336 — chưa phát hành)
+
+- **Ảnh đề thay mới luôn có địa chỉ mới.** `POST /admin/questions/upload-image` không còn ghi đè tệp cũ, nên học viên và AI không còn nhận ảnh cũ từ cache. Ảnh công khai chỉ đổi khi bấm Save; tệp cũ được giữ trên R2.
+- **Nút "tạo lại 3 nội dung" chạy từ đầu khi đề hoặc ảnh vừa đổi**, thay vì tiếp tục từ bước lỗi. Đề đổi trong lúc đang tạo thì lượt đó dừng và báo.
+- Đề crawl từ YouPass đã thay ảnh sẽ có thêm một bản nháp trùng ở lần crawl sau. "Xóa watermark" vẫn ghi đè tại chỗ.
+
 ## 2026-12-28 (issue #337 — chưa phát hành)
 
 - **Trang mở đúng lúc deploy không còn trắng.** Khi không tải được tệp chính của app, trang tự tải lại tối đa 3 lần rồi hiện nút "Tải lại". Mã trong link đặt lại mật khẩu và đăng nhập Google được giữ lại.
