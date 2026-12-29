@@ -1,6 +1,7 @@
 import { HTTPException } from 'hono/http-exception';
 import { UPLOAD_PRESIGN_MAX_BYTES } from '@writebuddy/contracts';
-import OpenAI, { toFile } from 'openai';
+import type OpenAI from 'openai';
+import { toFile } from 'openai';
 import type { WorkerEnv } from '../env';
 import type { WorkerDeps } from '../types';
 import {
@@ -8,7 +9,7 @@ import {
   isLocalDevEnabled,
   readBoundedStream,
 } from '../utils/local-dev';
-import { redactApiKey } from '../workflows/grading-rewrite-openai';
+import { createWorkerOpenAi } from '../utils/openai-client';
 import { DOCX_MAX_EXTRACTED_CHARS } from './docx-stream-extractor';
 import {
   createR2PresignedGetUrl,
@@ -30,7 +31,6 @@ export {
   type ExtractFromR2Input,
 } from './r2-upload-validator';
 
-const OFFICIAL_OPENAI_BASE_URL = 'https://api.openai.com/v1';
 const EXTRACTION_DEFAULT_MODEL = 'gpt-6-luna';
 const EXTRACTION_MAX_COMPLETION_TOKENS = 8_000;
 const EXTRACTION_TIMEOUT_MS = 120_000;
@@ -52,12 +52,12 @@ function createExtractionOpenAi(env: ExtractionEnv, deps?: Pick<WorkerDeps, 'fet
   }
   return {
     model: env.OPENAI_MODEL?.trim() || EXTRACTION_DEFAULT_MODEL,
-    client: new OpenAI({
+    client: createWorkerOpenAi({
       apiKey,
-      baseURL: env.OPENAI_BASE_URL?.trim() || OFFICIAL_OPENAI_BASE_URL,
+      baseURL: env.OPENAI_BASE_URL,
       maxRetries: 0,
       timeout: EXTRACTION_TIMEOUT_MS,
-      ...(deps?.fetchFn ? { fetch: deps.fetchFn } : {}),
+      fetchFn: deps?.fetchFn,
     }),
   };
 }
@@ -173,18 +173,13 @@ async function extractPdfViaOpenAiFiles(
  * Step 2 (`call-openai`, 0 D1, maxRetries: 0):
  * - Images (`image/png`, `image/jpeg`, `image/webp`): R2 `head()` + presigned GET (180s) + `type: 'image_url'`.
  * - PDF (`application/pdf`): `openai.files.create` + `type: 'file'` + `finally` delete.
- * - Error messages leave without the API key, because the workflow stores them in D1.
  */
 export async function extractBinaryViaOpenAi(
   input: ExtractFromR2Input,
   env: ExtractionEnv,
   deps?: Pick<WorkerDeps, 'fetchFn' | 'extractViaOpenAiFileBridge'>,
 ): Promise<string> {
-  try {
-    return input.contentType.startsWith('image/')
-      ? await extractImageViaPresignedGet(input, env, deps)
-      : await extractPdfViaOpenAiFiles(input, env, deps);
-  } catch (error) {
-    throw redactApiKey(error, env.OPENAI_API_KEY?.trim());
-  }
+  return input.contentType.startsWith('image/')
+    ? extractImageViaPresignedGet(input, env, deps)
+    : extractPdfViaOpenAiFiles(input, env, deps);
 }

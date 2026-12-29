@@ -1,5 +1,10 @@
 # Project Changelog
 
+## 2026-12-29 (issue #356 — chưa phát hành)
+
+- **Khóa AI không còn bị in ra log khi tạo hướng dẫn, collocation hoặc bài mẫu bị lỗi** (`apps/api-worker`). Có nhà cung cấp nhắc lại khóa trong câu lỗi 401. Mọi lệnh gọi AI qua SDK OpenAI của Worker giờ dùng chung một hàm tạo client; hàm này lọc khóa khỏi phản hồi lỗi trước khi lỗi được tạo ra. Không nhận ra được khóa đã bị cắt bớt hoặc mã hóa.
+- **Cần kiểm tra log cũ:** nếu dòng lỗi 401 của ba tính năng trên trong Workers Logs có khóa, hãy đổi khóa.
+
 ## 2026-12-29 (issue #349 — chưa phát hành)
 
 - **"Xóa watermark" không còn ghi đè ảnh đề.** Mỗi lần chạy lưu ảnh ở một địa chỉ mới, nên học viên và AI không còn nhận ảnh cũ từ cache. Tệp cũ được giữ trên R2.

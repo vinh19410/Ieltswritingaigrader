@@ -1,7 +1,7 @@
 ---
 title: "Không in khóa AI ra log của Worker"
 description: "Tạo mọi client OpenAI của Worker ở một nơi và lọc khóa khỏi phản hồi lỗi ngay trong fetch."
-status: pending
+status: completed
 priority: P1
 effort: "2h"
 tags: [api-worker, security, bugfix]
@@ -39,17 +39,17 @@ Nơi thứ hai ghi log: khi tạo bài mẫu mà bước collocation lỗi, `ens
 
 | # | Phase | Status |
 |---|-------|--------|
-| 1 | [Phase 1: Một nơi tạo client, lọc khóa trong fetch](./phase-01-central-openai-client.md) | Pending |
+| 1 | [Phase 1: Một nơi tạo client, lọc khóa trong fetch](./phase-01-central-openai-client.md) | Completed |
 
 ## Success Criteria
 
-- [ ] Nhà cung cấp trả 401 có khóa: log của ba route học liệu chứa `[redacted]`, không chứa khóa, ở cả `message`, `stack`, `cause`.
-- [ ] Collocation lỗi khi tạo bài mẫu: đối tượng lỗi trong `console.warn` không chứa khóa.
-- [ ] Toàn bộ đối tượng lỗi (`message`, `stack`, `error`, `headers`, `cause`) không chứa khóa, kể cả khi JSON viết `/` thành `\/`.
-- [ ] Câu lỗi còn lại, mã HTTP, header thử lại và số lần thử lại giữ nguyên; phản hồi thành công không bị đọc trước.
-- [ ] Trong `apps/api-worker/src` chỉ còn một chỗ `new OpenAI(`.
-- [ ] Test của #339 và #344 vẫn đạt mà không sửa.
-- [ ] `Deploy staging` xanh sau khi merge.
+- [x] Nhà cung cấp trả 401 có khóa: log của ba route học liệu chứa `[redacted]`, không chứa khóa, ở cả `message`, `stack`, `cause`.
+- [x] Collocation lỗi khi tạo bài mẫu: đối tượng lỗi trong `console.warn` không chứa khóa.
+- [x] Toàn bộ đối tượng lỗi (`message`, `stack`, `error`, `headers`, `cause`) không chứa khóa, kể cả khi JSON viết `/` thành `\/`.
+- [x] Câu lỗi còn lại, mã HTTP, header thử lại và số lần thử lại giữ nguyên; phản hồi thành công không bị đọc trước.
+- [x] Trong `apps/api-worker/src` chỉ còn một chỗ `new OpenAI(`.
+- [x] Test của #339 và #344 vẫn đạt mà không sửa.
+- [ ] `Deploy staging` xanh sau khi merge. Bước này chỉ chứng minh đường gọi AI bình thường không hỏng, không chứng minh việc lọc khóa.
 
 ## Non-goals
 

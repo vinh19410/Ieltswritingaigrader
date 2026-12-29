@@ -17,7 +17,6 @@ import { countEssayWords } from './grading-id';
 import {
   createZeroRetryOpenAi,
   DEFAULT_GRADING_MODEL,
-  redactApiKey,
   runRewriteOpenAi,
   type OpenAiOnlyEnv,
 } from './grading-rewrite-openai';
@@ -66,8 +65,6 @@ async function runSingleGradingOpenAi(
       ],
       response_format: { type: 'json_object' },
       max_completion_tokens: GRADING_MAX_COMPLETION_TOKENS,
-    }).catch((error: unknown) => {
-      throw redactApiKey(error, apiKey);
     });
     const choice = response.choices[0];
     aiText = choice?.message?.content ?? '';
