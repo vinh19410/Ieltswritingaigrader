@@ -100,31 +100,6 @@ describe('generateValidatedGradingRewrite token budget and wall-clock timeout', 
     assert.equal(openai.calls[0]?.max_completion_tokens, 12000)
   })
 
-  it('sends official DeepSeek params (max_tokens + thinking disabled + string content) for text rewrites on api.deepseek.com', async () => {
-    const openai = makeOpenAiStub([validRewritePayload()])
-    const usageLog = makeUsageLogService()
-
-    await generateValidatedGradingRewrite({
-      aiUsageLogService: usageLog as never,
-      essayId: new ObjectId(),
-      essaySubmission: ESSAY,
-      model: 'deepseek-v4-flash',
-      openai: openai as never,
-      originalBands: null,
-      providerBaseURL: 'https://api.deepseek.com',
-      rewriteSource: { sourceCompleteness: 'text_only' },
-      userId: 'user-1',
-    })
-
-    const payload = openai.calls[0] as Record<string, unknown>
-    assert.equal(payload.max_tokens, 12000)
-    assert.deepEqual(payload.thinking, { type: 'disabled' })
-    assert.equal(payload.max_completion_tokens, undefined)
-    const messages = payload.messages as Array<{ role: string; content: unknown }>
-    assert.equal(typeof messages[1]?.content, 'string', 'official host must receive string content')
-    assert.equal(usageLog.logs[0]?.model, 'deepseek-v4-flash')
-  })
-
   it('sends vision params (max_completion_tokens + image_url) for verified_visual sources', async () => {
     const openai = makeOpenAiStub([validTask1RewritePayload()])
     const usageLog = makeUsageLogService()
@@ -145,8 +120,6 @@ describe('generateValidatedGradingRewrite token budget and wall-clock timeout', 
 
     const payload = openai.calls[0] as Record<string, unknown>
     assert.equal(payload.max_completion_tokens, 12000)
-    assert.equal(payload.max_tokens, undefined)
-    assert.equal(payload.thinking, undefined)
     const messages = payload.messages as Array<{ role: string; content: Array<{ type: string }> | string }>
     const userContent = messages[1]?.content
     assert.ok(Array.isArray(userContent), 'visual path must send content parts')

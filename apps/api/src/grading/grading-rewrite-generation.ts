@@ -14,8 +14,7 @@ import type { UpgradedBands } from './grading-rewrite-score-metadata';
 import type { GradingRewriteSource } from './grading-rewrite-source';
 import { buildLearningContentCompletionParams } from '../writing-questions/learning-content-completion-params';
 
-// Token cap covers a full rewritten essay + 10 collocations. DeepSeek uses
-// max_tokens; official OpenAI vision still uses max_completion_tokens.
+// Token cap covers a full rewritten essay + 10 collocations, plus reasoning tokens.
 const REWRITE_MAX_COMPLETION_TOKENS = 12000;
 
 /** Total wall-clock budget across the initial + repair OpenAI calls combined. */
@@ -54,8 +53,6 @@ export async function generateValidatedGradingRewrite(options: {
   openai: OpenAI;
   originalBands: UpgradedBands | null;
   rewriteSource: GradingRewriteSource;
-  /** DeepSeek host for text rewrites. Only read on the text path. */
-  providerBaseURL?: string;
   userId: string;
   // Task 2 feedback already diagnosed at grading time; forwarded into the rewrite prompt so the
   // new essay realizes the same sentence corrections and reasoning chains. Undefined for Task 1
@@ -106,11 +103,10 @@ export async function generateValidatedGradingRewrite(options: {
         : buildLearningContentCompletionParams({
             model: options.model,
             messages: [
-              { role: 'system', content: system },
-              { role: 'user', content: user },
+              { role: 'system' as const, content: system },
+              { role: 'user' as const, content: user },
             ],
             maxTokens: REWRITE_MAX_COMPLETION_TOKENS,
-            baseURL: options.providerBaseURL,
           });
       const response = await withTimeout(
         options.openai.chat.completions.create(request),

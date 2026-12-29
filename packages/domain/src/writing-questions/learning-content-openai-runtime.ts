@@ -1,4 +1,6 @@
-export const LEARNING_CONTENT_DEFAULT_MODEL = 'deepseek-v4-flash';
+export const LEARNING_CONTENT_DEFAULT_MODEL = 'gpt-6-luna';
+
+const OFFICIAL_OPENAI_BASE_URL = 'https://api.openai.com/v1';
 
 /** Minimal read surface so resolution can be unit-tested without a Nest container. */
 export type LearningContentConfigReader = {
@@ -8,18 +10,8 @@ export type LearningContentConfigReader = {
 export type LearningContentRuntime = {
   model: string;
   apiKey: string;
-  baseURL: string | undefined;
+  baseURL: string;
 };
-
-export function isOfficialDeepSeekHost(baseURL?: string): boolean {
-  if (!baseURL?.trim()) return false;
-  try {
-    const parsed = new URL(baseURL.trim());
-    return parsed.hostname.toLowerCase() === 'api.deepseek.com';
-  } catch {
-    return false;
-  }
-}
 
 function trimEnv(config: LearningContentConfigReader, key: string): string | undefined {
   const value = config.get<string>(key)?.trim();
@@ -27,25 +19,21 @@ function trimEnv(config: LearningContentConfigReader, key: string): string | und
 }
 
 /**
- * Isolate the three learning surfaces from grading's OPENAI_MODEL.
- * Model never falls back to OPENAI_MODEL. Official DeepSeek host requires a
- * dedicated LEARNING_CONTENT_API_KEY so the grading key is never sent there.
+ * Learning content (guide, collocations, sample essay) and text rewrites share the key,
+ * URL and model of grading, so a key can never be paired with another provider's URL.
+ * The URL is always explicit: without one, the OpenAI SDK reads the environment itself.
  */
 export function resolveLearningContentRuntime(
   config: LearningContentConfigReader,
 ): LearningContentRuntime {
-  const model = trimEnv(config, 'LEARNING_CONTENT_MODEL') || LEARNING_CONTENT_DEFAULT_MODEL;
-  const baseURL = trimEnv(config, 'LEARNING_CONTENT_BASE_URL') || trimEnv(config, 'OPENAI_BASE_URL');
-  const dedicatedKey = trimEnv(config, 'LEARNING_CONTENT_API_KEY');
-
-  if (isOfficialDeepSeekHost(baseURL) && !dedicatedKey) {
-    throw new Error('LEARNING_CONTENT_API_KEY is required for api.deepseek.com');
-  }
-
-  const apiKey = dedicatedKey || trimEnv(config, 'OPENAI_API_KEY');
+  const apiKey = trimEnv(config, 'OPENAI_API_KEY');
   if (!apiKey) {
-    throw new Error('LEARNING_CONTENT_API_KEY or OPENAI_API_KEY is required');
+    throw new Error('OPENAI_API_KEY is required for learning content and text rewrites');
   }
 
-  return { model, apiKey, baseURL };
+  return {
+    model: trimEnv(config, 'OPENAI_MODEL') || LEARNING_CONTENT_DEFAULT_MODEL,
+    apiKey,
+    baseURL: trimEnv(config, 'OPENAI_BASE_URL') || OFFICIAL_OPENAI_BASE_URL,
+  };
 }

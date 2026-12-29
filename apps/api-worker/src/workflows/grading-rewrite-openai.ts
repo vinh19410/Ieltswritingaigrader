@@ -54,21 +54,8 @@ export function resolveVisionCredentials(env: OpenAiOnlyEnv): OpenAiCredentials 
   };
 }
 
-/**
- * For rewriting an essay without an image. The learning-content key and URL only work as a pair:
- * filling a missing half from OPENAI_* would send a key to another provider.
- */
+/** For rewriting an essay without an image: the same key and URL as grading. */
 function resolveTextRewriteCredentials(env: OpenAiOnlyEnv): OpenAiCredentials {
-  const learningKey = env.LEARNING_CONTENT_API_KEY?.trim();
-  const learningBaseUrl = env.LEARNING_CONTENT_BASE_URL?.trim();
-  if (learningKey && learningBaseUrl) return { apiKey: learningKey, baseURL: learningBaseUrl };
-  if (learningKey) {
-    throw new Error('LEARNING_CONTENT_BASE_URL is required when LEARNING_CONTENT_API_KEY is set');
-  }
-  if (learningBaseUrl) {
-    throw new Error('LEARNING_CONTENT_API_KEY is required when LEARNING_CONTENT_BASE_URL is set');
-  }
-
   const apiKey = env.OPENAI_API_KEY?.trim();
   if (!apiKey) throw new Error('OPENAI_API_KEY is required for rewrite');
   return { apiKey, baseURL: env.OPENAI_BASE_URL?.trim() || OFFICIAL_OPENAI_BASE_URL };
@@ -97,7 +84,7 @@ export async function runRewriteOpenAi(
   const sharedModel = env.OPENAI_MODEL?.trim() || DEFAULT_GRADING_MODEL;
   const model = hasVisual
     ? env.OPENAI_VISION_MODEL?.trim() || env.OPENAI_MODEL_TASK1?.trim() || sharedModel
-    : env.LEARNING_CONTENT_MODEL?.trim() || sharedModel;
+    : sharedModel;
 
   let aiText: string;
   let usage: TokenUsageSummary;
