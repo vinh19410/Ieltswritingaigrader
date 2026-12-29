@@ -16,35 +16,21 @@ export function isReusableWritingQuestionsKey(key: string): boolean {
   return key.length > R2_KEY_PREFIX.length + 1;
 }
 
-function resolveUploadKey(input: {
-  r2PublicUrlPrefix: string;
-  existingImageUrl?: string;
-  questionId?: string;
-  ext: string;
-}): string {
-  const existing = input.existingImageUrl?.trim() ?? '';
-  if (input.r2PublicUrlPrefix.length > 0 && existing.startsWith(`${input.r2PublicUrlPrefix}/`)) {
-    const candidateKey = existing.slice(input.r2PublicUrlPrefix.length + 1);
-    if (isReusableWritingQuestionsKey(candidateKey)) {
-      return candidateKey;
-    }
+/**
+ * Every upload gets its own key. Browsers, the CDN and the AI provider cache images by address,
+ * so overwriting an object would keep serving the replaced image.
+ */
+function createUploadKey(questionId: string | undefined, ext: string): string {
+  if (questionId && !SAFE_QUESTION_ID_RE.test(questionId)) {
+    throw new HTTPException(400, { message: 'questionId không hợp lệ' });
   }
-
-  if (input.questionId !== undefined && input.questionId !== '') {
-    if (!SAFE_QUESTION_ID_RE.test(input.questionId)) {
-      throw new HTTPException(400, { message: 'questionId không hợp lệ' });
-    }
-    return `${R2_KEY_PREFIX}/manual/${input.questionId}.${input.ext}`;
-  }
-
-  return `${R2_KEY_PREFIX}/manual/tmp-${crypto.randomUUID()}.${input.ext}`;
+  return `${R2_KEY_PREFIX}/manual/${questionId || 'tmp'}-${crypto.randomUUID()}.${ext}`;
 }
 
 export async function uploadAdminQuestionImageToR2(
   env: Pick<WorkerEnv, 'R2_BUCKET' | 'R2_PUBLIC_URL'>,
   params: {
     file: File;
-    existingImageUrl?: string;
     questionId?: string;
   },
 ): Promise<AdminQuestionUploadImageResponse> {
@@ -58,12 +44,7 @@ export async function uploadAdminQuestionImageToR2(
     throw new HTTPException(503, { message: 'R2_PUBLIC_URL is not configured' });
   }
 
-  const key = resolveUploadKey({
-    r2PublicUrlPrefix,
-    existingImageUrl: params.existingImageUrl,
-    questionId: params.questionId,
-    ext: image.ext,
-  });
+  const key = createUploadKey(params.questionId, image.ext);
 
   await env.R2_BUCKET.put(key, image.bytes, {
     httpMetadata: { contentType: image.mime },

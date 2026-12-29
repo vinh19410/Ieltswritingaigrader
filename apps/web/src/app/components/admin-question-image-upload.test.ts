@@ -46,7 +46,7 @@ describe("validateAdminQuestionImageFile", () => {
   });
 });
 
-describe("toUpdatePayload sourceImageUrl clear", () => {
+describe("toUpdatePayload image fields", () => {
   const values = {
     ...EMPTY_QUESTION_FORM_VALUES,
     title: "T",
@@ -54,13 +54,15 @@ describe("toUpdatePayload sourceImageUrl clear", () => {
     imageUrl: "https://r2.example.com/writing-questions/a.png",
   };
 
-  it("omits sourceImageUrl when no manual upload", () => {
+  it("leaves the image out when none was uploaded, so an old form cannot put a replaced image back", () => {
     const body = toUpdatePayload(values);
+    assert.equal(Object.hasOwn(body, "imageUrl"), false);
     assert.equal(Object.hasOwn(body, "sourceImageUrl"), false);
   });
 
-  it("sends sourceImageUrl: null after manual upload (revert-hazard fix)", () => {
+  it("sends the new image and sourceImageUrl: null after a manual upload", () => {
     const body = toUpdatePayload(values, { didManualUpload: true });
+    assert.equal(body.imageUrl, values.imageUrl);
     assert.equal(body.sourceImageUrl, null);
   });
 });
