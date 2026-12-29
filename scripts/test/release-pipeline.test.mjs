@@ -188,7 +188,7 @@ async function releaseWeb(t, over = {}) {
     const line = [command, ...args].join(' ');
     if (line === 'git rev-parse HEAD') return { code: 0, stdout: `${HEAD}\n` };
     calls.push(line);
-    if (line.endsWith('@writebuddy/web build')) {
+    if (line === 'pnpm --filter @writebuddy/web... build') {
       mkdirSync(dist, { recursive: true });
       for (const name of ['index.html', '404.html']) writeFileSync(path.join(dist, name), WEB_PAGE);
       writeFileSync(path.join(dist, '_redirects'), '');
