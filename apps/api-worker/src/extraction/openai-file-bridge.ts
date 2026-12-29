@@ -1,6 +1,7 @@
 import { HTTPException } from 'hono/http-exception';
 import { UPLOAD_PRESIGN_MAX_BYTES } from '@writebuddy/contracts';
-import OpenAI, { toFile } from 'openai';
+import type OpenAI from 'openai';
+import { toFile } from 'openai';
 import type { WorkerEnv } from '../env';
 import type { WorkerDeps } from '../types';
 import {
@@ -8,6 +9,7 @@ import {
   isLocalDevEnabled,
   readBoundedStream,
 } from '../utils/local-dev';
+import { createWorkerOpenAi } from '../utils/openai-client';
 import { DOCX_MAX_EXTRACTED_CHARS } from './docx-stream-extractor';
 import {
   createR2PresignedGetUrl,
@@ -29,7 +31,6 @@ export {
   type ExtractFromR2Input,
 } from './r2-upload-validator';
 
-const OFFICIAL_OPENAI_BASE_URL = 'https://api.openai.com/v1';
 const EXTRACTION_DEFAULT_MODEL = 'gpt-6-luna';
 const EXTRACTION_MAX_COMPLETION_TOKENS = 8_000;
 const EXTRACTION_TIMEOUT_MS = 120_000;
@@ -51,12 +52,12 @@ function createExtractionOpenAi(env: ExtractionEnv, deps?: Pick<WorkerDeps, 'fet
   }
   return {
     model: env.OPENAI_MODEL?.trim() || EXTRACTION_DEFAULT_MODEL,
-    client: new OpenAI({
+    client: createWorkerOpenAi({
       apiKey,
-      baseURL: env.OPENAI_BASE_URL?.trim() || OFFICIAL_OPENAI_BASE_URL,
+      baseURL: env.OPENAI_BASE_URL,
       maxRetries: 0,
       timeout: EXTRACTION_TIMEOUT_MS,
-      ...(deps?.fetchFn ? { fetch: deps.fetchFn } : {}),
+      fetchFn: deps?.fetchFn,
     }),
   };
 }
@@ -178,8 +179,7 @@ export async function extractBinaryViaOpenAi(
   env: ExtractionEnv,
   deps?: Pick<WorkerDeps, 'fetchFn' | 'extractViaOpenAiFileBridge'>,
 ): Promise<string> {
-  if (input.contentType.startsWith('image/')) {
-    return extractImageViaPresignedGet(input, env, deps);
-  }
-  return extractPdfViaOpenAiFiles(input, env, deps);
+  return input.contentType.startsWith('image/')
+    ? extractImageViaPresignedGet(input, env, deps)
+    : extractPdfViaOpenAiFiles(input, env, deps);
 }

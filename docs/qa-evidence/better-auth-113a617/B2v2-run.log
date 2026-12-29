@@ -1,0 +1,4 @@
+B2v2-_full-test {"route":"/full-test","pre":"/full-test","after":"/sign-in","hasReturnUrl":false,"status":"PASS","durationSec":14}
+B2v2-_full-test_results {"route":"/full-test/results","pre":"/full-test/results","after":"/sign-in","hasReturnUrl":false,"status":"PASS","durationSec":18}
+B2v2-control-revoked-full-test {"pre":"/full-test","revokeStatus":200,"tokenFound":true,"after":"/sign-in?returnUrl=%2Ffull-test","hasReturnUrl":true,"status":"PASS (control: returnUrl kept)","durationSec":11}
+pageErrors 0

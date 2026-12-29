@@ -7,7 +7,7 @@ Tài liệu vận hành thực chiến cho operator WriteBuddy khi migrate hệ 
 ## 1. Tổng Quan Kiến Trúc Bảo Trì 2 Lớp
 
 Hệ thống WriteBuddy hiện tại gồm:
-- **Frontend (`apps/web`)**: Static Vite SPA triển khai trên **Cloudflare Workers Static Assets** (`apps/web/wrangler.toml`: `name = "writebuddy"`, `directory = "dist"`, `not_found_handling = "single-page-application"`). Worker đang phục vụ `writebuddy.io.vn` là `write-buddy`, **khác** tên trong file này; xem cổng 3 ở [mục 5.1](#51-cổng-tiền-điều-kiện-pre-cutover-gates). Tên Worker `writebuddy` ở các mục dưới là theo file cấu hình.
+- **Frontend (`apps/web`)**: Static Vite SPA triển khai trên **Cloudflare Workers Static Assets** (`apps/web/cloudflare.config.ts`: `name = "write-buddy"`, `notFoundHandling = "404-page"`; các route nằm trong `apps/web/public/_redirects`). Đây là Worker đang phục vụ `writebuddy.io.vn`; xem cổng 3 ở [mục 5.1](#51-cổng-tiền-điều-kiện-pre-cutover-gates). Các mục dưới còn ghi tên Worker cũ `writebuddy` và file cũ `apps/web/wrangler.toml`; hiểu là `write-buddy` và `cloudflare.config.ts`.
 - **Backend (`apps/api`)**: NestJS API chạy trong Docker Compose tại `/opt/writebuddy` trên **VPS `116.118.9.81`** (`127.0.0.1:9001`), đứng sau **Caddy v2** (`api.writebuddy.io.vn`) và đang chuyển dần sang Cloudflare. API này xác thực bằng **Clerk**.
 - **Backend mới (`apps/api-worker`)**: Hono + Cloudflare D1, xác thực bằng **Better Auth**, chưa phục vụ production. Web trên nhánh hiện tại chỉ đăng nhập được với API này.
 
@@ -259,28 +259,20 @@ Sau quyết định kiến trúc clean-slate (chỉ giữ lại dữ liệu `wri
 ### 5.1. Cổng Tiền Điều Kiện (Pre-cutover Gates)
 
 1. **Provision tài nguyên Cloudflare thật (Staging & Prod):** Tạo D1 (`apac` primary), KV (`LEADERBOARD_KV`), R2 (`R2_BUCKET`), Queues (`writebuddy-events-*` & `writebuddy-events-dlq-*`), Durable Objects (`PaymentSessionDO`), Workflows (`GradingWorkflow`, `RemoveWatermarkWorkflow`), thay thế toàn bộ placeholder `00000000-...` trong `apps/api-worker/wrangler.toml` và nạp đầy đủ secrets qua `wrangler secret put` (đối chiếu [`apps/api-worker/README.md`](../apps/api-worker/README.md)).
-2. **KHÔNG deploy web mới trước khi chuyển API, và không merge `develop` → `main` sớm.** Khóa merge bắt đầu từ lúc Better Auth vào `develop` và kéo dài tới bước 6 của [mục 5.3](#53-chuyển-mạch-active_backend--hono--rollback). Lý do: web production có vẻ tự deploy sau khi merge vào `main` (3/3 lần có đổi `apps/web` được deploy sau 1–3 phút), còn API production vẫn là Clerk. Repo không có workflow deploy web và chưa đọc được cấu hình build trên Cloudflare, nên phải coi là có tự deploy.
-3. **Chủ dự án chốt đích deploy web.** Ba nơi đang ghi ba đích khác nhau:
-
-   | Nguồn | Đích |
-   | --- | --- |
-   | Production thật (`writebuddy.io.vn`, tra Cloudflare ngày 2026-12-24) | Worker `write-buddy` |
-   | `pnpm deploy:web` | Pages project `writebuddy` |
-   | `apps/web/wrangler.toml` | Worker `writebuddy` |
-
-   Chưa rõ Pages project và Worker tên `writebuddy` còn tồn tại hay không. Chưa chốt xong thì không chạy cutover: `pnpm deploy:web` có thể báo thành công mà production không đổi.
+2. **KHÔNG deploy web mới trước khi chuyển API, và không merge `develop` → `main` sớm.** Khóa merge bắt đầu từ lúc Better Auth vào `develop` và kéo dài tới bước 6 của [mục 5.3](#53-chuyển-mạch-active_backend--hono--rollback). Lý do: web production có vẻ tự deploy sau khi merge vào `main` (3/3 lần có đổi `apps/web` được deploy sau 1–3 phút), còn API production vẫn là Clerk. Không workflow nào trong repo tự deploy web khi merge (`Deploy production` chạy tay), còn Workers Builds của Cloudflare thì đã từng (xem ý 3). Chưa đọc được cấu hình build trên Cloudflare, nên phải coi là có tự deploy.
+3. **Đích deploy web đã chốt (2026-12-26): Worker `write-buddy`**, đúng Worker đang phục vụ `writebuddy.io.vn`. `apps/web/cloudflare.config.ts` và workflow `Deploy production` cùng nhắm đích này. `pnpm deploy:web` cũng đưa thẳng lên Worker này nhưng bỏ qua bước duyệt và bước kiểm tra bản build, nên không dùng. Nếu Worker `write-buddy` đang nối Git trên Cloudflare (Workers Builds), phải ngắt trước cutover; nếu không, mỗi lần merge vào `main` sẽ deploy đè lên bản đã duyệt. Lần build gần nhất thấy được là ngày 18/12/2026 (check `Workers Builds: write-buddy` ở commit `2e7be4c`). Nếu chưa ngắt được, lệnh build trên Cloudflare phải là `pnpm --filter @writebuddy/web... build` hoặc `pnpm build`, chạy từ thư mục gốc; thiếu `...` thì build lỗi vì chưa có `contracts`.
 4. **Chuẩn bị xong phần đăng nhập** (chỉ tên biến; giá trị nằm trong kho secret, không ghi vào repo):
 
    | Nơi đặt | Bắt buộc | Tùy lựa chọn |
    | --- | --- | --- |
-   | `apps/api-worker` | `BETTER_AUTH_SECRET` (từ 32 ký tự, khác Staging), `BETTER_AUTH_URL`, `WEB_APP_ORIGIN`, `CORS_ORIGIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `TURNSTILE_SECRET_KEY`, `ADMIN_USER_IDS` (đặt ở bước 7) | `AUTH_REQUIRE_EMAIL_VERIFICATION`, `CONTENT_EDITOR_USER_IDS`, `DISCORD_WEBHOOK_URL` |
+   | `apps/api-worker` | `BETTER_AUTH_SECRET` (từ 32 ký tự, khác Staging), `BETTER_AUTH_URL`, `WEB_APP_ORIGIN`, `CORS_ORIGIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `EMAIL_FROM`, `TURNSTILE_SECRET_KEY`, `ADMIN_USER_IDS` (đặt ở bước 7) | `AUTH_REQUIRE_EMAIL_VERIFICATION`, `CONTENT_EDITOR_USER_IDS`, `DISCORD_WEBHOOK_URL` |
    | Build `apps/web` | `VITE_API_URL`, `VITE_GOOGLE_SIGN_IN_ENABLED=true`, `VITE_TURNSTILE_SITE_KEY` | |
    | Chỉ lúc chạy chốt khi đang bảo trì | `WEB_AUTH_GUARD_API_URL` | |
    | `deploy/maintenance` | `BYPASS_IPS` có IP của người vận hành | |
 
-   Code vẫn chạy khi thiếu Google, Resend hoặc Turnstile, nhưng production cần đủ. Các việc phải xong trước:
+   Code vẫn chạy khi thiếu Google, `EMAIL_FROM` hoặc Turnstile, nhưng production cần đủ. Các việc phải xong trước:
    - **Google OAuth:** tạo client với redirect URI `https://api.writebuddy.io.vn/api/auth/callback/google`. Thiếu `VITE_GOOGLE_SIGN_IN_ENABLED=true` thì web ẩn nút Google.
-   - **Resend:** tạo khóa và xác minh tên miền gửi. Thiếu khóa thì email đặt lại mật khẩu bị bỏ qua, chỉ có cảnh báo trong log.
+   - **Cloudflare Email Service:** làm đủ các bước ở [deployment guide](./deployment-guide.md#email-cloudflare-email-service). Thiếu `EMAIL_FROM` thì email đặt lại mật khẩu bị bỏ qua, chỉ có cảnh báo trong log. Có `EMAIL_FROM` mà domain chưa bật thì email nằm trong DLQ.
    - **Turnstile:** site key ở web và secret ở API phải bật cùng lúc. Chỉ đặt secret thì đăng ký và quên mật khẩu bị từ chối.
    - **`WEB_APP_ORIGIN`** phải đúng origin mà người dùng mở web. API gửi kết quả đăng nhập Google về đó và từ chối yêu cầu đặt lại mật khẩu đến từ origin khác.
    - **Xác minh email:** chủ dự án quyết có bật `AUTH_REQUIRE_EMAIL_VERIFICATION=true` hay không. Mặc định tắt, khi đó ai cũng đăng ký được bằng email của người khác.
@@ -299,7 +291,8 @@ Sau quyết định kiến trúc clean-slate (chỉ giữ lại dữ liệu `wri
 8. **Đối chiếu cấu hình Worker production** (ba mục đầu từng sai trên Staging ngày 2026-12-24):
    - **R2:** bucket gắn với `R2_BUCKET` phải đúng là bucket mà `cms.writebuddy.io.vn` phục vụ, và `R2_PUBLIC_URL` trỏ về đó. Sai thì tải ảnh lên báo thành công nhưng ảnh trả 404.
    - **SePay:** đã đặt `SEPAY_BANK_CODE` và `SEPAY_ACCOUNT_NUMBER`. Thiếu thì API không báo lỗi nhưng QR thanh toán không hiện.
-   - **AI:** khóa đang dùng gọi được model `deepseek-v4-flash` (mặc định khi không đặt `LEARNING_CONTENT_MODEL`). Không gọi được thì hướng dẫn viết, collocation và bài mẫu trả 503.
+   - **AI:** `OPENAI_API_KEY` gọi được model trong `OPENAI_MODEL` (mặc định `gpt-6-luna`) tại `OPENAI_BASE_URL`. Chấm bài, hướng dẫn viết, collocation, bài mẫu và viết lại bài đều dùng chung. Không gọi được thì các tính năng này lỗi. Đặt cả ba dưới dạng Secret, vì `cf deploy` xóa biến thường chỉ đặt trên Dashboard.
+   - **Biến AI cũ:** không cần đặt `LEARNING_CONTENT_*`; Worker không còn đọc các biến này.
    - **Paywall:** kiểm tra bản web production hiện tại có build với `VITE_PAYWALL_DISABLED=true` không, rồi build bản mới cùng giá trị. Biến này chỉ có tác dụng lúc build.
 
 ### 5.2. Quy Trình Clean-Slate Questions-Only ETL
@@ -379,6 +372,11 @@ Web hiện tại đăng nhập bằng Better Auth của `apps/api-worker`; API t
 
 Chỉ bắt đầu khi mọi cổng ở [mục 5.1](#51-cổng-tiền-điều-kiện-pre-cutover-gates) đã đạt.
 
+> [!TIP]
+> **Bước 3, 4 và 6 có thể chạy bằng một lần [`Deploy production`](./deployment-guide.md#staging-and-production-releases)** thay cho lệnh tay. Sau bước 1 và 2, đặt biến repo `PRODUCTION_CLOUDFLARE_ENABLED=true`, chạy workflow với tag đã qua Staging rồi duyệt.
+>
+> Trong lúc bảo trì, địa chỉ công khai trả header `X-WriteBuddy-Maintenance: 1`, nên chốt Better Auth hỏi thẳng host riêng của API mới và web được deploy luôn, **trước** bước 5. Vì vậy phải làm xong bước 5 rồi mới tắt bảo trì; nếu không, web mới sẽ gọi vào API Clerk và không ai đăng nhập được. Nếu chạy workflow khi chưa bật bảo trì, chốt dừng trước bước web: khi đó API mới đã được deploy nhưng chưa nhận traffic.
+
 1. **Bật bảo trì** `scope: "all"` theo giai đoạn T-0 ở mục 2, và giữ nguyên tới bước 8.
 2. **Sao lưu D1** ra file ngoài repo, đồng thời ghi lại bookmark:
    ```bash
@@ -403,7 +401,7 @@ Chỉ bắt đầu khi mọi cổng ở [mục 5.1](#51-cổng-tiền-điều-ki
    - Chạy `npx wrangler deploy` trong `deploy/maintenance`. File này đang để `MAINTENANCE_MODE = "false"`: nếu không dùng KV để bật bảo trì, đổi thành `"true"` trước khi deploy, nếu không lệnh này mở hệ thống sớm.
    - Kiểm tra route: `GET https://api.writebuddy.io.vn/_maintenance/status` phải trả JSON có `"maintenance":true`. Đường dẫn này do Worker bảo trì trả lời.
    - Từ một IP trong `BYPASS_IPS`, `GET https://api.writebuddy.io.vn/api/auth/ok` phải trả `{"ok":true}`.
-6. **Deploy web qua chốt chặn**, tới đích đã chốt ở cổng 3 của mục 5.1. Chạy từ thư mục gốc của repo, trong **cùng một shell**, để chốt và bản build dùng chung bộ biến:
+6. **Deploy web qua chốt chặn**, tới Worker `write-buddy`. Chạy từ thư mục gốc của repo, trong **cùng một shell**, để chốt và bản build dùng chung bộ biến:
    ```bash
    export VITE_API_URL="https://api.writebuddy.io.vn"
    export WEB_AUTH_GUARD_API_URL="<origin riêng của API Worker>"
@@ -414,20 +412,15 @@ Chỉ bắt đầu khi mọi cổng ở [mục 5.1](#51-cổng-tiền-điều-ki
    export VITE_MAINTENANCE_MODE="false"
 
    # Chốt đạt mới build
-   node scripts/check-web-auth-backend.mjs && pnpm --filter @writebuddy/web build
+   node scripts/check-web-auth-backend.mjs && pnpm --filter @writebuddy/web... build
    ```
-   Cả hai lệnh đạt mới deploy `apps/web/dist`. Đích **chưa được chủ dự án chốt**; dùng đúng một lệnh, theo loại của đích:
+   Cả hai lệnh đạt mới deploy `apps/web/dist`. **Lệnh dưới đây đã cũ:** `apps/web/wrangler.toml` không còn, phải thay trước khi chuyển (issue #360).
    ```bash
-   # Đích là Worker
-   (cd apps/web && npx wrangler deploy --name "<đích web đã chốt ở mục 5.1>")
-
-   # Đích là Pages project
-   npx wrangler pages deploy apps/web/dist --project-name "<đích web đã chốt ở mục 5.1>" --branch "<nhánh production của project>"
+   (cd apps/web && npx wrangler deploy --name write-buddy)
    ```
-   - **Không dùng `pnpm deploy:web` lúc này:** lệnh đó nhắm Pages project `writebuddy`, không phải Worker `write-buddy` đang phục vụ `writebuddy.io.vn`.
-   - Luôn truyền `--name` khi đích là Worker; thiếu nó, Wrangler dùng tên `writebuddy` trong `apps/web/wrangler.toml`.
+   - **Không dùng `pnpm deploy:web`:** lệnh đó deploy ngay lên Worker `write-buddy` đang phục vụ `writebuddy.io.vn` mà không kiểm tra bản build gọi API nào.
 
-   Nếu xác nhận được web tự deploy sau khi merge vào `main` thì chính lần merge `develop` → `main` là bước này, thay cho các lệnh trên: chỉ merge ở đây, và khai báo trước cả bộ biến trên trong biến build của Cloudflare. Thiếu `WEB_AUTH_GUARD_API_URL` thì chốt sẽ dừng bản build vì API đang bảo trì. Merge này cũng kích hoạt `deploy-api.yml` (có đổi `packages/**`, `package.json`, `pnpm-lock.yaml`), tức deploy lại API Clerk trên VPS.
+   Nếu xác nhận được web tự deploy sau khi merge vào `main` thì chính lần merge `develop` → `main` là bước này, thay cho các lệnh trên: chỉ merge ở đây, khai báo trước cả bộ biến trên trong biến build của Cloudflare, và kiểm tra lệnh build ở đó theo mục 5.1. Thiếu `WEB_AUTH_GUARD_API_URL` thì chốt sẽ dừng bản build vì API đang bảo trì.
 7. **Thử trên trình duyệt thật từ một IP trong `BYPASS_IPS`:** đăng ký, đăng nhập, đăng xuất, quên mật khẩu tới hộp thư thật, Google, chấm một bài.
    - Cookie và header bypass **không** dùng được cho việc này: web gọi API với `credentials: 'omit'`, và Worker bảo trì trả lời preflight `OPTIONS` trước khi xét hai cách bypass đó.
    - `BYPASS_IPS` chỉ đọc từ `wrangler.toml`; đặt trong KV không có tác dụng.
@@ -449,7 +442,7 @@ Chốt gọi `GET <VITE_API_URL>/api/auth/ok` và chỉ cho qua khi nhận HTTP 
 | --- | --- |
 | `pnpm deploy:web` | Luôn luôn, trước khi build |
 | `pnpm build` ở thư mục gốc | Khi `CF_PAGES_BRANCH` hoặc `WORKERS_CI_BRANCH` là `main` |
-| `pnpm --filter @writebuddy/web build` | Khi `CF_PAGES_BRANCH` hoặc `WORKERS_CI_BRANCH` là `main` |
+| `pnpm --filter @writebuddy/web... build` | Khi `CF_PAGES_BRANCH` hoặc `WORKERS_CI_BRANCH` là `main` |
 | `turbo run build --filter=@writebuddy/web` | Khi `CF_PAGES_BRANCH` hoặc `WORKERS_CI_BRANCH` là `main`, nhờ task `@writebuddy/web#build` trong `turbo.json` khai báo hai biến này và `WEB_AUTH_GUARD_API_URL`. Bỏ khai báo thì Turbo lọc mất biến và chốt không chạy. Nếu Turbo lấy lại bản build từ cache, chốt cũng không chạy lại |
 | `vite build` hoặc `wrangler deploy` chạy tay trong `apps/web` | **Không chạy.** Hai lệnh này đi vòng qua chốt |
 

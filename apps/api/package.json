@@ -17,7 +17,7 @@
     "crawl:writing-questions": "nest start --entryFile cli -- crawl-writing-questions",
     "test:writing-questions-importer": "node --test dist/writing-question-importer/*.test.js",
     "typecheck": "tsc --noEmit",
-    "test": "pnpm --filter @writebuddy/contracts build && pnpm --filter @writebuddy/domain build && node --import tsx --test src/admin/*.test.ts src/app.controller.test.ts src/app-module-crons.test.ts src/auth/*.test.ts src/feedback/*.test.ts src/grading/*.test.ts src/grading/*.spec.ts src/grading-evals/*.test.ts src/ielts-writing-framework/*.test.ts src/ai-usage-log/*.test.ts src/leaderboard/*.test.ts src/notification/*.test.ts src/onboarding/*.test.ts src/payment/*.test.ts src/quota/*.test.ts src/shared-submissions/*.test.ts src/submissions/*.test.ts src/subscription/*.test.ts src/tracking/*.test.ts src/user-settings/*.test.ts src/vocabulary/*.test.ts src/writing-questions/*.test.ts src/commands/*.test.ts src/writing-question-crawler/*.test.ts src/writing-question-importer/*.test.ts src/scripts/*.test.ts src/telemetry/*.test.ts",
+    "test": "node --import tsx --test src/admin/*.test.ts src/app.controller.test.ts src/app-module-crons.test.ts src/auth/*.test.ts src/feedback/*.test.ts src/grading/*.test.ts src/grading/*.spec.ts src/grading-evals/*.test.ts src/ielts-writing-framework/*.test.ts src/ai-usage-log/*.test.ts src/leaderboard/*.test.ts src/notification/*.test.ts src/onboarding/*.test.ts src/payment/*.test.ts src/quota/*.test.ts src/shared-submissions/*.test.ts src/submissions/*.test.ts src/subscription/*.test.ts src/tracking/*.test.ts src/user-settings/*.test.ts src/vocabulary/*.test.ts src/writing-questions/*.test.ts src/commands/*.test.ts src/writing-question-crawler/*.test.ts src/writing-question-importer/*.test.ts src/scripts/*.test.ts src/telemetry/*.test.ts",
     "seed:vocabulary": "npx tsx --env-file .env src/scripts/seed-vocabulary-cache.ts",
     "migrate:vocabulary-cache": "tsx --env-file .env src/scripts/migrate-vocabulary-cache-phonetic.ts",
     "migrate:writing-questions-dev-to-prod": "tsx --env-file-if-exists=.env --env-file-if-exists=../../.env src/scripts/migrate-writing-questions-dev-to-prod.ts",
@@ -50,7 +50,6 @@
     "openai": "^5.8.0",
     "p-limit": "^7.3.0",
     "reflect-metadata": "^0.2.2",
-    "resend": "^6.12.4",
     "rxjs": "^7.8.2",
     "zod": "^4.4.3"
   },

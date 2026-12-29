@@ -1,0 +1,46 @@
+{
+  "before": {
+    "users": 12,
+    "accounts": 12,
+    "sessions": 13,
+    "users_with_A_email": 1,
+    "sessions_of_A": 0
+  },
+  "api_dup_signup": {
+    "status": 422,
+    "body": "{\"message\":\"User already exists. Use another email.\",\"code\":\"USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL\"}"
+  },
+  "after_api_dup": {
+    "users": 12,
+    "accounts": 12,
+    "sessions": 13,
+    "users_with_A_email": 1,
+    "sessions_of_A": 0
+  },
+  "api_signin_newpw": {
+    "status": 401
+  },
+  "api_signin_oldpw": {
+    "status": 200
+  },
+  "after_signins": {
+    "users": 12,
+    "accounts": 12,
+    "sessions": 14,
+    "users_with_A_email": 1,
+    "sessions_of_A": 1
+  },
+  "ui_dup_url": "http://localhost:9000/sign-up",
+  "ui_dup_text": [
+    "Email này đã được sử dụng.",
+    "Đã có tài khoản? Đăng nhập"
+  ],
+  "ui_dup_has_session": false,
+  "after_ui": {
+    "users": 12,
+    "accounts": 12,
+    "sessions": 14,
+    "users_with_A_email": 1,
+    "sessions_of_A": 1
+  }
+}

@@ -1,0 +1,13 @@
+C6a {"returnUrl":"//example.com","preVisit":null,"urlAfterPreVisit":null,"dest":"/questions","reached":true,"reachedMs":397,"finalUrl":"/questions","navTimeline":["/sign-in?returnUrl=%2F%2Fexample.com","/questions"],"spaTimeline":["/sign-in?returnUrl=%2F%2Fexample.com","/questions"],"questionsVisited":true,"heldChunks":0,"heldChunkNames":[],"bodyChars":700,"externalRequests":0,"status":"PASS","durationSec":5}
+C6b {"returnUrl":"https://example.com","preVisit":null,"urlAfterPreVisit":null,"dest":"/questions","reached":true,"reachedMs":422,"finalUrl":"/questions","navTimeline":["/sign-in?returnUrl=https%3A%2F%2Fexample.com","/questions"],"spaTimeline":["/sign-in?returnUrl=https%3A%2F%2Fexample.com","/questions"],"questionsVisited":true,"heldChunks":0,"heldChunkNames":[],"bodyChars":700,"externalRequests":0,"status":"PASS","durationSec":5}
+DONE {
+  C1: 'PASS',
+  C2: 'PASS',
+  C3: 'PASS',
+  C4: 'FAIL',
+  C5: 'PASS',
+  C6a: 'PASS',
+  C6b: 'PASS',
+  C7: 'PASS',
+  D: 'PASS'
+}

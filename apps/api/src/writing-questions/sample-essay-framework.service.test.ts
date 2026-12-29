@@ -169,7 +169,7 @@ describe('SampleEssayFrameworkService', () => {
     };
     const service = new SampleEssayFrameworkService(
       db as never,
-      testConfig({ LEARNING_CONTENT_MODEL: 'test-model' }) as never,
+      testConfig({ OPENAI_MODEL: 'test-model' }) as never,
       { logUsageAsync: async () => { logged = true; } } as never,
       ...depStubs(),
     );
@@ -186,62 +186,8 @@ describe('SampleEssayFrameworkService', () => {
     assert.doesNotMatch(JSON.stringify(request?.messages), /image_url/);
     assert.match(JSON.stringify(request?.messages), /untrusted-visual-inventory/);
     assert.equal(request?.model, 'test-model');
+    assert.equal(request?.max_completion_tokens, 8000);
     assert.match(JSON.stringify(updates[0]?.update), /sampleEssayFrameworks\.v1/u);
-  });
-
-  it('flattens Task 1 visual and uses official token fields on api.deepseek.com', async () => {
-    const questionId = new ObjectId();
-    const question = {
-      _id: questionId,
-      task: 'task1',
-      type: 'line graph',
-      title: 'Chart',
-      prompt: 'Compare the figures.',
-      imageUrl: 'https://cms.youpass.vn/assets/chart.png',
-      status: 'published',
-      visualInventory: T1_INVENTORY,
-      collocationSuggestions: {
-        groups: [],
-        generatedAt: new Date(),
-        version: '2026-08-15-v1',
-        visualContentHash: 'inv-hash',
-      },
-    };
-    const db = {
-      collection() {
-        return {
-          findOne: () => Promise.resolve(question),
-          updateOne: () => Promise.resolve({ matchedCount: 1 }),
-        };
-      },
-    };
-    const service = new SampleEssayFrameworkService(
-      db as never,
-      testConfig({
-        LEARNING_CONTENT_BASE_URL: 'https://api.deepseek.com',
-        LEARNING_CONTENT_API_KEY: 'sk-deepseek',
-      }) as never,
-      { logUsageAsync: async () => {} } as never,
-      ...depStubs(),
-    );
-    let request: Record<string, unknown> | undefined;
-    stubModel(service, async (value) => {
-      request = value;
-      return buildTask1Response();
-    });
-
-    await service.prewarmQuestion(questionId.toString(), 'v1');
-
-    assert.doesNotMatch(JSON.stringify(request?.messages), /image_url/);
-    assert.match(JSON.stringify(request?.messages), /untrusted-visual-inventory/);
-    const messages = (request?.messages ?? []) as Array<{ content: unknown }>;
-    for (const message of messages) {
-      assert.equal(typeof message.content, 'string');
-    }
-    assert.equal(request?.max_tokens, 8000);
-    assert.equal(request?.max_completion_tokens, undefined);
-    assert.deepEqual(request?.thinking, { type: 'disabled' });
-    assert.equal(request?.model, 'deepseek-v4-flash');
   });
 
   it('skips a staged entry when framework and semantic source identity match', async () => {

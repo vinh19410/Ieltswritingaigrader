@@ -1,0 +1,14 @@
+B1 {"heldRequests":1,"heldPostSeen":true,"tab1UrlBeforeRelease":"http://localhost:9000/sign-in?returnUrl=%2Ffull-test","pollsAfterRelease":1,"tab1UrlAfterLateAnswer":"http://localhost:9000/sign-in?returnUrl=%2Ffull-test","navigatedToResults":false,"markerInStorage":false,"task1ResultInStorage":null,"markerInTab1Dom":false,"status":"PASS","note":"app still polled the grading job 1x after sign-out; the result was not written and the page did not navigate","durationSec":20}
+B2 {"status":"ERROR","error":"page.fill: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('#introduction')\n","durationSec":43}
+B2ctl {"status":"ERROR","error":"page.fill: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('#introduction')\n","durationSec":43}
+B2b {"heldRequests":1,"urlBeforeSignOut":"http://localhost:9000/submit/fallback-task2-public-services?revise=false&fullTestTask2Retry=true","pollsAfterRelease":1,"tab1UrlAfterLateAnswer":"http://localhost:9000/sign-in?returnUrl=%2Fsubmit%2Ffallback-task2-public-services%3FfullTestTask2Retry%3Dtrue","navigatedToResults":false,"task2ResultInStorage":false,"markerInStorage":false,"textareasFilled":4,"status":"PASS","note":"app still polled the grading job 1x after sign-out; the result was not written a
+B8 {"reload":{"url":"http://localhost:9000/full-test","markerInDom":true,"startUnchanged":true,"timerBefore":"59:56","timerAfter":"59:54","countdownSec":2},"fullTestNormal":{"url":"http://localhost:9000/full-test/results","reached":true,"resultsVisible":false},"singleNormal":{"error":"page.fill: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('#introduction')\n","url":"http://localhost:9000/questions","reached":false,"resultsVisible":false},"status":"FAIL","durationSec":56}
+DONE {
+  B1: 'PASS',
+  B1ctl: 'PASS (control: live page delivers result)',
+  B2: 'ERROR',
+  B2ctl: 'ERROR',
+  B2b: 'PASS',
+  B3: 'PASS',
+  B8: 'FAIL'
+}

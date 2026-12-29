@@ -1,0 +1,88 @@
+{
+  "sha": "e2042e2",
+  "results": {
+    "B3": {
+      "blockedWindowMs": 75000,
+      "tab1DoneAfterBlockStartMs": 11559,
+      "tab2Visibility": "busy-loop (main thread blocked)",
+      "freezeEffective": true,
+      "tabs2SawAMarkerBeforeFreeze": true,
+      "bNewTestStoredBeforeWake": true,
+      "tab2UrlAfterWake": "http://localhost:9000/full-test",
+      "tab2ShowsAMarkerAtFirstCheck_beforeStorageEventsRan": true,
+      "aMarkerInStorageAfterWake": false,
+      "bMarkerInStorageAfterWake": true,
+      "tab1ShowsBMarker": true,
+      "sampleAfterWake": [
+        {
+          "t": 0,
+          "innerText": false,
+          "textarea": false,
+          "input": false,
+          "leafText": false
+        },
+        {
+          "t": 1,
+          "innerText": false,
+          "textarea": false,
+          "input": false,
+          "leafText": false
+        },
+        {
+          "t": 2,
+          "innerText": false,
+          "textarea": false,
+          "input": false,
+          "leafText": false
+        },
+        {
+          "t": 3,
+          "innerText": false,
+          "textarea": false,
+          "input": false,
+          "leafText": false
+        },
+        {
+          "t": 4,
+          "innerText": false,
+          "textarea": false,
+          "input": false,
+          "leafText": false
+        },
+        {
+          "t": 5,
+          "innerText": false,
+          "textarea": false,
+          "input": false,
+          "leafText": false
+        },
+        {
+          "t": 6,
+          "innerText": false,
+          "textarea": false,
+          "input": false,
+          "leafText": false
+        },
+        {
+          "t": 7,
+          "innerText": false,
+          "textarea": false,
+          "input": false,
+          "leafText": false
+        }
+      ],
+      "tab2ElementsWithA": [],
+      "tab2TextareaHoldsA": false,
+      "afterTab2Reload": {
+        "url": "http://localhost:9000/questions?tab=full-test",
+        "aInDom": false,
+        "aInStorage": false,
+        "bInStorage": true
+      },
+      "tab2ShowsAMarkerAfterWake": false,
+      "status": "PASS",
+      "durationSec": 101
+    }
+  },
+  "errors": []
+}

@@ -1,0 +1,2 @@
+B1ctl {"heldRequests":1,"heldPostSeen":true,"pollsAfterRelease":1,"reachedResults":true,"status":"PASS (control: live page delivers result)","durationSec":14}
+DONE { B1ctl: 'PASS (control: live page delivers result)' }

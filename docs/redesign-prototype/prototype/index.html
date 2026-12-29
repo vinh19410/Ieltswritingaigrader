@@ -1,0 +1,2687 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WriteBuddy — UI/UX Redesign Interactive Prototype</title>
+<style>
+  /* ==========================================================================
+     WriteBuddy Design Tokens — "Academic Precision meets Friendly Coaching"
+     WCAG AA >= 4.5:1 verified pairs for Light & Dark modes
+     ========================================================================== */
+  :root {
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-essay: "Georgia", "Times New Roman", "Noto Serif", serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* Brand */
+    --brand-50: #EEF2FF;
+    --brand-100: #E0E7FF;
+    --brand-200: #C7D2FE;
+    --brand-500: #6366F1;
+    --brand-600: #4F46E5;
+    --brand-700: #4338CA;
+    --brand-ink: #FFFFFF;
+
+    /* Mascot Accent (Mèo Cam — controlled) */
+    --cat-fur: #FDBA74;
+    --cat-stripe: #F97316;
+    --cat-soft-bg: #FFF7ED;
+    --cat-soft-border: #FED7AA;
+    --cat-soft-ink: #9A3412;
+
+    /* Surfaces & Text (Light) */
+    --bg-canvas: #F8F9FC;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #F1F5F9;
+    --bg-hover: #EEF2F6;
+    --border-subtle: #E2E8F0;
+    --border-strong: #CBD5E1;
+
+    --ink-primary: #0F172A;
+    --ink-secondary: #475569;
+    --ink-muted: #64748B;
+
+    /* Status */
+    --ok-bg: #ECFDF5;
+    --ok-border: #A7F3D0;
+    --ok-ink: #047857;
+    --ok-solid: #10B981;
+
+    --warn-bg: #FFFBEB;
+    --warn-border: #FDE68A;
+    --warn-ink: #B45309;
+    --warn-solid: #F59E0B;
+
+    --err-bg: #FEF2F2;
+    --err-border: #FECACA;
+    --err-ink: #B91C1C;
+    --err-solid: #EF4444;
+
+    /* 4 IELTS Criteria Semantic Tokens (Light — WCAG AA >= 4.5:1) */
+    --tr-bg: #EFF6FF; --tr-bg-active: #DBEAFE; --tr-border: #93C5FD; --tr-ink: #1D4ED8; --tr-solid: #2563EB;
+    --cc-bg: #F5F3FF; --cc-bg-active: #EDE9FE; --cc-border: #C4B5FD; --cc-ink: #6D28D9; --cc-solid: #7C3AED;
+    --lr-bg: #FFFBEB; --lr-bg-active: #FEF3C7; --lr-border: #FCD34D; --lr-ink: #B45309; --lr-solid: #D97706;
+    --gra-bg: #FFF1F2; --gra-bg-active: #FFE4E6; --gra-border: #FDA4AF; --gra-ink: #BE123C; --gra-solid: #E11D48;
+
+    /* Elevation & Radii */
+    --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.12);
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 16px;
+    --r-xl: 20px;
+    --r-full: 9999px;
+  }
+
+  [data-theme="dark"] {
+    --brand-50: rgba(99, 102, 241, 0.16);
+    --brand-100: rgba(99, 102, 241, 0.26);
+    --brand-200: rgba(129, 140, 248, 0.45);
+    --brand-500: #818CF8;
+    --brand-600: #6366F1;
+    --brand-700: #4F46E5;
+
+    --cat-soft-bg: rgba(249, 115, 22, 0.14);
+    --cat-soft-border: rgba(251, 146, 60, 0.35);
+    --cat-soft-ink: #FDBA74;
+
+    --bg-canvas: #0B1120;
+    --bg-surface: #111827;
+    --bg-subtle: #1E293B;
+    --bg-hover: #263349;
+    --border-subtle: #243247;
+    --border-strong: #334155;
+
+    --ink-primary: #F8FAFC;
+    --ink-secondary: #CBD5E1;
+    --ink-muted: #94A3B8;
+
+    --ok-bg: rgba(16, 185, 129, 0.14); --ok-border: rgba(52, 211, 153, 0.35); --ok-ink: #6EE7B7;
+    --warn-bg: rgba(245, 158, 11, 0.15); --warn-border: rgba(251, 191, 36, 0.35); --warn-ink: #FCD34D;
+    --err-bg: rgba(239, 68, 68, 0.15); --err-border: rgba(248, 113, 113, 0.38); --err-ink: #FCA5A5;
+
+    --tr-bg: rgba(37, 99, 235, 0.18); --tr-bg-active: rgba(37, 99, 235, 0.32); --tr-border: #3B82F6; --tr-ink: #93C5FD; --tr-solid: #60A5FA;
+    --cc-bg: rgba(124, 58, 237, 0.18); --cc-bg-active: rgba(124, 58, 237, 0.34); --cc-border: #8B5CF6; --cc-ink: #C4B5FD; --cc-solid: #A78BFA;
+    --lr-bg: rgba(217, 119, 6, 0.18); --lr-bg-active: rgba(217, 119, 6, 0.34); --lr-border: #F59E0B; --lr-ink: #FCD34D; --lr-solid: #FBBF24;
+    --gra-bg: rgba(225, 29, 72, 0.18); --gra-bg-active: rgba(225, 29, 72, 0.34); --gra-border: #F43F5E; --gra-ink: #FDA4AF; --gra-solid: #FB7185;
+
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 20px 44px rgba(0, 0, 0, 0.55);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    background: var(--bg-canvas);
+    color: var(--ink-primary);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  button, input, textarea, select { font-family: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: inherit; text-decoration: none; }
+  :focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* ==========================================================================
+     Prototype Control Bar
+     ========================================================================== */
+  .proto-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: #0F172A;
+    color: #F8FAFC;
+    border-bottom: 1px solid #1E293B;
+    padding: 8px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .proto-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .proto-pill {
+    background: rgba(99, 102, 241, 0.22);
+    color: #C7D2FE;
+    border: 1px solid rgba(129, 140, 248, 0.35);
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .proto-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .proto-btn {
+    background: transparent;
+    color: #CBD5E1;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .proto-btn:hover { background: #1E293B; color: #FFFFFF; }
+  .proto-btn.active {
+    background: #4F46E5;
+    color: #FFFFFF;
+    border-color: #6366F1;
+    font-weight: 600;
+  }
+  .proto-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .proto-seg {
+    display: inline-flex;
+    background: #1E293B;
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .proto-seg button {
+    background: transparent;
+    border: none;
+    color: #94A3B8;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .proto-seg button.active { background: #334155; color: #FFFFFF; }
+  .proto-theme-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #1E293B;
+    color: #F8FAFC;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .proto-theme-btn:hover { background: #334155; }
+
+  /* Viewport Frame Wrapper */
+  .viewport-stage {
+    min-height: calc(100vh - 46px);
+    background: var(--bg-canvas);
+    transition: padding 0.2s ease;
+  }
+  .viewport-stage.vp-tablet,
+  .viewport-stage.vp-mobile {
+    padding: 20px 12px 40px;
+    background: #1E293B;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .viewport-frame {
+    width: 100%;
+    min-height: calc(100vh - 46px);
+    background: var(--bg-canvas);
+    transition: max-width 0.22s ease;
+  }
+  .viewport-stage.vp-tablet .viewport-frame {
+    max-width: 1024px;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 4px solid #334155;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    min-height: 760px;
+  }
+  .viewport-stage.vp-mobile .viewport-frame {
+    max-width: 390px;
+    border-radius: 26px;
+    overflow: hidden;
+    border: 5px solid #334155;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    min-height: 780px;
+  }
+
+  /* ==========================================================================
+     Shared UI Primitives
+     ========================================================================== */
+  .screen { display: none; }
+  .screen.active { display: block; animation: fadeIn 0.18s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+  .container { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 8px 16px;
+    border-radius: var(--r-sm);
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn-sm { min-height: 32px; padding: 5px 12px; font-size: 13px; }
+  .btn-lg { min-height: 46px; padding: 12px 22px; font-size: 15px; border-radius: var(--r-md); }
+  .btn-primary {
+    background: var(--brand-600);
+    color: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(79, 70, 229, 0.25);
+  }
+  .btn-primary:hover { background: var(--brand-700); transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--bg-surface);
+    color: var(--ink-primary);
+    border-color: var(--border-strong);
+  }
+  .btn-secondary:hover { background: var(--bg-hover); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-secondary);
+  }
+  .btn-ghost:hover { background: var(--bg-subtle); color: var(--ink-primary); }
+  .btn-soft {
+    background: var(--brand-50);
+    color: var(--brand-600);
+    border-color: var(--brand-200);
+  }
+  [data-theme="dark"] .btn-soft { color: #C7D2FE; }
+  .btn-soft:hover { background: var(--brand-100); }
+  .btn-danger-soft {
+    background: var(--err-bg);
+    color: var(--err-ink);
+    border-color: var(--err-border);
+  }
+
+  .card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-xs);
+  }
+  .card-pad { padding: 20px; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: var(--r-full);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .badge-brand { background: var(--brand-50); color: var(--brand-600); border: 1px solid var(--brand-200); }
+  [data-theme="dark"] .badge-brand { color: #C7D2FE; }
+  .badge-neutral { background: var(--bg-subtle); color: var(--ink-secondary); border: 1px solid var(--border-subtle); }
+  .badge-ok { background: var(--ok-bg); color: var(--ok-ink); border: 1px solid var(--ok-border); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-border); }
+  .badge-err { background: var(--err-bg); color: var(--err-ink); border: 1px solid var(--err-border); }
+  .badge-cat { background: var(--cat-soft-bg); color: var(--cat-soft-ink); border: 1px solid var(--cat-soft-border); }
+
+  /* Criterion pills */
+  .crit-tr { background: var(--tr-bg); color: var(--tr-ink); border: 1px solid var(--tr-border); }
+  .crit-cc { background: var(--cc-bg); color: var(--cc-ink); border: 1px solid var(--cc-border); }
+  .crit-lr { background: var(--lr-bg); color: var(--lr-ink); border: 1px solid var(--lr-border); }
+  .crit-gra { background: var(--gra-bg); color: var(--gra-ink); border: 1px solid var(--gra-border); }
+
+  .logo-wrap { display: inline-flex; align-items: center; gap: 10px; }
+  .logo-title { font-weight: 800; font-size: 16px; letter-spacing: -0.02em; line-height: 1.1; }
+  .logo-sub { font-size: 11px; color: var(--ink-muted); font-weight: 500; }
+
+  /* ==========================================================================
+     SCREEN 1: LANDING PAGE
+     ========================================================================== */
+  .land-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: color-mix(in srgb, var(--bg-surface) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .land-header-in {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .land-links { display: flex; align-items: center; gap: 24px; font-size: 14px; font-weight: 500; color: var(--ink-secondary); }
+  .land-links a:hover { color: var(--brand-600); }
+  .land-hero {
+    padding: 56px 0 48px;
+    background:
+      radial-gradient(640px 300px at 14% 0%, rgba(99, 102, 241, 0.12), transparent 70%),
+      radial-gradient(520px 260px at 88% 12%, rgba(249, 115, 22, 0.08), transparent 70%);
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 36px;
+    align-items: center;
+  }
+  .hero-h1 {
+    font-size: clamp(30px, 4vw, 46px);
+    line-height: 1.14;
+    letter-spacing: -0.025em;
+    font-weight: 800;
+    margin: 14px 0 16px;
+  }
+  .hero-h1 .accent { color: var(--brand-600); }
+  [data-theme="dark"] .hero-h1 .accent { color: #818CF8; }
+  .hero-sub { font-size: 16px; color: var(--ink-secondary); max-width: 52ch; margin: 0 0 24px; line-height: 1.65; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+  .hero-trust { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--ink-muted); }
+  .hero-trust span { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* Interactive Demo Card on Hero */
+  .hero-demo {
+    padding: 20px;
+    border-radius: var(--r-xl);
+    box-shadow: var(--shadow-lg);
+    position: relative;
+  }
+  .hero-demo-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    margin-bottom: 14px;
+  }
+  .hero-demo-essay {
+    font-family: var(--font-essay);
+    font-size: 15px;
+    line-height: 1.85;
+    padding: 14px 16px;
+    border-radius: var(--r-md);
+    background: var(--bg-subtle);
+    margin-bottom: 14px;
+  }
+  .demo-mark {
+    padding: 2px 5px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-family: var(--font-essay);
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s ease;
+  }
+  .demo-mark.lr { background: var(--lr-bg); color: var(--lr-ink); border-bottom-color: var(--lr-solid); }
+  .demo-mark.gra { background: var(--gra-bg); color: var(--gra-ink); border-bottom-color: var(--gra-solid); }
+  .demo-mark.active { box-shadow: 0 0 0 2px var(--brand-600); }
+  .hero-coach-box {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    border-radius: var(--r-md);
+    background: var(--cat-soft-bg);
+    border: 1px solid var(--cat-soft-border);
+  }
+  .hero-mini-scores {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .mini-score {
+    padding: 8px 10px;
+    border-radius: var(--r-sm);
+    text-align: center;
+    font-size: 12px;
+  }
+  .mini-score strong { display: block; font-size: 17px; font-weight: 800; }
+
+  .section-pad { padding: 48px 0; }
+  .section-head { text-align: center; max-width: 640px; margin: 0 auto 32px; }
+  .section-head h2 { font-size: clamp(22px, 3vw, 30px); margin: 8px 0 8px; letter-spacing: -0.02em; }
+  .section-head p { margin: 0; color: var(--ink-secondary); font-size: 15px; }
+
+  .feat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .feat-card { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .feat-icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: grid; place-items: center;
+    background: var(--brand-50); color: var(--brand-600);
+  }
+  [data-theme="dark"] .feat-icon { color: #A5B4FC; }
+  .feat-card h3 { margin: 0; font-size: 16px; }
+  .feat-card p { margin: 0; font-size: 13.5px; color: var(--ink-secondary); line-height: 1.55; }
+
+  .persona-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .persona-card { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .persona-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .avatar-circle {
+    width: 38px; height: 38px; border-radius: 999px;
+    background: var(--brand-100); color: var(--brand-700);
+    display: grid; place-items: center; font-weight: 700; font-size: 14px;
+    flex-shrink: 0;
+  }
+  [data-theme="dark"] .avatar-circle { color: #E0E7FF; }
+
+  /* ==========================================================================
+     APP SHELL (Screens 2, 5, 6)
+     ========================================================================== */
+  .app-shell {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    min-height: calc(100vh - 46px);
+  }
+  .sidebar {
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border-subtle);
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .sidebar-nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .nav-group-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--ink-muted); padding: 6px 10px 4px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 10px; border: 1px solid transparent;
+    background: transparent; color: var(--ink-secondary);
+    font-size: 14px; font-weight: 500; text-align: left; width: 100%;
+    transition: all 0.14s ease;
+  }
+  .nav-item:hover { background: var(--bg-subtle); color: var(--ink-primary); }
+  .nav-item.active {
+    background: var(--brand-50); color: var(--brand-600);
+    border-color: var(--brand-200); font-weight: 600;
+  }
+  [data-theme="dark"] .nav-item.active { color: #C7D2FE; }
+  .sidebar-stats {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-md);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12.5px;
+  }
+  .stat-row { display: flex; align-items: center; justify-content: space-between; }
+  .progress-track { height: 6px; border-radius: 999px; background: var(--border-subtle); overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 999px; background: var(--brand-600); transition: width 0.25s ease; }
+
+  .app-main { padding: 24px 28px 40px; min-width: 0; }
+  .mobile-app-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .page-top {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px;
+    margin-bottom: 20px;
+  }
+  .page-top h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+  .page-top p { margin: 4px 0 0; color: var(--ink-secondary); font-size: 14px; }
+
+  /* Quick KPI strip */
+  .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi-card { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+  .kpi-label { font-size: 12px; color: var(--ink-muted); font-weight: 600; }
+  .kpi-val { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 8px; }
+  .kpi-sub { font-size: 12px; color: var(--ink-secondary); }
+
+  /* Tabs */
+  .tabs-bar {
+    display: inline-flex; flex-wrap: wrap; gap: 4px;
+    background: var(--bg-subtle); padding: 4px; border-radius: 12px;
+    border: 1px solid var(--border-subtle); margin-bottom: 18px;
+  }
+  .tab-btn {
+    padding: 8px 14px; border-radius: 9px; border: none; background: transparent;
+    font-size: 13.5px; font-weight: 600; color: var(--ink-secondary);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tab-btn.active { background: var(--bg-surface); color: var(--ink-primary); box-shadow: var(--shadow-xs); }
+
+  /* Filters & Question Grid */
+  .filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    padding: 6px 12px; border-radius: var(--r-full); font-size: 12.5px; font-weight: 600;
+    background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--ink-secondary);
+  }
+  .chip:hover { border-color: var(--brand-500); color: var(--ink-primary); }
+  .chip.active { background: var(--brand-600); color: #FFFFFF; border-color: var(--brand-600); }
+  .search-input {
+    min-width: 220px; padding: 8px 12px; border-radius: var(--r-sm);
+    border: 1px solid var(--border-strong); background: var(--bg-surface); font-size: 13.5px;
+  }
+
+  .q-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .q-card {
+    padding: 18px; display: flex; flex-direction: column; gap: 10px;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .q-card:hover { border-color: var(--brand-500); transform: translateY(-1px); }
+  .q-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .q-title { font-size: 16px; font-weight: 700; margin: 0; }
+  .q-prompt { font-size: 13.5px; color: var(--ink-secondary); margin: 0; line-height: 1.55; }
+  .q-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border-subtle); }
+
+  /* Custom Checker */
+  .field-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .text-area {
+    width: 100%; border-radius: var(--r-md); border: 1px solid var(--border-strong);
+    background: var(--bg-surface); padding: 12px 14px; font-size: 14px; line-height: 1.65;
+    resize: vertical;
+  }
+  .upload-zone {
+    border: 2px dashed var(--border-strong); border-radius: var(--r-md);
+    padding: 18px; text-align: center; background: var(--bg-subtle);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .file-attached {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 14px 16px; border-radius: var(--r-md);
+    background: var(--brand-50); border: 1px solid var(--brand-200);
+  }
+
+  /* ==========================================================================
+     SCREEN 3: FOCUS STUDIO (3-COLUMN)
+     ========================================================================== */
+  .studio-wrap { display: flex; flex-direction: column; min-height: calc(100vh - 46px); background: var(--bg-canvas); }
+  .studio-top {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle);
+    padding: 10px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .studio-metrics { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .timer-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 12px; border-radius: var(--r-full);
+    background: var(--bg-subtle); border: 1px solid var(--border-subtle);
+    font-weight: 700; font-size: 13.5px;
+  }
+  .timer-pill.warning {
+    background: var(--err-bg); border-color: var(--err-border); color: var(--err-ink);
+    animation: pulseWarn 1.5s infinite;
+  }
+  @keyframes pulseWarn { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.28); } 50% { box-shadow: 0 0 0 5px rgba(239,68,68,0); } }
+
+  .studio-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 310px minmax(0, 1fr) 295px;
+    gap: 14px;
+    padding: 14px 18px 24px;
+    align-items: start;
+  }
+  .studio-grid.hide-left { grid-template-columns: minmax(0, 1fr) 295px; }
+  .studio-grid.hide-right { grid-template-columns: 310px minmax(0, 1fr); }
+  .studio-grid.hide-left.hide-right { grid-template-columns: minmax(0, 1fr); max-width: 860px; margin: 0 auto; width: 100%; }
+  .studio-panel { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .studio-panel.hidden { display: none; }
+
+  .guide-step {
+    padding: 10px 12px; border-radius: var(--r-sm);
+    background: var(--bg-subtle); border: 1px solid var(--border-subtle);
+  }
+  .guide-step-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .guide-step p { margin: 0; font-size: 12.5px; color: var(--ink-secondary); }
+
+  .editor-card { padding: 0; overflow: hidden; }
+  .editor-toolbar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    padding: 10px 16px; border-bottom: 1px solid var(--border-subtle); background: var(--bg-subtle);
+    font-size: 12.5px; color: var(--ink-secondary);
+  }
+  .essay-textarea {
+    width: 100%; min-height: 490px; border: none; outline: none;
+    background: var(--bg-surface); color: var(--ink-primary);
+    padding: 22px 26px; font-family: var(--font-essay); font-size: 16px; line-height: 1.85;
+    resize: vertical;
+  }
+
+  .colloc-item {
+    padding: 10px 12px; border-radius: var(--r-sm);
+    border: 1px solid var(--border-subtle); background: var(--bg-surface);
+    display: flex; flex-direction: column; gap: 4px; text-align: left; width: 100%;
+    transition: all 0.14s ease;
+  }
+  .colloc-item:hover { border-color: var(--brand-600); background: var(--brand-50); }
+  .colloc-phrase { font-weight: 700; font-size: 13.5px; color: var(--brand-600); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  [data-theme="dark"] .colloc-phrase { color: #A5B4FC; }
+  .colloc-vi { font-size: 12.5px; color: var(--ink-secondary); }
+
+  /* ==========================================================================
+     SCREEN 4: GRADING RESULTS & BAND 8.0+ REWRITE
+     ========================================================================== */
+  .res-top {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle);
+    padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .res-body { max-width: 1220px; margin: 0 auto; padding: 20px 20px 44px; display: flex; flex-direction: column; gap: 18px; }
+  .res-hero {
+    display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 20px; padding: 20px;
+    align-items: center;
+  }
+  .overall-box {
+    display: flex; align-items: center; gap: 16px;
+    padding-right: 18px; border-right: 1px solid var(--border-subtle);
+  }
+  .band-ring {
+    width: 84px; height: 84px; border-radius: 50%; flex-shrink: 0;
+    background: conic-gradient(var(--brand-600) 0deg 260deg, var(--border-subtle) 260deg 360deg);
+    display: grid; place-items: center;
+  }
+  .band-ring-in {
+    width: 68px; height: 68px; border-radius: 50%; background: var(--bg-surface);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .band-ring-in strong { font-size: 24px; font-weight: 800; line-height: 1; color: var(--brand-600); }
+  [data-theme="dark"] .band-ring-in strong { color: #A5B4FC; }
+  .band-ring-in span { font-size: 10px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; }
+
+  .crit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .crit-card {
+    padding: 12px 14px; border-radius: var(--r-md); border: 1.5px solid transparent;
+    text-align: left; transition: all 0.15s ease;
+  }
+  .crit-card:hover { transform: translateY(-1px); }
+  .crit-card.selected { box-shadow: 0 0 0 2px var(--brand-600); }
+  .crit-card-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .crit-card-score { font-size: 22px; font-weight: 800; line-height: 1.1; }
+  .crit-bar { height: 5px; border-radius: 999px; background: rgba(15,23,42,0.1); margin-top: 8px; overflow: hidden; }
+  [data-theme="dark"] .crit-bar { background: rgba(255,255,255,0.12); }
+
+  .res-split { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr); gap: 18px; align-items: start; }
+  .annotated-text {
+    font-family: var(--font-essay); font-size: 15.5px; line-height: 1.95; color: var(--ink-primary);
+  }
+  .annotated-text p { margin: 0 0 14px; }
+  .err-span {
+    padding: 2px 5px; border-radius: 5px; cursor: pointer;
+    border-bottom: 2px solid transparent; transition: all 0.15s ease;
+  }
+  .err-span[data-crit="tr"] { background: var(--tr-bg); color: var(--tr-ink); border-bottom-color: var(--tr-solid); }
+  .err-span[data-crit="cc"] { background: var(--cc-bg); color: var(--cc-ink); border-bottom-color: var(--cc-solid); }
+  .err-span[data-crit="lr"] { background: var(--lr-bg); color: var(--lr-ink); border-bottom-color: var(--lr-solid); }
+  .err-span[data-crit="gra"] { background: var(--gra-bg); color: var(--gra-ink); border-bottom-color: var(--gra-solid); }
+  .err-span.active {
+    box-shadow: 0 0 0 2.5px var(--brand-600);
+    font-weight: 600;
+  }
+
+  .crit-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .ctab {
+    padding: 7px 11px; border-radius: 9px; font-size: 12.5px; font-weight: 700;
+    border: 1.5px solid var(--border-subtle); background: var(--bg-subtle); color: var(--ink-secondary);
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .ctab.t-tr { background: var(--tr-bg); color: var(--tr-ink); border-color: var(--tr-border); }
+  .ctab.t-cc { background: var(--cc-bg); color: var(--cc-ink); border-color: var(--cc-border); }
+  .ctab.t-lr { background: var(--lr-bg); color: var(--lr-ink); border-color: var(--lr-border); }
+  .ctab.t-gra { background: var(--gra-bg); color: var(--gra-ink); border-color: var(--gra-border); }
+  .ctab.active { box-shadow: 0 0 0 2px var(--ink-primary); transform: translateY(-1px); }
+
+  .err-item-card {
+    padding: 13px 14px; border-radius: var(--r-md);
+    border: 1px solid var(--border-subtle); background: var(--bg-surface);
+    margin-bottom: 10px; cursor: pointer; transition: all 0.15s ease;
+  }
+  .err-item-card:hover { border-color: var(--brand-500); }
+  .err-item-card.active { border-color: var(--brand-600); background: var(--brand-50); }
+  .diff-old { text-decoration: line-through; color: var(--err-ink); font-family: var(--font-essay); font-size: 14px; }
+  .diff-new { color: var(--ok-ink); font-weight: 700; font-family: var(--font-essay); font-size: 14px; }
+
+  .rewrite-mark {
+    background: var(--brand-50); color: var(--brand-700); border-bottom: 1.5px dashed var(--brand-500);
+    padding: 1px 4px; border-radius: 4px; font-weight: 600;
+  }
+  [data-theme="dark"] .rewrite-mark { color: #C7D2FE; }
+
+  /* ==========================================================================
+     SCREEN 5: TRACKING & QUICK DRILL
+     ========================================================================== */
+  .track-grid { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 16px; margin-bottom: 18px; }
+  .drill-option {
+    width: 100%; text-align: left; padding: 11px 14px; border-radius: var(--r-sm);
+    border: 1.5px solid var(--border-subtle); background: var(--bg-surface);
+    font-size: 13.5px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px;
+    transition: all 0.14s ease;
+  }
+  .drill-option:hover { border-color: var(--brand-500); }
+  .drill-option.selected { border-color: var(--brand-600); background: var(--brand-50); font-weight: 600; }
+  .drill-option.correct { border-color: var(--ok-solid); background: var(--ok-bg); color: var(--ok-ink); }
+  .drill-option.wrong { border-color: var(--err-solid); background: var(--err-bg); color: var(--err-ink); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border-subtle); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); font-weight: 700; }
+
+  /* ==========================================================================
+     SCREEN 6: PLANS
+     ========================================================================== */
+  .plans-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; max-width: 1020px; margin: 0 auto; }
+  .plan-card { padding: 24px; display: flex; flex-direction: column; gap: 16px; position: relative; }
+  .plan-card.featured { border: 2px solid var(--brand-600); box-shadow: var(--shadow-md); }
+  .plan-price { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+  .plan-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 9px; font-size: 13.5px; }
+  .plan-list li { display: flex; align-items: flex-start; gap: 8px; color: var(--ink-secondary); }
+
+  /* Switch */
+  .switch {
+    width: 46px; height: 26px; border-radius: 999px; border: none;
+    background: var(--border-strong); position: relative; transition: background 0.15s ease;
+  }
+  .switch[aria-checked="true"] { background: var(--brand-600); }
+  .switch-knob {
+    width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF;
+    position: absolute; top: 3px; left: 3px; transition: transform 0.15s ease;
+  }
+  .switch[aria-checked="true"] .switch-knob { transform: translateX(20px); }
+
+  /* Modal & Toast */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 2000;
+    background: rgba(15, 23, 42, 0.58); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--bg-surface); border: 1px solid var(--border-subtle);
+    border-radius: var(--r-xl); max-width: 560px; width: 100%; padding: 22px;
+    box-shadow: var(--shadow-lg);
+  }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 3000;
+    background: #0F172A; color: #F8FAFC; padding: 11px 16px; border-radius: 10px;
+    font-size: 13.5px; font-weight: 600; box-shadow: var(--shadow-lg);
+    opacity: 0; transform: translateY(10px); pointer-events: none; transition: all 0.2s ease;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ==========================================================================
+     RESPONSIVE (Natural breakpoints + Simulated Mobile/Tablet Preview Frame)
+     ========================================================================== */
+  @media (max-width: 1040px) {
+    .feat-grid { grid-template-columns: repeat(2, 1fr); }
+    .studio-grid { grid-template-columns: 260px minmax(0, 1fr) 250px; }
+    .res-hero { grid-template-columns: 1fr; }
+    .overall-box { border-right: none; border-bottom: 1px solid var(--border-subtle); padding-right: 0; padding-bottom: 14px; }
+  }
+  @media (max-width: 860px) {
+    .hero-grid, .persona-grid, .q-grid, .res-split, .track-grid, .plans-grid { grid-template-columns: 1fr; }
+    .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    .crit-grid { grid-template-columns: repeat(2, 1fr); }
+    .app-shell { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .sidebar.mobile-open { display: flex; position: fixed; inset: 46px auto 0 0; width: 260px; z-index: 900; box-shadow: var(--shadow-lg); }
+    .mobile-app-bar { display: flex; }
+    .studio-grid, .studio-grid.hide-left, .studio-grid.hide-right { grid-template-columns: 1fr; }
+    .land-links { display: none; }
+  }
+  @media (max-width: 480px) {
+    .app-main { padding: 16px 14px 32px; }
+    .kpi-strip { grid-template-columns: 1fr; }
+    .hero-mini-scores { grid-template-columns: repeat(2, 1fr); }
+    .proto-seg { display: none; }
+  }
+
+  /* Simulated Mobile Preview overrides inside .vp-mobile */
+  .vp-mobile .hero-grid, .vp-mobile .feat-grid, .vp-mobile .persona-grid,
+  .vp-mobile .q-grid, .vp-mobile .res-split, .vp-mobile .track-grid, .vp-mobile .plans-grid,
+  .vp-mobile .res-hero, .vp-mobile .studio-grid, .vp-mobile .studio-grid.hide-left, .vp-mobile .studio-grid.hide-right {
+    grid-template-columns: 1fr !important;
+  }
+  .vp-mobile .kpi-strip, .vp-mobile .crit-grid, .vp-mobile .hero-mini-scores { grid-template-columns: repeat(2, 1fr) !important; }
+  .vp-mobile .app-shell { grid-template-columns: 1fr !important; }
+  .vp-mobile .sidebar { display: none; }
+  .vp-mobile .mobile-app-bar { display: flex !important; }
+  .vp-mobile .land-links { display: none !important; }
+  .vp-mobile .overall-box { border-right: none; border-bottom: 1px solid var(--border-subtle); padding-right: 0; padding-bottom: 12px; }
+  .vp-mobile .app-main { padding: 14px !important; }
+  .vp-mobile .essay-textarea { min-height: 260px; padding: 14px; }
+</style>
+</head>
+<body>
+
+<!-- ========================================================================
+     PROTOTYPE CONTROL BAR
+     ======================================================================== -->
+<div class="proto-bar" data-name="prototype-bar" role="region" aria-label="Thanh điều hướng Prototype">
+  <div class="proto-brand">
+    <svg width="20" height="20" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <rect width="32" height="32" rx="7" fill="#6366F1"/>
+      <path d="M5.5 9L9.5 23L14 15L18.5 23L22.5 9" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>WriteBuddy Redesign</span>
+    <span class="proto-pill">Interactive Prototype</span>
+  </div>
+
+  <nav class="proto-nav" aria-label="Chuyển màn hình">
+    <button class="proto-btn active" data-go="landing">1. Landing</button>
+    <button class="proto-btn" data-go="questions">2. Kho đề</button>
+    <button class="proto-btn" data-go="submit">3. Phòng viết</button>
+    <button class="proto-btn" data-go="results">4. Kết quả</button>
+    <button class="proto-btn" data-go="tracking">5. Tiến bộ</button>
+    <button class="proto-btn" data-go="plans">6. Gói dịch vụ</button>
+  </nav>
+
+  <div class="proto-tools">
+    <div class="proto-seg" role="group" aria-label="Khung xem thiết bị">
+      <button class="active" data-vp="desktop">Desktop</button>
+      <button data-vp="tablet">iPad</button>
+      <button data-vp="mobile">Mobile</button>
+    </div>
+    <button class="proto-theme-btn" id="themeToggle" aria-label="Chuyển giao diện Sáng / Tối">
+      <span id="themeIcon">🌙</span>
+      <span id="themeLabel">Tối</span>
+    </button>
+  </div>
+</div>
+
+<!-- ========================================================================
+     VIEWPORT STAGE
+     ======================================================================== -->
+<div class="viewport-stage" id="viewportStage">
+<div class="viewport-frame">
+
+  <!-- ======================================================================
+       SCREEN 1: LANDING PAGE (/)
+       ====================================================================== -->
+  <section class="screen active" id="screen-landing" data-name="screen-landing">
+    <header class="land-header" data-name="landing-header">
+      <div class="container land-header-in">
+        <a href="#" class="logo-wrap" data-go="landing">
+          <svg width="34" height="34" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#6366F1"/>
+            <path d="M5.5 9L9.5 23L14 15L18.5 23L22.5 9" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div>
+            <div class="logo-title">WriteBuddy</div>
+            <div class="logo-sub">IELTS Writing AI</div>
+          </div>
+        </a>
+        <div class="land-links">
+          <a href="#land-features">Tính năng</a>
+          <a href="#" data-go="results">Bài chấm mẫu</a>
+          <a href="#" data-go="plans">Bảng giá</a>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-ghost btn-sm" data-go="questions">Đăng nhập</button>
+          <button class="btn btn-primary btn-sm" data-go="questions">Luyện miễn phí</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="land-hero" data-name="landing-hero">
+        <div class="container hero-grid">
+          <div>
+            <span class="badge badge-brand">✨ Chuẩn 4 tiêu chí giám khảo IELTS · Dành cho người Việt</span>
+            <h1 class="hero-h1">
+              Chấm IELTS Writing theo <span class="accent">4 tiêu chí chuẩn giám khảo</span> trong tích tắc
+            </h1>
+            <p class="hero-sub">
+              Không còn chờ giáo viên 5–7 ngày hay nhận góp ý chung chung. WriteBuddy chỉ rõ từng lỗi <strong>TR, CC, LR, GRA</strong> trên bài viết của bạn, kèm bản viết lại <strong>Band 8.0+</strong> và 10 collocations khớp chủ đề.
+            </p>
+            <div class="hero-actions">
+              <button class="btn btn-primary btn-lg" data-go="questions">Bắt đầu luyện viết ngay →</button>
+              <button class="btn btn-secondary btn-lg" data-go="results">Xem bài chấm mẫu 6.5 → 8.0</button>
+            </div>
+            <div class="hero-trust">
+              <span>✓ 3 bài chấm miễn phí mỗi ngày</span>
+              <span>✓ Đủ Task 1 (Chart/Map/Process) & Task 2</span>
+              <span>✓ Tối ưu Desktop & iPad</span>
+            </div>
+          </div>
+
+          <!-- Interactive Live Grading Preview Card + Mèo Cam -->
+          <div class="card hero-demo" data-name="landing-live-demo">
+            <div class="hero-demo-top">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="badge badge-neutral">Task 2 · Discussion</span>
+                <span style="font-size:12.5px;color:var(--ink-muted);">Bấm vào cụm gạch chân để xem Mèo Cam sửa</span>
+              </div>
+              <span class="badge badge-brand tnum">Band 6.5</span>
+            </div>
+
+            <div class="hero-demo-essay">
+              "Nowadays, many people think that modern technology makes daily life become
+              <span class="demo-mark lr active" data-demo="lr" tabindex="0">very complicated and stressful</span>,
+              while others believe it
+              <span class="demo-mark gra" data-demo="gra" tabindex="0">bring many convenience</span>
+              for families."
+            </div>
+
+            <div class="hero-coach-box" id="heroCoachBox">
+              <div class="meo-slot" data-pose="point" data-size="56"></div>
+              <div style="min-width:0;flex:1;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                  <span class="badge crit-lr" id="heroDemoTag">LR · Từ vựng học thuật</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--cat-soft-ink);">Mèo Cam gợi ý:</span>
+                </div>
+                <p id="heroDemoText" style="margin:0;font-size:13px;line-height:1.5;color:var(--ink-primary);">
+                  "very complicated" hơi đời thường. Thử nâng lên <strong>"unduly complex and cognitively demanding"</strong> để ăn điểm Band 7.5+ Lexical Resource nhé!
+                </p>
+              </div>
+            </div>
+
+            <div class="hero-mini-scores">
+              <div class="mini-score crit-tr"><span>TR</span><strong class="tnum">6.5</strong></div>
+              <div class="mini-score crit-cc"><span>CC</span><strong class="tnum">6.0</strong></div>
+              <div class="mini-score crit-lr"><span>LR</span><strong class="tnum">6.5</strong></div>
+              <div class="mini-score crit-gra"><span>GRA</span><strong class="tnum">6.5</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="section-pad" id="land-features" data-name="landing-features">
+        <div class="container">
+          <div class="section-head">
+            <span class="badge badge-brand">Quy trình nâng Band bài bản</span>
+            <h2>Mọi thứ bạn cần để tự học Writing từ 5.5 lên 7.0+</h2>
+            <p>Thiết kế chuyên biệt cho nhịp tự học buổi tối của sinh viên & người đi làm Việt Nam.</p>
+          </div>
+          <div class="feat-grid">
+            <div class="card feat-card">
+              <div class="feat-icon">🎯</div>
+              <h3>Chấm sâu 4 tiêu chí</h3>
+              <p>Phân tích rõ TR/TA, CC, LR, GRA kèm sub-criteria. Bấm vào lỗi ngay trên bài viết để xem giải thích tiếng Việt.</p>
+            </div>
+            <div class="card feat-card">
+              <div class="feat-icon">✍️</div>
+              <h3>Phòng viết Focus Studio</h3>
+              <p>Bố cục 3 cột chuẩn phòng thi: Đề & Hướng dẫn, Trình soạn thảo tập trung, Ngân hàng Collocations chèn nhanh.</p>
+            </div>
+            <div class="card feat-card">
+              <div class="feat-icon">✨</div>
+              <h3>Viết lại Band 8.0+</h3>
+              <p>Giữ nguyên ý tưởng gốc của bạn, nâng cấp lên chuẩn Band 8.0+ kèm đúng 10 collocations ăn điểm khớp bài.</p>
+            </div>
+            <div class="card feat-card">
+              <div class="feat-icon">📈</div>
+              <h3>Luyện sửa lỗi lặp lại</h3>
+              <p>Tự động gom nhóm lỗi bạn hay mắc nhất qua nhiều bài nộp và tạo bài tập Quick Drill 2 phút mỗi ngày.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-pad" style="background:var(--bg-subtle);border-top:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle);" data-name="landing-personas">
+        <div class="container">
+          <div class="section-head">
+            <span class="badge badge-cat">Phù hợp mọi mục tiêu</span>
+            <h2>Đồng hành cùng học viên tự học & giáo viên IELTS</h2>
+          </div>
+          <div class="persona-grid">
+            <div class="card persona-card">
+              <div class="persona-head">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="avatar-circle">MA</div>
+                  <div><strong>Minh Anh · 21 tuổi</strong><div style="font-size:12px;color:var(--ink-muted);">Sinh viên chuẩn bị du học Úc</div></div>
+                </div>
+                <span class="badge badge-ok tnum">5.5 → 6.5</span>
+              </div>
+              <p style="margin:0;font-size:13.5px;color:var(--ink-secondary);">"Mình hay luyện viết lúc 11h đêm. Có WriteBuddy chấm ngay lỗi Coherence & Cohesion giúp mình sửa bài liền mạch mà không phải chờ cả tuần."</p>
+            </div>
+            <div class="card persona-card">
+              <div class="persona-head">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="avatar-circle">QH</div>
+                  <div><strong>Quốc Huy · 28 tuổi</strong><div style="font-size:12px;color:var(--ink-muted);">Kỹ sư phần mềm · CLB 9 Canada</div></div>
+                </div>
+                <span class="badge badge-ok tnum">6.0 → 7.0</span>
+              </div>
+              <p style="margin:0;font-size:13.5px;color:var(--ink-secondary);">"Mình thích nhất phần viết lại Band 8.0+ giữ đúng luận điểm của mình kèm 10 collocations. Tranh thủ giờ nghỉ trưa luyện 1 bài rất hiệu quả."</p>
+            </div>
+            <div class="card persona-card">
+              <div class="persona-head">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="avatar-circle">VĐ</div>
+                  <div><strong>Thầy Văn Đức · 8.0 IELTS</strong><div style="font-size:12px;color:var(--ink-muted);">Chủ trung tâm IELTS Đà Nẵng</div></div>
+                </div>
+                <span class="badge badge-brand">B2B Center</span>
+              </div>
+              <p style="margin:0;font-size:13.5px;color:var(--ink-secondary);">"AI hỗ trợ chấm sơ bộ lỗi ngữ pháp & từ vựng giúp giáo viên tiết kiệm 60% thời gian, tập trung nhận xét chuyên sâu tư duy lập luận cho học viên."</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer style="padding:32px 20px;text-align:center;color:var(--ink-muted);font-size:13px;" data-name="landing-footer">
+        <p style="margin:0 0 6px;">WriteBuddy — Nền tảng luyện & chấm IELTS Writing bằng AI chuẩn 4 tiêu chí giám khảo</p>
+        <p style="margin:0;">© 2026 WriteBuddy · Điều khoản sử dụng · Chính sách bảo mật</p>
+      </footer>
+    </main>
+  </section>
+
+  <!-- ======================================================================
+       SCREEN 2: KHO ĐỀ & CHẤM BÀI TỰ CHỌN (/questions)
+       ====================================================================== -->
+  <section class="screen" id="screen-questions" data-name="screen-questions">
+    <div class="mobile-app-bar">
+      <div class="logo-wrap">
+        <svg width="26" height="26" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="7" fill="#6366F1"/><path d="M5.5 9L9.5 23L14 15L18.5 23L22.5 9" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <strong style="font-size:15px;">WriteBuddy</strong>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-soft btn-sm" data-go="tracking">Tiến bộ</button>
+        <button class="btn btn-secondary btn-sm" data-go="plans">Gói</button>
+      </div>
+    </div>
+
+    <div class="app-shell">
+      <aside class="sidebar" data-name="app-sidebar">
+        <a href="#" class="logo-wrap" style="padding:4px 6px;" data-go="landing">
+          <svg width="34" height="34" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#6366F1"/><path d="M5.5 9L9.5 23L14 15L18.5 23L22.5 9" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div><div class="logo-title">WriteBuddy</div><div class="logo-sub">IELTS Workspace</div></div>
+        </a>
+
+        <div class="sidebar-nav">
+          <div class="nav-group-label">Không gian luyện tập</div>
+          <button class="nav-item active" data-go="questions">📚 Kho đề & Tự chọn</button>
+          <button class="nav-item" data-go="questions" data-subtab="full-test">⏱️ Thi thử Full Test 60'</button>
+          <button class="nav-item" data-go="tracking">📈 Tiến bộ & Lịch sử</button>
+          <button class="nav-item" data-go="results">📝 Bài chấm gần nhất</button>
+          <div class="nav-group-label" style="margin-top:8px;">Tài khoản</div>
+          <button class="nav-item" data-go="plans">✨ Gói dịch vụ</button>
+        </div>
+
+        <div class="sidebar-stats" data-name="sidebar-quota-card">
+          <div class="stat-row"><span style="color:var(--ink-muted);">Band hiện tại</span><strong class="tnum" style="color:var(--brand-600);">6.5 / 7.0</strong></div>
+          <div class="progress-track"><div class="progress-fill" style="width:76%;"></div></div>
+          <div class="stat-row"><span style="color:var(--ink-muted);">Quota hôm nay</span><strong class="tnum">2 / 3 bài</strong></div>
+          <div class="stat-row"><span style="color:var(--ink-muted);">Chuỗi luyện tập</span><strong class="tnum">🔥 7 ngày</strong></div>
+          <button class="btn btn-primary btn-sm" style="width:100%;margin-top:4px;" data-go="plans">Nâng cấp Premium</button>
+        </div>
+      </aside>
+
+      <main class="app-main">
+        <div class="page-top" data-name="questions-header">
+          <div>
+            <h1>Kho đề IELTS Writing</h1>
+            <p>Chọn đề chuẩn thi thật, dán bài tự chọn hoặc thi thử 60 phút để nhận điểm ngay.</p>
+          </div>
+          <button class="btn btn-primary" data-go="submit">✍️ Vào phòng viết nhanh</button>
+        </div>
+
+        <div class="kpi-strip" data-name="questions-kpi-strip">
+          <div class="card kpi-card">
+            <span class="kpi-label">Quota chấm hôm nay</span>
+            <div class="kpi-val tnum">2 <span style="font-size:14px;color:var(--ink-muted);font-weight:600;">/ 3 lượt</span></div>
+            <span class="kpi-sub">Gói Miễn phí · Làm mới 00:00</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Mục tiêu Band</span>
+            <div class="kpi-val tnum">6.5 <span style="font-size:13px;color:var(--ok-ink);font-weight:700;">→ 7.0</span></div>
+            <span class="kpi-sub">Còn +0.5 để đạt mục tiêu</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Chuỗi học liên tiếp</span>
+            <div class="kpi-val tnum">7 ngày</div>
+            <span class="kpi-sub">Viết 1 bài hôm nay để giữ chuỗi</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Tiêu chí cần ưu tiên</span>
+            <div class="kpi-val"><span class="badge crit-cc">CC · 6.0</span></div>
+            <span class="kpi-sub">Liên kết đoạn & mạch ý</span>
+          </div>
+        </div>
+
+        <div class="tabs-bar" role="tablist" data-name="questions-tabs">
+          <button class="tab-btn active" data-qtab="task2">Task 2 (Essay)</button>
+          <button class="tab-btn" data-qtab="task1">Task 1 (Academic)</button>
+          <button class="tab-btn" data-qtab="custom">Chấm bài tự chọn</button>
+          <button class="tab-btn" data-qtab="full-test">Thi thử Full Test 60'</button>
+        </div>
+
+        <!-- TAB: TASK 1 & TASK 2 LIST -->
+        <div id="qtab-bank" data-name="question-bank-panel">
+          <div class="filter-bar">
+            <div class="chip-row" id="typeChips"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <select id="statusFilter" class="search-input" style="min-width:130px;" aria-label="Lọc trạng thái">
+                <option value="all">Mọi trạng thái</option>
+                <option value="todo">Chưa làm</option>
+                <option value="done">Đã nộp</option>
+              </select>
+              <input type="search" id="qSearch" class="search-input" placeholder="Tìm chủ đề đề bài..." aria-label="Tìm đề bài" />
+            </div>
+          </div>
+          <div class="q-grid" id="questionGrid"></div>
+        </div>
+
+        <!-- TAB: CUSTOM CHECKER -->
+        <div id="qtab-custom" style="display:none;" data-name="custom-checker">
+          <div class="card card-pad" style="max-width:780px;display:flex;flex-direction:column;gap:16px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+              <div>
+                <h2 style="margin:0;font-size:18px;">Chấm bài tự chọn (Custom Checker)</h2>
+                <p style="margin:3px 0 0;font-size:13.5px;color:var(--ink-secondary);">Dán đề bài & bài viết của bạn, hoặc tải lên 1 ảnh chụp / PDF / DOCX.</p>
+              </div>
+              <div class="tabs-bar" style="margin:0;">
+                <button class="tab-btn active" data-ctask="task2">Task 2</button>
+                <button class="tab-btn" data-ctask="task1">Task 1</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="customPrompt">Đề bài IELTS</label>
+              <textarea id="customPrompt" class="text-area" rows="2">Some people believe that universities should focus on academic subjects rather than practical skills for employment. To what extent do you agree or disagree?</textarea>
+            </div>
+
+            <!-- Essay textarea (hidden when file attached) -->
+            <div id="customTextareaWrap">
+              <label class="field-label" for="customEssay">Nội dung bài viết</label>
+              <textarea id="customEssay" class="text-area" rows="6" placeholder="Dán bài viết IELTS của bạn vào đây (tối thiểu 150 từ cho Task 1 hoặc 250 từ cho Task 2)..."></textarea>
+            </div>
+
+            <!-- Attached file view (shown when file attached) -->
+            <div id="customFileCard" class="file-attached" style="display:none;">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <span style="font-size:24px;">📄</span>
+                <div>
+                  <strong id="customFileName" style="display:block;font-size:14px;">essay-handwriting-scan.pdf</strong>
+                  <span id="customFileMeta" style="font-size:12.5px;color:var(--ink-secondary);">PDF · 1.4 MB · Đã sẵn sàng trích xuất OCR & chấm điểm</span>
+                </div>
+              </div>
+              <button type="button" class="btn btn-danger-soft btn-sm" id="removeFileBtn">✕ Gỡ file để nhập văn bản</button>
+            </div>
+
+            <!-- Upload zone -->
+            <div id="customUploadZone" class="upload-zone">
+              <div style="font-size:13.5px;font-weight:600;">Hoặc tải lên 1 file bài viết (PNG, JPG, PDF, DOCX · Tối đa 10 MB)</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+                <button type="button" class="btn btn-secondary btn-sm" id="mockUploadBtn">📎 Thử đính kèm file mẫu (PDF)</button>
+                <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
+                  Chọn file từ máy
+                  <input type="file" id="realFileInput" accept=".png,.jpg,.jpeg,.pdf,.docx" style="display:none;" />
+                </label>
+              </div>
+              <span style="font-size:12px;color:var(--ink-muted);">File tải lên chỉ dùng tạm để chấm bài và không lưu trữ gốc.</span>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:10px;padding-top:4px;">
+              <button type="button" class="btn btn-primary" data-go="results">✨ Chấm bài với AI ngay</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: FULL TEST 60' -->
+        <div id="qtab-fulltest" style="display:none;" data-name="full-test-tab">
+          <div class="card card-pad" style="max-width:780px;display:flex;flex-direction:column;gap:16px;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div>
+                <span class="badge badge-warn">⏱️ Mô phỏng phòng thi thật · 60 phút</span>
+                <h2 style="margin:8px 0 4px;font-size:20px;">Thi thử Full Test (Task 1 + Task 2)</h2>
+                <p style="margin:0;font-size:14px;color:var(--ink-secondary);">Hệ thống chọn ngẫu nhiên 1 đề Task 1 và 1 đề Task 2. Điểm Overall được tính chuẩn IELTS với trọng số <strong>Task 2 gấp đôi Task 1</strong>.</p>
+              </div>
+              <div class="meo-slot" data-pose="strict" data-size="64"></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+              <div style="padding:14px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border-subtle);">
+                <div class="badge badge-brand" style="margin-bottom:6px;">Task 1 · Gợi ý 20 phút</div>
+                <strong style="display:block;font-size:14px;margin-bottom:4px;">Housing tenure (Bar chart)</strong>
+                <span style="font-size:12.5px;color:var(--ink-secondary);">Tối thiểu 150 từ · Trọng số 1/3</span>
+              </div>
+              <div style="padding:14px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border-subtle);">
+                <div class="badge badge-brand" style="margin-bottom:6px;">Task 2 · Gợi ý 40 phút</div>
+                <strong style="display:block;font-size:14px;margin-bottom:4px;">Technology & daily life (Discussion)</strong>
+                <span style="font-size:12.5px;color:var(--ink-secondary);">Tối thiểu 250 từ · Trọng số 2/3</span>
+              </div>
+            </div>
+
+            <div style="padding:12px 14px;border-radius:10px;background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--warn-ink);font-size:13px;">
+              <strong>Quy chế giám sát (Proctor):</strong> Không chuyển tab trình duyệt trong khi thi. Vi phạm lần thứ 3 hệ thống sẽ tự động nộp bài. Bài để trống sẽ ghi nhận trạng thái <code>no_response</code>.
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+              <button class="btn btn-primary btn-lg" id="startFullTestBtn">Bắt đầu thi thử 60 phút →</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       SCREEN 3: PHÒNG VIẾT 3 CỘT FOCUS STUDIO (/submit/:questionId)
+       ====================================================================== -->
+  <section class="screen" id="screen-submit" data-name="screen-submit">
+    <div class="studio-wrap">
+      <header class="studio-top" data-name="studio-topbar">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-ghost btn-sm" data-go="questions">← Kho đề</button>
+          <span class="badge badge-brand" id="studioTaskBadge">Task 2 · Discussion</span>
+          <strong id="studioTitle" style="font-size:14.5px;">Technology and daily life</strong>
+          <button class="btn btn-soft btn-sm" id="switchStudioSampleBtn" title="Đổi nhanh giữa đề Task 2 và Task 1 có biểu đồ">⇄ Đổi thử sang Task 1 (có biểu đồ)</button>
+        </div>
+
+        <div class="studio-metrics">
+          <div class="timer-pill tnum" id="studioTimerPill">
+            <span>⏱️</span>
+            <span id="studioTimerText">38:42</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="timerPlayPause" style="min-height:24px;padding:2px 6px;font-size:11px;">Tạm dừng</button>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="sim5MinBtn" title="Xem trạng thái cảnh báo 5 phút cuối">⚠️ Thử 5 phút cuối</button>
+          <div class="timer-pill tnum" id="wordCountPill">
+            <span id="wordCountText">264 / 250 từ</span>
+            <span class="badge badge-ok" id="wordCountBadge" style="padding:1px 7px;">Đạt</span>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="toggleLeftBtn">◧ Ẩn Đề & Hướng dẫn</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="toggleRightBtn">◨ Ẩn Từ vựng</button>
+          <button type="button" class="btn btn-primary btn-sm" data-go="results">Nộp bài chấm AI →</button>
+        </div>
+      </header>
+
+      <div class="studio-grid" id="studioGrid">
+        <!-- LEFT COLUMN: PROMPT + CHART + WRITING GUIDE -->
+        <aside class="card studio-panel" id="studioLeftPanel" data-name="studio-left-panel">
+          <div>
+            <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-muted);margin-bottom:6px;">Đề bài chính thức</div>
+            <p id="studioPromptText" style="margin:0;font-size:14px;line-height:1.6;font-weight:500;">
+              Some people believe that technology has made our lives more complex. Others think it has made life easier. Discuss both views and give your opinion.
+            </p>
+          </div>
+
+          <!-- Task 1 Chart Preview (shown when Task 1 active) -->
+          <div id="studioChartBox" style="display:none;border:1px solid var(--border-subtle);border-radius:12px;padding:10px;background:var(--bg-subtle);">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+              <span style="font-size:12px;font-weight:700;">Biểu đồ Task 1 (England & Wales)</span>
+              <button type="button" class="btn btn-soft btn-sm" id="zoomChartBtn" style="min-height:26px;padding:2px 8px;font-size:11.5px;">🔍 Phóng to</button>
+            </div>
+            <svg viewBox="0 0 280 145" width="100%" aria-label="Biểu đồ tỷ lệ sở hữu nhà và thuê nhà 1918–2011">
+              <rect x="0" y="0" width="280" height="145" rx="8" fill="var(--bg-surface)"/>
+              <g stroke="var(--border-subtle)" stroke-width="1">
+                <line x1="34" y1="22" x2="266" y2="22"/><line x1="34" y1="54" x2="266" y2="54"/>
+                <line x1="34" y1="86" x2="266" y2="86"/><line x1="34" y1="118" x2="266" y2="118"/>
+              </g>
+              <g fill="var(--ink-muted)" font-size="9">
+                <text x="6" y="25">80%</text><text x="6" y="57">60%</text><text x="6" y="89">40%</text><text x="12" y="121">0%</text>
+              </g>
+              <!-- Owned bars (Indigo) vs Rented bars (Orange) -->
+              <rect x="46" y="88" width="14" height="30" rx="2" fill="#4F46E5"/><rect x="62" y="24" width="14" height="94" rx="2" fill="#F97316"/>
+              <rect x="102" y="74" width="14" height="44" rx="2" fill="#4F46E5"/><rect x="118" y="38" width="14" height="80" rx="2" fill="#F97316"/>
+              <rect x="158" y="54" width="14" height="64" rx="2" fill="#4F46E5"/><rect x="174" y="56" width="14" height="62" rx="2" fill="#F97316"/>
+              <rect x="214" y="34" width="14" height="84" rx="2" fill="#4F46E5"/><rect x="230" y="78" width="14" height="40" rx="2" fill="#F97316"/>
+              <g fill="var(--ink-secondary)" font-size="9.5" text-anchor="middle">
+                <text x="61" y="133">1918</text><text x="117" y="133">1953</text><text x="173" y="133">1971</text><text x="229" y="133">2011</text>
+              </g>
+            </svg>
+            <div style="display:flex;gap:12px;font-size:11px;color:var(--ink-muted);margin-top:4px;justify-content:center;">
+              <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#4F46E5;margin-right:4px;"></span>Owned</span>
+              <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#F97316;margin-right:4px;"></span>Rented</span>
+            </div>
+          </div>
+
+          <div data-name="writing-guide">
+            <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-muted);margin-bottom:8px;">Writing Guide · Dàn ý chuẩn</div>
+            <div style="display:flex;flex-direction:column;gap:8px;" id="studioGuideList">
+              <div class="guide-step">
+                <div class="guide-step-head"><span>1. Introduction</span><span class="badge badge-neutral">2 câu</span></div>
+                <p>Paraphrase 2 luồng quan điểm về công nghệ + nêu rõ lập trường cá nhân (nghiêng về hướng giúp cuộc sống thuận tiện hơn nếu kiểm soát tốt).</p>
+              </div>
+              <div class="guide-step">
+                <div class="guide-step-head"><span>2. Body 1 — Phức tạp hơn</span><span class="badge badge-neutral">~90 từ</span></div>
+                <p>Giải thích áp lực kết nối 24/7 (constant connectivity), quá tải thông tin & rủi ro bảo mật dữ liệu cá nhân.</p>
+              </div>
+              <div class="guide-step">
+                <div class="guide-step-head"><span>3. Body 2 — Dễ dàng hơn</span><span class="badge badge-neutral">~100 từ</span></div>
+                <p>Nêu lợi ích tự động hóa việc nhà, giao tiếp tức thì xuyên biên giới và truy cập tri thức trực tuyến.</p>
+              </div>
+              <div class="guide-step">
+                <div class="guide-step-head"><span>4. Conclusion</span><span class="badge badge-neutral">1–2 câu</span></div>
+                <p>Tóm gọn 2 mặt và khẳng định công nghệ mang lại lợi ích vượt trội khi người dùng đặt ra ranh giới lành mạnh.</p>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- CENTER COLUMN: FOCUS ESSAY EDITOR -->
+        <main class="card editor-card" data-name="studio-editor">
+          <div class="editor-toolbar">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span>✓ Đã lưu nháp tự động</span>
+              <span>·</span>
+              <span id="paraCountText" class="tnum">4 đoạn văn</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="btn btn-ghost btn-sm" id="fontDecBtn" style="min-height:26px;padding:2px 8px;">A-</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="fontIncBtn" style="min-height:26px;padding:2px 8px;">A+</button>
+            </div>
+          </div>
+          <textarea id="studioTextarea" class="essay-textarea" aria-label="Trình soạn thảo bài luận IELTS">In the modern era, technological advancements have reshaped almost every aspect of human existence. While some argue that these innovations make daily life very complicated and stressful, others contend that they simplify routine tasks. In my opinion, although technology introduces new distractions, its overall impact has made life significantly easier.
+
+On the one hand, digital devices can add unnecessary complexity to people's schedules. Because of smartphones and instant messaging apps, employees are often expected to respond to work emails outside office hours, which blurs the boundary between professional and personal life. Moreover, people have to manage numerous passwords and online accounts, and this create constant anxiety about data privacy.
+
+On the other hand, technology undeniably removes many traditional barriers. Tasks such as banking, grocery shopping, and booking travel tickets can now be completed within minutes from home, saving valuable time for busy families. Furthermore, online learning platforms allow students in remote areas to access high-quality educational materials that were previously unavailable. In addition, medical technologies have improved diagnosis speed and treatment accuracy.
+
+In conclusion, despite the mental fatigue caused by digital overload, technology has transformed everyday chores into effortless processes. Therefore, I firmly believe that modern technology makes life easier, provided that individuals use it mindfully.</textarea>
+        </main>
+
+        <!-- RIGHT COLUMN: COLLOCATIONS & VOCAB BANK -->
+        <aside class="card studio-panel" id="studioRightPanel" data-name="studio-collocations">
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+              <span style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-muted);">Collocations & Vocab Bank</span>
+              <span class="badge badge-brand">Click để chèn</span>
+            </div>
+            <p style="margin:0;font-size:12.5px;color:var(--ink-secondary);">Bấm vào bất kỳ cụm từ nào để chèn trực tiếp vào vị trí con trỏ trong bài viết.</p>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;" id="collocList"></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       SCREEN 4: KẾT QUẢ CHẤM ĐIỂM & VIẾT LẠI NÂNG BAND (/results)
+       ====================================================================== -->
+  <section class="screen" id="screen-results" data-name="screen-results">
+    <header class="res-top" data-name="results-sticky-bar">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" data-go="questions">← Kho đề</button>
+        <span class="badge badge-brand">Task 2 · Discussion</span>
+        <strong style="font-size:15px;">Technology and daily life</strong>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" data-go="submit">✏️ Sửa lại bài này</button>
+        <button class="btn btn-soft btn-sm" id="openShareBtn">🔗 Chia sẻ bài chấm</button>
+        <button class="btn btn-primary btn-sm" data-go="questions">+ Bài mới</button>
+      </div>
+    </header>
+
+    <main class="res-body">
+      <!-- HERO SCORE SUMMARY -->
+      <section class="card res-hero" data-name="results-hero">
+        <div class="overall-box">
+          <div class="band-ring" aria-label="Overall Band 6.5">
+            <div class="band-ring-in">
+              <strong class="tnum">6.5</strong>
+              <span>Overall</span>
+            </div>
+          </div>
+          <div>
+            <span class="badge badge-ok" style="margin-bottom:6px;">▲ +0.5 so với bài trước</span>
+            <h1 style="margin:0;font-size:18px;letter-spacing:-0.01em;">Đạt mức Khá (Competent)</h1>
+            <p style="margin:4px 0 0;font-size:12.5px;color:var(--ink-secondary);">Nộp lúc 21:42 · 224 từ</p>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="crit-grid" id="heroCritCards">
+            <button type="button" class="crit-card crit-tr selected" data-pick-crit="tr">
+              <div class="crit-card-head"><span>🎯 TR</span><span>Task Response</span></div>
+              <div class="crit-card-score tnum">6.5</div>
+              <div class="crit-bar"><div style="width:72%;height:100%;background:var(--tr-solid);"></div></div>
+            </button>
+            <button type="button" class="crit-card crit-cc" data-pick-crit="cc">
+              <div class="crit-card-head"><span>🔗 CC</span><span>Coherence</span></div>
+              <div class="crit-card-score tnum">6.0</div>
+              <div class="crit-bar"><div style="width:66%;height:100%;background:var(--cc-solid);"></div></div>
+            </button>
+            <button type="button" class="crit-card crit-lr" data-pick-crit="lr">
+              <div class="crit-card-head"><span>📚 LR</span><span>Lexical</span></div>
+              <div class="crit-card-score tnum">6.5</div>
+              <div class="crit-bar"><div style="width:72%;height:100%;background:var(--lr-solid);"></div></div>
+            </button>
+            <button type="button" class="crit-card crit-gra" data-pick-crit="gra">
+              <div class="crit-card-head"><span>⚖️ GRA</span><span>Grammar</span></div>
+              <div class="crit-card-score tnum">6.5</div>
+              <div class="crit-bar"><div style="width:72%;height:100%;background:var(--gra-solid);"></div></div>
+            </button>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:var(--cat-soft-bg);border:1px solid var(--cat-soft-border);">
+            <div class="meo-slot" data-pose="cheer" data-size="44"></div>
+            <div style="font-size:13px;line-height:1.5;">
+              <strong style="color:var(--cat-soft-ink);">Nhận xét từ Mèo Cam:</strong>
+              Luận điểm 2 chiều rõ ràng! Bạn chỉ cần xử lý <strong>cảnh báo thiếu từ (224/250)</strong> và thay thế cụm liên kết lặp ở Body 2 là chạm mốc <strong>7.0</strong> ngay.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STRENGTHS & WORD COUNT WARNING BANNER -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;" data-name="results-banners">
+        <div style="padding:12px 16px;border-radius:12px;background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--warn-ink);font-size:13.5px;display:flex;align-items:flex-start;gap:10px;">
+          <span style="font-size:18px;">⚠️</span>
+          <div>
+            <strong>Cảnh báo số từ (224 / 250 từ):</strong> Bài viết thiếu 26 từ so với mức khuyến nghị Task 2. Hãy phát triển thêm 1 ví dụ cụ thể ở Body 2 để tránh bị trừ điểm Task Response.
+          </div>
+        </div>
+        <div style="padding:12px 16px;border-radius:12px;background:var(--ok-bg);border:1px solid var(--ok-border);color:var(--ok-ink);font-size:13.5px;display:flex;align-items:flex-start;gap:10px;">
+          <span style="font-size:18px;">✓</span>
+          <div>
+            <strong>Điểm mạnh nổi bật:</strong> Bố cục 4 đoạn mạch lạc, quan điểm cá nhân nhất quán từ Mở bài đến Kết bài, ví dụ về ngân hàng trực tuyến và giáo dục từ xa rất thực tế.
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE 2-COLUMN SPLIT -->
+      <div class="res-split" data-name="results-split">
+        <!-- LEFT: ANNOTATED ESSAY -->
+        <div class="card card-pad" data-name="annotated-essay">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);">
+            <div>
+              <h2 style="margin:0;font-size:17px;">Bài viết có đánh dấu lỗi (Annotated Essay)</h2>
+              <p style="margin:2px 0 0;font-size:12.5px;color:var(--ink-secondary);">Bấm trực tiếp vào cụm tô màu để tự động mở tab tiêu chí tương ứng bên phải.</p>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <span class="badge crit-tr">TR</span>
+              <span class="badge crit-cc">CC</span>
+              <span class="badge crit-lr">LR</span>
+              <span class="badge crit-gra">GRA</span>
+            </div>
+          </div>
+
+          <div class="annotated-text" id="annotatedEssayBody">
+            <p>
+              In the modern era, technological advancements have reshaped almost every aspect of human existence. While some argue that these innovations make daily life
+              <span class="err-span" data-err="e3" data-crit="lr" tabindex="0">very complicated and stressful</span>,
+              others contend that they simplify routine tasks. In my opinion, although technology introduces new distractions, its overall impact has made life significantly easier.
+            </p>
+            <p>
+              On the one hand, digital devices can add unnecessary complexity to people's schedules. Because of smartphones and instant messaging apps, employees are often expected to respond to work emails outside office hours, which blurs the boundary between professional and personal life. Moreover, people have to manage numerous passwords and online accounts, and
+              <span class="err-span" data-err="e4" data-crit="gra" tabindex="0">this create constant anxiety</span>
+              about data privacy.
+            </p>
+            <p>
+              On the other hand, technology undeniably removes many traditional barriers. Tasks such as banking, grocery shopping, and booking travel tickets can now be completed within minutes from home, saving valuable time for busy families.
+              <span class="err-span" data-err="e2" data-crit="cc" tabindex="0">Furthermore, online learning platforms... In addition, medical technologies</span>
+              have improved diagnosis speed and treatment accuracy.
+              <span class="err-span" data-err="e1" data-crit="tr" tabindex="0">(Ý y tế chưa được giải thích ví dụ cụ thể)</span>
+            </p>
+            <p>
+              In conclusion, despite the mental fatigue caused by digital overload, technology has transformed everyday chores into effortless processes. Therefore, I firmly believe that modern technology makes life easier, provided that individuals use it mindfully.
+            </p>
+          </div>
+        </div>
+
+        <!-- RIGHT: INTERACTIVE ANALYSIS TABS -->
+        <div class="card card-pad" data-name="results-tabs">
+          <div class="crit-tabs" role="tablist" id="resultTabs">
+            <button class="ctab t-tr active" data-rtab="tr">🎯 TR 6.5</button>
+            <button class="ctab t-cc" data-rtab="cc">🔗 CC 6.0</button>
+            <button class="ctab t-lr" data-rtab="lr">📚 LR 6.5</button>
+            <button class="ctab t-gra" data-rtab="gra">⚖️ GRA 6.5</button>
+            <button class="ctab" data-rtab="logic">🧩 Logic</button>
+            <button class="ctab" data-rtab="rewrite">✨ Viết lại 8.0+</button>
+          </div>
+
+          <div id="resultTabContent"></div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ======================================================================
+       SCREEN 5: THEO DÕI TIẾN BỘ & LUYỆN SỬA LỖI (/tracking)
+       ====================================================================== -->
+  <section class="screen" id="screen-tracking" data-name="screen-tracking">
+    <div class="mobile-app-bar">
+      <div class="logo-wrap">
+        <svg width="26" height="26" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="7" fill="#6366F1"/><path d="M5.5 9L9.5 23L14 15L18.5 23L22.5 9" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <strong style="font-size:15px;">Tiến bộ & Lịch sử</strong>
+      </div>
+      <button class="btn btn-soft btn-sm" data-go="questions">Kho đề</button>
+    </div>
+
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a href="#" class="logo-wrap" style="padding:4px 6px;" data-go="landing">
+          <svg width="34" height="34" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#6366F1"/><path d="M5.5 9L9.5 23L14 15L18.5 23L22.5 9" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div><div class="logo-title">WriteBuddy</div><div class="logo-sub">IELTS Workspace</div></div>
+        </a>
+        <div class="sidebar-nav">
+          <div class="nav-group-label">Không gian luyện tập</div>
+          <button class="nav-item" data-go="questions">📚 Kho đề & Tự chọn</button>
+          <button class="nav-item" data-go="questions" data-subtab="full-test">⏱️ Thi thử Full Test 60'</button>
+          <button class="nav-item active" data-go="tracking">📈 Tiến bộ & Lịch sử</button>
+          <button class="nav-item" data-go="results">📝 Bài chấm gần nhất</button>
+          <div class="nav-group-label" style="margin-top:8px;">Tài khoản</div>
+          <button class="nav-item" data-go="plans">✨ Gói dịch vụ</button>
+        </div>
+        <div class="sidebar-stats">
+          <div class="stat-row"><span style="color:var(--ink-muted);">Mục tiêu cá nhân</span><strong class="tnum" style="color:var(--brand-600);">Band 7.0</strong></div>
+          <div class="progress-track"><div class="progress-fill" style="width:76%;"></div></div>
+          <div class="stat-row"><span style="color:var(--ink-muted);">Tổng bài đã nộp</span><strong class="tnum">14 bài</strong></div>
+        </div>
+      </aside>
+
+      <main class="app-main">
+        <div class="page-top" data-name="tracking-header">
+          <div>
+            <h1>Theo dõi tiến bộ & Luyện sửa lỗi</h1>
+            <p>Dữ liệu tổng hợp từ 14 bài nộp gần nhất của bạn trong 30 ngày qua.</p>
+          </div>
+          <button class="btn btn-primary" data-go="questions">+ Luyện bài mới</button>
+        </div>
+
+        <div class="kpi-strip">
+          <div class="card kpi-card">
+            <span class="kpi-label">Band trung bình hiện tại</span>
+            <div class="kpi-val tnum">6.5 <span class="badge badge-ok">▲ +0.5</span></div>
+            <span class="kpi-sub">Tăng đều qua 5 bài gần nhất</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Tiến độ mục tiêu (7.0)</span>
+            <div class="kpi-val tnum">76%</div>
+            <div class="progress-track" style="margin-top:4px;"><div class="progress-fill" style="width:76%;"></div></div>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Lỗi hay lặp lại nhất</span>
+            <div class="kpi-val"><span class="badge crit-cc">CC · Liên kết</span></div>
+            <span class="kpi-sub">11 lần trong 14 bài</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Quick Drill tuần này</span>
+            <div class="kpi-val tnum">4 / 5 bài</div>
+            <span class="kpi-sub">Độ chính xác 84%</span>
+          </div>
+        </div>
+
+        <div class="track-grid">
+          <!-- INLINE SVG BAND TREND CHART -->
+          <div class="card card-pad" data-name="band-trend-chart">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+              <div>
+                <h2 style="margin:0;font-size:17px;">Xu hướng Band điểm theo thời gian</h2>
+                <p style="margin:2px 0 0;font-size:12.5px;color:var(--ink-secondary);">Overall Band tăng từ 5.5 (18/11) lên 6.5 (18/12) · Đường nét đứt là mục tiêu 7.0</p>
+              </div>
+              <span class="badge badge-ok">▲ +1.0 trong 30 ngày</span>
+            </div>
+
+            <svg viewBox="0 0 560 215" width="100%" role="img" aria-label="Biểu đồ xu hướng Band điểm tăng từ 5.5 lên 6.5">
+              <!-- Horizontal grid -->
+              <g stroke="var(--border-subtle)" stroke-width="1">
+                <line x1="42" y1="24" x2="536" y2="24"/>
+                <line x1="42" y1="68" x2="536" y2="68"/>
+                <line x1="42" y1="112" x2="536" y2="112"/>
+                <line x1="42" y1="156" x2="536" y2="156"/>
+              </g>
+              <!-- Target 7.0 dashed line -->
+              <line x1="42" y1="46" x2="536" y2="46" stroke="#10B981" stroke-width="1.5" stroke-dasharray="5 5"/>
+              <text x="466" y="40" fill="var(--ok-ink)" font-size="10.5" font-weight="700">Mục tiêu 7.0</text>
+              <!-- Y axis labels -->
+              <g fill="var(--ink-muted)" font-size="11" class="tnum">
+                <text x="12" y="28">7.5</text><text x="12" y="72">6.5</text><text x="12" y="116">5.5</text><text x="12" y="160">4.5</text>
+              </g>
+              <!-- Area fill -->
+              <path d="M70,112 L156,112 L242,90 L328,90 L414,68 L500,68 L500,175 L70,175 Z" fill="var(--brand-50)"/>
+              <!-- Overall line -->
+              <polyline fill="none" stroke="var(--brand-600)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
+                points="70,112 156,112 242,90 328,90 414,68 500,68"/>
+              <!-- Data points -->
+              <g fill="var(--bg-surface)" stroke="var(--brand-600)" stroke-width="3">
+                <circle cx="70" cy="112" r="5"/><circle cx="156" cy="112" r="5"/><circle cx="242" cy="90" r="5"/>
+                <circle cx="328" cy="90" r="5"/><circle cx="414" cy="68" r="5"/><circle cx="500" cy="68" r="6" fill="var(--brand-600)"/>
+              </g>
+              <!-- Value labels -->
+              <g fill="var(--ink-primary)" font-size="11.5" font-weight="700" text-anchor="middle" class="tnum">
+                <text x="70" y="102">5.5</text><text x="156" y="102">5.5</text><text x="242" y="80">6.0</text>
+                <text x="328" y="80">6.0</text><text x="414" y="58">6.5</text><text x="500" y="56" fill="var(--brand-600)">6.5</text>
+              </g>
+              <!-- X axis dates -->
+              <g fill="var(--ink-muted)" font-size="11" text-anchor="middle" class="tnum">
+                <text x="70" y="196">18/11</text><text x="156" y="196">24/11</text><text x="242" y="196">01/12</text>
+                <text x="328" y="196">08/12</text><text x="414" y="196">14/12</text><text x="500" y="196">18/12</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- INTERACTIVE QUICK DRILL -->
+          <div class="card card-pad" data-name="quick-drill">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <span class="badge badge-cat">⚡ Quick Drill · 2 phút</span>
+              <span class="tnum" style="font-size:12.5px;color:var(--ink-muted);" id="drillCounter">Câu 1 / 3</span>
+            </div>
+            <h2 style="margin:0 0 8px;font-size:16.5px;" id="drillPrompt">Sửa lỗi Subject-Verb Agreement</h2>
+            <p style="margin:0 0 12px;font-size:13.5px;color:var(--ink-secondary);background:var(--bg-subtle);padding:10px 12px;border-radius:8px;font-family:var(--font-essay);" id="drillSentence"></p>
+            <div id="drillOptions"></div>
+            <div id="drillFeedback" style="display:none;padding:10px 12px;border-radius:10px;font-size:13px;margin:10px 0;"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;">
+              <span id="drillScoreLabel" style="font-size:12.5px;color:var(--ink-muted);font-weight:600;" class="tnum">Điểm: 0/0</span>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-primary btn-sm" id="drillCheckBtn">Kiểm tra đáp án</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="drillNextBtn" style="display:none;">Câu tiếp theo →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TOP RECURRING ERRORS -->
+        <div class="card card-pad" style="margin-bottom:18px;" data-name="recurring-errors">
+          <h2 style="margin:0 0 14px;font-size:17px;">Top lỗi hay lặp lại theo 4 tiêu chí</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+            <div style="padding:14px;border-radius:12px;border:1px solid var(--border-subtle);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span class="badge crit-cc">🔗 CC</span>
+                <span class="badge badge-err">▲ 11 lỗi · Tăng nhẹ</span>
+              </div>
+              <div style="font-size:13px;color:var(--ink-secondary);margin-bottom:8px;">Lạm dụng từ nối đầu câu (Moreover, In addition), thiếu câu chuyển ý.</div>
+              <div class="progress-track"><div class="progress-fill" style="width:88%;background:var(--cc-solid);"></div></div>
+            </div>
+            <div style="padding:14px;border-radius:12px;border:1px solid var(--border-subtle);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span class="badge crit-lr">📚 LR</span>
+                <span class="badge badge-ok">▼ 8 lỗi · Đang giảm</span>
+              </div>
+              <div style="font-size:13px;color:var(--ink-secondary);margin-bottom:8px;">Dùng từ vựng đời thường ("very", "a lot of") thay vì collocations học thuật.</div>
+              <div class="progress-track"><div class="progress-fill" style="width:65%;background:var(--lr-solid);"></div></div>
+            </div>
+            <div style="padding:14px;border-radius:12px;border:1px solid var(--border-subtle);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span class="badge crit-gra">⚖️ GRA</span>
+                <span class="badge badge-ok">▼ 6 lỗi · Đang giảm</span>
+              </div>
+              <div style="font-size:13px;color:var(--ink-secondary);margin-bottom:8px;">Chia động từ số ít/nhiều sau chủ ngữ trừu tượng ("this create").</div>
+              <div class="progress-track"><div class="progress-fill" style="width:48%;background:var(--gra-solid);"></div></div>
+            </div>
+            <div style="padding:14px;border-radius:12px;border:1px solid var(--border-subtle);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span class="badge crit-tr">🎯 TR/TA</span>
+                <span class="badge badge-neutral">● 5 lỗi · Ổn định</span>
+              </div>
+              <div style="font-size:13px;color:var(--ink-secondary);margin-bottom:8px;">Đôi khi chưa phát triển ví dụ cho luận điểm phụ ở đoạn Body 2.</div>
+              <div class="progress-track"><div class="progress-fill" style="width:40%;background:var(--tr-solid);"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RECENT SUBMISSIONS HISTORY -->
+        <div class="card card-pad" data-name="submission-history">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <h2 style="margin:0;font-size:17px;">Lịch sử bài nộp gần đây</h2>
+            <span style="font-size:12.5px;color:var(--ink-muted);">Bấm "Xem lại" để mở đầy đủ bản chấm & viết lại</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ngày</th>
+                  <th>Đề bài</th>
+                  <th>Loại</th>
+                  <th>Số từ</th>
+                  <th>4 Tiêu chí</th>
+                  <th>Overall</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="tnum">18/12</td>
+                  <td><strong>Technology and daily life</strong></td>
+                  <td><span class="badge badge-neutral">Task 2</span></td>
+                  <td class="tnum">224</td>
+                  <td><span class="badge crit-tr">6.5</span> <span class="badge crit-cc">6.0</span> <span class="badge crit-lr">6.5</span> <span class="badge crit-gra">6.5</span></td>
+                  <td><strong class="tnum" style="color:var(--brand-600);">6.5</strong></td>
+                  <td><button class="btn btn-soft btn-sm" data-go="results">Xem lại</button></td>
+                </tr>
+                <tr>
+                  <td class="tnum">14/12</td>
+                  <td><strong>Housing tenure in England & Wales</strong></td>
+                  <td><span class="badge badge-neutral">Task 1</span></td>
+                  <td class="tnum">176</td>
+                  <td><span class="badge crit-tr">6.5</span> <span class="badge crit-cc">6.5</span> <span class="badge crit-lr">6.0</span> <span class="badge crit-gra">6.5</span></td>
+                  <td><strong class="tnum" style="color:var(--brand-600);">6.5</strong></td>
+                  <td><button class="btn btn-soft btn-sm" data-go="results">Xem lại</button></td>
+                </tr>
+                <tr>
+                  <td class="tnum">08/12</td>
+                  <td><strong>Public services and the arts</strong></td>
+                  <td><span class="badge badge-neutral">Task 2</span></td>
+                  <td class="tnum">268</td>
+                  <td><span class="badge crit-tr">6.0</span> <span class="badge crit-cc">6.0</span> <span class="badge crit-lr">6.0</span> <span class="badge crit-gra">6.0</span></td>
+                  <td><strong class="tnum">6.0</strong></td>
+                  <td><button class="btn btn-soft btn-sm" data-go="results">Xem lại</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       SCREEN 6: GÓI DỊCH VỤ (/plans)
+       ====================================================================== -->
+  <section class="screen" id="screen-plans" data-name="screen-plans">
+    <div class="mobile-app-bar">
+      <div class="logo-wrap">
+        <svg width="26" height="26" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="7" fill="#6366F1"/><path d="M5.5 9L9.5 23L14 15L18.5 23L22.5 9" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <strong style="font-size:15px;">Gói dịch vụ</strong>
+      </div>
+      <button class="btn btn-soft btn-sm" data-go="questions">Kho đề</button>
+    </div>
+
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a href="#" class="logo-wrap" style="padding:4px 6px;" data-go="landing">
+          <svg width="34" height="34" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#6366F1"/><path d="M5.5 9L9.5 23L14 15L18.5 23L22.5 9" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div><div class="logo-title">WriteBuddy</div><div class="logo-sub">IELTS Workspace</div></div>
+        </a>
+        <div class="sidebar-nav">
+          <div class="nav-group-label">Không gian luyện tập</div>
+          <button class="nav-item" data-go="questions">📚 Kho đề & Tự chọn</button>
+          <button class="nav-item" data-go="questions" data-subtab="full-test">⏱️ Thi thử Full Test 60'</button>
+          <button class="nav-item" data-go="tracking">📈 Tiến bộ & Lịch sử</button>
+          <button class="nav-item" data-go="results">📝 Bài chấm gần nhất</button>
+          <div class="nav-group-label" style="margin-top:8px;">Tài khoản</div>
+          <button class="nav-item active" data-go="plans">✨ Gói dịch vụ</button>
+        </div>
+      </aside>
+
+      <main class="app-main">
+        <div style="text-align:center;max-width:640px;margin:0 auto 24px;" data-name="plans-header">
+          <span class="badge badge-brand">Minh bạch · Không phí ẩn · Hủy bất cứ lúc nào</span>
+          <h1 style="margin:10px 0 8px;font-size:28px;letter-spacing:-0.02em;">Chọn gói phù hợp với hành trình IELTS của bạn</h1>
+          <p style="margin:0;color:var(--ink-secondary);font-size:14.5px;">Bắt đầu hoàn toàn miễn phí để kiểm chứng chất lượng chấm bài trước khi nâng cấp.</p>
+        </div>
+
+        <!-- Audience Toggle B2C / B2B -->
+        <div style="display:flex;flex-direction:column;align-items:center;gap:14px;margin-bottom:26px;" data-name="plans-controls">
+          <div class="tabs-bar" style="margin:0;">
+            <button class="tab-btn active" data-aud="b2c">👤 Học viên tự học (B2C)</button>
+            <button class="tab-btn" data-aud="b2b">🏫 Giáo viên & Trung tâm (B2B)</button>
+          </div>
+
+          <div id="billingToggleWrap" style="display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:600;">
+            <span id="lblMonthly">Hàng tháng</span>
+            <button type="button" class="switch" id="billingSwitch" role="switch" aria-checked="false" aria-label="Chuyển chu kỳ thanh toán theo năm">
+              <span class="switch-knob"></span>
+            </button>
+            <span id="lblYearly" style="color:var(--ink-muted);">Hàng năm</span>
+            <span class="badge badge-ok">Tiết kiệm 30%</span>
+          </div>
+        </div>
+
+        <!-- B2C PLANS -->
+        <div id="plansB2C" class="plans-grid" data-name="plans-b2c">
+          <div class="card plan-card">
+            <div>
+              <span class="badge badge-neutral">Khởi đầu</span>
+              <h2 style="margin:8px 0 4px;font-size:20px;">Miễn phí</h2>
+              <p style="margin:0;font-size:13px;color:var(--ink-secondary);">Trải nghiệm chấm 4 tiêu chí mỗi ngày.</p>
+            </div>
+            <div>
+              <div class="plan-price tnum">0đ</div>
+              <div style="font-size:12.5px;color:var(--ink-muted);">Mãi mãi · Không cần thẻ</div>
+            </div>
+            <ul class="plan-list">
+              <li><span style="color:var(--ok-ink);">✓</span> 3 lượt chấm bài mỗi ngày</li>
+              <li><span style="color:var(--ok-ink);">✓</span> Điểm chi tiết 4 tiêu chí TR, CC, LR, GRA</li>
+              <li><span style="color:var(--ok-ink);">✓</span> Kho đề Task 1 & Task 2 tiêu chuẩn</li>
+              <li><span style="color:var(--ok-ink);">✓</span> Phòng viết Focus Studio 3 cột</li>
+            </ul>
+            <button class="btn btn-secondary" style="margin-top:auto;" disabled>Đang sử dụng</button>
+          </div>
+
+          <div class="card plan-card featured">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="badge badge-brand">✨ Phổ biến nhất</span>
+            </div>
+            <div>
+              <h2 style="margin:0 0 4px;font-size:20px;">Premium</h2>
+              <p style="margin:0;font-size:13px;color:var(--ink-secondary);">Dành cho học viên ôn thi tăng tốc 5.5 → 7.0+.</p>
+            </div>
+            <div>
+              <div class="plan-price tnum"><span id="premPrice">59.000đ</span><span style="font-size:15px;font-weight:500;color:var(--ink-muted);" id="premPeriod"> / tháng</span></div>
+              <div style="font-size:12.5px;color:var(--ok-ink);font-weight:600;min-height:18px;" id="premNote">Thanh toán linh hoạt qua VietQR</div>
+            </div>
+            <ul class="plan-list">
+              <li><span style="color:var(--ok-ink);">✓</span> <strong>Không giới hạn</strong> lượt chấm bài AI</li>
+              <li><span style="color:var(--ok-ink);">✓</span> Bản viết lại <strong>Band 8.0+</strong> & 10 collocations khớp bài</li>
+              <li><span style="color:var(--ok-ink);">✓</span> Thi thử Full Test 60 phút không giới hạn</li>
+              <li><span style="color:var(--ok-ink);">✓</span> Chấm file ảnh chụp viết tay / PDF / DOCX</li>
+              <li><span style="color:var(--ok-ink);">✓</span> Theo dõi lỗi lặp lại & Quick Drill cá nhân hóa</li>
+            </ul>
+            <button class="btn btn-primary" style="margin-top:auto;" id="upgradePremBtn">Nâng cấp Premium</button>
+          </div>
+
+          <div class="card plan-card">
+            <div>
+              <span class="badge badge-warn">Sắp ra mắt</span>
+              <h2 style="margin:8px 0 4px;font-size:20px;">Pro</h2>
+              <p style="margin:0;font-size:13px;color:var(--ink-secondary);">Chuyên sâu cho mục tiêu Band 7.5+ & định cư.</p>
+            </div>
+            <div>
+              <div class="plan-price tnum"><span id="proPrice">119.000đ</span><span style="font-size:15px;font-weight:500;color:var(--ink-muted);" id="proPeriod"> / tháng</span></div>
+              <div style="font-size:12.5px;color:var(--ink-muted);">Đăng ký nhận thông báo sớm</div>
+            </div>
+            <ul class="plan-list">
+              <li><span style="color:var(--ok-ink);">✓</span> Toàn bộ tính năng gói Premium</li>
+              <li><span style="color:var(--ok-ink);">✓</span> Lộ trình sửa lỗi mục tiêu Band 7.5 – 8.0+</li>
+              <li><span style="color:var(--ok-ink);">✓</span> Phân tích logic lập luận sâu từng đoạn văn</li>
+              <li><span style="color:var(--ok-ink);">✓</span> Xuất báo cáo tiến độ PDF chuyên nghiệp</li>
+            </ul>
+            <button class="btn btn-soft" style="margin-top:auto;" id="waitlistBtn">Đăng ký nhận tin sớm</button>
+          </div>
+        </div>
+
+        <!-- B2B PLANS -->
+        <div id="plansB2B" style="display:none;max-width:860px;margin:0 auto;" data-name="plans-b2b">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;">
+            <div class="card plan-card">
+              <span class="badge badge-neutral">Giáo viên độc lập</span>
+              <h2 style="margin:0;font-size:20px;">Tutor Workspace</h2>
+              <div class="plan-price tnum">490.000đ <span style="font-size:14px;font-weight:500;color:var(--ink-muted);">/ tháng</span></div>
+              <ul class="plan-list">
+                <li><span style="color:var(--ok-ink);">✓</span> Quản lý tối đa 30 học viên</li>
+                <li><span style="color:var(--ok-ink);">✓</span> AI chấm sơ bộ, giáo viên bổ sung nhận xét</li>
+                <li><span style="color:var(--ok-ink);">✓</span> Chia sẻ link bài chấm có bình luận trực tiếp</li>
+              </ul>
+              <button class="btn btn-secondary" style="margin-top:auto;" id="b2bTutorBtn">Nhận tư vấn Tutor</button>
+            </div>
+            <div class="card plan-card featured">
+              <span class="badge badge-brand">Trung tâm IELTS</span>
+              <h2 style="margin:0;font-size:20px;">Center Custom</h2>
+              <div class="plan-price">Theo quy mô</div>
+              <ul class="plan-list">
+                <li><span style="color:var(--ok-ink);">✓</span> Từ 50 đến 500+ học viên · Chấm bài hàng loạt</li>
+                <li><span style="color:var(--ok-ink);">✓</span> Dashboard thống kê lỗi yếu toàn lớp</li>
+                <li><span style="color:var(--ok-ink);">✓</span> Tùy chỉnh logo/thương hiệu trung tâm (White-label)</li>
+                <li><span style="color:var(--ok-ink);">✓</span> Hỗ trợ triển khai & xuất hóa đơn VAT</li>
+              </ul>
+              <button class="btn btn-primary" style="margin-top:auto;" id="b2bCenterBtn">Đặt lịch demo 15 phút</button>
+            </div>
+          </div>
+        </div>
+
+        <p style="text-align:center;margin-top:24px;font-size:13px;color:var(--ink-muted);">
+          Hỗ trợ thanh toán chuyển khoản ngân hàng nhanh qua <strong>VietQR</strong> · Kích hoạt tự động trong 30 giây.
+        </p>
+      </main>
+    </div>
+  </section>
+
+</div>
+</div>
+
+<!-- ========================================================================
+     MODALS (Chart Lightbox + Share Dialog) & TOAST
+     ======================================================================== -->
+<div class="modal-backdrop" id="chartModal" role="dialog" aria-modal="true" aria-label="Phóng to biểu đồ Task 1">
+  <div class="modal-box" style="max-width:700px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <strong>Housing tenure in England & Wales (1918–2011)</strong>
+      <button type="button" class="btn btn-ghost btn-sm" data-close-modal>✕ Đóng</button>
+    </div>
+    <svg viewBox="0 0 480 240" width="100%" aria-label="Biểu đồ phóng to tỷ lệ sở hữu nhà và thuê nhà">
+      <rect x="0" y="0" width="480" height="240" rx="10" fill="var(--bg-subtle)"/>
+      <g stroke="var(--border-strong)" stroke-width="1">
+        <line x1="50" y1="30" x2="450" y2="30"/><line x1="50" y1="80" x2="450" y2="80"/>
+        <line x1="50" y1="130" x2="450" y2="130"/><line x1="50" y1="180" x2="450" y2="180"/>
+      </g>
+      <g fill="var(--ink-muted)" font-size="11"><text x="12" y="34">80%</text><text x="12" y="84">60%</text><text x="12" y="134">40%</text><text x="20" y="184">0%</text></g>
+      <rect x="80" y="132" width="24" height="48" rx="3" fill="#4F46E5"/><rect x="108" y="34" width="24" height="146" rx="3" fill="#F97316"/>
+      <rect x="175" y="108" width="24" height="72" rx="3" fill="#4F46E5"/><rect x="203" y="56" width="24" height="124" rx="3" fill="#F97316"/>
+      <rect x="270" y="80" width="24" height="100" rx="3" fill="#4F46E5"/><rect x="298" y="82" width="24" height="98" rx="3" fill="#F97316"/>
+      <rect x="365" y="48" width="24" height="132" rx="3" fill="#4F46E5"/><rect x="393" y="116" width="24" height="64" rx="3" fill="#F97316"/>
+      <g fill="var(--ink-primary)" font-size="12" font-weight="600" text-anchor="middle">
+        <text x="106" y="205">1918</text><text x="201" y="205">1953</text><text x="296" y="205">1971</text><text x="391" y="205">2011</text>
+      </g>
+    </svg>
+    <p style="margin:10px 0 0;font-size:13px;color:var(--ink-secondary);">Chú thích: Màu Indigo = Households in owned accommodation · Màu Cam = Rented accommodation.</p>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true" aria-label="Chia sẻ bài chấm">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong>Chia sẻ bài chấm với giáo viên / bạn học</strong>
+      <button type="button" class="btn btn-ghost btn-sm" data-close-modal>✕ Đóng</button>
+    </div>
+    <p style="margin:0 0 12px;font-size:13.5px;color:var(--ink-secondary);">Người nhận có thể xem điểm 4 tiêu chí, lỗi đánh dấu và để lại bình luận (có danh tính hoặc ẩn danh).</p>
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <input type="text" readonly value="https://writebuddy.io.vn/shared/wb-9f3a2c" class="search-input" style="flex:1;" id="shareUrlInput" />
+      <button type="button" class="btn btn-primary btn-sm" id="copyShareBtn">Sao chép</button>
+    </div>
+    <div style="font-size:12.5px;color:var(--ink-muted);">✓ Đã bật gửi bản báo cáo tự động qua email sau khi chấm bài.</div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ========================================================================
+     MÈO CAM INLINE SVG GENERATOR (Brand Anchors: Indigo Glasses #6366F1,
+     Yellow W Tag #FFD93D, Red Pen #EF4444, Navy Outline #1D3557)
+     ======================================================================== */
+  function meoCamSVG(pose, size) {
+    var s = size || 56;
+    var eyeStyle = pose === "cheer"
+      ? '<path d="M26 35 Q30 30 34 35" stroke="#1D3557" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M46 35 Q50 30 54 35" stroke="#1D3557" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+      : pose === "strict"
+      ? '<line x1="25" y1="31" x2="34" y2="33" stroke="#1D3557" stroke-width="2.4" stroke-linecap="round"/><line x1="55" y1="31" x2="46" y2="33" stroke="#1D3557" stroke-width="2.4" stroke-linecap="round"/><circle cx="30" cy="36" r="2.6" fill="#1D3557"/><circle cx="50" cy="36" r="2.6" fill="#1D3557"/>'
+      : '<circle cx="30" cy="35" r="2.8" fill="#1D3557"/><circle cx="50" cy="35" r="2.8" fill="#1D3557"/><circle cx="31" cy="34" r="0.9" fill="#FFF"/><circle cx="51" cy="34" r="0.9" fill="#FFF"/>';
+    var pen = (pose === "point" || pose === "strict")
+      ? '<g transform="translate(59,46) rotate(-25)"><rect x="0" y="0" width="5" height="22" rx="2.5" fill="#EF4444" stroke="#1D3557" stroke-width="1.8"/><polygon points="0,22 5,22 2.5,27" fill="#1D3557"/></g>'
+      : '';
+    var fx = pose === "cheer"
+      ? '<text x="64" y="18" font-size="13">✨</text>'
+      : '';
+    return (
+      '<svg width="' + s + '" height="' + s + '" viewBox="0 0 80 80" fill="none" aria-hidden="true">' +
+      /* Ears */
+      '<path d="M18 28 L14 10 L31 19 Z" fill="#FDBA74" stroke="#1D3557" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<path d="M62 28 L66 10 L49 19 Z" fill="#FDBA74" stroke="#1D3557" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<path d="M19 23 L17 14 L26 19 Z" fill="#F9A8D4"/>' +
+      '<path d="M61 23 L63 14 L54 19 Z" fill="#F9A8D4"/>' +
+      /* Head */
+      '<ellipse cx="40" cy="38" rx="25" ry="21" fill="#FDBA74" stroke="#1D3557" stroke-width="2.6"/>' +
+      /* Tabby stripes */
+      '<path d="M35 18 L37 25 M40 17 L40 25 M45 18 L43 25" stroke="#F97316" stroke-width="2.6" stroke-linecap="round"/>' +
+      /* Cheeks/muzzle */
+      '<ellipse cx="40" cy="45" rx="11" ry="7.5" fill="#FFF7ED"/>' +
+      /* Indigo glasses */
+      '<rect x="21" y="28" width="17" height="14" rx="5" fill="rgba(255,255,255,0.55)" stroke="#6366F1" stroke-width="2.8"/>' +
+      '<rect x="42" y="28" width="17" height="14" rx="5" fill="rgba(255,255,255,0.55)" stroke="#6366F1" stroke-width="2.8"/>' +
+      '<line x1="38" y1="35" x2="42" y2="35" stroke="#6366F1" stroke-width="2.8"/>' +
+      eyeStyle +
+      /* Nose & mouth */
+      '<polygon points="37.5,42 42.5,42 40,45" fill="#F9A8D4" stroke="#1D3557" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '<path d="M35 48 Q40 52 45 48" stroke="#1D3557" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+      /* Indigo collar + Yellow W Tag */
+      '<path d="M22 57 Q40 64 58 57" stroke="#6366F1" stroke-width="6" stroke-linecap="round"/>' +
+      '<circle cx="40" cy="65" r="8" fill="#FFD93D" stroke="#1D3557" stroke-width="2.2"/>' +
+      '<text x="40" y="69" text-anchor="middle" font-size="10" font-weight="900" fill="#1D3557" font-family="sans-serif">W</text>' +
+      pen + fx +
+      '</svg>'
+    );
+  }
+
+  document.querySelectorAll(".meo-slot").forEach(function (el) {
+    el.innerHTML = meoCamSVG(el.getAttribute("data-pose"), Number(el.getAttribute("data-size")) || 56);
+  });
+
+  /* ========================================================================
+     TOAST HELPER
+     ======================================================================== */
+  var toastTimer = null;
+  function showToast(msg) {
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2400);
+  }
+
+  /* ========================================================================
+     NAVIGATION, THEME & VIEWPORT PREVIEW
+     ======================================================================== */
+  function goToScreen(name, subtab) {
+    document.querySelectorAll(".screen").forEach(function (s) { s.classList.remove("active"); });
+    var target = document.getElementById("screen-" + name);
+    if (target) target.classList.add("active");
+    document.querySelectorAll(".proto-btn").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-go") === name);
+    });
+    if (name === "questions" && subtab) {
+      activateQuestionTab(subtab);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  document.addEventListener("click", function (e) {
+    var trigger = e.target.closest("[data-go]");
+    if (trigger) {
+      e.preventDefault();
+      goToScreen(trigger.getAttribute("data-go"), trigger.getAttribute("data-subtab"));
+    }
+  });
+
+  // Theme Toggle
+  var themeBtn = document.getElementById("themeToggle");
+  themeBtn.addEventListener("click", function () {
+    var html = document.documentElement;
+    var next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    html.setAttribute("data-theme", next);
+    document.getElementById("themeIcon").textContent = next === "dark" ? "☀️" : "🌙";
+    document.getElementById("themeLabel").textContent = next === "dark" ? "Sáng" : "Tối";
+  });
+
+  // Viewport Preview Switcher
+  var stage = document.getElementById("viewportStage");
+  document.querySelectorAll("[data-vp]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelectorAll("[data-vp]").forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      var vp = btn.getAttribute("data-vp");
+      stage.classList.remove("vp-tablet", "vp-mobile");
+      if (vp === "tablet") stage.classList.add("vp-tablet");
+      if (vp === "mobile") stage.classList.add("vp-mobile");
+    });
+  });
+
+  /* ========================================================================
+     SCREEN 1: HERO INTERACTIVE DEMO
+     ======================================================================== */
+  var heroDemoData = {
+    lr: {
+      tag: "LR · Từ vựng học thuật",
+      cls: "badge crit-lr",
+      text: '"very complicated" hơi đời thường. Thử nâng lên <strong>"unduly complex and cognitively demanding"</strong> để ăn điểm Band 7.5+ Lexical Resource nhé!'
+    },
+    gra: {
+      tag: "GRA · Chia động từ & Danh từ",
+      cls: "badge crit-gra",
+      text: '"it bring many convenience" sai hòa hợp chủ ngữ-động từ và danh từ không đếm được. Sửa thành <strong>"it brings considerable convenience"</strong> để giữ vững Band 7.0+ GRA!'
+    }
+  };
+  document.querySelectorAll(".demo-mark").forEach(function (mark) {
+    mark.addEventListener("click", function () {
+      document.querySelectorAll(".demo-mark").forEach(function (m) { m.classList.remove("active"); });
+      mark.classList.add("active");
+      var d = heroDemoData[mark.getAttribute("data-demo")];
+      var tagEl = document.getElementById("heroDemoTag");
+      tagEl.className = d.cls;
+      tagEl.textContent = d.tag;
+      document.getElementById("heroDemoText").innerHTML = d.text;
+    });
+  });
+
+  /* ========================================================================
+     SCREEN 2: QUESTION BANK & CUSTOM CHECKER
+     ======================================================================== */
+  var QUESTIONS = [
+    { id: "t2-tech", task: "task2", type: "Discussion", title: "Technology and daily life", prompt: "Some people believe that technology has made our lives more complex. Others think it has made life easier. Discuss both views and give your opinion.", status: "done", band: "6.5" },
+    { id: "t2-study", task: "task2", type: "Advantages & Disadvantages", title: "Studying abroad", prompt: "Increasing numbers of students are choosing to study abroad. To what extent do the benefits outweigh the drawbacks?", status: "todo", band: null },
+    { id: "t2-arts", task: "task2", type: "Opinion", title: "Public services and the arts", prompt: "Some people think that governments should invest more in public services rather than in the arts. To what extent do you agree or disagree?", status: "done", band: "6.0" },
+    { id: "t2-traffic", task: "task2", type: "Problem-Solution", title: "Urban traffic congestion", prompt: "Traffic congestion in major cities is becoming increasingly severe. What are the main causes of this problem and what measures can be taken to solve it?", status: "todo", band: null },
+    { id: "t1-housing", task: "task1", type: "Bar chart", title: "Housing tenure in England & Wales", prompt: "The chart below shows the percentage of households in owned and rented accommodation in England and Wales between 1918 and 2011.", status: "done", band: "6.5" },
+    { id: "t1-recycle", task: "task1", type: "Process", title: "Plastic bottle recycling", prompt: "The diagram below shows the process of recycling plastic bottles into new consumer products.", status: "todo", band: null },
+    { id: "t1-museum", task: "task1", type: "Table", title: "Ashdown Museum visitors", prompt: "The table below shows the number of visitors to Ashdown Museum during the year before and after it was refurbished.", status: "todo", band: null },
+    { id: "t1-town", task: "task1", type: "Map", title: "Norbury town redevelopment", prompt: "The maps below show the changes that have taken place in the industrial area of Norbury since 1936.", status: "todo", band: null }
+  ];
+
+  var curQTab = "task2";
+  var curTypeFilter = "all";
+
+  function activateQuestionTab(tab) {
+    curQTab = tab;
+    curTypeFilter = "all";
+    document.querySelectorAll("[data-qtab]").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-qtab") === tab);
+    });
+    document.getElementById("qtab-bank").style.display = (tab === "task1" || tab === "task2") ? "block" : "none";
+    document.getElementById("qtab-custom").style.display = tab === "custom" ? "block" : "none";
+    document.getElementById("qtab-fulltest").style.display = tab === "full-test" ? "block" : "none";
+    if (tab === "task1" || tab === "task2") {
+      renderTypeChips();
+      renderQuestions();
+    }
+  }
+
+  document.querySelectorAll("[data-qtab]").forEach(function (btn) {
+    btn.addEventListener("click", function () { activateQuestionTab(btn.getAttribute("data-qtab")); });
+  });
+
+  function renderTypeChips() {
+    var types = curQTab === "task1"
+      ? ["all", "Bar chart", "Table", "Map", "Process"]
+      : ["all", "Discussion", "Opinion", "Problem-Solution", "Advantages & Disadvantages"];
+    var wrap = document.getElementById("typeChips");
+    wrap.innerHTML = types.map(function (t) {
+      var label = t === "all" ? "Tất cả dạng bài" : t;
+      return '<button type="button" class="chip ' + (curTypeFilter === t ? "active" : "") + '" data-type="' + t + '">' + label + '</button>';
+    }).join("");
+    wrap.querySelectorAll(".chip").forEach(function (c) {
+      c.addEventListener("click", function () {
+        curTypeFilter = c.getAttribute("data-type");
+        renderTypeChips();
+        renderQuestions();
+      });
+    });
+  }
+
+  function renderQuestions() {
+    var statusVal = document.getElementById("statusFilter").value;
+    var qText = document.getElementById("qSearch").value.trim().toLowerCase();
+    var filtered = QUESTIONS.filter(function (q) {
+      if (q.task !== curQTab) return false;
+      if (curTypeFilter !== "all" && q.type !== curTypeFilter) return false;
+      if (statusVal !== "all" && q.status !== statusVal) return false;
+      if (qText && (q.title + " " + q.prompt).toLowerCase().indexOf(qText) === -1) return false;
+      return true;
+    });
+    var grid = document.getElementById("questionGrid");
+    if (!filtered.length) {
+      grid.innerHTML = '<div class="card card-pad" style="grid-column:1/-1;text-align:center;color:var(--ink-muted);">Không tìm thấy đề bài phù hợp bộ lọc hiện tại.</div>';
+      return;
+    }
+    grid.innerHTML = filtered.map(function (q) {
+      var statusBadge = q.status === "done"
+        ? '<span class="badge badge-ok tnum">✓ Đã chấm · Band ' + q.band + '</span>'
+        : '<span class="badge badge-neutral">Chưa làm</span>';
+      return (
+        '<article class="card q-card">' +
+          '<div class="q-card-top">' +
+            '<span class="badge badge-brand">' + (q.task === "task1" ? "Task 1" : "Task 2") + ' · ' + q.type + '</span>' +
+            statusBadge +
+          '</div>' +
+          '<h3 class="q-title">' + q.title + '</h3>' +
+          '<p class="q-prompt">' + q.prompt + '</p>' +
+          '<div class="q-footer">' +
+            '<span style="font-size:12px;color:var(--ink-muted);">' + (q.task === "task1" ? "20 phút · ≥150 từ" : "40 phút · ≥250 từ") + '</span>' +
+            '<button type="button" class="btn btn-primary btn-sm" data-open-studio="' + q.id + '">Vào phòng viết →</button>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join("");
+    grid.querySelectorAll("[data-open-studio]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var q = QUESTIONS.find(function (item) { return item.id === btn.getAttribute("data-open-studio"); });
+        if (q) loadQuestionIntoStudio(q);
+        goToScreen("submit");
+      });
+    });
+  }
+
+  document.getElementById("statusFilter").addEventListener("change", renderQuestions);
+  document.getElementById("qSearch").addEventListener("input", renderQuestions);
+  renderTypeChips();
+  renderQuestions();
+
+  // Custom Checker file upload toggle (hides textarea when file selected)
+  function attachCustomFile(name, meta) {
+    document.getElementById("customFileName").textContent = name;
+    document.getElementById("customFileMeta").textContent = meta;
+    document.getElementById("customTextareaWrap").style.display = "none";
+    document.getElementById("customUploadZone").style.display = "none";
+    document.getElementById("customFileCard").style.display = "flex";
+    showToast("Đã đính kèm " + name + " (ẩn khung nhập văn bản)");
+  }
+  function removeCustomFile() {
+    document.getElementById("customFileCard").style.display = "none";
+    document.getElementById("customTextareaWrap").style.display = "block";
+    document.getElementById("customUploadZone").style.display = "flex";
+    document.getElementById("realFileInput").value = "";
+    showToast("Đã gỡ file — quay lại chế độ nhập văn bản");
+  }
+  document.getElementById("mockUploadBtn").addEventListener("click", function () {
+    attachCustomFile("ielts-task2-handwriting.pdf", "PDF · 1.4 MB · Sẵn sàng trích xuất OCR & chấm điểm");
+  });
+  document.getElementById("realFileInput").addEventListener("change", function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (f) {
+      var kb = Math.max(1, Math.round(f.size / 1024));
+      attachCustomFile(f.name, kb + " KB · Đã chọn từ máy");
+    }
+  });
+  document.getElementById("removeFileBtn").addEventListener("click", removeCustomFile);
+  document.querySelectorAll("[data-ctask]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("[data-ctask]").forEach(function (x) { x.classList.remove("active"); });
+      b.classList.add("active");
+    });
+  });
+  document.getElementById("startFullTestBtn").addEventListener("click", function () {
+    showToast("Đã khởi tạo phiên Full Test 60 phút (Task 2 + Task 1)");
+    goToScreen("submit");
+  });
+
+  /* ========================================================================
+     SCREEN 3: FOCUS STUDIO (TIMER, WORD COUNT, COLLOCATION INSERT, ZOOM)
+     ======================================================================== */
+  var studioMinWords = 250;
+  var studioSeconds = 38 * 60 + 42;
+  var studioRunning = true;
+  var studioTask = "task2";
+
+  var COLLOCATIONS = [
+    { phrase: "blur the boundary between", vi: "làm mờ ranh giới giữa (công việc & đời sống)", band: "7.5+" },
+    { phrase: "digital overload", vi: "sự quá tải thông tin số", band: "7.0+" },
+    { phrase: "unduly complex", vi: "phức tạp một cách không cần thiết", band: "8.0" },
+    { phrase: "streamline routine tasks", vi: "tối ưu hóa các tác vụ thường nhật", band: "7.5+" },
+    { phrase: "alleviate mental fatigue", vi: "giảm bớt sự mệt mỏi tinh thần", band: "8.0" },
+    { phrase: "set healthy boundaries", vi: "thiết lập ranh giới lành mạnh", band: "7.0+" }
+  ];
+
+  function renderCollocations() {
+    var list = document.getElementById("collocList");
+    list.innerHTML = COLLOCATIONS.map(function (c, i) {
+      return (
+        '<button type="button" class="colloc-item" data-colloc="' + i + '">' +
+          '<div class="colloc-phrase"><span>' + c.phrase + '</span><span class="badge badge-neutral" style="font-size:10.5px;">' + c.band + '</span></div>' +
+          '<div class="colloc-vi">' + c.vi + '</div>' +
+        '</button>'
+      );
+    }).join("");
+    list.querySelectorAll(".colloc-item").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var phrase = COLLOCATIONS[Number(btn.getAttribute("data-colloc"))].phrase;
+        var ta = document.getElementById("studioTextarea");
+        var start = ta.selectionStart || ta.value.length;
+        var end = ta.selectionEnd || ta.value.length;
+        ta.value = ta.value.slice(0, start) + " " + phrase + " " + ta.value.slice(end);
+        ta.focus();
+        updateWordCount();
+        showToast('Đã chèn "' + phrase + '" vào bài viết');
+      });
+    });
+  }
+  renderCollocations();
+
+  function loadQuestionIntoStudio(q) {
+    studioTask = q.task;
+    studioMinWords = q.task === "task1" ? 150 : 250;
+    document.getElementById("studioTaskBadge").textContent = (q.task === "task1" ? "Task 1" : "Task 2") + " · " + q.type;
+    document.getElementById("studioTitle").textContent = q.title;
+    document.getElementById("studioPromptText").textContent = q.prompt;
+    document.getElementById("studioChartBox").style.display = q.task === "task1" ? "block" : "none";
+    document.getElementById("switchStudioSampleBtn").textContent = q.task === "task1" ? "⇄ Đổi thử sang Task 2" : "⇄ Đổi thử sang Task 1 (có biểu đồ)";
+    studioSeconds = q.task === "task1" ? 19 * 60 + 25 : 38 * 60 + 42;
+    document.getElementById("studioTimerPill").classList.remove("warning");
+    updateTimerDisplay();
+    updateWordCount();
+  }
+
+  document.getElementById("switchStudioSampleBtn").addEventListener("click", function () {
+    var target = studioTask === "task2" ? QUESTIONS[4] : QUESTIONS[0];
+    loadQuestionIntoStudio(target);
+    showToast("Đã chuyển sang đề " + target.title);
+  });
+
+  function updateWordCount() {
+    var text = document.getElementById("studioTextarea").value.trim();
+    var words = text ? text.split(/\s+/).length : 0;
+    var paras = text ? text.split(/\n\s*\n/).filter(Boolean).length : 0;
+    document.getElementById("wordCountText").textContent = words + " / " + studioMinWords + " từ";
+    document.getElementById("paraCountText").textContent = paras + " đoạn văn";
+    var badge = document.getElementById("wordCountBadge");
+    if (words >= studioMinWords) {
+      badge.className = "badge badge-ok";
+      badge.textContent = "Đạt chuẩn";
+    } else {
+      badge.className = "badge badge-warn";
+      badge.textContent = "Thiếu " + (studioMinWords - words);
+    }
+  }
+  document.getElementById("studioTextarea").addEventListener("input", updateWordCount);
+  updateWordCount();
+
+  function updateTimerDisplay() {
+    var m = Math.floor(studioSeconds / 60);
+    var s = studioSeconds % 60;
+    document.getElementById("studioTimerText").textContent =
+      (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+    document.getElementById("studioTimerPill").classList.toggle("warning", studioSeconds <= 300);
+  }
+  setInterval(function () {
+    if (studioRunning && studioSeconds > 0 && document.getElementById("screen-submit").classList.contains("active")) {
+      studioSeconds -= 1;
+      updateTimerDisplay();
+    }
+  }, 1000);
+
+  document.getElementById("timerPlayPause").addEventListener("click", function () {
+    studioRunning = !studioRunning;
+    this.textContent = studioRunning ? "Tạm dừng" : "Tiếp tục";
+  });
+  document.getElementById("sim5MinBtn").addEventListener("click", function () {
+    studioSeconds = 4 * 60 + 48;
+    updateTimerDisplay();
+    showToast("Cảnh báo: Còn dưới 5 phút! Hãy rà soát kết bài và lỗi chính tả.");
+  });
+
+  // Panel toggles
+  var gridEl = document.getElementById("studioGrid");
+  document.getElementById("toggleLeftBtn").addEventListener("click", function () {
+    var hidden = document.getElementById("studioLeftPanel").classList.toggle("hidden");
+    gridEl.classList.toggle("hide-left", hidden);
+    this.textContent = hidden ? "◧ Hiện Đề & Hướng dẫn" : "◧ Ẩn Đề & Hướng dẫn";
+  });
+  document.getElementById("toggleRightBtn").addEventListener("click", function () {
+    var hidden = document.getElementById("studioRightPanel").classList.toggle("hidden");
+    gridEl.classList.toggle("hide-right", hidden);
+    this.textContent = hidden ? "◨ Hiện Từ vựng" : "◨ Ẩn Từ vựng";
+  });
+
+  // Editor font size
+  var editorFontSize = 16;
+  document.getElementById("fontIncBtn").addEventListener("click", function () {
+    editorFontSize = Math.min(20, editorFontSize + 1);
+    document.getElementById("studioTextarea").style.fontSize = editorFontSize + "px";
+  });
+  document.getElementById("fontDecBtn").addEventListener("click", function () {
+    editorFontSize = Math.max(14, editorFontSize - 1);
+    document.getElementById("studioTextarea").style.fontSize = editorFontSize + "px";
+  });
+
+  /* ========================================================================
+     SCREEN 4: INTERACTIVE GRADING RESULTS (CLICK ESSAY <-> CRITERIA TABS)
+     ======================================================================== */
+  var RESULT_TABS = {
+    tr: {
+      title: "Task Response · Band 6.5",
+      summary: "Trả lời đủ cả 2 luồng quan điểm và nêu lập trường rõ ràng. Tuy nhiên, ý về công nghệ y tế ở Body 2 chưa được phát triển ví dụ cụ thể.",
+      sub: [
+        { k: "Trả lời đủ yêu cầu đề", v: "Tốt (Band 7.0)" },
+        { k: "Lập trường nhất quán", v: "Tốt (Band 7.0)" },
+        { k: "Độ sâu phát triển ý", v: "Cần bổ sung ví dụ (Band 6.0)" }
+      ],
+      errors: [
+        { id: "e1", old: "In addition, medical technologies have improved diagnosis speed...", fix: "In addition, AI-assisted diagnostic imaging enables doctors to detect illnesses earlier, directly reducing hospital wait times.", note: "Bổ sung cơ chế/ví dụ cụ thể giúp nâng điểm phát triển luận điểm từ 6.0 lên 7.0+." }
+      ]
+    },
+    cc: {
+      title: "Coherence & Cohesion · Band 6.0",
+      summary: "Chia đoạn hợp lý nhưng còn lạm dụng từ nối liệt kê đầu câu (Moreover, Furthermore, In addition) khiến mạch văn hơi máy móc.",
+      sub: [
+        { k: "Bố cục đoạn văn", v: "Rõ ràng (Band 7.0)" },
+        { k: "Từ nối & phép liên kết", v: "Hơi lặp (Band 5.5–6.0)" },
+        { k: "Phép quy chiếu (Referencing)", v: "Khá (Band 6.5)" }
+      ],
+      errors: [
+        { id: "e2", old: "Furthermore, online learning... In addition, medical technologies...", fix: "Beyond household convenience, digital platforms have democratised education and accelerated medical diagnostics.", note: "Dùng cụm chuyển ý theo nghĩa (Beyond household convenience) thay vì xếp liên tiếp 'Furthermore' và 'In addition'." }
+      ]
+    },
+    lr: {
+      title: "Lexical Resource · Band 6.5",
+      summary: "Vốn từ đủ diễn đạt rõ ý, có dùng tốt 'blurs the boundary', 'digital overload'. Cần thay các tính từ quá phổ thông bằng collocations học thuật.",
+      sub: [
+        { k: "Độ đa dạng từ vựng", v: "Khá (Band 6.5)" },
+        { k: "Collocations học thuật", v: "Cần tăng mật độ (Band 6.5)" },
+        { k: "Chính tả", v: "Không lỗi (Band 7.5)" }
+      ],
+      errors: [
+        { id: "e3", old: "very complicated and stressful", fix: "unduly complex and cognitively demanding", note: "Tránh dùng 'very + tính từ đơn giản' trong IELTS Academic; dùng trạng từ-tính từ chuẩn học thuật." }
+      ]
+    },
+    gra: {
+      title: "Grammatical Range & Accuracy · Band 6.5",
+      summary: "Kết hợp tốt câu phức (While..., although..., provided that...). Còn sót 1 lỗi hòa hợp chủ ngữ-động từ ở Body 1.",
+      sub: [
+        { k: "Đa dạng cấu trúc câu", v: "Tốt (Band 7.0)" },
+        { k: "Độ chính xác ngữ pháp", v: "Còn lỗi nhỏ (Band 6.0)" },
+        { k: "Dấu câu", v: "Chuẩn xác (Band 7.0)" }
+      ],
+      errors: [
+        { id: "e4", old: "this create constant anxiety", fix: "this creates persistent anxiety", note: "Đại từ 'this' là chủ ngữ số ít nên động từ hiện tại đơn phải chia 'creates'." }
+      ]
+    }
+  };
+
+  var activeRTab = "tr";
+  var activeErrId = "e1";
+
+  function renderResultTab(tabKey, highlightErrId) {
+    activeRTab = tabKey;
+    if (highlightErrId) activeErrId = highlightErrId;
+
+    document.querySelectorAll("#resultTabs .ctab").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-rtab") === tabKey);
+    });
+    document.querySelectorAll("#heroCritCards .crit-card").forEach(function (c) {
+      c.classList.toggle("selected", c.getAttribute("data-pick-crit") === tabKey);
+    });
+    document.querySelectorAll(".err-span").forEach(function (sp) {
+      sp.classList.toggle("active", sp.getAttribute("data-err") === activeErrId);
+    });
+
+    var container = document.getElementById("resultTabContent");
+
+    if (tabKey === "logic") {
+      container.innerHTML =
+        '<h3 style="margin:0 0 8px;font-size:16px;">Phân tích mạch Logic & Sub-criteria</h3>' +
+        '<p style="margin:0 0 12px;font-size:13.5px;color:var(--ink-secondary);">Kiểm tra tính liên kết giữa Đề bài → Thesis → Topic Sentences → Kết luận.</p>' +
+        '<div style="display:flex;flex-direction:column;gap:8px;">' +
+          '<div class="guide-step"><div class="guide-step-head"><span>1. Thesis Statement</span><span class="badge badge-ok">✓ Khớp đề</span></div><p>Nêu rõ cả 2 mặt và khẳng định công nghệ làm cuộc sống dễ dàng hơn.</p></div>' +
+          '<div class="guide-step"><div class="guide-step-head"><span>2. Body 1 Topic Sentence</span><span class="badge badge-ok">✓ Rõ ràng</span></div><p>Gắn chặt với vế "more complex" bằng 2 ý: kết nối công việc 24/7 & quản lý mật khẩu.</p></div>' +
+          '<div class="guide-step"><div class="guide-step-head"><span>3. Body 2 Idea Depth</span><span class="badge badge-warn">! Cần đào sâu</span></div><p>Ý thứ 3 (y tế) chỉ nhắc thoáng qua trong 1 câu, nên gộp sâu vào 2 ý chính để tránh dàn trải.</p></div>' +
+        '</div>';
+      return;
+    }
+
+    if (tabKey === "rewrite") {
+      var collocs10 = [
+        "unduly complex (phức tạp quá mức)", "constant connectivity (kết nối liên tục)",
+        "blur the boundary (làm mờ ranh giới)", "data privacy concerns (lo ngại bảo mật dữ liệu)",
+        "streamline routine tasks (tối ưu hóa việc thường nhật)", "democratise education (phổ cập giáo dục)",
+        "geographical barriers (rào cản địa lý)", "alleviate mental fatigue (giảm mệt mỏi tinh thần)",
+        "digital overload (quá tải số)", "mindful consumption (sử dụng có kiểm soát)"
+      ];
+      container.innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' +
+          '<h3 style="margin:0;font-size:16px;">Bản viết lại nâng Band 8.0+</h3>' +
+          '<span class="badge badge-brand">Giữ nguyên ý gốc · 10 Collocations</span>' +
+        '</div>' +
+        '<div style="font-family:var(--font-essay);font-size:14.5px;line-height:1.8;padding:14px;border-radius:12px;background:var(--bg-subtle);margin-bottom:14px;">' +
+          '<p style="margin:0 0 10px;">Technological progress has fundamentally reshaped modern routines. While critics contend that digital tools render daily life <span class="rewrite-mark">unduly complex</span>, others maintain that they <span class="rewrite-mark">streamline routine tasks</span>. Although <span class="rewrite-mark">digital overload</span> poses genuine challenges, I believe technology ultimately makes everyday life markedly easier.</p>' +
+          '<p style="margin:0 0 10px;">Admittedly, <span class="rewrite-mark">constant connectivity</span> can <span class="rewrite-mark">blur the boundary</span> between work and leisure, while managing numerous online accounts heightens <span class="rewrite-mark">data privacy concerns</span>. Nevertheless, these drawbacks are manageable through <span class="rewrite-mark">mindful consumption</span>.</p>' +
+          '<p style="margin:0;">Conversely, digital platforms remove <span class="rewrite-mark">geographical barriers</span> and <span class="rewrite-mark">democratise education</span> for remote learners, freeing up time and helping <span class="rewrite-mark">alleviate mental fatigue</span>. Provided users set clear limits, modern technology remains a decisive force for convenience.</p>' +
+        '</div>' +
+        '<div style="font-size:12.5px;font-weight:700;margin-bottom:8px;">10 Collocations khớp bài viết:</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+          collocs10.map(function (c) { return '<span class="badge badge-brand">' + c + '</span>'; }).join("") +
+        '</div>';
+      return;
+    }
+
+    var data = RESULT_TABS[tabKey];
+    container.innerHTML =
+      '<h3 style="margin:0 0 6px;font-size:16px;">' + data.title + '</h3>' +
+      '<p style="margin:0 0 12px;font-size:13.5px;color:var(--ink-secondary);">' + data.summary + '</p>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:14px;">' +
+        data.sub.map(function (s) {
+          return '<div style="padding:9px 10px;border-radius:8px;background:var(--bg-subtle);font-size:12px;"><div style="color:var(--ink-muted);">' + s.k + '</div><strong>' + s.v + '</strong></div>';
+        }).join("") +
+      '</div>' +
+      '<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-muted);margin-bottom:8px;">Lỗi cụ thể trên bài viết</div>' +
+      data.errors.map(function (er) {
+        var isAct = er.id === activeErrId ? " active" : "";
+        return (
+          '<div class="err-item-card' + isAct + '" data-focus-err="' + er.id + '">' +
+            '<div style="margin-bottom:6px;"><span class="diff-old">' + er.old + '</span> → <span class="diff-new">' + er.fix + '</span></div>' +
+            '<div style="font-size:13px;color:var(--ink-secondary);">' + er.note + '</div>' +
+          '</div>'
+        );
+      }).join("");
+
+    container.querySelectorAll("[data-focus-err]").forEach(function (card) {
+      card.addEventListener("click", function () {
+        activeErrId = card.getAttribute("data-focus-err");
+        renderResultTab(activeRTab, activeErrId);
+        var span = document.querySelector('.err-span[data-err="' + activeErrId + '"]');
+        if (span) span.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
+  }
+
+  document.querySelectorAll("#resultTabs .ctab").forEach(function (btn) {
+    btn.addEventListener("click", function () { renderResultTab(btn.getAttribute("data-rtab")); });
+  });
+  document.querySelectorAll("#heroCritCards .crit-card").forEach(function (card) {
+    card.addEventListener("click", function () { renderResultTab(card.getAttribute("data-pick-crit")); });
+  });
+  document.querySelectorAll(".err-span").forEach(function (span) {
+    span.addEventListener("click", function () {
+      var crit = span.getAttribute("data-crit");
+      var errId = span.getAttribute("data-err");
+      renderResultTab(crit, errId);
+    });
+  });
+  renderResultTab("tr", "e1");
+
+  /* ========================================================================
+     SCREEN 5: INTERACTIVE QUICK DRILL
+     ======================================================================== */
+  var DRILLS = [
+    {
+      title: "Sửa lỗi hòa hợp Chủ ngữ – Động từ (GRA)",
+      sentence: "Managing multiple online accounts ___ constant anxiety for many users.",
+      options: ["create", "creates", "are creating"],
+      answer: 1,
+      explain: "Chủ ngữ là cụm danh động từ 'Managing multiple online accounts' (số ít), nên động từ chia 'creates'."
+    },
+    {
+      title: "Nâng cấp từ vựng học thuật (LR)",
+      sentence: "Thay cụm 'very complicated' trong câu học thuật bằng cụm tự nhiên nhất:",
+      options: ["super hard", "unduly complex", "much difficult"],
+      answer: 1,
+      explain: "'unduly complex' là collocation chuẩn Band 8.0, thay thế chính xác cho 'very complicated'."
+    },
+    {
+      title: "Liên kết đoạn mượt mà hơn (CC)",
+      sentence: "Thay vì dùng liên tiếp 'Moreover... Furthermore... In addition...', cách nào tốt hơn?",
+      options: ["Dùng cụm chuyển ý theo nghĩa (e.g., Beyond convenience, ...)", "Lặp lại 'Also,' ở mọi câu", "Bỏ hết mọi liên kết giữa các câu"],
+      answer: 0,
+      explain: "Giám khảo đánh giá cao phép liên kết tự nhiên theo mạch nghĩa hơn là liệt kê từ nối cơ học."
+    }
+  ];
+  var drillIdx = 0, drillSelected = null, drillChecked = false, drillRight = 0, drillTotal = 0;
+
+  function renderDrill() {
+    var d = DRILLS[drillIdx];
+    drillSelected = null;
+    drillChecked = false;
+    document.getElementById("drillCounter").textContent = "Câu " + (drillIdx + 1) + " / " + DRILLS.length;
+    document.getElementById("drillPrompt").textContent = d.title;
+    document.getElementById("drillSentence").textContent = d.sentence;
+    document.getElementById("drillFeedback").style.display = "none";
+    document.getElementById("drillCheckBtn").style.display = "inline-flex";
+    document.getElementById("drillNextBtn").style.display = "none";
+
+    var optWrap = document.getElementById("drillOptions");
+    optWrap.innerHTML = d.options.map(function (o, i) {
+      return '<button type="button" class="drill-option" data-opt="' + i + '"><strong>' + String.fromCharCode(65 + i) + '.</strong> <span>' + o + '</span></button>';
+    }).join("");
+    optWrap.querySelectorAll(".drill-option").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (drillChecked) return;
+        drillSelected = Number(btn.getAttribute("data-opt"));
+        optWrap.querySelectorAll(".drill-option").forEach(function (x) { x.classList.remove("selected"); });
+        btn.classList.add("selected");
+      });
+    });
+  }
+
+  document.getElementById("drillCheckBtn").addEventListener("click", function () {
+    if (drillSelected === null) { showToast("Hãy chọn 1 đáp án trước khi kiểm tra!"); return; }
+    drillChecked = true;
+    drillTotal += 1;
+    var d = DRILLS[drillIdx];
+    var isOk = drillSelected === d.answer;
+    if (isOk) drillRight += 1;
+
+    document.querySelectorAll("#drillOptions .drill-option").forEach(function (btn) {
+      var idx = Number(btn.getAttribute("data-opt"));
+      if (idx === d.answer) btn.classList.add("correct");
+      else if (idx === drillSelected) btn.classList.add("wrong");
+    });
+
+    var fb = document.getElementById("drillFeedback");
+    fb.style.display = "block";
+    fb.style.background = isOk ? "var(--ok-bg)" : "var(--err-bg)";
+    fb.style.color = isOk ? "var(--ok-ink)" : "var(--err-ink)";
+    fb.style.border = "1px solid " + (isOk ? "var(--ok-border)" : "var(--err-border)");
+    fb.innerHTML = (isOk ? "<strong>✓ Chính xác!</strong> " : "<strong>✕ Chưa đúng.</strong> ") + d.explain;
+    document.getElementById("drillScoreLabel").textContent = "Điểm: " + drillRight + "/" + drillTotal;
+    document.getElementById("drillCheckBtn").style.display = "none";
+    document.getElementById("drillNextBtn").style.display = "inline-flex";
+  });
+
+  document.getElementById("drillNextBtn").addEventListener("click", function () {
+    drillIdx = (drillIdx + 1) % DRILLS.length;
+    renderDrill();
+  });
+  renderDrill();
+
+  /* ========================================================================
+     SCREEN 6: PLANS (B2C / B2B + MONTHLY / YEARLY TOGGLE)
+     ======================================================================== */
+  document.querySelectorAll("[data-aud]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var aud = btn.getAttribute("data-aud");
+      document.querySelectorAll("[data-aud]").forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      document.getElementById("plansB2C").style.display = aud === "b2c" ? "grid" : "none";
+      document.getElementById("billingToggleWrap").style.display = aud === "b2c" ? "inline-flex" : "none";
+      document.getElementById("plansB2B").style.display = aud === "b2b" ? "block" : "none";
+    });
+  });
+
+  var isAnnual = false;
+  document.getElementById("billingSwitch").addEventListener("click", function () {
+    isAnnual = !isAnnual;
+    this.setAttribute("aria-checked", String(isAnnual));
+    document.getElementById("lblMonthly").style.color = isAnnual ? "var(--ink-muted)" : "var(--ink-primary)";
+    document.getElementById("lblYearly").style.color = isAnnual ? "var(--ink-primary)" : "var(--ink-muted)";
+    document.getElementById("premPrice").textContent = isAnnual ? "499.000đ" : "59.000đ";
+    document.getElementById("premPeriod").textContent = isAnnual ? " / năm" : " / tháng";
+    document.getElementById("premNote").textContent = isAnnual ? "Chỉ ~42.000đ/tháng · Tiết kiệm 209.000đ/năm" : "Thanh toán linh hoạt qua VietQR";
+    document.getElementById("proPrice").textContent = isAnnual ? "999.000đ" : "119.000đ";
+    document.getElementById("proPeriod").textContent = isAnnual ? " / năm" : " / tháng";
+  });
+
+  ["upgradePremBtn", "waitlistBtn", "b2bTutorBtn", "b2bCenterBtn"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener("click", function () {
+      showToast("Đây là bản Prototype tương tác — chưa thực hiện thanh toán thật.");
+    });
+  });
+
+  /* ========================================================================
+     MODALS (Chart Lightbox + Share Dialog)
+     ======================================================================== */
+  document.getElementById("zoomChartBtn").addEventListener("click", function () {
+    document.getElementById("chartModal").classList.add("open");
+  });
+  document.getElementById("openShareBtn").addEventListener("click", function () {
+    document.getElementById("shareModal").classList.add("open");
+  });
+  document.getElementById("copyShareBtn").addEventListener("click", function () {
+    var inp = document.getElementById("shareUrlInput");
+    inp.select();
+    showToast("Đã sao chép liên kết chia sẻ bài chấm!");
+  });
+  document.querySelectorAll("[data-close-modal]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      b.closest(".modal-backdrop").classList.remove("open");
+    });
+  });
+  document.querySelectorAll(".modal-backdrop").forEach(function (bd) {
+    bd.addEventListener("click", function (e) {
+      if (e.target === bd) bd.classList.remove("open");
+    });
+  });
+})();
+</script>
+</body>
+</html>

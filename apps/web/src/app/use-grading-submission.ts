@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { PRICING_TIERS } from "@writebuddy/contracts";
 import { QuotaExceededError, submitForGrading, submitForGradingWithFile } from "./api-client";
 import { trackOpenFullTest, useAppFlowStore, type EssaySubmissionPayload } from "./app-flow-store";
 import { showGradingErrorToast } from "./grading-error-message";
@@ -96,7 +95,7 @@ export function useGradingSubmission({
         setQuotaInfo({
           remaining: 0,
           resetAt: error.resetAt,
-          total: PRICING_TIERS.free.dailyGradingLimit,
+          total: error.total,
         });
         queryClient.invalidateQueries({ queryKey: ["quota"] });
         toast.error(t("toast.quotaExceeded"));

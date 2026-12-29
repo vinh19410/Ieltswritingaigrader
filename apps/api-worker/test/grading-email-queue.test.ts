@@ -15,6 +15,7 @@ import type { WorkerEnv } from '../src/env';
 import { handleEventsQueueBatch } from '../src/queues/events-consumer';
 import { GRADING_EMAIL_DAILY_LIMIT } from '../src/queues/grading-email-service';
 import type { EventsQueueMessage } from '../src/queues/queue-types';
+import { fakeEmailBinding, sendError } from './email-test-helpers';
 import { clearGradingTables } from './grading-test-helpers';
 
 const FIXED_DATE = new Date('2026-12-20T03:00:00.000Z');
@@ -44,7 +45,7 @@ describe('grading.completed queue & grading-email-service', () => {
     await clearGradingTables(env.DB);
   });
 
-  it('recomputes stats, sends Resend with Idempotency-Key, dedupes, enforces 10/day cap, opt-out & transient retry', async () => {
+  it('recomputes stats, sends once, enforces 10/day cap & opt-out, retries transient and records permanent failures', async () => {
     const db = createD1Client(env.DB, 'first-primary');
     const essayId = 'aaaaaaaaaaaaaaaaaaaaaaaa';
     await db.insert(essays).values({
@@ -72,11 +73,13 @@ describe('grading.completed queue & grading-email-service', () => {
       gradedAt: FIXED_ISO,
     });
 
-    const resendKeys: string[] = [];
+    let failure: Error | null = null;
+    const { binding, sent } = fakeEmailBinding(() => failure);
     const queueEnv = {
       ...env,
       WEB_APP_ORIGIN: 'https://writebuddy.vn',
-      RESEND_API_KEY: 're_test_123',
+      EMAIL: binding,
+      EMAIL_FROM: 'noreply@writebuddy.io.vn',
     } as WorkerEnv;
 
     const msg: EventsQueueMessage = {
@@ -88,30 +91,28 @@ describe('grading.completed queue & grading-email-service', () => {
       overallBand: 7,
     };
 
-    // 1. Transient 503 -> releases daily slot & pending lock, retries message.
+    // 1. Transient failure -> releases daily slot & pending lock, retries message.
+    failure = sendError('E_INTERNAL_SERVER_ERROR');
     const t1 = createBatch([msg]);
     await handleEventsQueueBatch(t1.batch, queueEnv, {
       now: () => FIXED_DATE,
       getUserEmail: async () => 'u1@example.com',
-      fetchFn: async () => new Response('down', { status: 503 }),
     });
     expect(t1.retried).toEqual([0]);
     expect((await db.select().from(gradingEmailSends)).length).toBe(0);
     expect((await db.select().from(gradingEmailDailyCounters))[0]?.count ?? 0).toBe(0);
 
-    // 2. Retry succeeds -> sends email once with Idempotency-Key + updates user_progress_stats.
+    // 2. Retry succeeds -> sends email once + updates user_progress_stats.
+    failure = null;
     const t2 = createBatch([msg, msg]);
     await handleEventsQueueBatch(t2.batch, queueEnv, {
       now: () => FIXED_DATE,
       getUserEmail: async () => 'u1@example.com',
-      fetchFn: async (_url, init) => {
-        const headers = new Headers(init?.headers);
-        resendKeys.push(headers.get('Idempotency-Key') ?? '');
-        return new Response(JSON.stringify({ id: 're_msg_1' }), { status: 200 });
-      },
     });
     expect(t2.acked).toEqual([0, 1]);
-    expect(resendKeys).toEqual([`grading-email:${essayId}`]);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ from: 'noreply@writebuddy.io.vn', to: 'u1@example.com' });
+    expect(sent[0]?.html).toContain(`https://writebuddy.vn/submissions/${essayId}`);
     const stats = await db.select().from(userProgressStats).where(eq(userProgressStats.userId, 'user_q1'));
     expect(stats[0]?.overallBand).toBe(7);
 
@@ -124,15 +125,28 @@ describe('grading.completed queue & grading-email-service', () => {
     await handleEventsQueueBatch(t3.batch, queueEnv, {
       now: () => FIXED_DATE,
       getUserEmail: async () => 'u1@example.com',
-      fetchFn: async () => {
-        resendKeys.push('SHOULD_NOT_SEND');
-        return new Response('{}', { status: 200 });
-      },
     });
     expect(t3.acked).toEqual([0]);
-    expect(resendKeys).toHaveLength(1);
+    expect(sent).toHaveLength(1);
 
-    // 4. Opt-out user_settings.email_grading_pdf = 0 skips email.
+    // 4. A failure of the message itself is acked and recorded with its code.
+    await db.delete(gradingEmailDailyCounters);
+    failure = sendError('E_RECIPIENT_SUPPRESSED');
+    const failedKey = 'dddddddddddddddddddddddd';
+    const permanent = createBatch([{ ...msg, sendKey: failedKey }]);
+    await handleEventsQueueBatch(permanent.batch, queueEnv, {
+      now: () => FIXED_DATE,
+      getUserEmail: async () => 'u1@example.com',
+    });
+    expect(permanent.acked).toEqual([0]);
+    const [failedRow] = await db
+      .select()
+      .from(gradingEmailSends)
+      .where(eq(gradingEmailSends.sendKey, failedKey));
+    expect(failedRow).toMatchObject({ status: 'failed', errorMessage: 'Email E_RECIPIENT_SUPPRESSED' });
+    failure = null;
+
+    // 5. Opt-out user_settings.email_grading_pdf = 0 skips email.
     await db.insert(userSettings).values({
       userId: 'user_q1',
       emailGradingPdf: 0,
@@ -147,12 +161,8 @@ describe('grading.completed queue & grading-email-service', () => {
     await handleEventsQueueBatch(t4.batch, queueEnv, {
       now: () => FIXED_DATE,
       getUserEmail: async () => 'u1@example.com',
-      fetchFn: async () => {
-        resendKeys.push('OPT_OUT_FAIL');
-        return new Response('{}', { status: 200 });
-      },
     });
     expect(t4.acked).toEqual([0]);
-    expect(resendKeys).toHaveLength(1);
+    expect(sent).toHaveLength(1);
   });
 });

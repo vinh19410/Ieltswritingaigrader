@@ -1,13 +1,13 @@
 # Deployment Guide
 
-Last updated: 2026-11-12
+Last updated: 2026-12-26
 
 ## Current Reality
 
 > [!IMPORTANT]
 > **Everything about Clerk in this guide applies only to the legacy VPS API (`apps/api`).** That API still serves production and stays on standby for 14 days after the cutover. The current web app (`apps/web`) and `apps/api-worker` use Better Auth and need none of the `CLERK_*` variables. For them, see the [API Worker README](../apps/api-worker/README.md) and the [cutover runbook](./cloudflare-migration-maintenance-runbook.md#53-chuyển-mạch-active_backend--hono--rollback).
 
-Workspace release **v0.0.70**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while production deploys override it with the immutable SHA from the successful `main` publish (or from a manual redeploy input); the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, OpenAI, Clerk, SePay, and Resend env values are needed for full runtime behavior. Payment order-status SSE signaling and leaderboard caching are process-local inside the API (do not scale API replicas without a new cross-process transport). On this VPS API, set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Optionally set `CONTENT_EDITOR_USER_IDS` (Clerk CSV) for the content-editor role — full access to `/admin/questions` only, no usage/feedback/users sections; empty/missing fails closed. Both lists are read once at API startup, so restart the API after any change. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs serve the versioned cache and lazily generate one anchored entry per question on first access (see the rollout section below). File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
+Workspace release **v0.0.71**. The repo builds through Turborepo. The web app remains a static Vite bundle. The active API deployment target is a self-managed private VPS at `116.118.9.81`, with Caddy serving `api.writebuddy.io.vn` and proxying to a compose-managed API container under `/opt/writebuddy`. Compose keeps `vinhth102/writebuddy-api:latest` as its default repository/tag, while production deploys override it with the immutable SHA given to a manual redeploy; the container uses `restart: unless-stopped` and a `127.0.0.1:9001` bind only. The old manual container is still retained for rollback until the cleanup window closes. MongoDB, OpenAI, Clerk, SePay, and Cloudflare email env values are needed for full runtime behavior. Payment order-status SSE signaling and leaderboard caching are process-local inside the API (do not scale API replicas without a new cross-process transport). On this VPS API, set `ADMIN_USER_IDS` (Clerk CSV) to enable Admin Ops Console APIs and `/admin` web shell; empty/missing fails closed. Optionally set `CONTENT_EDITOR_USER_IDS` (Clerk CSV) for the content-editor role — full access to `/admin/questions` only, no usage/feedback/users sections; empty/missing fails closed. Both lists are read once at API startup, so restart the API after any change. Set `WEB_APP_ORIGIN` to the public https web origin (no trailing slash) so post-grade auto-email can deep-link to `/submissions/{id}`; when unset or non-https, auto-email is skipped. Public question reads expose only `published` records. Public sample-essay GETs serve the versioned cache and lazily generate one anchored entry per question on first access (see the rollout section below). File grading also needs the OpenAI runtime plus multipart memory-upload limits; `/health` does not validate the upload/extraction path.
 
 ## Verified Commands
 
@@ -24,7 +24,8 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 - Web build output in `apps/web/dist/`.
 - API build output in `apps/api/dist/`.
 - Contracts build output in `packages/contracts/dist/`.
-- `.github/workflows/deploy-api.yml` runs on the `[self-hosted, Linux, X64]` GitHub Actions runner (`build_and_push`, `deploy_production`, `notify_discord`), installs with the frozen lockfile, runs `pnpm run test:ci`, builds `apps/api/Dockerfile` for `linux/amd64`, and publishes `latest` plus immutable SHA tags on API/package/workspace/workflow pushes to `main`. After a successful publish, the same workflow auto-deploys that SHA to the VPS using `PRODUCTION_MONGODB_DB_NAME` for DB confirmation, pulls the exact image, deploys with rollback protection, then checks `/health` and `/version` only. Vocabulary migration and sample-framework prewarm stay operator/runbook steps outside the deploy job. `workflow_dispatch` remains available to redeploy an already-published SHA with an explicit `confirm_database`.
+- `.github/workflows/ci.yml`, `deploy-staging.yml` and `deploy-production.yml` test, release and promote the Cloudflare apps. See [Staging and production releases](#staging-and-production-releases).
+- `.github/workflows/deploy-api.yml` is manual only: it redeploys an API image that is already on Docker Hub to the VPS, with database confirmation, automatic rollback, and `/health` plus `/version` checks. It needs a `[self-hosted, Linux, X64]` runner. Nothing builds new VPS images any more.
 - `deploy/vps-docker-compose.yml` is the VPS compose template for API and MongoDB, with Mongo healthchecks before API startup and API port `9001` bound to `127.0.0.1` only.
 - Root `.dockerignore` keeps local dependencies, build output, docs, plans, and env files out of the Docker build context.
 - No hosting adapter.
@@ -33,6 +34,83 @@ docker build -f apps/api/Dockerfile -t writebuddy-api:test .
 - API-local importer env placeholders in `.env.example`.
 - The custom file-grading route accepts only in-memory uploads, so there is no file volume or bucket to provision.
 
+## Staging and production releases
+
+`apps/api-worker` and `apps/web` are released together, under one version tag.
+
+```text
+push to develop (docs-only changes are skipped)
+  -> ci.yml: unit tests | build + typecheck | release guards
+  -> deploy-staging.yml: migrate D1, deploy API, deploy web, check both
+  -> test the deployed apps in a browser (tests/staging)
+  -> tag vX.Y.Z on that commit
+run "Deploy production" with vX.Y.Z
+  -> verify: the switch is on, approval is configured, the tag passed Staging
+  -> wait for a reviewer of the `production` environment
+  -> migrate D1, deploy API, check API, check Better Auth, deploy web, check web
+```
+
+- **Version:** the patch number goes up by one for each release. To start a new minor or major, raise `version` in the root `package.json`. Re-running a commit keeps its version.
+- **Browser tests:** `tests/staging` signs in with a real account, reads the question bank and grades one Task 2 essay. Nothing is mocked, so each run uses one AI grading. If a test fails, Staging keeps the new version but the commit gets no tag, so it cannot go to production. Fix the cause, then push again or re-run the failed job.
+- **Waiting for a release:** a release takes a few seconds to reach all of Cloudflare. `scripts/check-web-release.mjs` therefore asks for the commit, three pages, the main file and a missing file, and continues only after five good rounds in a row. Both workflows use it.
+- **Addresses of the web app:** a file that does not exist answers 404, never `index.html`. Every route therefore needs a line in `apps/web/public/_redirects`; a unit test compares that file with the router. An address without a line still opens the app, but with status 404, which search engines drop.
+- **Pages from an earlier release:** if the main file cannot be loaded, a script in `apps/web/index.html` reloads the page up to three times and then shows a reload button. For later files the router reloads once and then shows the error page.
+- **What "the same version" means:** production checks out the tagged commit and builds it again with the frozen lockfile. The web bundle cannot be copied from Staging because Vite writes the API address into it.
+- **See what is running:** `/version` on the API and `/build-info.json` on the web.
+- **Roll back Staging:** revert the merge and push to `develop`. Staging refuses any commit that does not contain the one it runs, so re-running an older workflow does not work.
+- **Roll back production:** run Deploy production with the previous version. D1 migrations are not reversed, so first check that the older code works with the current schema. The run summary holds the D1 bookmark taken before the migrations, for `wrangler d1 time-travel restore`; a restore also discards everything written since.
+
+### One-time setup
+
+The Deploy production button only appears once `deploy-production.yml` is on the default branch, `main`. Bring only the workflow files to `main`; merging all of `develop` stays blocked until the [cutover](./cloudflare-migration-maintenance-runbook.md#53-chuyển-mạch-active_backend--hono--rollback).
+
+Create the environments. `production` must have a required reviewer, otherwise the workflow refuses to run:
+
+```bash
+R=vinh19410/Ieltswritingaigrader
+gh api -X PUT "repos/$R/environments/staging" --input - <<< \
+  '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+gh api -X POST "repos/$R/environments/staging/deployment-branch-policies" -f name=develop
+gh api -X PUT "repos/$R/environments/production" --input - <<< \
+  "{\"reviewers\":[{\"type\":\"User\",\"id\":$(gh api user --jq .id)}],\"deployment_branch_policy\":{\"protected_branches\":false,\"custom_branch_policies\":true}}"
+gh api -X POST "repos/$R/environments/production/deployment-branch-policies" -f name=main
+```
+
+Set these in **both** environments (`gh secret set NAME --env ENV`, `gh variable set NAME --env ENV`):
+
+| Name | Kind | Notes |
+| --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Secret | Must be able to edit Workers scripts, D1 and Queues, and read KV and R2. Use a separate token for each environment |
+| `CLOUDFLARE_ACCOUNT_ID` | Secret | |
+| `D1_DATABASE_ID`, `LEADERBOARD_KV_ID` | Variable | Replace the placeholders in `apps/api-worker/wrangler.toml` |
+| `VITE_TURNSTILE_SITE_KEY`, `VITE_GOOGLE_SIGN_IN_ENABLED`, `VITE_SENTRY_DSN`, `VITE_FB_PIXEL_ID`, `VITE_PAYWALL_DISABLED` | Variable | Optional. They end up in the public bundle. If the API has `TURNSTILE_SECRET_KEY`, the site key is required or sign-up fails |
+
+Only in `staging`: the secrets `E2E_USER_EMAIL` and `E2E_USER_PASSWORD`, a normal account signed up on the Staging web app. Each push grades one essay, so `scripts/deploy-api-worker.mjs` sets `DAILY_GRADING_LIMIT` to 50 for every free account on Staging. A value set in the Dashboard is replaced on the next deploy. Production keeps the default of 3.
+
+Only in `production`: the variables `D1_DATABASE_NAME`, `R2_BUCKET_NAME`, `EVENTS_QUEUE_NAME` and `EVENTS_DLQ_NAME`. Create those resources first. Names that contain `staging` are refused.
+
+Runtime secrets of the Worker (`BETTER_AUTH_SECRET`, `OPENAI_API_KEY` and so on) are not in GitHub. Set them with `cf workers secrets update <NAME> --worker <worker> --type secret_text --text "<value>"`, or in the Dashboard with type Secret to keep a key out of your shell history; deploys keep them. A plain variable that is only set in the Dashboard is wiped by the next deploy, so store the settings below as secrets too, even when the value is not secret.
+
+The Worker starts without these settings, so a missing one only shows up when a learner uses the feature:
+
+| Feature | Settings on the API Worker | Without them |
+| --- | --- | --- |
+| Grade an uploaded image, PDF or DOCX | `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (an R2 token with Object Read & Write on that bucket only) | `POST /uploads/presign` answers 503 |
+| The same upload from the browser | A CORS rule on the bucket: `PUT` from the web origin with the header `content-type` | The browser blocks the upload |
+| Avatars and question images uploaded by admins | `R2_PUBLIC_URL`, the public address of the bucket bound as `R2_BUCKET` | Not set: the upload answers 503. Set to the address of another bucket: the upload succeeds but the image answers 404 |
+| Task 1 images on another host | `SAMPLE_ESSAY_IMAGE_HOSTS`, comma-separated host names | Task 1 guides, collocations and sample essays answer 503 |
+| Writing guide, collocations, sample essay | `OPENAI_API_KEY`, plus `OPENAI_BASE_URL` and `OPENAI_MODEL` (default `gpt-6-luna`), the same as grading | Every question without saved content answers 503 |
+| The same for Task 1, first use of a question | `OPENAI_VISION_API_KEY` or `OPENAI_API_KEY`, with a model that reads images | 503 for Task 1 while Task 2 works |
+| Rewrite of a Task 1 essay with an image | The same. A vision key goes to `OPENAI_VISION_BASE_URL` or official OpenAI, never to `OPENAI_BASE_URL`. `OPENAI_API_KEY` goes to `OPENAI_VISION_BASE_URL`, then `OPENAI_BASE_URL`, then official OpenAI | The rewrite fails, or a gateway that ignores images returns one written without the image, which is then saved. If `OPENAI_BASE_URL` cannot read images, set `OPENAI_VISION_API_KEY` |
+| Rewrite of an essay without an image | The same as grading | The rewrite fails |
+| Payment QR | `SEPAY_BANK_CODE`, `SEPAY_ACCOUNT_NUMBER` | The order is created but no QR appears |
+
+On Staging, question images stay on `cms.writebuddy.io.vn` while uploads go to the Staging bucket. Set `SAMPLE_ESSAY_IMAGE_HOSTS=cms.writebuddy.io.vn` together with `R2_PUBLIC_URL`; the host of `R2_PUBLIC_URL` is the only other one that is trusted besides `cms.youpass.vn`.
+
+### First production release
+
+Production still runs the VPS API with Clerk, so Deploy production stops until the repository variable `PRODUCTION_CLOUDFLARE_ENABLED` is `true`. Set it inside the maintenance window, following the [cutover runbook](./cloudflare-migration-maintenance-runbook.md#thứ-tự-chuyển).
+
 ## Manual Static Deployment Path
 
 Do not use this path for production web before the API cutover: the web app signs in through Better Auth, which the VPS API does not serve. A hand-run `vite build` or `wrangler deploy` also skips the release guard (`scripts/check-web-auth-backend.mjs`).
@@ -40,7 +118,7 @@ Do not use this path for production web before the API cutover: the web app sign
 1. Install dependencies.
 2. Build the workspace.
 3. Publish `apps/web/dist/` to a static host.
-4. Configure the host to serve `index.html` for the SPA entry point.
+4. Configure the host to serve `index.html` for the routes in `apps/web/public/_redirects`, and 404 for missing files.
 
 ## API Docker Hub To VPS Deployment Path
 
@@ -48,16 +126,13 @@ Legacy API (`apps/api`) only.
 
 Vietnamese operator runbook: [Docker Hub VPS deploy runbook](./docker-hub-vps-deploy-runbook.md).
 
-Pushes to `main` publish and deploy an API image through `.github/workflows/deploy-api.yml`:
+Pushes no longer build or deploy this API. `.github/workflows/deploy-api.yml` redeploys an existing image by hand:
 
 ```text
-main push
-  -> pnpm install --frozen-lockfile
-  -> pnpm run test:ci
-  -> Docker build from repo root
-  -> vinhth102/writebuddy-api:latest and vinhth102/writebuddy-api:<github-sha>
-  -> auto deploy exact SHA to VPS
-  -> confirm DB via PRODUCTION_MONGODB_DB_NAME
+Run workflow (release_sha, confirm_database)
+  -> pull that exact image on the VPS
+  -> confirm the database name
+  -> deploy with a rollback tag
   -> health + version only
 ```
 
@@ -68,19 +143,17 @@ Required GitHub Actions variables:
 | Variable | Purpose |
 | --- | --- |
 | `DOCKERHUB_USERNAME` | Docker Hub namespace, currently `vinhth102` |
-| `PRODUCTION_MONGODB_DB_NAME` | Exact production `MONGODB_DB_NAME` used by auto-deploy confirmation |
 
 Required GitHub Actions secrets:
 
 | Secret | Purpose |
 | --- | --- |
-| `DOCKERHUB_TOKEN` | Docker Hub access token with push access to `writebuddy-api` |
 | `VPS_HOST` | VPS IP or DNS name |
 | `VPS_USER` | SSH user that can run Docker commands |
 | `VPS_SSH_KEY` | Private SSH key for that user |
 | `DISCORD_WEBHOOK_URL` | Optional Discord incoming webhook URL for API deploy success/failure notifications; also set on the VPS as an API runtime value so new-user registration notifications reach the same channel (see "Clerk webhook" below) |
 
-The publish job uses Docker Hub token auth and fails fast if `DOCKERHUB_USERNAME` or `DOCKERHUB_TOKEN` is missing. The manual deploy checks that VPS Compose uses the expected repository before pulling the requested immutable SHA. Add `environment: production` only after confirming the GitHub production environment already exists and contains the Docker Hub variable/secret plus the VPS SSH secrets.
+The manual deploy checks that VPS Compose uses the expected repository before pulling the requested immutable SHA.
 
 One-time VPS setup:
 
@@ -116,17 +189,10 @@ MONGODB_DB_NAME=writebuddy
 # Required at boot: a missing or whitespace-only OPENAI_API_KEY stops the API
 # from starting (grading, onboarding, file extract, and vision all fail closed).
 OPENAI_API_KEY=...
-# Shared grading model for Task 1 + Task 2 grading, onboarding, file extract, and
-# Task 1 verified_visual rewrites. Unset = gpt-6-luna (reasoning model, 12000-token
-# completion budget). Pin gpt-5.6-luna or gpt-4o-mini to roll back.
+# Model of every AI text feature: grading, onboarding, file extract, writing guide,
+# collocations, sample essays and rewrites. Unset = gpt-6-luna (reasoning model).
+# Pin gpt-5.6-luna or gpt-4o-mini to roll back.
 # OPENAI_MODEL=gpt-6-luna
-# Learning surfaces (guide / collocations / sample essay). Not grading.
-# Code default is deepseek-v4-flash when unset. To keep luna until /v1/models
-# smoke passes, SET this to gpt-5.6-luna BEFORE deploying the new image.
-# Rollback is SET luna — do not unset (unset jumps back to Flash).
-LEARNING_CONTENT_MODEL=gpt-5.6-luna
-# LEARNING_CONTENT_BASE_URL=
-# LEARNING_CONTENT_API_KEY=
 # Extra trusted Task 1 visual hostnames, comma-separated. `cms.youpass.vn` is built in.
 SAMPLE_ESSAY_IMAGE_HOSTS=
 # Its hostname is also admitted to the Task 1 visual allowlist when configured.
@@ -150,14 +216,40 @@ SEPAY_BANK_CODE=...
 SEPAY_ACCOUNT_NUMBER=...
 SEPAY_API_TOKEN=...
 SEPAY_WEBHOOK_KEY=...
-RESEND_API_KEY=...
-RESEND_FROM_EMAIL=noreply@writebuddy.vn
+# Email. The API does not boot without the token and CLOUDFLARE_ACCOUNT_ID. See "Email" below.
+CLOUDFLARE_ACCOUNT_ID=...
+CLOUDFLARE_EMAIL_API_TOKEN=...
+EMAIL_FROM=noreply@writebuddy.io.vn
 # Absolute https origin of the web app (no trailing slash). Required for grading
 # report auto-email deep links after PDF removal. When unset/non-https, auto-email is skipped.
 WEB_APP_ORIGIN=https://app.writebuddy.vn
 ```
 
 During live cutovers, preserve the full existing runtime env set rather than rebuilding from a short list. This avoids silently dropping values such as `CORS_ORIGIN`, `SENTRY_DSN`, `WEB_APP_ORIGIN`, throttle/quota flags, payment/email keys, or future operator-managed config. Verify `WEB_APP_ORIGIN` is present and https before promoting a release that relies on grading auto-email. `REDIS_URL` is no longer required; payment SSE and leaderboard cache are process-local.
+
+## Email (Cloudflare Email Service)
+
+Both APIs send all email through Cloudflare Email Service. `apps/api-worker` uses the `EMAIL` binding and needs no key; the VPS API calls the REST API with `CLOUDFLARE_EMAIL_API_TOKEN`.
+
+Finish these steps before deploying the Worker with `EMAIL_FROM` set, and **before merging to `main`**, because that merge deploys the VPS API:
+
+1. Enable Email Sending for `writebuddy.io.vn` in the Cloudflare account that owns the zone (Dashboard > Email Service, or `wrangler email sending enable writebuddy.io.vn`). Cloudflare adds records under `cf-bounce` and, when the domain has no DMARC record, `_dmarc` with `p=reject`. Every other service that sends as this domain must then pass DKIM or SPF alignment.
+2. Use a Workers Paid plan. The free plan only delivers to verified addresses.
+3. Check the account's daily sending limit and ask for more if it is too low. Password-reset links expire after 60 minutes, so reset emails are lost while the limit is exhausted.
+4. Create an API token limited to `Email Sending: Edit`. On the VPS set `CLOUDFLARE_EMAIL_API_TOKEN` and `EMAIL_FROM`, and confirm `CLOUDFLARE_ACCOUNT_ID` is the same account. On the Worker store `EMAIL_FROM` as a secret (`cf workers secrets update`): a plain variable set in the Dashboard is wiped by the next `cf deploy`, and email then stops with only a warning in the logs.
+5. Send one real email with the exact values the VPS will use, and check that it arrives. Do not test through the app at this point: until the merge, the VPS still runs the old image and sends through Resend.
+
+   ```bash
+   # With the three variables above loaded in the shell, and TEST_TO set to your own address:
+   curl -sS "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/email/sending/send" \
+     -H "Authorization: Bearer $CLOUDFLARE_EMAIL_API_TOKEN" -H "Content-Type: application/json" \
+     -d "{\"from\":\"$EMAIL_FROM\",\"to\":\"$TEST_TO\",\"subject\":\"WriteBuddy test\",\"html\":\"<p>Test</p>\"}"
+   # Expect "success": true. A wrong token or account still passes the deploy health check.
+   ```
+
+After the deploy, request a password reset (Worker) and grade one essay (VPS), and check that both emails arrive.
+
+The VPS API does not boot without the token or account id, so the deploy health check fails and rolls back. **Keep `RESEND_API_KEY` and `RESEND_FROM_EMAIL` on the VPS until no older image is a rollback target:** images from before this change do not boot without that key. Remove them, the Resend account and its DNS records (`send`, `resend._domainkey`) last.
 
 ## Clerk Webhook (New-User Discord Notification)
 
@@ -190,57 +282,45 @@ For private Docker Hub repositories, or to reduce Docker Hub pull-limit risk, lo
 echo "<DOCKERHUB_READ_TOKEN>" | docker login -u vinhth102 --password-stdin
 ```
 
-## Learning content model
+## Learning content and rewrite model
 
-Required for official **v0.0.48** and still required for official **v0.0.50**:
-pin `LEARNING_CONTENT_MODEL` on the VPS **before** pulling this image if
-`/v1/models` is not confirmed (step 1). Unset jumps to the code default
-`deepseek-v4-flash`. No new env keys in this release.
+Every AI text feature uses OpenAI. The writing guide, collocations, sample essays and
+**text** rewrites share `OPENAI_API_KEY`, `OPENAI_BASE_URL` and `OPENAI_MODEL` (default
+`gpt-6-luna`) with grading, on both the Worker and the VPS API. Changing `OPENAI_MODEL`
+changes all of them.
 
-The writing guide, collocations, sample essay, and post-grade **text rewrites**
-use `LEARNING_CONTENT_MODEL` (code default `deepseek-v4-flash`). Grading,
-onboarding, and file extract still use `OPENAI_MODEL` / `OPENAI_MODEL_TASK1`.
-Do not flip `OPENAI_MODEL` to change these surfaces.
+`LEARNING_CONTENT_API_KEY`, `LEARNING_CONTENT_BASE_URL` and `LEARNING_CONTENT_MODEL` are no
+longer read.
 
-Existing luna caches stay `current` until admin `?force=true` or a prewarm miss.
-A persist after Flash is one-way; rollback env does not restore luna bytes.
+1. **Now:** check which of the three are set. If only the key or only the URL is there, an
+   older version may have sent a key to the wrong provider. Replace that key: the
+   learning-content key if the URL is missing, `OPENAI_API_KEY` if the key is missing.
+2. **After the new version has run well in that environment:** remove all three and revoke
+   the old provider's key. Until then leave them in place. They do nothing in the new
+   version, but older versions need them (see Roll back).
 
-Operator smoke (dev DB, no secrets in tickets):
+Task 1 rewrites **with an image** on the VPS API (`apps/api`) use `OPENAI_MODEL_TASK1`, then
+`OPENAI_MODEL`, at official OpenAI or `OPENAI_VISION_BASE_URL`. They never use
+`OPENAI_BASE_URL`, so `OPENAI_API_KEY` must also be valid at `api.openai.com`. The Worker
+follows the settings table under [Staging and production releases](#staging-and-production-releases).
 
-1. Pin `LEARNING_CONTENT_MODEL=gpt-5.6-luna` on the VPS **before** the new image if `/v1/models` is not confirmed.
-2. `GET {LEARNING_CONTENT_BASE_URL|OPENAI_BASE_URL}/v1/models` with the learning or OpenAI Bearer key. Expect `deepseek-v4-flash`.
-3. Prefer the admin UI sequential generate (G→C→E). Raw `POST /admin/questions/:id/generate-*?force=true` needs an admin Bearer token (Clerk on this VPS API). Each handler is throttled 2/60s.
-4. Smoke one published Task 2 and one published Task 1 with image. Confirm `ai_usage_log.model == deepseek-v4-flash` and completion text is non-empty. Confirm grading still logs `OPENAI_MODEL` / `OPENAI_MODEL_TASK1`.
-5. Then SET `LEARNING_CONTENT_MODEL=deepseek-v4-flash` (or leave unset only if you accept the code default). Rollback: SET `LEARNING_CONTENT_MODEL=gpt-5.6-luna`.
+A model change only affects new content. Saved guides, collocations and sample essays stay
+until an admin regenerates them, or the question image or the content version changes. A
+saved rewrite stays; there is no way to regenerate it.
 
-Official `api.deepseek.com` requires `LEARNING_CONTENT_API_KEY`. Do not send the grading `OPENAI_API_KEY` to DeepSeek.
+Staging only runs the Worker, so check the VPS API after each release that changes the model:
 
-## Post-grade rewrite model
+1. List the models with `OPENAI_API_KEY`: `GET <OPENAI_BASE_URL>/models`, by default `https://api.openai.com/v1/models`. The URL already ends in `/v1` for OpenAI. The model in `OPENAI_MODEL` must be there.
+2. In the admin console, regenerate the guide, collocations and sample essay, in that order, of one Task 2 and one Task 1 question. If a published Task 2 question has an image, use it: its guide sends the image to `OPENAI_BASE_URL`. Each generate route allows 2 calls per 60 seconds.
+3. Grade a new Task 2 essay, then open its rewrite. Do not reuse an essay that already has one.
+4. In `ai_usage_logs`, the new content and rewrite rows name `OPENAI_MODEL`, and the last attempt of each succeeded. A `task1_visual_inventory` row names `OPENAI_MODEL_TASK1` if that is set.
 
-`POST /grading/:submissionId/rewrite` (UI auto-fetch after grading) shares the
-learning runtime for **text** rewrites (Task 2 and Task 1 `text_only` /
-`unverifiable`): `LEARNING_CONTENT_MODEL`, code default `deepseek-v4-flash`.
-Task 1 `verified_visual` rewrites stay on official OpenAI vision
-(`OPENAI_MODEL_TASK1` || `OPENAI_MODEL`, default `gpt-6-luna`;
-`OPENAI_VISION_BASE_URL` override — never inherits `OPENAI_BASE_URL`).
+`gpt-6-luna` spends part of the completion limit on reasoning. If generation fails with
+`truncated` or invalid JSON, raise the limit in the code that generates that content.
 
-Precondition: `OPENAI_API_KEY` must be valid at official `api.openai.com`. The
-vision client hard-pins that host; a key that only works on the
-`OPENAI_BASE_URL` gateway will 401 on Task 1 verified_visual rewrites.
-
-The rewrite cache ignores the model: cached luna rewrites still HIT and replay
-unchanged, so DeepSeek only serves **fresh/miss** rewrites. Smoke only on a new
-grade — do not reuse an already-cached luna result.
-
-Operator smoke (dev DB, no secrets in tickets):
-
-1. Fail-closed over-scope check: `grep -c resolveLearningContentRuntime apps/api/src/grading/grading.service.ts` must return `0`.
-2. `GET {LEARNING_CONTENT_BASE_URL|OPENAI_BASE_URL}/v1/models` (not bare `/models`) with the learning or OpenAI Bearer key. Expect `deepseek-v4-flash`.
-3. Grade a **new** Task 2 essay: `ai_usage_log` `type=grading` still logs `OPENAI_MODEL` / `OPENAI_MODEL_TASK1`.
-4. Rewrite that same fresh grade: `type=grading_rewrite` logs `deepseek-v4-flash`.
-5. Grade a new Task 1 essay on a published question whose visual hash matches: the rewrite usage logs the vision model (luna) and the request carries `image_url`.
-
-Rollback is a **pair**: SET `LEARNING_CONTENT_MODEL` + `LEARNING_CONTENT_BASE_URL` + the key of a host that lists that model. Flipping only `LEARNING_CONTENT_MODEL` while the URL still points at `api.deepseek.com` breaks all four text surfaces (guide, collocations, sample essay, text rewrite) with luna 4xx. Never unset the model — unset means Flash. Vision T1 rewrites are unaffected by this rollback.
+**Roll back:** deploy the previous version. It reads the three old variables again, and
+without `LEARNING_CONTENT_MODEL` it asks for `deepseek-v4-flash`. If they were removed, first
+set `LEARNING_CONTENT_MODEL` to a model that `OPENAI_BASE_URL` serves.
 
 First deploy smoke test:
 
@@ -269,7 +349,7 @@ For file grading, run a separate multipart request against `POST /grading/from-f
 
 ## Vocabulary Cache Migration Before Strict Contract Deploy
 
-The vocabulary API expects `phonetic` and canonical `/.../` values. The deploy workflow does **not** run migration dry-run or vocabulary smoke; operators must finish any required cache migration via the [one-time vocabulary cache migration procedure](./docker-hub-vps-deploy-runbook.md#one-time-vocabulary-cache-migration) before relying on strict phonetic contract behavior in production. Typical sequence: **pause auto-deploy** (clear `PRODUCTION_MONGODB_DB_NAME` or avoid `main` pushes during the window), stop/verify writers, stop the API, snapshot `vocabulary_cache`, pull the exact SHA image, derive and confirm the DB name from the Compose API service env, run dry-run → apply → dry-run verification, then redeploy via `workflow_dispatch` or restore auto-deploy. The migration never calls OpenAI and is resumable after CAS conflict/interruption.
+The vocabulary API expects `phonetic` and canonical `/.../` values. The deploy workflow does **not** run migration dry-run or vocabulary smoke; operators must finish any required cache migration via the [one-time vocabulary cache migration procedure](./docker-hub-vps-deploy-runbook.md#one-time-vocabulary-cache-migration) before relying on strict phonetic contract behavior in production. Typical sequence: stop/verify writers, stop the API, snapshot `vocabulary_cache`, pull the exact SHA image, derive and confirm the DB name from the Compose API service env, run dry-run → apply → dry-run verification, then redeploy via `workflow_dispatch`. The migration never calls OpenAI and is resumable after CAS conflict/interruption.
 
 ## Sample Essay Framework Rollout
 
@@ -353,7 +433,7 @@ pnpm --filter @writebuddy/api run crawl:youpass-internal
 
 Every crawl downloads each record's YouPass `imageUrl` (`cms.youpass.vn/assets/{id}`), strips its watermark with the `magick` binary, and uploads the clean image to Cloudflare R2 under the key `writing-questions/{assetId}.png`; the record's `imageUrl` is rewritten to the R2 public URL and the original YouPass URL is kept in `sourceImageUrl` so `contentHash` (hashed on `sourceImageUrl ?? imageUrl`) stays stable across the migration — no duplicate drafts. A record already on R2 (HEAD hit) is skipped without re-downloading. A per-record failure keeps that record's YouPass URL as a fallback; if `failures / (attempted - skippedExisting) > 30%` with `>= 5` real (non-cached) attempts, the whole run aborts before the Mongo upsert (see [`guard-image-failure-rate.ts`](../apps/api/src/writing-question-crawler/guard-image-failure-rate.ts)). `crawl_runs` documents and the admin crawl-status response carry an optional `imageStats { attempted, processed, failures, skippedExisting }`.
 
-Env vars (see `apps/api/.env.example`) — a run with a YouPass image fails loud with a clear missing-var message if any are unset, but a missing/unset set of these does **not** block API boot in dev/CI (validated lazily, only when a run actually reaches the image step):
+Env vars (see `apps/api/.env.example`) — a run with a YouPass image fails loud with a clear missing-var message if any are unset, but missing R2 values do **not** block API boot in dev/CI (a missing `CLOUDFLARE_ACCOUNT_ID` does, because email needs it) (validated lazily, only when a run actually reaches the image step):
 
 ```bash
 CLOUDFLARE_ACCOUNT_ID=
@@ -486,7 +566,7 @@ sudo journalctl -u caddy -f                     # live logs
 - If a future routing layer is added, the host must support SPA fallback.
 - The current API runs as a compose-managed Docker service behind Caddy; production runtime values and package pull access must be configured on the VPS.
 - Real grading will need explicit environment, CORS, and sensitive-value handling before launch.
-- The deploy health check confirms the API boots and MongoDB responds; it does not validate OpenAI, Clerk (VPS API), Resend, SePay, or the file-grading extraction path.
+- The deploy health check confirms the API boots and MongoDB responds; it does not validate OpenAI, Clerk (VPS API), email delivery, SePay, or the file-grading extraction path.
 - MongoDB Atlas connection values are local operator-sensitive values for importer use. Do not commit `.env`; use least-privilege database users.
 
 ## Not Yet Defined
@@ -494,13 +574,11 @@ sudo journalctl -u caddy -f                     # live logs
 - Canonical hosting provider.
 - Cache or CDN strategy.
 - Domain and SSL strategy.
-- Preview or staging environment.
 - Managed secret storage beyond GitHub Actions secrets and VPS `.env`.
 
 ## Deployment Gaps
 
 - No automated VPS provisioning.
-- GitHub `environment: production` is not enabled in the workflow until the existing environment and required secrets/variables are confirmed.
 - No deep post-deploy smoke test for grading/auth/payment dependencies.
 - No release checklist.
 - No config for environment-specific URLs.

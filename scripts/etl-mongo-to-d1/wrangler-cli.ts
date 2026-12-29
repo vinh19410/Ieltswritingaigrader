@@ -2,6 +2,10 @@ import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const ROOT_WRANGLER_BIN = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '../../node_modules/.bin/wrangler',
+);
 const WORKER_WRANGLER_BIN = resolve(
   dirname(fileURLToPath(import.meta.url)),
   '../../apps/api-worker/node_modules/.bin/wrangler',
@@ -10,6 +14,7 @@ const WORKER_WRANGLER_BIN = resolve(
 export function resolveWranglerBin(explicitBin?: string): string {
   const trimmed = explicitBin?.trim();
   if (trimmed) return trimmed;
+  if (existsSync(ROOT_WRANGLER_BIN)) return ROOT_WRANGLER_BIN;
   if (existsSync(WORKER_WRANGLER_BIN)) return WORKER_WRANGLER_BIN;
   return 'wrangler';
 }

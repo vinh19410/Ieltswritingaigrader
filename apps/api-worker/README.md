@@ -25,14 +25,15 @@ Cloudflare Workers API runtime cho WriteBuddy, thay thế backend NestJS + Mongo
 
 ## 2. Bindings, Biến Môi Trường & Secrets
 
-Đối chiếu 1-1 với [`apps/api-worker/wrangler.toml`](./wrangler.toml) và [`apps/api-worker/src/env.ts`](./src/env.ts):
+Đối chiếu 1-1 với [`apps/api-worker/cloudflare.config.ts`](./cloudflare.config.ts) và [`apps/api-worker/src/env.ts`](./src/env.ts):
 
 > [!IMPORTANT]
-> Trong `apps/api-worker/wrangler.toml`, `database_id` (`00000000-0000-0000-0000-000000000000`) và `LEADERBOARD_KV` `id` (`00000000000000000000000000000000`) đang là **placeholder**. Phải thay bằng ID tài nguyên Cloudflare Staging/Prod thật trước khi deploy.
+> Trong `apps/api-worker/cloudflare.config.ts`, `mode === 'local' | 'development' | 'test'` dùng ID placeholder cục bộ (`11111111-1111-4111-8111-111111111111` cho D1 vì `cf` từ chối nil UUID `00000000-...`, và `0000...` cho KV) để chạy dev/test local. Khi deploy qua `scripts/deploy-api-worker.mjs` (`--mode staging` hoặc `--mode production`), cấu hình đọc trực tiếp `D1_DATABASE_ID`, `LEADERBOARD_KV_ID` và tên resource từ biến môi trường và fail-closed nếu thiếu.
+> **Lưu ý về biến Dashboard khi dùng `cf deploy`:** `cf deploy` luôn giữ **Secret** (`cf workers secrets update <NAME> --worker <WORKER> --type secret_text --text "<value>"`), nhưng **không giữ** biến **Plaintext** chỉ đặt trên Cloudflare Dashboard (`keepVars: false`). Mọi biến runtime theo môi trường cần đặt dưới dạng **Secret** (encrypted) trên Cloudflare Dashboard hoặc khai báo trong `cloudflare.config.ts`.
 
-### Cloudflare Bindings (`wrangler.toml` & `WorkerEnv`)
+### Cloudflare Bindings (`cloudflare.config.ts` & `WorkerEnv`)
 
-| Binding | Loại | Cấu hình trong `wrangler.toml` (Staging template) |
+| Binding | Loại | Cấu hình trong `cloudflare.config.ts` (Staging / local defaults) |
 | --- | --- | --- |
 | `DB` | `D1Database` | `database_name = "writebuddy-db-staging"`, `migrations_dir = "../../packages/db-d1/drizzle"` |
 | `LEADERBOARD_KV` | `KVNamespace` | `id = "00000000000000000000000000000000"` (placeholder) |
@@ -41,6 +42,7 @@ Cloudflare Workers API runtime cho WriteBuddy, thay thế backend NestJS + Mongo
 | `REMOVE_WATERMARK_WORKFLOW` | `Workflow<RemoveWatermarkWorkflowParams>` | `name = "remove-watermark-workflow"`, `class_name = "RemoveWatermarkWorkflow"` |
 | `PAYMENT_SESSION_DO` | `DurableObjectNamespace<PaymentSessionDO>` | `class_name = "PaymentSessionDO"`, migration `v1` (`new_sqlite_classes`) |
 | `EVENTS_QUEUE` | `Queue<EventsQueueMessage>` | Producer + Consumer `writebuddy-events-staging`, `max_batch_size = 20`, `max_batch_timeout = 5`, `max_retries = 5`, `dead_letter_queue = "writebuddy-events-dlq-staging"` |
+| `EMAIL` | `SendEmail` | `[[send_email]]`, `allowed_sender_addresses = ["noreply@writebuddy.io.vn"]`. Đổi địa chỉ gửi thì sửa cả danh sách này lẫn `EMAIL_FROM` |
 | `INTERNAL_RATE_LIMITER` | `RateLimiterBinding` | `namespace_id = "1001"`, `simple = { limit = 60, period = 60 }` |
 
 ### Environment Variables & Secrets (`WorkerEnv` trong `src/env.ts`)
@@ -56,21 +58,21 @@ Cloudflare Workers API runtime cho WriteBuddy, thay thế backend NestJS + Mongo
 | Admin / Roles | `ADMIN_USER_IDS`, `CONTENT_EDITOR_USER_IDS` | Var / Secret | CSV `auth_users.id` của Better Auth (rỗng = không ai có quyền). Đọc ở mỗi request |
 | Quota & Origin | `DAILY_GRADING_LIMIT`, `WEB_APP_ORIGIN` | Var | `WEB_APP_ORIGIN` dùng cho deep-link email, trang web nhận kết quả đăng nhập Google, trang `/reset-password` duy nhất được nhận link đặt lại mật khẩu & fallback origin CORS |
 | CORS & Local Dev | `CORS_ORIGIN` | Var | CSV origin được phép (bỏ qua `*` khi dùng credentials). Better Auth dùng chung danh sách này làm `trustedOrigins`. **Bắt buộc** đặt đúng origin web của từng môi trường (Production: `https://writebuddy.io.vn`) khi deploy Staging/Production (request non-loopback sẽ fail-closed nếu thiếu biến này) |
-| CORS & Local Dev | `LOCAL_DEV_MODE` | Var (local-only) | Chỉ dùng trong `.dev.vars` kèm loopback host; tuyệt đối không đặt trong `wrangler.toml`/staging/prod |
-| AI Grading & Vision | `OPENAI_API_KEY`, `OPENAI_VISION_API_KEY` | Secret | Key cho grading & Task 1 vision |
-| AI Grading & Vision | `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_MODEL_TASK1`, `OPENAI_VISION_MODEL`, `OPENAI_VISION_BASE_URL` | Var | Model & endpoint override |
-| AI Learning Surfaces | `LEARNING_CONTENT_API_KEY` | Secret | API key cho guide/collocations/sample/text-rewrite |
-| AI Learning Surfaces | `LEARNING_CONTENT_MODEL`, `LEARNING_CONTENT_BASE_URL` | Var | Model & base URL |
+| CORS & Local Dev | `LOCAL_DEV_MODE` | Var (local-only) | Chỉ dùng trong `.dev.vars` kèm loopback host; tuyệt đối không đặt trong `cloudflare.config.ts`/staging/prod |
+| AI | `OPENAI_API_KEY`, `OPENAI_VISION_API_KEY` | Secret | `OPENAI_API_KEY` dùng cho mọi tính năng AI. `OPENAI_VISION_API_KEY` là tùy chọn, chỉ dùng để đọc hình Task 1 và viết lại bài có ảnh |
+| AI | `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_MODEL_TASK1`, `OPENAI_VISION_MODEL`, `OPENAI_VISION_BASE_URL` | Secret | Đổi địa chỉ và model. `OPENAI_MODEL` (mặc định `gpt-6-luna`) dùng cho cả chấm bài, guide/collocations/sample và viết lại bài không có ảnh. Không bí mật, nhưng biến thường đặt trên Dashboard bị xóa ở lần `cf deploy` sau. Mất `OPENAI_BASE_URL` thì `OPENAI_API_KEY` bị gửi tới OpenAI chính thức |
 | Media & R2 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Secret | Presigned URL (`aws4fetch`) |
 | Media & R2 | `R2_PUBLIC_URL`, `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `SAMPLE_ESSAY_IMAGE_HOSTS` | Var | Public base URL & allowlist ảnh Task 1 |
 | Payment (SePay) | `SEPAY_WEBHOOK_KEY` | Secret | Xác thực webhook `/payment/webhook/sepay` |
 | Payment (SePay) | `SEPAY_BANK_CODE`, `SEPAY_ACCOUNT_NUMBER` | Var | Thông tin tài khoản nhận thanh toán |
-| Notifications | `RESEND_API_KEY`, `DISCORD_WEBHOOK_URL` | Secret | Email (gồm email đặt lại mật khẩu) & thông báo Discord khi có người đăng ký. Thiếu `RESEND_API_KEY` thì email bị bỏ qua, chỉ ghi cảnh báo |
-| Notifications | `RESEND_FROM_EMAIL` | Var | Địa chỉ người gửi Resend, mặc định `noreply@writebuddy.io.vn` |
+| Notifications | `EMAIL_FROM` | Secret | Địa chỉ gửi, dạng trần: `noreply@writebuddy.io.vn`. **Không có mặc định:** thiếu biến này thì mọi email (gồm email đặt lại mật khẩu) bị bỏ qua, chỉ ghi cảnh báo. Giá trị không bí mật, nhưng phải đặt bằng `cf workers secrets update EMAIL_FROM --worker <worker> --type secret_text --text "noreply@writebuddy.io.vn"`: biến thường đặt trên Dashboard bị xóa ở lần `cf deploy` sau. Không thêm vào `env` của `cloudflare.config.ts`, vì như vậy mọi môi trường đều gửi mail thật |
+| Notifications | `DISCORD_WEBHOOK_URL` | Secret | Thông báo Discord khi có người đăng ký |
 | Internal & CI | `INTERNAL_SERVICE_TOKEN`, `GITHUB_WORKFLOW_DISPATCH_TOKEN` | Secret | Auth `/internal/*` & dispatch workflow |
 | Internal & CI | `GITHUB_REPO`, `GITHUB_WORKFLOW_REF` | Var | Repo & ref cho workflow dispatch |
 | Cloudflare Access | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | Secret | Service Token nếu `/internal/*` đứng sau Access |
 | Cloudflare Access | `CF_ACCESS_AUD`, `CF_ACCESS_TEAM_DOMAIN` | Var | Xác thực Access JWT |
+
+**Gọi AI trong Worker:** tạo client OpenAI bằng `createWorkerOpenAi` (`src/utils/openai-client.ts`), không dùng `new OpenAI` trực tiếp. Hàm này lọc khóa khỏi phản hồi lỗi, nên lỗi ghi ra log hoặc D1 không chứa khóa mà nhà cung cấp nhắc lại nguyên văn.
 
 ---
 
@@ -88,11 +90,25 @@ Toàn bộ route được mount trong `createApp()` tại [`apps/api-worker/src/
 | **Admin** | `first-primary` | `GET /admin/me`, `GET/PATCH /admin/feedback*`, `GET /admin/users*`, `GET /admin/usage-stats`, CRUD & bulk-status `/admin/questions*`, `GET /admin/questions/crawl-status`, `POST /admin/questions/crawl`, `POST /admin/questions/:id/remove-watermark`, `GET /admin/questions/remove-watermark-jobs/:jobId`, `GET/PATCH/POST /admin/questions/:id/{writing-guide,collocations,sample-essay,generate-*}` |
 | **Internal (`/internal`)** | `first-primary` (0 CORS) | `POST /internal/writing-questions/:id/surfaces`, `POST /internal/uploads/presign`, `POST /internal/writing-questions/batch-upsert`, `POST /internal/writing-questions/lookup-hashes`, `POST /internal/writing-questions/orphan-candidates`, `POST /internal/crawl-runs` |
 
+### Hướng dẫn, collocations và bài mẫu của đề Task 1
+
+- Ba nội dung này dựa trên bản mô tả hình của đề, lưu ở `writing_questions.visual_inventory_json`. Đề chưa có bản mô tả, hoặc bản cũ không còn khớp ảnh, thì Worker đọc ảnh bằng model vision ở lần mở đầu tiên rồi lưu lại. Các lần sau không tải ảnh và không gọi AI cho bước này. Khi quản trị viên tạo lại với `force=true`, Worker kiểm tra lại ảnh, vì ảnh có thể đã được thay ở cùng địa chỉ. Nếu CDN còn giữ ảnh cũ thì kết quả vẫn theo ảnh cũ; hãy dùng địa chỉ mới cho ảnh thay thế.
+- Nhiều request mở cùng một đề lần đầu có thể cùng gọi model, nhưng tất cả dùng chung một bản được lưu.
+- Ảnh phải là `https` và thuộc `cms.youpass.vn`, host của `R2_PUBLIC_URL` hoặc `SAMPLE_ESSAY_IMAGE_HOSTS`. Ảnh tối đa 5 MB. Đề không có ảnh, ảnh ở host khác, quá lớn hoặc không tải được thì trả `503` và không gọi AI.
+- **Model:** `OPENAI_VISION_MODEL`, rồi `OPENAI_MODEL_TASK1`, rồi `OPENAI_MODEL`.
+- **Key và endpoint:** `OPENAI_VISION_API_KEY` chỉ đi với `OPENAI_VISION_BASE_URL` hoặc endpoint OpenAI chính thức. Không có key riêng thì dùng `OPENAI_API_KEY` với `OPENAI_VISION_BASE_URL`, rồi `OPENAI_BASE_URL`. Model ở địa chỉ được dùng phải đọc được ảnh.
+- Viết lại bài Task 1 có ảnh (`POST /grading/:submissionId/rewrite`) dùng cùng quy tắc model, key và endpoint.
+
 ### Đăng nhập (Better Auth)
 
 - **Đường dẫn:** chỉ các cặp method + path trong hàng **Auth** ở trên được chuyển vào Better Auth; mọi `/api/auth/*` khác trả `404`. `verify-email` chỉ mở khi `AUTH_REQUIRE_EMAIL_VERIFICATION=true`.
 - **Giới hạn theo IP** (đếm trong bảng `auth_rate_limits`, khoá theo `cf-connecting-ip`): đăng nhập 60 lần/5 phút, đăng ký 60 lần/giờ, yêu cầu đặt lại mật khẩu 5 lần/5 phút, bắt đầu Google 60 lần/5 phút, đổi mã một lần 60 lần/5 phút.
 - **Email** đi qua `EVENTS_QUEUE` (`auth.email`); link sống 60 phút. Đặt lại mật khẩu thành công sẽ thu hồi mọi phiên cũ và đánh dấu email đã xác minh.
+- **Gửi email** (`src/services/email-client.ts`): mọi email đi qua Cloudflare Email Service bằng binding `EMAIL`, không cần API key.
+  - Domain gửi phải được bật Email Sending; gửi tới người nhận bất kỳ cần Workers Paid.
+  - Lỗi của riêng một email (sai địa chỉ, người nhận bị chặn) được ghi log rồi bỏ. Lỗi hạn mức, sự cố và lỗi cấu hình được queue thử lại rồi chuyển vào DLQ: cách 60 giây, riêng `E_DAILY_LIMIT_EXCEEDED` cách 6 giờ.
+  - Dịch vụ không có idempotency key, nên một message bị queue giao lại có thể gửi trùng.
+  - Khi `LOCAL_DEV_MODE=true`, link đặt lại mật khẩu trỏ về localhost được in ra console thay vì gửi. Các email khác được `cf dev` giả lập nếu đã đặt `EMAIL_FROM`.
 - **Google:** lần liên kết đầu tiên với tài khoản có sẵn sẽ xoá mật khẩu và mọi phiên cũ của tài khoản đó. Token Google không được lưu.
 - **Ảnh đại diện:** đổi qua `POST /user/avatar` (multipart `file`, tối đa 10 MB), không đổi được qua `update-user`.
 - **Cấp quyền admin:** người cần quyền đăng nhập, mở trang Hồ sơ, sao chép "Mã tài khoản" rồi đưa cho người vận hành đặt vào `ADMIN_USER_IDS`. Không tra mã theo email trong D1 và không lấy từ tin Discord: khi email chưa xác minh, tài khoản mang email đó có thể do người khác tạo.
@@ -116,7 +132,7 @@ pnpm dev
 ```
 
 > [!NOTE]
-> - `LOCAL_DEV_MODE=true` **chỉ** đặt trong `apps/api-worker/.dev.vars` (không thêm vào `wrangler.toml`). Khi bật kèm request loopback (`localhost` / `127.0.0.1` / `::1`), Worker cho phép fallback upload qua `PUT /uploads/local-put`, phục vụ ảnh đề bài qua `GET /media/writing-questions/*`, đọc R2 local trực tiếp cho visual-hash & remove-watermark, và mã hoá ảnh grading sang `data:` URL khi thiếu R2 S3 credentials.
+> - `LOCAL_DEV_MODE=true` **chỉ** đặt trong `apps/api-worker/.dev.vars` (không thêm vào `cloudflare.config.ts`). Khi bật kèm request loopback (`localhost` / `127.0.0.1` / `::1`), Worker cho phép fallback upload qua `PUT /uploads/local-put`, phục vụ ảnh đề bài qua `GET /media/writing-questions/*`, đọc R2 local trực tiếp cho visual-hash & remove-watermark, mã hoá ảnh grading sang `data:` URL khi thiếu R2 S3 credentials, và gửi ảnh Task 1 trên localhost cho model vision dưới dạng `data:` URL.
 > - Để chạy thêm blog: `pnpm run dev:all`. Để chạy legacy NestJS API: `pnpm run dev:legacy` (không đăng nhập được từ web hiện tại, vì API đó chỉ nhận token Clerk).
 
 ### Tùy chọn: Nạp bộ đề `writing_questions.json` vào D1 local
@@ -126,7 +142,6 @@ pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts run \
   --input ./writing_questions.json \
   --out-dir ./etl-out \
   --database DB \
-  --wrangler-config apps/api-worker/wrangler.toml \
   --local
 ```
 
@@ -158,13 +173,13 @@ pnpm --filter @writebuddy/api-worker dev
 pnpm run db:local:setup
 
 # Typecheck
-pnpm --filter @writebuddy/api-worker typecheck
+pnpm exec turbo run typecheck --filter=@writebuddy/api-worker
 
 # Unit & integration tests (@cloudflare/vitest-plugin chạy trên workerd)
-pnpm --filter @writebuddy/api-worker test
+pnpm exec turbo run test --filter=@writebuddy/api-worker
 
-# Build & bundle dry-run (wrangler deploy --dry-run --outdir dist)
-pnpm --filter @writebuddy/api-worker build
+# Build Worker bundle (cf build --mode development)
+pnpm exec turbo run build --filter=@writebuddy/api-worker
 
 # Toàn bộ CI check từ repo root
 pnpm run test:ci
@@ -219,14 +234,12 @@ pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts emit \
 pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts load \
   --out-dir ./etl-out \
   --database writebuddy-db-staging \
-  --wrangler-config apps/api-worker/wrangler.toml \
   --remote
 
 # 4. Reconcile 3 tầng (read-only)
 pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts reconcile \
   --input ./writing_questions.ndjson \
   --database writebuddy-db-staging \
-  --wrangler-config apps/api-worker/wrangler.toml \
   --remote
 ```
 

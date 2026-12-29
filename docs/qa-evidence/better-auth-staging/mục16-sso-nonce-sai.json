@@ -1,0 +1,600 @@
+{
+  "out": {
+    "callback": {
+      "path": "/sso-callback",
+      "alerts": [
+        "Không hoàn tất được đăng nhập Google. Vui lòng thử lại."
+      ],
+      "heading_failed_visible": 1,
+      "one_time_token_verify_requests": 0,
+      "api_requests_since_load": 0
+    }
+  },
+  "log": [
+    {
+      "t": 0.07,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/sign-in",
+      "type": "document"
+    },
+    {
+      "t": 0.3,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/sign-in"
+    },
+    {
+      "t": 0.31,
+      "tag": "F",
+      "ev": "nav",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/sign-in"
+    },
+    {
+      "t": 0.32,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-FBm2SgaU.js",
+      "type": "script"
+    },
+    {
+      "t": 0.32,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-TfxfCGPo.css",
+      "type": "stylesheet"
+    },
+    {
+      "t": 0.42,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-TfxfCGPo.css"
+    },
+    {
+      "t": 0.58,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-FBm2SgaU.js"
+    },
+    {
+      "t": 0.73,
+      "tag": "F",
+      "ev": "nav",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/sign-in"
+    },
+    {
+      "t": 0.77,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/_auth-7W1Pw471.js",
+      "type": "script"
+    },
+    {
+      "t": 0.77,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useLocation-z_DLed4o.js",
+      "type": "script"
+    },
+    {
+      "t": 0.77,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/auth-callback-url-DEBzMM-s.js",
+      "type": "script"
+    },
+    {
+      "t": 0.77,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/maintenance-gate-CxU55CeI.js",
+      "type": "script"
+    },
+    {
+      "t": 0.78,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/maintenance-page-BhN9HIpH.js",
+      "type": "script"
+    },
+    {
+      "t": 0.78,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/check-DaUHks9a.js",
+      "type": "script"
+    },
+    {
+      "t": 0.78,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/writebuddy-logo-BGz7s2iO.js",
+      "type": "script"
+    },
+    {
+      "t": 0.78,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/circle-check-Do9PMfp9.js",
+      "type": "script"
+    },
+    {
+      "t": 0.78,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/arrow-right-C1DTB0rv.js",
+      "type": "script"
+    },
+    {
+      "t": 0.78,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/sign-in-D4FRONuT.js",
+      "type": "script"
+    },
+    {
+      "t": 0.78,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/input-DlPNONPJ.js",
+      "type": "script"
+    },
+    {
+      "t": 0.78,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/label-BtVQ_MdT.js",
+      "type": "script"
+    },
+    {
+      "t": 0.78,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-C0e4LhMw.js",
+      "type": "script"
+    },
+    {
+      "t": 0.78,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/separator-Tiog9-R_.js",
+      "type": "script"
+    },
+    {
+      "t": 0.78,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/alert-Db1Upw1n.js",
+      "type": "script"
+    },
+    {
+      "t": 0.78,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/google-sign-in-2kn51De1.js",
+      "type": "script"
+    },
+    {
+      "t": 0.78,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/mail-BAp95QkP.js",
+      "type": "script"
+    },
+    {
+      "t": 0.78,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/lock-CFyDVKC_.js",
+      "type": "script"
+    },
+    {
+      "t": 0.78,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/eye-CpT_70zv.js",
+      "type": "script"
+    },
+    {
+      "t": 0.88,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/_auth-7W1Pw471.js"
+    },
+    {
+      "t": 0.88,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useLocation-z_DLed4o.js"
+    },
+    {
+      "t": 0.88,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/mail-BAp95QkP.js"
+    },
+    {
+      "t": 0.88,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/input-DlPNONPJ.js"
+    },
+    {
+      "t": 0.95,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/sso-callback",
+      "type": "document"
+    },
+    {
+      "t": 0.96,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/lock-CFyDVKC_.js"
+    },
+    {
+      "t": 0.96,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/separator-Tiog9-R_.js"
+    },
+    {
+      "t": 0.96,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/maintenance-page-BhN9HIpH.js"
+    },
+    {
+      "t": 0.96,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/writebuddy-logo-BGz7s2iO.js"
+    },
+    {
+      "t": 0.96,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/arrow-right-C1DTB0rv.js"
+    },
+    {
+      "t": 0.96,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/sign-in-D4FRONuT.js"
+    },
+    {
+      "t": 0.98,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/google-sign-in-2kn51De1.js"
+    },
+    {
+      "t": 0.98,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/eye-CpT_70zv.js"
+    },
+    {
+      "t": 0.98,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/circle-check-Do9PMfp9.js"
+    },
+    {
+      "t": 0.98,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/maintenance-gate-CxU55CeI.js"
+    },
+    {
+      "t": 0.98,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-C0e4LhMw.js"
+    },
+    {
+      "t": 0.98,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/auth-callback-url-DEBzMM-s.js"
+    },
+    {
+      "t": 0.98,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/alert-Db1Upw1n.js"
+    },
+    {
+      "t": 0.98,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/label-BtVQ_MdT.js"
+    },
+    {
+      "t": 0.98,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/check-DaUHks9a.js"
+    },
+    {
+      "t": 1.02,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/sso-callback"
+    },
+    {
+      "t": 1.05,
+      "tag": "F",
+      "ev": "nav",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/sso-callback#ott=<redacted>&nonce=<redacted>"
+    },
+    {
+      "t": 1.05,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-FBm2SgaU.js",
+      "type": "script"
+    },
+    {
+      "t": 1.05,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-TfxfCGPo.css",
+      "type": "stylesheet"
+    },
+    {
+      "t": 1.05,
+      "tag": "F",
+      "ev": "nav",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/sso-callback"
+    },
+    {
+      "t": 1.15,
+      "tag": "F",
+      "ev": "response",
+      "status": 304,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-TfxfCGPo.css"
+    },
+    {
+      "t": 1.17,
+      "tag": "F",
+      "ev": "response",
+      "status": 304,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/index-FBm2SgaU.js"
+    },
+    {
+      "t": 1.2,
+      "tag": "F",
+      "ev": "nav",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/sso-callback"
+    },
+    {
+      "t": 1.21,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/_auth-7W1Pw471.js",
+      "type": "script"
+    },
+    {
+      "t": 1.22,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useLocation-z_DLed4o.js",
+      "type": "script"
+    },
+    {
+      "t": 1.22,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/auth-callback-url-DEBzMM-s.js",
+      "type": "script"
+    },
+    {
+      "t": 1.22,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/maintenance-gate-CxU55CeI.js",
+      "type": "script"
+    },
+    {
+      "t": 1.22,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/maintenance-page-BhN9HIpH.js",
+      "type": "script"
+    },
+    {
+      "t": 1.22,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/check-DaUHks9a.js",
+      "type": "script"
+    },
+    {
+      "t": 1.22,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/writebuddy-logo-BGz7s2iO.js",
+      "type": "script"
+    },
+    {
+      "t": 1.22,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/circle-check-Do9PMfp9.js",
+      "type": "script"
+    },
+    {
+      "t": 1.22,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/arrow-right-C1DTB0rv.js",
+      "type": "script"
+    },
+    {
+      "t": 1.22,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/sso-callback-DmiC2fWQ.js",
+      "type": "script"
+    },
+    {
+      "t": 1.22,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/google-sign-in-2kn51De1.js",
+      "type": "script"
+    },
+    {
+      "t": 1.22,
+      "tag": "F",
+      "ev": "request",
+      "m": "GET",
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/alert-Db1Upw1n.js",
+      "type": "script"
+    },
+    {
+      "t": 1.26,
+      "tag": "F",
+      "ev": "response",
+      "status": 304,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/_auth-7W1Pw471.js"
+    },
+    {
+      "t": 1.26,
+      "tag": "F",
+      "ev": "response",
+      "status": 304,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/useLocation-z_DLed4o.js"
+    },
+    {
+      "t": 1.27,
+      "tag": "F",
+      "ev": "response",
+      "status": 304,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/maintenance-gate-CxU55CeI.js"
+    },
+    {
+      "t": 1.3,
+      "tag": "F",
+      "ev": "response",
+      "status": 304,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/auth-callback-url-DEBzMM-s.js"
+    },
+    {
+      "t": 1.31,
+      "tag": "F",
+      "ev": "response",
+      "status": 304,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/check-DaUHks9a.js"
+    },
+    {
+      "t": 1.32,
+      "tag": "F",
+      "ev": "response",
+      "status": 304,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/arrow-right-C1DTB0rv.js"
+    },
+    {
+      "t": 1.32,
+      "tag": "F",
+      "ev": "response",
+      "status": 304,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/maintenance-page-BhN9HIpH.js"
+    },
+    {
+      "t": 1.32,
+      "tag": "F",
+      "ev": "response",
+      "status": 200,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/sso-callback-DmiC2fWQ.js"
+    },
+    {
+      "t": 1.32,
+      "tag": "F",
+      "ev": "response",
+      "status": 304,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/circle-check-Do9PMfp9.js"
+    },
+    {
+      "t": 1.32,
+      "tag": "F",
+      "ev": "response",
+      "status": 304,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/writebuddy-logo-BGz7s2iO.js"
+    },
+    {
+      "t": 1.33,
+      "tag": "F",
+      "ev": "response",
+      "status": 304,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/google-sign-in-2kn51De1.js"
+    },
+    {
+      "t": 1.33,
+      "tag": "F",
+      "ev": "response",
+      "status": 304,
+      "url": "https://writebuddy-staging.th-vinh102.workers.dev/assets/alert-Db1Upw1n.js"
+    }
+  ]
+}

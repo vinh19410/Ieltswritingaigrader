@@ -85,7 +85,10 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `pnpm-lock.yaml` | Canonical pnpm lockfile |
 | `turbo.json` | Build, dev, and typecheck task graph |
 | `.dockerignore` | Docker build context exclusions for dependencies, output, docs, plans, and env files |
-| `.github/workflows/deploy-api.yml` | API Docker Hub build/push and VPS SSH deploy workflow |
+| `.github/workflows/ci.yml` | Tests, build, typecheck and release guards for pull requests and Staging |
+| `.github/workflows/deploy-staging.yml` | Releases `develop` to Staging and tags the version |
+| `.github/workflows/deploy-production.yml` | Releases an approved version tag to production |
+| `.github/workflows/deploy-api.yml` | Manual redeploy of an existing legacy API image to the VPS |
 | `deploy/vps-docker-compose.yml` | VPS compose template for API and MongoDB with loopback-only API bind |
 | `tsconfig.base.json` | Shared TypeScript defaults and workspace path aliases |
 | `apps/blog/` | Astro MDX SEO blog (`src/content/posts`, RSS + sitemap), Cloudflare Pages target via `wrangler.toml` |
@@ -236,7 +239,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - shadcn-style component wrappers.
 - lucide-react icons.
 - Recharts for charts.
-- Grading reports are auto-emailed server-side (Resend) with an in-app deep link; no client or server PDF generation.
+- Grading reports are auto-emailed server-side (Cloudflare Email Service) with an in-app deep link; no client or server PDF generation.
 - Motion, React Hook Form, MUI, and other UI packages are present in dependencies, but the current app scan shows the main demo does not rely on every package equally.
 
 ## Styling Stack
@@ -256,7 +259,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - Local web dev port: `9000`.
 - Local API default port: `9001`.
 - Root typecheck command: `pnpm run typecheck`.
-- Root unit-test command: `pnpm test`; the API deploy workflow runs `pnpm run test:ci` before publishing an image.
+- Root unit-test command: `pnpm test`; `ci.yml` runs the parts of `pnpm run test:ci` side by side on pull requests and before each Staging release.
 - API importer test command: `pnpm --filter @writebuddy/api test:writing-questions-importer`.
 - That importer test command currently exits 0 but runs 0 tests.
 - API grading eval dry-run command: `pnpm --filter @writebuddy/api eval:grading -- --input src/grading-evals/fixtures/sample-cases.json --dry-run`.
@@ -271,15 +274,15 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - API importer dry-run command: `pnpm --filter @writebuddy/api import:writing-questions -- --input <file>`.
 - API importer write command: add `--apply`.
 - Owner self-comment cleanup: `pnpm --filter @writebuddy/api cleanup:owner-share-comments` (dry-run) or append `-- --apply` after the owner-comment guard is deployed.
-- Web deploy command: `pnpm run deploy:web` (release guard, Vite build, then `wrangler pages deploy apps/web/dist --project-name writebuddy`). Production is served by the Worker `write-buddy`, so this command does not target it; see the [maintenance runbook, section 5.1](./cloudflare-migration-maintenance-runbook.md#51-cổng-tiền-điều-kiện-pre-cutover-gates).
+- Web deploy command: `pnpm run deploy:web` (release guard, `contracts` and Vite build, then `cf deploy ./dist --mode production`). **It releases straight to the production Worker `write-buddy`**, without the approval, bundle check and version tag of `deploy-production.yml`, so do not use it; see the [maintenance runbook, section 5.1](./cloudflare-migration-maintenance-runbook.md#51-cổng-tiền-điều-kiện-pre-cutover-gates).
 - Blog dev/build: `pnpm --filter @writebuddy/blog dev` (Astro on port `9002`) / `build`; deploy via `pnpm run deploy:blog` (`wrangler pages deploy apps/blog/dist --project-name writebuddy-blog`).
 - Web output directory: `apps/web/dist/`.
 - API output directory: `apps/api/dist/`.
 - Contracts output directory: `packages/contracts/dist/`.
 - API Docker image build command: `docker build -f apps/api/Dockerfile -t writebuddy-api:test .`.
-- API workflow publishes `vinhth102/writebuddy-api:latest` and a commit-SHA tag for `linux/amd64` on pushes to `main`, then auto-deploys that SHA (DB confirm + `/health` + `/version`); `workflow_dispatch` remains for redeploying a published SHA.
+- Releases go through `deploy-staging.yml` and `deploy-production.yml`; see the [deployment guide](./deployment-guide.md#staging-and-production-releases). `deploy-api.yml` only redeploys an existing legacy API image by hand.
 - No root lint script is defined yet; root Playwright E2E covers only Full Test (`tests/e2e/full-test.spec.ts`).
-- `deploy:web` and `deploy:blog` both upload to Cloudflare Pages projects (`writebuddy`, `writebuddy-blog`), while `apps/web/wrangler.toml` describes a Worker with static assets, also named `writebuddy`. Neither web target is the production Worker `write-buddy`; the project owner has to choose the right one. Production secrets and project setup remain operator-managed.
+- `deploy:blog` uploads to the Cloudflare Pages project `writebuddy-blog`. The production web Worker `write-buddy` is described in `apps/web/cloudflare.config.ts` and released by `deploy-production.yml`; `deploy:web` reaches the same Worker without its checks, so do not use it. Production secrets and project setup remain operator-managed.
 
 ## Current Risks
 

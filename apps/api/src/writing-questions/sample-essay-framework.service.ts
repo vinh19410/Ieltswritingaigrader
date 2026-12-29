@@ -9,10 +9,7 @@ import { validateConfiguredMultimodalSource } from '../ielts-writing-framework/m
 import { createSampleSourceHash } from '../ielts-writing-framework/sample-source-identity';
 import { runValidatedWritingGeneration, describeAttemptFailure, ValidatedWritingGenerationError } from '../ielts-writing-framework/validated-writing-generation';
 import { createGradingOpenAiClient } from '../grading/grading-openai-runtime';
-import {
-  resolveLearningContentRuntime,
-  type LearningContentRuntime,
-} from './learning-content-openai-runtime';
+import { resolveLearningContentRuntime } from './learning-content-openai-runtime';
 import { buildLearningContentCompletionParams } from './learning-content-completion-params';
 import { countVerbatimCollocationUsage, parseGeneratedSampleEssay } from './sample-essay-model-output';
 import { buildSampleEssayMessages, type SampleEssayAnchors } from './sample-essay-prompt-builder';
@@ -32,7 +29,6 @@ import {
 } from './writing-surface-generation-options';
 
 const PUBLIC_STATUS = 'published';
-// Learning-content runtime; token budget is applied through the host-aware adapter.
 const MAX_COMPLETION_TOKENS = 8000;
 // The prompt demands >=6 (Task 2) / >=4 (Task 1) collocations; validation only
 // floors at 3 verbatim so an essay that inflects most phrases still passes.
@@ -52,7 +48,6 @@ interface GeneratedEntry {
 export class SampleEssayFrameworkService {
   private openai: OpenAI;
   private readonly model: string;
-  private readonly runtime: LearningContentRuntime;
   private readonly inFlight = new Map<string, Promise<GeneratedEntry>>();
 
   constructor(
@@ -62,11 +57,11 @@ export class SampleEssayFrameworkService {
     private readonly writingGuideService: WritingGuideService,
     private readonly collocationService: CollocationService,
   ) {
-    this.runtime = resolveLearningContentRuntime(this.configService);
-    this.model = this.runtime.model;
+    const runtime = resolveLearningContentRuntime(this.configService);
+    this.model = runtime.model;
     this.openai = createGradingOpenAiClient({
-      apiKey: this.runtime.apiKey,
-      baseURL: this.runtime.baseURL,
+      apiKey: runtime.apiKey,
+      baseURL: runtime.baseURL,
     });
   }
 
@@ -261,7 +256,6 @@ export class SampleEssayFrameworkService {
                 : undefined,
             ),
             maxTokens: MAX_COMPLETION_TOKENS,
-            baseURL: this.runtime.baseURL,
           }),
         );
         responses.set(attemptKind, response);

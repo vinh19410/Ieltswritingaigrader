@@ -5,6 +5,7 @@ import { authUsers, createD1Client, essays, gradingResults, userProgressStats } 
 import { createApp } from '../src/index';
 import { handleEventsQueueBatch } from '../src/queues/events-consumer';
 import type { EventsQueueMessage } from '../src/queues/queue-types';
+import { fakeEmailBinding, sendError } from './email-test-helpers';
 import { makeMockBatch } from './payment-test-helpers';
 import { breakD1 } from './test-helpers';
 import { authHeaders, clearUserTables, makeUserTestDeps } from './user-test-helpers';
@@ -136,7 +137,7 @@ describe('TrackingStats <5MB streaming (1,200 x 40KB rows) & events-consumer bat
     expect((await progressRes.json()) as { overallBand: number | null }).toMatchObject({ overallBand: null, totalSubmissions: 0 });
   }, 30_000);
 
-  it('handles payment.receipt Idempotency-Key + retry on 429/5xx + ack on 4xx/missing email, and discord allowed_mentions', async () => {
+  it('sends payment.receipt, retries transient failures, acks permanent ones and missing emails, and sets discord allowed_mentions', async () => {
     const fetchCalls: Array<{ url: string; headers: Headers; body: string }> = [];
     const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -144,29 +145,25 @@ describe('TrackingStats <5MB streaming (1,200 x 40KB rows) & events-consumer bat
       const body = String(init?.body ?? '');
       fetchCalls.push({ url, headers, body });
 
-      if (url.includes('resend.com')) {
-        if (headers.get('Idempotency-Key') === 'payment-receipt:ord_ok') {
-          return new Response(JSON.stringify({ id: 'email_1' }), { status: 200 });
-        }
-        if (headers.get('Idempotency-Key') === 'payment-receipt:ord_429') {
-          return new Response('rate limited', { status: 429 });
-        }
-        return new Response('bad request', { status: 400 });
-      }
       if (body.includes('TRANSIENT_DISCORD')) {
         return new Response('err', { status: 503 });
       }
       return new Response('', { status: 204 });
     });
 
+    const { binding, sent } = fakeEmailBinding((mail) => {
+      if (mail.to.startsWith('u_daily')) return sendError('E_DAILY_LIMIT_EXCEEDED');
+      return mail.to.startsWith('u_bad') ? sendError('E_VALIDATION_ERROR') : null;
+    });
+
     const getUserEmail = vi.fn(async (userId: string) =>
       userId === 'user_no_email' ? null : `${userId}@example.com`,
     );
 
-    const { batch, acked, retried } = makeMockBatch([
+    const { batch, acked, retried, retryDelays } = makeMockBatch([
       { type: 'payment.receipt', userId: 'u_ok', orderId: 'ord_ok', orderCode: 'WBOK234567', amount: 59000, tier: 'premium', period: 'monthly' },
-      { type: 'payment.receipt', userId: 'u_429', orderId: 'ord_429', orderCode: 'WB42923456', amount: 59000, tier: 'premium', period: 'monthly' },
-      { type: 'payment.receipt', userId: 'u_400', orderId: 'ord_400', orderCode: 'WB40023456', amount: 59000, tier: 'premium', period: 'monthly' },
+      { type: 'payment.receipt', userId: 'u_daily', orderId: 'ord_daily', orderCode: 'WB42923456', amount: 59000, tier: 'premium', period: 'monthly' },
+      { type: 'payment.receipt', userId: 'u_bad', orderId: 'ord_bad', orderCode: 'WB40023456', amount: 59000, tier: 'premium', period: 'monthly' },
       { type: 'payment.receipt', userId: 'user_no_email', orderId: 'ord_no_em', orderCode: 'WBNOE23456', amount: 59000, tier: 'premium', period: 'monthly' },
       { type: 'discord.welcome', content: '[NEW USER] hello @everyone' },
       { type: 'ops.alert', level: 'error', title: 'TRANSIENT_DISCORD', details: 'check' },
@@ -174,15 +171,18 @@ describe('TrackingStats <5MB streaming (1,200 x 40KB rows) & events-consumer bat
 
     await handleEventsQueueBatch(
       batch,
-      { ...env, RESEND_API_KEY: 're_test_key', DISCORD_WEBHOOK_URL: 'https://discord.example/api/webhooks/secret-tok' },
+      { ...env, EMAIL: binding, EMAIL_FROM: 'noreply@writebuddy.io.vn', DISCORD_WEBHOOK_URL: 'https://discord.example/api/webhooks/secret-tok' },
       { fetchFn, getUserEmail },
     );
 
     expect(acked.sort()).toEqual([0, 2, 3, 4]);
     expect(retried.sort()).toEqual([1, 5]);
 
-    const okCall = fetchCalls.find((c) => c.headers.get('Idempotency-Key') === 'payment-receipt:ord_ok');
-    expect(okCall?.body).toContain('WBOK234567');
+    // A daily limit needs hours to clear; other failures keep the queue's own timing.
+    expect(retryDelays).toEqual([21_600, undefined]);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.to).toBe('u_ok@example.com');
+    expect(sent[0]?.html).toContain('WBOK234567');
     const discordCall = fetchCalls.find((c) => c.url.includes('discord.example') && c.body.includes('[NEW USER]'));
     expect(JSON.parse(discordCall!.body)).toMatchObject({ allowed_mentions: { parse: [] } });
   });
@@ -197,21 +197,17 @@ describe('TrackingStats <5MB streaming (1,200 x 40KB rows) & events-consumer bat
       createdAt: '2026-12-20T00:00:00.000Z',
       updatedAt: '2026-12-20T00:00:00.000Z',
     });
-    const sentMails: Array<{ to: string; from: string }> = [];
-    const fetchFn = async (_url: RequestInfo | URL, init?: RequestInit) => {
-      sentMails.push(JSON.parse(String(init?.body)) as { to: string; from: string });
-      return Response.json({ id: 'email_1' });
-    };
+    const { binding, sent } = fakeEmailBinding();
     const receipt = (userId: string): EventsQueueMessage => ({
       type: 'payment.receipt', userId, orderId: `ord_${userId}`, orderCode: 'WBOK234567', amount: 59000, tier: 'premium', period: 'monthly',
     });
-    const mailEnv = { ...env, RESEND_API_KEY: 're_test_key', RESEND_FROM_EMAIL: '' };
+    const mailEnv = { ...env, EMAIL: binding, EMAIL_FROM: 'noreply@writebuddy.io.vn' };
 
     const healthy = makeMockBatch([receipt('u_real'), receipt('u_unknown')]);
-    await handleEventsQueueBatch(healthy.batch, mailEnv, { fetchFn });
+    await handleEventsQueueBatch(healthy.batch, mailEnv);
     expect(healthy.acked).toEqual([0, 1]);
     expect(healthy.retried).toEqual([]);
-    expect(sentMails.map(({ to, from }) => ({ to, from }))).toEqual([
+    expect(sent.map(({ to, from }) => ({ to, from }))).toEqual([
       { to: 'real@example.com', from: 'noreply@writebuddy.io.vn' },
     ]);
 
@@ -219,10 +215,9 @@ describe('TrackingStats <5MB streaming (1,200 x 40KB rows) & events-consumer bat
     await handleEventsQueueBatch(
       outage.batch,
       { ...mailEnv, DB: breakD1(env.DB, /auth_users/) },
-      { fetchFn },
     );
     expect(outage.acked).toEqual([]);
     expect(outage.retried).toEqual([0]);
-    expect(sentMails).toHaveLength(1);
+    expect(sent).toHaveLength(1);
   });
 });

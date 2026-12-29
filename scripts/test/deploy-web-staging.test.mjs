@@ -3,13 +3,12 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { resolveWebWorkerConfig } from '../../apps/web/cloudflare.config.ts';
 import { STAGING_API_ORIGIN, STAGING_WEB_ORIGIN, STAGING_WORKER, runStagingDeploy } from '../deploy-web-staging.mjs';
 
 const HEAD = 'a'.repeat(40);
 const DEPLOYED = 'b'.repeat(40);
-const REPO = fileURLToPath(new URL('../..', import.meta.url));
-const CONFIG = readFileSync(path.join(REPO, 'apps/web/wrangler.staging.toml'), 'utf8');
+const STAGING_CONFIG = resolveWebWorkerConfig('staging');
 const SECRET = 'not-for-the-log';
 
 const answer = (status, body, type = 'application/json') => async () =>
@@ -17,13 +16,15 @@ const answer = (status, body, type = 'application/json') => async () =>
 const deployedInfo = answer(200, JSON.stringify({ commit: DEPLOYED }));
 const spaFallback = answer(200, '<!DOCTYPE html><title>WriteBuddy</title>', 'text/html');
 
+const PAGES = { 'index.html': '<div id="root"></div>', '404.html': '<div id="root"></div>', _redirects: '' };
+
 /** A fake repository; no process is started and no request leaves the test. */
 async function release(t, args = [], over = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'deploy-web-staging-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const web = path.join(root, 'apps/web');
   mkdirSync(path.join(web, 'src/app/auth'), { recursive: true });
-  writeFileSync(path.join(web, 'wrangler.staging.toml'), over.config ?? CONFIG);
+  writeFileSync(path.join(web, 'cloudflare.config.ts'), 'export default {};');
   if (over.source !== 'clerk') writeFileSync(path.join(web, 'src/app/auth/auth-client.ts'), '');
 
   const calls = [];
@@ -35,15 +36,15 @@ async function release(t, args = [], over = {}) {
     if (line === 'git status --porcelain') return { code: 0, stdout: statuses.shift() ?? '' };
     if (line === 'git rev-parse HEAD') return { code: 0, stdout: `${HEAD}\n` };
     if (line.startsWith('git merge-base')) return { code: over.ancestor ?? 0, stdout: '' };
-    if (line.endsWith('@writebuddy/web build')) {
-      const files = over.files ?? { 'index.html': '<div id="root"></div>', 'assets/app.js': `fetch("${STAGING_API_ORIGIN}")` };
+    if (line === 'pnpm --filter @writebuddy/web... build') {
+      const files = over.files ?? { ...PAGES, 'assets/app.js': `fetch("${STAGING_API_ORIGIN}")` };
       for (const [name, content] of Object.entries(files)) {
         mkdirSync(path.dirname(path.join(web, 'dist', name)), { recursive: true });
         writeFileSync(path.join(web, 'dist', name), content);
       }
       return { code: over.buildCode ?? 0, stdout: '' };
     }
-    if (line.includes('wrangler deploy')) return { code: over.deployCode ?? 0, stdout: '' };
+    if (line.includes('cf deploy')) return { code: over.deployCode ?? 0, stdout: '' };
     throw new Error(`Unexpected command: ${line}`);
   };
   const log = (line) => output.push(line);
@@ -54,6 +55,7 @@ async function release(t, args = [], over = {}) {
     {
       root,
       run,
+      loadStagingConfig: async () => over.config ?? STAGING_CONFIG,
       now: () => new Date('2026-12-24T00:00:00Z'),
       log,
       logError: log,
@@ -74,8 +76,8 @@ async function release(t, args = [], over = {}) {
     calls,
     requests,
     output: output.join('\n'),
-    built: lines.some((line) => line.endsWith('@writebuddy/web build')),
-    deploys: calls.filter(({ line }) => line.includes('wrangler')),
+    built: lines.some((line) => line === 'pnpm --filter @writebuddy/web... build'),
+    deploys: calls.filter(({ line }) => line.includes('cf deploy')),
   };
 }
 
@@ -102,15 +104,15 @@ test('a missing Turnstile key is a warning, not a stop', async (t) => {
   }
 });
 
-test('--deploy names the Staging Worker and drops variables that could rename it', async (t) => {
+test('--deploy runs cf deploy ./dist --mode staging and drops target-override variables', async (t) => {
   const env = { CLOUDFLARE_ENV: 'production', WRANGLER_CI_OVERRIDE_NAME: 'writebuddy' };
-  const { code, root, deploys } = await release(t, ['--deploy'], { env });
+  const { code, deploys } = await release(t, ['--deploy'], { env });
 
   assert.equal(code, 0);
   assert.equal(deploys.length, 1);
-  const config = path.join(root, 'apps/web/wrangler.staging.toml');
-  assert.ok(deploys[0].line.endsWith(`exec wrangler deploy --config ${config} --name ${STAGING_WORKER}`));
+  assert.ok(deploys[0].line.endsWith('exec cf deploy ./dist --mode staging'));
   for (const name of Object.keys(env)) assert.ok(!(name in deploys[0].env), name);
+  assert.equal(deploys[0].env.CF_SEND_TELEMETRY, 'false');
 });
 
 test('the first release needs --first-deploy', async (t) => {
@@ -119,19 +121,19 @@ test('the first release needs --first-deploy', async (t) => {
   assert.equal(result.deploys.length, 1);
 });
 
-const withName = (name) => CONFIG.replace(`name = "${STAGING_WORKER}"`, name);
-const bundle = (content) => ({ files: { 'index.html': '', 'assets/app.js': `${STAGING_API_ORIGIN} ${content}` } });
+const withWorker = (patch) => ({ worker: { ...STAGING_CONFIG.worker, ...patch } });
+const bundle = (content) => ({ files: { ...PAGES, 'assets/app.js': `${STAGING_API_ORIGIN} ${content}` } });
 
 /** [case, overrides, reason, whether the build may have run] */
 for (const [name, over, reason, built = false] of [
   ['uncommitted changes', { gitStatus: [' M apps/web/index.html'] }, /uncommitted/],
-  ['the production Worker', { config: withName('name = "writebuddy"') }, /"writebuddy", expected "writebuddy-staging"/],
-  ['a Worker whose name only starts the same', { config: withName('name = "writebuddy-staging-2"') }, /expected/],
-  ['no Worker name', { config: withName('') }, /"unknown"/],
-  ['a name inside a table', { config: `${withName('')}\n[x]\nname = "${STAGING_WORKER}"` }, /"unknown"/],
-  ['a routes list', { config: `routes = ["writebuddy.io.vn/*"]\n${CONFIG}` }, /must not contain routes/],
-  ['a routes table', { config: `${CONFIG}\n[[routes]]\npattern = "writebuddy.io.vn"` }, /must not contain routes/],
-  ['another environment', { config: `${CONFIG}\n[env.production]\nname = "writebuddy"` }, /must not contain routes/],
+  ['the production Worker', { config: withWorker({ name: 'write-buddy' }) }, /"write-buddy", expected "writebuddy-staging"/],
+  ['a Worker whose name only starts the same', { config: withWorker({ name: 'writebuddy-staging-2' }) }, /expected/],
+  ['no Worker name', { config: withWorker({ name: undefined }) }, /"unknown"/],
+  ['a routes list', { config: withWorker({ routes: ['writebuddy.io.vn/*'] }) }, /must not contain routes/],
+  ['a triggers list', { config: withWorker({ triggers: [{ pattern: 'writebuddy.io.vn/*' }] }) }, /must not contain routes/],
+  ['a domains list', { config: withWorker({ domains: ['writebuddy.io.vn'] }) }, /must not contain routes/],
+  ['pages in place of missing files', { config: withWorker({ assets: { notFoundHandling: 'single-page-application' } }) }, /404-page/],
   ['no API address', { env: { VITE_API_URL: ' ' } }, /not set/],
   ['the production API', { env: { VITE_API_URL: 'https://api.writebuddy.io.vn' } }, /points at api\.writebuddy\.io\.vn/],
   ['a host that only starts the same', { env: { VITE_API_URL: `${STAGING_API_ORIGIN}.example.com` } }, /expected exactly/],
@@ -147,9 +149,11 @@ for (const [name, over, reason, built = false] of [
   ['a stamp without a commit', { fetchImpl: answer(200, '{"commit":"main"}') }, /does not name a commit/],
   ['a failed build', { buildCode: 2 }, /exit code 2/, true],
   ['a build without index.html', { files: { 'assets/app.js': STAGING_API_ORIGIN } }, /no index\.html/, true],
+  ['a build without 404.html', { files: { 'index.html': '', _redirects: '' } }, /no 404\.html/, true],
+  ['a build without _redirects', { files: { 'index.html': '', '404.html': '' } }, /no _redirects/, true],
   ['a build that calls production', bundle('https://api.writebuddy.io.vn'), /"api\.writebuddy\.io\.vn" in assets/, true],
   ['a build that calls localhost', bundle('http://localhost:9001'), /"localhost:9001"/, true],
-  ['a build that never calls Staging', { files: { 'index.html': '' } }, /never mentions/, true],
+  ['a build that never calls Staging', { files: PAGES }, /never mentions/, true],
   ['a build that changes tracked files', { gitStatus: ['', ' M routeTree.gen.ts'] }, /uncommitted/, true],
 ]) {
   test(`stops on ${name}`, async (t) => {
@@ -166,7 +170,7 @@ for (const [name, over, reason, built = false] of [
 test('reports a failed upload', async (t) => {
   const result = await release(t, ['--deploy'], { deployCode: 1 });
   assert.equal(result.code, 1);
-  assert.match(result.output, /wrangler deploy failed/);
+  assert.match(result.output, /cf deploy failed/);
 });
 
 test('rejects an unknown argument before doing anything', async (t) => {
@@ -182,9 +186,11 @@ test('--first-deploy does not skip the comparison when Staging names its commit'
 });
 
 test('the Staging config serves the app the way production does', () => {
-  const production = readFileSync(path.join(REPO, 'apps/web/wrangler.toml'), 'utf8');
-  for (const key of ['compatibility_date', 'directory', 'not_found_handling']) {
-    const line = new RegExp(`^${key} = .*$`, 'm');
-    assert.equal(CONFIG.match(line)?.[0], production.match(line)?.[0], key);
-  }
+  const staging = resolveWebWorkerConfig('staging').worker;
+  const production = resolveWebWorkerConfig('production').worker;
+  assert.equal(staging.name, STAGING_WORKER);
+  assert.equal(production.name, 'write-buddy');
+  assert.equal(staging.compatibilityDate, production.compatibilityDate);
+  assert.equal(staging.assets.notFoundHandling, production.assets.notFoundHandling);
+  assert.throws(() => resolveWebWorkerConfig(undefined), /requires --mode/);
 });

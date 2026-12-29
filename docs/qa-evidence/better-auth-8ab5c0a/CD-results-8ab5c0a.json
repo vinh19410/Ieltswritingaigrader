@@ -1,0 +1,396 @@
+{
+  "sha": "8ab5c0a33b8b42c7421b9551c5c4e258f2ea3422",
+  "base": "http://localhost:9000",
+  "api": "http://localhost:9001",
+  "results": {
+    "C1": {
+      "returnUrl": "/submissions",
+      "preVisit": null,
+      "urlAfterPreVisit": null,
+      "dest": "/submissions",
+      "reached": true,
+      "reachedMs": 415,
+      "finalUrl": "/submissions",
+      "navTimeline": [
+        "/sign-in?returnUrl=%2Fsubmissions",
+        "/submissions"
+      ],
+      "spaTimeline": [
+        "/sign-in?returnUrl=%2Fsubmissions",
+        "/submissions"
+      ],
+      "questionsVisited": false,
+      "heldChunks": 0,
+      "heldChunkNames": [],
+      "bodyChars": 550,
+      "externalRequests": 0,
+      "status": "PASS",
+      "durationSec": 5
+    },
+    "C2": {
+      "returnUrl": "/submissions",
+      "preVisit": null,
+      "urlAfterPreVisit": null,
+      "dest": "/submissions",
+      "reached": true,
+      "reachedMs": 368,
+      "finalUrl": "/submissions",
+      "navTimeline": [
+        "/sign-in?returnUrl=%2Fsubmissions",
+        "/submissions"
+      ],
+      "spaTimeline": [
+        "/sign-in?returnUrl=%2Fsubmissions",
+        "/submissions"
+      ],
+      "questionsVisited": false,
+      "heldChunks": 41,
+      "heldChunkNames": [
+        "_app-B00nrawj.js",
+        "product-device-guard-CI6YpJ4a.js",
+        "useMutation-CMXdhhZ-.js",
+        "checkbox-BlTEXFuB.js",
+        "index-Cs7l0ciQ.js",
+        "index-CJBX_tFN.js",
+        "index-6JbJEo_e.js",
+        "index-BpH_GMoD.js",
+        "dialog-iaHJdkuz.js",
+        "index-B-_ZPfEu.js",
+        "index-r1kEYAsH.js",
+        "index-B8fXNPUi.js",
+        "x-BYnnzp6B.js",
+        "select-j2Kz7d0W.js",
+        "index-DKzlZPj-.js",
+        "index-kNTTu1kJ.js",
+        "index-pfBF6F4p.js",
+        "textarea-WjnQu7Yg.js",
+        "use-media-query-Y_RKvcl7.js",
+        "rotate-ccw-DowXixow.js",
+        "useQuery-IXjN-vEJ.js",
+        "useBaseQuery-Ci3WrRlw.js",
+        "use-paywall-disabled-Bimh3Q3n.js",
+        "server-state-query-options-CQGQOh5d.js",
+        "avatar-voo8oaxv.js",
+        "index-h0WgdC4-.js",
+        "sidebar-b8X1HsFJ.js",
+        "clipboard-list-C6avR5Qp.js",
+        "user-CPXj0o3Q.js",
+        "list-checks-D4B-KVQl.js",
+        "history-B34_eArA.js",
+        "trending-up-BmASob_C.js",
+        "sparkles-BRpc4qse.js",
+        "triangle-alert-0nMm-eV4.js",
+        "submissions.index-B_6azyK3.js",
+        "useSuspenseQuery-B5JftL4H.js",
+        "submission-history-list-C0gjv4Xd.js",
+        "badge-DTCUA7Mt.js",
+        "chevron-right-BYWYojXc.js",
+        "file-text-D2w173I2.js",
+        "submissions-rYqV-IlG.js"
+      ],
+      "bodyChars": 550,
+      "externalRequests": 0,
+      "status": "PASS",
+      "durationSec": 5
+    },
+    "C3": {
+      "returnUrl": "(none)",
+      "preVisit": "/shared/QA-NO-SUCH-TOKEN",
+      "urlAfterPreVisit": "/sign-in?returnUrl=%2Fshared%2FQA-NO-SUCH-TOKEN",
+      "dest": "/shared/QA-NO-SUCH-TOKEN",
+      "reached": true,
+      "reachedMs": 354,
+      "finalUrl": "/shared/QA-NO-SUCH-TOKEN",
+      "navTimeline": [
+        "/shared/QA-NO-SUCH-TOKEN",
+        "/sign-in?returnUrl=%2Fshared%2FQA-NO-SUCH-TOKEN"
+      ],
+      "spaTimeline": [
+        "/shared/QA-NO-SUCH-TOKEN",
+        "/sign-in?returnUrl=%2Fshared%2FQA-NO-SUCH-TOKEN"
+      ],
+      "questionsVisited": false,
+      "heldChunks": 0,
+      "heldChunkNames": [],
+      "bodyChars": 31,
+      "externalRequests": 0,
+      "status": "PASS",
+      "durationSec": 7
+    },
+    "C4": {
+      "returnUrl": "/submissions",
+      "signUpLinkFound": true,
+      "signUpUrl": "/sign-up",
+      "afterSignUp": "/onboarding",
+      "onboardingShown": true,
+      "finalUrl": "/questions",
+      "navTimeline": [
+        "/sign-in?returnUrl=%2Fsubmissions",
+        "/sign-up",
+        "/questions",
+        "/onboarding"
+      ],
+      "spaTimeline": [
+        "/sign-in?returnUrl=%2Fsubmissions",
+        "/sign-up",
+        "/questions",
+        "/onboarding"
+      ],
+      "questionsVisited": true,
+      "bodyChars": 700,
+      "criteria": "PASS iff final path is /submissions. Recorded as observed behaviour; no fix assumed.",
+      "status": "FAIL",
+      "durationSec": 8
+    },
+    "C5": {
+      "returnUrl": "(none)",
+      "preVisit": null,
+      "urlAfterPreVisit": null,
+      "dest": "/questions",
+      "reached": true,
+      "reachedMs": 401,
+      "finalUrl": "/questions",
+      "navTimeline": [
+        "/sign-in",
+        "/questions"
+      ],
+      "spaTimeline": [
+        "/sign-in",
+        "/questions"
+      ],
+      "questionsVisited": true,
+      "heldChunks": 0,
+      "heldChunkNames": [],
+      "bodyChars": 700,
+      "externalRequests": 0,
+      "status": "PASS",
+      "durationSec": 5
+    },
+    "C6a": {
+      "returnUrl": "//example.com",
+      "preVisit": null,
+      "urlAfterPreVisit": null,
+      "dest": "/questions",
+      "reached": true,
+      "reachedMs": 397,
+      "finalUrl": "/questions",
+      "navTimeline": [
+        "/sign-in?returnUrl=%2F%2Fexample.com",
+        "/questions"
+      ],
+      "spaTimeline": [
+        "/sign-in?returnUrl=%2F%2Fexample.com",
+        "/questions"
+      ],
+      "questionsVisited": true,
+      "heldChunks": 0,
+      "heldChunkNames": [],
+      "bodyChars": 700,
+      "externalRequests": 0,
+      "status": "PASS",
+      "durationSec": 5
+    },
+    "C6b": {
+      "returnUrl": "https://example.com",
+      "preVisit": null,
+      "urlAfterPreVisit": null,
+      "dest": "/questions",
+      "reached": true,
+      "reachedMs": 422,
+      "finalUrl": "/questions",
+      "navTimeline": [
+        "/sign-in?returnUrl=https%3A%2F%2Fexample.com",
+        "/questions"
+      ],
+      "spaTimeline": [
+        "/sign-in?returnUrl=https%3A%2F%2Fexample.com",
+        "/questions"
+      ],
+      "questionsVisited": true,
+      "heldChunks": 0,
+      "heldChunkNames": [],
+      "bodyChars": 700,
+      "externalRequests": 0,
+      "status": "PASS",
+      "durationSec": 5
+    },
+    "C7": {
+      "returnUrl": "/submissions",
+      "reached": true,
+      "reachedMs": 177,
+      "finalUrl": "/submissions",
+      "spaTimeline": [
+        "/sign-in?returnUrl=%2Fsubmissions",
+        "/submissions"
+      ],
+      "navTimeline": [
+        "/sign-in",
+        "/questions",
+        "/sign-in?returnUrl=%2Fsubmissions",
+        "/submissions"
+      ],
+      "questionsVisited": false,
+      "bodyChars": 550,
+      "criteria": "PASS iff within 15 s the path is /submissions, the page shows text after 5 s (not blank), and /questions was never visited.",
+      "status": "PASS",
+      "durationSec": 8
+    },
+    "D": {
+      "criteria": "PASS iff (sanity) A has MARK-D-A in DOM or storage before the signal, AND tab 1 is free of MARK-D-A in DOM and storage within 10 s after the signal and at the last sample, AND B has no MARK-D-A in DOM or storage after signing in and after starting a Full Test.",
+      "tokenAndDataRemovedInTab2": [
+        "wb_auth_token",
+        "wb_full_test_start",
+        "wb_full_test_session"
+      ],
+      "before": {
+        "url": "/full-test",
+        "domA": true,
+        "storageA": true
+      },
+      "afterSignal": {
+        "cleanAtMs": 500,
+        "last": {
+          "ms": 10121,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        }
+      },
+      "samplesAfterSignal": [
+        {
+          "ms": 500,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 1007,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 1511,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 2018,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 2524,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 3031,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 3539,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 4046,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 4553,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 5060,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 5567,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 6073,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 6578,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 7083,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 7589,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 8095,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 8601,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 9107,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 9615,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        },
+        {
+          "ms": 10121,
+          "url": "/sign-in?returnUrl=%2Ffull-test",
+          "domA": false,
+          "storageA": false
+        }
+      ],
+      "bLanding": {
+        "url": "/questions",
+        "domA": false,
+        "storageA": false
+      },
+      "bFullTest": {
+        "url": "/full-test",
+        "domA": false,
+        "storageA": false
+      },
+      "status": "PASS",
+      "durationSec": 32
+    }
+  },
+  "pageErrors": []
+}

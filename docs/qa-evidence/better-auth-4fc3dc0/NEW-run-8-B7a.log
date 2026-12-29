@@ -1,0 +1,2 @@
+B7a-single-stay {"reached":true,"finalUrl":"/results","criteria":"PASS iff the page navigated by itself to /results (use-grading-submission.ts:73) without leaving the page. CLARIFICATION (run 8): run 7 used a wrong guessed target /submissions/<id>; the code target is /results. Run 7 FAIL reflects the wrong guess and is kept in NEW-run-7-B7ab.log.","status":"PASS","durationSec":9}
+pageErrors 0

@@ -1,5 +1,4 @@
 import { HTTPException } from 'hono/http-exception';
-import OpenAI from 'openai';
 import {
   entryTestResponseSchema,
   type CompleteOnboardingRequest,
@@ -10,10 +9,10 @@ import { aiUsageLogs, toUtcIso24, userSettings, type WriteBuddyD1Db } from '@wri
 import { buildEntryTestPrompt } from '@writebuddy/domain/shared';
 import type { WorkerEnv } from '../env';
 import type { ChatCompletionResult, WorkerDeps } from '../types';
+import { createWorkerOpenAi } from '../utils/openai-client';
 import { getUserSettings } from './user-settings-service';
 
 const ENTRY_TEST_DEFAULT_MODEL = 'gpt-6-luna';
-const OFFICIAL_OPENAI_BASE_URL = 'https://api.openai.com/v1';
 const ENTRY_TEST_MAX_TOKENS = 6000;
 const ENTRY_TEST_ERROR = 'Entry test grading failed. Please try again later.';
 
@@ -110,11 +109,7 @@ async function runEntryTestCompletion(
   const apiKey = env.OPENAI_API_KEY?.trim();
   if (!apiKey) throw new Error('OPENAI_API_KEY is not configured');
 
-  const openai = new OpenAI({
-    apiKey,
-    baseURL: baseURL ?? OFFICIAL_OPENAI_BASE_URL,
-    timeout: 25_000,
-  });
+  const openai = createWorkerOpenAi({ apiKey, baseURL, timeout: 25_000 });
   const response = await openai.chat.completions.create({
     model,
     messages,

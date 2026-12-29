@@ -108,15 +108,33 @@ describe('Admin Writing Questions, R2 Upload, Crawl Status & Learning Surfaces',
     const app = createApp({ verifyAuthToken: verifyTestAdminToken });
     const adminEnv = withAdminEnv(env as WorkerEnv);
 
-    const form = new FormData();
-    form.set('file', new File([makePngBytes(32)], 'chart.png', { type: 'image/png' }));
-    form.set('questionId', 'q_upload_1');
-    const okRes = await app.fetch(new Request('http://localhost/admin/questions/upload-image', { method: 'POST', headers: EDITOR_AUTH, body: form }), adminEnv);
-    expect(okRes.status).toBe(200);
-    expect(await okRes.json()).toEqual({ imageUrl: 'https://r2.writebuddy.io.vn/writing-questions/manual/q_upload_1.png' });
-    const storedObj = await env.R2_BUCKET!.get('writing-questions/manual/q_upload_1.png');
-    expect(storedObj).not.toBeNull();
-    expect((await storedObj!.arrayBuffer()).byteLength).toBeGreaterThan(12);
+    const upload = (fields: { questionId: string; existingImageUrl?: string }, bytes: Uint8Array<ArrayBuffer>) => {
+      const form = new FormData();
+      form.set('file', new File([bytes], 'chart.png', { type: 'image/png' }));
+      for (const [name, value] of Object.entries(fields)) form.set(name, value);
+      return app.fetch(new Request('http://localhost/admin/questions/upload-image', { method: 'POST', headers: EDITOR_AUTH, body: form }), adminEnv);
+    };
+    const publicPrefix = 'https://r2.writebuddy.io.vn/';
+    const readStoredSize = async (imageUrl: string) =>
+      (await (await env.R2_BUCKET!.get(imageUrl.slice(publicPrefix.length)))!.arrayBuffer()).byteLength;
+
+    const firstBytes = makePngBytes(32);
+    const firstRes = await upload({ questionId: 'q_upload_1' }, firstBytes);
+    expect(firstRes.status).toBe(200);
+    const first = (await firstRes.json()) as { imageUrl: string };
+    expect(first.imageUrl).toMatch(/^https:\/\/r2\.writebuddy\.io\.vn\/writing-questions\/manual\/q_upload_1-[0-9a-f-]{36}\.png$/);
+
+    // Images are cached by address, so a replacement must never reuse one. Older web tabs still send the old address.
+    const secondBytes = makePngBytes(64);
+    const secondRes = await upload({ questionId: 'q_upload_1', existingImageUrl: first.imageUrl }, secondBytes);
+    const second = (await secondRes.json()) as { imageUrl: string };
+    expect(second.imageUrl).not.toBe(first.imageUrl);
+    expect(await readStoredSize(first.imageUrl)).toBe(firstBytes.byteLength);
+    expect(await readStoredSize(second.imageUrl)).toBe(secondBytes.byteLength);
+
+    for (const questionId of ['../x', 'a/b', 'a?b', 'x'.repeat(65)]) {
+      expect((await upload({ questionId }, makePngBytes(32))).status).toBe(400);
+    }
 
     const spoofForm = new FormData();
     spoofForm.set('file', new File([new TextEncoder().encode('not-a-png')], 'fake.png', { type: 'image/png' }));

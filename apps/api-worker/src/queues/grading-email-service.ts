@@ -8,7 +8,7 @@ import {
 import { gradingReportEmailTemplate } from '@writebuddy/domain/shared';
 import type { WorkerEnv } from '../env';
 import { resolveUserEmail } from '../services/auth-user-directory';
-import { resolveFromEmail, sendResendEmail } from '../services/resend-client';
+import { sendEmail, type EmailSendOutcome } from '../services/email-client';
 import type { WorkerDeps } from '../types';
 import type { GradingCompletedQueueMessage } from './queue-types';
 
@@ -60,14 +60,13 @@ async function releaseDailyEmailSlot(db: WriteBuddyD1Db, userId: string, dateKey
  * - Enforces `https://` `WEB_APP_ORIGIN` and `user_settings.email_grading_pdf !== 0`.
  * - Cleans stale `pending` locks (> 15m), claims atomic `onConflictDoNothing().returning()`.
  * - Enforces atomic `10`/day cap in `grading_email_daily_counters`.
- * - Sends via Resend with `Idempotency-Key: grading-email:${sendKey}`.
  * - Releases daily slot + pending lock and rethrows on transient errors for Queue retry.
  */
 export async function sendGradingCompletedEmail(
   db: WriteBuddyD1Db,
   msg: GradingCompletedQueueMessage,
   env: WorkerEnv,
-  deps?: Pick<WorkerDeps, 'getUserEmail' | 'fetchFn' | 'now'>,
+  deps?: Pick<WorkerDeps, 'getUserEmail' | 'now'>,
 ): Promise<'sent' | 'skipped'> {
   const origin = resolveWebAppOrigin(env);
   if (!origin) return 'skipped';
@@ -127,7 +126,6 @@ export async function sendGradingCompletedEmail(
     return 'skipped';
   }
 
-  const from = resolveFromEmail(env);
   const html = gradingReportEmailTemplate({
     mode: msg.mode,
     overallBand: msg.overallBand,
@@ -140,13 +138,9 @@ export async function sendGradingCompletedEmail(
       ? `WriteBuddy — Báo cáo chấm điểm IELTS Writing (Band ${msg.overallBand.toFixed(1)})`
       : 'WriteBuddy — Báo cáo chấm điểm IELTS Writing';
 
-  let sendResult;
+  let sendResult: EmailSendOutcome;
   try {
-    sendResult = await sendResendEmail(
-      { from, to: recipient, subject, html, idempotencyKey: `grading-email:${msg.sendKey}` },
-      env,
-      deps?.fetchFn,
-    );
+    sendResult = await sendEmail({ to: recipient, subject, html }, env);
   } catch (err) {
     await releaseDailyEmailSlot(db, msg.userId, dateKey);
     await releasePendingLock(db, msg.userId, msg.sendKey);
@@ -161,7 +155,7 @@ export async function sendGradingCompletedEmail(
   if (sendResult.status === 'permanent_error') {
     await db
       .update(gradingEmailSends)
-      .set({ status: 'failed', errorMessage: `Resend HTTP ${sendResult.httpStatus}` })
+      .set({ status: 'failed', errorMessage: `Email ${sendResult.code}` })
       .where(eq(gradingEmailSends.id, locked[0].id));
     return 'skipped';
   }

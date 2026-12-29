@@ -7,9 +7,10 @@ export const paymentConfig = registerAs('payment', () => ({
     apiToken: process.env.SEPAY_API_TOKEN,
     webhookKey: process.env.SEPAY_WEBHOOK_KEY,
   },
-  resend: {
-    apiKey: process.env.RESEND_API_KEY,
-    fromEmail: process.env.RESEND_FROM_EMAIL || 'noreply@writebuddy.vn',
+  email: {
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+    apiToken: process.env.CLOUDFLARE_EMAIL_API_TOKEN,
+    from: process.env.EMAIL_FROM?.trim() || 'noreply@writebuddy.io.vn',
   },
 }));
 

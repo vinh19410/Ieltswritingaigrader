@@ -7,7 +7,7 @@
     "node": ">=20.19"
   },
   "scripts": {
-    "build": "node ../../scripts/check-web-auth-backend.mjs --production-branch-only && pnpm --filter @writebuddy/contracts build && vite build",
+    "build": "node ../../scripts/check-web-auth-backend.mjs --production-branch-only && vite build",
     "dev": "vite",
     "test": "node --import tsx --test test/*.test.ts test/*.test.tsx src/app/components/*.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -88,6 +88,7 @@
     "@types/react": "^18.3.29",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "4.7.0",
+    "cf": "^1.4.0",
     "tailwindcss": "4.1.12",
     "vite": "^6.4.2"
   }

@@ -1,6 +1,6 @@
 # Local development environment for @writebuddy/api-worker
 # Copy to .dev.vars (gitignored) and fill in your local credentials.
-# NEVER add LOCAL_DEV_MODE to wrangler.toml or staging/production deployments.
+# NEVER add LOCAL_DEV_MODE to cloudflare.config.ts or staging/production deployments.
 
 LOCAL_DEV_MODE=true
 CORS_ORIGIN=http://localhost:9000,http://127.0.0.1:9000,http://localhost:5173
@@ -29,9 +29,6 @@ OPENAI_MODEL_TASK1=gpt-6-luna
 OPENAI_VISION_MODEL=gpt-6-luna
 OPENAI_VISION_API_KEY=
 OPENAI_VISION_BASE_URL=
-LEARNING_CONTENT_API_KEY=
-LEARNING_CONTENT_MODEL=
-LEARNING_CONTENT_BASE_URL=
 
 # SePay Payment Webhook (local testing)
 SEPAY_WEBHOOK_KEY=local-sepay-dev-secret
@@ -50,9 +47,9 @@ INTERNAL_SERVICE_TOKEN=local-internal-service-token
 # SAMPLE_ESSAY_IMAGE_HOSTS=
 # DAILY_GRADING_LIMIT=3
 #
-# Notifications (Resend & Discord)
-# RESEND_API_KEY=
-# RESEND_FROM_EMAIL=noreply@writebuddy.io.vn
+# Notifications (Cloudflare Email Service & Discord)
+# Local sends are simulated by `cf dev`; auth links are printed to the console.
+# EMAIL_FROM=noreply@writebuddy.io.vn
 # DISCORD_WEBHOOK_URL=
 #
 # GitHub Workflow Dispatch & Cloudflare Access

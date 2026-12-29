@@ -157,7 +157,8 @@ test('P1-4: 55KB quote-heavy rawPayload offloads; >=80KB question/surface fails 
 });
 
 test('P1-5 & P2-1 & P2-2: bin/mongo resolution, CLI flags, no-disk preflight, chunk filter, case dedupe & UNIQUE fail-closed', async () => {
-  assert.ok(resolveWranglerBin().endsWith('apps/api-worker/node_modules/.bin/wrangler'));
+  assert.ok(resolveWranglerBin().endsWith('/node_modules/.bin/wrangler'));
+  assert.ok(existsSync(resolveWranglerBin()));
   assert.equal(resolveWranglerBin('/custom/wrangler'), '/custom/wrangler');
   assert.equal(typeof (await loadMongoClientConstructor()), 'function');
 

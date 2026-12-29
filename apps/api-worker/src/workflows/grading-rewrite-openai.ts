@@ -1,4 +1,4 @@
-import OpenAI from 'openai';
+import type OpenAI from 'openai';
 import type { GradingRewriteResponse } from '@writebuddy/contracts';
 import {
   buildFullEssayRewritePrompt,
@@ -6,9 +6,9 @@ import {
 } from '@writebuddy/domain';
 import type { WorkerEnv } from '../env';
 import type { WorkerDeps } from '../types';
+import { createWorkerOpenAi, OFFICIAL_OPENAI_BASE_URL } from '../utils/openai-client';
 import type { LoadedRewriteInput, TokenUsageSummary } from './grading-types';
 
-export const OFFICIAL_OPENAI_BASE_URL = 'https://api.openai.com/v1';
 export const DEFAULT_GRADING_MODEL = 'gpt-6-luna';
 export const GRADING_OPENAI_TIMEOUT_MS = 120_000;
 const REWRITE_MAX_COMPLETION_TOKENS = 8_000;
@@ -20,13 +20,45 @@ export function createZeroRetryOpenAi(
   baseURL: string | undefined,
   deps?: Pick<WorkerDeps, 'fetchFn'>,
 ): OpenAI {
-  return new OpenAI({
+  return createWorkerOpenAi({
     apiKey,
-    baseURL: baseURL?.trim() || OFFICIAL_OPENAI_BASE_URL,
+    baseURL,
     maxRetries: 0,
     timeout: GRADING_OPENAI_TIMEOUT_MS,
-    ...(deps?.fetchFn ? { fetch: deps.fetchFn } : {}),
+    fetchFn: deps?.fetchFn,
   });
+}
+
+interface OpenAiCredentials {
+  apiKey: string;
+  baseURL: string;
+}
+
+/**
+ * For reading a Task 1 question image and for rewriting an essay with that image.
+ * A dedicated vision key never goes to OPENAI_BASE_URL, which belongs to OPENAI_API_KEY.
+ */
+export function resolveVisionCredentials(env: OpenAiOnlyEnv): OpenAiCredentials {
+  const visionKey = env.OPENAI_VISION_API_KEY?.trim();
+  const visionBaseUrl = env.OPENAI_VISION_BASE_URL?.trim();
+  if (visionKey) {
+    return { apiKey: visionKey, baseURL: visionBaseUrl || OFFICIAL_OPENAI_BASE_URL };
+  }
+  const apiKey = env.OPENAI_API_KEY?.trim();
+  if (!apiKey) {
+    throw new Error('OPENAI_API_KEY or OPENAI_VISION_API_KEY is required for Task 1 images');
+  }
+  return {
+    apiKey,
+    baseURL: visionBaseUrl || env.OPENAI_BASE_URL?.trim() || OFFICIAL_OPENAI_BASE_URL,
+  };
+}
+
+/** For rewriting an essay without an image: the same key and URL as grading. */
+function resolveTextRewriteCredentials(env: OpenAiOnlyEnv): OpenAiCredentials {
+  const apiKey = env.OPENAI_API_KEY?.trim();
+  if (!apiKey) throw new Error('OPENAI_API_KEY is required for rewrite');
+  return { apiKey, baseURL: env.OPENAI_BASE_URL?.trim() || OFFICIAL_OPENAI_BASE_URL };
 }
 
 export async function runRewriteOpenAi(
@@ -44,7 +76,7 @@ export async function runRewriteOpenAi(
   const sharedModel = env.OPENAI_MODEL?.trim() || DEFAULT_GRADING_MODEL;
   const model = hasVisual
     ? env.OPENAI_VISION_MODEL?.trim() || env.OPENAI_MODEL_TASK1?.trim() || sharedModel
-    : env.LEARNING_CONTENT_MODEL?.trim() || sharedModel;
+    : sharedModel;
 
   let aiText: string;
   let usage: TokenUsageSummary;
@@ -57,15 +89,9 @@ export async function runRewriteOpenAi(
     aiText = mocked.content;
     usage = mocked.usage;
   } else {
-    const apiKey = hasVisual
-      ? env.OPENAI_VISION_API_KEY?.trim() || env.OPENAI_API_KEY?.trim()
-      : env.LEARNING_CONTENT_API_KEY?.trim() || env.OPENAI_API_KEY?.trim();
-    if (!apiKey) throw new Error('OPENAI_API_KEY is required for rewrite');
-
-    const baseURL = hasVisual
-      ? env.OPENAI_VISION_BASE_URL?.trim() || OFFICIAL_OPENAI_BASE_URL
-      : env.LEARNING_CONTENT_BASE_URL?.trim() || env.OPENAI_BASE_URL?.trim() || OFFICIAL_OPENAI_BASE_URL;
-
+    const { apiKey, baseURL } = hasVisual
+      ? resolveVisionCredentials(env)
+      : resolveTextRewriteCredentials(env);
     const client = createZeroRetryOpenAi(apiKey, baseURL, deps);
     const userContent = loaded.visualImageUrl
       ? [

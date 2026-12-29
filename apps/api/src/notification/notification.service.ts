@@ -1,9 +1,9 @@
 import { Injectable, Inject, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Resend } from 'resend';
 import { createClerkClient } from '@clerk/backend';
 import { Db } from 'mongodb';
 import { MONGO_DB } from '../database/database.constants';
+import { CloudflareEmailClient } from './cloudflare-email-client';
 import {
   paymentReceiptTemplate,
   renewalReminderTemplate,
@@ -28,17 +28,18 @@ export interface GradingReportEmailResult {
 @Injectable()
 export class NotificationService {
   private readonly logger = new Logger(NotificationService.name);
-  private readonly resend: Resend;
-  private readonly fromEmail: string;
+  private readonly emailClient: CloudflareEmailClient;
   private readonly clerkClient: ReturnType<typeof createClerkClient>;
 
   constructor(
     @Inject(MONGO_DB) private readonly db: Db,
     private readonly configService: ConfigService,
   ) {
-    const resendApiKey = this.configService.get<string>('payment.resend.apiKey', '');
-    this.resend = new Resend(resendApiKey);
-    this.fromEmail = this.configService.get<string>('payment.resend.fromEmail', 'noreply@writebuddy.vn');
+    this.emailClient = new CloudflareEmailClient({
+      accountId: this.configService.get<string>('payment.email.accountId', ''),
+      apiToken: this.configService.get<string>('payment.email.apiToken', ''),
+      from: this.configService.get<string>('payment.email.from', 'noreply@writebuddy.io.vn'),
+    });
     this.clerkClient = createClerkClient({
       secretKey: this.configService.getOrThrow<string>('CLERK_SECRET_KEY'),
     });
@@ -61,9 +62,8 @@ export class NotificationService {
     const email = await this.getUserEmail(userId);
     if (!email) return;
 
-    await this.resend.emails
+    await this.emailClient
       .send({
-        from: this.fromEmail,
         to: email,
         subject: `WriteBuddy — Xác nhận thanh toán ${order.orderCode}`,
         html: paymentReceiptTemplate(order),
@@ -81,9 +81,8 @@ export class NotificationService {
       { upsert: true },
     );
 
-    await this.resend.emails
+    await this.emailClient
       .send({
-        from: this.fromEmail,
         to: email,
         subject: 'WriteBuddy — Gói Premium sắp hết hạn',
         html: renewalReminderTemplate(endDate),
@@ -156,8 +155,7 @@ export class NotificationService {
       throw new Error('Grading report resultUrl must be an https URL');
     }
 
-    const { data, error } = await this.resend.emails.send({
-      from: this.fromEmail,
+    const { messageId } = await this.emailClient.send({
       to: input.to,
       subject: 'WriteBuddy — Báo cáo chấm điểm IELTS Writing',
       html: gradingReportEmailTemplate({
@@ -169,12 +167,7 @@ export class NotificationService {
       }),
     });
 
-    if (error || !data?.id) {
-      const message = error?.message ?? 'Resend returned no message id';
-      throw new Error(`Grading report email failed: ${message}`);
-    }
-
-    this.logger.log(`Grading report email sent (messageId=${data.id})`);
-    return { messageId: data.id };
+    this.logger.log(`Grading report email sent (messageId=${messageId})`);
+    return { messageId };
   }
 }

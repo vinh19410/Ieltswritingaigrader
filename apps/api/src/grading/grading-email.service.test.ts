@@ -124,7 +124,7 @@ function createFakeNotification(overrides: { verifiedEmail?: string | null; send
     async sendGradingReport(input: { to: string; mode: string; overallBand?: number; resultUrl: string; breakdown?: unknown }) {
       sendGradingReportCalls.push(input);
       if (overrides.sendError) throw overrides.sendError;
-      return { messageId: 'resend-message-1' };
+      return { messageId: 'message-1' };
     },
   };
 }
@@ -261,8 +261,8 @@ describe('GradingEmailService.autoSendAfterGrade', () => {
     assert.equal(notification.sendGradingReportCalls.length, 0);
   });
 
-  it('never throws and releases the lock when Resend fails, so a retry can succeed', async () => {
-    const { service, notification, sentLog } = buildService({ sendError: new Error('Resend down') });
+  it('never throws and releases the lock when sending fails, so a retry can succeed', async () => {
+    const { service, notification, sentLog } = buildService({ sendError: new Error('Email down') });
 
     await service.autoSendAfterGrade(autoSendInput());
 
@@ -271,8 +271,8 @@ describe('GradingEmailService.autoSendAfterGrade', () => {
     assert.equal(notification.sendGradingReportCalls.length, 1);
   });
 
-  it('rolls back the claimed daily slot when Resend fails', async () => {
-    const { service, counters } = buildService({ sendError: new Error('Resend down') });
+  it('rolls back the claimed daily slot when sending fails', async () => {
+    const { service, counters } = buildService({ sendError: new Error('Email down') });
 
     await service.autoSendAfterGrade(autoSendInput());
 
