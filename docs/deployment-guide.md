@@ -290,28 +290,30 @@ Every AI text feature uses OpenAI. The writing guide, collocations, sample essay
 changes all of them.
 
 `LEARNING_CONTENT_API_KEY`, `LEARNING_CONTENT_BASE_URL` and `LEARNING_CONTENT_MODEL` are no
-longer read. Leftover values do nothing, but keep them until the new version has run well
-in that environment, because older versions still need them (see Roll back). Then:
+longer read.
 
-1. Check which of the three are set. If only the key or only the URL is there, an older version may have
-   sent a key to the wrong provider: replace that key (the learning-content key if the URL
-   is missing, `OPENAI_API_KEY` if the key is missing).
-2. Remove all three, and revoke the old provider's key.
+1. **Now:** check which of the three are set. If only the key or only the URL is there, an
+   older version may have sent a key to the wrong provider. Replace that key: the
+   learning-content key if the URL is missing, `OPENAI_API_KEY` if the key is missing.
+2. **After the new version has run well in that environment:** remove all three and revoke
+   the old provider's key. Until then leave them in place. They do nothing in the new
+   version, but older versions need them (see Roll back).
 
 Task 1 rewrites **with an image** on the VPS API (`apps/api`) use `OPENAI_MODEL_TASK1`, then
 `OPENAI_MODEL`, at official OpenAI or `OPENAI_VISION_BASE_URL`. They never use
 `OPENAI_BASE_URL`, so `OPENAI_API_KEY` must also be valid at `api.openai.com`. The Worker
 follows the settings table under [Staging and production releases](#staging-and-production-releases).
 
-Saved content does not depend on the model. Guides, collocations, sample essays and
-rewrites that are already saved stay as they are until an admin regenerates them.
+A model change only affects new content. Saved guides, collocations and sample essays stay
+until an admin regenerates them, or the question image or the content version changes. A
+saved rewrite stays; there is no way to regenerate it.
 
 Staging only runs the Worker, so check the VPS API after each release that changes the model:
 
-1. `GET {OPENAI_BASE_URL}/v1/models` with `OPENAI_API_KEY` lists the model in `OPENAI_MODEL`.
+1. List the models with `OPENAI_API_KEY`: `GET <OPENAI_BASE_URL>/models`, by default `https://api.openai.com/v1/models`. The URL already ends in `/v1` for OpenAI. The model in `OPENAI_MODEL` must be there.
 2. In the admin console, regenerate the guide, collocations and sample essay, in that order, of one Task 2 and one Task 1 question. If a published Task 2 question has an image, use it: its guide sends the image to `OPENAI_BASE_URL`. Each generate route allows 2 calls per 60 seconds.
 3. Grade a new Task 2 essay, then open its rewrite. Do not reuse an essay that already has one.
-4. The new `ai_usage_logs` rows are successful and all name `OPENAI_MODEL`.
+4. In `ai_usage_logs`, the new content and rewrite rows name `OPENAI_MODEL`, and the last attempt of each succeeded. A `task1_visual_inventory` row names `OPENAI_MODEL_TASK1` if that is set.
 
 `gpt-6-luna` spends part of the completion limit on reasoning. If generation fails with
 `truncated` or invalid JSON, raise the limit in the code that generates that content.

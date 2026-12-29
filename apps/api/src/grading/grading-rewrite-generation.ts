@@ -103,8 +103,8 @@ export async function generateValidatedGradingRewrite(options: {
         : buildLearningContentCompletionParams({
             model: options.model,
             messages: [
-              { role: 'system' as const, content: system },
-              { role: 'user' as const, content: user },
+              { role: 'system', content: system },
+              { role: 'user', content: user },
             ],
             maxTokens: REWRITE_MAX_COMPLETION_TOKENS,
           });

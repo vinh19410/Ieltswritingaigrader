@@ -7,7 +7,14 @@ export type LearningContentCompletionParams<TMessage = DomainChatMessageParam> =
   max_completion_tokens: number;
 };
 
-export function buildLearningContentCompletionParams<TMessage = DomainChatMessageParam>(input: {
+/** Any role of the OpenAI SDK, so callers can pass either SDK or domain messages. */
+type ChatRoleMessage = {
+  role: 'developer' | 'system' | 'user' | 'assistant' | 'tool' | 'function';
+};
+
+export function buildLearningContentCompletionParams<
+  TMessage extends ChatRoleMessage = DomainChatMessageParam,
+>(input: {
   model: string;
   messages: TMessage[];
   maxTokens: number;

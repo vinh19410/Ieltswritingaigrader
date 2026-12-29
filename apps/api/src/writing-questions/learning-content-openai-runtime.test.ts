@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { GRADING_DEFAULT_MODEL } from '../grading/grading-openai-runtime';
 import { resolveLearningContentRuntime } from './learning-content-openai-runtime';
 
 function createConfig(values: Record<string, string | undefined>) {
@@ -13,7 +14,7 @@ function createConfig(values: Record<string, string | undefined>) {
 describe('resolveLearningContentRuntime', () => {
   it('uses official OpenAI and the grading default model when only the key is set', () => {
     assert.deepEqual(resolveLearningContentRuntime(createConfig({ OPENAI_API_KEY: 'sk-openai' })), {
-      model: 'gpt-6-luna',
+      model: GRADING_DEFAULT_MODEL,
       apiKey: 'sk-openai',
       baseURL: 'https://api.openai.com/v1',
     });
@@ -38,7 +39,7 @@ describe('resolveLearningContentRuntime', () => {
       OPENAI_BASE_URL: ' ',
       OPENAI_MODEL: '   ',
     }));
-    assert.equal(runtime.model, 'gpt-6-luna');
+    assert.equal(runtime.model, GRADING_DEFAULT_MODEL);
     assert.equal(runtime.baseURL, 'https://api.openai.com/v1');
   });
 
@@ -50,7 +51,7 @@ describe('resolveLearningContentRuntime', () => {
       LEARNING_CONTENT_MODEL: 'deepseek-v4-flash',
     }));
     assert.deepEqual(runtime, {
-      model: 'gpt-6-luna',
+      model: GRADING_DEFAULT_MODEL,
       apiKey: 'sk-openai',
       baseURL: 'https://api.openai.com/v1',
     });

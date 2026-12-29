@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WorkerEnv } from '../src/env';
 import { completeLearningChat } from '../src/services/learning-content-ai';
+import { DEFAULT_GRADING_MODEL } from '../src/workflows/grading-rewrite-openai';
 
 /** Settings from when learning content ran on DeepSeek. A deployed Worker may still have them. */
 const LEFTOVER_ENV = {
@@ -18,7 +19,7 @@ describe('learning content provider request', () => {
     [
       'only the key',
       { OPENAI_API_KEY: 'shared-key' },
-      { base: 'https://api.openai.com/v1', model: 'gpt-6-luna' },
+      { base: 'https://api.openai.com/v1', model: DEFAULT_GRADING_MODEL },
     ],
     [
       'the grading gateway and model',
