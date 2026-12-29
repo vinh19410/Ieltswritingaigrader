@@ -69,6 +69,10 @@
 - Production Cloudflare bị khóa tới khi đặt `PRODUCTION_CLOUDFLARE_ENABLED=true` lúc cutover.
 - Cách cài đặt và vận hành: [deployment guide](./deployment-guide.md#staging-and-production-releases).
 
+## 2026-12-25 (chưa phát hành)
+
+- **Xoay dọc máy tính bảng không còn làm mất bài đang viết.** `ProductDeviceGuard` trước đây gỡ cả trang khi hiện thông báo xoay ngang, nên bài ở `/submit/*` bị xóa và đồng hồ chạy lại từ đầu. Nay trang đã mở chỉ bị ẩn: bài còn nguyên, đồng hồ (kể cả Full Test) vẫn chạy tiếp, và thông báo nói rõ bài vẫn còn. Trang mở lần đầu trên màn hình quá hẹp vẫn không được tải.
+
 ## 2026-12-25 (issue #323 — chưa phát hành)
 
 - **Chuyển toàn bộ gửi email từ Resend sang Cloudflare Email Service**: đặt lại và xác minh mật khẩu, biên lai, nhắc gia hạn, báo cáo điểm. `apps/api-worker` dùng binding `EMAIL`; `apps/api` gọi REST API. Đã gỡ gói `resend`.

@@ -20,7 +20,8 @@
     "phoneTitle": "The writing room needs a bigger screen",
     "phoneDesc": "Open it on a computer, or on a tablet held sideways, to write. You can still see questions, results and progress on your phone.",
     "rotateTitle": "Turn your tablet sideways to write",
-    "rotateDesc": "A wide screen leaves room for the question, your essay and the suggestions."
+    "rotateDesc": "A wide screen leaves room for the question, your essay and the suggestions.",
+    "draftDesc": "Your essay is still here. Go back to a wide screen to keep writing."
   },
   "theme": {
     "label": "Appearance",
