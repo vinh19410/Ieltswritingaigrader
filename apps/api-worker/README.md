@@ -29,7 +29,7 @@ Cloudflare Workers API runtime cho WriteBuddy, thay thế backend NestJS + Mongo
 
 > [!IMPORTANT]
 > Trong `apps/api-worker/cloudflare.config.ts`, `mode === 'local' | 'development' | 'test'` dùng ID placeholder cục bộ (`11111111-1111-4111-8111-111111111111` cho D1 vì `cf` từ chối nil UUID `00000000-...`, và `0000...` cho KV) để chạy dev/test local. Khi deploy qua `scripts/deploy-api-worker.mjs` (`--mode staging` hoặc `--mode production`), cấu hình đọc trực tiếp `D1_DATABASE_ID`, `LEADERBOARD_KV_ID` và tên resource từ biến môi trường và fail-closed nếu thiếu.
-> **Lưu ý về biến Dashboard khi dùng `cf deploy`:** `cf deploy` luôn giữ **Secret** (`cf workers secrets update <NAME> --worker <WORKER>`), nhưng **không giữ** biến **Plaintext** chỉ đặt trên Cloudflare Dashboard (`keepVars: false`). Mọi biến runtime theo môi trường cần đặt dưới dạng **Secret** (encrypted) trên Cloudflare Dashboard hoặc khai báo trong `cloudflare.config.ts`.
+> **Lưu ý về biến Dashboard khi dùng `cf deploy`:** `cf deploy` luôn giữ **Secret** (`cf workers secrets update <NAME> --worker <WORKER> --type secret_text --text "<value>"`), nhưng **không giữ** biến **Plaintext** chỉ đặt trên Cloudflare Dashboard (`keepVars: false`). Mọi biến runtime theo môi trường cần đặt dưới dạng **Secret** (encrypted) trên Cloudflare Dashboard hoặc khai báo trong `cloudflare.config.ts`.
 
 ### Cloudflare Bindings (`cloudflare.config.ts` & `WorkerEnv`)
 
@@ -60,9 +60,9 @@ Cloudflare Workers API runtime cho WriteBuddy, thay thế backend NestJS + Mongo
 | CORS & Local Dev | `CORS_ORIGIN` | Var | CSV origin được phép (bỏ qua `*` khi dùng credentials). Better Auth dùng chung danh sách này làm `trustedOrigins`. **Bắt buộc** đặt đúng origin web của từng môi trường (Production: `https://writebuddy.io.vn`) khi deploy Staging/Production (request non-loopback sẽ fail-closed nếu thiếu biến này) |
 | CORS & Local Dev | `LOCAL_DEV_MODE` | Var (local-only) | Chỉ dùng trong `.dev.vars` kèm loopback host; tuyệt đối không đặt trong `cloudflare.config.ts`/staging/prod |
 | AI Grading & Vision | `OPENAI_API_KEY`, `OPENAI_VISION_API_KEY` | Secret | Key cho grading & Task 1 vision |
-| AI Grading & Vision | `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_MODEL_TASK1`, `OPENAI_VISION_MODEL`, `OPENAI_VISION_BASE_URL` | Var | Model & endpoint override |
-| AI Learning Surfaces | `LEARNING_CONTENT_API_KEY` | Secret | API key cho guide/collocations/sample/text-rewrite |
-| AI Learning Surfaces | `LEARNING_CONTENT_MODEL`, `LEARNING_CONTENT_BASE_URL` | Var | Model & base URL |
+| AI Grading & Vision | `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_MODEL_TASK1`, `OPENAI_VISION_MODEL`, `OPENAI_VISION_BASE_URL` | Secret | Model & endpoint override. Không bí mật, nhưng biến thường đặt trên Dashboard bị xóa ở lần `cf deploy` sau. Mất `OPENAI_BASE_URL` thì `OPENAI_API_KEY` bị gửi tới OpenAI chính thức |
+| AI Learning Surfaces | `LEARNING_CONTENT_API_KEY`, `LEARNING_CONTENT_BASE_URL` | Secret | Key và địa chỉ cho guide/collocations/sample và viết lại bài không có ảnh. Đặt cả hai hoặc bỏ cả hai. Chỉ có một nửa thì viết lại bài không có ảnh báo lỗi và không gửi gì; ba nội dung kia vẫn ghép với `OPENAI_*`, có thể sai nhà cung cấp (trừ `api.deepseek.com` thiếu key: báo lỗi). Địa chỉ không bí mật, nhưng biến thường đặt trên Dashboard bị xóa ở lần `cf deploy` sau |
+| AI Learning Surfaces | `LEARNING_CONTENT_MODEL` | Secret | Model mà địa chỉ trên phục vụ. Thiếu thì guide/collocations/sample dùng `deepseek-v4-flash`, còn viết lại bài không có ảnh dùng `OPENAI_MODEL`. Cũng bị xóa nếu đặt là biến thường trên Dashboard |
 | Media & R2 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Secret | Presigned URL (`aws4fetch`) |
 | Media & R2 | `R2_PUBLIC_URL`, `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `SAMPLE_ESSAY_IMAGE_HOSTS` | Var | Public base URL & allowlist ảnh Task 1 |
 | Payment (SePay) | `SEPAY_WEBHOOK_KEY` | Secret | Xác thực webhook `/payment/webhook/sepay` |

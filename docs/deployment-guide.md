@@ -89,7 +89,7 @@ Only in `staging`: the secrets `E2E_USER_EMAIL` and `E2E_USER_PASSWORD`, a norma
 
 Only in `production`: the variables `D1_DATABASE_NAME`, `R2_BUCKET_NAME`, `EVENTS_QUEUE_NAME` and `EVENTS_DLQ_NAME`. Create those resources first. Names that contain `staging` are refused.
 
-Runtime secrets of the Worker (`BETTER_AUTH_SECRET`, `OPENAI_API_KEY` and so on) are not in GitHub. Set them with `wrangler secret put`; deploys keep them, and they also keep plain variables set in the Dashboard.
+Runtime secrets of the Worker (`BETTER_AUTH_SECRET`, `OPENAI_API_KEY` and so on) are not in GitHub. Set them with `cf workers secrets update <NAME> --worker <worker> --type secret_text --text "<value>"`, or in the Dashboard with type Secret to keep a key out of your shell history; deploys keep them. A plain variable that is only set in the Dashboard is wiped by the next deploy, so store the settings below as secrets too, even when the value is not secret.
 
 The Worker starts without these settings, so a missing one only shows up when a learner uses the feature:
 
@@ -99,9 +99,10 @@ The Worker starts without these settings, so a missing one only shows up when a 
 | The same upload from the browser | A CORS rule on the bucket: `PUT` from the web origin with the header `content-type` | The browser blocks the upload |
 | Avatars and question images uploaded by admins | `R2_PUBLIC_URL`, the public address of the bucket bound as `R2_BUCKET` | Not set: the upload answers 503. Set to the address of another bucket: the upload succeeds but the image answers 404 |
 | Task 1 images on another host | `SAMPLE_ESSAY_IMAGE_HOSTS`, comma-separated host names | Task 1 guides, collocations and sample essays answer 503 |
-| Writing guide, collocations, sample essay | `LEARNING_CONTENT_API_KEY`, `LEARNING_CONTENT_BASE_URL`, `LEARNING_CONTENT_MODEL` | The Worker uses `OPENAI_API_KEY`, `OPENAI_BASE_URL` and the default model `deepseek-v4-flash`. If that provider does not serve the model, every question without saved content answers 503. `api.deepseek.com` always needs `LEARNING_CONTENT_API_KEY` |
+| Writing guide, collocations, sample essay | `LEARNING_CONTENT_API_KEY`, `LEARNING_CONTENT_BASE_URL`, `LEARNING_CONTENT_MODEL` | The Worker uses `OPENAI_API_KEY`, `OPENAI_BASE_URL` and the default model `deepseek-v4-flash`. If that provider does not serve the model, every question without saved content answers 503. `api.deepseek.com` always needs `LEARNING_CONTENT_API_KEY`. With only the key or only the URL, the other half comes from `OPENAI_*`, so a key can reach the wrong provider (issue #354) |
 | The same for Task 1, first use of a question | `OPENAI_VISION_API_KEY` or `OPENAI_API_KEY`, with a model that reads images | 503 for Task 1 while Task 2 works |
 | Rewrite of a Task 1 essay with an image | The same. A vision key goes to `OPENAI_VISION_BASE_URL` or official OpenAI, never to `OPENAI_BASE_URL`. `OPENAI_API_KEY` goes to `OPENAI_VISION_BASE_URL`, then `OPENAI_BASE_URL`, then official OpenAI | The rewrite fails, or a gateway that ignores images returns one written without the image, which is then saved. If `OPENAI_BASE_URL` cannot read images, set `OPENAI_VISION_API_KEY` |
+| Rewrite of an essay without an image | `LEARNING_CONTENT_API_KEY` and `LEARNING_CONTENT_BASE_URL`, always together, plus a `LEARNING_CONTENT_MODEL` that this provider serves | Neither key nor URL: the Worker uses `OPENAI_API_KEY`, `OPENAI_BASE_URL` and, without `LEARNING_CONTENT_MODEL`, `OPENAI_MODEL`. Only one of the two: every new rewrite fails and nothing is sent; `ai_usage_logs` names the missing setting |
 | Payment QR | `SEPAY_BANK_CODE`, `SEPAY_ACCOUNT_NUMBER` | The order is created but no QR appears |
 
 On Staging, question images stay on `cms.writebuddy.io.vn` while uploads go to the Staging bucket. Set `SAMPLE_ESSAY_IMAGE_HOSTS=cms.writebuddy.io.vn` together with `R2_PUBLIC_URL`; the host of `R2_PUBLIC_URL` is the only other one that is trusted besides `cms.youpass.vn`.
@@ -242,7 +243,7 @@ Finish these steps before deploying the Worker with `EMAIL_FROM` set, and **befo
 1. Enable Email Sending for `writebuddy.io.vn` in the Cloudflare account that owns the zone (Dashboard > Email Service, or `wrangler email sending enable writebuddy.io.vn`). Cloudflare adds records under `cf-bounce` and, when the domain has no DMARC record, `_dmarc` with `p=reject`. Every other service that sends as this domain must then pass DKIM or SPF alignment.
 2. Use a Workers Paid plan. The free plan only delivers to verified addresses.
 3. Check the account's daily sending limit and ask for more if it is too low. Password-reset links expire after 60 minutes, so reset emails are lost while the limit is exhausted.
-4. Create an API token limited to `Email Sending: Edit`. On the VPS set `CLOUDFLARE_EMAIL_API_TOKEN` and `EMAIL_FROM`, and confirm `CLOUDFLARE_ACCOUNT_ID` is the same account. On the Worker run `wrangler secret put EMAIL_FROM`: a plain variable set in the Dashboard is wiped by the next `wrangler deploy`, and email then stops with only a warning in the logs.
+4. Create an API token limited to `Email Sending: Edit`. On the VPS set `CLOUDFLARE_EMAIL_API_TOKEN` and `EMAIL_FROM`, and confirm `CLOUDFLARE_ACCOUNT_ID` is the same account. On the Worker store `EMAIL_FROM` as a secret (`cf workers secrets update`): a plain variable set in the Dashboard is wiped by the next `cf deploy`, and email then stops with only a warning in the logs.
 5. Send one real email with the exact values the VPS will use, and check that it arrives. Do not test through the app at this point: until the merge, the VPS still runs the old image and sends through Resend.
 
    ```bash
@@ -315,7 +316,7 @@ Official `api.deepseek.com` requires `LEARNING_CONTENT_API_KEY`. Do not send the
 
 ## Post-grade rewrite model
 
-This section is about the VPS API (`apps/api`) only. The API Worker differs: without `LEARNING_CONTENT_MODEL` its text rewrites use `OPENAI_MODEL`, and its image rewrites follow the settings table under [Staging and production releases](#staging-and-production-releases).
+This section is about the VPS API (`apps/api`) only. The API Worker differs: without `LEARNING_CONTENT_MODEL` its text rewrites use `OPENAI_MODEL`, they need `LEARNING_CONTENT_API_KEY` and `LEARNING_CONTENT_BASE_URL` either both set or both unset, and its image rewrites follow the settings table under [Staging and production releases](#staging-and-production-releases).
 
 `POST /grading/:submissionId/rewrite` (UI auto-fetch after grading) shares the
 learning runtime for **text** rewrites (Task 2 and Task 1 `text_only` /

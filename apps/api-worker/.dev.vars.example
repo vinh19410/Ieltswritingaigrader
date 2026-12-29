@@ -29,9 +29,11 @@ OPENAI_MODEL_TASK1=gpt-6-luna
 OPENAI_VISION_MODEL=gpt-6-luna
 OPENAI_VISION_API_KEY=
 OPENAI_VISION_BASE_URL=
+# Set the key and the URL together, or leave both empty. With only one of them,
+# rewriting an essay without an image fails.
 LEARNING_CONTENT_API_KEY=
-LEARNING_CONTENT_MODEL=
 LEARNING_CONTENT_BASE_URL=
+LEARNING_CONTENT_MODEL=
 
 # SePay Payment Webhook (local testing)
 SEPAY_WEBHOOK_KEY=local-sepay-dev-secret
