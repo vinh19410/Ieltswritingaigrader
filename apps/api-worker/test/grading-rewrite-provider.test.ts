@@ -46,8 +46,12 @@ describe('rewrite provider request', () => {
       { key: 'shared-key', base: 'https://api.openai.com/v1' },
     ],
     [
-      'the shared key and its gateway',
-      { OPENAI_API_KEY: 'shared-key', OPENAI_BASE_URL: 'https://gateway.example/v1' },
+      'the shared key and its gateway, next to a learning-content key without its URL',
+      {
+        OPENAI_API_KEY: 'shared-key',
+        OPENAI_BASE_URL: 'https://gateway.example/v1',
+        LEARNING_CONTENT_API_KEY: 'learning-key',
+      },
       { key: 'shared-key', base: 'https://gateway.example/v1' },
     ],
     [
@@ -124,6 +128,47 @@ describe('rewrite provider request', () => {
     expect(call.url).toBe(`${expected.base}/chat/completions`);
     expect(call.authorization).toBe(`Bearer ${expected.key}`);
     expect(call.body).not.toContain('image_url');
+  });
+
+  it.each<[string, Partial<WorkerEnv>, string]>([
+    [
+      'a learning-content key without its URL',
+      {
+        OPENAI_API_KEY: 'shared-key',
+        OPENAI_BASE_URL: 'https://gateway.example/v1',
+        LEARNING_CONTENT_API_KEY: 'learning-key',
+        LEARNING_CONTENT_BASE_URL: ' ',
+      },
+      'LEARNING_CONTENT_BASE_URL is required',
+    ],
+    [
+      'a learning-content URL without its key',
+      {
+        OPENAI_API_KEY: 'shared-key',
+        LEARNING_CONTENT_API_KEY: ' ',
+        LEARNING_CONTENT_BASE_URL: 'https://learning.example/v1',
+      },
+      'LEARNING_CONTENT_API_KEY is required',
+    ],
+    [
+      'the DeepSeek URL without its key',
+      { OPENAI_API_KEY: 'shared-key', LEARNING_CONTENT_BASE_URL: 'https://api.deepseek.com' },
+      'LEARNING_CONTENT_API_KEY is required',
+    ],
+  ])('sends nothing for an essay without an image using %s', async (_label, overrides, message) => {
+    const calls: string[] = [];
+    const fetchFn: FetchFn = async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      calls.push(`${new Headers(init?.headers).get('authorization')} -> ${url}`);
+      return Response.json({ error: { message: 'rejected' } }, { status: 401 });
+    };
+
+    const error = await runRewriteOpenAi(TASK1_WITHOUT_IMAGE, overrides as WorkerEnv, { fetchFn }).catch(
+      (reason: unknown) => reason,
+    );
+
+    expect(calls).toEqual([]);
+    expect(String(error)).toContain(message);
   });
 
   it('removes the key that a provider echoes in its error', async () => {
