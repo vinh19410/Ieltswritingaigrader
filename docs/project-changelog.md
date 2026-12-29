@@ -7,6 +7,12 @@
 - **Cần lưu ý khi vận hành:** đổi `OPENAI_MODEL` giờ đổi cả học liệu. Kiểm tra ngay ba biến cũ: nếu chỉ thấy khóa hoặc chỉ thấy địa chỉ, hãy đổi khóa có thể đã bị gửi nhầm. Chỉ xóa chúng sau khi bản mới chạy ổn, vì bản cũ vẫn cần nếu phải quay lại. Các bước ở `deployment-guide.md`, mục "Learning content and rewrite model".
 - Nội dung đã lưu giữ nguyên. Chi phí của các lần gọi DeepSeek trước đây vẫn hiện trong trang quản trị.
 
+## 2026-12-29 (issue #359 — chưa phát hành)
+
+- **CI không còn đỏ thỉnh thoảng với lỗi `TS2305` từ `@writebuddy/contracts`.** `build` của `apps/web` và `test` của `apps/api` không tự build lại gói dùng chung trong lúc task khác đang đọc; Turbo đã build trước. Có test canh để bước này không bị thêm lại.
+- **Lệnh deploy web build `contracts` trước web** bằng `pnpm --filter @writebuddy/web... build`. Nếu Cloudflare còn tự build web từ `main`, lệnh build ở đó cần dùng cùng bộ lọc (runbook mục 5.1).
+- **Sửa tài liệu về `pnpm deploy:web`:** lệnh này đưa thẳng lên Worker production, không phải Pages project như trước đây ghi. Không dùng lệnh này.
+
 ## 2026-12-29 (issue #349 — chưa phát hành)
 
 - **"Xóa watermark" không còn ghi đè ảnh đề.** Mỗi lần chạy lưu ảnh ở một địa chỉ mới, nên học viên và AI không còn nhận ảnh cũ từ cache. Tệp cũ được giữ trên R2.

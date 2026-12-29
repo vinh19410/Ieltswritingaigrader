@@ -274,7 +274,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - API importer dry-run command: `pnpm --filter @writebuddy/api import:writing-questions -- --input <file>`.
 - API importer write command: add `--apply`.
 - Owner self-comment cleanup: `pnpm --filter @writebuddy/api cleanup:owner-share-comments` (dry-run) or append `-- --apply` after the owner-comment guard is deployed.
-- Web deploy command: `pnpm run deploy:web` (release guard, Vite build, then `wrangler pages deploy apps/web/dist --project-name writebuddy`). Production is served by the Worker `write-buddy`, so this command does not target it; see the [maintenance runbook, section 5.1](./cloudflare-migration-maintenance-runbook.md#51-cổng-tiền-điều-kiện-pre-cutover-gates).
+- Web deploy command: `pnpm run deploy:web` (release guard, `contracts` and Vite build, then `cf deploy ./dist --mode production`). **It releases straight to the production Worker `write-buddy`**, without the approval, bundle check and version tag of `deploy-production.yml`, so do not use it; see the [maintenance runbook, section 5.1](./cloudflare-migration-maintenance-runbook.md#51-cổng-tiền-điều-kiện-pre-cutover-gates).
 - Blog dev/build: `pnpm --filter @writebuddy/blog dev` (Astro on port `9002`) / `build`; deploy via `pnpm run deploy:blog` (`wrangler pages deploy apps/blog/dist --project-name writebuddy-blog`).
 - Web output directory: `apps/web/dist/`.
 - API output directory: `apps/api/dist/`.
@@ -282,7 +282,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - API Docker image build command: `docker build -f apps/api/Dockerfile -t writebuddy-api:test .`.
 - Releases go through `deploy-staging.yml` and `deploy-production.yml`; see the [deployment guide](./deployment-guide.md#staging-and-production-releases). `deploy-api.yml` only redeploys an existing legacy API image by hand.
 - No root lint script is defined yet; root Playwright E2E covers only Full Test (`tests/e2e/full-test.spec.ts`).
-- `deploy:web` and `deploy:blog` both upload to Cloudflare Pages projects (`writebuddy`, `writebuddy-blog`), while `apps/web/wrangler.toml` describes the production Worker `write-buddy`, which `deploy-production.yml` releases. Do not use `deploy:web` for production. Production secrets and project setup remain operator-managed.
+- `deploy:blog` uploads to the Cloudflare Pages project `writebuddy-blog`. The production web Worker `write-buddy` is described in `apps/web/cloudflare.config.ts` and released by `deploy-production.yml`; `deploy:web` reaches the same Worker without its checks, so do not use it. Production secrets and project setup remain operator-managed.
 
 ## Current Risks
 

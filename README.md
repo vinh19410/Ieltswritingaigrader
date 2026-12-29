@@ -76,6 +76,8 @@ pnpm run test:e2e:staging
 pnpm --filter @writebuddy/api test:writing-questions-importer
 ```
 
+To build, typecheck or test one workspace, go through Turborepo, for example `pnpm exec turbo run test --filter=@writebuddy/api`. It builds the shared packages first. `pnpm --filter @writebuddy/api test` does not: it fails on a fresh clone and silently uses an old `packages/contracts` build otherwise.
+
 `test:e2e:profile:setup` opens a project-local Chrome profile under `.playwright/chrome-profile/writebuddy` and saves Playwright auth state to `.playwright/auth/writebuddy-storage-state.json`. Use it for local automation that should not touch your daily Chrome profile.
 
 `test:e2e:staging` tests the deployed Staging apps without mocks. It needs `E2E_USER_EMAIL` and `E2E_USER_PASSWORD` in the environment and uses one real AI grading per run. Deploy staging runs it before it tags a version.

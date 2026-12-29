@@ -139,7 +139,7 @@ The API has a Docker Hub/VPS path with `linux/amd64` images and loopback-only Ca
 - Make grading deterministic enough for automated regression tests.
 - Decide whether Full Test submissions should become durable history or stay browser-persisted demo state.
 - Replace static drill content with data-backed content (essay history + progress persistence already live).
-- Document the blog preview workflow, and remove `deploy:web`: it targets the Pages project `writebuddy`, not the production Worker `write-buddy`.
+- Document the blog preview workflow, and remove `deploy:web`: it releases to the production Worker `write-buddy` without the approval and bundle check of `deploy-production.yml`.
 - Grow the SEO content pipeline (Astro Vietnamese IELTS blog is live with an initial post set).
 - Establish KOL/KOC partnerships with IELTS teachers in Vietnam.
 - Launch referral program after initial traction.
