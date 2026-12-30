@@ -12,7 +12,7 @@ const ASKED_AT = '2026-12-20T00:00:00.000Z';
 const REMIND_AT = '2026-12-21T05:00:00.000Z';
 const message: EventsQueueMessage = { type: 'learn.reminder', userId: 'user_1', remindAt: REMIND_AT };
 
-function setup(fail?: Parameters<typeof fakeEmailBinding>[0]) {
+function setup(fail?: Parameters<typeof fakeEmailBinding>[0], envOverrides: Partial<WorkerEnv> = {}) {
   const { binding, sent } = fakeEmailBinding(fail);
   const queued: Array<{ body: unknown; delaySeconds?: number }> = [];
   const queue = {
@@ -26,6 +26,7 @@ function setup(fail?: Parameters<typeof fakeEmailBinding>[0]) {
     EMAIL_FROM: 'noreply@example.com',
     WEB_APP_ORIGIN: 'https://app.example.com',
     EVENTS_QUEUE: queue,
+    ...envOverrides,
   } as unknown as WorkerEnv;
   const deliver = async (at: string, body: EventsQueueMessage = message) => {
     const batch = makeMockBatch([body]);
@@ -96,6 +97,13 @@ describe('learn.reminder queue', () => {
     const { sent, deliver } = setup();
     expect((await deliver('2026-12-21T07:30:00.000Z')).acked).toEqual([0]);
     expect(sent).toEqual([]);
+  });
+
+  it('does not count a reminder as sent where email is switched off', async () => {
+    const { sent, deliver } = setup(undefined, { EMAIL_FROM: undefined });
+    expect((await deliver(REMIND_AT)).acked).toEqual([0]);
+    expect(sent).toEqual([]);
+    expect(await db().select().from(learnReminders)).toMatchObject([{ remindAt: null, lastSentAt: null }]);
   });
 
   it('tries again after a passing failure', async () => {

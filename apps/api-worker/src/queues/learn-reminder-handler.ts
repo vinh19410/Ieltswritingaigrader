@@ -54,19 +54,27 @@ export async function handleLearnReminderMessage(
     .returning({ userId: learnReminders.userId });
   if (!claimed[0]) return;
 
+  // The learner may have picked another time while this one was being sent, so only an idle row is put back.
+  const unclaim = (remindAt: string | null) =>
+    db
+      .update(learnReminders)
+      .set({ remindAt, lastSentAt: reminder.lastSentAt })
+      .where(and(eq(learnReminders.userId, msg.userId), isNull(learnReminders.remindAt)));
+
   try {
     const to = await (deps?.getUserEmail ?? resolveUserEmail)(msg.userId, env);
-    if (!to) return;
+    if (!to) {
+      await unclaim(null);
+      return;
+    }
     const result = await sendEmail({ to, ...learnReminderEmailTemplate({ learnUrl: `${origin}/learn` }) }, env);
+    // Nothing went out, so it must not count towards the time between two reminders.
+    if (result.status === 'skipped') await unclaim(null);
     if (result.status === 'permanent_error') {
       console.error(`[learn-reminder] Permanent failure (code=${result.code}); acking`);
     }
   } catch (err) {
-    await db
-      .update(learnReminders)
-      .set({ remindAt: msg.remindAt, lastSentAt: reminder.lastSentAt })
-      // The learner may have picked another time while this one was being sent.
-      .where(and(eq(learnReminders.userId, msg.userId), isNull(learnReminders.remindAt)));
+    await unclaim(msg.remindAt);
     throw err;
   }
 }
