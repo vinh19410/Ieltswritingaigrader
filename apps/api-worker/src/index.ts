@@ -24,6 +24,7 @@ import { createWritingQuestionsRoutes } from './routes/public/writing-questions'
 import { createUploadPresignRoutes } from './routes/uploads/presign';
 import { createAvatarRoutes } from './routes/user/avatar';
 import { createFeedbackRoutes } from './routes/user/feedback';
+import { createLearnRoutes } from './routes/user/learn';
 import { createOnboardingRoutes } from './routes/user/onboarding';
 import { createQuotaRoutes } from './routes/user/quota';
 import { createSharedSubmissionsRoutes } from './routes/user/shared-submissions';
@@ -59,6 +60,7 @@ export function createApp(deps?: WorkerDeps): Hono<AppEnv> {
   instance.route('/', createUserSettingsRoutes(deps));
   instance.route('/', createAvatarRoutes(deps));
   instance.route('/', createOnboardingRoutes(deps));
+  instance.route('/', createLearnRoutes(deps));
   instance.route('/', createSubmissionsRoutes(deps));
   instance.route('/', createSharedSubmissionsRoutes(deps));
   instance.route('/', createFeedbackRoutes(deps));

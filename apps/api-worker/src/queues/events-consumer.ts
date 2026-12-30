@@ -9,6 +9,7 @@ import {
 import type { WorkerDeps } from '../types';
 import { handleAuthEmailMessage } from './auth-email-handler';
 import { sendGradingCompletedEmail } from './grading-email-service';
+import { handleLearnReminderMessage } from './learn-reminder-handler';
 import { handlePaymentReceiptMessage } from './payment-receipt-handler';
 import type { EventsQueueMessage } from './queue-types';
 import { handleTrackingRecomputeBatch } from './tracking-handler';
@@ -71,6 +72,10 @@ export async function handleEventsQueueBatch(
         }
         case 'auth.email':
           await handleAuthEmailMessage(body, env, now);
+          msg.ack();
+          break;
+        case 'learn.reminder':
+          await handleLearnReminderMessage(db, body, env, now, deps);
           msg.ack();
           break;
         default:

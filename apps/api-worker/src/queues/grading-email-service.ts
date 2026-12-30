@@ -15,7 +15,7 @@ import type { GradingCompletedQueueMessage } from './queue-types';
 export const GRADING_EMAIL_DAILY_LIMIT = 10;
 export const PENDING_SEND_STALE_MS = 15 * 60 * 1000;
 
-function resolveWebAppOrigin(env: WorkerEnv): string | null {
+export function resolveWebAppOrigin(env: WorkerEnv): string | null {
   const trimmed = (env.WEB_APP_ORIGIN?.trim() ?? '').replace(/\/+$/, '');
   return /^https:\/\//i.test(trimmed) ? trimmed : null;
 }
