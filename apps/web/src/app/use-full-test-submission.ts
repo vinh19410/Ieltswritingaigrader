@@ -78,7 +78,7 @@ export function useFullTestSubmission({
     const { hasSignedOut, hasLeft, notifyResult, notifyError } = trackSubmission();
     try {
       const { data, quota } = await submitFullTestForGrading(task1Payload, task2Payload);
-      queryClient.invalidateQueries({ queryKey: ["tracking", "progress"] });
+      queryClient.invalidateQueries({ queryKey: ["tracking"] });
       queryClient.invalidateQueries({ queryKey: ["quota"] });
       if (hasSignedOut()) return;
 

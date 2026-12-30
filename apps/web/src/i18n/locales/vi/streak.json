@@ -1,0 +1,53 @@
+{
+  "label": "Chuỗi tuần viết",
+  "loading": "Đang tải chuỗi tuần…",
+  "error": "Không tải được chuỗi tuần.",
+  "unit": "tuần liên tiếp",
+  "kept": {
+    "title": "Tuần này đã xong, lửa đang cháy",
+    "cat": "Mèo Cam rực lửa"
+  },
+  "open": {
+    "title": "Viết 1 bài tuần này để giữ chuỗi",
+    "lastDay": "Ngày cuối để giữ chuỗi {{count}} tuần",
+    "timeLeft": "Còn {{count}} ngày, hạn hết Chủ nhật.",
+    "timeLeftToday": "Hạn đến hết hôm nay, Chủ nhật.",
+    "catAsleep": "Mèo Cam đang ngủ, lửa chưa cháy",
+    "catWaiting": "Mèo Cam đang đợi, lửa chưa cháy"
+  },
+  "lost": {
+    "title": "Viết 1 bài để nhóm lại lửa",
+    "previous": "Chuỗi trước dài {{count}} tuần.",
+    "record": "Kỷ lục {{count}} tuần vẫn được giữ."
+  },
+  "first": {
+    "title": "Viết 1 bài để thắp lửa",
+    "description": "Mỗi tuần viết 1 bài là chuỗi dài thêm 1 tuần."
+  },
+  "record": {
+    "longest": "Đây là chuỗi dài nhất của bạn.",
+    "oneMore": "Thêm 1 tuần nữa là bằng kỷ lục {{count}} tuần.",
+    "best": "Kỷ lục của bạn: {{count}} tuần.",
+    "new": "Kỷ lục mới của bạn!",
+    "keepGoing": "Tuần sau viết tiếp để chuỗi dài thêm."
+  },
+  "rule": "Tính bài đủ {{task1}} từ (Task 1) hoặc {{task2}} từ (Task 2).",
+  "write": "Viết bài tuần này",
+  "weeks": {
+    "label": "{{count}} tuần gần nhất",
+    "thisWeek": "Tuần này",
+    "from": "Tuần từ {{date}}",
+    "done": "{{week}}: đã viết",
+    "missed": "{{week}}: chưa viết"
+  },
+  "badge": "Chuỗi {{count}} tuần",
+  "badgeDone": "Chuỗi {{count}} tuần, tuần này đã viết",
+  "badgeOpen": "Chuỗi {{count}} tuần, tuần này chưa viết",
+  "celebration": {
+    "again": "Lửa đã cháy lại",
+    "againDescription": "Tuần đầu tiên của chuỗi mới.",
+    "first": "Lửa đã được thắp",
+    "action": "Xem kết quả chấm"
+  },
+  "notCounted": "Tuần này chưa có bài nào được tính vào chuỗi. Bài cần từ {{task1}} từ (Task 1) hoặc {{task2}} từ (Task 2)."
+}

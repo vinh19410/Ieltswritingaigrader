@@ -197,6 +197,11 @@ const SCREENS: Record<string, Screen[]> = {
   ],
   questions: [
     { name: 'questions-task2', path: '/questions', devices: WITH_PORTRAIT, arrange: (page) => page.getByRole('tab', { name: 'Task 2' }).click() },
+    { name: 'streak-kept', path: '/questions', state: STATES.streakKept, devices: WITH_PORTRAIT },
+    { name: 'streak-lost', path: '/questions', state: STATES.streakLost },
+    { name: 'streak-never-started', path: '/questions', state: STATES.streakNeverStarted },
+    { name: 'streak-last-day', path: '/questions', state: STATES.streakLastDay },
+    { name: 'streak-unavailable', path: '/questions', state: STATES.streakUnavailable },
     { name: 'questions-task1', path: '/questions', arrange: (page) => page.getByRole('tab', { name: 'Task 1' }).click() },
     { name: 'questions-custom', path: '/questions?tab=custom' },
     { name: 'questions-full-test', path: '/questions?tab=full-test' },
@@ -257,6 +262,36 @@ const SCREENS: Record<string, Screen[]> = {
   results: [
     { name: 'results-task1', path: '/questions', arrange: (page, device) => gradeEssay(page, device, TASK1_ROOM, TASK1_SECTIONS) },
     { name: 'results-task2', path: '/questions', arrange: (page, device) => gradeEssay(page, device, TASK2_ROOM, TASK2_SECTIONS) },
+    {
+      name: 'streak-celebration',
+      path: '/questions',
+      state: STATES.streakKept,
+      viewportOnly: true,
+      arrange: async (page, device) => {
+        await withWritingWidth(page, device, async () => {
+          await page.goto(TASK2_ROOM);
+          await writeEssay(page, TASK2_SECTIONS);
+          await click(page, 'Chấm điểm');
+          await expect(page.getByRole('dialog', { name: /5 tuần liên tiếp/ })).toBeVisible();
+        });
+      },
+    },
+    {
+      name: 'streak-after-celebration',
+      path: '/questions',
+      state: STATES.streakKept,
+      viewportOnly: true,
+      arrange: async (page, device) => {
+        await withWritingWidth(page, device, async () => {
+          await page.goto(TASK2_ROOM);
+          await writeEssay(page, TASK2_SECTIONS);
+          await click(page, 'Chấm điểm');
+          await click(page, 'Xem kết quả chấm');
+          await expect(page.getByRole('dialog')).toHaveCount(0);
+          await expect(page.getByText('Chuỗi 5 tuần', { exact: true })).toBeVisible();
+        });
+      },
+    },
     { name: 'results-empty', path: '/results' },
     { name: 'submission-task1', path: TASK1_DETAIL },
     { name: 'submission-task2-errors', path: TASK2_DETAIL, viewportOnly: true, arrange: jumpTo('Lỗi') },

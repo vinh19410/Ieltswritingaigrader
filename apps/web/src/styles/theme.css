@@ -51,6 +51,19 @@
   --pen: #d61f2c;
   --paper-grid: #e6e9fb;
 
+  /* The weekly streak: night until the week is kept, embers after. The same in both themes. */
+  --streak-foreground: #ffffff;
+  --streak-night: #1e1b4b;
+  --streak-night-soft: #c7d2fe;
+  --streak-night-line: #818cf8;
+  --streak-ember: #2a0d08;
+  --streak-ember-soft: #fed7aa;
+  --streak-ember-line: #c2410c;
+  --streak-flame: #ea580c;
+  --streak-glow: rgba(255, 122, 16, 0.6);
+  --streak-accent: #ffd93d;
+  --streak-accent-foreground: #431407;
+
   /* The four IELTS criteria. */
   --criterion-tr-soft: #eff6ff;
   --criterion-tr-active: #dbeafe;
@@ -143,6 +156,19 @@
   /* Red pen on squared paper, in the lessons. */
   --pen: #fb7185;
   --paper-grid: #1b2541;
+
+  /* The weekly streak: night until the week is kept, embers after. The same in both themes. */
+  --streak-foreground: #ffffff;
+  --streak-night: #1e1b4b;
+  --streak-night-soft: #c7d2fe;
+  --streak-night-line: #818cf8;
+  --streak-ember: #2a0d08;
+  --streak-ember-soft: #fed7aa;
+  --streak-ember-line: #c2410c;
+  --streak-flame: #ea580c;
+  --streak-glow: rgba(255, 122, 16, 0.6);
+  --streak-accent: #ffd93d;
+  --streak-accent-foreground: #431407;
 
   /* The four IELTS criteria. */
   --criterion-tr-soft: rgba(37, 99, 235, 0.18);
@@ -240,6 +266,17 @@
   --color-danger-soft-foreground: var(--danger-soft-foreground);
   --color-pen: var(--pen);
   --color-paper-grid: var(--paper-grid);
+  --color-streak-foreground: var(--streak-foreground);
+  --color-streak-night: var(--streak-night);
+  --color-streak-night-soft: var(--streak-night-soft);
+  --color-streak-night-line: var(--streak-night-line);
+  --color-streak-ember: var(--streak-ember);
+  --color-streak-ember-soft: var(--streak-ember-soft);
+  --color-streak-ember-line: var(--streak-ember-line);
+  --color-streak-flame: var(--streak-flame);
+  --color-streak-glow: var(--streak-glow);
+  --color-streak-accent: var(--streak-accent);
+  --color-streak-accent-foreground: var(--streak-accent-foreground);
   --color-criterion-tr-soft: var(--criterion-tr-soft);
   --color-criterion-tr-active: var(--criterion-tr-active);
   --color-criterion-tr-border: var(--criterion-tr-border);

@@ -1,6 +1,6 @@
 # Mascot Guide — Mèo Cam
 
-Last updated: 2026-10-15
+Last updated: 2026-12-30
 
 Mèo Cam is the official WriteBuddy mascot for TikTok, Facebook Reels and other social content. It replaces the earlier pencil "Buddy" draft and the template parrot used in the 2026-10-14 TikTok.
 
@@ -49,7 +49,25 @@ All poses share one 300x380 viewBox with the feet at y≈350, so a scene can swa
 
 Lip-sync mouths (`mouth` option, best with `talk` in the bust crop): `rest` (silence), `a` (a ă â), `e` (e ê i y), `o` (o ô ơ u ư), `m` (m b p).
 
-## Files
+## 3D version (web app)
+
+The web app shows Mèo Cam as a 3D character. The model is built by code in `scripts/mascot/` and rendered ahead of time to animated WebP with a transparent background, so learners download no 3D library.
+
+| Pose | Motion | Where |
+| --- | --- | --- |
+| `neutral` | Breathes, blinks, wags the tail | Default |
+| `cheer` | Hops with both paws up, stars twinkle | Results, end of onboarding, payment received |
+| `point` | Waves the red pen while talking | Landing page, empty screens |
+| `strict` | Frowns and taps the pen | Full Test rules |
+| `sleep` | Nods, Zs float up | Weekly streak card while this week has no essay |
+| `fire` | Stands in flames, one paw raised | Weekly streak card once this week is kept, and the full-screen celebration |
+| `flame` | The flames without the cat, still picture only | Streak badge in the sidebar and above a result |
+
+- The component is `apps/web/src/app/components/meo-cam.tsx`. From 96px it shows the whole body, below that only the head and shoulders.
+- In the app each loop plays twice (four seconds) and then rests; only `fire` keeps burning. With reduced motion a still picture is shown instead.
+- Rebuild the app pictures after changing the model: `scripts/mascot/build-mascot-pictures.sh`.
+
+## Files (flat version, for videos)
 
 Source and exports live in `assets/brand/mascot/meo-cam/`. Note that `assets/` is gitignored, so these files exist only on the local machine.
 
@@ -98,7 +116,7 @@ Both use headless Google Chrome for PNGs (`CHROME_BIN` overrides the macOS defau
 ## Don't
 
 - Do not recolor the fur, and never make the cat blue.
-- Do not drop the glasses or redraw the cat in another style (3D, anime, AI renders) without agreeing on it first.
+- Do not drop the glasses or redraw the cat in another style than the flat drawing and the 3D model above (anime, AI renders) without agreeing on it first.
 - Do not stretch the proportions or rotate the whole character more than ±15°.
 - Do not have Mèo Cam mock learners or teachers; it is strict with errors, not with people.
 - Do not invent product claims in the mascot's lines; use only verified claims from the content fact sheets.

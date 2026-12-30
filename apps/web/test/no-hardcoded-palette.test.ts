@@ -8,7 +8,6 @@ const SRC = join(import.meta.dirname, "../src");
 /** Files that may name colours themselves, and why. */
 const EXEMPT: [pattern: RegExp, reason: string][] = [
   [/^app\/components\/maintenance-/, "shown when the app is down; carries its own light and dark colours"],
-  [/^app\/components\/meo-cam\.tsx$/, "drawing with fixed brand colours"],
   [/^app\/components\/writebuddy-logo\.tsx$/, "logo with fixed brand colours"],
   [/^app\/components\/grading-band-color\.ts$/, "one scale from red to green for band scores"],
   [/^app\/components\/figma\//, "generated helper"],

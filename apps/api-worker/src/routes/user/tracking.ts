@@ -12,6 +12,7 @@ import { userProgressStats } from '@writebuddy/db-d1';
 import { createAuthMiddleware } from '../../middleware/auth';
 import { safeParseJsonObject } from '../../services/grading-payload-mapper';
 import { getUserSettings } from '../../services/user-settings-service';
+import { getWritingStreak } from '../../services/writing-streak-service';
 import type { AppEnv, WorkerDeps } from '../../types';
 import { requireUserId } from './request-helpers';
 
@@ -114,6 +115,11 @@ export function createTrackingRoutes(deps?: WorkerDeps): Hono<AppEnv> {
     };
 
     return c.json(response, 200);
+  });
+
+  router.get('/tracking/streak', auth, async (c) => {
+    const now = deps?.now ? deps.now() : new Date();
+    return c.json(await getWritingStreak(c.get('db'), requireUserId(c), now), 200);
   });
 
   return router;

@@ -1,0 +1,64 @@
+{
+  "label": "Weekly writing streak",
+  "loading": "Loading your streak…",
+  "error": "Your streak could not be loaded.",
+  "unit_one": "week in a row",
+  "unit_other": "weeks in a row",
+  "kept": {
+    "title": "This week is done, the fire is burning",
+    "cat": "Mèo Cam on fire"
+  },
+  "open": {
+    "title": "Write 1 essay this week to keep your streak",
+    "lastDay_one": "Last day to keep your {{count}}-week streak",
+    "lastDay_other": "Last day to keep your {{count}}-week streak",
+    "timeLeft_one": "{{count}} day left, until the end of Sunday.",
+    "timeLeft_other": "{{count}} days left, until the end of Sunday.",
+    "timeLeftToday": "You have until the end of today, Sunday.",
+    "catAsleep": "Mèo Cam is asleep, the fire is out",
+    "catWaiting": "Mèo Cam is waiting, the fire is out"
+  },
+  "lost": {
+    "title": "Write 1 essay to light the fire again",
+    "previous_one": "Your last streak was {{count}} week.",
+    "previous_other": "Your last streak was {{count}} weeks.",
+    "record_one": "Your record of {{count}} week still stands.",
+    "record_other": "Your record of {{count}} weeks still stands."
+  },
+  "first": {
+    "title": "Write 1 essay to light the fire",
+    "description": "One essay a week makes your streak a week longer."
+  },
+  "record": {
+    "longest": "This is your longest streak.",
+    "oneMore_one": "One more week equals your record of {{count}} week.",
+    "oneMore_other": "One more week equals your record of {{count}} weeks.",
+    "best_one": "Your record: {{count}} week.",
+    "best_other": "Your record: {{count}} weeks.",
+    "new": "Your new record!",
+    "keepGoing": "Write again next week to make it longer."
+  },
+  "rule": "Counts essays of at least {{task1}} words (Task 1) or {{task2}} words (Task 2).",
+  "write": "Write this week's essay",
+  "weeks": {
+    "label_one": "Last {{count}} week",
+    "label_other": "Last {{count}} weeks",
+    "thisWeek": "This week",
+    "from": "Week of {{date}}",
+    "done": "{{week}}: written",
+    "missed": "{{week}}: not written"
+  },
+  "badge_one": "{{count}}-week streak",
+  "badge_other": "{{count}}-week streak",
+  "badgeDone_one": "{{count}}-week streak, this week written",
+  "badgeDone_other": "{{count}}-week streak, this week written",
+  "badgeOpen_one": "{{count}}-week streak, this week not written yet",
+  "badgeOpen_other": "{{count}}-week streak, this week not written yet",
+  "celebration": {
+    "again": "The fire is back",
+    "againDescription": "The first week of a new streak.",
+    "first": "The fire is lit",
+    "action": "See your results"
+  },
+  "notCounted": "No essay has counted towards your streak this week. It needs at least {{task1}} words (Task 1) or {{task2}} words (Task 2)."
+}

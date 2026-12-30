@@ -5,6 +5,7 @@ import { EmptyState } from "../../app/components/empty-state";
 import { GradingResults } from "../../app/components/GradingResults";
 import { QuotaUsageBanner } from "../../app/components/quota-usage-banner";
 import { ResultsBackButton } from "../../app/components/results-back-button";
+import { StreakResult } from "../../app/components/streak/streak-result";
 import { Button } from "../../app/components/ui/button";
 import { getRevisionDestination } from "../../app/revision-flow";
 
@@ -42,7 +43,10 @@ function ResultsRoute() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4">
-      <ResultsBackButton fallbackTo="/questions" />
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <ResultsBackButton fallbackTo="/questions" />
+        <StreakResult submissionIds={[gradingResult.submissionId]} />
+      </div>
       {quotaInfo && <QuotaUsageBanner quota={quotaInfo} />}
       <GradingResults
         result={gradingResult}

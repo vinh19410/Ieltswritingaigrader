@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { SAMPLE_TASK1_ESSAY } from './helpers/full-test-mock-routes';
+import { MOCK_TASK2_QUESTION, SAMPLE_TASK1_ESSAY } from './helpers/full-test-mock-routes';
 import {
   FIXED_NOW,
   installUiMocks,
   PREMIUM_SUBSCRIPTION,
   STATES,
+  TASK2_ESSAY,
   TASK2_GRADING,
   type MockOverrides,
   type MockReply,
@@ -213,4 +214,50 @@ test('signing in opens the page that asked for it', async ({ page }) => {
   await expect(page).toHaveURL(/\/submissions$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Lịch sử bài nộp' })).toBeVisible();
   await expect(page.locator('a[href^="/submissions/"]').first()).toBeVisible();
+});
+
+test.describe('weekly streak', () => {
+  const sendEssay = async (page: Page) => {
+    await page.locator('main textarea').first().fill(TASK2_ESSAY);
+    await page.getByRole('button', { name: 'Chấm điểm' }).first().click();
+    await expect(page).toHaveURL(/\/results$/);
+  };
+
+  test('asks for an essay, then celebrates the one that keeps the week, once', async ({ page }) => {
+    const streak: MockReply = { ...STATES.streakLastDay['GET /tracking/streak'] };
+    await open(page, '/questions', { 'GET /tracking/streak': streak });
+    const card = page.getByRole('region', { name: 'Chuỗi tuần viết' });
+    await expect(card).toContainText('Ngày cuối để giữ chuỗi 4 tuần');
+
+    // Leads to the questions below, for the keyboard as well.
+    await card.getByRole('button', { name: 'Viết bài tuần này' }).click();
+    await expect(page.getByRole('tab', { name: 'Task 2' })).toBeInViewport();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('tab', { selected: true })).toBeFocused();
+
+    await page.getByRole('tab', { name: 'Task 2' }).click();
+    await page.getByRole('button', { name: /Bắt đầu viết/ }).first().click();
+    change(streak, STATES.streakKept['GET /tracking/streak']);
+    await sendEssay(page);
+    const celebration = page.getByRole('dialog', { name: /5 tuần liên tiếp/ });
+    await expect(celebration).toBeVisible();
+    await expect(celebration.getByRole('button', { name: 'Xem kết quả chấm' })).toBeFocused();
+    await celebration.getByRole('button', { name: 'Xem kết quả chấm' }).click();
+    await expect(celebration).toBeHidden();
+    await expect(page.getByText('Chuỗi 5 tuần', { exact: true })).toBeVisible();
+
+    await page.goto(`/submit/${MOCK_TASK2_QUESTION.id}`);
+    await sendEssay(page);
+    await expect(page.getByText('Chuỗi 5 tuần', { exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('leaves the questions and the result usable when it cannot be loaded', async ({ page }) => {
+    await open(page, '/questions', STATES.streakUnavailable);
+    await expect(page.getByText('Không tải được chuỗi tuần.')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Bắt đầu viết/ }).first()).toBeVisible();
+    await page.goto(`/submit/${MOCK_TASK2_QUESTION.id}`);
+    await sendEssay(page);
+    await expect(page.getByText('Nhận xét theo tiêu chí').first()).toBeVisible();
+  });
 });

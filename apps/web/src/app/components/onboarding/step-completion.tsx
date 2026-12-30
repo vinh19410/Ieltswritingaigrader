@@ -25,7 +25,7 @@ export function StepCompletion({
   return (
     <div className="space-y-6">
       <div className="flex flex-col items-center gap-3 text-center">
-        <MeoCam pose="cheer" size={64} />
+        <MeoCam pose="cheer" size={112} />
         <StepHeading title={t("completion.title")} description={t("completion.subtitle")} />
       </div>
 

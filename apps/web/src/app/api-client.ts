@@ -1,4 +1,4 @@
-import type { WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackItem, AdminFeedbackListResponse, FeedbackStatus, AdminUsersListResponse, AdminUserDetail, UsageStatsResponse, AdminWritingQuestionsListQuery, AdminWritingQuestionResponse, AdminWritingQuestionsListResponse, AdminWritingQuestionCreate, AdminWritingQuestionUpdate, AdminQuestionUploadImageResponse, WritingQuestionStatus, AdminWritingGuidePatch, AdminWritingGuideSurfaceResponse, AdminCollocationsPatch, AdminCollocationsSurfaceResponse, AdminSampleEssayPatch, AdminSampleEssaySurfaceResponse } from '@writebuddy/contracts'
+import type { WritingStreakResponse, WritingQuestionsListResponse, WritingQuestionResponse, WritingGuideResponse, EssaySubmission, FileGradingResponse, GradingResponse, GradingRewriteResponse, FullTestGradingSubmitResponse, PaginatedResponse, SubmissionListItem, SubmissionDetail, TrackingProgressResponse, UserSettings, UpdateUserSettingsRequest, OnboardingStatus, EntryTestResponse, CompleteOnboardingRequest, LeaderboardQuery, LeaderboardResponse, CreateOrderRequest, CreateOrderResponse, OrderStatusResponse, SubscriptionResponse, TransactionResponse, CollocationSuggestionsResponse, SampleEssayResponse, SubmissionShareState, SharedSubmission, ShareComment, ShareCommentList, CreateShareComment, UpdateShareComment, CreateFeedbackRequest, CreateFeedbackResponse, AdminMeResponse, AdminFeedbackItem, AdminFeedbackListResponse, FeedbackStatus, AdminUsersListResponse, AdminUserDetail, UsageStatsResponse, AdminWritingQuestionsListQuery, AdminWritingQuestionResponse, AdminWritingQuestionsListResponse, AdminWritingQuestionCreate, AdminWritingQuestionUpdate, AdminQuestionUploadImageResponse, WritingQuestionStatus, AdminWritingGuidePatch, AdminWritingGuideSurfaceResponse, AdminCollocationsPatch, AdminCollocationsSurfaceResponse, AdminSampleEssayPatch, AdminSampleEssaySurfaceResponse } from '@writebuddy/contracts'
 import { authTokenStore } from './auth/auth-token-store'
 import { buildSignInRedirectHref } from './auth-sign-in-redirect'
 import {
@@ -437,6 +437,16 @@ export async function fetchTrackingProgress(options: FetchOptions = {}): Promise
     const err = await res.json().catch(() => ({}))
     throw new Error((err as { message?: string }).message ?? `API error: ${res.status}`)
   }
+  return res.json()
+}
+
+export async function fetchWritingStreak(options: FetchOptions = {}): Promise<WritingStreakResponse> {
+  const authHeaders = await getAuthHeaders()
+  const res = await authFetch(`${API_BASE_URL}/tracking/streak`, {
+    headers: authHeaders,
+    signal: options.signal,
+  })
+  if (!res.ok) throw new Error(`API error: ${res.status}`)
   return res.json()
 }
 

@@ -21,6 +21,7 @@ import { isLeaderboardEnabled } from "../leaderboard-flag";
 import { userSettingsQueryOptions, quotaQueryOptions, trackingProgressQueryOptions } from "../server-state-query-options";
 import { AccountMenu } from "./account-menu";
 import { GlobalFeedbackButton } from "./global-feedback-button";
+import { StreakChip } from "./streak/streak-badge";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import {
@@ -98,6 +99,7 @@ export function AppSidebarMenu({
           <p className="truncate text-sm leading-5 font-semibold">{t("brand.name")}</p>
           <p className="truncate text-xs text-muted-foreground">{t("brand.tagline")}</p>
         </div>
+        <StreakChip className="group-data-[collapsible=icon]:hidden" />
         <SidebarTrigger className="size-8 shrink-0" />
       </SidebarHeader>
 

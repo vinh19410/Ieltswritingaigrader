@@ -18,6 +18,7 @@ import enBilling from './locales/en/billing.json'
 import enLanding from './locales/en/landing.json'
 import enAccount from './locales/en/account.json'
 import enLearn from './locales/en/learn.json'
+import enStreak from './locales/en/streak.json'
 import viCommon from './locales/vi/common.json'
 import viNav from './locales/vi/nav.json'
 import viOnboarding from './locales/vi/onboarding.json'
@@ -35,6 +36,7 @@ import viBilling from './locales/vi/billing.json'
 import viLanding from './locales/vi/landing.json'
 import viAccount from './locales/vi/account.json'
 import viLearn from './locales/vi/learn.json'
+import viStreak from './locales/vi/streak.json'
 
 /** Screen readers and the browser's translate prompt read the page language from <html lang>. */
 function syncDocumentLanguage(language: string) {
@@ -51,8 +53,8 @@ i18n
   .use(initReactI18next)
   .init({
     resources: {
-      en: { common: enCommon, nav: enNav, onboarding: enOnboarding, tracking: enTracking, submission: enSubmission, auth: enAuth, maintenance: enMaintenance, shell: enShell, questions: enQuestions, studio: enStudio, results: enResults, exam: enExam, progress: enProgress, billing: enBilling, landing: enLanding, account: enAccount, learn: enLearn },
-      vi: { common: viCommon, nav: viNav, onboarding: viOnboarding, tracking: viTracking, submission: viSubmission, auth: viAuth, maintenance: viMaintenance, shell: viShell, questions: viQuestions, studio: viStudio, results: viResults, exam: viExam, progress: viProgress, billing: viBilling, landing: viLanding, account: viAccount, learn: viLearn },
+      en: { common: enCommon, nav: enNav, onboarding: enOnboarding, tracking: enTracking, submission: enSubmission, auth: enAuth, maintenance: enMaintenance, shell: enShell, questions: enQuestions, studio: enStudio, results: enResults, exam: enExam, progress: enProgress, billing: enBilling, landing: enLanding, account: enAccount, learn: enLearn, streak: enStreak },
+      vi: { common: viCommon, nav: viNav, onboarding: viOnboarding, tracking: viTracking, submission: viSubmission, auth: viAuth, maintenance: viMaintenance, shell: viShell, questions: viQuestions, studio: viStudio, results: viResults, exam: viExam, progress: viProgress, billing: viBilling, landing: viLanding, account: viAccount, learn: viLearn, streak: viStreak },
     },
     defaultNS: 'common',
     fallbackLng: 'en',

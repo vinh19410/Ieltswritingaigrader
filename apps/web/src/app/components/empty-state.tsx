@@ -92,7 +92,7 @@ export function EmptyState({
 }) {
   return (
     <StatePanel
-      visual={<MeoCam pose={pose} size={64} />}
+      visual={<MeoCam pose={pose} size={112} />}
       title={title}
       description={description}
       action={action}
