@@ -69,6 +69,8 @@ const CRITERIA = ["tr", "cc", "lr", "gra"];
 const SOFT_FAMILIES = ["brand", "mascot", "success", "warning", "danger"];
 
 const TEXT_PAIRS: Array<[foreground: string, background: string]> = [
+  ["pen", "card"],
+  ["pen", "danger-soft"],
   ["foreground", "background"],
   ["foreground", "card"],
   ["card-foreground", "card"],
