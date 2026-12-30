@@ -1,0 +1,74 @@
+/* Squared exercise paper with its red margin line. */
+.learn-paper {
+  --margin-line: 28px;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 22px 18px 22px calc(var(--margin-line) + 14px);
+  background-color: var(--card);
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent calc(var(--margin-line) - 1px),
+      var(--pen) calc(var(--margin-line) - 1px),
+      var(--pen) calc(var(--margin-line) + 0.5px),
+      transparent calc(var(--margin-line) + 0.5px)
+    ),
+    linear-gradient(var(--paper-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--paper-grid) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px, 24px 24px;
+  box-shadow: var(--elevation-md);
+}
+
+@media (min-width: 40rem) {
+  .learn-paper {
+    --margin-line: 48px;
+    padding: 28px 32px 28px calc(var(--margin-line) + 24px);
+  }
+}
+
+/* A part of a text the learner can tap to read what was written about it. */
+.learn-mark {
+  padding: 0.15em 0.08em;
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  text-decoration: underline wavy var(--pen) 2px;
+  text-underline-offset: 0.24em;
+  cursor: pointer;
+}
+
+.learn-mark:hover,
+.learn-mark[aria-pressed='true'] {
+  background: var(--danger-soft);
+}
+
+.learn-mark:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.learn-mark[data-tone='good'] {
+  text-decoration: underline solid var(--success-soft-foreground) 2px;
+}
+
+.learn-mark[data-tone='good']:hover,
+.learn-mark[data-tone='good'][aria-pressed='true'] {
+  background: var(--success-soft);
+}
+
+.learn-mark sup {
+  margin-left: 3px;
+  color: var(--pen);
+  font: 400 0.52em/1 var(--font-hand);
+}
+
+.learn-pop {
+  animation: learn-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@keyframes learn-pop {
+  from {
+    transform: scale(0.85);
+    opacity: 0.3;
+  }
+}

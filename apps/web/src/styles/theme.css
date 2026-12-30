@@ -47,6 +47,10 @@
   --danger-soft-border: #fecaca;
   --danger-soft-foreground: #b91c1c;
 
+  /* Red pen on squared paper, in the lessons. */
+  --pen: #d61f2c;
+  --paper-grid: #e6e9fb;
+
   /* The weekly streak: night until the week is kept, embers after. The same in both themes. */
   --streak-foreground: #ffffff;
   --streak-night: #1e1b4b;
@@ -149,6 +153,10 @@
   --danger-soft-border: rgba(248, 113, 113, 0.38);
   --danger-soft-foreground: #fca5a5;
 
+  /* Red pen on squared paper, in the lessons. */
+  --pen: #fb7185;
+  --paper-grid: #1b2541;
+
   /* The weekly streak: night until the week is kept, embers after. The same in both themes. */
   --streak-foreground: #ffffff;
   --streak-night: #1e1b4b;
@@ -212,6 +220,7 @@
 @theme {
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: Georgia, "Times New Roman", "Noto Serif", serif;
+  --font-hand: "Patrick Hand", "Comic Sans MS", cursive;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -255,6 +264,8 @@
   --color-danger-soft: var(--danger-soft);
   --color-danger-soft-border: var(--danger-soft-border);
   --color-danger-soft-foreground: var(--danger-soft-foreground);
+  --color-pen: var(--pen);
+  --color-paper-grid: var(--paper-grid);
   --color-streak-foreground: var(--streak-foreground);
   --color-streak-night: var(--streak-night);
   --color-streak-night-soft: var(--streak-night-soft);

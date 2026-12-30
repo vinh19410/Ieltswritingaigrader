@@ -10,6 +10,13 @@
 - Màn hình trống và bước cuối của onboarding hiện cả thân mèo, cỡ 112px thay cho 64px.
 - Model 3D nằm ở `scripts/mascot`; cách render lại: [mascot guide](./mascot-guide.md#3d-version-web-app).
 
+## 2026-12-30 (issue #370 — chưa phát hành)
+
+- **Thêm mục "Học viết" (Beta)** (`apps/web`, `apps/api-worker`): Module 1 với 6 bài học tương tác và 2 bài chấm. Bài sau mở khi bài trước xong. Nội dung bài học chỉ có tiếng Việt, giao diện có cả hai ngôn ngữ.
+- **Bài chấm dùng chung lượt chấm trong ngày.** Mỗi draft tốn một lượt. Chấm lỗi thì trả lại lượt, gửi trùng không tốn thêm. AI chỉ gạch chỗ sai và gợi ý, không đưa câu sửa sẵn.
+- **Nhắc học qua email** vào giờ học viên chọn của ngày hôm sau, mỗi lần chọn một email. Cần `EMAIL_FROM` và `WEB_APP_ORIGIN`.
+- **Cần làm khi phát hành:** migration `0002_learn_module.sql` chỉ thêm bảng mới, nên bản Worker cũ vẫn chạy được sau khi migrate. Không có cờ ẩn: deploy production tới sẽ hiện mục này cho mọi người.
+
 ## 2026-12-30 (issue #368 — chưa phát hành)
 
 - **Học viên chọn được cách viết bài trong phòng viết** (`apps/web`): "Từng phần" (bốn ô như trước, mặc định) hoặc "Tự do" (một ô, gõ liền mạch). Lựa chọn được nhớ trên trình duyệt đó. API không đổi.

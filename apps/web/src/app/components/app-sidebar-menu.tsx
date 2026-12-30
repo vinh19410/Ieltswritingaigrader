@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   ClipboardList,
   Crown,
+  GraduationCap,
   History,
   ListChecks,
   TrendingUp,
@@ -21,6 +22,7 @@ import { userSettingsQueryOptions, quotaQueryOptions, trackingProgressQueryOptio
 import { AccountMenu } from "./account-menu";
 import { GlobalFeedbackButton } from "./global-feedback-button";
 import { StreakChip } from "./streak/streak-badge";
+import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import {
   Sidebar,
@@ -43,7 +45,9 @@ export type { AppSection } from "../app-section-routes";
 const navigationItems: {
   value: AppSection;
   icon: ComponentType<{ className?: string }>;
+  isBeta?: boolean;
 }[] = [
+  { value: "learn", icon: GraduationCap, isBeta: true },
   { value: "questions", icon: ListChecks },
   { value: "full-test", icon: ClipboardList },
   { value: "tracking", icon: TrendingUp },
@@ -106,14 +110,14 @@ export function AppSidebarMenu({
           <SidebarGroupContent>
             <nav aria-label={t("sidebar.workspace")}>
               <SidebarMenu>
-                {visibleItems.map(({ value, icon: Icon }) => {
+                {visibleItems.map(({ value, icon: Icon, isBeta }) => {
                   const isActive = activeSection === value;
 
                   return (
                     <SidebarMenuItem key={value}>
                       <SidebarMenuButton
                         type="button"
-                        tooltip={t(`items.${value}.label`)}
+                        tooltip={isBeta ? `${t(`items.${value}.label`)} (${t("beta")})` : t(`items.${value}.label`)}
                         isActive={isActive}
                         aria-current={isActive ? "page" : undefined}
                         onClick={() => {
@@ -124,6 +128,9 @@ export function AppSidebarMenu({
                       >
                         <Icon aria-hidden="true" />
                         <span>{t(`items.${value}.label`)}</span>
+                        {isBeta ? (
+                          <Badge variant="brand" className="group-data-[collapsible=icon]:hidden">{t("beta")}</Badge>
+                        ) : null}
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   );

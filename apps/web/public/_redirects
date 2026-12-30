@@ -8,6 +8,8 @@
 /full-test / 200
 /full-test/results / 200
 /leaderboard / 200
+/learn / 200
+/learn/* / 200
 /maintenance / 200
 /onboarding / 200
 /plans / 200

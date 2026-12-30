@@ -14,7 +14,7 @@ import { app } from '../src/index';
 const NOW = toUtcIso24('2026-12-19T12:00:00.000Z');
 
 describe('Gate 0 D1 POC on workerd', () => {
-  it('1. applies all migrations cleanly with 32 STRICT domain tables and healthy Hono endpoints', async () => {
+  it('1. applies all migrations cleanly with 36 STRICT domain tables and healthy Hono endpoints', async () => {
     const { results } = await env.DB.prepare('PRAGMA table_list').all<{
       name: string;
       type: string;
@@ -23,7 +23,7 @@ describe('Gate 0 D1 POC on workerd', () => {
     const userTables = results.filter(
       (r) => r.type === 'table' && !r.name.startsWith('sqlite_') && !r.name.startsWith('_cf_') && r.name !== 'd1_migrations',
     );
-    expect(userTables.length).toBe(32);
+    expect(userTables.length).toBe(36);
     expect(userTables.every((t) => t.strict === 1)).toBe(true);
 
     const healthRes = await app.request('/health', undefined, env);

@@ -10,4 +10,6 @@ export * from './sepay-webhook.schema.js';
 export * from './submission-rewrite-cache.js';
 export * from './wait-event.schema.js';
 export * from './vocabulary-prompt-builder.js';
+export * from './learn-draft-prompt-builder.js';
+export * from './learn-reminder-email-template.js';
 export * from './writing-streak.js';

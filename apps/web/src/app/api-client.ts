@@ -99,7 +99,7 @@ export async function reportMaintenance(res: Response): Promise<void> {
   }
 }
 
-async function authFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+export async function authFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const merged = {
     ...init,
     headers: { ...baseHeaders, ...init?.headers },

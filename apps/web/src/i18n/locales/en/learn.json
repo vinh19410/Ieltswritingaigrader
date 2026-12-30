@@ -1,0 +1,317 @@
+{
+  "loading": "Loading the course",
+  "continue": "Continue",
+  "timeLeft": "Time left",
+  "backToModule": "Back to the module",
+  "loadFailed": {
+    "title": "Could not load the course",
+    "text": "Check your connection and try again. Finished lessons are safe."
+  },
+  "steps": {
+    "1-1": "Lesson 1.1",
+    "1-2": "Lesson 1.2",
+    "1-3": "Lesson 1.3",
+    "1-4": "Lesson 1.4",
+    "c1": "Graded task 1",
+    "1-5": "Lesson 1.5",
+    "1-6": "Lesson 1.6",
+    "c2": "Graded task 2"
+  },
+  "criteria": {
+    "taskResponse": "Task Response",
+    "coherenceCohesion": "Coherence",
+    "lexicalResource": "Vocabulary",
+    "grammaticalRange": "Grammar"
+  },
+  "lesson": {
+    "name": "Lesson {{id}}",
+    "progress": "Lesson progress"
+  },
+  "marks": {
+    "label": "{{words}}: {{name}}, taught in Lesson {{lesson}}"
+  },
+  "home": {
+    "views": "Course views",
+    "moduleView": "Module 1",
+    "courseView": "Whole course",
+    "title": "Module 1: Academic sentences",
+    "lead": "6 lessons and 2 graded tasks, taught in Vietnamese. One sentence of yours stays with you and gets better in every lesson.",
+    "sentenceLabel": "The sentence of this module",
+    "yourSentence": "Your sentence",
+    "sampleSentence": "Sample sentence",
+    "marksLeft": "red marks left: {{count}}",
+    "noMarks": "no red marks",
+    "marksNote": "Each red mark is something to fix, and each lesson removes one. Tap a mark to read about it.",
+    "targetNote": "Same idea, with every phrase in the right place. Tap a phrase to see which lesson it comes from.",
+    "enter": "Go to {{step}}",
+    "showTarget": "See the Band 7.5 version",
+    "showOwn": "Back to the current sentence",
+    "path": "The way ahead",
+    "taskMarker": "task",
+    "done": "Done",
+    "next": "Up next",
+    "locked": "Opens after the step before"
+  },
+  "gate": {
+    "title": "The gate to Module 2",
+    "lead": "It opens when all four conditions are met.",
+    "open": "You have met all four conditions.",
+    "score": "Exercise score",
+    "submitted": "Graded tasks handed in",
+    "revised": "Graded tasks rewritten",
+    "grammar": "Grammar band",
+    "met": "Met",
+    "scoreHelp": "Do a lesson again to repair wrong answers. The score only goes up.",
+    "grammarHelp": "Rewrite Graded task 2 and hand it in again. Your best grammar band counts."
+  },
+  "complete": {
+    "badge": "Module 1 done",
+    "title": "The gate to Module 2 is open",
+    "bands": "Your graded tasks went from Band {{first}} to Band {{last}}, and you did the rewriting.",
+    "drafts": "You wrote and rewrote {{count}} drafts, all on your own.",
+    "moduleTwo": "Module 2, about Task 1, is still being written. Until then, try the five checks on a real question.",
+    "practise": "Pick a question to write"
+  },
+  "course": {
+    "title": "From one sentence to a full test",
+    "lead": "Module 1 is open as a trial. The next three modules are being written.",
+    "plan": "Study plan",
+    "pace": "How many steps a week?",
+    "paceOption": "{{count}} steps",
+    "finish": "Module 1 done by",
+    "band": "Measured band",
+    "noBand": "None yet, the graded tasks measure it",
+    "progress": "In progress, {{done}}/{{total}}",
+    "preparing": "In preparation",
+    "canDo": "You will be able to:"
+  },
+  "reminder": {
+    "title": "Remind you to go on tomorrow?",
+    "lead": "Pick a time and we send one email. Press again to cancel.",
+    "set": "An email goes out at {{time}}.",
+    "option": "{{hour}}:00",
+    "cancel": "Cancel reminder",
+    "failed": "The reminder was not saved. Please try again later."
+  },
+  "finish": {
+    "title": "Lesson {{id}} done",
+    "score": "You got {{right}}/{{total}} right on the first try.",
+    "cheatSheet": "What to remember",
+    "saving": "Saving the lesson…",
+    "saveFailed": {
+      "title": "The lesson was not saved",
+      "text": "Your answers are still on this device. Check your connection and try again."
+    }
+  },
+  "bet": {
+    "slider": "Your band",
+    "yourBand": "Your band",
+    "realBand": "The band of this sentence",
+    "youSaid": "You said {{band}}",
+    "settle": "Settle",
+    "tip": "Rare words do not mean a high band. Read closely before you settle.",
+    "tapNotes": "Faults in this sentence: {{count}}. Tap the underlined words.",
+    "exact": {
+      "title": "Spot on!",
+      "text": "The big words did not fool you."
+    },
+    "close": {
+      "title": "Close!",
+      "text": "Two examiners are often half a band apart too."
+    },
+    "tooHigh": {
+      "title": "Too high!",
+      "text": "Rare words used wrongly still cost marks, so this one gets only 5.5."
+    },
+    "tooLow": {
+      "title": "A bit harsh.",
+      "text": "The main idea still comes across, so this one gets 5.5."
+    }
+  },
+  "choices": {
+    "source": "Original",
+    "position": "{{current}}/{{total}}",
+    "streak": "{{count}} right in a row",
+    "right": "Right!",
+    "wrong": "Not quite.",
+    "next": "Next question",
+    "answerIs": "Answer: {{answer}}"
+  },
+  "review": {
+    "missedTitle": "Questions you missed before",
+    "missedLead": "Get one right this time and the old mistake is cleared.",
+    "warmUpTitle": "A quick warm-up",
+    "warmUpLead": "You have no mistakes to repair. Three quick ones to refresh your memory.",
+    "tip": "You have seen this one. Recall the reason before you choose."
+  },
+  "columns": {
+    "average": "Average",
+    "overall": "Overall band",
+    "tip": "Pull the Vocabulary column and watch the overall band. It moves slowly.",
+    "reached": {
+      "title": "Vocabulary has to reach {{band}}!",
+      "text": "Grammar is only at {{band}}, so Vocabulary has to carry it all. There is an easier way."
+    },
+    "showEasier": "Show the easier way",
+    "easier": {
+      "title": "Band {{band}} again, with no column above {{highest}}.",
+      "text": "Lifting several weak columns is easier than pushing Vocabulary alone to {{band}}."
+    }
+  },
+  "duel": {
+    "first": "Paragraph A",
+    "second": "Paragraph B",
+    "tip": "Do not count words. See whether the idea gets anywhere.",
+    "rightPick": "Yes, {{winner}} scores higher.",
+    "wrongPick": "Not quite, {{winner}} scores higher.",
+    "findReasons": "Now pick three reasons.",
+    "reasonsTitle": "Why does it score higher?",
+    "reasonsLead": "Pick exactly {{count}} reasons.",
+    "settle": "Settle {{picked}}/{{total}}",
+    "whyTitle": "What makes the difference?",
+    "whyLead": "Tap the underlined words to read the notes.",
+    "reasonsFound": "{{right}}/{{total}} reasons right."
+  },
+  "redPen": {
+    "timedIntro": "You have {{seconds}} seconds and {{strokes}} strokes of ink. The clock starts when you press start.",
+    "untimed": "Do it without the clock",
+    "start": "Start",
+    "ready": "Take a breath. Once it starts, skim the whole paragraph before you strike.",
+    "found": "Found {{found}}/{{total}}",
+    "ink": "Strokes left: {{count}}",
+    "tip": "Tap a faulty sentence to strike it out. A wrong strike costs ink.",
+    "wasted": "That one was fine. One stroke wasted.",
+    "hit": "Hit! Keep looking.",
+    "allFound": "You found them all!",
+    "inkLeft": "Strokes left in the pen: {{count}}.",
+    "someFound": "You found {{found}}/{{total}}.",
+    "missedShown": "The ones you missed are marked above."
+  },
+  "formula": {
+    "tapParts": "Tap each underlined part to read about it.",
+    "title": "The pattern",
+    "tip": "Remember the frame, not the sentence."
+  },
+  "order": {
+    "empty": "The pieces you pick go here",
+    "remove": "Remove piece: {{piece}}",
+    "check": "Check",
+    "tip": "Tap a piece to add it, tap again to take it out.",
+    "right": "A perfect fit.",
+    "wrong": "Compare it with the green sentence above."
+  },
+  "sentence": {
+    "tooShort": "Write at least {{count}} words.",
+    "notEnglish": "This sentence has to be in English.",
+    "unchanged": "The sentence is the same. Change something and check again.",
+    "stillMarked": "This mark is still there: {{name}}.",
+    "cleared": "Mark {{lesson}} is gone",
+    "marksLeft": "Red marks left: {{count}}",
+    "clean": "No red marks!",
+    "staysWithYou": "This sentence stays with you through the module. Each lesson removes one mark.",
+    "tapMarks": "Tap a red mark to see why.",
+    "nothingToMark": "Nothing left to underline!",
+    "better": "Your sentence is better now!",
+    "byYourself": "You fixed it yourself. We only did the underlining.",
+    "laterLessons": "No worries, there is a lesson for every mark.",
+    "bandUp": "Keep this up for the graded task.",
+    "seeResult": "See the result",
+    "alreadyClean": "Your sentence does not have this mark. Keep it as it is or make it better.",
+    "rewriteLabel": "Rewrite the sentence",
+    "writeLabel": "Your sentence",
+    "useSample": "Use the sample",
+    "keep": "Keep it and go on",
+    "free": "This step costs no grading. The marks follow simple rules and can be wrong.",
+    "check": "Show it to Mèo Cam",
+    "checkRewrite": "Check"
+  },
+  "selfCheck": {
+    "lastSentence": "And then what? If you can answer, this last sentence has more to say.",
+    "suspects": "Places to look at: {{count}}. Decide whether each is a mistake.",
+    "none": "Nothing found. Read it once more yourself.",
+    "nextPass": "Next pass",
+    "tip": "These are only suspicions. The decision is yours."
+  },
+  "draft": {
+    "gradingsLeft": "{{remaining}}/{{total}} gradings left",
+    "label": "Your writing",
+    "rules": "The rules",
+    "words": "{{count}} words, aim for {{range}}",
+    "submit": "Grade draft {{no}}",
+    "grading": "Grading…",
+    "showReport": "See the result of draft {{no}}",
+    "gradingNote": "The AI is reading, usually for less than half a minute. You can close the page: the result is saved.",
+    "rewriteTitle": "Draft {{no}}: fix it yourself",
+    "rewriteLead": "We show what is wrong. You do the rewriting.",
+    "issuesOf": "Underlined in draft {{no}}",
+    "fillParaphrases": "Rewrite all 5 questions before you hand this in.",
+    "tooShort": "The paragraph needs at least {{count}} words to be graded.",
+    "unchanged": "This is the same as the last draft. Change something before grading again.",
+    "failed": "This one could not be graded. Your writing is safe and no grading was used. Please try again.",
+    "unknown": "The connection dropped during grading. Your writing is safe. Wait a moment and try again: sending it twice costs nothing extra.",
+    "clock": {
+      "waiting": "The clock starts with your first character.",
+      "running": "You can keep writing after the time is up.",
+      "over": "The 22 minutes are up. Finish your sentence and hand it in."
+    },
+    "c1": {
+      "title": "Rewrite 5 questions and write a paragraph",
+      "lead": "Put each question in your own words, then write one paragraph of 100–120 words.",
+      "rules": [
+        "Rewrite each question as one sentence with the same meaning.",
+        "The paragraph answers one question in 100–120 words.",
+        "No spell check, just like the computer test.",
+        "The AI underlines at most 5 places. You fix them and hand in draft 2."
+      ]
+    },
+    "c2": {
+      "title": "Write an introduction and one body paragraph",
+      "lead": "Two sentences of introduction, then one body paragraph. 120–140 words in all.",
+      "rules": [
+        "2 sentences of introduction, then one body paragraph.",
+        "22 minutes from your first character.",
+        "No spell check, just like the computer test.",
+        "The AI underlines at most 5 places. You fix them and hand in draft 2."
+      ]
+    }
+  },
+  "report": {
+    "first": "Draft 1 gets Band {{band}}",
+    "up": "Up {{rise}}, now at Band {{band}}",
+    "same": "Draft {{no}} is at Band {{band}}",
+    "done": "This task is done. Go on, or keep improving it.",
+    "rewriteToClose": "Rewrite it and hand in draft 2 to finish this task.",
+    "steps": "Band of each draft",
+    "draftNo": "Draft {{no}}",
+    "rewrite": "Rewrite as draft {{no}}",
+    "tryAgain": "Try draft {{no}}",
+    "issues": "Places underlined: {{count}}",
+    "noIssues": "Nothing left to underline",
+    "removed": "Fewer than in the last draft: {{count}}.",
+    "seeLesson": "See Lesson {{id}}.",
+    "estimate": "The band is an AI estimate for a short text, not a score for a whole test."
+  },
+  "issues": {
+    "splice": "Joining sentences",
+    "nominal": "Noun phrases",
+    "colloc": "Vocabulary",
+    "hedge": "Too certain",
+    "extend": "Developing ideas",
+    "grammar": "Grammar",
+    "task": "Answering the question"
+  },
+  "quota": {
+    "title": "You have used all of today's gradings",
+    "rising": "This task went from Band {{first}} to {{last}} because you rewrote it.",
+    "saved": "Your current draft is saved on this device.",
+    "reset": "Your gradings come back at {{time}}.",
+    "wait": "Go on later",
+    "waitPoints": [
+      "{{count}} gradings again every day",
+      "Your draft stays as it is",
+      "You can redo any open lesson"
+    ],
+    "waitAction": "Later",
+    "upgrade": "Keep grading with Premium"
+  }
+}

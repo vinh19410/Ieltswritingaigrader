@@ -49,10 +49,21 @@ export interface AuthEmailQueueMessage {
   sendKey: string;
 }
 
+/** Cloudflare Queues holds a message back for 12 hours at most; a later reminder is passed on once more. */
+export const LEARN_REMINDER_MAX_DELAY_SECONDS = 12 * 60 * 60;
+
+export interface LearnReminderQueueMessage {
+  type: 'learn.reminder';
+  userId: string;
+  /** Must still match `learn_reminders.remind_at`, or the learner has changed their mind. */
+  remindAt: string;
+}
+
 export type EventsQueueMessage =
   | PaymentReceiptQueueMessage
   | DiscordWelcomeQueueMessage
   | OpsAlertQueueMessage
   | TrackingRecomputeQueueMessage
   | GradingCompletedQueueMessage
-  | AuthEmailQueueMessage;
+  | AuthEmailQueueMessage
+  | LearnReminderQueueMessage;
