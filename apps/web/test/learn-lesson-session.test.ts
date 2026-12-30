@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
-import { LEARN_PARAPHRASE_PROMPTS } from "@writebuddy/contracts";
+import { LEARN_PARAPHRASE_PROMPTS, type LearnDraft } from "@writebuddy/contracts";
 import { loadUnsentDraft, saveUnsentDraft } from "../src/app/learn/draft-storage.ts";
 import { getLearnerSentence } from "../src/app/learn/learner-sentence.ts";
 import {
@@ -58,18 +58,31 @@ describe("lesson session", () => {
 });
 
 describe("unsent draft", () => {
-  it("comes back for its own number, and not once that draft has been graded", () => {
-    const draft = { draftNo: 1, content: "Cars", paraphrases: LEARN_PARAPHRASE_PROMPTS.map(() => "x"), startedAt: 5 };
+  const draft = { draftNo: 1, content: "Cars", paraphrases: LEARN_PARAPHRASE_PROMPTS.map(() => "x"), startedAt: 5 };
+  const graded = (draftNo: number, content: string, paraphrases = draft.paraphrases) =>
+    ({ draftNo, content, paraphrases }) as LearnDraft;
+
+  it("comes back for the same learner and task, and not once it has been graded", () => {
+    saveUnsentDraft(storage, "ana", "c1", { ...draft, content: "Cars " });
+    assert.equal(loadUnsentDraft(storage, "ana", "c1", [])?.content, "Cars ");
+    assert.equal(loadUnsentDraft(storage, "ana", "c1", [graded(1, "Cars")]), null);
+    assert.equal(loadUnsentDraft(storage, "ana", "c1", [graded(1, "Cars"), graded(2, "Buses")]), null);
+    assert.equal(loadUnsentDraft(storage, "ana", "c2", []), null);
+    assert.equal(loadUnsentDraft(storage, "ben", "c1", []), null);
+    assert.equal(loadUnsentDraft(blocked, "ana", "c1", []), null);
+  });
+
+  it("moves on to the next number when an older version of the text was graded meanwhile", () => {
     saveUnsentDraft(storage, "ana", "c1", draft);
-    assert.deepEqual(loadUnsentDraft(storage, "ana", "c1", 1), draft);
-    assert.equal(loadUnsentDraft(storage, "ana", "c1", 2), null);
-    assert.equal(loadUnsentDraft(storage, "ana", "c2", 1), null);
-    assert.equal(loadUnsentDraft(blocked, "ana", "c1", 1), null);
+    assert.deepEqual(loadUnsentDraft(storage, "ana", "c1", [graded(1, "Old cars")]), { ...draft, draftNo: 2 });
+    assert.equal(loadUnsentDraft(storage, "ana", "c1", [graded(1, "Cars", ["other", "x", "x", "x", "x"])])?.draftNo, 2);
+    saveUnsentDraft(storage, "ana", "c2", draft);
+    assert.equal(loadUnsentDraft(storage, "ana", "c2", [graded(1, "Cars", [])]), null);
   });
 
   it("always has one text for each prompt", () => {
     values.set("wb-learn-draft-v1:ana:c1", JSON.stringify({ draftNo: 1, content: "a", paraphrases: ["b", 3] }));
-    assert.deepEqual(loadUnsentDraft(storage, "ana", "c1", 1)?.paraphrases, ["b", "", "", "", ""]);
+    assert.deepEqual(loadUnsentDraft(storage, "ana", "c1", [])?.paraphrases, ["b", "", "", "", ""]);
   });
 });
 

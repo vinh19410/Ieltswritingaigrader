@@ -11,7 +11,7 @@ export const LESSON_1_2: LessonContent = {
       look: "sheet",
       heading: "Dấu phẩy này đủ sức nối không?",
       lead: "Hai câu trọn vẹn không thể chỉ dính nhau bằng một dấu phẩy.",
-      tip: "Che nửa đầu lại. Nửa sau tự đứng thành một câu được không?",
+      tip: "Che lần lượt từng nửa. Cả hai nửa đều tự đứng thành câu được thì một dấu phẩy là không đủ.",
       questions: [
         {
           itemId: "1.2/join-1",

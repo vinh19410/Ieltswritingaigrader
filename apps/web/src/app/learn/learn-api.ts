@@ -59,9 +59,10 @@ export async function setLearnReminder(remindAt: string | null): Promise<void> {
 
 const GRADING_POLL_MS = 3000;
 
-export function learnModuleQueryOptions() {
+/** Kept per learner: an answer that arrives after someone else signed in must not become theirs. */
+export function learnModuleQueryOptions(userId: string | undefined) {
   return queryOptions({
-    queryKey: ["learn", "module-1"] as const,
+    queryKey: ["learn", "module-1", userId] as const,
     queryFn: ({ signal }) => fetchLearnModule({ signal }),
     retry: 1,
     staleTime: 30 * 1000,

@@ -72,6 +72,7 @@ export const LESSON_1_5: LessonContent = {
     },
     {
       kind: "redPen",
+      reviewText: "Câu nào lạc giọng học thuật?",
       heading: "Gạch 4 câu lạc giọng học thuật",
       lead: "Đoạn này nói về làm việc ở nhà. Tìm câu nói quá, câu văn nói, câu gọi người đọc là “you”.",
       strokes: 6,

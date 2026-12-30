@@ -229,10 +229,25 @@ describe('learn drafts', () => {
     expect(draft.issues.map((issue) => issue.quote)).toEqual(['It isn’t   safe']);
   });
 
+  it('keeps a grading whose answer is only partly out of form', async () => {
+    const [good] = FEEDBACK.issues;
+    const { send } = setup(() => JSON.stringify({
+      ...FEEDBACK,
+      bands: { taskResponse: 3.5, coherenceCohesion: 5.25, lexicalResource: 6, grammaticalRange: 7 },
+      issues: [{ ...good, kind: 'task', quote: '' }, { ...good, kind: 'made-up' }, 'nonsense', good],
+    }));
+    await finishLessons(send);
+    const draft = await (await send('POST', '/learn/tasks/c1/drafts', firstDraft)).json<LearnDraft>();
+    expect(draft.bands).toEqual({ taskResponse: 4, coherenceCohesion: 5.5, lexicalResource: 6, grammaticalRange: 7 });
+    expect(draft.issues).toEqual([good]);
+  });
+
   it.each([
     ['an answer that is not JSON', () => 'Sorry'],
     ['a band that does not exist', () => JSON.stringify({ ...FEEDBACK, bands: { ...FEEDBACK.bands, taskResponse: 11 } })],
     ['marks that quote nothing in the text', () => JSON.stringify({ ...FEEDBACK, issues: FEEDBACK.issues.slice(1) })],
+    ['marks that are all out of form', () => JSON.stringify({ ...FEEDBACK, issues: [{ ...FEEDBACK.issues[0], quote: '' }] })],
+    ['an answer without marks', () => JSON.stringify({ ...FEEDBACK, issues: undefined })],
     ['a provider error', () => Promise.reject(new Error('timeout'))],
   ])('gives the grading back after %s', async (_name, answer) => {
     const { send } = setup(answer);
@@ -285,6 +300,23 @@ describe('learn reminder', () => {
 
     await send('DELETE', '/learn/reminder');
     expect((await (await send('GET', '/learn/module-1')).json<LearnModuleState>()).reminderAt).toBeNull();
+  });
+
+  it('stops promising a reminder once the learner has gone on, until they ask again', async () => {
+    const { sent, queue } = makeMockQueue();
+    const { send } = setup(undefined, { EVENTS_QUEUE: queue });
+    const remindAt = '2026-12-21T05:00:00.000Z';
+    const reminderAt = async () => (await (await send('GET', '/learn/module-1')).json<LearnModuleState>()).reminderAt;
+    await send('PUT', '/learn/reminder', { remindAt });
+    const db = createD1Client(env.DB, 'first-primary');
+    await db.update(learnReminders).set({ requestedAt: '2026-12-19T23:00:00.000Z' });
+    expect(await reminderAt()).toBe(remindAt);
+    await finishLessons(send, ['1.1']);
+    expect(await reminderAt()).toBeNull();
+
+    expect((await send('PUT', '/learn/reminder', { remindAt })).status).toBe(200);
+    expect(await reminderAt()).toBe(remindAt);
+    expect(sent).toHaveLength(1);
   });
 
   it('sends no second reminder within ten hours of the last one', async () => {

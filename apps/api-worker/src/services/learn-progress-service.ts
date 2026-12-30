@@ -38,7 +38,7 @@ export async function getLearnModuleState(
       .where(eq(learnDrafts.userId, userId))
       .orderBy(asc(learnDrafts.taskId), asc(learnDrafts.draftNo)),
     db
-      .select({ remindAt: learnReminders.remindAt })
+      .select({ remindAt: learnReminders.remindAt, requestedAt: learnReminders.requestedAt })
       .from(learnReminders)
       .where(and(eq(learnReminders.userId, userId), gt(learnReminders.remindAt, toUtcIso24(now)))),
   ]);
@@ -46,12 +46,16 @@ export async function getLearnModuleState(
   if (drafts.some((row) => isLearnDraftAbandoned(row, now))) await reclaimAbandonedLearnDrafts(db, userId, now);
   const grading = drafts.find((row) => !isLearnDraftGraded(row) && !isLearnDraftAbandoned(row, now));
 
+  // A reminder the learner has overtaken will not be sent, so the page must not promise it.
+  const reminder = reminders.find(({ requestedAt }) =>
+    !lessons.some(({ completedAt }) => completedAt > requestedAt) && !drafts.some(({ createdAt }) => createdAt > requestedAt));
+
   return learnModuleStateSchema.parse({
     lessons: lessons.map(({ lessonId, completedAt, sentence }) => ({ lessonId, completedAt, sentence })),
     answers: Object.fromEntries(answers.map((row) => [row.itemId, row.correct === 1])),
     drafts: drafts.filter(isLearnDraftGraded).map(mapLearnDraftRow),
     gradingDraft: grading ? { taskId: grading.taskId, draftNo: grading.draftNo } : null,
-    reminderAt: reminders[0]?.remindAt ?? null,
+    reminderAt: reminder?.remindAt ?? null,
   });
 }
 

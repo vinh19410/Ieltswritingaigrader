@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { LearnModuleState } from "@writebuddy/contracts";
+import { useUser } from "../auth/auth-context";
 import { setLearnReminder, learnModuleQueryOptions } from "./learn-api";
 import { OptionButton } from "./lesson-parts";
 
@@ -14,6 +15,7 @@ export function getTomorrowAt(hour: number, now = new Date()): Date {
 /** One email tomorrow, at an hour the learner picks. Picking it again takes it back. */
 export function ReminderPicker({ reminderAt }: Pick<LearnModuleState, "reminderAt">) {
   const { t, i18n } = useTranslation("learn");
+  const { user } = useUser();
   const queryClient = useQueryClient();
   const { mutate, isPending, isError } = useMutation({
     mutationFn: async (remindAt: string | null) => {
@@ -21,7 +23,7 @@ export function ReminderPicker({ reminderAt }: Pick<LearnModuleState, "reminderA
       return remindAt;
     },
     onSuccess: (remindAt) => {
-      queryClient.setQueryData(learnModuleQueryOptions().queryKey, (state) => state && { ...state, reminderAt: remindAt });
+      queryClient.setQueryData(learnModuleQueryOptions(user?.id).queryKey, (state) => state && { ...state, reminderAt: remindAt });
     },
   });
   const currentTime = reminderAt ? Date.parse(reminderAt) : null;

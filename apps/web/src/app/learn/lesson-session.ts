@@ -16,6 +16,7 @@ export const EMPTY_SESSION: LessonSession = { stepIndex: 0, answers: {}, sentenc
 type SessionStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 /** Change the version when a step starts to remember something else. */
+/** Raise the version when a lesson gets other steps or question ids: the API refuses ids it does not know. */
 const sessionKey = (userId: string, lessonId: LearnLessonId) => `wb-learn-lesson-v1:${userId}:${lessonId}`;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

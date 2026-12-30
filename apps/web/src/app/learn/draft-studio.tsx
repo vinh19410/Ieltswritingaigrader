@@ -39,9 +39,9 @@ export function DraftStudio({ taskId, module, userId }: {
   const drafts = getLearnTaskDrafts(module, taskId);
   const draftNo = drafts.length + 1;
   const [editedNo, setEditedNo] = useState(() =>
-    drafts.length === 0 || loadUnsentDraft(localStorage, userId, taskId, draftNo) ? draftNo : null);
+    drafts.length === 0 || loadUnsentDraft(localStorage, userId, taskId, drafts) ? draftNo : null);
   const gradings = useRemainingGradings();
-  const grading = useDraftGrading(taskId, module);
+  const grading = useDraftGrading(taskId, module, userId);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pt-5 pb-12">
@@ -55,7 +55,7 @@ export function DraftStudio({ taskId, module, userId }: {
           taskId={taskId}
           userId={userId}
           draftNo={draftNo}
-          previous={drafts.at(-1) ?? null}
+          drafts={drafts}
           grading={grading}
         />
       ) : (
@@ -71,17 +71,18 @@ export function DraftStudio({ taskId, module, userId }: {
   );
 }
 
-function DraftEditor({ taskId, userId, draftNo, previous, grading }: {
+function DraftEditor({ taskId, userId, draftNo, drafts, grading }: {
   taskId: LearnTaskId;
   userId: string;
   draftNo: number;
-  previous: LearnDraft | null;
+  drafts: readonly LearnDraft[];
   grading: ReturnType<typeof useDraftGrading>;
 }) {
   const { t } = useTranslation("learn");
   const fieldId = useId();
+  const previous = drafts.at(-1) ?? null;
   const [draft, setDraft] = useState<UnsentDraft>(() =>
-    loadUnsentDraft(localStorage, userId, taskId, draftNo) ?? {
+    loadUnsentDraft(localStorage, userId, taskId, drafts) ?? {
       draftNo,
       content: previous?.content ?? "",
       paraphrases: LEARN_PARAPHRASE_PROMPTS.map((_, i) => previous?.paraphrases[i] ?? ""),

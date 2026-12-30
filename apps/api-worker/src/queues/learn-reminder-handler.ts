@@ -1,9 +1,10 @@
-import { and, eq, gt, isNull } from 'drizzle-orm';
-import { learnLessons, learnReminders, toUtcIso24, type WriteBuddyD1Db } from '@writebuddy/db-d1';
+import { and, eq, isNull } from 'drizzle-orm';
+import { learnReminders, toUtcIso24, type WriteBuddyD1Db } from '@writebuddy/db-d1';
 import { learnReminderEmailTemplate } from '@writebuddy/domain/shared';
 import type { WorkerEnv } from '../env';
 import { resolveUserEmail } from '../services/auth-user-directory';
 import { sendEmail } from '../services/email-client';
+import { hasLearnedSince } from '../services/learn-reminder-service';
 import type { WorkerDeps } from '../types';
 import { resolveWebAppOrigin } from './grading-email-service';
 import { LEARN_REMINDER_MAX_DELAY_SECONDS, type LearnReminderQueueMessage } from './queue-types';
@@ -15,7 +16,7 @@ const MAX_LATENESS_MS = 2 * 60 * 60 * 1000;
  * Sends the reminder a learner asked for, at most once.
  * - The row in D1 decides: a changed, cancelled or already claimed reminder is dropped.
  * - A message that arrives early goes back to the queue for the time that is left.
- * - Nothing is sent when the learner has finished a lesson since asking.
+ * - Nothing is sent when the learner has finished a lesson or handed in a draft since asking.
  * - The row is claimed before sending and released on a transient failure, so that a message
  *   delivered twice does not become two emails.
  */
@@ -38,13 +39,13 @@ export async function handleLearnReminderMessage(
     return;
   }
 
-  const learnedSince = await db
-    .select({ lessonId: learnLessons.lessonId })
-    .from(learnLessons)
-    .where(and(eq(learnLessons.userId, msg.userId), gt(learnLessons.completedAt, reminder.requestedAt)))
-    .limit(1);
   const origin = resolveWebAppOrigin(env);
-  if (learnedSince[0] || !origin || -msLeft > MAX_LATENESS_MS) return;
+  if (!origin) {
+    console.error('[learn-reminder] No web origin is configured; reminder dropped');
+    return;
+  }
+  if (-msLeft > MAX_LATENESS_MS) return;
+  if (await hasLearnedSince(db, msg.userId, reminder.requestedAt)) return;
 
   const claimed = await db
     .update(learnReminders)

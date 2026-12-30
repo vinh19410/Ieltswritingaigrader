@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { ChoiceQuestion, ChoicesStep } from "../content/lesson-types";
 import { isVietnamese } from "../is-vietnamese";
-import { CoachBar, OptionButton, PAPER_SENTENCE, PaperSheet, PenNote, StepBody, StepHeading } from "../lesson-parts";
+import { CoachBar, OptionButton, PAPER_SENTENCE, PaperSheet, PenNote, StepBody, StepHeading, useFocusOnChange } from "../lesson-parts";
 import { useLessonRun, useStepState } from "../lesson-run";
 import { CriterionColumns } from "./criterion-columns";
 import { SwipeCard } from "./swipe-card";
@@ -31,6 +31,8 @@ export function ChoiceQuestions({
     streak: 0,
   });
   const question = questions[Math.min(index, questions.length - 1)]!;
+  const questionRef = useFocusOnChange<HTMLDivElement>(index);
+  const isGap = question.text.includes(GAP);
   const isAnswered = picked !== null;
   const isRight = picked === question.answer;
   const isLast = index >= questions.length - 1;
@@ -48,27 +50,35 @@ export function ChoiceQuestions({
     <>
       <StepBody>
         <StepHeading title={heading} lead={lead} />
-        {look === "cards" ? (
-          <SwipeCard key={question.itemId} onSwipe={answer} disabled={isAnswered}>
-            <span>{question.text}</span>
-            {isAnswered ? <Stamp isPositive={question.answer === 1}>{question.options[question.answer]}</Stamp> : null}
-          </SwipeCard>
-        ) : bands ? (
-          <CriterionColumns bands={bands} />
-        ) : (
-          <PaperSheet>
-            {question.source ? (
-              <p lang="en" className="mb-3 border-b pb-3 font-serif text-lg text-muted-foreground">
-                <span lang="vi" className="mr-2 font-sans text-sm font-semibold">{t("choices.source")}</span>
-                {question.source}
+        <div
+          ref={questionRef}
+          role="group"
+          tabIndex={-1}
+          aria-label={t("choices.position", { current: index + 1, total: questions.length })}
+          className="outline-none"
+        >
+          {look === "cards" ? (
+            <SwipeCard key={question.itemId} onSwipe={answer} disabled={isAnswered}>
+              <span>{question.text}</span>
+              {isAnswered ? <Stamp isPositive={question.answer === 1}>{question.options[question.answer]}</Stamp> : null}
+            </SwipeCard>
+          ) : bands ? (
+            <CriterionColumns bands={bands} />
+          ) : (
+            <PaperSheet>
+              {question.source ? (
+                <p lang="en" className="mb-3 border-b pb-3 font-serif text-lg text-muted-foreground">
+                  <span lang="vi" className="mr-2 font-sans text-sm font-semibold">{t("choices.source")}</span>
+                  {question.source}
+                </p>
+              ) : null}
+              <p lang={isVietnamese(question.text) ? "vi" : "en"} className={PAPER_SENTENCE}>
+                {isGap ? <GapText question={question} picked={picked} /> : question.text}
               </p>
-            ) : null}
-            <p lang={isVietnamese(question.text) ? "vi" : "en"} className={PAPER_SENTENCE}>
-              {look === "gap" ? <GapText question={question} picked={picked} /> : question.text}
-            </p>
-            {isAnswered ? <PenNote tone={isRight ? "good" : "pen"}>{feedback}</PenNote> : null}
-          </PaperSheet>
-        )}
+              {isAnswered ? <PenNote tone={isRight ? "good" : "pen"}>{feedback}</PenNote> : null}
+            </PaperSheet>
+          )}
+        </div>
 
         <div
           className={
@@ -81,10 +91,10 @@ export function ChoiceQuestions({
               onClick={() => answer(i)}
               disabled={isAnswered}
               result={!isAnswered ? null : i === question.answer ? "right" : i === picked ? "wrong" : null}
-              className={look === "gap" ? "font-serif text-lg" : undefined}
+              className={isGap ? "font-serif text-lg" : question.options.some((other) => other.length > 40) ? "text-left font-serif text-lg font-normal" : undefined}
             >
               {look === "cards" && i === 0 ? <span aria-hidden="true">← </span> : null}
-              {look === "gap" ? <span lang="en">{showLeadingSpace(option)}</span> : option}
+              {isGap || !isVietnamese(option) ? <span lang="en">{showLeadingSpace(option)}</span> : option}
               {look === "cards" && i === 1 ? <span aria-hidden="true"> →</span> : null}
             </OptionButton>
           ))}
@@ -98,7 +108,6 @@ export function ChoiceQuestions({
       </StepBody>
       {isAnswered ? (
         <CoachBar
-          key={question.itemId}
           pose={isRight ? "cheer" : "shock"}
           tone={isRight ? "right" : "wrong"}
           title={isRight ? t("choices.right") : t("choices.wrong")}

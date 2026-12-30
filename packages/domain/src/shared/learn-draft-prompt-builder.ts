@@ -38,7 +38,7 @@ Issues: report at most 5, the ones that cost the learner the most, in the order 
 - "task": off topic, or part of the question is not answered
 
 For every issue:
-- "quote": the shortest part of the learner's text that shows it, copied character for character
+- "quote": the shortest part of the learner's text that shows it, copied character for character. Never empty: for something that is missing, quote the sentence closest to where it belongs
 - "problem": in Vietnamese, one short sentence that says what is wrong
 - "hint": in Vietnamese, one short sentence that points the learner to the way to fix it. Never write the corrected text: the learner has to rewrite it alone.
 

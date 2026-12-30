@@ -6,6 +6,7 @@ export const LESSON_1_6: LessonContent = {
     { kind: "review", fallbackItemIds: ["1.5/force-3", "1.5/tone-3", "1.3/dangle-3"] },
     {
       kind: "redPen",
+      reviewText: "Câu nào đang có lỗi?",
       heading: "120 giây, 5 lỗi, 5 bài đã học",
       lead: "Mỗi lỗi thuộc một kiểu khác nhau: dấu phẩy, chủ ngữ treo, từ chung chung, nói quá, ngữ pháp.",
       strokes: 7,
@@ -55,9 +56,9 @@ export const LESSON_1_6: LessonContent = {
       },
       worse: {
         band: 6,
-        text: "Private cars cause air pollution in big cities. Many people drive to work every day, so the roads are crowded and the air is dirty. This is bad for people’s health, especially children. The government should solve this problem soon because it is important.",
+        text: "Private cars cause air pollution in big cities. Many people drive to work every day, so the roads are crowded and the air is dirty. This is bad for people, especially children. The government should solve this problem soon because it is important.",
         notes: [
-          { quote: "bad for people’s health", note: "Đúng ngữ pháp nhưng chung chung: bệnh gì, vì sao?" },
+          { quote: "bad for people", note: "Đúng ngữ pháp nhưng chung chung: hại gì, vì sao?" },
           { quote: "especially children", note: "Nêu ra rồi bỏ đó, không giải thích." },
           { quote: "because it is important", note: "Lý do vòng tròn: quan trọng vì quan trọng." },
         ],

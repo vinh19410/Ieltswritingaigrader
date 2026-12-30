@@ -1,9 +1,26 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, gt } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { LEARN_REMINDER_MAX_AHEAD_MS, LEARN_REMINDER_MIN_GAP_MS } from '@writebuddy/contracts';
-import { learnReminders, toUtcIso24, type WriteBuddyD1Db } from '@writebuddy/db-d1';
+import { learnDrafts, learnLessons, learnReminders, toUtcIso24, type WriteBuddyD1Db } from '@writebuddy/db-d1';
 import type { WorkerEnv } from '../env';
 import { LEARN_REMINDER_MAX_DELAY_SECONDS } from '../queues/queue-types';
+
+/** Whether the learner finished a lesson or handed in a draft after asking, which makes the reminder pointless. */
+export async function hasLearnedSince(db: WriteBuddyD1Db, userId: string, requestedAt: string): Promise<boolean> {
+  const [lessons, drafts] = await db.batch([
+    db
+      .select({ id: learnLessons.lessonId })
+      .from(learnLessons)
+      .where(and(eq(learnLessons.userId, userId), gt(learnLessons.completedAt, requestedAt)))
+      .limit(1),
+    db
+      .select({ id: learnDrafts.id })
+      .from(learnDrafts)
+      .where(and(eq(learnDrafts.userId, userId), gt(learnDrafts.createdAt, requestedAt)))
+      .limit(1),
+  ]);
+  return lessons.length > 0 || drafts.length > 0;
+}
 
 /** Replaces any earlier reminder: a queued message for another time no longer matches and is dropped. */
 export async function setLearnReminder(
@@ -22,13 +39,16 @@ export async function setLearnReminder(
 
   const remindAt = toUtcIso24(target);
   const [current] = await db.select().from(learnReminders).where(eq(learnReminders.userId, userId)).limit(1);
-  // The same time again already has its message on the way.
-  if (current?.remindAt === remindAt) return remindAt;
+  const requestedAt = toUtcIso24(now);
+  if (current?.remindAt === remindAt) {
+    // Its message is already on the way; only what the learner has done since then counts afresh.
+    await db.update(learnReminders).set({ requestedAt }).where(eq(learnReminders.userId, userId));
+    return remindAt;
+  }
   if (current?.lastSentAt && target.getTime() - Date.parse(current.lastSentAt) < LEARN_REMINDER_MIN_GAP_MS) {
     throw new HTTPException(400, { message: 'A reminder was sent a short while ago' });
   }
 
-  const requestedAt = toUtcIso24(now);
   await db
     .insert(learnReminders)
     .values({ userId, remindAt, requestedAt, lastSentAt: null })

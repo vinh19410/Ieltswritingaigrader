@@ -27,7 +27,7 @@ export function FinishStepView({ step }: { step: FinishStep }) {
         ...(session.sentence ? { sentence: session.sentence } : {}),
       }),
     onSuccess: (state) => {
-      queryClient.setQueryData(learnModuleQueryOptions().queryKey, state);
+      queryClient.setQueryData(learnModuleQueryOptions(user?.id).queryKey, state);
       if (user) clearLessonSession(localStorage, user.id, lessonId);
     },
   });

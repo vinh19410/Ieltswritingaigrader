@@ -14,12 +14,12 @@ import { learnModuleQueryOptions, submitLearnDraft } from "./learn-api";
 export type DraftGradingProblem = "failed" | "unknown" | "quota" | null;
 
 /** Sends a draft to be graded and follows it, even when another tab or an earlier visit sent it. */
-export function useDraftGrading(taskId: LearnTaskId, module: LearnModuleState) {
+export function useDraftGrading(taskId: LearnTaskId, module: LearnModuleState, userId: string) {
   const queryClient = useQueryClient();
   const setQuotaInfo = useAppFlowStore((state) => state.setQuotaInfo);
   const [problem, setProblem] = useState<DraftGradingProblem>(null);
   const [resetAt, setResetAt] = useState<string | null>(null);
-  const { queryKey } = learnModuleQueryOptions();
+  const { queryKey } = learnModuleQueryOptions(userId);
   const isGradingElsewhere = module.gradingDraft?.taskId === taskId;
   const draftCount = getLearnTaskDrafts(module, taskId).length;
 
@@ -56,7 +56,7 @@ export function useDraftGrading(taskId: LearnTaskId, module: LearnModuleState) {
     const before = watched.current;
     watched.current = { isGradingElsewhere, draftCount };
     if (draftCount > before.draftCount) setProblem(null);
-    else if (before.isGradingElsewhere && !isGradingElsewhere) setProblem("failed");
+    else if (before.isGradingElsewhere && !isGradingElsewhere) setProblem((current) => current ?? "failed");
   }, [draftCount, isGradingElsewhere]);
 
   return {

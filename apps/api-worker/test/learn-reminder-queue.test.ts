@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createD1Client, learnLessons, learnReminders } from '@writebuddy/db-d1';
+import { createD1Client, learnDrafts, learnLessons, learnReminders } from '@writebuddy/db-d1';
 import type { WorkerEnv } from '../src/env';
 import { handleEventsQueueBatch } from '../src/queues/events-consumer';
 import type { EventsQueueMessage } from '../src/queues/queue-types';
@@ -79,6 +79,16 @@ describe('learn.reminder queue', () => {
     const { sent, deliver } = setup();
     await db().insert(learnLessons).values({ userId: 'user_1', lessonId: '1.2', completedAt: '2026-12-20T09:00:00.000Z' });
     expect((await deliver(REMIND_AT)).acked).toEqual([0]);
+    expect(sent).toEqual([]);
+  });
+
+  it('stays quiet when the learner has handed in a draft since asking', async () => {
+    const { sent, deliver } = setup();
+    await db().insert(learnDrafts).values({
+      id: 'draft_1', userId: 'user_1', taskId: 'c1', draftNo: 1, content: 'Text', paraphrasesJson: '[]', wordCount: 1,
+      quotaDateKey: '2026-12-20', createdAt: '2026-12-20T09:00:00.000Z',
+    });
+    await deliver(REMIND_AT);
     expect(sent).toEqual([]);
   });
 

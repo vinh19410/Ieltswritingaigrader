@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { cn } from "../../components/ui/utils";
 import type { OrderQuestion, OrderStep } from "../content/lesson-types";
-import { CoachBar, OptionButton, PaperSheet, PenNote, StepBody, StepHeading } from "../lesson-parts";
+import { CoachBar, OptionButton, PaperSheet, PenNote, StepBody, StepHeading, useFocusOnChange } from "../lesson-parts";
 import { useLessonRun, useStepState } from "../lesson-run";
 
 /** The same mix on every visit, and never the right order. */
@@ -20,6 +20,7 @@ export function OrderStepView({ step }: { step: OrderStep }) {
     isChecked: false,
   });
   const question = step.questions[Math.min(index, step.questions.length - 1)]!;
+  const questionRef = useFocusOnChange<HTMLParagraphElement>(index);
   const isRight = placed.join("|") === question.answer.join("|");
   const isLast = index >= step.questions.length - 1;
 
@@ -28,7 +29,7 @@ export function OrderStepView({ step }: { step: OrderStep }) {
       <StepBody>
         <StepHeading title={step.heading} lead={step.lead} />
         <PaperSheet>
-          <p lang="en" className="mb-4 font-serif text-lg text-muted-foreground">{question.source}</p>
+          <p ref={questionRef} tabIndex={-1} lang="en" className="mb-4 font-serif text-lg text-muted-foreground outline-none">{question.source}</p>
           <div className="flex min-h-15 flex-wrap items-center gap-2 border-b-3 border-dashed border-primary pb-2" aria-live="polite">
             {placed.length === 0 ? <span className="text-sm text-muted-foreground">{t("order.empty")}</span> : null}
             {placed.map((piece) => (
@@ -76,7 +77,6 @@ export function OrderStepView({ step }: { step: OrderStep }) {
       </StepBody>
       {isChecked ? (
         <CoachBar
-          key={question.itemId}
           pose={isRight ? "cheer" : "shock"}
           tone={isRight ? "right" : "wrong"}
           title={isRight ? t("choices.right") : t("choices.wrong")}

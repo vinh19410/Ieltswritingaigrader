@@ -79,6 +79,8 @@ export interface RedPenSentence {
 
 export interface RedPenStep extends StepText {
   kind: "redPen";
+  /** What is asked when a missed sentence comes back in a later lesson, next to two that were fine. */
+  reviewText: string;
   /** How many sentences may be struck out before the pen runs dry. */
   strokes: number;
   secondsLimit?: number;

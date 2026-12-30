@@ -16,13 +16,18 @@ export const LESSONS: Record<LearnLessonId, LessonContent> = {
   "1.6": LESSON_1_6,
 };
 
-const STRIKE_OR_KEEP = ["Phải gạch", "Giữ lại"] as const;
-
 function getReviewQuestions(step: LessonStep): ChoiceQuestion[] {
   if (step.kind === "choices") return [...step.questions];
   if (step.kind !== "redPen") return [];
-  return step.sentences.flatMap(({ text, fault }) =>
-    fault ? [{ itemId: fault.itemId, text, options: STRIKE_OR_KEEP, answer: 0, why: fault.why }] : []);
+  const soundSentences = step.sentences.filter(({ fault }) => !fault).map(({ text }) => text);
+  const faulty = step.sentences.filter(({ fault }) => fault);
+  return faulty.flatMap(({ text, fault }, i) => {
+    if (!fault) return [];
+    const options = [0, 1].map((offset) => soundSentences[(i + offset) % soundSentences.length]!);
+    const answer = i % 3;
+    options.splice(answer, 0, text);
+    return [{ itemId: fault.itemId, text: step.reviewText, options, answer, why: fault.why }];
+  });
 }
 
 const REVIEW_QUESTIONS = new Map(

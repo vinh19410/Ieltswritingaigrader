@@ -121,9 +121,9 @@ export const LESSON_1_4: LessonContent = {
       heading: "Ba tầng trong một câu mở bài",
       lead: "Bấm vào từng phần để xem nó đổi ở tầng nào.",
       before: "Some people think that the government should spend more money on public libraries.",
-      model: "It is often argued that public libraries deserve greater government funding.",
+      model: "It is sometimes argued that public libraries deserve greater government funding.",
       parts: [
-        { quote: "It is often argued that", note: "Tầng 3: đổi khung câu, không còn “some people think”." },
+        { quote: "It is sometimes argued that", note: "Tầng 3: đổi khung câu, không còn “some people think”." },
         { quote: "deserve", note: "Tầng 1: “deserve” giữ ý “should” mà không lặp lại." },
         { quote: "greater government funding", note: "Tầng 2: “spend more money” thành cụm danh từ “greater funding”." },
       ],

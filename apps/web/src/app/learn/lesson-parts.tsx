@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { LEARN_ISSUE_LESSONS } from "@writebuddy/contracts";
 import { Button } from "../components/ui/button";
@@ -11,10 +11,24 @@ export function MascotFigure({ pose, className }: { pose: MascotPose; className?
   return <img src={`/mascot/${pose}.svg`} alt="" width={240} height={262} className={cn("h-auto w-18", className)} />;
 }
 
-export function StepHeading({ title, lead }: { title: string; lead?: string }) {
+/** Moves focus to the element when `value` changes, for content that replaces what was just pressed. */
+export function useFocusOnChange<T extends HTMLElement>(value: unknown): RefObject<T> {
+  const ref = useRef<T>(null);
+  const shown = useRef(value);
+  useEffect(() => {
+    if (shown.current === value) return;
+    shown.current = value;
+    ref.current?.focus({ preventScroll: true });
+  }, [value]);
+  return ref;
+}
+
+/** `focusKey`: set it when the heading changes within a step, to take keyboard users back to it. */
+export function StepHeading({ title, lead, focusKey }: { title: string; lead?: string; focusKey?: string | null }) {
+  const ref = useFocusOnChange<HTMLHeadingElement>(focusKey);
   return (
     <header className="mb-5 space-y-1.5">
-      <h1 tabIndex={-1} className="text-2xl leading-tight font-bold text-balance outline-none sm:text-3xl">{title}</h1>
+      <h1 ref={ref} tabIndex={-1} className="text-2xl leading-tight font-bold text-balance outline-none sm:text-3xl">{title}</h1>
       {lead ? <p className="max-w-[62ch] text-muted-foreground">{lead}</p> : null}
     </header>
   );
@@ -96,8 +110,8 @@ export function QuotedText({
       <TextMark
         key={note.quote}
         tone={tone}
-        isPressed={active === note}
-        onPress={() => onSelect(active === note ? null : note)}
+        isPressed={active?.quote === note.quote}
+        onPress={() => onSelect(active?.quote === note.quote ? null : note)}
       >
         {note.quote}
       </TextMark>,
@@ -193,7 +207,10 @@ export function CoachBar({
               type="button"
               size="lg"
               className="max-sm:col-span-2 max-sm:w-full"
-              onClick={action.onClick}
+              onClick={(event) => {
+                // The second half of a double click would skip what the first half has just shown.
+                if (event.detail <= 1) action.onClick();
+              }}
               disabled={action.isDisabled}
             >
               {action.label}

@@ -17,7 +17,7 @@ export function LearnStepPage({ stepId, children }: {
   const { t } = useTranslation("learn");
   const { isAllowed } = useSignInRedirect();
   const { user } = useUser();
-  const { data, isError, isFetching, refetch } = useQuery({ ...learnModuleQueryOptions(), enabled: isAllowed });
+  const { data, isError, isFetching, refetch } = useQuery({ ...learnModuleQueryOptions(user?.id), enabled: isAllowed });
 
   if (!isAllowed || !user) return null;
   if (data) return isLearnStepUnlocked(stepId, data) ? children(data, user.id) : <Navigate to="/learn" replace />;

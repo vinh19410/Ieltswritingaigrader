@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LEARN_LESSON_IDS, LEARN_LESSON_ITEMS, roundToNearestHalf } from "@writebuddy/contracts";
+import { LEARN_LESSON_IDS, LEARN_LESSON_ITEMS, LEARN_PARAPHRASE_PROMPTS, roundToNearestHalf } from "@writebuddy/contracts";
 import { LESSONS, getReviewQuestion, pickMissedQuestions } from "../src/app/learn/content/lessons.ts";
 import type { ChoiceQuestion, FourBands, LessonStep, QuotedNote } from "../src/app/learn/content/lesson-types.ts";
 import { TARGET_NOTES, TARGET_SENTENCE } from "../src/app/learn/content/mark-notes.ts";
@@ -115,6 +115,27 @@ describe("lesson content", () => {
 });
 
 describe("review questions", () => {
+  it("asks for a missed red pen sentence among sentences that were fine", () => {
+    const places = new Set<number>();
+    for (const step of stepsOf("redPen")) {
+      for (const { text, fault } of step.sentences) {
+        if (!fault) continue;
+        const { options, answer } = getReviewQuestion(fault.itemId)!;
+        places.add(answer);
+        assert.equal(options[answer], text);
+        assert.equal(new Set(options).size, 3, fault.itemId);
+        const others = options.filter((_, index) => index !== answer);
+        assert.ok(others.every((other) => step.sentences.some((sentence) => sentence.text === other && !sentence.fault)));
+      }
+    }
+    assert.equal(places.size, 3, "the answer must not always stand in the same place");
+  });
+
+  it("does not hand learners a worked answer to a graded task", () => {
+    const taught = JSON.stringify(LESSONS);
+    for (const prompt of LEARN_PARAPHRASE_PROMPTS) assert.ok(!taught.includes(prompt), prompt);
+  });
+
   it("can ask every fallback question again, from an earlier lesson", () => {
     for (const lessonId of LEARN_LESSON_IDS) {
       for (const step of LESSONS[lessonId].steps) {

@@ -14,6 +14,7 @@ import {
   type LearnModuleState,
   type LearnStepId,
 } from "@writebuddy/contracts";
+import { useUser } from "../auth/auth-context";
 import { ErrorState } from "../components/error-state";
 import { PageHeader } from "../components/page-header";
 import { Badge } from "../components/ui/badge";
@@ -36,7 +37,8 @@ export type LearnView = "module" | "course";
 
 export function LearnHome({ view }: { view: LearnView }) {
   const { t } = useTranslation("learn");
-  const { data: module, isError, isFetching, refetch } = useQuery(learnModuleQueryOptions());
+  const { user } = useUser();
+  const { data: module, isError, isFetching, refetch } = useQuery(learnModuleQueryOptions(user?.id));
 
   if (!module) {
     return isError ? (
@@ -212,6 +214,9 @@ function ModuleComplete({ module }: { module: LearnModuleState }) {
   const latest = getLearnerSentence(module) ?? SAMPLE_SENTENCE;
   const drafts = LEARN_TASK_IDS.flatMap((taskId) => getLearnTaskDrafts(module, taskId));
 
+  const firstBand = drafts[0]!.overallBand;
+  const lastBand = drafts.at(-1)!.overallBand;
+
   return (
     <PaperSheet>
       <Badge variant="success">{t("complete.badge")}</Badge>
@@ -221,7 +226,9 @@ function ModuleComplete({ module }: { module: LearnModuleState }) {
       ) : null}
       <p lang="en" className={cn(PAPER_SENTENCE, "mt-2")}>{latest}</p>
       <PenNote tone="good">
-        {t("complete.bands", { first: drafts[0]!.overallBand.toFixed(1), last: drafts.at(-1)!.overallBand.toFixed(1) })}
+        {lastBand > firstBand
+          ? t("complete.bands", { first: firstBand.toFixed(1), last: lastBand.toFixed(1) })
+          : t("complete.drafts", { count: drafts.length })}
       </PenNote>
       <p className="mt-4 text-muted-foreground">{t("complete.moduleTwo")}</p>
       <Button asChild size="lg" className="mt-4"><Link to="/questions">{t("complete.practise")}</Link></Button>

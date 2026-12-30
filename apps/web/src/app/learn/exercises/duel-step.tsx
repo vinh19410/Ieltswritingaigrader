@@ -34,6 +34,7 @@ export function DuelStepView({ step }: { step: DuelStep }) {
     <>
       <StepBody>
         <StepHeading
+          focusKey={picked}
           title={isSettled ? t("duel.whyTitle") : picked ? t("duel.reasonsTitle") : step.heading}
           lead={isSettled ? t("duel.whyLead") : picked ? t("duel.reasonsLead", { count: REASONS_WANTED }) : step.lead}
         />

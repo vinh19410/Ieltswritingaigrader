@@ -79,12 +79,12 @@ export const LESSON_1_1: LessonContent = {
       },
       reasons: [
         { text: "Mỗi câu đều sạch lỗi ngữ pháp", isTrue: true },
-        { text: "Dùng nhiều từ hiếm hơn", isTrue: false },
+        { text: "Câu nào cũng mở đầu bằng từ nối", isTrue: false },
         { text: "Nối ý bằng “this policy”, không cần từ nối sáo", isTrue: true },
         { text: "Có câu dài trên 40 chữ", isTrue: false },
         { text: "Nói chừng mực: “tends to”", isTrue: true },
       ],
-      conclusion: "Đoạn Band 7.5 không thắng nhờ từ hiếm hay câu dài.",
+      conclusion: "Đoạn Band 7.5 không thắng nhờ câu dài. Từ ít gặp như “prohibitive costs” chỉ có điểm vì dùng đúng chỗ.",
     },
     {
       kind: "choices",
@@ -153,6 +153,7 @@ export const LESSON_1_1: LessonContent = {
     },
     {
       kind: "redPen",
+      reviewText: "Đề hỏi: đại học có nên miễn phí không? Câu nào phải gạch?",
       heading: "Cầm bút đỏ: tìm 4 chỗ hỏng",
       lead: "Đoạn này sai ở cách lập luận và nối ý, không sai ngữ pháp. Đề hỏi: đại học có nên miễn phí không?",
       strokes: 6,
