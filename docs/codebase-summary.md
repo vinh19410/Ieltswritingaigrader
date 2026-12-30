@@ -186,7 +186,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/components/ErrorTracking.tsx` | Static Recharts dashboard for progress and error distribution |
 | `apps/web/src/app/components/DrillExercises.tsx` | Local multiple-choice practice flow with score tracking |
 | `apps/web/src/app/components/SubscriptionPlans.tsx` | Pricing/plan cards that route into the live Sepay VietQR checkout (`/_fullscreen/checkout`) |
-| `apps/web/src/app/components/app-sidebar-menu.tsx` | Sidebar items for Questions, Full Test, Submissions, Tracking, Leaderboard, and Plans |
+| `apps/web/src/app/components/app-sidebar-menu.tsx` | Sidebar items for Questions, Full Test, Submissions, Tracking, and Plans, plus Leaderboard when `VITE_LEADERBOARD_ENABLED=true` |
 | `apps/web/src/app/components/email-capture-inline.tsx` | Inline email form with `source` prop (`landing_page` \| `quota_blocked`) |
 | `apps/web/src/app/hooks/use-email-capture.ts` | React hook for email capture mutations and state |
 

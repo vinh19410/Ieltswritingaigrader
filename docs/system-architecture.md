@@ -125,7 +125,7 @@ flowchart TD
 - `apps/web/src/app/App.tsx` renders the root app shell.
 - `apps/web/src/app/app-shell.tsx` hosts the sidebar shell and reads flow state for sidebar status.
 - `apps/web/src/app/app-flow-store.ts` owns selected question, displayable latest grading result fields, and persisted Full Test pair/timer/live-draft/violation/result/error state; it does not store raw upload blobs or the submission-history replay payload.
-- The sidebar shows Questions, Full Test, Submissions, Tracking, Leaderboard, and Plans as top-level sections.
+- The sidebar shows Questions, Full Test, Submissions, Tracking, and Plans as top-level sections, plus Leaderboard when the web app was built with `VITE_LEADERBOARD_ENABLED=true`. Without it `/leaderboard` redirects to `/questions`.
 - The sidebar highlights Questions while users are on internal `/submit` and `/results` writing-flow routes.
 - The initial Questions route navigates to Submit after a prompt is selected.
 - The Questions route also deep-links `?tab=custom` into the direct custom checker and `?tab=full-test` into the random-only Full Test setup panel.

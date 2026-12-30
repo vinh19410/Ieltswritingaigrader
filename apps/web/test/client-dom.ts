@@ -65,7 +65,8 @@ class FakeNode extends EventTarget {
   parentNode: FakeNode | null = null;
   childNodes: FakeNode[] = [];
   textContent = "";
-  readonly style = {};
+  /** React sets CSS variables, such as the widths of the sidebar, through a method. */
+  readonly style = { setProperty: () => {} };
   /** React reads the options of every `<select>`. */
   readonly options: FakeNode[] = [];
 

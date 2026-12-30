@@ -83,7 +83,7 @@ Set these in **both** environments (`gh secret set NAME --env ENV`, `gh variable
 | `CLOUDFLARE_API_TOKEN` | Secret | Must be able to edit Workers scripts, D1 and Queues, and read KV and R2. Use a separate token for each environment |
 | `CLOUDFLARE_ACCOUNT_ID` | Secret | |
 | `D1_DATABASE_ID`, `LEADERBOARD_KV_ID` | Variable | Replace the placeholders in `apps/api-worker/wrangler.toml` |
-| `VITE_TURNSTILE_SITE_KEY`, `VITE_GOOGLE_SIGN_IN_ENABLED`, `VITE_SENTRY_DSN`, `VITE_FB_PIXEL_ID`, `VITE_PAYWALL_DISABLED` | Variable | Optional. They end up in the public bundle. If the API has `TURNSTILE_SECRET_KEY`, the site key is required or sign-up fails |
+| `VITE_TURNSTILE_SITE_KEY`, `VITE_GOOGLE_SIGN_IN_ENABLED`, `VITE_SENTRY_DSN`, `VITE_FB_PIXEL_ID`, `VITE_PAYWALL_DISABLED`, `VITE_LEADERBOARD_ENABLED` | Variable | Optional. They end up in the public bundle. If the API has `TURNSTILE_SECRET_KEY`, the site key is required or sign-up fails |
 
 Only in `staging`: the secrets `E2E_USER_EMAIL` and `E2E_USER_PASSWORD`, a normal account signed up on the Staging web app. Each push grades one essay, so `scripts/deploy-api-worker.mjs` sets `DAILY_GRADING_LIMIT` to 50 for every free account on Staging. A value set in the Dashboard is replaced on the next deploy. Production keeps the default of 3.
 
@@ -106,6 +106,19 @@ The Worker starts without these settings, so a missing one only shows up when a 
 | Payment QR | `SEPAY_BANK_CODE`, `SEPAY_ACCOUNT_NUMBER` | The order is created but no QR appears |
 
 On Staging, question images stay on `cms.writebuddy.io.vn` while uploads go to the Staging bucket. Set `SAMPLE_ESSAY_IMAGE_HOSTS=cms.writebuddy.io.vn` together with `R2_PUBLIC_URL`; the host of `R2_PUBLIC_URL` is the only other one that is trusted besides `cms.youpass.vn`.
+
+### Show or hide the leaderboard
+
+The leaderboard is hidden until there are enough learners. `VITE_LEADERBOARD_ENABLED` is a build-time variable: only `true` shows it, and a change takes effect with the next web deploy, not at once.
+
+```bash
+gh variable set VITE_LEADERBOARD_ENABLED --env production --body true   # delete it, or set false, to hide the leaderboard
+```
+
+- **Production:** run Deploy production again with the version that is live; it needs no new commit. This works only after the [first production release](#first-production-release). The workflow file on `main` must already pass this variable to "Deploy the web app". Deploy production runs the file from `main`, not the one in the tag, so with an older file the build succeeds but the leaderboard stays hidden. Open the page after the deploy to check.
+- **Staging:** set the variable with `--env staging`, then push to `develop`; a push with only docs or plans is skipped. Re-running the latest Deploy staging run may also work, but only while Staging still runs that commit, and it uses one AI grading. Check that the log line "Building with" names the variable.
+
+The API keeps ranking learners while the page is hidden, so the leaderboard is filled as soon as it is shown.
 
 ### First production release
 

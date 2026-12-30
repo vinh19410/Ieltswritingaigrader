@@ -126,7 +126,7 @@ const SCREENS: Record<string, Screen[]> = {
     { name: 'terms', path: '/terms', state: STATES.signedOut },
     { name: 'privacy', path: '/privacy', state: STATES.signedOut },
     { name: 'not-found', path: '/khong-co-trang-nay', state: STATES.signedOut },
-    { name: 'page-error', path: '/leaderboard', state: STATES.brokenLeaderboard, reloadForTheme: true },
+    { name: 'page-error', path: '/submissions', state: STATES.brokenHistory, reloadForTheme: true },
     { name: 'shared-result', path: `/shared/${SHARE_TOKEN}` },
   ],
   auth: [
@@ -301,7 +301,8 @@ const SCREENS: Record<string, Screen[]> = {
     { name: 'tracking-empty', path: '/tracking', state: STATES.noSubmissions },
     { name: 'history', path: '/submissions' },
     { name: 'history-empty', path: '/submissions', state: STATES.noSubmissions },
-    { name: 'leaderboard', path: '/leaderboard' },
+    // Hidden by default: set the flag for both the web server and this command to draw it.
+    ...(process.env.VITE_LEADERBOARD_ENABLED === 'true' ? [{ name: 'leaderboard', path: '/leaderboard' }] : []),
     { name: 'profile', path: '/profile', state: STATES.premium },
     { name: 'account-menu', path: '/questions', viewportOnly: true, arrange: openAccountMenu },
   ],

@@ -1,5 +1,10 @@
 # Project Changelog
 
+## 2026-12-30 (issue #366 — chưa phát hành)
+
+- **Bảng xếp hạng được ẩn cho đến khi có đủ người dùng** (`apps/web`). Mục này không còn ở sidebar và `/leaderboard` chuyển về `/questions`. API và dữ liệu xếp hạng giữ nguyên.
+- **Cách bật lại:** đặt biến `VITE_LEADERBOARD_ENABLED=true` cho từng environment trên GitHub rồi deploy lại web. Các bước ở `deployment-guide.md`, mục "Show or hide the leaderboard".
+
 ## 2026-12-29 (issue #356 — chưa phát hành)
 
 - **Khóa AI không còn bị in ra log khi tạo hướng dẫn, collocation hoặc bài mẫu bị lỗi** (`apps/api-worker`). Có nhà cung cấp nhắc lại khóa trong câu lỗi 401. Mọi lệnh gọi AI qua SDK OpenAI của Worker giờ dùng chung một hàm tạo client; hàm này lọc khóa khỏi phản hồi lỗi trước khi lỗi được tạo ra. Không nhận ra được khóa đã bị cắt bớt hoặc mã hóa.
