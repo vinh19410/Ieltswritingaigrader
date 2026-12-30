@@ -47,6 +47,10 @@
   --danger-soft-border: #fecaca;
   --danger-soft-foreground: #b91c1c;
 
+  /* Red pen on squared paper, in the lessons. */
+  --pen: #d61f2c;
+  --paper-grid: #e6e9fb;
+
   /* The four IELTS criteria. */
   --criterion-tr-soft: #eff6ff;
   --criterion-tr-active: #dbeafe;
@@ -136,6 +140,10 @@
   --danger-soft-border: rgba(248, 113, 113, 0.38);
   --danger-soft-foreground: #fca5a5;
 
+  /* Red pen on squared paper, in the lessons. */
+  --pen: #fb7185;
+  --paper-grid: #1b2541;
+
   /* The four IELTS criteria. */
   --criterion-tr-soft: rgba(37, 99, 235, 0.18);
   --criterion-tr-active: rgba(37, 99, 235, 0.32);
@@ -186,6 +194,7 @@
 @theme {
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: Georgia, "Times New Roman", "Noto Serif", serif;
+  --font-hand: "Patrick Hand", "Comic Sans MS", cursive;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -229,6 +238,8 @@
   --color-danger-soft: var(--danger-soft);
   --color-danger-soft-border: var(--danger-soft-border);
   --color-danger-soft-foreground: var(--danger-soft-foreground);
+  --color-pen: var(--pen);
+  --color-paper-grid: var(--paper-grid);
   --color-criterion-tr-soft: var(--criterion-tr-soft);
   --color-criterion-tr-active: var(--criterion-tr-active);
   --color-criterion-tr-border: var(--criterion-tr-border);

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { LEARN_PARAPHRASE_PROMPTS } from './learn-task-prompts.js'
 
 export const LEARN_LESSON_IDS = ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6'] as const
 export const learnLessonIdSchema = z.enum(LEARN_LESSON_IDS)
@@ -124,14 +125,13 @@ export type CompleteLearnLessonRequest = z.infer<typeof completeLearnLessonReque
 
 export const LEARN_DRAFT_MIN_WORDS = 20
 export const LEARN_DRAFT_MAX_LENGTH = 2500
-export const LEARN_PARAPHRASE_COUNT = 5
 export const LEARN_PARAPHRASE_MAX_LENGTH = 400
 
 export const submitLearnDraftRequestSchema = z.object({
   /** One more than the drafts already graded, so that a repeated request is recognised. */
   draftNo: z.number().int().min(1).max(200),
   content: z.string().trim().min(1).max(LEARN_DRAFT_MAX_LENGTH),
-  paraphrases: z.array(z.string().trim().min(1).max(LEARN_PARAPHRASE_MAX_LENGTH)).length(LEARN_PARAPHRASE_COUNT).optional(),
+  paraphrases: z.array(z.string().trim().min(1).max(LEARN_PARAPHRASE_MAX_LENGTH)).length(LEARN_PARAPHRASE_PROMPTS.length).optional(),
 })
 export type SubmitLearnDraftRequest = z.infer<typeof submitLearnDraftRequestSchema>
 

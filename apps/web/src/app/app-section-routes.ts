@@ -1,6 +1,7 @@
-export type AppSection = "questions" | "full-test" | "submit" | "results" | "tracking" | "submissions" | "leaderboard" | "profile";
+export type AppSection = "learn" | "questions" | "full-test" | "submit" | "results" | "tracking" | "submissions" | "leaderboard" | "profile";
 
 export const APP_SECTION_ROUTES = {
+  learn: "/learn",
   questions: "/questions",
   "full-test": "/questions",
   submit: "/questions",

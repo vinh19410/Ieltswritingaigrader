@@ -162,12 +162,11 @@ describe("theme tokens", () => {
   });
 });
 
-describe("Inter font", () => {
-  const faces = [...fontsCss.matchAll(/@font-face \{([^}]+)\}/g)].map((match) => match[1]!);
+describe("self-hosted fonts", () => {
+  const allFaces = [...fontsCss.matchAll(/@font-face \{([^}]+)\}/g)].map((match) => match[1]!);
 
-  it("is served from our own origin and swaps in without hiding text", () => {
-    assert.equal(faces.length, 2);
-    for (const face of faces) {
+  it("come from our own origin and swap in without hiding text", () => {
+    for (const face of allFaces) {
       const path = face.match(/url\('(\/fonts\/[^']+)'\)/)?.[1];
       assert.ok(path, "font URL must be a local /fonts/ path");
       assert.equal(readFileSync(join(WEB_DIR, "public", path)).toString("latin1", 0, 4), "wOF2");
@@ -176,17 +175,21 @@ describe("Inter font", () => {
     assert.doesNotMatch(fontsCss + themeCss, /https?:\/\//);
   });
 
-  it("covers Vietnamese letters and the dong sign", () => {
-    const ranges = faces.flatMap((face) =>
-      [...face.matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/g)].map(
-        ([, from, to]): [number, number] => [parseInt(from!, 16), parseInt(to ?? from!, 16)],
-      ),
-    );
-    for (const character of "ếữđĐơƯăẵộỹàêô₫") {
-      const code = character.codePointAt(0)!;
-      assert.ok(ranges.some(([from, to]) => code >= from && code <= to), `"${character}" is not covered`);
-    }
-  });
+  for (const family of ["Inter", "Patrick Hand"]) {
+    it(`${family} covers Vietnamese letters and the dong sign`, () => {
+      const faces = allFaces.filter((face) => face.includes(`font-family: '${family}';`));
+      assert.equal(faces.length, 2);
+      const ranges = faces.flatMap((face) =>
+        [...face.matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/g)].map(
+          ([, from, to]): [number, number] => [parseInt(from!, 16), parseInt(to ?? from!, 16)],
+        ),
+      );
+      for (const character of "ếữđĐơƯăẵộỹàêô₫") {
+        const code = character.codePointAt(0)!;
+        assert.ok(ranges.some(([from, to]) => code >= from && code <= to), `"${character}" is not covered`);
+      }
+    });
+  }
 });
 
 /** Runs a theme script the way the browser would and returns the classes it leaves on <html>. */

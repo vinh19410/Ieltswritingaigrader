@@ -1,27 +1,13 @@
-export type LearnDraftTask = 'c1' | 'c2';
+import { LEARN_DRAFT_QUESTIONS, LEARN_PARAPHRASE_PROMPTS, type LearnTaskId } from '@writebuddy/contracts';
 
 export interface LearnDraftPromptInput {
-  taskId: LearnDraftTask;
+  taskId: LearnTaskId;
   content: string;
   /** The learner's rewordings, in the order of `LEARN_PARAPHRASE_PROMPTS`. Empty for the final task. */
   paraphrases: readonly string[];
 }
 
-/** The five questions learners reword in the first graded task. The web shows the same list. */
-export const LEARN_PARAPHRASE_PROMPTS = [
-  'Many people believe that children should start learning a foreign language at primary school.',
-  'In many cities, the number of private cars is increasing every year.',
-  'Some people think that the government should spend more money on public libraries.',
-  'Nowadays, a lot of young people prefer working from home to working in an office.',
-  'Some people say that the best way to solve traffic problems is to make public transport free.',
-] as const;
-
-export const LEARN_DRAFT_QUESTIONS: Record<LearnDraftTask, string> = {
-  c1: 'In many cities, the number of private cars is increasing every year. What problems does this cause?',
-  c2: 'Some people believe that university education should be free for all students. To what extent do you agree or disagree?',
-};
-
-const EXPECTED_TEXT: Record<LearnDraftTask, string> = {
+const EXPECTED_TEXT: Record<LearnTaskId, string> = {
   c1: 'ONE body paragraph of about 100-120 words: a topic sentence and its development. There is no introduction and no conclusion by design.',
   c2: 'an introduction of two sentences and ONE body paragraph, about 120-140 words in total. There is no second body paragraph and no conclusion by design.',
 };
