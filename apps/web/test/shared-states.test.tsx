@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import React from "react";
 import enSubmission from "../src/i18n/locales/en/submission.json" with { type: "json" };
@@ -58,18 +60,41 @@ describe("SkipToContentLink", () => {
 
 describe("MeoCam", () => {
   it("is hidden from screen readers when decorative", async () => {
-    const html = await render(<MeoCam />);
-    assert.match(html, /<svg[^>]*aria-hidden="true"/);
-    assert.doesNotMatch(html, /<title|role="img"/);
+    assert.match(await render(<MeoCam />), /<img[^>]*alt=""/);
   });
 
   it("is labelled by its title when it carries meaning", async () => {
     const html = await render(<MeoCam decorative={false} title="Mèo Cam cổ vũ" pose="cheer" size={44} />);
-    const id = html.match(/<title id="([^"]+)">Mèo Cam cổ vũ<\/title>/)?.[1];
-    assert.ok(id);
-    assert.ok(html.includes(`aria-labelledby="${id}"`));
-    assert.match(html, /role="img"/);
-    assert.match(html, /<svg width="44" height="44"/);
+    assert.match(html, /<img[^>]*alt="Mèo Cam cổ vũ"[^>]*width="44" height="44"/);
+    assert.match(await render(<MeoCam decorative={false} />), /<img[^>]*alt="Mèo Cam"/);
+  });
+
+  it("has a moving and a still picture for every pose and crop", async () => {
+    for (const pose of ["neutral", "point", "cheer", "strict"] as const) {
+      for (const size of [56, 112] as const) {
+        const html = await render(<MeoCam pose={pose} size={size} />);
+        const still = html.match(/<source media="\(prefers-reduced-motion: reduce\)" srcSet="([^"]+)"/i)?.[1];
+        const moving = html.match(/<img src="([^"]+)"/)?.[1];
+        assert.ok(still && moving && still !== moving);
+        assert.equal(moving.includes("-bust"), size === 56);
+        for (const file of [still, moving]) {
+          assert.ok(existsSync(join(import.meta.dirname, "../public", file)), `${file} is missing`);
+        }
+      }
+    }
+  });
+});
+
+describe("MeoCam on the weekly streak", () => {
+  it("has a moving and a still picture for each pose, and a small flame", async () => {
+    for (const pose of ["sleep", "fire"] as const) {
+      const html = await render(<MeoCam pose={pose} size={240} />);
+      for (const file of [`/mascot/meo-cam-${pose}.webp`, `/mascot/meo-cam-${pose}-still.webp`]) {
+        assert.ok(html.includes(file));
+        assert.ok(existsSync(join(import.meta.dirname, "../public", file)), `${file} is missing`);
+      }
+    }
+    assert.ok(existsSync(join(import.meta.dirname, "../public/mascot/meo-cam-flame-still.webp")));
   });
 });
 
