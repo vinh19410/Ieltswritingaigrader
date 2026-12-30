@@ -63,6 +63,7 @@ export interface OptimizeCliArgs {
   limit?: number;
   backupDir?: string;
   referencedKeysFile?: string;
+  referencedKeysFiles: string[];
   checkMongo: boolean;
   reportOut?: string;
 }
@@ -111,6 +112,23 @@ export function parseOptimizeCliArgs(argv: readonly string[]): OptimizeCliArgs {
     throw new Error(`Invalid --encoder: ${encoderRaw}`);
   }
 
+  const referencedKeysFiles: string[] = [];
+  for (let i = 0; i < argv.length; i += 1) {
+    const token = argv[i];
+    if (token === '--referenced-keys-file' && argv[i + 1] && !argv[i + 1].startsWith('--')) {
+      for (const part of argv[i + 1].split(',')) {
+        const clean = part.trim();
+        if (clean) referencedKeysFiles.push(clean);
+      }
+      i += 1;
+    } else if (token.startsWith('--referenced-keys-file=')) {
+      for (const part of token.slice('--referenced-keys-file='.length).split(',')) {
+        const clean = part.trim();
+        if (clean) referencedKeysFiles.push(clean);
+      }
+    }
+  }
+
   return {
     help: Boolean(flags.help || flags.h),
     apply: Boolean(flags.apply),
@@ -137,7 +155,8 @@ export function parseOptimizeCliArgs(argv: readonly string[]): OptimizeCliArgs {
     concurrency: num('concurrency', 3),
     limit: str('limit') ? num('limit', 1) : undefined,
     backupDir: str('backup-dir'),
-    referencedKeysFile: str('referenced-keys-file'),
+    referencedKeysFile: referencedKeysFiles[0],
+    referencedKeysFiles,
     checkMongo: Boolean(flags['check-mongo']),
     reportOut: str('report-out'),
   };
@@ -455,8 +474,14 @@ async function main(): Promise<void> {
   const client = createR2S3Client(config);
 
   const referencedKeys = new Set<string>();
-  if (args.referencedKeysFile) {
-    for (const key of loadReferencedKeysFromFile(args.referencedKeysFile)) referencedKeys.add(key);
+  const refFiles =
+    args.referencedKeysFiles.length > 0
+      ? args.referencedKeysFiles
+      : args.referencedKeysFile
+        ? [args.referencedKeysFile]
+        : [];
+  for (const refFile of refFiles) {
+    for (const key of loadReferencedKeysFromFile(refFile)) referencedKeys.add(key);
   }
   if (args.checkMongo) {
     for (const key of await loadMongoReferencedKeys(process.env)) referencedKeys.add(key);

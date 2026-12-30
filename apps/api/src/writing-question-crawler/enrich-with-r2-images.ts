@@ -31,7 +31,7 @@ export async function enrichWithR2Images(
   concurrency = DEFAULT_CONCURRENCY,
 ): Promise<ImageStats> {
   const stats: ImageStats = { attempted: 0, processed: 0, failures: 0, skippedExisting: 0 };
-  const targets = records.filter((rec) => isYoupassImageUrl(rec.imageUrl));
+  const targets = records.filter((rec) => rec.task === 'task1' && isYoupassImageUrl(rec.imageUrl));
 
   if (targets.length === 0) {
     return stats;

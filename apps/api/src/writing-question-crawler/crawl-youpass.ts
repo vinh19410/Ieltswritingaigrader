@@ -151,7 +151,10 @@ function mapToImporterRecord(
     prompt,
     type: config.extractType(item.tags),
     task: config.task,
-    imageUrl: item.thumbnail ? `${CMS_ASSET_URL}/${item.thumbnail}` : undefined,
+    imageUrl:
+      config.task === 'task1' && item.thumbnail
+        ? `${CMS_ASSET_URL}/${item.thumbnail}`
+        : undefined,
     sourceUrl: `${config.sourceUrlPrefix}/${item.id}`,
     tags: item.tags.map((t) => t.title),
   };

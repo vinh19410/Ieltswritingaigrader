@@ -8,6 +8,12 @@ import type {
   InternalUploadPresignContentType,
   InternalWritingQuestionItem,
 } from '@writebuddy/contracts';
+import {
+  IMMUTABLE_CACHE_CONTROL,
+  optimizeToWebpBuffer,
+  type OptimizeWebpOptions,
+  type OptimizeWebpResult,
+} from '../scripts/r2-image-optimizer';
 import type {
   ExecFileAsync,
   ImagePipeline,
@@ -27,6 +33,7 @@ const R2_KEY_PREFIX = 'writing-questions';
 export interface PresignedImagePipelineDeps {
   execFileAsync?: ExecFileAsync;
   fetchImpl?: typeof fetch;
+  optimizeToWebp?: (buffer: Buffer, options?: OptimizeWebpOptions) => Promise<OptimizeWebpResult>;
 }
 
 export function mapHashedRecordToInternalItem(
@@ -86,8 +93,11 @@ export function createPresignedYoupassImagePipeline(
   const fetchFn = deps.fetchImpl ?? fetch;
   const execFileAsync =
     deps.execFileAsync ?? (promisify(execFileCb) as unknown as ExecFileAsync);
+  const optimizeWebp =
+    deps.optimizeToWebp ??
+    ((buf: Buffer) => optimizeToWebpBuffer(buf, { execFileAsync }));
 
-  const buildR2Key = (assetId: string): string => `${R2_KEY_PREFIX}/${assetId}.png`;
+  const buildR2Key = (assetId: string): string => `${R2_KEY_PREFIX}/${assetId}.webp`;
   const buildPublicUrl = (key: string): string => `${publicBase}/${key}`;
 
   async function downloadImage(url: string, retries = 1): Promise<Buffer> {
@@ -137,9 +147,14 @@ export function createPresignedYoupassImagePipeline(
   async function uploadR2(
     key: string,
     buffer: Buffer,
-    contentType: InternalUploadPresignContentType = 'image/png',
+    contentType: InternalUploadPresignContentType = 'image/webp',
   ): Promise<string> {
-    const uploaded = await client.uploadImageViaPresign(key, buffer, contentType);
+    const uploaded = await client.uploadImageViaPresign(
+      key,
+      buffer,
+      contentType,
+      IMMUTABLE_CACHE_CONTROL,
+    );
     return uploaded.publicUrl ?? buildPublicUrl(key);
   }
 
@@ -157,7 +172,11 @@ export function createPresignedYoupassImagePipeline(
       }
       const original = await downloadImage(sourceUrl);
       const cleaned = await removeWatermark(original);
-      const r2Url = await uploadR2(key, cleaned, 'image/png');
+      const optimized = await optimizeWebp(cleaned);
+      if (optimized.status !== 'optimized' || !optimized.buffer) {
+        throw new Error(optimized.reason ?? 'WebP optimization failed');
+      }
+      const r2Url = await uploadR2(key, optimized.buffer, 'image/webp');
       return { assetId, cached: false, r2Url };
     } catch (err) {
       console.error(

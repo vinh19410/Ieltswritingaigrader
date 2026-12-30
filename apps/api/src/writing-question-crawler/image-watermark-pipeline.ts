@@ -23,6 +23,12 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
+import {
+  IMMUTABLE_CACHE_CONTROL,
+  optimizeToWebpBuffer,
+  type OptimizeWebpOptions,
+  type OptimizeWebpResult,
+} from '../scripts/r2-image-optimizer';
 import { parseYoupassAssetId } from './parse-youpass-asset-id';
 
 // Large YouPass Task 1 assets (multi-MB JPEG/PNG, up to ~6k px) routinely need
@@ -68,6 +74,7 @@ export interface ImagePipelineDependencies {
   execFileAsync?: ExecFileAsync;
   fetchImpl?: typeof fetch;
   s3Client?: MinimalS3Client;
+  optimizeToWebp?: (buffer: Buffer, options?: OptimizeWebpOptions) => Promise<OptimizeWebpResult>;
 }
 
 export interface ProcessYoupassImageResult {
@@ -150,8 +157,12 @@ export function createImagePipeline(
       },
     });
 
+  const optimizeWebp =
+    dependencies.optimizeToWebp ??
+    ((buf: Buffer) => optimizeToWebpBuffer(buf, { execFileAsync }));
+
   function buildR2Key(assetId: string): string {
-    return `${R2_KEY_PREFIX}/${assetId}.png`;
+    return `${R2_KEY_PREFIX}/${assetId}.webp`;
   }
 
   function buildPublicUrl(key: string): string {
@@ -216,7 +227,7 @@ export function createImagePipeline(
   async function uploadR2(
     key: string,
     buffer: Buffer,
-    contentType = 'image/png',
+    contentType = 'image/webp',
   ): Promise<string> {
     await s3Client.send(
       new PutObjectCommand({
@@ -224,6 +235,7 @@ export function createImagePipeline(
         Key: key,
         Body: buffer,
         ContentType: contentType,
+        CacheControl: IMMUTABLE_CACHE_CONTROL,
       }),
       { abortSignal: AbortSignal.timeout(R2_TIMEOUT_MS) },
     );
@@ -250,7 +262,11 @@ export function createImagePipeline(
 
       const original = await downloadImage(sourceUrl);
       const cleaned = await removeWatermark(original);
-      const r2Url = await uploadR2(key, cleaned);
+      const optimized = await optimizeWebp(cleaned);
+      if (optimized.status !== 'optimized' || !optimized.buffer) {
+        throw new Error(optimized.reason ?? 'WebP optimization failed');
+      }
+      const r2Url = await uploadR2(key, optimized.buffer, 'image/webp');
       return { assetId, cached: false, r2Url };
     } catch (error) {
       console.error(

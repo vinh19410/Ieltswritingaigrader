@@ -31,7 +31,8 @@
     "cleanup:owner-share-comments": "node --env-file-if-exists=.env --import tsx src/scripts/remove-owner-share-comments.ts",
     "purge:grading-pdf-artifacts": "node --env-file-if-exists=.env --import tsx src/scripts/purge-grading-pdf-artifacts.ts",
     "r2:audit": "node --env-file-if-exists=.env --env-file-if-exists=../../.env --import tsx src/scripts/audit-r2-bucket.ts",
-    "r2:optimize": "node --env-file-if-exists=.env --env-file-if-exists=../../.env --import tsx src/scripts/optimize-r2-bucket.ts"
+    "r2:optimize": "node --env-file-if-exists=.env --env-file-if-exists=../../.env --import tsx src/scripts/optimize-r2-bucket.ts",
+    "r2:migrate-task1-webp": "node --env-file-if-exists=.env --env-file-if-exists=../../.env --import tsx src/scripts/migrate-r2-task1-webp.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1063.0",

@@ -45,7 +45,12 @@ export interface InternalApiClient {
   findOrphanCandidates(records: Array<{ sourceUrl: string; contentHash: string }>): Promise<OrphanCandidate[]>;
   createCrawlRun(payload: InternalCrawlRunCreate, idempotencyKey: string): Promise<InternalCrawlRunResponse>;
   presignUpload(req: InternalUploadPresignRequest): Promise<InternalUploadPresignResponse>;
-  uploadImageViaPresign(objectKey: string, buffer: Buffer, contentType?: InternalUploadPresignContentType): Promise<{ objectKey: string; publicUrl?: string }>;
+  uploadImageViaPresign(
+    objectKey: string,
+    buffer: Buffer,
+    contentType?: InternalUploadPresignContentType,
+    cacheControl?: string,
+  ): Promise<{ objectKey: string; publicUrl?: string }>;
   mutateQuestionSurface(questionId: string, action: InternalQuestionSurfaceAction): Promise<unknown>;
 }
 
@@ -162,13 +167,22 @@ export function createInternalApiClient(config: InternalApiClientConfig): Intern
     createCrawlRun: (payload, idempotencyKey) =>
       postJson<InternalCrawlRunResponse>('/internal/crawl-runs', payload, { 'Idempotency-Key': idempotencyKey }),
     presignUpload: (req) => postJson<InternalUploadPresignResponse>('/internal/uploads/presign', req),
-    async uploadImageViaPresign(objectKey, buffer, contentType = 'image/png') {
-      const presigned = await this.presignUpload({ objectKey, contentType, sizeBytes: buffer.byteLength });
+    async uploadImageViaPresign(objectKey, buffer, contentType = 'image/webp', cacheControl) {
+      const presigned = await this.presignUpload({
+        objectKey,
+        contentType,
+        sizeBytes: buffer.byteLength,
+        ...(cacheControl ? { cacheControl } : {}),
+      });
       let putRes: Response;
       try {
         putRes = await fetchFn(presigned.uploadUrl, {
           method: 'PUT',
-          headers: { 'Content-Type': contentType, 'Content-Length': String(buffer.byteLength) },
+          headers: {
+            'Content-Type': contentType,
+            'Content-Length': String(buffer.byteLength),
+            ...(cacheControl ? { 'Cache-Control': cacheControl } : {}),
+          },
           body: new Uint8Array(buffer),
           signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
         });

@@ -14,7 +14,7 @@ import {
 
 const VALID_ASSET_ID = '8be0211a-4cea-4b3a-9c1a-2f6f7a9d4b21';
 const SOURCE_URL = `https://cms.youpass.vn/assets/${VALID_ASSET_ID}`;
-const EXPECTED_KEY = `writing-questions/${VALID_ASSET_ID}.png`;
+const EXPECTED_KEY = `writing-questions/${VALID_ASSET_ID}.webp`;
 
 const CONFIG: ImagePipelineConfig = {
   accountId: 'acc',
@@ -286,6 +286,16 @@ describe('createImagePipeline().processYoupassImage', () => {
       s3Client: client,
       fetchImpl: jsonFetchOk('raw-image-bytes'),
       execFileAsync: fakeExecFileAsync(),
+      optimizeToWebp: async (buf) => ({
+        status: 'optimized',
+        mode: 'lossless',
+        originalBytes: buf.length,
+        optimizedBytes: buf.length,
+        savedBytes: 0,
+        originalSha256: 'a',
+        optimizedSha256: 'b',
+        buffer: buf,
+      }),
     });
 
     const result = await pipeline.processYoupassImage(SOURCE_URL);
@@ -329,6 +339,16 @@ describe('createImagePipeline().processYoupassImage', () => {
       s3Client: client,
       fetchImpl: jsonFetchOk('raw-image-bytes'),
       execFileAsync: fakeExecFileAsync(),
+      optimizeToWebp: async (buf) => ({
+        status: 'optimized',
+        mode: 'lossless',
+        originalBytes: buf.length,
+        optimizedBytes: buf.length,
+        savedBytes: 0,
+        originalSha256: 'a',
+        optimizedSha256: 'b',
+        buffer: buf,
+      }),
     });
 
     assert.equal(await pipeline.processYoupassImage(SOURCE_URL), null);

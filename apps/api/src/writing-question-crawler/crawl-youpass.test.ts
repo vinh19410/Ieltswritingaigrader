@@ -115,12 +115,12 @@ describe('crawlYoupass', () => {
     assert.equal(record.topic, undefined);
   });
 
-  it('maps task2 records with essay-type extractType and a topic field', async () => {
+  it('maps task2 records with essay-type extractType and a topic field and drops thumbnails', async () => {
     stubFetchOnce([
       {
         id: 202,
         title: '[YouPass Collect] - Remote work discussion',
-        thumbnail: null,
+        thumbnail: 'task2-stock-photo.png',
         tags: [
           { id: 1, title: 'Discussion', code: 'DISSCUSSION' },
           { id: 2, title: 'Education', code: 'EDUCATION' },

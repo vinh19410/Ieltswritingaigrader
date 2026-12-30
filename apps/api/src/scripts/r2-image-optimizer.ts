@@ -37,9 +37,36 @@ export interface OptimizeImageResult {
 }
 
 export const DEFAULT_MAX_DIMENSION = 2400;
+export const DEFAULT_WEBP_MAX_DIMENSION = 2000;
+export const WEBP_LOSSLESS_PREFER_MAX_BYTES = 400 * 1024;
+export const WEBP_LOSSLESS_MAX_RATIO = 1.25;
+export const WEBP_LOSSY_QUALITY = 90;
+export const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 export const DEFAULT_MIN_SAVINGS_RATIO = 0.15;
 const DEFAULT_TIMEOUT_MS = 120_000;
 const MAX_BUFFER_BYTES = 10 * 1024 * 1024;
+
+export interface OptimizeWebpOptions {
+  maxDimension?: number;
+  losslessPreferMaxBytes?: number;
+  losslessMaxRatio?: number;
+  lossyQuality?: number;
+  maxBytes?: number;
+  timeoutMs?: number;
+  execFileAsync?: ExecFileAsync;
+}
+
+export interface OptimizeWebpResult {
+  status: 'optimized' | 'skipped_unsupported';
+  mode?: 'lossless' | 'lossy';
+  originalBytes: number;
+  optimizedBytes: number;
+  savedBytes: number;
+  originalSha256: string;
+  optimizedSha256: string;
+  buffer?: Buffer;
+  reason?: string;
+}
 
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -47,16 +74,18 @@ export function isPngBuffer(buf: Buffer): boolean {
   return buf.length >= 8 && buf.subarray(0, 8).equals(PNG_MAGIC);
 }
 
-export function isSupportedSourceImage(buf: Buffer): boolean {
-  if (isPngBuffer(buf)) return true;
-  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return true;
-  if (
+export function isWebpBuffer(buf: Buffer): boolean {
+  return (
     buf.length >= 12 &&
     buf.toString('ascii', 0, 4) === 'RIFF' &&
     buf.toString('ascii', 8, 12) === 'WEBP'
-  ) {
-    return true;
-  }
+  );
+}
+
+export function isSupportedSourceImage(buf: Buffer): boolean {
+  if (isPngBuffer(buf)) return true;
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return true;
+  if (isWebpBuffer(buf)) return true;
   return false;
 }
 
@@ -206,5 +235,158 @@ export async function optimizePngBuffer(
   } finally {
     await rm(inPath, { force: true });
     await rm(outPath, { force: true });
+  }
+}
+
+async function encodeWebpCandidate(
+  execFn: ExecFileAsync,
+  useCwebp: boolean,
+  sourcePngPath: string,
+  outWebpPath: string,
+  mode: 'lossless' | 'lossy',
+  quality: number,
+  timeout: number,
+): Promise<Buffer> {
+  if (useCwebp) {
+    const args =
+      mode === 'lossless'
+        ? ['-quiet', '-lossless', '-z', '9', sourcePngPath, '-o', outWebpPath]
+        : ['-quiet', '-q', String(quality), '-m', '6', '-sharp_yuv', sourcePngPath, '-o', outWebpPath];
+    await execFn('cwebp', args, { timeout, maxBuffer: MAX_BUFFER_BYTES });
+  } else {
+    const args =
+      mode === 'lossless'
+        ? [sourcePngPath, '-define', 'webp:lossless=true', '-define', 'webp:method=6', outWebpPath]
+        : [sourcePngPath, '-quality', String(quality), '-define', 'webp:method=6', outWebpPath];
+    await execFn('magick', args, { timeout, maxBuffer: MAX_BUFFER_BYTES });
+  }
+  const buf = await readFile(outWebpPath);
+  if (!isWebpBuffer(buf)) {
+    throw new Error(`WebP encoder did not produce a valid WebP file (${mode})`);
+  }
+  return buf;
+}
+
+/**
+ * Converts a Task 1 image (PNG/JPEG/WebP) to optimized WebP:
+ * 1. Shrink-only resize to `<= maxDimension` (default 2000px) and strip metadata.
+ * 2. Encodes lossless WebP and high-quality sharp-YUV lossy WebP (`q=90`).
+ * 3. Prefers lossless when `<= 400 KiB` or `<= 1.25x` lossy size to keep chart text crisp.
+ * 4. Steps down quality/dimension if needed to stay strictly within `MAX_VISUAL_BYTES` (5 MiB).
+ */
+export async function optimizeToWebpBuffer(
+  input: Buffer,
+  options: OptimizeWebpOptions = {},
+): Promise<OptimizeWebpResult> {
+  const originalSha256 = sha256Hex(input);
+  if (!isSupportedSourceImage(input)) {
+    return {
+      status: 'skipped_unsupported',
+      originalBytes: input.length,
+      optimizedBytes: input.length,
+      savedBytes: 0,
+      originalSha256,
+      optimizedSha256: originalSha256,
+      reason: 'Unsupported or corrupted image signature',
+    };
+  }
+
+  const execFn = options.execFileAsync ?? (promisify(execFileCb) as unknown as ExecFileAsync);
+  const maxDimension = options.maxDimension ?? DEFAULT_WEBP_MAX_DIMENSION;
+  const losslessPreferMaxBytes = options.losslessPreferMaxBytes ?? WEBP_LOSSLESS_PREFER_MAX_BYTES;
+  const losslessMaxRatio = options.losslessMaxRatio ?? WEBP_LOSSLESS_MAX_RATIO;
+  const lossyQuality = options.lossyQuality ?? WEBP_LOSSY_QUALITY;
+  const maxBytes = options.maxBytes ?? MAX_VISUAL_BYTES;
+  const timeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
+  const hasCwebp = await probeCommand(execFn, 'cwebp', ['-version']);
+  const token = randomUUID();
+  const inPath = join(tmpdir(), `wb-r2-webp-in-${token}.img`);
+  const resizedPath = join(tmpdir(), `wb-r2-webp-resized-${token}.png`);
+  const losslessPath = join(tmpdir(), `wb-r2-webp-lossless-${token}.webp`);
+  const lossyPath = join(tmpdir(), `wb-r2-webp-lossy-${token}.webp`);
+  const fallbackResizedPath = join(tmpdir(), `wb-r2-webp-fallback-${token}.png`);
+
+  try {
+    await writeFile(inPath, input);
+    await execFn(
+      'magick',
+      [inPath, '-resize', `${maxDimension}x${maxDimension}>`, '-strip', resizedPath],
+      { timeout, maxBuffer: MAX_BUFFER_BYTES },
+    );
+
+    const lossless = await encodeWebpCandidate(
+      execFn,
+      hasCwebp,
+      resizedPath,
+      losslessPath,
+      'lossless',
+      100,
+      timeout,
+    );
+    const lossy = await encodeWebpCandidate(
+      execFn,
+      hasCwebp,
+      resizedPath,
+      lossyPath,
+      'lossy',
+      lossyQuality,
+      timeout,
+    );
+
+    const preferLossless =
+      lossless.length <= maxBytes &&
+      (lossless.length <= losslessPreferMaxBytes || lossless.length <= lossy.length * losslessMaxRatio);
+
+    let chosen: Buffer = preferLossless ? lossless : lossy;
+    let chosenMode: 'lossless' | 'lossy' = preferLossless ? 'lossless' : 'lossy';
+
+    if (chosen.length > maxBytes) {
+      chosen = await encodeWebpCandidate(execFn, hasCwebp, resizedPath, lossyPath, 'lossy', 82, timeout);
+      chosenMode = 'lossy';
+    }
+    if (chosen.length > maxBytes) {
+      const smallerDim = Math.min(maxDimension, 1600);
+      await execFn(
+        'magick',
+        [inPath, '-resize', `${smallerDim}x${smallerDim}>`, '-strip', fallbackResizedPath],
+        { timeout, maxBuffer: MAX_BUFFER_BYTES },
+      );
+      chosen = await encodeWebpCandidate(
+        execFn,
+        hasCwebp,
+        fallbackResizedPath,
+        lossyPath,
+        'lossy',
+        80,
+        timeout,
+      );
+      chosenMode = 'lossy';
+    }
+    if (chosen.length > maxBytes) {
+      throw new Error(
+        `Optimized WebP (${chosen.length} bytes) still exceeds maxBytes (${maxBytes} bytes)`,
+      );
+    }
+
+    const optimizedSha256 = sha256Hex(chosen);
+    return {
+      status: 'optimized',
+      mode: chosenMode,
+      originalBytes: input.length,
+      optimizedBytes: chosen.length,
+      savedBytes: Math.max(0, input.length - chosen.length),
+      originalSha256,
+      optimizedSha256,
+      buffer: chosen,
+    };
+  } finally {
+    await Promise.all([
+      rm(inPath, { force: true }),
+      rm(resizedPath, { force: true }),
+      rm(losslessPath, { force: true }),
+      rm(lossyPath, { force: true }),
+      rm(fallbackResizedPath, { force: true }),
+    ]);
   }
 }
