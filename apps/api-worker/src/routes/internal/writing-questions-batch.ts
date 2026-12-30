@@ -18,6 +18,7 @@ import { parseJsonBody } from '../user/request-helpers';
 
 const PRESERVE_R2_IMAGE_URL_SQL = sql`
   CASE
+    WHEN excluded.task = 'task2' THEN NULL
     WHEN excluded.source_image_url IS NULL THEN writing_questions.source_image_url
     WHEN writing_questions.source_image_url IS NOT NULL
       AND lower(writing_questions.source_image_url) NOT LIKE 'https://cms.youpass.vn/%'
@@ -54,6 +55,12 @@ export function createInternalWritingQuestionsBatchRoutes(deps?: WorkerDeps): Ho
     const rows = items.map((item) => {
       const id = generateObjectIdHex();
       candidateIdByHash.set(item.contentHash, id);
+      const isTask2 = item.task === 'task2';
+      let sanitizedMeta: Record<string, unknown> | null = item.meta ?? null;
+      if (isTask2 && sanitizedMeta) {
+        const { imageUrl: _img, sourceImageUrl: _srcImg, ...rest } = sanitizedMeta;
+        sanitizedMeta = rest;
+      }
       return {
         id,
         contentHash: item.contentHash,
@@ -63,10 +70,10 @@ export function createInternalWritingQuestionsBatchRoutes(deps?: WorkerDeps): Ho
         title: item.title,
         promptText: item.promptText,
         sourceUrl: item.sourceUrl ?? null,
-        sourceImageUrl: item.sourceImageUrl ?? null,
+        sourceImageUrl: isTask2 ? null : (item.sourceImageUrl ?? null),
         tagsJson: JSON.stringify(item.tags ?? []),
         visualInventoryJson: item.visualInventory != null ? JSON.stringify(item.visualInventory) : null,
-        metaJson: item.meta != null ? JSON.stringify(item.meta) : null,
+        metaJson: sanitizedMeta != null ? JSON.stringify(sanitizedMeta) : null,
         createdAt: nowIso,
         updatedAt: nowIso,
       };

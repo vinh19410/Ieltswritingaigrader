@@ -1,6 +1,9 @@
 import { HTTPException } from 'hono/http-exception';
 
-export const IMAGE_UPLOAD_MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+export const IMMUTABLE_IMAGE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+export const ADMIN_IMAGE_UPLOAD_MAX_BYTES = 5 * 1024 * 1024; // 5 MB (matches MAX_VISUAL_BYTES)
+export const AVATAR_UPLOAD_MAX_BYTES = 2 * 1024 * 1024; // 2 MB
+export const IMAGE_UPLOAD_MAX_BYTES = ADMIN_IMAGE_UPLOAD_MAX_BYTES;
 
 type AllowedImageMime = 'image/png' | 'image/jpeg' | 'image/webp';
 
@@ -53,9 +56,14 @@ function detectMagicImageMime(bytes: Uint8Array): AllowedImageMime | null {
 }
 
 /** Checks size, declared MIME type and file signature; the signature decides the type. */
-export async function validateImageFile(file: File): Promise<ValidatedImage> {
-  if (file.size > IMAGE_UPLOAD_MAX_BYTES) {
-    throw new HTTPException(413, { message: 'File phải nhỏ hơn 10MB' });
+export async function validateImageFile(
+  file: File,
+  maxBytes: number = IMAGE_UPLOAD_MAX_BYTES,
+): Promise<ValidatedImage> {
+  const maxMb = Math.max(1, Math.round(maxBytes / (1024 * 1024)));
+  const tooLargeMessage = `File phải nhỏ hơn ${maxMb}MB`;
+  if (file.size > maxBytes) {
+    throw new HTTPException(413, { message: tooLargeMessage });
   }
   if (file.size === 0) {
     throw new HTTPException(400, { message: 'File rỗng' });
@@ -67,8 +75,8 @@ export async function validateImageFile(file: File): Promise<ValidatedImage> {
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (bytes.byteLength > IMAGE_UPLOAD_MAX_BYTES) {
-    throw new HTTPException(413, { message: 'File phải nhỏ hơn 10MB' });
+  if (bytes.byteLength > maxBytes) {
+    throw new HTTPException(413, { message: tooLargeMessage });
   }
 
   const mime = detectMagicImageMime(bytes);

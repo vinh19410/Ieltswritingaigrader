@@ -3,7 +3,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { createAuthMiddleware } from '../../middleware/auth';
 import { uploadUserAvatar } from '../../services/avatar-upload';
-import { IMAGE_UPLOAD_MAX_BYTES } from '../../services/image-upload-validation';
+import { AVATAR_UPLOAD_MAX_BYTES } from '../../services/image-upload-validation';
 import type { AppEnv, WorkerDeps } from '../../types';
 import { requireUserId } from './request-helpers';
 
@@ -13,9 +13,9 @@ export function createAvatarRoutes(deps?: WorkerDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
   const auth = createAuthMiddleware(deps);
   const avatarBodyLimit = bodyLimit({
-    maxSize: IMAGE_UPLOAD_MAX_BYTES + MULTIPART_OVERHEAD_BYTES,
+    maxSize: AVATAR_UPLOAD_MAX_BYTES + MULTIPART_OVERHEAD_BYTES,
     onError: () => {
-      throw new HTTPException(413, { message: 'File phải nhỏ hơn 10MB' });
+      throw new HTTPException(413, { message: 'File phải nhỏ hơn 2MB' });
     },
   });
 

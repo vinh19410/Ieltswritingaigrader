@@ -1,5 +1,6 @@
 import { HTTPException } from 'hono/http-exception';
 import type { WorkerDeps } from '../types';
+import { IMMUTABLE_IMAGE_CACHE_CONTROL } from './image-upload-validation';
 import {
   decodeBase64Chunked64KB,
   detectSourceImageMime,
@@ -30,6 +31,7 @@ export interface LoadedWatermarkQuestion {
   questionId: string;
   sourceUrl: string;
   r2Key: string;
+  previousR2Key?: string;
   shouldSelfHealSource: boolean;
   originalImageUrl: string;
 }
@@ -88,7 +90,7 @@ export async function runRemoveWatermarkEditStep(
     form.set('prompt', WATERMARK_REMOVAL_PROMPT);
     form.set('quality', 'medium');
     form.set('size', 'auto');
-    form.set('output_format', 'png');
+    form.set('output_format', 'webp');
     form.set('n', '1');
     form.set('image', new Blob([originalBytes], { type: mime }), name);
 
@@ -137,7 +139,10 @@ export async function runRemoveWatermarkEditStep(
 
   const outputBytes = decodeBase64Chunked64KB(b64Json);
   await openAiOnlyEnv.R2_BUCKET.put(loaded.r2Key, outputBytes, {
-    httpMetadata: { contentType: 'image/png' },
+    httpMetadata: {
+      contentType: 'image/webp',
+      cacheControl: IMMUTABLE_IMAGE_CACHE_CONTROL,
+    },
   });
 
   return {

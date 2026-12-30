@@ -84,6 +84,7 @@ export const internalUploadPresignRequestSchema = z.object({
   objectKey: z.string().trim().min(1).max(512),
   contentType: internalUploadPresignContentTypeSchema,
   sizeBytes: z.number().int().min(1).max(INTERNAL_UPLOAD_PRESIGN_MAX_BYTES),
+  cacheControl: z.string().trim().min(1).max(256).optional(),
 })
 export type InternalUploadPresignRequest = z.infer<typeof internalUploadPresignRequestSchema>
 

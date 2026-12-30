@@ -3,7 +3,11 @@ import { authUsers, shareComments, toUtcIso24, type WriteBuddyD1Db } from '@writ
 import { and, eq } from 'drizzle-orm';
 import type { WorkerEnv } from '../env';
 import { getAuthUser } from './auth-user-directory';
-import { validateImageFile } from './image-upload-validation';
+import {
+  AVATAR_UPLOAD_MAX_BYTES,
+  IMMUTABLE_IMAGE_CACHE_CONTROL,
+  validateImageFile,
+} from './image-upload-validation';
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const AVATAR_FILE_RE = new RegExp(`^${UUID}\\.(png|jpg|webp)$`);
@@ -79,7 +83,7 @@ export async function uploadUserAvatar(
   file: File,
   now: Date = new Date(),
 ): Promise<{ imageUrl: string }> {
-  const image = await validateImageFile(file);
+  const image = await validateImageFile(file, AVATAR_UPLOAD_MAX_BYTES);
 
   const bucket = env.R2_BUCKET;
   const publicUrl = (env.R2_PUBLIC_URL ?? '').trim().replace(/\/+$/, '');
@@ -92,7 +96,12 @@ export async function uploadUserAvatar(
 
   const key = `avatars/${userId}/${crypto.randomUUID()}.${image.ext}`;
   const imageUrl = `${publicUrl}/${key}`;
-  await bucket.put(key, image.bytes, { httpMetadata: { contentType: image.mime } });
+  await bucket.put(key, image.bytes, {
+    httpMetadata: {
+      contentType: image.mime,
+      cacheControl: IMMUTABLE_IMAGE_CACHE_CONTROL,
+    },
+  });
 
   try {
     await switchImage(db, userId, user.image, imageUrl, now);

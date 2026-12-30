@@ -57,24 +57,26 @@ export async function runLoadWatermarkQuestionStep(
   const reusesExistingR2Key =
     r2PublicUrlPrefix.length > 0 && currentImageUrl.startsWith(`${r2PublicUrlPrefix}/`);
 
-  let r2Key: string;
+  let previousR2Key: string | undefined;
   if (reusesExistingR2Key) {
     const candidate = currentImageUrl.slice(r2PublicUrlPrefix.length + 1);
-    r2Key = isReusableWritingQuestionsKey(candidate)
-      ? candidate
-      : `${R2_KEY_PREFIX}/manual/${questionId}.png`;
-  } else {
-    const assetId = parseYoupassAssetId(validatedSourceUrl);
-    r2Key = assetId
-      ? `${R2_KEY_PREFIX}/${assetId}.png`
-      : `${R2_KEY_PREFIX}/manual/${questionId}.png`;
+    if (isReusableWritingQuestionsKey(candidate)) {
+      previousR2Key = candidate;
+    }
   }
+
+  const versionSuffix = crypto.randomUUID().slice(0, 8);
+  const assetId = parseYoupassAssetId(validatedSourceUrl);
+  const r2Key = assetId
+    ? `${R2_KEY_PREFIX}/${assetId}-${versionSuffix}.webp`
+    : `${R2_KEY_PREFIX}/manual/${questionId}-${versionSuffix}.webp`;
 
   const shouldSelfHealSource = !meta.sourceImageUrl && !reusesExistingR2Key;
   return {
     questionId,
     sourceUrl: validatedSourceUrl,
     r2Key,
+    ...(previousR2Key ? { previousR2Key } : {}),
     shouldSelfHealSource,
     originalImageUrl: currentImageUrl,
   };
@@ -101,10 +103,34 @@ export async function runPersistWatermarkImageStep(
     .update(writingQuestions)
     .set({
       sourceImageUrl: edited.imageUrl,
+      visualInventoryJson: null,
       metaJson: serializeQuestionMeta(meta),
       updatedAt: nowIso,
     })
     .where(eq(writingQuestions.id, loaded.questionId));
+
+  if (
+    loaded.previousR2Key &&
+    loaded.previousR2Key !== loaded.r2Key &&
+    loaded.originalImageUrl &&
+    env.R2_BUCKET
+  ) {
+    try {
+      const stillReferenced = await db
+        .select({ id: writingQuestions.id })
+        .from(writingQuestions)
+        .where(eq(writingQuestions.sourceImageUrl, loaded.originalImageUrl))
+        .limit(1);
+      if (stillReferenced.length === 0) {
+        await env.R2_BUCKET.delete(loaded.previousR2Key);
+      }
+    } catch (err) {
+      console.warn(
+        `[remove-watermark] Could not delete superseded R2 key ${loaded.previousR2Key}:`,
+        err instanceof Error ? err.message : String(err),
+      );
+    }
+  }
 
   return {
     status: 'completed',

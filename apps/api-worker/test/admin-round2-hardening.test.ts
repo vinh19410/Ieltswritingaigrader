@@ -51,7 +51,7 @@ describe('Admin Round-2 Hardening Regressions', () => {
       adminEnv,
     );
     expect(headerRes.status).toBe(413);
-    expect(await headerRes.json()).toMatchObject({ statusCode: 413, message: 'File phải nhỏ hơn 10MB' });
+    expect(await headerRes.json()).toMatchObject({ statusCode: 413, message: 'File phải nhỏ hơn 5MB' });
 
     let emitted = 0;
     const chunkedOversized = new ReadableStream<Uint8Array>({

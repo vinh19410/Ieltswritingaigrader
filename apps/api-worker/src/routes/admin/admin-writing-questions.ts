@@ -58,7 +58,7 @@ export function createAdminWritingQuestionsRoutes(deps?: WorkerDeps): Hono<AppEn
   const uploadImageBodyLimit = bodyLimit({
     maxSize: ADMIN_UPLOAD_IMAGE_MAX_BYTES + 64 * 1024,
     onError: () => {
-      throw new HTTPException(413, { message: 'File phải nhỏ hơn 10MB' });
+      throw new HTTPException(413, { message: 'File phải nhỏ hơn 5MB' });
     },
   });
 
@@ -131,7 +131,7 @@ export function createAdminWritingQuestionsRoutes(deps?: WorkerDeps): Hono<AppEn
   router.patch('/admin/questions/:id', auth, adminOrEditor, async (c) => {
     const body = adminWritingQuestionUpdateSchema.parse(await parseJsonBody(c));
     const now = deps?.now ? deps.now() : new Date();
-    return c.json(await updateAdminQuestion(c.get('db'), c.req.param('id'), body, now));
+    return c.json(await updateAdminQuestion(c.get('db'), c.req.param('id'), body, now, c.env));
   });
 
   router.patch('/admin/questions/:id/status', auth, adminOrEditor, async (c) => {

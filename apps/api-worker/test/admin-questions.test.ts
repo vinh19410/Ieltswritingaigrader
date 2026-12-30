@@ -104,7 +104,7 @@ describe('Admin Writing Questions, R2 Upload, Crawl Status & Learning Surfaces',
     expect(await bulkRes.json()).toEqual({ matchedCount: 3 });
   });
 
-  it('uploads image via R2_BUCKET.put() enforcing <=10MB (413) and magic-bytes/MIME allowlist', async () => {
+  it('uploads image via R2_BUCKET.put() enforcing <=5MB (413), versioned immutable key, and magic-bytes/MIME allowlist', async () => {
     const app = createApp({ verifyAuthToken: verifyTestAdminToken });
     const adminEnv = withAdminEnv(env as WorkerEnv);
 
@@ -113,9 +113,12 @@ describe('Admin Writing Questions, R2 Upload, Crawl Status & Learning Surfaces',
     form.set('questionId', 'q_upload_1');
     const okRes = await app.fetch(new Request('http://localhost/admin/questions/upload-image', { method: 'POST', headers: EDITOR_AUTH, body: form }), adminEnv);
     expect(okRes.status).toBe(200);
-    expect(await okRes.json()).toEqual({ imageUrl: 'https://r2.writebuddy.io.vn/writing-questions/manual/q_upload_1.png' });
-    const storedObj = await env.R2_BUCKET!.get('writing-questions/manual/q_upload_1.png');
+    const { imageUrl } = (await okRes.json()) as { imageUrl: string };
+    expect(imageUrl).toMatch(/^https:\/\/r2\.writebuddy\.io\.vn\/writing-questions\/manual\/q_upload_1-[0-9a-f]{8}\.png$/);
+    const storedKey = imageUrl.slice('https://r2.writebuddy.io.vn/'.length);
+    const storedObj = await env.R2_BUCKET!.get(storedKey);
     expect(storedObj).not.toBeNull();
+    expect(storedObj!.httpMetadata?.cacheControl).toBe('public, max-age=31536000, immutable');
     expect((await storedObj!.arrayBuffer()).byteLength).toBeGreaterThan(12);
 
     const spoofForm = new FormData();
@@ -123,7 +126,7 @@ describe('Admin Writing Questions, R2 Upload, Crawl Status & Learning Surfaces',
     expect((await app.fetch(new Request('http://localhost/admin/questions/upload-image', { method: 'POST', headers: EDITOR_AUTH, body: spoofForm }), adminEnv)).status).toBe(400);
 
     const bigForm = new FormData();
-    bigForm.set('file', new File([new Uint8Array(new ArrayBuffer(10 * 1024 * 1024 + 1))], 'huge.png', { type: 'image/png' }));
+    bigForm.set('file', new File([new Uint8Array(new ArrayBuffer(5 * 1024 * 1024 + 1))], 'huge.png', { type: 'image/png' }));
     expect((await app.fetch(new Request('http://localhost/admin/questions/upload-image', { method: 'POST', headers: EDITOR_AUTH, body: bigForm }), adminEnv)).status).toBe(413);
   });
 

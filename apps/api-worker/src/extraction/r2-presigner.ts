@@ -38,6 +38,7 @@ export interface CreateR2PresignedPutInput {
   objectKey: string;
   contentType: string;
   sizeBytes: number;
+  cacheControl?: string;
   maxBytes?: number;
   expiresSeconds?: number;
   now?: Date;
@@ -151,9 +152,14 @@ export async function createR2PresignedPutUrl(
 
   const now = input.now ?? new Date();
   const ctx = buildPresignContext(input.objectKey, expiresSeconds, now, env);
+  const headers: Record<string, string> = {
+    'Content-Type': input.contentType,
+    'Content-Length': String(input.sizeBytes),
+    ...(input.cacheControl ? { 'Cache-Control': input.cacheControl } : {}),
+  };
   const signedRequest = await ctx.aws.sign(ctx.endpoint.toString(), {
     method: 'PUT',
-    headers: { 'Content-Type': input.contentType, 'Content-Length': String(input.sizeBytes) },
+    headers,
     aws: { signQuery: true, allHeaders: true, datetime: ctx.datetime },
   });
   return { uploadUrl: signedRequest.url, objectKey: ctx.objectKey, expiresAt: ctx.expiresAt };

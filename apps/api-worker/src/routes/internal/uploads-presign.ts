@@ -64,6 +64,7 @@ export function createInternalUploadsPresignRoutes(deps?: WorkerDeps): Hono<AppE
           objectKey: safeKey,
           contentType: parsed.contentType,
           sizeBytes: parsed.sizeBytes,
+          ...(parsed.cacheControl ? { cacheControl: parsed.cacheControl } : {}),
           maxBytes: INTERNAL_UPLOAD_PRESIGN_MAX_BYTES,
           expiresSeconds: DEFAULT_PRESIGN_EXPIRES_SECONDS,
           now,

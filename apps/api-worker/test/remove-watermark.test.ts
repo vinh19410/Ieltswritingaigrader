@@ -94,14 +94,18 @@ describe('RemoveWatermarkWorkflow & Chunked 64 KB Zero-OOM Engine', () => {
       },
     );
 
-    const expectedKey = `writing-questions/${YOUPASS_ASSET_ID}.png`;
-    const expectedUrl = `https://r2.writebuddy.io.vn/${expectedKey}`;
-    expect(outcome).toEqual({ status: 'completed', questionId: 'q_wm_1', imageUrl: expectedUrl, r2Key: expectedKey });
+    expect(outcome.status).toBe('completed');
+    expect(outcome.questionId).toBe('q_wm_1');
+    expect(outcome.r2Key).toMatch(new RegExp(`^writing-questions/${YOUPASS_ASSET_ID}-[0-9a-f]{8}\\.webp$`));
+    const expectedUrl = `https://r2.writebuddy.io.vn/${outcome.r2Key}`;
+    expect(outcome.imageUrl).toBe(expectedUrl);
     expect(runner.steps.find((s) => s.name === 'edit-image')?.retries).toBe(0);
     expect(spy.callsByStep['edit-image']).toBeUndefined();
 
-    const stored = await env.R2_BUCKET!.get(expectedKey);
+    const stored = await env.R2_BUCKET!.get(outcome.r2Key);
     expect(stored).not.toBeNull();
+    expect(stored!.httpMetadata?.contentType).toBe('image/webp');
+    expect(stored!.httpMetadata?.cacheControl).toBe('public, max-age=31536000, immutable');
     expect(Buffer.compare(Buffer.from(new Uint8Array(await stored!.arrayBuffer())), Buffer.from(cleanedPng))).toBe(0);
 
     const rows = await db.select().from(writingQuestions).where(eq(writingQuestions.id, 'q_wm_1'));
@@ -137,10 +141,11 @@ describe('RemoveWatermarkWorkflow & Chunked 64 KB Zero-OOM Engine', () => {
 
     const syncRes = await app.fetch(new Request('http://localhost/admin/questions/q_wm_route/remove-watermark', { method: 'POST', headers: auth }), adminEnv);
     expect(syncRes.status).toBe(200);
-    expect(await syncRes.json()).toMatchObject({
-      id: 'q_wm_route',
-      imageUrl: `https://r2.writebuddy.io.vn/writing-questions/${YOUPASS_ASSET_ID}.png`,
-    });
+    const syncBody = (await syncRes.json()) as { id: string; imageUrl?: string };
+    expect(syncBody.id).toBe('q_wm_route');
+    expect(syncBody.imageUrl).toMatch(
+      new RegExp(`^https://r2\\.writebuddy\\.io\\.vn/writing-questions/${YOUPASS_ASSET_ID}-[0-9a-f]{8}\\.webp$`),
+    );
 
     const asyncRes = await app.fetch(new Request('http://localhost/admin/questions/q_wm_route/remove-watermark?async=true', { method: 'POST', headers: auth }), adminEnv);
     expect(asyncRes.status).toBe(202);

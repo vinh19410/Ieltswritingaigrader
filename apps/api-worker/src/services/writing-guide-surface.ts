@@ -80,7 +80,7 @@ export async function getOrGenerateWritingGuide(
           task: question.task,
           type: question.type,
           prompt: question.promptText,
-          imageUrl: question.task === 'task1' ? undefined : question.sourceImageUrl ?? undefined,
+          imageUrl: undefined,
         },
         attemptKind === 'repair' ? previousIssues : [],
         { visualInventoryText },

@@ -1,9 +1,13 @@
 import { HTTPException } from 'hono/http-exception';
 import type { AdminQuestionUploadImageResponse } from '@writebuddy/contracts';
 import type { WorkerEnv } from '../env';
-import { IMAGE_UPLOAD_MAX_BYTES, validateImageFile } from './image-upload-validation';
+import {
+  ADMIN_IMAGE_UPLOAD_MAX_BYTES,
+  IMMUTABLE_IMAGE_CACHE_CONTROL,
+  validateImageFile,
+} from './image-upload-validation';
 
-export const ADMIN_UPLOAD_IMAGE_MAX_BYTES = IMAGE_UPLOAD_MAX_BYTES;
+export const ADMIN_UPLOAD_IMAGE_MAX_BYTES = ADMIN_IMAGE_UPLOAD_MAX_BYTES;
 const R2_KEY_PREFIX = 'writing-questions';
 const SAFE_QUESTION_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -17,24 +21,17 @@ export function isReusableWritingQuestionsKey(key: string): boolean {
 }
 
 function resolveUploadKey(input: {
-  r2PublicUrlPrefix: string;
-  existingImageUrl?: string;
   questionId?: string;
   ext: string;
 }): string {
-  const existing = input.existingImageUrl?.trim() ?? '';
-  if (input.r2PublicUrlPrefix.length > 0 && existing.startsWith(`${input.r2PublicUrlPrefix}/`)) {
-    const candidateKey = existing.slice(input.r2PublicUrlPrefix.length + 1);
-    if (isReusableWritingQuestionsKey(candidateKey)) {
-      return candidateKey;
-    }
-  }
-
+  // Always generate a fresh versioned key so uploaded objects can safely carry
+  // immutable Cache-Control headers and match the actual validated file extension.
   if (input.questionId !== undefined && input.questionId !== '') {
     if (!SAFE_QUESTION_ID_RE.test(input.questionId)) {
       throw new HTTPException(400, { message: 'questionId không hợp lệ' });
     }
-    return `${R2_KEY_PREFIX}/manual/${input.questionId}.${input.ext}`;
+    const version = crypto.randomUUID().slice(0, 8);
+    return `${R2_KEY_PREFIX}/manual/${input.questionId}-${version}.${input.ext}`;
   }
 
   return `${R2_KEY_PREFIX}/manual/tmp-${crypto.randomUUID()}.${input.ext}`;
@@ -48,7 +45,7 @@ export async function uploadAdminQuestionImageToR2(
     questionId?: string;
   },
 ): Promise<AdminQuestionUploadImageResponse> {
-  const image = await validateImageFile(params.file);
+  const image = await validateImageFile(params.file, ADMIN_UPLOAD_IMAGE_MAX_BYTES);
 
   if (!env.R2_BUCKET) {
     throw new HTTPException(503, { message: 'R2_BUCKET binding is not configured' });
@@ -59,14 +56,15 @@ export async function uploadAdminQuestionImageToR2(
   }
 
   const key = resolveUploadKey({
-    r2PublicUrlPrefix,
-    existingImageUrl: params.existingImageUrl,
     questionId: params.questionId,
     ext: image.ext,
   });
 
   await env.R2_BUCKET.put(key, image.bytes, {
-    httpMetadata: { contentType: image.mime },
+    httpMetadata: {
+      contentType: image.mime,
+      cacheControl: IMMUTABLE_IMAGE_CACHE_CONTROL,
+    },
   });
 
   return { imageUrl: `${r2PublicUrlPrefix}/${key}` };

@@ -11,7 +11,6 @@ import {
   parseGeneratedSampleEssay,
   runValidatedWritingGeneration,
   serializeVisualInventoryForPrompt,
-  validateConfiguredMultimodalSource,
   type IeltsWritingTask,
 } from '@writebuddy/domain';
 import type { WorkerEnv } from '../env';
@@ -100,17 +99,8 @@ export async function getOrGenerateSampleEssay(
     anchors.collocations?.groups.flatMap((group) => group.items.map((item) => item.phrase)) ?? [];
   const visualInventoryText =
     task === 'task1' && inventory ? serializeVisualInventoryForPrompt(inventory) : undefined;
-  const imageUrl =
-    task === 'task1' || !question.sourceImageUrl
-      ? undefined
-      : (() => {
-          const policy = validateConfiguredMultimodalSource(question.sourceImageUrl, {
-            configuredHosts: env.SAMPLE_ESSAY_IMAGE_HOSTS,
-            defaultHosts: ['cms.youpass.vn'],
-            r2PublicUrl: env.R2_PUBLIC_URL,
-          });
-          return policy.ok ? policy.url : undefined;
-        })();
+  // Task 1 uses visualInventoryText; Task 2 never sends decorative images to the LLM.
+  const imageUrl = undefined;
 
   const { value: sections } = await runValidatedWritingGeneration({
     callModel: async ({ attemptKind, previousIssues }) => {
@@ -120,7 +110,7 @@ export async function getOrGenerateSampleEssay(
           type: question.type,
           prompt: question.promptText,
           title: question.title,
-          imageUrl: question.sourceImageUrl ?? undefined,
+          imageUrl: task === 'task1' ? (question.sourceImageUrl ?? undefined) : undefined,
         },
         imageUrl,
         attemptKind === 'repair' ? previousIssues : [],
