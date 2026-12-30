@@ -47,9 +47,9 @@ Phần tóm tắt cuối bài thay cho PDF Cheat Sheet; bước "Công thức" t
 | # | Phase | Status |
 |---|-------|--------|
 | 1 | [Phase 1: Hợp đồng dữ liệu, D1 và API](./phase-01-contracts-d1-api.md) | Completed |
-| 2 | [Phase 2: Nội dung và bộ bài tập](./phase-02-lesson-content-and-exercises.md) | Pending |
-| 3 | [Phase 3: Trang Học viết, bài chấm và menu Beta](./phase-03-learn-pages-and-beta-menu.md) | Pending |
-| 4 | [Phase 4: E2E, tài liệu và bằng chứng](./phase-04-e2e-docs-proof.md) | Pending |
+| 2 | [Phase 2: Nội dung và bộ bài tập](./phase-02-lesson-content-and-exercises.md) | Completed |
+| 3 | [Phase 3: Trang Học viết, bài chấm và menu Beta](./phase-03-learn-pages-and-beta-menu.md) | Completed |
+| 4 | [Phase 4: E2E, tài liệu và bằng chứng](./phase-04-e2e-docs-proof.md) | In progress |
 
 ## Tiêu chí nghiệm thu
 
