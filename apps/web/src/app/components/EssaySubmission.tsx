@@ -41,7 +41,15 @@ import {
   getDefaultSections,
   type EssaySection,
 } from "./essay-submission/structured-essay-form";
+import { EssayViewModeToggle } from "./essay-submission/essay-view-mode-toggle";
 import { useAppFlowStore } from "../app-flow-store";
+import {
+  convertSections,
+  haveSameContents,
+  readEssayViewMode,
+  saveEssayViewMode,
+  type EssayViewMode,
+} from "../essay-view-mode";
 import { isEssayTooLong, joinEssaySections } from "../essay-length";
 import { useOpenEditor } from "../open-draft";
 import { getSubmitBlockedReason } from "../submit-blocked-reason";
@@ -124,9 +132,11 @@ export function EssaySubmission({
   const [taskType, setTaskType] = useState<WritingTaskType>(selectedQuestion?.task ?? "task2");
   const [essayType, setEssayType] = useState<EssayType>((selectedQuestion?.type as EssayType | undefined) ?? "opinion");
   const [question, setQuestion] = useState<string>(selectedQuestion?.prompt ?? "");
-  const [sections, setSections] = useState<EssaySection[]>(
-    () => (initialSections?.length ? initialSections : getDefaultSections(selectedQuestion?.task ?? "task2"))
-  );
+  const [viewMode, setViewMode] = useState<EssayViewMode>(readEssayViewMode);
+  const [sections, setSections] = useState<EssaySection[]>(() => {
+    const task = selectedQuestion?.task ?? "task2";
+    return convertSections(initialSections?.length ? initialSections : getDefaultSections(task), viewMode, task);
+  });
   const [isSampleMode, setIsSampleMode] = useState(false);
   const [isFetchingSample, setIsFetchingSample] = useState(false);
   const [timeUpDialogOpen, setTimeUpDialogOpen] = useState(false);
@@ -139,6 +149,7 @@ export function EssaySubmission({
   const timeUpReturnFocus = useReturnFocus();
   const sheetReturnFocus = useReturnFocus();
   const userSectionsSnapshot = useRef<EssaySection[] | null>(null);
+  const lastViewChange = useRef<{ before: EssaySection[]; after: EssaySection[] } | null>(null);
   const sampleRequestId = useRef(0);
   const essayContent = joinEssaySections(sections);
   useOpenEditor([essayContent]);
@@ -151,12 +162,13 @@ export function EssaySubmission({
     setTaskType(selectedQuestion.task);
     setEssayType(selectedQuestion.type as EssayType);
     setQuestion(selectedQuestion.prompt);
-    setSections(getDefaultSections(selectedQuestion.task));
+    setSections(convertSections(getDefaultSections(selectedQuestion.task), viewMode, selectedQuestion.task));
     setIsSampleMode(false);
     setIsFetchingSample(false);
     setTimeUpDialogOpen(false);
     setTimeUpAcknowledged(false);
     userSectionsSnapshot.current = null;
+    lastViewChange.current = null;
     sampleRequestId.current += 1;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedQuestion?.id]);
@@ -168,7 +180,7 @@ export function EssaySubmission({
 
   useEffect(() => {
     if (initialSections && initialSections.length > 0) {
-      setSections(initialSections);
+      setSections(convertSections(initialSections, viewMode, selectedQuestion?.task ?? "task2"));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -193,7 +205,8 @@ export function EssaySubmission({
     setTaskType(nextTaskType);
     setEssayType(nextTaskType === "task1" ? "report" : "opinion");
     setQuestion("");
-    setSections(getDefaultSections(nextTaskType));
+    setSections(convertSections(getDefaultSections(nextTaskType), viewMode, nextTaskType));
+    lastViewChange.current = null;
   };
 
   const buildEssayPayload = ({ allowIncomplete }: BuildEssayPayloadOptions): EssaySubmissionPayload | null => {
@@ -257,6 +270,18 @@ export function EssaySubmission({
   const handleSectionsChange = (nextSections: EssaySection[]) => {
     setSections(nextSections);
     onSectionsChange?.(nextSections);
+  };
+
+  const handleViewModeChange = (nextMode: EssayViewMode) => {
+    const last = lastViewChange.current;
+    // Text that did not change goes back into the boxes it came from, which splitting it again could not tell.
+    const nextSections = last && haveSameContents(sections, last.after)
+      ? last.before
+      : convertSections(sections, nextMode, taskType);
+    lastViewChange.current = { before: sections, after: nextSections };
+    setViewMode(nextMode);
+    saveEssayViewMode(nextMode);
+    handleSectionsChange(nextSections);
   };
 
   const handleSampleToggle = async (on: boolean) => {
@@ -524,6 +549,12 @@ export function EssaySubmission({
 
           <ResizablePanel id="editor" order={2} defaultSize={layout.editorDefaultSize} minSize={40}>
             <section aria-label={t('studio:editorLabel')} className="h-full min-w-0 overflow-y-auto px-4 py-6">
+              {/* The model answer always shows its parts, so there is nothing to choose then. */}
+              {!isSampleMode && (
+                <div className="mx-auto mb-3 flex w-full max-w-[760px] justify-end">
+                  <EssayViewModeToggle value={viewMode} onChange={handleViewModeChange} disabled={isGrading} />
+                </div>
+              )}
               <StructuredEssayForm
                 taskType={taskType}
                 sections={sections}
