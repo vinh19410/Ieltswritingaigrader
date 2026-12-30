@@ -1,0 +1,1477 @@
+$ node --import tsx --test test/*.test.ts test/*.test.tsx src/app/components/*.test.ts
+▶ AdminQuestionImageThumbnail
+  ✔ renders a lazy-loaded zoomable button when url is a valid http(s) URL (32.130456ms)
+  ✔ renders a muted dash and no img when url is missing, empty, or non-http(s) (1.717661ms)
+✔ AdminQuestionImageThumbnail (35.831442ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/components/admin-question-form-fields.tsx
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ src/app/components/admin-question-image-upload.test.ts (658.597124ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ src/app/components/admin-question-learning-content.test.ts (417.815519ms)
+▶ missingSurfaceKinds / publish warning
+  ✔ lists only cold surfaces (7.411765ms)
+  ✔ warns only when publishing a draft that is missing surfaces (1.912586ms)
+✔ missingSurfaceKinds / publish warning (12.019259ms)
+▶ shouldShowLinkedRegenerateButton
+  ✔ shows even when surfaces are current; archived still visible (disabled in UI) (7.062516ms)
+✔ shouldShowLinkedRegenerateButton (7.530488ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/components/essay-annotation-view.tsx
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ src/app/components/essay-annotation-view.test.ts (372.631892ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/components/full-test-overall-band.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ src/app/components/full-test-overall-band.test.ts (354.843727ms)
+▶ Full Test result display
+  ✔ maps no response to band 0 without treating a graded result as no response (1.283396ms)
+✔ Full Test result display (3.196854ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/components/grading-error-severity.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ src/app/components/grading-error-severity.test.ts (338.290453ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/admin-generate-query.test.ts (440.326687ms)
+▶ stripRewriteFieldsForAdminView
+  ✔ removes cached rewrite fields and submissionId while keeping scores (1.389159ms)
+✔ stripRewriteFieldsForAdminView (2.911231ms)
+▶ isAdminNavItemActive
+  ✔ marks Usage exact-only on /admin (1.207171ms)
+  ✔ marks Questions on prefix paths (0.253416ms)
+  ✔ marks Feedback on prefix paths (0.240691ms)
+  ✔ marks Users on prefix paths (0.146149ms)
+  ✔ marks Users active on nested user detail and submission detail paths (0.140248ms)
+✔ isAdminNavItemActive (4.056676ms)
+▶ resolveAdminRole
+  ✔ keeps known roles (1.212924ms)
+  ✔ falls back to admin for missing or unknown values (backward compat) (0.275206ms)
+✔ resolveAdminRole (3.449762ms)
+▶ isAdminSectionAllowed
+  ✔ allows admins everywhere in the console (0.425968ms)
+  ✔ restricts content editors to the questions section (0.215258ms)
+  ✔ blocks content editors from other admin sections (0.227727ms)
+  ✔ does not match questions lookalike prefixes (0.237249ms)
+✔ isAdminSectionAllowed (1.707856ms)
+▶ ADMIN_NAV_ITEMS roles config
+  ✔ grants admins all four console entries (1.641478ms)
+  ✔ grants content editors only the questions entry (0.23951ms)
+✔ ADMIN_NAV_ITEMS roles config (3.518476ms)
+▶ adminNavItemsForRole
+  ✔ returns an empty list while the role is unresolved (0.219706ms)
+  ✔ filters items by role membership (0.220566ms)
+✔ adminNavItemsForRole (0.737307ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/admin-question-learning-surfaces-tabs.test.tsx (716.35731ms)
+▶ RegenerateLinkedLearningContentButton
+  ✔ exports confirm copy covering all 3 surfaces and wipe (1.26952ms)
+  ✔ renders the section label and disables when archived or pending (26.77132ms)
+✔ RegenerateLinkedLearningContentButton (29.800989ms)
+▶ AdminQuestionsToolbar
+  ✔ renders the surviving filter controls and add button (38.978204ms)
+  ✔ no longer renders the manual crawl trigger (5.128343ms)
+✔ AdminQuestionsToolbar (46.053495ms)
+✔ hydrates Full Test essay content and violation count from persisted session (72.892997ms)
+✔ revision question updates preserve grading and essay context (1.707349ms)
+✔ normal flow reset still clears selection, result, and revision context (0.409817ms)
+▶ auth error messages
+  ✔ turns every kind of failure into a code (1.363891ms)
+  ✔ falls back to the action that failed for codes without a message (0.286466ms)
+  ✔ says the email may be in use when the account could not be saved (0.611149ms)
+  ✔ has every message in both languages (0.425441ms)
+  ✔ settles answered and thrown failures the same way (1.260706ms)
+✔ auth error messages (6.318422ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/auth-google-callback.test.ts (467.849049ms)
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at nextResolve (node:internal/modules/esm/hooks:785:28)
+    at resolve (data:text/javascript,%0A%20%20%20%20export%20const%20resolve%20%3D%20(specifier%2C%20context%2C%20nextResolve)%20%3D%3E%20nextResolve(%0A%20%20%20%20%20%20specifier%2C%0A%20%20%20%20%20%20specifier%20%3D%3D%3D%20%22%40tanstack%2Frouter-core%2FisServer%22%0A%20%20%20%20%20%20%20%20%3F%20%7B%20...context%2C%20conditions%3A%20%5B%22browser%22%2C%20%22import%22%5D%20%7D%0A%20%20%20%20%20%20%20%20%3A%20context%2C%0A%20%20%20%20)%3B%0A%20%20:2:65)
+    at nextResolve (node:internal/modules/esm/hooks:785:28)
+    at AsyncLoaderHooksOnLoaderHookWorker.resolve (node:internal/modules/esm/hooks:269:30)
+    at MessagePort.handleMessage (node:internal/modules/esm/worker:251:24)
+    at [nodejs.internal.kHybridDispatch] (node:internal/event_target:869:20)
+    at MessagePort.<anonymous> (node:internal/per_context/messageport:23:28) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/auth-layout-return-url.test.tsx (1417.283131ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/components/share-url-helpers.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/auth-return-url-shared.test.ts (372.4854ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/auth-session-state.test.ts (407.67203ms)
+▶ auth token store
+  ✔ keeps the token in local storage and tells subscribers when it changes (1.526783ms)
+  ✔ follows other tabs, and only for its own key (0.549835ms)
+  ✔ forgets the token quietly before a page load (0.27841ms)
+  ✔ uses memory when the browser refuses to store (0.26001ms)
+  ✔ uses memory when storage access throws (0.379163ms)
+✔ auth token store (5.166167ms)
+▶ checkout-order-stream
+  ✔ enters fallback polling immediately when SSE returns non-2xx (!res.ok) (42.358472ms)
+  ✔ switches to fallback polling when SSE closes early (done: true) without terminal event (2.965969ms)
+  ✔ decodes split UTF-8 bytes and split SSE data frames across chunks without breaking (1.298321ms)
+  ✔ keeps polling during 10-minute post-countdown grace window after expired and flips to confirmed (1.20006ms)
+  ✔ stops polling immediately on cancelled and stops once grace deadline elapses (5.240088ms)
+✔ checkout-order-stream (55.495371ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/test/essay-editor-submit-lock.test.tsx
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/essay-editor-submit-lock.test.tsx (407.946916ms)
+▶ getEssaySubmissionLayout
+  ✔ below lg (width 1023, custom=false) (1.30966ms)
+  ✔ Mini 5 landscape official (width 1024, custom=false) (0.195938ms)
+  ✔ Mini 5 custom (width 1024, custom=true) (0.122384ms)
+  ✔ Mini 6 landscape official (width 1133, custom=false) (0.084574ms)
+  ✔ Air 11 landscape official (width 1180, custom=false) (0.135297ms)
+  ✔ Pro 11 landscape official (width 1194, custom=false) (0.080393ms)
+  ✔ just below old xl official (width 1279, custom=false) (0.629143ms)
+  ✔ old xl official (width 1280, custom=false) (0.153922ms)
+  ✔ Pro 13 official (width 1366, custom=false) (0.154859ms)
+  ✔ Pro 13 custom (width 1366, custom=true) (0.178212ms)
+  ✔ keeps default sizes summing to 100 (2.483396ms)
+  ✔ does not leave isXl or a 1280 media query in EssaySubmission.tsx (0.903372ms)
+✔ getEssaySubmissionLayout (9.002262ms)
+▶ feedback context chips
+  ✔ returns no chips for legacy path-only context (2.064818ms)
+  ✔ maps screen and truncated id labels with full titles (0.497781ms)
+  ✔ omits missing keys and does not invent questionTitle (0.273021ms)
+✔ feedback context chips (4.774821ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/test/feedback-context.test.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/feedback-context.test.ts (342.722266ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/test/feedback-form-validation.test.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/feedback-form-validation.test.ts (309.00167ms)
+▶ feedback status helper
+  ✔ normalizes missing status (deploy skew) to pending (1.538532ms)
+  ✔ labels undefined and pending as chưa xử lý, processed as đã xử lý (0.248604ms)
+  ✔ maps badge variants with pending as outline and processed as default (0.216699ms)
+✔ feedback status helper (4.068601ms)
+▶ shouldShowGlobalFeedbackFab
+  ✔ shows on normal app and submit/result paths (1.34584ms)
+  ✔ hides only on active full-test session route (0.239778ms)
+✔ shouldShowGlobalFeedbackFab (3.364072ms)
+▶ full-test-proctor-violation-reducer
+  ✔ counts +1 when visibility becomes false alone (2.002317ms)
+  ✔ counts +1 when focus becomes false alone (0.202282ms)
+  ✔ counts +1 when fullscreen becomes false while required (0.152356ms)
+  ✔ does not double-count when already non-compliant (visibility then focus) (0.222006ms)
+  ✔ counts second leave after returning to compliant (0.250223ms)
+  ✔ ignores fullscreen exit during teardown (0.209116ms)
+  ✔ keeps fullscreen required and asks for re-entry after a failed submit teardown (0.271899ms)
+  ✔ keeps unsupported fullscreen fallback after a failed submit teardown (0.19398ms)
+  ✔ does not count fullscreen false when fullscreenNotRequired (0.198341ms)
+  ✔ hydrates violation count via setViolationCount (0.368624ms)
+  ✔ reloadPenalty increments once and marks justViolated (0.176537ms)
+  ✔ reaches count 3 after three discrete leaves (0.153959ms)
+✔ full-test-proctor-violation-reducer (6.889625ms)
+▶ Full Test open in two tabs
+  ✖ is gone from both tabs after signing out in one, and is not saved again (241.936811ms)
+  ▶ when a tab hears about the sign-out late
+    ✖ keeps the test the next user has saved, and forgets its own (12.307308ms)
+    ✖ removes the old test it saved over the next user's (9.796824ms)
+    ✖ keeps the next user's test when it was saved without its start time (18.44865ms)
+    ✖ removes a test saved without its start time when the timer is of the user who left (10.188599ms)
+    ✖ removes an old test of unknown start time saved over the next user's (14.702076ms)
+    ✖ removes a saved test it cannot read (11.894701ms)
+  ✖ when a tab hears about the sign-out late (78.423676ms)
+  ✖ is gone when the sign-out signal has no usable time ("1") (8.70089ms)
+  ✖ is gone when the sign-out signal has no usable time ("0") (8.920012ms)
+  ✖ is gone when the sign-out signal has no usable time ("-1") (11.799782ms)
+  ✖ is gone when the sign-out signal has no usable time ("") (9.536823ms)
+  ✖ is gone when the sign-out signal has no usable time ("signed out") (10.609771ms)
+  ▶ with a single essay open in the other tab
+    ✖ forgets the essay after signing out (10.264217ms)
+    ✖ keeps the essay when the session expires (11.634658ms)
+  ✖ with a single essay open in the other tab (22.231944ms)
+  ✖ is gone from a tab that holds another test than the one signing out (12.633964ms)
+  ✖ is gone after signing out even when its start time is unknown (11.669962ms)
+  ✖ stays in the other tab when the session expires in one (10.310695ms)
+  ✖ stays in the other tab when one starts a new test from the results page (10.502216ms)
+✖ Full Test open in two tabs (440.125265ms)
+▶ advisory disclaimer copy
+  ✔ uses approved Vietnamese wording in the score surface (3.92658ms)
+  ✔ uses advisory-only English fallback and removes AI wording (0.411823ms)
+✔ advisory disclaimer copy (5.967675ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/components/essay-annotation-view.tsx
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/grading-annotated-essay-empty-state.test.tsx (497.515115ms)
+▶ getBandColorClass
+  ✔ maps IELTS bands to score-bar Tailwind classes (0.992907ms)
+✔ getBandColorClass (2.697398ms)
+▶ getBandLabelKey
+  ✔ maps bands to label keys used by i18n grading.bandLabel.* (0.300997ms)
+✔ getBandLabelKey (0.51375ms)
+▶ getBandBarWidthPercent
+  ✔ scales band to 0–100 relative to band 9 (0.22583ms)
+✔ getBandBarWidthPercent (0.451088ms)
+▶ createCollocationHighlightSegments
+  ✔ returns plain text when no collocations (2.500976ms)
+  ✔ returns plain text when essay is empty (0.547158ms)
+  ✔ highlights a single match (0.459634ms)
+  ✔ matches case-insensitively but preserves original casing in output (0.404931ms)
+  ✔ longer phrase wins over shorter overlapping phrase (0.302947ms)
+  ✔ handles phrase not found in essay (0.284856ms)
+  ✔ handles multiple non-overlapping matches (0.482459ms)
+  ✔ handles phrase at start and end of essay (0.24802ms)
+  ✔ does not duplicate coverage when same phrase appears twice (0.326853ms)
+  ✔ accepts phrase-only collocation shapes (sample essay highlight input) (0.319999ms)
+✔ createCollocationHighlightSegments (8.398697ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/test/grading-failure-copy.test.tsx
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/grading-failure-copy.test.tsx (390.271493ms)
+▶ HighlightedRewrite
+  ✖ renders exactly four paragraph elements without visible role headings (18.616194ms)
+✖ HighlightedRewrite (20.30663ms)
+▶ grading in progress overlay positioning
+  ✔ uses absolute inset for container mode by default (1.523781ms)
+  ✔ uses fixed inset for full-page mode (0.626989ms)
+✔ grading in progress overlay positioning (7.671045ms)
+▶ grading wait UX caller contracts
+  ✔ locks the essay editor via readOnly and disables sample toggle while grading (0.587286ms)
+  ✔ keeps the full-test editor mounted while submitting (0.436501ms)
+  ✔ does not use fullPage overlay as a blur blocker on questions (0.278406ms)
+✔ grading wait UX caller contracts (1.690544ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/grading-job-poller.test.ts (346.311743ms)
+▶ GradingLogicAnalysisSection — fail-closed placeholder
+  ✔ renders 3-column cards when task2 has logicAnalysis data (36.867103ms)
+  ✔ renders placeholder card when task2 is missing logicAnalysis (historical) (1.840956ms)
+  ✔ renders placeholder card when task2 has empty logicAnalysis array (1.332042ms)
+  ✔ renders nothing when task1 is missing logicAnalysis (fail-closed) (0.714709ms)
+  ✔ renders nothing when task is undefined and data is missing (fail-closed) (0.52327ms)
+  ✔ renders nothing when task1 has empty logicAnalysis array (fail-closed) (0.608792ms)
+✔ GradingLogicAnalysisSection — fail-closed placeholder (45.606254ms)
+▶ GradingLogicAnalysisSection — before/after comparison strip
+  ✔ renders the essay quote and the comparison strip for a full-field entry (2.513456ms)
+  ✔ hides the quote and strip for a legacy four-field entry (1.757289ms)
+  ✔ renders a single-row strip when only whatChanged is present (3.444245ms)
+  ✔ renders the strip without a quote when only the comparison fields exist (2.363206ms)
+✔ GradingLogicAnalysisSection — before/after comparison strip (10.716199ms)
+▶ GradingResults composition — logic-analysis wiring
+  ✔ passes question?.task down to GradingLogicAnalysisSection (1.34369ms)
+✔ GradingResults composition — logic-analysis wiring (1.607135ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/components/essay-annotation-view.tsx
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/grading-results-criterion-tab-navigation.test.ts (396.102773ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/components/grading-error-severity.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/grading-results-inline-error-items.test.ts (451.94916ms)
+▶ GradingParagraphFeedbackSection
+  ✔ renders comment and rewrite when feedback is present (82.093241ms)
+  ✔ renders nothing when feedback is empty (null-guard) (2.699776ms)
+✔ GradingParagraphFeedbackSection (86.678381ms)
+▶ GradingResults composition
+  ✔ imports the paragraph-feedback section and gates it behind task !== task2 (0.363622ms)
+  ✔ imports the sentence-corrections section and gates it behind task !== task2 (0.292688ms)
+  ✔ does not surface subCriteria as a new UI block in this composition (0.577272ms)
+✔ GradingResults composition (1.901329ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/components/grading-rewrite-section-display-model.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/grading-rewrite-section-display-model.test.ts (369.694672ms)
+▶ GradingSubCriteriaGrid
+  ✔ clamps subCriteria values > 9 to 9.0 (18.650193ms)
+  ✔ uses green badge for clamped 9 (>= 8 threshold) (0.834596ms)
+  ✔ preserves in-range scores unchanged (1.278254ms)
+  ✔ renders nothing when subCriteria is empty or undefined (0.596115ms)
+  ✔ clamps negative and non-finite values to 0 (0.679072ms)
+✔ GradingSubCriteriaGrid (24.807243ms)
+▶ teacher-framed grading overlay copy
+  ✔ sends the essay to the teacher in Vietnamese (1.95923ms)
+  ✔ sends the essay to the teacher in English (0.428363ms)
+✔ teacher-framed grading overlay copy (5.318948ms)
+▶ teacher-framed Full Test and custom CTA copy
+  ✔ unifies the Full Test loading overlay to the single shared teacher hint (0.788055ms)
+  ✔ frames the custom question grading CTA around the teacher (0.477972ms)
+  ✔ removes AI wording from the Full Test no-response description (0.294448ms)
+✔ teacher-framed Full Test and custom CTA copy (2.061275ms)
+▶ de-AI marketing surfaces
+  ✔ removes AI wording from index.html title/meta/og tags (0.393544ms)
+  ✔ removes AI wording from nav tagline (0.2556ms)
+  ✔ removes AI wording from auth landing/signup copy (0.268164ms)
+  ✔ drops the false "30 giây" grading time claim from auth copy (0.668219ms)
+  ✔ removes AI wording from the onboarding entry-test description (0.63699ms)
+  ✔ removes "AI-powered" from the README tagline (0.340709ms)
+  ✔ removes AI wording from logo tagline and app-shell footer (0.421767ms)
+✔ de-AI marketing surfaces (4.545881ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/use-full-test-submission.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/late-grading-answer.test.tsx (583.102409ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/maintenance-api-detection.test.ts (432.96694ms)
+▶ maintenance-config
+  ✔ WEB-01: parses defaults and sanitizes invalid inputs without fake email (1.716085ms)
+  ✔ WEB-02: computes countdown for 1h05m09s and >99h durations (1.551244ms)
+  ✔ WEB-03: handles null, empty, invalid, and overrun timestamps without negatives or NaN (0.509523ms)
+  ✔ WEB-04: rejects bypass when bypassKey is empty or whitespace (0.45193ms)
+  ✔ WEB-05: activates bypass from query param, strips URL, persists session, and clears cleanly (0.826184ms)
+  ✔ P1-01: readMaintenanceBypass is pure (no render side-effects) and survives StrictMode double-read with throwing sessionStorage (0.575324ms)
+✔ maintenance-config (7.678044ms)
+▶ Maintenance UI & route wiring
+  ✔ WEB-10: renders VI/EN maintenance page, logo, hero SVG, 4 steps, ETA modes, and optional support block (85.29521ms)
+  ✔ WEB-11 & P1-01: MaintenanceGate blocks/allows children and executes zero side-effects during render (6.467ms)
+  ✔ WEB-12, P1-04 & P2-01: verifies route wiring, analytics bypass scrubbing, and /maintenance isBuildLocked (8.704982ms)
+✔ Maintenance UI & route wiring (104.014433ms)
+▶ getProductDeviceGuardState
+  ✔ blocks phone-sized coarse pointer devices (1.352422ms)
+  ✔ asks portrait tablets to rotate (0.239924ms)
+  ✔ supports iPad Air landscape dimensions (0.185648ms)
+  ✔ does not block narrow fine-pointer desktop windows (0.188604ms)
+  ✔ wraps only product route groups with the guard (1.250964ms)
+✔ getProductDeviceGuardState (6.58056ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/test/r2-presigned-upload.test.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/r2-presigned-upload.test.ts (413.364917ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/components/essay-annotation-view.tsx
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/result-actions-section.test.tsx (562.108302ms)
+▶ revision route helpers
+  ✔ routes published and fallback questions to their submit path (1.820768ms)
+  ✔ routes custom questions back to the custom tab (0.260006ms)
+  ✔ parses revision search from URL strings and programmatic booleans (0.337856ms)
+  ✔ detects when a fetched standard question must enter flow state (0.177935ms)
+✔ revision route helpers (4.272323ms)
+▶ custom revision hydration
+  ✔ hydrates Task 1 metadata, image, and previous essay only in revision mode (0.32416ms)
+  ✔ keeps Task 2 image empty and never restores a raw file (0.2198ms)
+  ✔ returns clean defaults for a normal custom-tab visit despite stale store values (0.236421ms)
+✔ custom revision hydration (1.269339ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/server-state-query-options.test.ts (505.128336ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/components/share-url-helpers.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/share-result-actions-visibility.test.ts (395.360109ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/sign-in-verify-link-error.test.tsx (949.273224ms)
+▶ Full Test saved in this browser
+  ✖ stays when the API answers 401, so the same user can go on after signing in (128.445369ms)
+  ✖ is removed on sign-out (online) (75.772087ms)
+  ✖ is removed on sign-out (offline) (18.988592ms)
+  ✖ leaves the memory, and the page, even when the browser blocks storage (12.143864ms)
+✖ Full Test saved in this browser (241.211828ms)
+▶ runRegenerateAllLearningContent
+  ✔ posts G then C then E with force=true and invalidates after each step (4.327089ms)
+  ✔ stops after G fail and does not call C or E (1.226111ms)
+  ✔ stops after C fail, invalidates, and does not call E (0.642113ms)
+  ✔ retries from the failed step and does not re-force a step that already 200ed (0.897454ms)
+  ✔ does not leak a failed step from question A onto question B (0.822045ms)
+  ✔ rejects a second in-flight run for the same question (0.756124ms)
+✔ runRegenerateAllLearningContent (11.673658ms)
+▶ computeGradingProgress
+  ✔ starts at 0 and follows 92 * (1 - exp(-elapsed/12)) (1.747143ms)
+  ✔ approaches but never exceeds 92 (0.193404ms)
+✔ computeGradingProgress (3.526277ms)
+▶ computePhaseIndex
+  ✔ advances one phase every 7 seconds and clamps to the last key (0.60787ms)
+✔ computePhaseIndex (0.87426ms)
+▶ computeIsOverdue
+  ✔ is overdue only after the threshold, not at it (0.587689ms)
+✔ computeIsOverdue (0.75773ms)
+▶ getProgressTickMs
+  ✔ updates every 500ms when reduced motion is preferred (0.580088ms)
+✔ getProgressTickMs (0.774642ms)
+▶ snapshotGradingProgressPhases
+  ✔ maps elapsed time onto progress, phase key, and overdue (0.615813ms)
+✔ snapshotGradingProgressPhases (0.845033ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/use-wait-telemetry.test.ts (518.085897ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/web-toaster-feedback.test.tsx (552.734389ms)
+▶ writing-guide labeled-hint wrap (container-query contract)
+  ✔ LabeledHint stacks by default and rows at >=272px guide-pane width (1.502942ms)
+  ✔ LabeledHint text can shrink and wrap inside the flex row (1.57295ms)
+  ✔ panel owns the @container/guide root on a full-pane wrapper (0.219239ms)
+  ✔ IdeaChain rows follow the same stack/row contract with w-24 labels (0.657584ms)
+  ✔ guide header wraps title and badge instead of overflowing (0.894991ms)
+✔ writing-guide labeled-hint wrap (container-query contract) (11.083225ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+    at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+    at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+    at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+}
+
+Node.js v24.24.0
+✖ test/writing-guide-panel-zoom-dialog.test.tsx (447.084805ms)
+▶ clampScale
+  ✔ clamps below the minimum to 0.5 (zoom below fit is allowed) (1.009573ms)
+  ✔ clamps above the maximum to 5 (0.203077ms)
+  ✔ keeps values inside [0.5, 5] unchanged (0.171214ms)
+✔ clampScale (3.078931ms)
+▶ nextZoomStep
+  ✔ steps out from 100% to 90% (the exact sub-fit preset) (0.342595ms)
+  ✔ steps back in from 90% to 100% (0.21437ms)
+  ✔ steps in from 100% to 110% (0.14426ms)
+  ✔ returns the floor when already at or below the smallest stop (0.160159ms)
+  ✔ returns the ceiling when already at or above the largest stop (0.152323ms)
+  ✔ snaps a continuous scale (from wheel/pinch) to the adjacent stop (0.174142ms)
+✔ nextZoomStep (1.780743ms)
+▶ computeZoomOffset
+  ✔ keeps the image point under the pointer fixed after zoom (0.505755ms)
+  ✔ returns the same offset when the scale does not change (0.13174ms)
+  ✔ zooming at the viewport center keeps the offset proportional to scale (0.136309ms)
+✔ computeZoomOffset (0.974943ms)
+▶ clampOffset
+  ✔ locks an axis to 0 when the scaled image fits inside the viewport (0.213864ms)
+  ✔ bounds each axis to the symmetric pan range when the image overflows (0.105655ms)
+  ✔ clamps axes independently (x clamped, y untouched in range) (0.07292ms)
+  ✔ returns the offset unchanged when it is already inside the range (0.068491ms)
+  ✔ forces offset back to 0 when the scale returns to 1 (image fits) (0.063115ms)
+✔ clampOffset (0.715075ms)
+ℹ tests 237
+ℹ suites 57
+ℹ pass 184
+ℹ fail 53
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7269.949155
+
+✖ failing tests:
+
+test at src/app/components/admin-question-image-upload.test.ts:1:1
+✖ src/app/components/admin-question-image-upload.test.ts (658.597124ms)
+  'test failed'
+
+test at src/app/components/admin-question-learning-content.test.ts:1:1
+✖ src/app/components/admin-question-learning-content.test.ts (417.815519ms)
+  'test failed'
+
+test at src/app/components/essay-annotation-view.test.ts:1:1
+✖ src/app/components/essay-annotation-view.test.ts (372.631892ms)
+  'test failed'
+
+test at src/app/components/full-test-overall-band.test.ts:1:1
+✖ src/app/components/full-test-overall-band.test.ts (354.843727ms)
+  'test failed'
+
+test at src/app/components/grading-error-severity.test.ts:1:1
+✖ src/app/components/grading-error-severity.test.ts (338.290453ms)
+  'test failed'
+
+test at test/admin-generate-query.test.ts:1:1
+✖ test/admin-generate-query.test.ts (440.326687ms)
+  'test failed'
+
+test at test/admin-question-learning-surfaces-tabs.test.tsx:1:1
+✖ test/admin-question-learning-surfaces-tabs.test.tsx (716.35731ms)
+  'test failed'
+
+test at test/auth-google-callback.test.ts:1:1
+✖ test/auth-google-callback.test.ts (467.849049ms)
+  'test failed'
+
+test at test/auth-layout-return-url.test.tsx:1:1
+✖ test/auth-layout-return-url.test.tsx (1417.283131ms)
+  'test failed'
+
+test at test/auth-return-url-shared.test.ts:1:1
+✖ test/auth-return-url-shared.test.ts (372.4854ms)
+  'test failed'
+
+test at test/auth-session-state.test.ts:1:1
+✖ test/auth-session-state.test.ts (407.67203ms)
+  'test failed'
+
+test at test/essay-editor-submit-lock.test.tsx:1:1
+✖ test/essay-editor-submit-lock.test.tsx (407.946916ms)
+  'test failed'
+
+test at test/feedback-context.test.ts:1:1
+✖ test/feedback-context.test.ts (342.722266ms)
+  'test failed'
+
+test at test/feedback-form-validation.test.ts:1:1
+✖ test/feedback-form-validation.test.ts (309.00167ms)
+  'test failed'
+
+test at test/full-test-two-tabs.test.ts:1:3545
+✖ is gone from both tabs after signing out in one, and is not saved again (241.936811ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:4399
+✖ keeps the test the next user has saved, and forgets its own (12.307308ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:4785
+✖ removes the old test it saved over the next user's (9.796824ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:5449
+✖ keeps the next user's test when it was saved without its start time (18.44865ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:5751
+✖ removes a test saved without its start time when the timer is of the user who left (10.188599ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:6049
+✖ removes an old test of unknown start time saved over the next user's (14.702076ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:6310
+✖ removes a saved test it cannot read (11.894701ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:6578
+✖ is gone when the sign-out signal has no usable time ("1") (8.70089ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:6578
+✖ is gone when the sign-out signal has no usable time ("0") (8.920012ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:6578
+✖ is gone when the sign-out signal has no usable time ("-1") (11.799782ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:6578
+✖ is gone when the sign-out signal has no usable time ("") (9.536823ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:6578
+✖ is gone when the sign-out signal has no usable time ("signed out") (10.609771ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:7431
+✖ forgets the essay after signing out (10.264217ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:7696
+✖ keeps the essay when the session expires (11.634658ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:7996
+✖ is gone from a tab that holds another test than the one signing out (12.633964ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:8399
+✖ is gone after signing out even when its start time is unknown (11.669962ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:8753
+✖ stays in the other tab when the session expires in one (10.310695ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/full-test-two-tabs.test.ts:1:9171
+✖ stays in the other tab when one starts a new test from the results page (10.502216ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/grading-annotated-essay-empty-state.test.tsx:1:1
+✖ test/grading-annotated-essay-empty-state.test.tsx (497.515115ms)
+  'test failed'
+
+test at test/grading-failure-copy.test.tsx:1:1
+✖ test/grading-failure-copy.test.tsx (390.271493ms)
+  'test failed'
+
+test at test/grading-full-essay-rewrite-section.test.tsx:1:589
+✖ renders exactly four paragraph elements without visible role headings (18.616194ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/components/grading-highlighted-rewrite.tsx
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/grading-job-poller.test.ts:1:1
+✖ test/grading-job-poller.test.ts (346.311743ms)
+  'test failed'
+
+test at test/grading-results-criterion-tab-navigation.test.ts:1:1
+✖ test/grading-results-criterion-tab-navigation.test.ts (396.102773ms)
+  'test failed'
+
+test at test/grading-results-inline-error-items.test.ts:1:1
+✖ test/grading-results-inline-error-items.test.ts (451.94916ms)
+  'test failed'
+
+test at test/grading-rewrite-section-display-model.test.ts:1:1
+✖ test/grading-rewrite-section-display-model.test.ts (369.694672ms)
+  'test failed'
+
+test at test/late-grading-answer.test.tsx:1:1
+✖ test/late-grading-answer.test.tsx (583.102409ms)
+  'test failed'
+
+test at test/maintenance-api-detection.test.ts:1:1
+✖ test/maintenance-api-detection.test.ts (432.96694ms)
+  'test failed'
+
+test at test/r2-presigned-upload.test.ts:1:1
+✖ test/r2-presigned-upload.test.ts (413.364917ms)
+  'test failed'
+
+test at test/result-actions-section.test.tsx:1:1
+✖ test/result-actions-section.test.tsx (562.108302ms)
+  'test failed'
+
+test at test/server-state-query-options.test.ts:1:1
+✖ test/server-state-query-options.test.ts (505.128336ms)
+  'test failed'
+
+test at test/share-result-actions-visibility.test.ts:1:1
+✖ test/share-result-actions-visibility.test.ts (395.360109ms)
+  'test failed'
+
+test at test/sign-in-verify-link-error.test.tsx:1:1
+✖ test/sign-in-verify-link-error.test.tsx (949.273224ms)
+  'test failed'
+
+test at test/sign-out-full-test.test.ts:1:1582
+✖ stays when the API answers 401, so the same user can go on after signing in (128.445369ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/sign-out-full-test.test.ts:1:2389
+✖ is removed on sign-out (online) (75.772087ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/sign-out-full-test.test.ts:1:2389
+✖ is removed on sign-out (offline) (18.988592ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/sign-out-full-test.test.ts:1:2860
+✖ leaves the memory, and the page, even when the browser blocks storage (12.143864ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js' imported from /data/projects/qa-8ab5c0a/apps/web/src/app/grading-job-poller.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:8642)
+      at resolveDirectorySync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:9781)
+      at resolveTsPathsSync (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:11014)
+      at resolve2 (file:///data/projects/qa-8ab5c0a/node_modules/.pnpm/tsx@4.22.3/node_modules/tsx/dist/register-D_B8UL5H.mjs:2:12901) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///data/projects/qa-8ab5c0a/apps/web/node_modules/@writebuddy/contracts/dist/index.js'
+  }
+
+test at test/use-wait-telemetry.test.ts:1:1
+✖ test/use-wait-telemetry.test.ts (518.085897ms)
+  'test failed'
+
+test at test/web-toaster-feedback.test.tsx:1:1
+✖ test/web-toaster-feedback.test.tsx (552.734389ms)
+  'test failed'
+
+test at test/writing-guide-panel-zoom-dialog.test.tsx:1:1
+✖ test/writing-guide-panel-zoom-dialog.test.tsx (447.084805ms)
+  'test failed'
+/data/projects/qa-8ab5c0a/apps/web:
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] @writebuddy/web@0.0.41 test: `node --import tsx --test test/*.test.ts test/*.test.tsx src/app/components/*.test.ts`
+Exit status 1
+A-test exit=1

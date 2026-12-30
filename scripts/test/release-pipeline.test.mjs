@@ -188,7 +188,7 @@ async function releaseWeb(t, over = {}) {
     const line = [command, ...args].join(' ');
     if (line === 'git rev-parse HEAD') return { code: 0, stdout: `${HEAD}\n` };
     calls.push(line);
-    if (line.endsWith('@writebuddy/web build')) {
+    if (line === 'pnpm --filter @writebuddy/web... build') {
       mkdirSync(dist, { recursive: true });
       for (const name of ['index.html', '404.html']) writeFileSync(path.join(dist, name), WEB_PAGE);
       writeFileSync(path.join(dist, '_redirects'), '');
@@ -234,6 +234,17 @@ test('the production web release is refused for a Clerk API or a bundle that cal
   assert.equal((await releaseWeb(t, { bundle: '' })).code, 1);
   assert.equal((await releaseWeb(t, { spa: true })).code, 1);
   assert.equal((await releaseWeb(t, { args: [] })).calls.length, 1);
+});
+
+test('workflows: the web build gets the leaderboard flag of its environment', () => {
+  for (const [name, command] of [
+    ['deploy-staging.yml', 'deploy-web-staging.mjs --deploy'],
+    ['deploy-production.yml', 'deploy-web-production.mjs --deploy'],
+  ]) {
+    const workflow = readFileSync(path.join(REPO, '.github/workflows', name), 'utf8');
+    const step = workflow.split(/^ {6}- name: /m).find((text) => text.includes(command));
+    assert.match(step, /^ {10}VITE_LEADERBOARD_ENABLED: \$\{\{ vars\.VITE_LEADERBOARD_ENABLED \}\}$/m, name);
+  }
 });
 
 test('workflows: tag after the Staging checks, approve before production secrets', () => {

@@ -79,6 +79,7 @@ These standards describe the current codebase shape and the conventions to prese
 - Do not assume every dependency in `package.json` is part of the active app surface.
 - Use `pnpm` from the repo root for install and workspace task commands.
 - Keep the root Node engine aligned with workspace dependency requirements; current floor is Node `>=22.13`.
+- A package script that Turborepo runs (`build`, `typecheck`, `test`, `dev`) must not build another package: `^build` already did, and a second build rewrites files that parallel tasks are reading. `scripts/test/workspace-build-order.test.mjs` checks this. Outside Turborepo, add `...` to the pnpm filter to build the dependencies first: `pnpm --filter @writebuddy/web... build`.
 - Keep workspace orchestration dependencies at the root and app/package runtime dependencies in their owning workspace.
 - TanStack Router packages belong to `apps/web`; keep the Vite plugin before React in `apps/web/vite.config.ts`.
 

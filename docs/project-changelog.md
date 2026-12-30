@@ -10,6 +10,46 @@
 - Màn hình trống và bước cuối của onboarding hiện cả thân mèo, cỡ 112px thay cho 64px.
 - Model 3D nằm ở `scripts/mascot`; cách render lại: [mascot guide](./mascot-guide.md#3d-version-web-app).
 
+## 2026-12-30 (issue #366 — chưa phát hành)
+
+- **Bảng xếp hạng được ẩn cho đến khi có đủ người dùng** (`apps/web`). Mục này không còn ở sidebar và `/leaderboard` chuyển về `/questions`. API và dữ liệu xếp hạng giữ nguyên.
+- **Cách bật lại:** đặt biến `VITE_LEADERBOARD_ENABLED=true` cho từng environment trên GitHub rồi deploy lại web. Các bước ở `deployment-guide.md`, mục "Show or hide the leaderboard".
+
+## 2026-12-29 (issue #356 — chưa phát hành)
+
+- **Khóa AI không còn bị in ra log khi tạo hướng dẫn, collocation hoặc bài mẫu bị lỗi** (`apps/api-worker`). Có nhà cung cấp nhắc lại khóa trong câu lỗi 401. Mọi lệnh gọi AI qua SDK OpenAI của Worker giờ dùng chung một hàm tạo client; hàm này lọc khóa khỏi phản hồi lỗi trước khi lỗi được tạo ra. Không nhận ra được khóa đã bị cắt bớt hoặc mã hóa.
+- **Cần kiểm tra log cũ:** tìm trong Workers Logs các dòng lỗi 401 của ba tính năng trên và dòng cảnh báo "Collocation generation failed". Nếu thấy khóa thì đổi khóa đó: `LEARNING_CONTENT_API_KEY` nếu bản cũ có dùng, nếu không thì `OPENAI_API_KEY`. Làm việc này trước khi xóa `LEARNING_CONTENT_*`.
+
+## 2026-12-29 (issue #361, #354 — chưa phát hành)
+
+- **Mọi tính năng AI dùng OpenAI, bỏ DeepSeek** (`apps/api-worker`, `apps/api`). Hướng dẫn viết, collocation, bài mẫu và viết lại bài không có ảnh dùng chung `OPENAI_API_KEY`, `OPENAI_BASE_URL` và `OPENAI_MODEL` (mặc định `gpt-6-luna`) với chấm bài.
+- **`LEARNING_CONTENT_API_KEY`, `LEARNING_CONTENT_BASE_URL` và `LEARNING_CONTENT_MODEL` không còn được đọc.** Khóa của học liệu vì vậy không thể bị gửi sang nhà cung cấp khác (#354).
+- **Cần lưu ý khi vận hành:** đổi `OPENAI_MODEL` giờ đổi cả học liệu. Kiểm tra ngay ba biến cũ: nếu chỉ thấy khóa hoặc chỉ thấy địa chỉ, hãy đổi khóa có thể đã bị gửi nhầm. Chỉ xóa chúng sau khi bản mới chạy ổn, vì bản cũ vẫn cần nếu phải quay lại. Các bước ở `deployment-guide.md`, mục "Learning content and rewrite model".
+- Nội dung đã lưu giữ nguyên. Chi phí của các lần gọi DeepSeek trước đây vẫn hiện trong trang quản trị.
+
+## 2026-12-29 (issue #359 — chưa phát hành)
+
+- **CI không còn đỏ thỉnh thoảng với lỗi `TS2305` từ `@writebuddy/contracts`.** `build` của `apps/web` và `test` của `apps/api` không tự build lại gói dùng chung trong lúc task khác đang đọc; Turbo đã build trước. Có test canh để bước này không bị thêm lại.
+- **Lệnh deploy web build `contracts` trước web** bằng `pnpm --filter @writebuddy/web... build`. Nếu Cloudflare còn tự build web từ `main`, lệnh build ở đó cần dùng cùng bộ lọc (runbook mục 5.1).
+- **Sửa tài liệu về `pnpm deploy:web`:** lệnh này đưa thẳng lên Worker production, không phải Pages project như trước đây ghi. Không dùng lệnh này.
+
+## 2026-12-29 (issue #349 — chưa phát hành)
+
+- **"Xóa watermark" không còn ghi đè ảnh đề.** Mỗi lần chạy lưu ảnh ở một địa chỉ mới, nên học viên và AI không còn nhận ảnh cũ từ cache. Tệp cũ được giữ trên R2.
+- **Crawl lại không thay ảnh do admin tải lên hoặc đã xóa watermark** (ảnh trong `writing-questions/manual/`).
+- **Admin được hỏi trước khi chạy** nếu đề đang published và ảnh mới làm nội dung AI hết hạn, vì lượt truy cập công khai tiếp theo sẽ tạo lại nội dung đó (tốn chi phí AI).
+
+## 2026-12-29 (issue #344 — chưa phát hành)
+
+- **Khóa AI không còn bị lưu vào D1 khi chấm bài lỗi** (`apps/api-worker`). Có nhà cung cấp nhắc lại khóa trong câu lỗi 401; Worker giờ che khóa trước khi ghi `ai_usage_logs.error`, ở bước chấm bài, đọc ảnh hoặc PDF, và bài kiểm tra đầu vào. Chỉ che được khi khóa được nhắc lại nguyên văn.
+- **Cần kiểm tra dữ liệu cũ:** bản sửa chỉ chặn lần ghi mới. Nếu `ai_usage_logs.error` đang có khóa, hãy đổi khóa trước rồi mới xóa dòng đó.
+
+## 2026-12-29 (issue #345 — chưa phát hành)
+
+- **Viết lại bài không có ảnh không còn gửi khóa AI sang nhà cung cấp khác** (`apps/api-worker`). Worker chỉ dùng `LEARNING_CONTENT_API_KEY` và `LEARNING_CONTENT_BASE_URL` khi có đủ cả hai. Thiếu cả hai thì dùng `OPENAI_API_KEY` và `OPENAI_BASE_URL` như trước.
+- **Cần kiểm tra cấu hình:** nếu chỉ đặt một trong hai biến, viết lại bài không có ảnh sẽ lỗi cho tới khi đặt đủ hoặc bỏ cả hai. Khi đó cũng nên đổi khóa đã bị gửi nhầm: khóa học liệu nếu thiếu địa chỉ, `OPENAI_API_KEY` nếu thiếu khóa học liệu. Đặt cả hai dưới dạng Secret: biến thường chỉ đặt trên Dashboard bị xóa ở lần deploy sau.
+- Hướng dẫn viết, collocation, bài mẫu và API trên VPS chưa đổi (issue #354).
+
 ## 2026-12-29 (issue #339 — chưa phát hành)
 
 - **Viết lại bài Task 1 có ảnh không còn gửi khóa AI sang nhà cung cấp khác** (`apps/api-worker`). Khi không có `OPENAI_VISION_API_KEY`, Worker gửi `OPENAI_API_KEY` tới `OPENAI_VISION_BASE_URL`, rồi `OPENAI_BASE_URL`, rồi mới tới OpenAI chính thức. Trước đây Worker bỏ qua `OPENAI_BASE_URL`.
@@ -24,7 +64,7 @@
 
 - **Ảnh đề thay mới luôn có địa chỉ mới.** `POST /admin/questions/upload-image` không còn ghi đè tệp cũ, nên học viên và AI không còn nhận ảnh cũ từ cache. Ảnh công khai chỉ đổi khi bấm Save; tệp cũ được giữ trên R2.
 - **Nút "tạo lại 3 nội dung" chạy từ đầu khi đề hoặc ảnh vừa đổi**, thay vì tiếp tục từ bước lỗi. Đề đổi trong lúc đang tạo thì lượt đó dừng và báo.
-- Đề crawl từ YouPass đã thay ảnh sẽ có thêm một bản nháp trùng ở lần crawl sau. "Xóa watermark" vẫn ghi đè tại chỗ.
+- Đề crawl từ YouPass đã thay ảnh sẽ có thêm một bản nháp trùng ở lần crawl sau.
 
 ## 2026-12-29 (issue #335 — chưa phát hành)
 
@@ -43,6 +83,10 @@
 - `deploy-api.yml` chỉ còn chạy tay để redeploy image cũ của API trên VPS. Push vào `main` không còn build hay deploy API này.
 - Production Cloudflare bị khóa tới khi đặt `PRODUCTION_CLOUDFLARE_ENABLED=true` lúc cutover.
 - Cách cài đặt và vận hành: [deployment guide](./deployment-guide.md#staging-and-production-releases).
+
+## 2026-12-25 (chưa phát hành)
+
+- **Xoay dọc máy tính bảng không còn làm mất bài đang viết.** `ProductDeviceGuard` trước đây gỡ cả trang khi hiện thông báo xoay ngang, nên bài ở `/submit/*` bị xóa và đồng hồ chạy lại từ đầu. Nay trang đã mở chỉ bị ẩn: bài còn nguyên, đồng hồ (kể cả Full Test) vẫn chạy tiếp, và thông báo nói rõ bài vẫn còn. Trang mở lần đầu trên màn hình quá hẹp vẫn không được tải.
 
 ## 2026-12-25 (issue #323 — chưa phát hành)
 

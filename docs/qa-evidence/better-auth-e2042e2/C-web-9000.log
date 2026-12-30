@@ -1,0 +1,939 @@
+
+  VITE v6.4.2  ready in 2273 ms
+
+  ➜  Local:   http://localhost:9000/
+  ➜  Network: use --host to expose
+Error:   Failed to scan for dependencies from entries:
+  /data/projects/qa-e2042e2/apps/web/index.html
+
+  [31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/r2-presigned-upload.ts:9:7:
+[37m      9 │ } from [32m'@writebuddy/contracts'[37m
+        ╵        [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/grading-job-poller.ts:5:7:
+[37m      5 │ } from [32m'@writebuddy/contracts'[37m
+        ╵        [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/components/full-test-session.tsx:4:41:
+[37m      4 │ import { ESSAY_CONTENT_MAX_LENGTH } from [32m"@writebuddy/contracts"[37m;
+        ╵                                          [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/components/SubscriptionPlans.tsx:7:30:
+[37m      7 │ import { PRICING_TIERS } from [32m"@writebuddy/contracts"[37m;
+        ╵                               [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/use-grading-submission.ts:6:30:
+[37m      6 │ import { PRICING_TIERS } from [32m"@writebuddy/contracts"[37m;
+        ╵                               [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/components/question-selection.tsx:5:43:
+[37m      5 │ import { getTaskLabel, getTypeLabel } from [32m"@writebuddy/contracts"[37m;
+        ╵                                            [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/components/full-test-overall-band.ts:1:56:
+[37m      1 │ ...TestOverallBand, roundToNearestHalf } from [32m"@writebuddy/contracts"[37m;
+        ╵                                               [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/components/admin-question-form.tsx:13:7:
+[37m      13 │ } from [32m"@writebuddy/contracts"[37m;
+         ╵        [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/components/EssaySubmission.tsx:22:7:
+[37m      22 │ } from [32m"@writebuddy/contracts"[37m;
+         ╵        [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/components/app-sidebar-menu.tsx:14:30:
+[37m      14 │ import { PRICING_TIERS } from [32m"@writebuddy/contracts"[37m;
+         ╵                               [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/essay-length.ts:1:41:
+[37m      1 │ import { ESSAY_CONTENT_MAX_LENGTH } from [32m"@writebuddy/contracts"[37m;
+        ╵                                          [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/components/essay-length-notice.tsx:2:41:
+[37m      2 │ import { ESSAY_CONTENT_MAX_LENGTH } from [32m"@writebuddy/contracts"[37m;
+        ╵                                          [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/components/essay-annotation-view.tsx:8:7:
+[37m      8 │ } from [32m"@writebuddy/contracts"[37m;
+        ╵        [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/components/share-url-helpers.ts:1:34:
+[37m      1 │ import { buildShareUrlPath } from [32m"@writebuddy/contracts"[37m;
+        ╵                                   [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/use-full-test-submission.ts:6:72:
+[37m      6 │ ...NGTH, PRICING_TIERS, type EssayType } from [32m"@writebuddy/contracts"[37m;
+        ╵                                               [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/feedback-form-validation.ts:1:63:
+[37m      1 │ ...ackRequestSchema, type FeedbackType } from [32m"@writebuddy/contracts"[37m;
+        ╵                                               [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/components/grading-error-severity.ts:4:7:
+[37m      4 │ } from [32m"@writebuddy/contracts"[37m;
+        ╵        [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/components/admin-question-form-fields.tsx:6:59:
+[37m      6 │ ...peSchema, writingQuestionTaskSchema } from [32m"@writebuddy/contracts"[37m;
+        ╵                                               [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/components/grading-rewrite-section-display-model.ts:7:7:
+[37m      7 │ } from [32m"@writebuddy/contracts"[37m;
+        ╵        [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/components/grading-highlighted-rewrite.tsx:4:7:
+[37m      4 │ } from [32m"@writebuddy/contracts"[37m;
+        ╵        [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/submit-blocked-reason.ts:2:41:
+[37m      2 │ import { ESSAY_CONTENT_MAX_LENGTH } from [32m"@writebuddy/contracts"[37m;
+        ╵                                          [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mFailed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.[0m [1m[35m[plugin vite:dep-scan][0m
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:21:
+[37m      1217 │         let result = [32m[37mawait callback({
+           ╵                      [32m^[0m
+
+    at packageEntryFailure (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16198:15)
+    at resolvePackageEntry (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16195:3)
+    at tryNodeResolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:16060:18)
+    at ResolveIdContext.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:15831:19)
+    at EnvironmentPluginContainer.resolveId (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:42267:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async resolve (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14325:22)
+    at async file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14490:28
+    at async requestCallbacks.on-resolve (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1217:22)
+    at async handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:11)
+
+  This error came from the "onResolve" callback registered here:
+
+    ../../node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:20:
+[37m      1141 │       let promise = [32m[37msetup({
+           ╵                     [32m^[0m
+
+    at setup (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14478:13)
+    at handlePlugins (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1141:21)
+    at buildOrContextImpl (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:854:5)
+    at Object.buildOrContext (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:680:5)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:68
+    at new Promise (<anonymous>)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:2035:27)
+    at Object.context (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1877:58)
+    at prepareEsbuildScanner (file:///data/projects/qa-e2042e2/node_modules/.pnpm/vite@6.4.2_@types+node@25.9.1_jiti@2.7.0_lightningcss@1.30.1_terser@5.48.0_tsx@4.22.3_yaml@2.9.0/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:14266:24)
+
+  The plugin "vite:dep-scan" was triggered by this import
+
+    src/app/components/custom-question-essay-upload.tsx:3:50:
+[37m      3 │ ...{ UPLOAD_PRESIGN_ALLOWED_MIME_TYPES } from [32m"@writebuddy/contracts"[37m;
+        ╵                                               [32m~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+    at failureErrorWithLog (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1467:15)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:926:25
+    at runOnEndCallbacks (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:1307:45)
+    at buildResponseToResult (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:924:7)
+    at /data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:936:9
+    at new Promise (<anonymous>)
+    at requestCallbacks.on-end (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:935:54)
+    at handleRequest (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:628:17)
+    at handleIncomingPacket (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:653:7)
+    at Socket.readFromStdout (/data/projects/qa-e2042e2/node_modules/.pnpm/esbuild@0.25.12/node_modules/esbuild/lib/main.js:581:7)
+5:09:57 PM [vite] (client) Pre-transform error: Failed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.
+  Plugin: vite:import-analysis
+  File: /data/projects/qa-e2042e2/apps/web/src/app/grading-job-poller.ts:5:7
+  3  |    gradingJobAcceptedResponseSchema,
+  4  |    gradingJobPollResponseSchema
+  5  |  } from "@writebuddy/contracts";
+     |          ^
+  6  |  export const GRADING_POLL_BACKOFF_MS = [1500, 3e3, 5e3];
+  7  |  export const GRADING_POLL_DEFAULT_TIMEOUT_MS = 24e4;
+5:09:57 PM [vite] (client) Pre-transform error: Failed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.
+  Plugin: vite:import-analysis
+  File: /data/projects/qa-e2042e2/apps/web/src/app/r2-presigned-upload.ts:9:7
+  3  |    UPLOAD_PRESIGN_MAX_BYTES,
+  4  |    uploadPresignResponseSchema
+  5  |  } from "@writebuddy/contracts";
+     |          ^
+  6  |  import {
+  7  |    submitAndPollJob,
+5:09:57 PM [vite] (client) Pre-transform error: Failed to resolve entry for package "@writebuddy/contracts". The package may have incorrect main/module/exports specified in its package.json.
+  Plugin: vite:import-analysis
+  File: /data/projects/qa-e2042e2/apps/web/src/app/grading-job-poller.ts:5:7
+  3  |    gradingJobAcceptedResponseSchema,
+  4  |    gradingJobPollResponseSchema
+  5  |  } from "@writebuddy/contracts";
+     |          ^
+  6  |  export const GRADING_POLL_BACKOFF_MS = [1500, 3e3, 5e3];
+  7  |  export const GRADING_POLL_DEFAULT_TIMEOUT_MS = 24e4;
+5:10:01 PM [vite] (client) ✨ new dependencies optimized: @sentry/react, @tanstack/react-query, @tanstack/react-router, react-dom/client, i18next, react-i18next, i18next-browser-languagedetector, better-auth/client, zustand, @radix-ui/react-slot, class-variance-authority, clsx, tailwind-merge, sonner, lucide-react
+5:10:01 PM [vite] (client) ✨ optimized dependencies changed. reloading
+5:15:14 PM [vite] (client) ✨ new dependencies optimized: zod
+5:15:14 PM [vite] (client) ✨ optimized dependencies changed. reloading
+5:15:19 PM [vite] (client) ✨ new dependencies optimized: @radix-ui/react-label, @radix-ui/react-separator, @radix-ui/react-checkbox
+5:15:19 PM [vite] (client) ✨ optimized dependencies changed. reloading
+5:15:25 PM [vite] (client) ✨ new dependencies optimized: @radix-ui/react-tabs, @radix-ui/react-dialog, @radix-ui/react-tooltip, @radix-ui/react-select, @radix-ui/react-avatar, @radix-ui/react-dropdown-menu
+5:15:25 PM [vite] (client) ✨ optimized dependencies changed. reloading
+5:15:42 PM [vite] (client) ✨ new dependencies optimized: react-resizable-panels, @radix-ui/react-alert-dialog
+5:15:42 PM [vite] (client) ✨ optimized dependencies changed. reloading
+5:15:50 PM [vite] (client) ✨ new dependencies optimized: @radix-ui/react-popover, @radix-ui/react-switch
+5:15:50 PM [vite] (client) ✨ optimized dependencies changed. reloading
+5:17:55 PM [vite] (client) ✨ new dependencies optimized: @radix-ui/react-scroll-area
+5:17:55 PM [vite] (client) ✨ optimized dependencies changed. reloading

@@ -14,7 +14,7 @@ export default defineConfig({
   fullyParallel: true,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:9000',
+    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:9200',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },

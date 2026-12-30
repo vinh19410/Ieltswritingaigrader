@@ -428,24 +428,14 @@ describe('CollocationService dedupe and edge cases', () => {
     assert.equal(result?.groups.length, 1);
   });
 
-  it('uses official token fields and string content on api.deepseek.com', async () => {
+  it('asks the grading model for at most 6000 completion tokens', async () => {
     const doc = makeDoc();
-    const { service } = makeService(async () => doc, {
-      LEARNING_CONTENT_BASE_URL: 'https://api.deepseek.com',
-      LEARNING_CONTENT_API_KEY: 'sk-deepseek',
-    });
+    const { service } = makeService(async () => doc, { OPENAI_MODEL: 'shared-model' });
     const requests = stubModel(service, async () => VALID_AI_RESPONSE);
 
     await service.getOrGenerateSuggestions(doc._id.toString());
-    const request = requests[0];
-    assert.equal(request?.model, 'deepseek-v4-flash');
-    assert.equal(request?.max_tokens, 6000);
-    assert.equal(request?.max_completion_tokens, undefined);
-    assert.deepEqual(request?.thinking, { type: 'disabled' });
-    const messages = (request?.messages ?? []) as Array<{ content: unknown }>;
-    for (const message of messages) {
-      assert.equal(typeof message.content, 'string');
-    }
+    assert.equal(requests[0]?.model, 'shared-model');
+    assert.equal(requests[0]?.max_completion_tokens, 6000);
   });
 });
 

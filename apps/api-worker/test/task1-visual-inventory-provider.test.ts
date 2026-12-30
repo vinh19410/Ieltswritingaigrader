@@ -133,11 +133,11 @@ describe('Task 1 visual inventory provider request', () => {
   it('sends a local dev image inline and keeps its inventory current', async () => {
     const key = 'writing-questions/manual/local-map.png';
     await env.R2_BUCKET!.put(key, PNG_BYTES, { httpMetadata: { contentType: 'image/png' } });
-    await seedTask1Question({ id: 'q_vision', sourceImageUrl: `http://localhost:9001/media/${key}` });
+    await seedTask1Question({ id: 'q_vision', sourceImageUrl: `http://localhost:9201/media/${key}` });
     const { calls, open } = setup();
     const localEnv = {
       LOCAL_DEV_MODE: 'true',
-      R2_PUBLIC_URL: 'http://localhost:9001/media',
+      R2_PUBLIC_URL: 'http://localhost:9201/media',
       OPENAI_API_KEY: 'shared-key',
     };
 
@@ -152,12 +152,12 @@ describe('Task 1 visual inventory provider request', () => {
   it('rejects a localhost image outside local dev', async () => {
     await seedTask1Question({
       id: 'q_vision',
-      sourceImageUrl: 'http://localhost:9001/media/writing-questions/manual/local-map.png',
+      sourceImageUrl: 'http://localhost:9201/media/writing-questions/manual/local-map.png',
     });
     const { calls, open } = setup();
 
     const res = await open('writing-guide', {
-      R2_PUBLIC_URL: 'http://localhost:9001/media',
+      R2_PUBLIC_URL: 'http://localhost:9201/media',
       OPENAI_API_KEY: 'shared-key',
     });
     expect(res.status).toBe(503);

@@ -1,0 +1,24 @@
+B1 {"heldRequests":1,"jobPolledToEnd":false,"jobStatusesSeen":[],"tab1UrlAfterLateAnswer":"http://localhost:9000/sign-in?returnUrl=%2Fquestions","navigatedToResults":false,"markerInStorage":false,"task1ResultInStorage":null,"markerInTab1Dom":false,"status":"PASS","durationSec":259}
+B2 {"heldRequests":1,"jobPolledToEnd":false,"jobStatusesSeen":[],"essayUrl":"http://localhost:9000/submit/690000000000000000000002?revise=false","tab1UrlAfterLateAnswer":"http://localhost:9000/sign-in?returnUrl=%2Fquestions","navigatedToResults":false,"markerInStorage":false,"markerInTab1Dom":false,"status":"PASS","durationSec":260}
+B2b {"status":"ERROR","error":"page.waitForURL: Timeout 240000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================","durationSec":249}
+B3 {"tab2Visibility":"visible","freezeEffective":false,"tabs2SawAMarkerBeforeFreeze":true,"bNewTestStoredBeforeWake":true,"tab2UrlAfterWake":"http://localhost:9000/questions","tab2ShowsAMarkerAfterWake":false,"aMarkerInStorageAfterWake":false,"bMarkerInStorageAfterWake":true,"tab1ShowsBMarker":true,"status":"NOT VERIFIED (freeze not effective)","durationSec":38}
+B4a {"before":{"esDom":true,"urlBefore":"http://localhost:9000/submit/690000000000000000000002?revise=false"},"afterSignOut":{"url":"http://localhost:9000/sign-in?returnUrl=%2Fsubmit%2F690000000000000000000002","esInDom":false,"esInStorage":false},"urlWhenTyping":"http://localhost:9000/sign-in?returnUrl=%2Fsubmit%2F690000000000000000000002","postTextInStorage":false,"esInStorageAfterTyping":false,"sta
+B4b {"before":{"ftInStorage":true,"ftInDom":true,"urlBefore":"http://localhost:9000/full-test"},"afterSignOut":{"url":"http://localhost:9000/sign-in?returnUrl=%2Ffull-test","ftInStorage":false,"ftInDom":false},"urlWhenTyping":"http://localhost:9000/sign-in?returnUrl=%2Ffull-test","ftInStorageAfterTyping":false,"postTextInStorage":false,"status":"PASS","durationSec":17}
+B5 {"afterSubmit401":{"url":"http://localhost:9000/sign-in?returnUrl=%2Ffull-test","markerInStorage":true,"markerInDom":false},"afterReload401":{"url":"http://localhost:9000/sign-in?returnUrl=%2Ffull-test","markerInStorage":true},"status":"PASS","durationSec":19}
+B6 {"landedOnSignIn":true,"url":"http://localhost:9000/sign-in","status":"PASS","durationSec":7}
+B7-vi {"urlAfterError":"http://localhost:9000/sign-up","expectedMessageShown":true,"linksInsideError":[{"tag":"BUTTON","href":null,"text":"Đăng nhập"},{"tag":"BUTTON","href":null,"text":"Quên mật khẩu?"}],"signInClick":"http://localhost:9000/sign-in","forgotClick":"http://localhost:9000/forgot-password","status":"PASS","durationSec":10}
+B7-en {"urlAfterError":"http://localhost:9000/sign-up","expectedMessageShown":true,"linksInsideError":[{"tag":"BUTTON","href":null,"text":"Sign in"},{"tag":"BUTTON","href":null,"text":"Forgot password?"}],"signInClick":"http://localhost:9000/sign-in","forgotClick":"http://localhost:9000/forgot-password","status":"PASS","durationSec":10}
+B8 {"status":"ERROR","error":"page.waitForURL: Timeout 240000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================","durationSec":253}
+DONE {
+  B1: 'PASS',
+  B2: 'PASS',
+  B2b: 'ERROR',
+  B3: 'NOT VERIFIED (freeze not effective)',
+  B4a: 'PASS',
+  B4b: 'PASS',
+  B5: 'PASS',
+  B6: 'PASS',
+  'B7-vi': 'PASS',
+  'B7-en': 'PASS',
+  B8: 'ERROR'
+}

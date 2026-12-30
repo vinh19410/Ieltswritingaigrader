@@ -45,10 +45,10 @@ describe('CORS middleware (P0-1)', () => {
   it('handles OPTIONS preflight for allowed loopback origins and rejects unknown origins', async () => {
     const app = createApp();
     const ok = await app.fetch(
-      new Request('http://localhost:9001/health', {
+      new Request('http://localhost:9201/health', {
         method: 'OPTIONS',
         headers: {
-          Origin: 'http://localhost:9000',
+          Origin: 'http://localhost:9200',
           'Access-Control-Request-Method': 'POST',
           'Access-Control-Request-Headers': 'Authorization, Content-Type',
         },
@@ -56,7 +56,7 @@ describe('CORS middleware (P0-1)', () => {
       env as WorkerEnv,
     );
     expect(ok.status).toBe(204);
-    expect(ok.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9000');
+    expect(ok.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9200');
     expect(ok.headers.get('Access-Control-Allow-Credentials')).toBe('true');
     expect(ok.headers.get('Access-Control-Allow-Methods')).toBe(
       'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS',
@@ -69,7 +69,7 @@ describe('CORS middleware (P0-1)', () => {
     );
 
     const evil = await app.fetch(
-      new Request('http://localhost:9001/health', {
+      new Request('http://localhost:9201/health', {
         method: 'OPTIONS',
         headers: { Origin: 'https://evil.example' },
       }),
@@ -86,9 +86,9 @@ describe('CORS middleware (P0-1)', () => {
     const app = createApp();
 
     const wildcardOnly = await app.fetch(
-      new Request('http://localhost:9001/health', {
+      new Request('http://localhost:9201/health', {
         method: 'OPTIONS',
-        headers: { Origin: 'http://localhost:9000' },
+        headers: { Origin: 'http://localhost:9200' },
       }),
       { ...env, CORS_ORIGIN: '*' } as WorkerEnv,
     );
@@ -122,7 +122,7 @@ describe('CORS middleware (P0-1)', () => {
     const nonLoopbackFailClosed = await app.fetch(
       new Request('https://api.writebuddy.io.vn/health', {
         method: 'GET',
-        headers: { Origin: 'http://localhost:9000' },
+        headers: { Origin: 'http://localhost:9200' },
       }),
       { ...env, CORS_ORIGIN: undefined, WEB_APP_ORIGIN: undefined } as WorkerEnv,
     );
@@ -136,30 +136,30 @@ describe('CORS middleware (P0-1)', () => {
       'X-RateLimit-Remaining, X-RateLimit-Reset, X-RateLimit-Limit, X-WriteBuddy-Maintenance, Retry-After, set-auth-token';
 
     const okRes = await app.fetch(
-      new Request('http://localhost:9001/health', {
-        headers: { Origin: 'http://localhost:9000' },
+      new Request('http://localhost:9201/health', {
+        headers: { Origin: 'http://localhost:9200' },
       }),
       env as WorkerEnv,
     );
     expect(okRes.status).toBe(200);
-    expect(okRes.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9000');
+    expect(okRes.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9200');
     expect(okRes.headers.get('Access-Control-Allow-Credentials')).toBe('true');
     expect(okRes.headers.get('Access-Control-Expose-Headers')).toBe(expectedExpose);
     expect(okRes.headers.get('Vary')).toContain('Origin');
 
     const unauthRes = await app.fetch(
-      new Request('http://localhost:9001/quota', {
-        headers: { Origin: 'http://localhost:9000' },
+      new Request('http://localhost:9201/quota', {
+        headers: { Origin: 'http://localhost:9200' },
       }),
       env as WorkerEnv,
     );
     expect(unauthRes.status).toBe(401);
-    expect(unauthRes.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9000');
+    expect(unauthRes.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9200');
     expect(unauthRes.headers.get('Access-Control-Expose-Headers')).toBe(expectedExpose);
 
     const notFoundRes = await app.fetch(
-      new Request('http://localhost:9001/definitely-not-a-route', {
-        headers: { Origin: 'http://localhost:9000' },
+      new Request('http://localhost:9201/definitely-not-a-route', {
+        headers: { Origin: 'http://localhost:9200' },
       }),
       env as WorkerEnv,
     );
@@ -170,13 +170,13 @@ describe('CORS middleware (P0-1)', () => {
       message: 'Cannot GET /definitely-not-a-route',
       error: 'Not Found',
     });
-    expect(notFoundRes.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9000');
+    expect(notFoundRes.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9200');
     expect(notFoundRes.headers.get('Access-Control-Allow-Credentials')).toBe('true');
     expect(notFoundRes.headers.get('Access-Control-Expose-Headers')).toBe(expectedExpose);
     expect(notFoundRes.headers.get('Vary')).toContain('Origin');
 
     const evilNotFoundRes = await app.fetch(
-      new Request('http://localhost:9001/definitely-not-a-route', {
+      new Request('http://localhost:9201/definitely-not-a-route', {
         headers: { Origin: 'https://evil.example' },
       }),
       env as WorkerEnv,
@@ -203,25 +203,25 @@ describe('CORS middleware (P0-1)', () => {
     statusApp.onError(errorHandler);
 
     const rateLimitedRes = await statusApp.fetch(
-      new Request('http://localhost:9001/rate-limited', {
-        headers: { Origin: 'http://localhost:9000' },
+      new Request('http://localhost:9201/rate-limited', {
+        headers: { Origin: 'http://localhost:9200' },
       }),
       env as WorkerEnv,
     );
     expect(rateLimitedRes.status).toBe(429);
-    expect(rateLimitedRes.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9000');
+    expect(rateLimitedRes.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9200');
     expect(rateLimitedRes.headers.get('Access-Control-Allow-Credentials')).toBe('true');
     expect(rateLimitedRes.headers.get('Access-Control-Expose-Headers')).toBe(expectedExpose);
     expect(rateLimitedRes.headers.get('Vary')).toContain('Origin');
 
     const err500Res = await statusApp.fetch(
-      new Request('http://localhost:9001/boom', {
-        headers: { Origin: 'http://localhost:9000' },
+      new Request('http://localhost:9201/boom', {
+        headers: { Origin: 'http://localhost:9200' },
       }),
       env as WorkerEnv,
     );
     expect(err500Res.status).toBe(500);
-    expect(err500Res.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9000');
+    expect(err500Res.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9200');
     expect(err500Res.headers.get('Access-Control-Allow-Credentials')).toBe('true');
     expect(err500Res.headers.get('Access-Control-Expose-Headers')).toBe(expectedExpose);
     expect(err500Res.headers.get('Vary')).toContain('Origin');
@@ -245,14 +245,14 @@ describe('CORS middleware (P0-1)', () => {
 
     const app = createApp(makeUserTestDeps({ now: () => new Date(NOW_ISO) }));
     const res = await app.fetch(
-      new Request(`http://localhost:9001/payment/orders/${orderId}/stream`, {
-        headers: { ...authHeaders(), Origin: 'http://localhost:9000' },
+      new Request(`http://localhost:9201/payment/orders/${orderId}/stream`, {
+        headers: { ...authHeaders(), Origin: 'http://localhost:9200' },
       }),
       env as WorkerEnv,
     );
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/event-stream');
-    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9000');
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:9200');
     expect(res.headers.get('Access-Control-Allow-Credentials')).toBe('true');
     expect(res.headers.get('Vary')).toContain('Origin');
 
@@ -269,14 +269,14 @@ describe('CORS middleware (P0-1)', () => {
     const testEnv = {
       ...env,
       INTERNAL_SERVICE_TOKEN: INTERNAL_TOKEN,
-      CORS_ORIGIN: 'http://localhost:9000',
+      CORS_ORIGIN: 'http://localhost:9200',
     } as WorkerEnv;
 
     const optRootRes = await app.fetch(
-      new Request('http://localhost:9001/internal', {
+      new Request('http://localhost:9201/internal', {
         method: 'OPTIONS',
         headers: {
-          Origin: 'http://localhost:9000',
+          Origin: 'http://localhost:9200',
           Authorization: `Bearer ${INTERNAL_TOKEN}`,
           'x-actor': 'test-actor',
         },
@@ -287,10 +287,10 @@ describe('CORS middleware (P0-1)', () => {
     assertNoCorsHeaders(optRootRes);
 
     const optRes = await app.fetch(
-      new Request('http://localhost:9001/internal/crawl-runs', {
+      new Request('http://localhost:9201/internal/crawl-runs', {
         method: 'OPTIONS',
         headers: {
-          Origin: 'http://localhost:9000',
+          Origin: 'http://localhost:9200',
           Authorization: `Bearer ${INTERNAL_TOKEN}`,
           'x-actor': 'test-actor',
         },
@@ -301,10 +301,10 @@ describe('CORS middleware (P0-1)', () => {
     assertNoCorsHeaders(optRes);
 
     const postRes = await app.fetch(
-      new Request('http://localhost:9001/internal/writing-questions/lookup-hashes', {
+      new Request('http://localhost:9201/internal/writing-questions/lookup-hashes', {
         method: 'POST',
         headers: {
-          Origin: 'http://localhost:9000',
+          Origin: 'http://localhost:9200',
           Authorization: `Bearer ${INTERNAL_TOKEN}`,
           'x-actor': 'test-actor',
           'Content-Type': 'application/json',
@@ -317,10 +317,10 @@ describe('CORS middleware (P0-1)', () => {
     assertNoCorsHeaders(postRes);
 
     const unauthUnknownRes = await app.fetch(
-      new Request('http://localhost:9001/internal/definitely-not-a-route', {
+      new Request('http://localhost:9201/internal/definitely-not-a-route', {
         method: 'GET',
         headers: {
-          Origin: 'http://localhost:9000',
+          Origin: 'http://localhost:9200',
         },
       }),
       testEnv,
@@ -329,10 +329,10 @@ describe('CORS middleware (P0-1)', () => {
     assertNoCorsHeaders(unauthUnknownRes);
 
     const authUnknownRes = await app.fetch(
-      new Request('http://localhost:9001/internal/definitely-not-a-route', {
+      new Request('http://localhost:9201/internal/definitely-not-a-route', {
         method: 'GET',
         headers: {
-          Origin: 'http://localhost:9000',
+          Origin: 'http://localhost:9200',
           Authorization: `Bearer ${INTERNAL_TOKEN}`,
           'x-actor': 'test-actor',
         },

@@ -34,7 +34,7 @@ pnpm run dev
 Runs `apps/web` (Vite) and `apps/api-worker` (Hono Worker with local D1) through Turborepo. First-time setup for the Worker (`.dev.vars`, local D1) is in the [API Worker README](./apps/api-worker/README.md).
 `pnpm run dev:legacy` runs the web app with the legacy NestJS API (`apps/api`) instead. You cannot sign in there: the web app uses Better Auth, and that API only accepts Clerk tokens.
 Turbo is configured to use the interactive TUI, so `pnpm run dev` opens task-specific logs in the terminal.
-Local dev ports are fixed at `http://localhost:9000` for the web UI and `http://localhost:9001` for the API.
+Local dev ports are fixed at `http://localhost:9200` for the web UI and `http://localhost:9201` for the API.
 
 ## Dev Database (isolated from production)
 
@@ -75,6 +75,8 @@ pnpm run test:e2e:profile
 pnpm run test:e2e:staging
 pnpm --filter @writebuddy/api test:writing-questions-importer
 ```
+
+To build, typecheck or test one workspace, go through Turborepo, for example `pnpm exec turbo run test --filter=@writebuddy/api`. It builds the shared packages first. `pnpm --filter @writebuddy/api test` does not: it fails on a fresh clone and silently uses an old `packages/contracts` build otherwise.
 
 `test:e2e:profile:setup` opens a project-local Chrome profile under `.playwright/chrome-profile/writebuddy` and saves Playwright auth state to `.playwright/auth/writebuddy-storage-state.json`. Use it for local automation that should not touch your daily Chrome profile.
 

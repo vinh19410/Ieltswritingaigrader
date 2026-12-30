@@ -135,4 +135,5 @@ jobs:
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
           VITE_FB_PIXEL_ID: ${{ vars.VITE_FB_PIXEL_ID }}
           VITE_PAYWALL_DISABLED: ${{ vars.VITE_PAYWALL_DISABLED }}
+          VITE_LEADERBOARD_ENABLED: ${{ vars.VITE_LEADERBOARD_ENABLED }}
         run: node scripts/deploy-web-production.mjs --deploy

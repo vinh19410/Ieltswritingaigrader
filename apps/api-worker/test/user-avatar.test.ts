@@ -39,7 +39,7 @@ function upload(file: File | null, overrides: Partial<WorkerEnv> = {}, token = '
   const body = new FormData();
   if (file) body.set('file', file);
   return app.fetch(
-    new Request('http://localhost:9001/user/avatar', {
+    new Request('http://localhost:9201/user/avatar', {
       method: 'POST',
       headers: { authorization: `Bearer ${token}` },
       body,
@@ -226,7 +226,7 @@ describe('POST /user/avatar', () => {
   });
 
   it('serves uploaded avatars from /media in local development only', async () => {
-    const local = { LOCAL_DEV_MODE: 'true', R2_PUBLIC_URL: 'http://localhost:9001/media' };
+    const local = { LOCAL_DEV_MODE: 'true', R2_PUBLIC_URL: 'http://localhost:9201/media' };
     const res = await upload(png(), local);
     const { imageUrl } = (await res.json()) as { imageUrl: string };
     const media = (url: string, overrides: Partial<WorkerEnv>) =>
@@ -238,7 +238,7 @@ describe('POST /user/avatar', () => {
     await served.arrayBuffer();
     expect((await media(imageUrl, { LOCAL_DEV_MODE: undefined })).status).toBe(404);
     for (const path of [`avatars/${USER_ID}/x.png`, 'avatars/a/b.png', `avatars/${USER_ID}/`]) {
-      expect((await media(`http://localhost:9001/media/${path}`, local)).status).toBe(404);
+      expect((await media(`http://localhost:9201/media/${path}`, local)).status).toBe(404);
     }
   });
 });

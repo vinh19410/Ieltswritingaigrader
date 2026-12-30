@@ -29,7 +29,7 @@ Cloudflare Workers API runtime cho WriteBuddy, thay thế backend NestJS + Mongo
 
 > [!IMPORTANT]
 > Trong `apps/api-worker/cloudflare.config.ts`, `mode === 'local' | 'development' | 'test'` dùng ID placeholder cục bộ (`11111111-1111-4111-8111-111111111111` cho D1 vì `cf` từ chối nil UUID `00000000-...`, và `0000...` cho KV) để chạy dev/test local. Khi deploy qua `scripts/deploy-api-worker.mjs` (`--mode staging` hoặc `--mode production`), cấu hình đọc trực tiếp `D1_DATABASE_ID`, `LEADERBOARD_KV_ID` và tên resource từ biến môi trường và fail-closed nếu thiếu.
-> **Lưu ý về biến Dashboard khi dùng `cf deploy`:** `cf deploy` luôn giữ **Secret** (`cf workers secrets update <NAME> --worker <WORKER>`), nhưng **không giữ** biến **Plaintext** chỉ đặt trên Cloudflare Dashboard (`keepVars: false`). Mọi biến runtime theo môi trường cần đặt dưới dạng **Secret** (encrypted) trên Cloudflare Dashboard hoặc khai báo trong `cloudflare.config.ts`.
+> **Lưu ý về biến Dashboard khi dùng `cf deploy`:** `cf deploy` luôn giữ **Secret** (`cf workers secrets update <NAME> --worker <WORKER> --type secret_text --text "<value>"`), nhưng **không giữ** biến **Plaintext** chỉ đặt trên Cloudflare Dashboard (`keepVars: false`). Mọi biến runtime theo môi trường cần đặt dưới dạng **Secret** (encrypted) trên Cloudflare Dashboard hoặc khai báo trong `cloudflare.config.ts`.
 
 ### Cloudflare Bindings (`cloudflare.config.ts` & `WorkerEnv`)
 
@@ -59,10 +59,8 @@ Cloudflare Workers API runtime cho WriteBuddy, thay thế backend NestJS + Mongo
 | Quota & Origin | `DAILY_GRADING_LIMIT`, `WEB_APP_ORIGIN` | Var | `WEB_APP_ORIGIN` dùng cho deep-link email, trang web nhận kết quả đăng nhập Google, trang `/reset-password` duy nhất được nhận link đặt lại mật khẩu & fallback origin CORS |
 | CORS & Local Dev | `CORS_ORIGIN` | Var | CSV origin được phép (bỏ qua `*` khi dùng credentials). Better Auth dùng chung danh sách này làm `trustedOrigins`. **Bắt buộc** đặt đúng origin web của từng môi trường (Production: `https://writebuddy.io.vn`) khi deploy Staging/Production (request non-loopback sẽ fail-closed nếu thiếu biến này) |
 | CORS & Local Dev | `LOCAL_DEV_MODE` | Var (local-only) | Chỉ dùng trong `.dev.vars` kèm loopback host; tuyệt đối không đặt trong `cloudflare.config.ts`/staging/prod |
-| AI Grading & Vision | `OPENAI_API_KEY`, `OPENAI_VISION_API_KEY` | Secret | Key cho grading & Task 1 vision |
-| AI Grading & Vision | `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_MODEL_TASK1`, `OPENAI_VISION_MODEL`, `OPENAI_VISION_BASE_URL` | Var | Model & endpoint override |
-| AI Learning Surfaces | `LEARNING_CONTENT_API_KEY` | Secret | API key cho guide/collocations/sample/text-rewrite |
-| AI Learning Surfaces | `LEARNING_CONTENT_MODEL`, `LEARNING_CONTENT_BASE_URL` | Var | Model & base URL |
+| AI | `OPENAI_API_KEY`, `OPENAI_VISION_API_KEY` | Secret | `OPENAI_API_KEY` dùng cho mọi tính năng AI. `OPENAI_VISION_API_KEY` là tùy chọn, chỉ dùng để đọc hình Task 1 và viết lại bài có ảnh |
+| AI | `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_MODEL_TASK1`, `OPENAI_VISION_MODEL`, `OPENAI_VISION_BASE_URL` | Secret | Đổi địa chỉ và model. `OPENAI_MODEL` (mặc định `gpt-6-luna`) dùng cho cả chấm bài, guide/collocations/sample và viết lại bài không có ảnh. Không bí mật, nhưng biến thường đặt trên Dashboard bị xóa ở lần `cf deploy` sau. Mất `OPENAI_BASE_URL` thì `OPENAI_API_KEY` bị gửi tới OpenAI chính thức |
 | Media & R2 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Secret | Presigned URL (`aws4fetch`) |
 | Media & R2 | `R2_PUBLIC_URL`, `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `SAMPLE_ESSAY_IMAGE_HOSTS` | Var | Public base URL & allowlist ảnh Task 1 |
 | Payment (SePay) | `SEPAY_WEBHOOK_KEY` | Secret | Xác thực webhook `/payment/webhook/sepay` |
@@ -73,6 +71,8 @@ Cloudflare Workers API runtime cho WriteBuddy, thay thế backend NestJS + Mongo
 | Internal & CI | `GITHUB_REPO`, `GITHUB_WORKFLOW_REF` | Var | Repo & ref cho workflow dispatch |
 | Cloudflare Access | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | Secret | Service Token nếu `/internal/*` đứng sau Access |
 | Cloudflare Access | `CF_ACCESS_AUD`, `CF_ACCESS_TEAM_DOMAIN` | Var | Xác thực Access JWT |
+
+**Gọi AI trong Worker:** tạo client OpenAI bằng `createWorkerOpenAi` (`src/utils/openai-client.ts`), không dùng `new OpenAI` trực tiếp. Hàm này lọc khóa khỏi phản hồi lỗi, nên lỗi ghi ra log hoặc D1 không chứa khóa mà nhà cung cấp nhắc lại nguyên văn.
 
 ---
 
@@ -116,7 +116,7 @@ Toàn bộ route được mount trong `createApp()` tại [`apps/api-worker/src/
 
 ---
 
-## 4. Hướng Dẫn Chạy Localhost (`:9001` API + `:9000` Web)
+## 4. Hướng Dẫn Chạy Localhost (`:9201` API + `:9200` Web)
 
 ### Thiết lập lần đầu
 
@@ -127,7 +127,7 @@ cp apps/api-worker/.dev.vars.example apps/api-worker/.dev.vars
 # 2. Áp dụng migration D1 local & seed dữ liệu mẫu (idempotent, chạy lại an toàn)
 pnpm run db:local:setup
 
-# 3. Chạy đồng thời apps/web (http://localhost:9000) và apps/api-worker (http://localhost:9001)
+# 3. Chạy đồng thời apps/web (http://localhost:9200) và apps/api-worker (http://localhost:9201)
 pnpm dev
 ```
 
@@ -148,7 +148,7 @@ pnpm exec tsx scripts/etl-mongo-to-d1/cli.ts run \
 ### Tùy chọn: Kiểm thử SePay Webhook local
 
 ```bash
-curl -i -X POST http://localhost:9001/payment/webhook/sepay \
+curl -i -X POST http://localhost:9201/payment/webhook/sepay \
   -H "Authorization: Apikey local-sepay-dev-secret" \
   -H "Content-Type: application/json" \
   -d '{
@@ -166,20 +166,20 @@ curl -i -X POST http://localhost:9001/payment/webhook/sepay \
 ### Lệnh Phát Triển & Kiểm Thử
 
 ```bash
-# Local dev riêng api-worker (port 9001, D1/R2/KV local)
+# Local dev riêng api-worker (port 9201, D1/R2/KV local)
 pnpm --filter @writebuddy/api-worker dev
 
 # Setup D1 local (migrate + seed)
 pnpm run db:local:setup
 
 # Typecheck
-pnpm --filter @writebuddy/api-worker typecheck
+pnpm exec turbo run typecheck --filter=@writebuddy/api-worker
 
 # Unit & integration tests (@cloudflare/vitest-plugin chạy trên workerd)
-pnpm --filter @writebuddy/api-worker test
+pnpm exec turbo run test --filter=@writebuddy/api-worker
 
 # Build Worker bundle (cf build --mode development)
-pnpm --filter @writebuddy/api-worker build
+pnpm exec turbo run build --filter=@writebuddy/api-worker
 
 # Toàn bộ CI check từ repo root
 pnpm run test:ci

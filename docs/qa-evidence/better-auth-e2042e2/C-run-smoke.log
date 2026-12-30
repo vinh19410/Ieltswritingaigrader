@@ -1,0 +1,2 @@
+B1ctl {"status":"ERROR","error":"page.goto: net::ERR_ABORTED at http://localhost:9000/questions?tab=full-test\nCall log:\n  - navigating to \"http://localhost:9000/questions?tab=full-test\", waiting until \"domcontentloaded\"\n","durationSec":14}
+DONE { B1ctl: 'ERROR' }

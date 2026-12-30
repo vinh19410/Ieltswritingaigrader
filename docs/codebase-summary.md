@@ -175,7 +175,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/components/full-test-session.tsx` | Exam-like split fullscreen session with prompt panel, live persisted drafts, task switcher, proctor warnings, and forced submission flow |
 | `apps/web/src/app/hooks/use-exam-proctor.ts` | Client-side focus/visibility/fullscreen/reload monitoring, warning count, teardown, and capped forced-submit orchestration |
 | `apps/web/src/app/components/full-test-results.tsx` | Dual-result view with Task 2-weighted Overall, `no_response` display, and Task 2 retry path |
-| `apps/web/src/app/components/product-device-guard.tsx` | Product route group guard for unsupported phones and portrait tablet rotate notices |
+| `apps/web/src/app/components/product-device-guard.tsx` | Notice for phones and portrait tablets on the two writing routes; hides an already open page instead of unmounting it, so drafts and timers survive rotation |
 | `apps/web/src/app/components/essay-submission/writing-timer.tsx` | Task-based standalone submit countdown with final-five-minute warning and time-up state |
 | `apps/web/src/app/components/essay-submission/writing-guide-panel.tsx` | Per-question writing guide panel with API and generic fallback states |
 | `apps/web/src/app/components/essay-submission/collocation-suggestions-panel.tsx` | Per-question collocation panel with Vietnamese glosses, phrase-only copy, and generic fallback states |
@@ -186,7 +186,7 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/components/ErrorTracking.tsx` | Static Recharts dashboard for progress and error distribution |
 | `apps/web/src/app/components/DrillExercises.tsx` | Local multiple-choice practice flow with score tracking |
 | `apps/web/src/app/components/SubscriptionPlans.tsx` | Pricing/plan cards that route into the live Sepay VietQR checkout (`/_fullscreen/checkout`) |
-| `apps/web/src/app/components/app-sidebar-menu.tsx` | Sidebar items for Questions, Full Test, Submissions, Tracking, Leaderboard, and Plans |
+| `apps/web/src/app/components/app-sidebar-menu.tsx` | Sidebar items for Questions, Full Test, Submissions, Tracking, and Plans, plus Leaderboard when `VITE_LEADERBOARD_ENABLED=true` |
 | `apps/web/src/app/components/email-capture-inline.tsx` | Inline email form with `source` prop (`landing_page` \| `quota_blocked`) |
 | `apps/web/src/app/hooks/use-email-capture.ts` | React hook for email capture mutations and state |
 
@@ -256,8 +256,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - Root build command: `pnpm run build` -> release guard (`scripts/check-web-auth-backend.mjs --production-branch-only`), then `turbo run build`.
 - Root dev command: `pnpm run dev` -> `turbo run dev` for `apps/web` and `apps/api-worker`. `dev:legacy` swaps in `apps/api`, where the current web app cannot sign in.
 - Required Node version: `>=22.13`.
-- Local web dev port: `9000`.
-- Local API default port: `9001`.
+- Local web dev port: `9200`.
+- Local API default port: `9201`.
 - Root typecheck command: `pnpm run typecheck`.
 - Root unit-test command: `pnpm test`; `ci.yml` runs the parts of `pnpm run test:ci` side by side on pull requests and before each Staging release.
 - API importer test command: `pnpm --filter @writebuddy/api test:writing-questions-importer`.
@@ -274,15 +274,15 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 - API importer dry-run command: `pnpm --filter @writebuddy/api import:writing-questions -- --input <file>`.
 - API importer write command: add `--apply`.
 - Owner self-comment cleanup: `pnpm --filter @writebuddy/api cleanup:owner-share-comments` (dry-run) or append `-- --apply` after the owner-comment guard is deployed.
-- Web deploy command: `pnpm run deploy:web` (release guard, Vite build, then `wrangler pages deploy apps/web/dist --project-name writebuddy`). Production is served by the Worker `write-buddy`, so this command does not target it; see the [maintenance runbook, section 5.1](./cloudflare-migration-maintenance-runbook.md#51-cổng-tiền-điều-kiện-pre-cutover-gates).
-- Blog dev/build: `pnpm --filter @writebuddy/blog dev` (Astro on port `9002`) / `build`; deploy via `pnpm run deploy:blog` (`wrangler pages deploy apps/blog/dist --project-name writebuddy-blog`).
+- Web deploy command: `pnpm run deploy:web` (release guard, `contracts` and Vite build, then `cf deploy ./dist --mode production`). **It releases straight to the production Worker `write-buddy`**, without the approval, bundle check and version tag of `deploy-production.yml`, so do not use it; see the [maintenance runbook, section 5.1](./cloudflare-migration-maintenance-runbook.md#51-cổng-tiền-điều-kiện-pre-cutover-gates).
+- Blog dev/build: `pnpm --filter @writebuddy/blog dev` (Astro on port `9202`) / `build`; deploy via `pnpm run deploy:blog` (`wrangler pages deploy apps/blog/dist --project-name writebuddy-blog`).
 - Web output directory: `apps/web/dist/`.
 - API output directory: `apps/api/dist/`.
 - Contracts output directory: `packages/contracts/dist/`.
 - API Docker image build command: `docker build -f apps/api/Dockerfile -t writebuddy-api:test .`.
 - Releases go through `deploy-staging.yml` and `deploy-production.yml`; see the [deployment guide](./deployment-guide.md#staging-and-production-releases). `deploy-api.yml` only redeploys an existing legacy API image by hand.
 - No root lint script is defined yet; root Playwright E2E covers only Full Test (`tests/e2e/full-test.spec.ts`).
-- `deploy:web` and `deploy:blog` both upload to Cloudflare Pages projects (`writebuddy`, `writebuddy-blog`), while `apps/web/wrangler.toml` describes the production Worker `write-buddy`, which `deploy-production.yml` releases. Do not use `deploy:web` for production. Production secrets and project setup remain operator-managed.
+- `deploy:blog` uploads to the Cloudflare Pages project `writebuddy-blog`. The production web Worker `write-buddy` is described in `apps/web/cloudflare.config.ts` and released by `deploy-production.yml`; `deploy:web` reaches the same Worker without its checks, so do not use it. Production secrets and project setup remain operator-managed.
 
 ## Current Risks
 

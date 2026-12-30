@@ -182,7 +182,7 @@ test('page error: the cause goes to the console, not to the reader', async ({ pa
   });
   // A development build of React leaves the error uncaught instead; the console shows that too.
   page.on('pageerror', (error) => logged.push(String(error)));
-  await open(page, '/leaderboard', STATES.brokenLeaderboard);
+  await open(page, '/submissions', STATES.brokenHistory);
   await expect(page.getByRole('heading', { level: 1, name: 'Đã xảy ra lỗi' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tải lại' })).toBeVisible();
   await expect(page.locator('body')).not.toContainText(/TypeError|Cannot read|undefined|null/);
@@ -207,12 +207,13 @@ test('signing in opens the page that asked for it', async ({ page }) => {
     if (pathname === '/api/auth/get-session' && !signedIn && method === 'GET') return route.fulfill({ headers, json: null });
     return route.fallback();
   });
-  await page.goto('/sign-in?returnUrl=%2Fleaderboard');
+  await page.goto('/sign-in?returnUrl=%2Fsubmissions');
   await page.getByRole('textbox', { name: 'Email' }).fill('hoc.vien@writebuddy.test');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('mat-khau-thu-1');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page).toHaveURL(/\/leaderboard$/);
-  await expect(page.getByText('Trần Thị Ngọc Ánh').first()).toBeVisible();
+  await expect(page).toHaveURL(/\/submissions$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Lịch sử bài nộp' })).toBeVisible();
+  await expect(page.locator('a[href^="/submissions/"]').first()).toBeVisible();
 });
 
 test.describe('weekly streak', () => {

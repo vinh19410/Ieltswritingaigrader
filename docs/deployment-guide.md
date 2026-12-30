@@ -83,13 +83,13 @@ Set these in **both** environments (`gh secret set NAME --env ENV`, `gh variable
 | `CLOUDFLARE_API_TOKEN` | Secret | Must be able to edit Workers scripts, D1 and Queues, and read KV and R2. Use a separate token for each environment |
 | `CLOUDFLARE_ACCOUNT_ID` | Secret | |
 | `D1_DATABASE_ID`, `LEADERBOARD_KV_ID` | Variable | Replace the placeholders in `apps/api-worker/wrangler.toml` |
-| `VITE_TURNSTILE_SITE_KEY`, `VITE_GOOGLE_SIGN_IN_ENABLED`, `VITE_SENTRY_DSN`, `VITE_FB_PIXEL_ID`, `VITE_PAYWALL_DISABLED` | Variable | Optional. They end up in the public bundle. If the API has `TURNSTILE_SECRET_KEY`, the site key is required or sign-up fails |
+| `VITE_TURNSTILE_SITE_KEY`, `VITE_GOOGLE_SIGN_IN_ENABLED`, `VITE_SENTRY_DSN`, `VITE_FB_PIXEL_ID`, `VITE_PAYWALL_DISABLED`, `VITE_LEADERBOARD_ENABLED` | Variable | Optional. They end up in the public bundle. If the API has `TURNSTILE_SECRET_KEY`, the site key is required or sign-up fails |
 
 Only in `staging`: the secrets `E2E_USER_EMAIL` and `E2E_USER_PASSWORD`, a normal account signed up on the Staging web app. Each push grades one essay, so `scripts/deploy-api-worker.mjs` sets `DAILY_GRADING_LIMIT` to 50 for every free account on Staging. A value set in the Dashboard is replaced on the next deploy. Production keeps the default of 3.
 
 Only in `production`: the variables `D1_DATABASE_NAME`, `R2_BUCKET_NAME`, `EVENTS_QUEUE_NAME` and `EVENTS_DLQ_NAME`. Create those resources first. Names that contain `staging` are refused.
 
-Runtime secrets of the Worker (`BETTER_AUTH_SECRET`, `OPENAI_API_KEY` and so on) are not in GitHub. Set them with `wrangler secret put`; deploys keep them, and they also keep plain variables set in the Dashboard.
+Runtime secrets of the Worker (`BETTER_AUTH_SECRET`, `OPENAI_API_KEY` and so on) are not in GitHub. Set them with `cf workers secrets update <NAME> --worker <worker> --type secret_text --text "<value>"`, or in the Dashboard with type Secret to keep a key out of your shell history; deploys keep them. A plain variable that is only set in the Dashboard is wiped by the next deploy, so store the settings below as secrets too, even when the value is not secret.
 
 The Worker starts without these settings, so a missing one only shows up when a learner uses the feature:
 
@@ -99,12 +99,26 @@ The Worker starts without these settings, so a missing one only shows up when a 
 | The same upload from the browser | A CORS rule on the bucket: `PUT` from the web origin with the header `content-type` | The browser blocks the upload |
 | Avatars and question images uploaded by admins | `R2_PUBLIC_URL`, the public address of the bucket bound as `R2_BUCKET` | Not set: the upload answers 503. Set to the address of another bucket: the upload succeeds but the image answers 404 |
 | Task 1 images on another host | `SAMPLE_ESSAY_IMAGE_HOSTS`, comma-separated host names | Task 1 guides, collocations and sample essays answer 503 |
-| Writing guide, collocations, sample essay | `LEARNING_CONTENT_API_KEY`, `LEARNING_CONTENT_BASE_URL`, `LEARNING_CONTENT_MODEL` | The Worker uses `OPENAI_API_KEY`, `OPENAI_BASE_URL` and the default model `deepseek-v4-flash`. If that provider does not serve the model, every question without saved content answers 503. `api.deepseek.com` always needs `LEARNING_CONTENT_API_KEY` |
+| Writing guide, collocations, sample essay | `OPENAI_API_KEY`, plus `OPENAI_BASE_URL` and `OPENAI_MODEL` (default `gpt-6-luna`), the same as grading | Every question without saved content answers 503 |
 | The same for Task 1, first use of a question | `OPENAI_VISION_API_KEY` or `OPENAI_API_KEY`, with a model that reads images | 503 for Task 1 while Task 2 works |
 | Rewrite of a Task 1 essay with an image | The same. A vision key goes to `OPENAI_VISION_BASE_URL` or official OpenAI, never to `OPENAI_BASE_URL`. `OPENAI_API_KEY` goes to `OPENAI_VISION_BASE_URL`, then `OPENAI_BASE_URL`, then official OpenAI | The rewrite fails, or a gateway that ignores images returns one written without the image, which is then saved. If `OPENAI_BASE_URL` cannot read images, set `OPENAI_VISION_API_KEY` |
+| Rewrite of an essay without an image | The same as grading | The rewrite fails |
 | Payment QR | `SEPAY_BANK_CODE`, `SEPAY_ACCOUNT_NUMBER` | The order is created but no QR appears |
 
 On Staging, question images stay on `cms.writebuddy.io.vn` while uploads go to the Staging bucket. Set `SAMPLE_ESSAY_IMAGE_HOSTS=cms.writebuddy.io.vn` together with `R2_PUBLIC_URL`; the host of `R2_PUBLIC_URL` is the only other one that is trusted besides `cms.youpass.vn`.
+
+### Show or hide the leaderboard
+
+The leaderboard is hidden until there are enough learners. `VITE_LEADERBOARD_ENABLED` is a build-time variable: only `true` shows it, and a change takes effect with the next web deploy, not at once.
+
+```bash
+gh variable set VITE_LEADERBOARD_ENABLED --env production --body true   # delete it, or set false, to hide the leaderboard
+```
+
+- **Production:** run Deploy production again with the version that is live; it needs no new commit. This works only after the [first production release](#first-production-release). The workflow file on `main` must already pass this variable to "Deploy the web app". Deploy production runs the file from `main`, not the one in the tag, so with an older file the build succeeds but the leaderboard stays hidden. Open the page after the deploy to check.
+- **Staging:** set the variable with `--env staging`, then push to `develop`; a push with only docs or plans is skipped. Re-running the latest Deploy staging run may also work, but only while Staging still runs that commit, and it uses one AI grading. Check that the log line "Building with" names the variable.
+
+The API keeps ranking learners while the page is hidden, so the leaderboard is filled as soon as it is shown.
 
 ### First production release
 
@@ -188,17 +202,10 @@ MONGODB_DB_NAME=writebuddy
 # Required at boot: a missing or whitespace-only OPENAI_API_KEY stops the API
 # from starting (grading, onboarding, file extract, and vision all fail closed).
 OPENAI_API_KEY=...
-# Shared grading model for Task 1 + Task 2 grading, onboarding, file extract, and
-# Task 1 verified_visual rewrites. Unset = gpt-6-luna (reasoning model, 12000-token
-# completion budget). Pin gpt-5.6-luna or gpt-4o-mini to roll back.
+# Model of every AI text feature: grading, onboarding, file extract, writing guide,
+# collocations, sample essays and rewrites. Unset = gpt-6-luna (reasoning model).
+# Pin gpt-5.6-luna or gpt-4o-mini to roll back.
 # OPENAI_MODEL=gpt-6-luna
-# Learning surfaces (guide / collocations / sample essay). Not grading.
-# Code default is deepseek-v4-flash when unset. To keep luna until /v1/models
-# smoke passes, SET this to gpt-5.6-luna BEFORE deploying the new image.
-# Rollback is SET luna — do not unset (unset jumps back to Flash).
-LEARNING_CONTENT_MODEL=gpt-5.6-luna
-# LEARNING_CONTENT_BASE_URL=
-# LEARNING_CONTENT_API_KEY=
 # Extra trusted Task 1 visual hostnames, comma-separated. `cms.youpass.vn` is built in.
 SAMPLE_ESSAY_IMAGE_HOSTS=
 # Its hostname is also admitted to the Task 1 visual allowlist when configured.
@@ -242,7 +249,7 @@ Finish these steps before deploying the Worker with `EMAIL_FROM` set, and **befo
 1. Enable Email Sending for `writebuddy.io.vn` in the Cloudflare account that owns the zone (Dashboard > Email Service, or `wrangler email sending enable writebuddy.io.vn`). Cloudflare adds records under `cf-bounce` and, when the domain has no DMARC record, `_dmarc` with `p=reject`. Every other service that sends as this domain must then pass DKIM or SPF alignment.
 2. Use a Workers Paid plan. The free plan only delivers to verified addresses.
 3. Check the account's daily sending limit and ask for more if it is too low. Password-reset links expire after 60 minutes, so reset emails are lost while the limit is exhausted.
-4. Create an API token limited to `Email Sending: Edit`. On the VPS set `CLOUDFLARE_EMAIL_API_TOKEN` and `EMAIL_FROM`, and confirm `CLOUDFLARE_ACCOUNT_ID` is the same account. On the Worker run `wrangler secret put EMAIL_FROM`: a plain variable set in the Dashboard is wiped by the next `wrangler deploy`, and email then stops with only a warning in the logs.
+4. Create an API token limited to `Email Sending: Edit`. On the VPS set `CLOUDFLARE_EMAIL_API_TOKEN` and `EMAIL_FROM`, and confirm `CLOUDFLARE_ACCOUNT_ID` is the same account. On the Worker store `EMAIL_FROM` as a secret (`cf workers secrets update`): a plain variable set in the Dashboard is wiped by the next `cf deploy`, and email then stops with only a warning in the logs.
 5. Send one real email with the exact values the VPS will use, and check that it arrives. Do not test through the app at this point: until the merge, the VPS still runs the old image and sends through Resend.
 
    ```bash
@@ -288,59 +295,45 @@ For private Docker Hub repositories, or to reduce Docker Hub pull-limit risk, lo
 echo "<DOCKERHUB_READ_TOKEN>" | docker login -u vinhth102 --password-stdin
 ```
 
-## Learning content model
+## Learning content and rewrite model
 
-Required for official **v0.0.48** and still required for official **v0.0.50**:
-pin `LEARNING_CONTENT_MODEL` on the VPS **before** pulling this image if
-`/v1/models` is not confirmed (step 1). Unset jumps to the code default
-`deepseek-v4-flash`. No new env keys in this release.
+Every AI text feature uses OpenAI. The writing guide, collocations, sample essays and
+**text** rewrites share `OPENAI_API_KEY`, `OPENAI_BASE_URL` and `OPENAI_MODEL` (default
+`gpt-6-luna`) with grading, on both the Worker and the VPS API. Changing `OPENAI_MODEL`
+changes all of them.
 
-The writing guide, collocations, sample essay, and post-grade **text rewrites**
-use `LEARNING_CONTENT_MODEL` (code default `deepseek-v4-flash`). Grading,
-onboarding, and file extract still use `OPENAI_MODEL` / `OPENAI_MODEL_TASK1`.
-Do not flip `OPENAI_MODEL` to change these surfaces.
+`LEARNING_CONTENT_API_KEY`, `LEARNING_CONTENT_BASE_URL` and `LEARNING_CONTENT_MODEL` are no
+longer read.
 
-Existing luna caches stay `current` until admin `?force=true` or a prewarm miss.
-A persist after Flash is one-way; rollback env does not restore luna bytes.
+1. **Now:** check which of the three are set. If only the key or only the URL is there, an
+   older version may have sent a key to the wrong provider. Replace that key: the
+   learning-content key if the URL is missing, `OPENAI_API_KEY` if the key is missing.
+2. **After the new version has run well in that environment:** remove all three and revoke
+   the old provider's key. Until then leave them in place. They do nothing in the new
+   version, but older versions need them (see Roll back).
 
-Operator smoke (dev DB, no secrets in tickets):
+Task 1 rewrites **with an image** on the VPS API (`apps/api`) use `OPENAI_MODEL_TASK1`, then
+`OPENAI_MODEL`, at official OpenAI or `OPENAI_VISION_BASE_URL`. They never use
+`OPENAI_BASE_URL`, so `OPENAI_API_KEY` must also be valid at `api.openai.com`. The Worker
+follows the settings table under [Staging and production releases](#staging-and-production-releases).
 
-1. Pin `LEARNING_CONTENT_MODEL=gpt-5.6-luna` on the VPS **before** the new image if `/v1/models` is not confirmed.
-2. `GET {LEARNING_CONTENT_BASE_URL|OPENAI_BASE_URL}/v1/models` with the learning or OpenAI Bearer key. Expect `deepseek-v4-flash`.
-3. Prefer the admin UI sequential generate (G→C→E). Raw `POST /admin/questions/:id/generate-*?force=true` needs an admin Bearer token (Clerk on this VPS API). Each handler is throttled 2/60s.
-4. Smoke one published Task 2 and one published Task 1 with image. Confirm `ai_usage_log.model == deepseek-v4-flash` and completion text is non-empty. Confirm grading still logs `OPENAI_MODEL` / `OPENAI_MODEL_TASK1`.
-5. Then SET `LEARNING_CONTENT_MODEL=deepseek-v4-flash` (or leave unset only if you accept the code default). Rollback: SET `LEARNING_CONTENT_MODEL=gpt-5.6-luna`.
+A model change only affects new content. Saved guides, collocations and sample essays stay
+until an admin regenerates them, or the question image or the content version changes. A
+saved rewrite stays; there is no way to regenerate it.
 
-Official `api.deepseek.com` requires `LEARNING_CONTENT_API_KEY`. Do not send the grading `OPENAI_API_KEY` to DeepSeek.
+Staging only runs the Worker, so check the VPS API after each release that changes the model:
 
-## Post-grade rewrite model
+1. List the models with `OPENAI_API_KEY`: `GET <OPENAI_BASE_URL>/models`, by default `https://api.openai.com/v1/models`. The URL already ends in `/v1` for OpenAI. The model in `OPENAI_MODEL` must be there.
+2. In the admin console, regenerate the guide, collocations and sample essay, in that order, of one Task 2 and one Task 1 question. If a published Task 2 question has an image, use it: its guide sends the image to `OPENAI_BASE_URL`. Each generate route allows 2 calls per 60 seconds.
+3. Grade a new Task 2 essay, then open its rewrite. Do not reuse an essay that already has one.
+4. In `ai_usage_logs`, the new content and rewrite rows name `OPENAI_MODEL`, and the last attempt of each succeeded. A `task1_visual_inventory` row names `OPENAI_MODEL_TASK1` if that is set.
 
-This section is about the VPS API (`apps/api`) only. The API Worker differs: without `LEARNING_CONTENT_MODEL` its text rewrites use `OPENAI_MODEL`, and its image rewrites follow the settings table under [Staging and production releases](#staging-and-production-releases).
+`gpt-6-luna` spends part of the completion limit on reasoning. If generation fails with
+`truncated` or invalid JSON, raise the limit in the code that generates that content.
 
-`POST /grading/:submissionId/rewrite` (UI auto-fetch after grading) shares the
-learning runtime for **text** rewrites (Task 2 and Task 1 `text_only` /
-`unverifiable`): `LEARNING_CONTENT_MODEL`, code default `deepseek-v4-flash`.
-Task 1 `verified_visual` rewrites stay on official OpenAI vision
-(`OPENAI_MODEL_TASK1` || `OPENAI_MODEL`, default `gpt-6-luna`;
-`OPENAI_VISION_BASE_URL` override — never inherits `OPENAI_BASE_URL`).
-
-Precondition: `OPENAI_API_KEY` must be valid at official `api.openai.com`. The
-vision client hard-pins that host; a key that only works on the
-`OPENAI_BASE_URL` gateway will 401 on Task 1 verified_visual rewrites.
-
-The rewrite cache ignores the model: cached luna rewrites still HIT and replay
-unchanged, so DeepSeek only serves **fresh/miss** rewrites. Smoke only on a new
-grade — do not reuse an already-cached luna result.
-
-Operator smoke (dev DB, no secrets in tickets):
-
-1. Fail-closed over-scope check: `grep -c resolveLearningContentRuntime apps/api/src/grading/grading.service.ts` must return `0`.
-2. `GET {LEARNING_CONTENT_BASE_URL|OPENAI_BASE_URL}/v1/models` (not bare `/models`) with the learning or OpenAI Bearer key. Expect `deepseek-v4-flash`.
-3. Grade a **new** Task 2 essay: `ai_usage_log` `type=grading` still logs `OPENAI_MODEL` / `OPENAI_MODEL_TASK1`.
-4. Rewrite that same fresh grade: `type=grading_rewrite` logs `deepseek-v4-flash`.
-5. Grade a new Task 1 essay on a published question whose visual hash matches: the rewrite usage logs the vision model (luna) and the request carries `image_url`.
-
-Rollback is a **pair**: SET `LEARNING_CONTENT_MODEL` + `LEARNING_CONTENT_BASE_URL` + the key of a host that lists that model. Flipping only `LEARNING_CONTENT_MODEL` while the URL still points at `api.deepseek.com` breaks all four text surfaces (guide, collocations, sample essay, text rewrite) with luna 4xx. Never unset the model — unset means Flash. Vision T1 rewrites are unaffected by this rollback.
+**Roll back:** deploy the previous version. It reads the three old variables again, and
+without `LEARNING_CONTENT_MODEL` it asks for `deepseek-v4-flash`. If they were removed, first
+set `LEARNING_CONTENT_MODEL` to a model that `OPENAI_BASE_URL` serves.
 
 First deploy smoke test:
 

@@ -22,6 +22,13 @@ const TASK1_WITHOUT_IMAGE: LoadedRewriteInput = {
   visualImageUrl: undefined,
 };
 
+/** Settings from when text rewrites ran on DeepSeek. A deployed Worker may still have them. */
+const LEFTOVER_ENV = {
+  LEARNING_CONTENT_API_KEY: 'deepseek-key',
+  LEARNING_CONTENT_BASE_URL: 'https://api.deepseek.com',
+  LEARNING_CONTENT_MODEL: 'deepseek-v4-flash',
+};
+
 /** The provider always answers 401, so each rewrite stops right after its one request. */
 async function captureRequest(loaded: LoadedRewriteInput, overrides: Partial<WorkerEnv>) {
   const calls: Array<{ url: string; authorization: string | null; body: string }> = [];
@@ -44,11 +51,6 @@ describe('rewrite provider request', () => {
       'only the shared key',
       { OPENAI_API_KEY: 'shared-key' },
       { key: 'shared-key', base: 'https://api.openai.com/v1' },
-    ],
-    [
-      'the shared key and its gateway',
-      { OPENAI_API_KEY: 'shared-key', OPENAI_BASE_URL: 'https://gateway.example/v1' },
-      { key: 'shared-key', base: 'https://gateway.example/v1' },
     ],
     [
       'the shared key, its gateway and blank vision settings',
@@ -95,34 +97,29 @@ describe('rewrite provider request', () => {
     expect(call.body).toContain(IMAGE_URL);
   });
 
-  it.each<[string, Partial<WorkerEnv>, { key: string; base: string }]>([
+  it.each<[string, Partial<WorkerEnv>, { base: string; model: string }]>([
     [
-      'the learning-content key and URL',
+      'only the shared key',
+      { OPENAI_API_KEY: 'shared-key' },
+      { base: 'https://api.openai.com/v1', model: 'gpt-6-luna' },
+    ],
+    [
+      'the shared gateway and model, next to vision settings',
       {
         OPENAI_API_KEY: 'shared-key',
         OPENAI_BASE_URL: 'https://gateway.example/v1',
-        OPENAI_VISION_API_KEY: 'vision-key',
-        OPENAI_VISION_BASE_URL: 'https://vision.example/v1',
-        LEARNING_CONTENT_API_KEY: 'learning-key',
-        LEARNING_CONTENT_BASE_URL: 'https://learning.example/v1',
-      },
-      { key: 'learning-key', base: 'https://learning.example/v1' },
-    ],
-    [
-      'the shared key and its gateway',
-      {
-        OPENAI_API_KEY: 'shared-key',
-        OPENAI_BASE_URL: 'https://gateway.example/v1',
+        OPENAI_MODEL: 'shared-model',
         OPENAI_VISION_API_KEY: 'vision-key',
         OPENAI_VISION_BASE_URL: 'https://vision.example/v1',
       },
-      { key: 'shared-key', base: 'https://gateway.example/v1' },
+      { base: 'https://gateway.example/v1', model: 'shared-model' },
     ],
-  ])('sends an essay without an image using %s', async (_label, overrides, expected) => {
-    const call = await captureRequest(TASK1_WITHOUT_IMAGE, overrides);
+  ])('sends an essay without an image using %s and ignores leftover settings', async (_label, overrides, expected) => {
+    const call = await captureRequest(TASK1_WITHOUT_IMAGE, { ...LEFTOVER_ENV, ...overrides });
 
     expect(call.url).toBe(`${expected.base}/chat/completions`);
-    expect(call.authorization).toBe(`Bearer ${expected.key}`);
+    expect(call.authorization).toBe('Bearer shared-key');
+    expect(JSON.parse(call.body)).toMatchObject({ model: expected.model });
     expect(call.body).not.toContain('image_url');
   });
 

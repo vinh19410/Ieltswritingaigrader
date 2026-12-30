@@ -7,7 +7,7 @@ import { fakeEmailBinding, sendError } from './email-test-helpers';
 import { makeMockBatch } from './payment-test-helpers';
 
 const NOW = new Date('2026-12-24T08:00:00.000Z');
-const LINK = 'http://localhost:9001/api/auth/reset-password/tok_abc?callbackURL=http%3A%2F%2Fx&a=1';
+const LINK = 'http://localhost:9201/api/auth/reset-password/tok_abc?callbackURL=http%3A%2F%2Fx&a=1';
 
 function makeMessage(overrides: Partial<AuthEmailQueueMessage> = {}): AuthEmailQueueMessage {
   return {
@@ -107,7 +107,7 @@ describe('auth.email queue messages', () => {
   });
 
   it('never prints a public link, even when a deployment sets LOCAL_DEV_MODE', async () => {
-    const url = LINK.replace('http://localhost:9001', 'https://api.writebuddy.io.vn');
+    const url = LINK.replace('http://localhost:9201', 'https://api.writebuddy.io.vn');
     const deployed = await run(makeMessage({ url }), { env: { LOCAL_DEV_MODE: 'true' } });
     expect(deployed.sent).toHaveLength(1);
     expect(logs.join('\n')).not.toContain('tok_abc');

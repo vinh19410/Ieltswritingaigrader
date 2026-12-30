@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "cf build --mode development",
-    "dev": "cf dev -- --port 9001",
+    "dev": "cf dev -- --port 9201",
     "db:migrate:local": "CI=true cf d1 migrations apply 11111111-1111-4111-8111-111111111111 --local --dir ../../packages/db-d1/drizzle",
     "db:seed:local": "node ./scripts/seed-local-d1.mjs",
     "db:setup:local": "pnpm run db:migrate:local && pnpm run db:seed:local",

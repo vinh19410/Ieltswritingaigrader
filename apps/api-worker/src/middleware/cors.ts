@@ -4,8 +4,8 @@ import type { AppEnv } from '../types';
 import { isLoopbackHostname } from '../utils/local-dev';
 
 const DEFAULT_LOOPBACK_ORIGINS = [
-  'http://localhost:9000',
-  'http://127.0.0.1:9000',
+  'http://localhost:9200',
+  'http://127.0.0.1:9200',
   'http://localhost:5173',
 ] as const;
 

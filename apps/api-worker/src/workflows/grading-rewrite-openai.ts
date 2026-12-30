@@ -1,4 +1,4 @@
-import OpenAI from 'openai';
+import type OpenAI from 'openai';
 import type { GradingRewriteResponse } from '@writebuddy/contracts';
 import {
   buildFullEssayRewritePrompt,
@@ -6,9 +6,9 @@ import {
 } from '@writebuddy/domain';
 import type { WorkerEnv } from '../env';
 import type { WorkerDeps } from '../types';
+import { createWorkerOpenAi, OFFICIAL_OPENAI_BASE_URL } from '../utils/openai-client';
 import type { LoadedRewriteInput, TokenUsageSummary } from './grading-types';
 
-export const OFFICIAL_OPENAI_BASE_URL = 'https://api.openai.com/v1';
 export const DEFAULT_GRADING_MODEL = 'gpt-6-luna';
 export const GRADING_OPENAI_TIMEOUT_MS = 120_000;
 const REWRITE_MAX_COMPLETION_TOKENS = 8_000;
@@ -20,12 +20,12 @@ export function createZeroRetryOpenAi(
   baseURL: string | undefined,
   deps?: Pick<WorkerDeps, 'fetchFn'>,
 ): OpenAI {
-  return new OpenAI({
+  return createWorkerOpenAi({
     apiKey,
-    baseURL: baseURL?.trim() || OFFICIAL_OPENAI_BASE_URL,
+    baseURL,
     maxRetries: 0,
     timeout: GRADING_OPENAI_TIMEOUT_MS,
-    ...(deps?.fetchFn ? { fetch: deps.fetchFn } : {}),
+    fetchFn: deps?.fetchFn,
   });
 }
 
@@ -54,19 +54,11 @@ export function resolveVisionCredentials(env: OpenAiOnlyEnv): OpenAiCredentials 
   };
 }
 
+/** For rewriting an essay without an image: the same key and URL as grading. */
 function resolveTextRewriteCredentials(env: OpenAiOnlyEnv): OpenAiCredentials {
-  const apiKey = env.LEARNING_CONTENT_API_KEY?.trim() || env.OPENAI_API_KEY?.trim();
+  const apiKey = env.OPENAI_API_KEY?.trim();
   if (!apiKey) throw new Error('OPENAI_API_KEY is required for rewrite');
-  return {
-    apiKey,
-    baseURL: env.LEARNING_CONTENT_BASE_URL?.trim() || env.OPENAI_BASE_URL?.trim() || OFFICIAL_OPENAI_BASE_URL,
-  };
-}
-
-/** Some gateways echo the rejected key, and provider errors reach the logs and D1. */
-export function redactApiKey(error: unknown, apiKey: string): unknown {
-  if (error instanceof Error) error.message = error.message.replaceAll(apiKey, '[redacted]');
-  return error;
+  return { apiKey, baseURL: env.OPENAI_BASE_URL?.trim() || OFFICIAL_OPENAI_BASE_URL };
 }
 
 export async function runRewriteOpenAi(
@@ -84,7 +76,7 @@ export async function runRewriteOpenAi(
   const sharedModel = env.OPENAI_MODEL?.trim() || DEFAULT_GRADING_MODEL;
   const model = hasVisual
     ? env.OPENAI_VISION_MODEL?.trim() || env.OPENAI_MODEL_TASK1?.trim() || sharedModel
-    : env.LEARNING_CONTENT_MODEL?.trim() || sharedModel;
+    : sharedModel;
 
   let aiText: string;
   let usage: TokenUsageSummary;
@@ -116,8 +108,6 @@ export async function runRewriteOpenAi(
       ],
       response_format: { type: 'json_object' },
       max_completion_tokens: REWRITE_MAX_COMPLETION_TOKENS,
-    }).catch((error: unknown) => {
-      throw redactApiKey(error, apiKey);
     });
     aiText = response.choices[0]?.message?.content ?? '';
     usage = {

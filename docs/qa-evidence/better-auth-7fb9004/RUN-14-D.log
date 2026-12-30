@@ -1,0 +1,12 @@
+D {"status":"ERROR","error":"page.waitForURL: Timeout 30000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================","where":"at signUpUI (/data/projects/qa-evidence/better-auth-7fb9004/scripts/qa-cd.mjs:92:14) | at async prepare (/data/projects/qa-evidence/better-auth-7fb9004/scripts/qa-cd.mjs:101:3)","durationSec":31}
+DONE {
+  C1: 'PASS',
+  C2: 'PASS',
+  C3: 'PASS',
+  C4: 'PASS',
+  C5: 'PASS',
+  C6a: 'PASS',
+  C6b: 'PASS',
+  C7: 'PASS',
+  D: 'ERROR'
+}

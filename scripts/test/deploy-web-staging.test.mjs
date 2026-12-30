@@ -36,7 +36,7 @@ async function release(t, args = [], over = {}) {
     if (line === 'git status --porcelain') return { code: 0, stdout: statuses.shift() ?? '' };
     if (line === 'git rev-parse HEAD') return { code: 0, stdout: `${HEAD}\n` };
     if (line.startsWith('git merge-base')) return { code: over.ancestor ?? 0, stdout: '' };
-    if (line.endsWith('@writebuddy/web build')) {
+    if (line === 'pnpm --filter @writebuddy/web... build') {
       const files = over.files ?? { ...PAGES, 'assets/app.js': `fetch("${STAGING_API_ORIGIN}")` };
       for (const [name, content] of Object.entries(files)) {
         mkdirSync(path.dirname(path.join(web, 'dist', name)), { recursive: true });
@@ -76,7 +76,7 @@ async function release(t, args = [], over = {}) {
     calls,
     requests,
     output: output.join('\n'),
-    built: lines.some((line) => line.endsWith('@writebuddy/web build')),
+    built: lines.some((line) => line === 'pnpm --filter @writebuddy/web... build'),
     deploys: calls.filter(({ line }) => line.includes('cf deploy')),
   };
 }
@@ -152,7 +152,7 @@ for (const [name, over, reason, built = false] of [
   ['a build without 404.html', { files: { 'index.html': '', _redirects: '' } }, /no 404\.html/, true],
   ['a build without _redirects', { files: { 'index.html': '', '404.html': '' } }, /no _redirects/, true],
   ['a build that calls production', bundle('https://api.writebuddy.io.vn'), /"api\.writebuddy\.io\.vn" in assets/, true],
-  ['a build that calls localhost', bundle('http://localhost:9001'), /"localhost:9001"/, true],
+  ['a build that calls localhost', bundle('http://localhost:9201'), /"localhost:9201"/, true],
   ['a build that never calls Staging', { files: PAGES }, /never mentions/, true],
   ['a build that changes tracked files', { gitStatus: ['', ' M routeTree.gen.ts'] }, /uncommitted/, true],
 ]) {

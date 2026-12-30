@@ -21,7 +21,7 @@ export const STAGING_WEB_ORIGIN = 'https://writebuddy-staging.th-vinh102.workers
 const FLAGS = ['--deploy', '--first-deploy'];
 /** The web app only knows Better Auth; without this file the source is the old Clerk version. */
 const BETTER_AUTH_FILE = 'apps/web/src/app/auth/auth-client.ts';
-const FORBIDDEN_IN_BUNDLE = ['api.writebuddy.io.vn', 'localhost:9001'];
+const FORBIDDEN_IN_BUNDLE = ['api.writebuddy.io.vn', 'localhost:9201'];
 const TEXT_FILE = /\.(?:css|html|js|json|map|mjs|svg|txt|webmanifest|xml)$/;
 /** Prevent ambient overrides from redirecting the deploy target. */
 const TARGET_OVERRIDE_VARIABLES = ['CLOUDFLARE_ENV', 'WRANGLER_CI_OVERRIDE_NAME'];
@@ -203,7 +203,7 @@ export async function runStagingDeploy(argv, env, options = {}) {
       log('[staging] WARNING: VITE_TURNSTILE_SITE_KEY is not set. Sign-up will show no Turnstile check.');
     }
     const buildEnv = { ...env, VITE_API_URL: STAGING_API_ORIGIN };
-    const build = run('pnpm', ['--filter', '@writebuddy/web', 'build'], { cwd: root, env: buildEnv, inherit: true });
+    const build = run('pnpm', ['--filter', '@writebuddy/web...', 'build'], { cwd: root, env: buildEnv, inherit: true });
     if (build.code !== 0) throw new Error(`The build failed with exit code ${build.code}.`);
     assertBundle(distDir);
     if (readCleanCommit() !== commit) throw new Error('The commit changed during the build.');

@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm';
-import OpenAI from 'openai';
+import type OpenAI from 'openai';
 import {
   createD1Client,
   writingQuestionSurfaces,
@@ -13,6 +13,7 @@ import {
 } from '@writebuddy/domain';
 import type { WorkerEnv } from '../env';
 import type { ChatCompletionResult, WorkerDeps } from '../types';
+import { createWorkerOpenAi } from '../utils/openai-client';
 
 export type SurfaceType = 'writing_guide' | 'collocations' | 'sample_essay';
 
@@ -118,20 +119,23 @@ export async function completeLearningChat(
   maxTokens: number,
 ): Promise<ChatCompletionResult> {
   if (deps?.completeChat) {
-    const model = env.LEARNING_CONTENT_MODEL?.trim() || LEARNING_CONTENT_DEFAULT_MODEL;
-    const baseURL = env.LEARNING_CONTENT_BASE_URL?.trim() || env.OPENAI_BASE_URL?.trim() || undefined;
+    const model = env.OPENAI_MODEL?.trim() || LEARNING_CONTENT_DEFAULT_MODEL;
+    const baseURL = env.OPENAI_BASE_URL?.trim() || undefined;
     return deps.completeChat({ model, messages, maxTokens, baseURL }, env);
   }
 
   const runtime = resolveLearningContentRuntime({
     get: <T = string>(key: string) => env[key as keyof WorkerEnv] as T | undefined,
   });
-  const openai = new OpenAI({ apiKey: runtime.apiKey, baseURL: runtime.baseURL });
+  const openai = createWorkerOpenAi({
+    apiKey: runtime.apiKey,
+    baseURL: runtime.baseURL,
+    fetchFn: deps?.fetchFn,
+  });
   const params = buildLearningContentCompletionParams({
     model: runtime.model,
     messages,
     maxTokens,
-    baseURL: runtime.baseURL,
   });
   const response = await openai.chat.completions.create(
     params as unknown as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming,

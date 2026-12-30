@@ -17,7 +17,7 @@ if (args.help) {
   process.exit(0);
 }
 
-const baseURL = args.url ?? process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:9000';
+const baseURL = args.url ?? process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:9200';
 const profileDir = path.resolve(
   projectRoot,
   args['profile-dir'] ?? process.env.PLAYWRIGHT_CHROME_PROFILE_DIR ?? defaultProfileDir,
