@@ -52,6 +52,7 @@ All values live in `apps/web/src/styles/theme.css`. Use the token, never the val
 - The feedback button lives in the sidebar, the phone top bar and the full-screen header. Do not float it over content.
 - Use the `lg` two-column split for grading results and rewrite/action rows so iPad Air landscape gets the desktop product layout.
 - On submit, official questions use a three-column layout (writing guide / editor / collocations) from `lg` so iPad Mini/Air/Pro landscape fullscreen matches desktop.
+- The switch between "Từng phần" and "Tự do" sits right above the essay paper, next to the text it changes. It is hidden while the model answer is shown, because that always shows its parts.
 - Inside the guide pane, label + hint pairs stack when the pane is narrower than 272px (named container query `@container/guide`) and row out on wider panes, so narrow iPad 3-column panes never clip hint text.
 - Keep spacing generous enough for mobile but not oversized on desktop.
 
