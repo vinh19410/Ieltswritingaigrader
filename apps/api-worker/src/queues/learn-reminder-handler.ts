@@ -70,6 +70,7 @@ export async function handleLearnReminderMessage(
     const result = await sendEmail({ to, ...learnReminderEmailTemplate({ learnUrl: `${origin}/learn` }) }, env);
     // Nothing went out, so it must not count towards the time between two reminders.
     if (result.status === 'skipped') await unclaim(null);
+    // An address that refuses mail does count: trying it again soon would only hurt the sender.
     if (result.status === 'permanent_error') {
       console.error(`[learn-reminder] Permanent failure (code=${result.code}); acking`);
     }

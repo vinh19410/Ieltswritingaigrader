@@ -28,11 +28,11 @@ function setup(fail?: Parameters<typeof fakeEmailBinding>[0], envOverrides: Part
     EVENTS_QUEUE: queue,
     ...envOverrides,
   } as unknown as WorkerEnv;
-  const deliver = async (at: string, body: EventsQueueMessage = message) => {
+  const deliver = async (at: string, body: EventsQueueMessage = message, email: string | null = 'lan@example.com') => {
     const batch = makeMockBatch([body]);
     await handleEventsQueueBatch(batch.batch, testEnv, {
       now: () => new Date(at),
-      getUserEmail: async () => 'lan@example.com',
+      getUserEmail: async () => email,
     });
     return batch;
   };
@@ -104,6 +104,15 @@ describe('learn.reminder queue', () => {
     expect((await deliver(REMIND_AT)).acked).toEqual([0]);
     expect(sent).toEqual([]);
     expect(await db().select().from(learnReminders)).toMatchObject([{ remindAt: null, lastSentAt: null }]);
+  });
+
+  it('keeps the time of the last real email when the learner has no address', async () => {
+    const lastSentAt = '2026-12-19T05:00:00.000Z';
+    await db().update(learnReminders).set({ lastSentAt });
+    const { sent, deliver } = setup();
+    expect((await deliver(REMIND_AT, message, null)).acked).toEqual([0]);
+    expect(sent).toEqual([]);
+    expect(await db().select().from(learnReminders)).toMatchObject([{ remindAt: null, lastSentAt }]);
   });
 
   it('tries again after a passing failure', async () => {
