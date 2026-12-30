@@ -1,7 +1,7 @@
 ---
 title: "Học viết: Module 1 chạy thử (beta)"
 description: "Mục Học viết (Beta) với 6 bài học tương tác, 2 bài chấm AI, tiến độ lưu trên server và bản đồ cả khoá."
-status: in-progress
+status: completed
 priority: P2
 effort: "2d"
 tags: [web, api-worker, d1, learning, beta]
@@ -49,7 +49,7 @@ Phần tóm tắt cuối bài thay cho PDF Cheat Sheet; bước "Công thức" t
 | 1 | [Phase 1: Hợp đồng dữ liệu, D1 và API](./phase-01-contracts-d1-api.md) | Completed |
 | 2 | [Phase 2: Nội dung và bộ bài tập](./phase-02-lesson-content-and-exercises.md) | Completed |
 | 3 | [Phase 3: Trang Học viết, bài chấm và menu Beta](./phase-03-learn-pages-and-beta-menu.md) | Completed |
-| 4 | [Phase 4: E2E, tài liệu và bằng chứng](./phase-04-e2e-docs-proof.md) | In progress |
+| 4 | [Phase 4: E2E, tài liệu và bằng chứng](./phase-04-e2e-docs-proof.md) | Completed |
 
 ## Tiêu chí nghiệm thu
 
