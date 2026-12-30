@@ -53,6 +53,7 @@ export interface OptimizeCliArgs {
   minBytes: number;
   maxDimension: number;
   palette: boolean;
+  ensureUnderVisualCap: boolean;
   minSavingsPct: number;
   encoder: ImageEncoderKind;
   dryRunSample: number;
@@ -81,6 +82,8 @@ export interface OptimizeExecutionReport {
     savedBytes: number;
     oldSha256: string;
     newSha256: string;
+    strategy?: string;
+    underVisualCap: boolean;
     applied: boolean;
   }>;
   skippedImages: Array<{ key: string; reason: string }>;
@@ -146,6 +149,7 @@ export function parseOptimizeCliArgs(argv: readonly string[]): OptimizeCliArgs {
       : num('min-bytes', OPTIMIZE_IMAGE_DEFAULT_MIN_BYTES),
     maxDimension: num('max-dimension', DEFAULT_MAX_DIMENSION),
     palette: Boolean(flags.palette),
+    ensureUnderVisualCap: !Boolean(flags['no-visual-cap-fallback']),
     minSavingsPct: num('min-savings-pct', Math.round(DEFAULT_MIN_SAVINGS_RATIO * 100), true),
     encoder: encoderRaw as ImageEncoderKind,
     dryRunSample: num('dry-run-sample', 5, true),
@@ -195,6 +199,7 @@ Options:
   --min-bytes <n>                Minimum PNG size for --optimize-images (default: ${OPTIMIZE_IMAGE_DEFAULT_MIN_BYTES})
   --max-dimension <px>           Max width/height shrink-only cap (default: ${DEFAULT_MAX_DIMENSION})
   --palette                      Use 256-color PNG quantization (lossy; default: lossless PNG)
+  --no-visual-cap-fallback       Disable automatic palette/resize fallback when PNG stays > 5 MiB
   --min-savings-pct <n>          Skip overwrite if savings < N% (default: 15)
   --encoder <kind>               auto | magick | pillow | ffmpeg (default: auto)
   --dry-run-sample <n>           Number of largest images to test-compress in dry-run (default: 5)
@@ -395,6 +400,7 @@ export async function runOptimizeR2Bucket(
         const result = await optimizePngBuffer(original, {
           maxDimension: args.maxDimension,
           palette: args.palette,
+          ensureUnderVisualCap: args.ensureUnderVisualCap,
           minSavingsRatio: args.minSavingsPct / 100,
           encoder: args.encoder,
           execFileAsync: deps.execFileAsync,
@@ -418,6 +424,14 @@ export async function runOptimizeR2Bucket(
           );
         }
 
+        const underVisualCap = result.optimizedBytes <= MAX_VISUAL_BYTES;
+        const pct = result.originalBytes > 0
+          ? ((result.savedBytes / result.originalBytes) * 100).toFixed(1)
+          : '0.0';
+        console.log(
+          `  ✓ ${obj.key}: ${formatBytes(result.originalBytes)} -> ${formatBytes(result.optimizedBytes)} (-${pct}%, ${result.strategy ?? 'lossless'})${underVisualCap ? '' : ' [⚠ > 5 MiB]'}`,
+        );
+
         report.optimizedImages.push({
           key: obj.key,
           originalBytes: result.originalBytes,
@@ -425,6 +439,8 @@ export async function runOptimizeR2Bucket(
           savedBytes: result.savedBytes,
           oldSha256: result.originalSha256,
           newSha256: result.optimizedSha256,
+          strategy: result.strategy,
+          underVisualCap,
           applied: args.apply,
         });
         report.totalBytesReclaimed += result.savedBytes;

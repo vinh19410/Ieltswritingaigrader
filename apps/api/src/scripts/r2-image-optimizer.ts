@@ -8,6 +8,11 @@ import { MAX_VISUAL_BYTES } from './r2-bucket-audit-analyzer';
 
 export type ImageEncoderKind = 'auto' | 'magick' | 'pillow' | 'ffmpeg';
 export type ResolvedImageEncoder = 'magick' | 'pillow' | 'ffmpeg';
+export type ImageOptimizeStrategy =
+  | 'lossless'
+  | 'palette'
+  | 'fallback-palette-2000'
+  | 'fallback-palette-1600';
 
 export type ExecFileAsync = (
   file: string,
@@ -18,6 +23,7 @@ export type ExecFileAsync = (
 export interface OptimizeImageOptions {
   maxDimension?: number;
   palette?: boolean;
+  ensureUnderVisualCap?: boolean;
   minSavingsRatio?: number;
   encoder?: ImageEncoderKind;
   timeoutMs?: number;
@@ -32,6 +38,7 @@ export interface OptimizeImageResult {
   originalSha256: string;
   optimizedSha256: string;
   encoder?: ResolvedImageEncoder;
+  strategy?: ImageOptimizeStrategy;
   buffer?: Buffer;
   reason?: string;
 }
@@ -142,6 +149,49 @@ export async function resolveImageEncoder(
   );
 }
 
+async function encodePngOnce(
+  inPath: string,
+  outPath: string,
+  encoder: ResolvedImageEncoder,
+  maxDimension: number,
+  palette: boolean,
+  timeout: number,
+  execFn: ExecFileAsync,
+): Promise<Buffer> {
+  if (encoder === 'magick') {
+    const args = [
+      inPath,
+      '-resize',
+      `${maxDimension}x${maxDimension}>`,
+      '-strip',
+      ...(palette
+        ? ['-colors', '256', '-define', 'png:compression-level=9']
+        : ['-define', 'png:compression-level=9', '-define', 'png:compression-strategy=1']),
+      outPath,
+    ];
+    await execFn('magick', args, { timeout, maxBuffer: MAX_BUFFER_BYTES });
+  } else if (encoder === 'pillow') {
+    await execFn(
+      'python3',
+      ['-c', PILLOW_OPTIMIZE_SCRIPT, inPath, outPath, String(maxDimension), palette ? '1' : '0'],
+      { timeout, maxBuffer: MAX_BUFFER_BYTES },
+    );
+  } else {
+    const scaleFilter = `scale='min(${maxDimension},iw)':'min(${maxDimension},ih)':force_original_aspect_ratio=decrease`;
+    await execFn(
+      'ffmpeg',
+      ['-y', '-v', 'error', '-i', inPath, '-vf', scaleFilter, '-compression_level', '9', outPath],
+      { timeout, maxBuffer: MAX_BUFFER_BYTES },
+    );
+  }
+
+  const out = await readFile(outPath);
+  if (!isPngBuffer(out)) {
+    throw new Error(`Encoder ${encoder} did not produce a valid PNG file`);
+  }
+  return out;
+}
+
 export async function optimizePngBuffer(
   input: Buffer,
   options: OptimizeImageOptions = {},
@@ -163,61 +213,53 @@ export async function optimizePngBuffer(
   const encoder = await resolveImageEncoder(options.encoder ?? 'auto', execFn);
   const maxDimension = options.maxDimension ?? DEFAULT_MAX_DIMENSION;
   const palette = Boolean(options.palette);
+  const ensureUnderVisualCap = options.ensureUnderVisualCap !== false;
   const minSavingsRatio = options.minSavingsRatio ?? DEFAULT_MIN_SAVINGS_RATIO;
   const timeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   const token = randomUUID();
   const inPath = join(tmpdir(), `wb-r2-opt-in-${token}.img`);
   const outPath = join(tmpdir(), `wb-r2-opt-out-${token}.png`);
+  const tempPaths = [inPath, outPath];
 
   try {
     await writeFile(inPath, input);
 
-    if (encoder === 'magick') {
-      const target = palette ? `PNG8:${outPath}` : outPath;
-      const args = [
-        inPath,
-        '-resize',
-        `${maxDimension}x${maxDimension}>`,
-        '-strip',
-        ...(palette ? [] : ['-define', 'png:compression-level=9', '-define', 'png:compression-strategy=1']),
-        target,
+    let best = await encodePngOnce(inPath, outPath, encoder, maxDimension, palette, timeout, execFn);
+    let strategy: ImageOptimizeStrategy = palette ? 'palette' : 'lossless';
+
+    if (ensureUnderVisualCap && best.length > MAX_VISUAL_BYTES) {
+      const fallbacks: Array<{ dim: number; strategy: ImageOptimizeStrategy }> = [
+        { dim: Math.min(maxDimension, 2000), strategy: 'fallback-palette-2000' },
+        { dim: Math.min(maxDimension, 1600), strategy: 'fallback-palette-1600' },
       ];
-      await execFn('magick', args, { timeout, maxBuffer: MAX_BUFFER_BYTES });
-    } else if (encoder === 'pillow') {
-      await execFn(
-        'python3',
-        ['-c', PILLOW_OPTIMIZE_SCRIPT, inPath, outPath, String(maxDimension), palette ? '1' : '0'],
-        { timeout, maxBuffer: MAX_BUFFER_BYTES },
-      );
-    } else {
-      const scaleFilter = `scale='min(${maxDimension},iw)':'min(${maxDimension},ih)':force_original_aspect_ratio=decrease`;
-      await execFn(
-        'ffmpeg',
-        ['-y', '-v', 'error', '-i', inPath, '-vf', scaleFilter, '-compression_level', '9', outPath],
-        { timeout, maxBuffer: MAX_BUFFER_BYTES },
-      );
+      for (const fb of fallbacks) {
+        const fbOut = join(tmpdir(), `wb-r2-opt-fb-${fb.dim}-${token}.png`);
+        tempPaths.push(fbOut);
+        const candidate = await encodePngOnce(inPath, fbOut, encoder, fb.dim, true, timeout, execFn);
+        if (candidate.length < best.length) {
+          best = candidate;
+          strategy = fb.strategy;
+        }
+        if (best.length <= MAX_VISUAL_BYTES) break;
+      }
     }
 
-    const optimized = await readFile(outPath);
-    if (!isPngBuffer(optimized)) {
-      throw new Error(`Encoder ${encoder} did not produce a valid PNG file`);
-    }
-
-    const optimizedSha256 = sha256Hex(optimized);
-    const savedBytes = input.length - optimized.length;
+    const optimizedSha256 = sha256Hex(best);
+    const savedBytes = input.length - best.length;
     const savedRatio = input.length > 0 ? savedBytes / input.length : 0;
-    const fixedVisualCap = input.length > MAX_VISUAL_BYTES && optimized.length <= MAX_VISUAL_BYTES;
+    const fixedVisualCap = input.length > MAX_VISUAL_BYTES && best.length <= MAX_VISUAL_BYTES;
 
-    if (optimized.length >= input.length || (!fixedVisualCap && savedRatio < minSavingsRatio)) {
+    if (best.length >= input.length || (!fixedVisualCap && savedRatio < minSavingsRatio)) {
       return {
         status: 'skipped_insufficient_savings',
         originalBytes: input.length,
-        optimizedBytes: optimized.length,
+        optimizedBytes: best.length,
         savedBytes: Math.max(0, savedBytes),
         originalSha256,
         optimizedSha256,
         encoder,
+        strategy,
         reason: `Savings ${(savedRatio * 100).toFixed(1)}% below ${(minSavingsRatio * 100).toFixed(1)}% threshold`,
       };
     }
@@ -225,16 +267,16 @@ export async function optimizePngBuffer(
     return {
       status: 'optimized',
       originalBytes: input.length,
-      optimizedBytes: optimized.length,
+      optimizedBytes: best.length,
       savedBytes,
       originalSha256,
       optimizedSha256,
       encoder,
-      buffer: optimized,
+      strategy,
+      buffer: best,
     };
   } finally {
-    await rm(inPath, { force: true });
-    await rm(outPath, { force: true });
+    await Promise.all(tempPaths.map((p) => rm(p, { force: true })));
   }
 }
 

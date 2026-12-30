@@ -1,8 +1,4 @@
 import { execFile as execFileCb } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
-import { readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type {
   InternalUploadPresignContentType,
@@ -14,10 +10,11 @@ import {
   type OptimizeWebpOptions,
   type OptimizeWebpResult,
 } from '../scripts/r2-image-optimizer';
-import type {
-  ExecFileAsync,
-  ImagePipeline,
-  ProcessYoupassImageResult,
+import {
+  removeYoupassWatermarkBuffer,
+  type ExecFileAsync,
+  type ImagePipeline,
+  type ProcessYoupassImageResult,
 } from '../writing-question-crawler/image-watermark-pipeline';
 import { parseYoupassAssetId } from '../writing-question-crawler/parse-youpass-asset-id';
 import type { WritingQuestionRepositoryPort } from '../writing-question-importer/writing-question-repository';
@@ -25,9 +22,7 @@ import type { HashedWritingQuestionRecord } from '../writing-question-importer/w
 import type { InternalApiClient } from './internal-api-client';
 
 const DOWNLOAD_TIMEOUT_MS = 60_000;
-const MAGICK_TIMEOUT_MS = 120_000;
 const R2_TIMEOUT_MS = 60_000;
-const MAGICK_MAX_BUFFER_BYTES = 10 * 1024 * 1024;
 const R2_KEY_PREFIX = 'writing-questions';
 
 export interface PresignedImagePipelineDeps {
@@ -115,21 +110,7 @@ export function createPresignedYoupassImagePipeline(
   }
 
   async function removeWatermark(buffer: Buffer): Promise<Buffer> {
-    const token = randomUUID();
-    const inPath = join(tmpdir(), `youpass-wm-in-${token}.png`);
-    const outPath = join(tmpdir(), `youpass-wm-out-${token}.png`);
-    try {
-      await writeFile(inPath, buffer);
-      await execFileAsync(
-        'magick',
-        [inPath, '-fuzz', '3%', '-fill', '#FFFBFB', '-opaque', '#F5F1F1', outPath],
-        { timeout: MAGICK_TIMEOUT_MS, maxBuffer: MAGICK_MAX_BUFFER_BYTES },
-      );
-      return await readFile(outPath);
-    } finally {
-      await rm(inPath, { force: true });
-      await rm(outPath, { force: true });
-    }
+    return removeYoupassWatermarkBuffer(buffer, execFileAsync);
   }
 
   async function headR2(key: string): Promise<boolean> {

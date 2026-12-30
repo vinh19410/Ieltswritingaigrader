@@ -40,6 +40,9 @@ import { parseYoupassAssetId } from './parse-youpass-asset-id';
 export const DOWNLOAD_TIMEOUT_MS = 60_000;
 export const MAGICK_TIMEOUT_MS = 120_000;
 export const R2_TIMEOUT_MS = 60_000;
+export const CLEANED_IMAGE_MAX_DIMENSION = 2400;
+export const CLEANED_IMAGE_FALLBACK_DIMENSIONS = [2000, 1600] as const;
+export const CLEANED_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 // execFile's stdout/stderr buffer cap — irrelevant to the temp-file pattern
 // (magick writes to outPath, not stdout) but set generously in case a future
 // magick invocation prints diagnostics.
@@ -52,6 +55,79 @@ export type ExecFileAsync = (
   args: string[],
   options: { timeout: number; maxBuffer: number },
 ) => Promise<{ stdout: string | Buffer; stderr: string | Buffer }>;
+
+export async function removeYoupassWatermarkBuffer(
+  buffer: Buffer,
+  execFileAsync: ExecFileAsync,
+): Promise<Buffer> {
+  const token = randomUUID();
+  const inPath = join(tmpdir(), `youpass-wm-in-${token}.png`);
+  const outPath = join(tmpdir(), `youpass-wm-out-${token}.png`);
+  const tempPaths = [inPath, outPath];
+
+  try {
+    await writeFile(inPath, buffer);
+    // Watermark youpass là màu #F5F1F1 trên nền #FFFBFB — đổi màu trước khi
+    // resize để tránh tạo viền mờ, sau đó thu nhỏ tối đa 2400px, strip metadata
+    // và nén PNG level 9 để không phình dung lượng vượt MAX_VISUAL_BYTES (5 MiB).
+    await execFileAsync(
+      'magick',
+      [
+        inPath,
+        '-fuzz',
+        '3%',
+        '-fill',
+        '#FFFBFB',
+        '-opaque',
+        '#F5F1F1',
+        '-resize',
+        `${CLEANED_IMAGE_MAX_DIMENSION}x${CLEANED_IMAGE_MAX_DIMENSION}>`,
+        '-strip',
+        '-define',
+        'png:compression-level=9',
+        '-define',
+        'png:compression-strategy=1',
+        outPath,
+      ],
+      { timeout: MAGICK_TIMEOUT_MS, maxBuffer: MAGICK_MAX_BUFFER_BYTES },
+    );
+
+    let best = await readFile(outPath);
+    let currentPath = outPath;
+
+    if (best.length > CLEANED_IMAGE_MAX_BYTES) {
+      for (const dim of CLEANED_IMAGE_FALLBACK_DIMENSIONS) {
+        const fallbackPath = join(tmpdir(), `youpass-wm-fb-${dim}-${token}.png`);
+        tempPaths.push(fallbackPath);
+        await execFileAsync(
+          'magick',
+          [
+            currentPath,
+            '-resize',
+            `${dim}x${dim}>`,
+            '-strip',
+            '-colors',
+            '256',
+            '-define',
+            'png:compression-level=9',
+            fallbackPath,
+          ],
+          { timeout: MAGICK_TIMEOUT_MS, maxBuffer: MAGICK_MAX_BUFFER_BYTES },
+        );
+        const candidate = await readFile(fallbackPath);
+        if (candidate.length < best.length) {
+          best = candidate;
+          currentPath = fallbackPath;
+        }
+        if (best.length <= CLEANED_IMAGE_MAX_BYTES) break;
+      }
+    }
+
+    return best;
+  } finally {
+    await Promise.all(tempPaths.map((p) => rm(p, { force: true })));
+  }
+}
 
 // Narrow surface actually used from `S3Client` — lets tests inject a fake
 // object instead of mocking the AWS SDK module.
@@ -190,24 +266,7 @@ export function createImagePipeline(
   }
 
   async function removeWatermark(buffer: Buffer): Promise<Buffer> {
-    const token = randomUUID();
-    const inPath = join(tmpdir(), `youpass-wm-in-${token}.png`);
-    const outPath = join(tmpdir(), `youpass-wm-out-${token}.png`);
-
-    try {
-      await writeFile(inPath, buffer);
-      // Watermark youpass là màu #F5F1F1 trên nền #FFFBFB — chỉ đổi đúng dải
-      // màu đó bằng background, tránh phá gridline/anti-aliasing.
-      await execFileAsync(
-        'magick',
-        [inPath, '-fuzz', '3%', '-fill', '#FFFBFB', '-opaque', '#F5F1F1', outPath],
-        { timeout: MAGICK_TIMEOUT_MS, maxBuffer: MAGICK_MAX_BUFFER_BYTES },
-      );
-      return await readFile(outPath);
-    } finally {
-      await rm(inPath, { force: true });
-      await rm(outPath, { force: true });
-    }
+    return removeYoupassWatermarkBuffer(buffer, execFileAsync);
   }
 
   async function headR2(key: string): Promise<boolean> {

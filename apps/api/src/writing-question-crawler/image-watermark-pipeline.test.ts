@@ -183,7 +183,7 @@ describe('createImagePipeline().downloadImage', () => {
 });
 
 describe('createImagePipeline().removeWatermark', () => {
-  it('invokes magick via execFile (no execSync) with the fuzz/fill/opaque args and cleans up temp files', async () => {
+  it('invokes magick via execFile (no execSync) with watermark removal before resize/strip/compression and cleans up temp files', async () => {
     const calls: string[][] = [];
     const { client } = fakeS3Client();
     const pipeline = createImagePipeline(CONFIG, {
@@ -196,12 +196,44 @@ describe('createImagePipeline().removeWatermark', () => {
     assert.equal(output.toString(), 'cleaned-bytes');
     assert.equal(calls.length, 1);
     const args = calls[0];
-    assert.equal(args[1], '-fuzz');
-    assert.equal(args[2], '3%');
-    assert.equal(args[3], '-fill');
-    assert.equal(args[4], '#FFFBFB');
-    assert.equal(args[5], '-opaque');
-    assert.equal(args[6], '#F5F1F1');
+    assert.deepEqual(args.slice(1, 7), ['-fuzz', '3%', '-fill', '#FFFBFB', '-opaque', '#F5F1F1']);
+    assert.deepEqual(args.slice(7, 14), [
+      '-resize',
+      '2400x2400>',
+      '-strip',
+      '-define',
+      'png:compression-level=9',
+      '-define',
+      'png:compression-strategy=1',
+    ]);
+  });
+
+  it('runs a 2000px 256-color fallback pass when Pass 1 output exceeds 5 MiB', async () => {
+    const calls: string[][] = [];
+    const { client } = fakeS3Client();
+    const oversized = Buffer.alloc(5 * 1024 * 1024 + 64, 1);
+    const compact = Buffer.from('compact-png8');
+    const execFileAsync: ExecFileAsync = async (_file, args) => {
+      calls.push(args);
+      const outPath = args[args.length - 1];
+      await writeFile(outPath, calls.length === 1 ? oversized : compact);
+      return { stdout: '', stderr: '' };
+    };
+    const pipeline = createImagePipeline(CONFIG, { execFileAsync, s3Client: client });
+
+    const output = await pipeline.removeWatermark(Buffer.from('raw'));
+
+    assert.equal(calls.length, 2);
+    assert.deepEqual(calls[1].slice(1, 8), [
+      '-resize',
+      '2000x2000>',
+      '-strip',
+      '-colors',
+      '256',
+      '-define',
+      'png:compression-level=9',
+    ]);
+    assert.equal(output.toString(), 'compact-png8');
   });
 
   it('propagates a magick failure to the caller', async () => {
