@@ -9,7 +9,7 @@ import { useAppFlowStore } from "../../app/app-flow-store";
 import { StatePage } from "../../app/components/empty-state";
 import { ErrorState } from "../../app/components/error-state";
 import { EssaySubmission } from "../../app/components/EssaySubmission";
-import { getDefaultSections, type EssaySection } from "../../app/components/essay-submission/structured-essay-form";
+import { createFreeSection, type EssaySection } from "../../app/components/essay-submission/structured-essay-form";
 import { usePaywallDisabled } from "../../app/hooks/use-paywall-disabled";
 import { quotaQueryOptions, writingQuestionQueryOptions } from "../../app/server-state-query-options";
 import { useGradingSubmission } from "../../app/use-grading-submission";
@@ -102,7 +102,7 @@ function CustomSubmitView({ hasSignedOut }: { hasSignedOut: () => boolean }) {
       selectedQuestion={customQuestion}
       isGrading={isPending}
       onSubmit={submit}
-      initialSections={revise ? getRevisionSections(customQuestion.task, revisionContent, revisionSections) : undefined}
+      initialSections={revise ? getRevisionSections(revisionContent, revisionSections) : undefined}
       isRevision={revise}
       quotaResetAt={!paywallDisabled && quotaQuery.data?.remaining === 0 ? quotaQuery.data.resetAt : undefined}
     />
@@ -152,7 +152,7 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
       selectedQuestion={selectedQuestion}
       isGrading={isPending}
       onSubmit={submit}
-      initialSections={revise ? getRevisionSections(selectedQuestion.task, revisionContent, revisionSections) : undefined}
+      initialSections={revise ? getRevisionSections(revisionContent, revisionSections) : undefined}
       isRevision={revise}
       enableSampleMode={fullTestTask2Retry !== true}
       quotaResetAt={!paywallDisabled && quotaQuery.data?.remaining === 0 ? quotaQuery.data.resetAt : undefined}
@@ -160,21 +160,11 @@ function QuestionSubmitView({ questionId }: { questionId: string }) {
   );
 }
 
+/** The editor lays the text out the way the learner chose to write. */
 function getRevisionSections(
-  task: WritingQuestion["task"],
   content: string | null,
   sections: EssaySection[] | null,
 ): EssaySection[] | undefined {
   if (sections) return sections;
-  if (!content?.trim()) return undefined;
-
-  const paragraphs = content.split(/\n{2,}/).map((paragraph) => paragraph.trim()).filter(Boolean);
-  const defaults = getDefaultSections(task);
-
-  return defaults.map((section, index) => ({
-    ...section,
-    content: index === defaults.length - 1
-      ? paragraphs.slice(index).join("\n\n")
-      : paragraphs[index] ?? "",
-  }));
+  return content?.trim() ? createFreeSection(content) : undefined;
 }

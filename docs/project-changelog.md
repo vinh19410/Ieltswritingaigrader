@@ -10,6 +10,12 @@
 - Màn hình trống và bước cuối của onboarding hiện cả thân mèo, cỡ 112px thay cho 64px.
 - Model 3D nằm ở `scripts/mascot`; cách render lại: [mascot guide](./mascot-guide.md#3d-version-web-app).
 
+## 2026-12-30 (issue #368 — chưa phát hành)
+
+- **Học viên chọn được cách viết bài trong phòng viết** (`apps/web`): "Từng phần" (bốn ô như trước, mặc định) hoặc "Tự do" (một ô, gõ liền mạch). Lựa chọn được nhớ trên trình duyệt đó. API không đổi.
+- **Đổi cách viết không làm mất chữ.** Sang "Tự do", các phần được nối bằng một dòng trống. Về "Từng phần", bài được tách theo dòng trống, hoặc theo xuống dòng nếu không có dòng trống nào; đổi lại khi chưa sửa gì thì từng ô như cũ.
+- **Bài Task 2 nhiều hơn bốn đoạn** khi tách ra thì các đoạn dư nằm ở Thân bài 2 và đoạn cuối vẫn ở Kết bài.
+
 ## 2026-12-30 (issue #366 — chưa phát hành)
 
 - **Bảng xếp hạng được ẩn cho đến khi có đủ người dùng** (`apps/web`). Mục này không còn ở sidebar và `/leaderboard` chuyển về `/questions`. API và dữ liệu xếp hạng giữ nguyên.

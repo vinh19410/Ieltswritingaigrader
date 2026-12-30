@@ -41,6 +41,17 @@ export function getDefaultSections(taskType: "task1" | "task2"): EssaySection[] 
   ];
 }
 
+const FREE_SECTION_ID = "essay";
+
+/** An essay written in one box is a single section, so counting, submitting and revising treat both alike. */
+export function createFreeSection(content = ""): EssaySection[] {
+  return [{ id: FREE_SECTION_ID, label: "Your essay", placeholder: "", content }];
+}
+
+export function isFreeWriting(sections: EssaySection[]): boolean {
+  return sections.length === 1 && sections[0].id === FREE_SECTION_ID;
+}
+
 /** IELTS marks down essays shorter than this. */
 const MINIMUM_WORDS = { task1: 150, task2: 250 } as const;
 
@@ -67,6 +78,9 @@ export function StructuredEssayForm({
   const minimum = MINIMUM_WORDS[taskType];
   const missing = Math.max(minimum - totalWords, 0);
 
+  const isFree = isFreeWriting(sections);
+  const copyKey = (section: EssaySection) => (isFree ? "structured.free" : `structured.${taskType}.${section.id}`);
+
   const useHighlight = readOnly && highlightCollocations !== undefined && highlightCollocations.length > 0;
 
   return (
@@ -82,11 +96,14 @@ export function StructuredEssayForm({
                 htmlFor={section.id}
                 className="text-xs font-semibold text-muted-foreground transition-colors group-focus-within:text-primary"
               >
-                {t(`structured.${taskType}.${section.id}.label`, { defaultValue: section.label })}
+                {t(`${copyKey(section)}.label`, { defaultValue: section.label })}
               </Label>
-              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                {t("structured.sectionWordCount", { count: countEssayWords(section.content) })}
-              </span>
+              {/* With one box this would repeat the total below. */}
+              {!isFree && (
+                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                  {t("structured.sectionWordCount", { count: countEssayWords(section.content) })}
+                </span>
+              )}
             </div>
             {useHighlight ? (
               <HighlightedSampleSection content={section.content} collocations={highlightCollocations} />
@@ -94,7 +111,7 @@ export function StructuredEssayForm({
               <Textarea
                 id={section.id}
                 lang="en"
-                placeholder={t(`structured.${taskType}.${section.id}.placeholder`, { defaultValue: section.placeholder })}
+                placeholder={t(`${copyKey(section)}.placeholder`, { defaultValue: section.placeholder })}
                 value={section.content}
                 onChange={(e) => handleSectionChange(section.id, e.target.value)}
                 readOnly={readOnly}
@@ -104,7 +121,8 @@ export function StructuredEssayForm({
                 className={cn(
                   ESSAY_TEXT_CLASS,
                   "rounded-none border-0 bg-transparent outline-transparent focus-visible:outline-transparent md:text-base",
-                  "not-supports-[field-sizing:content]:min-h-48 not-supports-[field-sizing:content]:resize-y",
+                  "not-supports-[field-sizing:content]:resize-y",
+                  isFree ? "min-h-112" : "not-supports-[field-sizing:content]:min-h-48",
                   "data-[readonly=true]:cursor-default",
                 )}
               />
