@@ -186,7 +186,8 @@ This repo is a pnpm/Turborepo workspace for an IELTS Writing AI Grader prototype
 | `apps/web/src/app/components/ErrorTracking.tsx` | Static Recharts dashboard for progress and error distribution |
 | `apps/web/src/app/components/DrillExercises.tsx` | Local multiple-choice practice flow with score tracking |
 | `apps/web/src/app/components/SubscriptionPlans.tsx` | Pricing/plan cards that route into the live Sepay VietQR checkout (`/_fullscreen/checkout`) |
-| `apps/web/src/app/components/app-sidebar-menu.tsx` | Sidebar items for Questions, Full Test, Submissions, Tracking, and Plans, plus Leaderboard when `VITE_LEADERBOARD_ENABLED=true` |
+| `apps/web/src/app/components/app-sidebar-menu.tsx` | Sidebar items for Learn (Beta), Questions, Full Test, Submissions, Tracking, and Plans, plus Leaderboard when `VITE_LEADERBOARD_ENABLED=true` |
+| `apps/web/src/app/learn/` | The "Học viết" (Beta) course. `content/` holds the lessons as data, `exercises/` one component per kind of step, `lesson-player.tsx` runs a lesson and keeps it in `localStorage` until it is saved, `draft-studio.tsx` is the graded task. Question ids must match `LEARN_LESSON_ITEMS` in `packages/contracts` (`test/learn-content.test.ts` checks this) |
 | `apps/web/src/app/components/email-capture-inline.tsx` | Inline email form with `source` prop (`landing_page` \| `quota_blocked`) |
 | `apps/web/src/app/hooks/use-email-capture.ts` | React hook for email capture mutations and state |
 

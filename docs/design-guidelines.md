@@ -32,6 +32,7 @@ All values live in `apps/web/src/styles/theme.css`. Use the token, never the val
 ## Typography
 
 - Interface text is Inter. Essays, the learner's and the rewritten one, are set in serif.
+- Patrick Hand (`font-hand`) is Mèo Cam's handwriting in the lessons, for short notes in `text-pen` or in green. Never use it for instructions, buttons or errors.
 - One `h1` per page. Keep the default HTML heading scale in `theme.css` as the fallback baseline.
 - Use utility classes for emphasis and hierarchy in feature views.
 - Keep body copy concise and readable.

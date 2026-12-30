@@ -1,5 +1,12 @@
 # Project Changelog
 
+## 2026-12-30 (issue #370 — chưa phát hành)
+
+- **Thêm mục "Học viết" (Beta)** (`apps/web`, `apps/api-worker`): Module 1 với 6 bài học tương tác và 2 bài chấm. Bài sau mở khi bài trước xong. Nội dung bài học chỉ có tiếng Việt, giao diện có cả hai ngôn ngữ.
+- **Bài chấm dùng chung lượt chấm trong ngày.** Mỗi draft tốn một lượt. Chấm lỗi thì trả lại lượt, gửi trùng không tốn thêm. AI chỉ gạch chỗ sai và gợi ý, không đưa câu sửa sẵn.
+- **Nhắc học qua email** vào giờ học viên chọn của ngày hôm sau, mỗi lần chọn một email. Cần `EMAIL_FROM` và `WEB_APP_ORIGIN`.
+- **Cần làm khi phát hành:** migration `0002_learn_module.sql` chỉ thêm bảng mới, nên bản Worker cũ vẫn chạy được sau khi migrate. Không có cờ ẩn: deploy production tới sẽ hiện mục này cho mọi người.
+
 ## 2026-12-30 (issue #366 — chưa phát hành)
 
 - **Bảng xếp hạng được ẩn cho đến khi có đủ người dùng** (`apps/web`). Mục này không còn ở sidebar và `/leaderboard` chuyển về `/questions`. API và dữ liệu xếp hạng giữ nguyên.
