@@ -456,7 +456,7 @@ R2_BUCKET_NAME=
 R2_PUBLIC_URL=
 ```
 
-The R2 API token needs `PutObject`, `HeadObject`, and `GetObject` permissions on the bucket. `R2_PUBLIC_URL` is the bucket's public base URL (no trailing slash) — final object URLs are `${R2_PUBLIC_URL}/writing-questions/{assetId}.png`.
+The R2 API token needs `PutObject`, `HeadObject`, and `GetObject` permissions on the bucket. `R2_PUBLIC_URL` is the bucket's public base URL (no trailing slash) — final object URLs for Task 1 crawler assets are `${R2_PUBLIC_URL}/writing-questions/{assetId}.webp` (Task 2 questions do not store images). Admin uploads (`<= 5 MiB`, matching `MAX_VISUAL_BYTES`), watermark removal (`output_format: 'webp'`), and user avatars (`<= 2 MiB`) write versioned immutable objects with `Cache-Control: public, max-age=31536000, immutable`.
 
 **Mandatory deploy step, first release only:** run the backfill batch script (`apps/api/src/scripts/remove-youpass-watermarks-batch.ts`, asset-id R2 key convention) against production **before** the first manual crawl runs on the new release. Without this, the first crawl's R2 HEAD checks miss for every already-crawled record (an older batch run, if any, used a different `{ObjectId}` key) and that one run downloads/reprocesses the full backlog (hundreds of images) under the crawl's in-process mutex — slow, and it risks tripping cms.youpass.vn's Cloudflare protection:
 
