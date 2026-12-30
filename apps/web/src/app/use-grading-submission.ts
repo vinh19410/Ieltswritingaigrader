@@ -33,7 +33,7 @@ export function useGradingSubmission({
   const submitInFlightRef = useRef(false);
 
   function invalidateProgressQueries() {
-    queryClient.invalidateQueries({ queryKey: ["tracking", "progress"] });
+    queryClient.invalidateQueries({ queryKey: ["tracking"] });
     queryClient.invalidateQueries({ queryKey: ["quota"] });
   }
 

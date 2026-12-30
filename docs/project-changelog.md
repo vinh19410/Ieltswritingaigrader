@@ -1,5 +1,15 @@
 # Project Changelog
 
+## 2026-12-30 (chưa phát hành)
+
+- **Chuỗi tuần viết**: mỗi tuần có ít nhất 1 bài đã chấm và đủ từ (Task 1 từ 150 từ, Task 2 từ 250 từ) thì chuỗi dài thêm 1 tuần; lỡ một tuần thì về 0, kỷ lục vẫn giữ.
+  - Tuần tính từ thứ Hai đến hết Chủ nhật theo giờ Việt Nam, theo lúc nộp bài chứ không theo lúc chấm xong. Bài viết lại đề cũ vẫn được tính.
+  - `GET /tracking/streak` trên `apps/api-worker` tính trực tiếp từ các bài đã nộp, nên bài cũ được tính và không cần migration.
+  - Kho đề có thẻ chuỗi tuần: Mèo Cam ngủ khi tuần này chưa viết, bốc lửa khi đã viết. Bài giữ được chuỗi mở màn hình ăn mừng một lần, trước trang kết quả. Sidebar và trang kết quả có huy hiệu chuỗi.
+- **Mèo Cam trong web app là nhân vật 3D và biết chuyển động**: nhún nhảy ở trang kết quả, vẫy bút ở trang chủ và màn hình trống, gõ bút ở luật Full Test. Mỗi chuyển động chạy khoảng 4 giây rồi dừng; máy bật "giảm chuyển động" chỉ thấy ảnh tĩnh.
+- Màn hình trống và bước cuối của onboarding hiện cả thân mèo, cỡ 112px thay cho 64px.
+- Model 3D nằm ở `scripts/mascot`; cách render lại: [mascot guide](./mascot-guide.md#3d-version-web-app).
+
 ## 2026-12-29 (issue #339 — chưa phát hành)
 
 - **Viết lại bài Task 1 có ảnh không còn gửi khóa AI sang nhà cung cấp khác** (`apps/api-worker`). Khi không có `OPENAI_VISION_API_KEY`, Worker gửi `OPENAI_API_KEY` tới `OPENAI_VISION_BASE_URL`, rồi `OPENAI_BASE_URL`, rồi mới tới OpenAI chính thức. Trước đây Worker bỏ qua `OPENAI_BASE_URL`.

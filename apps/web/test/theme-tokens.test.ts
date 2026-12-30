@@ -88,6 +88,12 @@ const TEXT_PAIRS: Array<[foreground: string, background: string]> = [
   ["primary", "background"],
   ["destructive-foreground", "destructive"],
   ["destructive", "card"],
+  ["streak-foreground", "streak-night"],
+  ["streak-night-soft", "streak-night"],
+  ["streak-foreground", "streak-ember"],
+  ["streak-ember-soft", "streak-ember"],
+  ["streak-accent", "streak-ember"],
+  ["streak-accent-foreground", "streak-accent"],
   ...SOFT_FAMILIES.map((name): [string, string] => [`${name}-soft-foreground`, `${name}-soft`]),
   ...CRITERIA.flatMap((name): Array<[string, string]> => [
     [`criterion-${name}-foreground`, `criterion-${name}-soft`],
@@ -100,6 +106,11 @@ const TEXT_PAIRS: Array<[foreground: string, background: string]> = [
 const GRAPHIC_PAIRS: Array<[foreground: string, background: string]> = [
   ["input", "card"],
   ["input", "background"],
+  ["streak-foreground", "streak-flame"],
+  ["streak-flame", "streak-night"],
+  ["streak-flame", "streak-ember"],
+  ["streak-night-line", "streak-night"],
+  ["streak-ember-line", "streak-ember"],
   ...CRITERIA.map((name): [string, string] => [`criterion-${name}-solid`, "card"]),
 ];
 

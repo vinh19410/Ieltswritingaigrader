@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PenLine } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -6,6 +7,7 @@ import { QuestionSelection, type QuestionSelectionTab } from "../../app/componen
 import { GradingInProgressOverlay } from "../../app/components/grading-in-progress-overlay";
 import { PageHeader } from "../../app/components/page-header";
 import { QuestionStatsStrip } from "../../app/components/question-stats-strip";
+import { StreakCard } from "../../app/components/streak/streak-card";
 import { Button } from "../../app/components/ui/button";
 import type { WritingQuestion } from "../../app/components/writing-questions";
 import { useGradingSubmission } from "../../app/use-grading-submission";
@@ -34,6 +36,12 @@ function QuestionsRoute() {
     revisionEssayContent,
   });
   const { submit, submitFile, isPending } = useGradingSubmission({ isRevision: isCustomRevision });
+
+  const questionListRef = useRef<HTMLDivElement>(null);
+  const goToQuestionList = () => {
+    questionListRef.current?.scrollIntoView({ block: "start" });
+    questionListRef.current?.focus({ preventScroll: true });
+  };
 
   const handleQuestionSelect = (question: WritingQuestion) => {
     setSelectedQuestion(question);
@@ -73,18 +81,21 @@ function QuestionsRoute() {
           </Button>
         }
       />
+      <StreakCard onWrite={goToQuestionList} />
       <QuestionStatsStrip />
-      <QuestionSelection
-        urlTab={tab}
-        onTabChange={handleTabChange}
-        onSelectQuestion={handleQuestionSelect}
-        onStartFullTest={handleFullTestStart}
-        onSubmitCustomEssay={submit}
-        onSubmitCustomEssayWithFile={submitFile}
-        isCustomGrading={isPending}
-        customQuestionFormState={customQuestionFormState}
-        isCustomRevision={isCustomRevision}
-      />
+      <div ref={questionListRef} tabIndex={-1} className="scroll-mt-18 outline-none md:scroll-mt-4">
+        <QuestionSelection
+          urlTab={tab}
+          onTabChange={handleTabChange}
+          onSelectQuestion={handleQuestionSelect}
+          onStartFullTest={handleFullTestStart}
+          onSubmitCustomEssay={submit}
+          onSubmitCustomEssayWithFile={submitFile}
+          isCustomGrading={isPending}
+          customQuestionFormState={customQuestionFormState}
+          isCustomRevision={isCustomRevision}
+        />
+      </div>
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { EmptyState } from "./empty-state";
 import { GradingResults } from "./GradingResults";
 import { PageHeader } from "./page-header";
 import { Alert, AlertDescription } from "./ui/alert";
+import { StreakResult } from "./streak/streak-result";
 import { Button } from "./ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { cn } from "./ui/utils";
@@ -129,6 +130,8 @@ export function FullTestResults() {
           </>
         }
       />
+
+      <StreakResult submissionIds={taskPanels.map(({ result }) => (isNoResponseResult(result) ? undefined : result.submissionId))} />
 
       {taskPanels.length === 0 ? (
         <EmptyState

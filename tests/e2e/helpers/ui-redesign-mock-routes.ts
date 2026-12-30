@@ -311,6 +311,25 @@ const PROGRESS = {
   })),
 };
 
+/** The eight weeks up to the one of FIXED_NOW, which began on Monday 21 December. */
+function streakReply(currentWeeks: number, longestWeeks: number, weeks: string, extra: object = {}) {
+  return {
+    currentWeeks,
+    longestWeeks,
+    previousWeeks: 0,
+    isRecord: false,
+    isThisWeekDone: false,
+    thisWeekSubmissionId: null,
+    weekEndsAt: '2026-12-27T17:00:00.000Z',
+    minWords: { task1: 150, task2: 250 },
+    recentWeeks: [...weeks].map((week, index) => ({
+      startDate: new Date(Date.UTC(2026, 11, 21 - 7 * (7 - index))).toISOString().slice(0, 10),
+      isDone: week === 'x',
+    })),
+    ...extra,
+  };
+}
+
 const EMPTY_PROGRESS = {
   overallBand: null,
   bandImprovement: 0,
@@ -457,6 +476,7 @@ const DEFAULT_REPLIES: MockOverrides = {
   },
   'GET /shared-submissions/*/comments': { body: paginated(COMMENTS) },
   'GET /tracking/progress': { body: PROGRESS },
+  'GET /tracking/streak': { body: streakReply(4, 6, 'xx.xxxx.') },
   'GET /leaderboard': { body: { entries: LEADERBOARD_ENTRIES, currentUser: LEADERBOARD_ENTRIES[3], total: LEADERBOARD_ENTRIES.length } },
   'GET /admin/me': { body: { ok: true, role: 'admin' } },
   'GET /admin/usage-stats': { body: { stats: USAGE_STATS, totals: { callCount: 420, totalTokens: 1_320_000, estimatedCostUsd: 5.68 } } },
@@ -478,6 +498,17 @@ export const STATES = {
     'GET /submissions': { body: { ...paginated([]), limit: 10 } },
     'GET /tracking/progress': { body: EMPTY_PROGRESS },
   },
+  streakKept: {
+    'GET /tracking/streak': {
+      body: streakReply(5, 6, 'xx.xxxxx', { isThisWeekDone: true, thisWeekSubmissionId: TASK2_GRADING.submissionId }),
+    },
+  },
+  streakLost: { 'GET /tracking/streak': { body: streakReply(0, 6, 'x.xxxx..', { previousWeeks: 4 }) } },
+  streakNeverStarted: { 'GET /tracking/streak': { body: streakReply(0, 0, '........') } },
+  streakLastDay: {
+    'GET /tracking/streak': { body: streakReply(4, 6, 'xx.xxxx.', { weekEndsAt: isoDaysFromNow(0.5) }) },
+  },
+  streakUnavailable: { 'GET /tracking/streak': { status: 500, body: { message: 'Streak unavailable' } } },
   quotaUsedUp: { 'GET /quota': { body: { remaining: 0, total: 3, resetAt: isoDaysFromNow(0.625) } } },
   gradingInProgress: { 'POST /grading': { hang: true } },
   premium: { 'GET /subscription': { body: PREMIUM_SUBSCRIPTION } },

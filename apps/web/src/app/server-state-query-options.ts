@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { ApiHttpError, fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, fetchSubmissionShareState, fetchSharedSubmission, fetchSharedComments, fetchAdminUser, fetchAdminUserSubmissions, fetchAdminUserSubmissionDetail, fetchAdminQuestions, fetchAdminQuestion, fetchAdminQuestionWritingGuide, fetchAdminQuestionCollocations, fetchAdminQuestionSampleEssay, type FetchOptions, type FetchWritingQuestionsParams } from "./api-client";
+import { ApiHttpError, fetchWritingGuide, fetchWritingQuestion, fetchWritingQuestions, fetchSubmissions, fetchQuestionSubmissions, fetchSubmissionDetail, fetchTrackingProgress, fetchWritingStreak, fetchUserSettings, fetchOnboardingStatus, fetchQuota, fetchLeaderboard, fetchCollocations, fetchSampleEssay, fetchSubmissionShareState, fetchSharedSubmission, fetchSharedComments, fetchAdminUser, fetchAdminUserSubmissions, fetchAdminUserSubmissionDetail, fetchAdminQuestions, fetchAdminQuestion, fetchAdminQuestionWritingGuide, fetchAdminQuestionCollocations, fetchAdminQuestionSampleEssay, type FetchOptions, type FetchWritingQuestionsParams } from "./api-client";
 import type { LeaderboardTab, LeaderboardPeriod, LeaderboardTask, AdminWritingQuestionsListQuery } from "@writebuddy/contracts";
 
 function shouldFetchWritingGuide(questionId: string | null | undefined) {
@@ -113,6 +113,15 @@ export function trackingProgressQueryOptions() {
   return queryOptions({
     queryKey: ['tracking', 'progress'] as const,
     queryFn: ({ signal }) => fetchTrackingProgress({ signal }),
+    retry: false,
+    staleTime: 60 * 1000,
+  });
+}
+
+export function writingStreakQueryOptions() {
+  return queryOptions({
+    queryKey: ['tracking', 'streak'] as const,
+    queryFn: ({ signal }) => fetchWritingStreak({ signal }),
     retry: false,
     staleTime: 60 * 1000,
   });
