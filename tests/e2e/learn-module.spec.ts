@@ -10,6 +10,9 @@ const SCREENS = [
   { name: 'wide desktop', size: { width: 1440, height: 900 }, theme: 'dark' },
 ] as const;
 
+// Hidden by default: set the flag for both the web server and this command to test the course.
+test.skip(process.env.VITE_LEARN_ENABLED !== 'true', 'The writing course is hidden without VITE_LEARN_ENABLED=true');
+
 async function expectNoSidewaysScroll(page: Page, where: string) {
   const overflow = await page.evaluate(() =>
     Math.max(...[document.documentElement, ...document.querySelectorAll('main')].map((el) => el.scrollWidth - el.clientWidth)));

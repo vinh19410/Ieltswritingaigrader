@@ -18,6 +18,7 @@ import { useAppFlowStore } from "../app-flow-store";
 import { useHasActiveSubscription } from "../hooks/use-has-active-subscription";
 import { usePaywallDisabled } from "../hooks/use-paywall-disabled";
 import { isLeaderboardEnabled } from "../leaderboard-flag";
+import { isLearnEnabled } from "../learn-flag";
 import { userSettingsQueryOptions, quotaQueryOptions, trackingProgressQueryOptions } from "../server-state-query-options";
 import { AccountMenu } from "./account-menu";
 import { GlobalFeedbackButton } from "./global-feedback-button";
@@ -85,7 +86,11 @@ export function AppSidebarMenu({
   const { data: trackingData } = useQuery(trackingProgressQueryOptions());
   const currentBand = trackingData?.overallBand ?? settings?.currentBand;
 
-  const visibleItems = navigationItems.filter(({ value }) => value !== "leaderboard" || isLeaderboardEnabled());
+  const visibleItems = navigationItems.filter(({ value }) => {
+    if (value === "leaderboard") return isLeaderboardEnabled();
+    if (value === "learn") return isLearnEnabled();
+    return true;
+  });
 
   const closeDrawer = () => {
     if (isMobile) setOpenMobile(false);

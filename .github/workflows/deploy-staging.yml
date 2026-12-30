@@ -82,6 +82,7 @@ jobs:
           VITE_FB_PIXEL_ID: ${{ vars.VITE_FB_PIXEL_ID }}
           VITE_PAYWALL_DISABLED: ${{ vars.VITE_PAYWALL_DISABLED }}
           VITE_LEADERBOARD_ENABLED: ${{ vars.VITE_LEADERBOARD_ENABLED }}
+          VITE_LEARN_ENABLED: ${{ vars.VITE_LEARN_ENABLED }}
         run: node scripts/deploy-web-staging.mjs --deploy
 
       # The tests must not start while a part of Cloudflare still serves the release before this one.
