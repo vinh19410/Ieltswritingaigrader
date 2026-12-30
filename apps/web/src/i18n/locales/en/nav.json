@@ -1,6 +1,8 @@
 {
   "brand": { "name": "WriteBuddy", "tagline": "IELTS Teacher" },
+  "beta": "Beta",
   "items": {
+    "learn": { "label": "Learn to write", "desc": "A writing course, from one sentence to a full test" },
     "questions": { "label": "Questions", "desc": "Pick a prompt to start writing" },
     "full-test": { "label": "Full Test", "desc": "A 60-minute mock test with Task 1 and Task 2" },
     "tracking": { "label": "Progress", "desc": "Your band scores and error trends" },

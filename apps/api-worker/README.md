@@ -7,7 +7,7 @@ Cloudflare Workers API runtime cho WriteBuddy, thay thế backend NestJS + Mongo
 ## 1. Tổng Quan Kiến Trúc
 
 - **Framework & Runtime:** Hono v4 (`hono`) chạy trên Cloudflare Workers (`nodejs_compat`, `compatibility_date = "2026-08-04"`).
-- **Cơ sở dữ liệu:** Cloudflare D1 (`@writebuddy/db-d1`, Drizzle ORM) với **32 bảng `STRICT`** (định nghĩa tại `packages/db-d1/src/schema/{auth,core,payment,grading,ops,questions,engagement}.ts`), cấu hình primary region `apac` khi provision.
+- **Cơ sở dữ liệu:** Cloudflare D1 (`@writebuddy/db-d1`, Drizzle ORM) với **36 bảng `STRICT`** (định nghĩa tại `packages/db-d1/src/schema/{auth,core,payment,grading,ops,questions,engagement,learn}.ts`), cấu hình primary region `apac` khi provision.
 - **Read Replication & Consistency (`apps/api-worker/src/middleware/d1-mode.ts`):**
   - Mặc định **`first-primary`** trên toàn bộ route.
   - Chỉ cho phép **`first-unconstrained`** trên đúng **3 nhóm public read**:
@@ -85,6 +85,7 @@ Toàn bộ route được mount trong `createApp()` tại [`apps/api-worker/src/
 | **Public & Read** | `first-primary` (`/health`, `/version`, `/email-leads`), `first-unconstrained` (3 nhóm read) | `GET /health`, `GET /version`, `GET /writing-questions`, `GET /writing-questions/:id`, `GET /writing-questions/:id/{writing-guide,collocations,sample-essay}`, `GET /leaderboard`, `POST /vocabulary/lookup`, `POST /email-leads` |
 | **Auth** | `first-primary` (kết nối D1 riêng) | `GET /api/auth/{ok,get-session,callback/google,reset-password/:token,verify-email}`, `POST /api/auth/{sign-up/email,sign-in/email,sign-out,update-user,request-password-reset,reset-password,one-time-token/verify}`, `GET /auth/google/start`, `GET /auth/google/finish` |
 | **Authenticated User CRUD** | `first-primary` | `POST /user/avatar`, `GET /quota`, `GET/PATCH /user-settings`, `GET /onboarding/status`, `POST /onboarding/{complete,skip,entry-test}`, `GET /submissions`, `GET /submissions/question/:questionId`, `GET /submissions/:id`, `GET/PUT /submissions/:submissionId/share`, `GET /shared-submissions/:shareToken`, `GET/POST/PATCH/DELETE /shared-submissions/:shareToken/comments*`, `POST /feedback`, `GET /tracking/progress`, `POST /telemetry/wait-event` |
+| **Học viết (Module 1)** | `first-primary` | `GET /learn/module-1`, `POST /learn/lessons/:id/complete`, `POST /learn/tasks/:taskId/drafts` (chấm ngay trong request; `202` khi draft đó đang được chấm), `PUT/DELETE /learn/reminder` |
 | **Payment, Subscription & Webhooks** | `first-primary` | `POST /payment/orders`, `GET /payment/orders/:id`, `POST /payment/orders/:id/cancel`, `GET /payment/orders/:id/stream`, `GET/PATCH /subscription`, `POST /subscription/cancel`, `GET /subscription/transactions`, `POST /payment/webhook/sepay` |
 | **Uploads & Async Grading** | `first-primary` | `POST /uploads/presign`, `POST /grading`, `POST /grading/from-file`, `POST /grading/full-test`, `POST /grading/:submissionId/rewrite`, `GET /grading/jobs/:id` |
 | **Admin** | `first-primary` | `GET /admin/me`, `GET/PATCH /admin/feedback*`, `GET /admin/users*`, `GET /admin/usage-stats`, CRUD & bulk-status `/admin/questions*`, `GET /admin/questions/crawl-status`, `POST /admin/questions/crawl`, `POST /admin/questions/:id/remove-watermark`, `GET /admin/questions/remove-watermark-jobs/:jobId`, `GET/PATCH/POST /admin/questions/:id/{writing-guide,collocations,sample-essay,generate-*}` |

@@ -6,6 +6,10 @@ import {
   feedback,
   gradingResults,
   gradingRewrites,
+  learnAnswers,
+  learnDrafts,
+  learnLessons,
+  learnReminders,
   shareComments,
   submissionShares,
   subscriptions,
@@ -93,6 +97,10 @@ export async function clearUserTables(dbBinding: D1Database) {
   await db.delete(feedback);
   await db.delete(aiUsageLogs);
   await db.delete(telemetryWaitEvents);
+  await db.delete(learnAnswers);
+  await db.delete(learnDrafts);
+  await db.delete(learnLessons);
+  await db.delete(learnReminders);
 }
 
 export function buildGradingResultJson(band = 6.5) {

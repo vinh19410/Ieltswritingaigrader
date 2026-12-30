@@ -1,6 +1,8 @@
 {
   "brand": { "name": "WriteBuddy", "tagline": "Giáo viên IELTS" },
+  "beta": "Beta",
   "items": {
+    "learn": { "label": "Học viết", "desc": "Khoá học viết từ một câu đến một bài thi" },
     "questions": { "label": "Kho đề", "desc": "Chọn một đề để bắt đầu viết" },
     "full-test": { "label": "Full Test", "desc": "Thi thử Task 1 và Task 2 trong 60 phút" },
     "tracking": { "label": "Tiến bộ", "desc": "Band điểm và xu hướng lỗi của bạn" },

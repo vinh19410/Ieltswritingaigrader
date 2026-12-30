@@ -37,6 +37,7 @@ import { Route as AppSubmissionsRouteImport } from './routes/_app/submissions'
 import { Route as AppResultsRouteImport } from './routes/_app/results'
 import { Route as AppQuestionsRouteImport } from './routes/_app/questions'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
+import { Route as AppLearnRouteImport } from './routes/_app/learn'
 import { Route as AppLeaderboardRouteImport } from './routes/_app/leaderboard'
 import { Route as AdminUsersIndexRouteImport } from './routes/admin/users.index'
 import { Route as AdminQuestionsIndexRouteImport } from './routes/admin/questions.index'
@@ -47,6 +48,8 @@ import { Route as FullscreenSubmitQuestionIdRouteImport } from './routes/_fullsc
 import { Route as FullscreenFullTestResultsRouteImport } from './routes/_fullscreen/full-test.results'
 import { Route as AppSubmissionsSubmissionIdRouteImport } from './routes/_app/submissions.$submissionId'
 import { Route as AdminUsersUserIdIndexRouteImport } from './routes/admin/users.$userId.index'
+import { Route as FullscreenLearnTaskTaskIdRouteImport } from './routes/_fullscreen/learn.task.$taskId'
+import { Route as FullscreenLearnLessonLessonIdRouteImport } from './routes/_fullscreen/learn.lesson.$lessonId'
 import { Route as AdminUsersUserIdSubmissionsSubmissionIdRouteImport } from './routes/admin/users.$userId.submissions.$submissionId'
 
 const TermsRoute = TermsRouteImport.update({
@@ -186,6 +189,11 @@ const AppProfileRoute = AppProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLearnRoute = AppLearnRouteImport.update({
+  id: '/learn',
+  path: '/learn',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppLeaderboardRoute = AppLeaderboardRouteImport.update({
   id: '/leaderboard',
   path: '/leaderboard',
@@ -240,6 +248,18 @@ const AdminUsersUserIdIndexRoute = AdminUsersUserIdIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminUsersUserIdRoute,
 } as any)
+const FullscreenLearnTaskTaskIdRoute =
+  FullscreenLearnTaskTaskIdRouteImport.update({
+    id: '/learn/task/$taskId',
+    path: '/learn/task/$taskId',
+    getParentRoute: () => FullscreenRoute,
+  } as any)
+const FullscreenLearnLessonLessonIdRoute =
+  FullscreenLearnLessonLessonIdRouteImport.update({
+    id: '/learn/lesson/$lessonId',
+    path: '/learn/lesson/$lessonId',
+    getParentRoute: () => FullscreenRoute,
+  } as any)
 const AdminUsersUserIdSubmissionsSubmissionIdRoute =
   AdminUsersUserIdSubmissionsSubmissionIdRouteImport.update({
     id: '/submissions/$submissionId',
@@ -255,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/leaderboard': typeof AppLeaderboardRoute
+  '/learn': typeof AppLearnRoute
   '/profile': typeof AppProfileRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
@@ -282,6 +303,8 @@ export interface FileRoutesByFullPath {
   '/submissions/': typeof AppSubmissionsIndexRoute
   '/admin/questions/': typeof AdminQuestionsIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
+  '/learn/lesson/$lessonId': typeof FullscreenLearnLessonLessonIdRoute
+  '/learn/task/$taskId': typeof FullscreenLearnTaskTaskIdRoute
   '/admin/users/$userId/': typeof AdminUsersUserIdIndexRoute
   '/admin/users/$userId/submissions/$submissionId': typeof AdminUsersUserIdSubmissionsSubmissionIdRoute
 }
@@ -291,6 +314,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/leaderboard': typeof AppLeaderboardRoute
+  '/learn': typeof AppLearnRoute
   '/profile': typeof AppProfileRoute
   '/questions': typeof AppQuestionsRoute
   '/results': typeof AppResultsRoute
@@ -314,6 +338,8 @@ export interface FileRoutesByTo {
   '/submissions': typeof AppSubmissionsIndexRoute
   '/admin/questions': typeof AdminQuestionsIndexRoute
   '/admin/users': typeof AdminUsersIndexRoute
+  '/learn/lesson/$lessonId': typeof FullscreenLearnLessonLessonIdRoute
+  '/learn/task/$taskId': typeof FullscreenLearnTaskTaskIdRoute
   '/admin/users/$userId': typeof AdminUsersUserIdIndexRoute
   '/admin/users/$userId/submissions/$submissionId': typeof AdminUsersUserIdSubmissionsSubmissionIdRoute
 }
@@ -329,6 +355,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/_app/leaderboard': typeof AppLeaderboardRoute
+  '/_app/learn': typeof AppLearnRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/questions': typeof AppQuestionsRoute
   '/_app/results': typeof AppResultsRoute
@@ -356,6 +383,8 @@ export interface FileRoutesById {
   '/_app/submissions/': typeof AppSubmissionsIndexRoute
   '/admin/questions/': typeof AdminQuestionsIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
+  '/_fullscreen/learn/lesson/$lessonId': typeof FullscreenLearnLessonLessonIdRoute
+  '/_fullscreen/learn/task/$taskId': typeof FullscreenLearnTaskTaskIdRoute
   '/admin/users/$userId/': typeof AdminUsersUserIdIndexRoute
   '/admin/users/$userId/submissions/$submissionId': typeof AdminUsersUserIdSubmissionsSubmissionIdRoute
 }
@@ -369,6 +398,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/leaderboard'
+    | '/learn'
     | '/profile'
     | '/questions'
     | '/results'
@@ -396,6 +426,8 @@ export interface FileRouteTypes {
     | '/submissions/'
     | '/admin/questions/'
     | '/admin/users/'
+    | '/learn/lesson/$lessonId'
+    | '/learn/task/$taskId'
     | '/admin/users/$userId/'
     | '/admin/users/$userId/submissions/$submissionId'
   fileRoutesByTo: FileRoutesByTo
@@ -405,6 +437,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/leaderboard'
+    | '/learn'
     | '/profile'
     | '/questions'
     | '/results'
@@ -428,6 +461,8 @@ export interface FileRouteTypes {
     | '/submissions'
     | '/admin/questions'
     | '/admin/users'
+    | '/learn/lesson/$lessonId'
+    | '/learn/task/$taskId'
     | '/admin/users/$userId'
     | '/admin/users/$userId/submissions/$submissionId'
   id:
@@ -442,6 +477,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/_app/leaderboard'
+    | '/_app/learn'
     | '/_app/profile'
     | '/_app/questions'
     | '/_app/results'
@@ -469,6 +505,8 @@ export interface FileRouteTypes {
     | '/_app/submissions/'
     | '/admin/questions/'
     | '/admin/users/'
+    | '/_fullscreen/learn/lesson/$lessonId'
+    | '/_fullscreen/learn/task/$taskId'
     | '/admin/users/$userId/'
     | '/admin/users/$userId/submissions/$submissionId'
   fileRoutesById: FileRoutesById
@@ -684,6 +722,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProfileRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/learn': {
+      id: '/_app/learn'
+      path: '/learn'
+      fullPath: '/learn'
+      preLoaderRoute: typeof AppLearnRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/leaderboard': {
       id: '/_app/leaderboard'
       path: '/leaderboard'
@@ -754,6 +799,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersUserIdIndexRouteImport
       parentRoute: typeof AdminUsersUserIdRoute
     }
+    '/_fullscreen/learn/task/$taskId': {
+      id: '/_fullscreen/learn/task/$taskId'
+      path: '/learn/task/$taskId'
+      fullPath: '/learn/task/$taskId'
+      preLoaderRoute: typeof FullscreenLearnTaskTaskIdRouteImport
+      parentRoute: typeof FullscreenRoute
+    }
+    '/_fullscreen/learn/lesson/$lessonId': {
+      id: '/_fullscreen/learn/lesson/$lessonId'
+      path: '/learn/lesson/$lessonId'
+      fullPath: '/learn/lesson/$lessonId'
+      preLoaderRoute: typeof FullscreenLearnLessonLessonIdRouteImport
+      parentRoute: typeof FullscreenRoute
+    }
     '/admin/users/$userId/submissions/$submissionId': {
       id: '/admin/users/$userId/submissions/$submissionId'
       path: '/submissions/$submissionId'
@@ -780,6 +839,7 @@ const AppSubmissionsRouteWithChildren = AppSubmissionsRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppLeaderboardRoute: typeof AppLeaderboardRoute
+  AppLearnRoute: typeof AppLearnRoute
   AppProfileRoute: typeof AppProfileRoute
   AppQuestionsRoute: typeof AppQuestionsRoute
   AppResultsRoute: typeof AppResultsRoute
@@ -789,6 +849,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppLeaderboardRoute: AppLeaderboardRoute,
+  AppLearnRoute: AppLearnRoute,
   AppProfileRoute: AppProfileRoute,
   AppQuestionsRoute: AppQuestionsRoute,
   AppResultsRoute: AppResultsRoute,
@@ -832,6 +893,8 @@ interface FullscreenRouteChildren {
   FullscreenFullTestRoute: typeof FullscreenFullTestRouteWithChildren
   FullscreenPlansRoute: typeof FullscreenPlansRoute
   FullscreenSubmitQuestionIdRoute: typeof FullscreenSubmitQuestionIdRoute
+  FullscreenLearnLessonLessonIdRoute: typeof FullscreenLearnLessonLessonIdRoute
+  FullscreenLearnTaskTaskIdRoute: typeof FullscreenLearnTaskTaskIdRoute
 }
 
 const FullscreenRouteChildren: FullscreenRouteChildren = {
@@ -839,6 +902,8 @@ const FullscreenRouteChildren: FullscreenRouteChildren = {
   FullscreenFullTestRoute: FullscreenFullTestRouteWithChildren,
   FullscreenPlansRoute: FullscreenPlansRoute,
   FullscreenSubmitQuestionIdRoute: FullscreenSubmitQuestionIdRoute,
+  FullscreenLearnLessonLessonIdRoute: FullscreenLearnLessonLessonIdRoute,
+  FullscreenLearnTaskTaskIdRoute: FullscreenLearnTaskTaskIdRoute,
 }
 
 const FullscreenRouteWithChildren = FullscreenRoute._addFileChildren(

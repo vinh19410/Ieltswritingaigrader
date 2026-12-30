@@ -1,0 +1,317 @@
+{
+  "loading": "Đang tải khoá học",
+  "continue": "Tiếp tục",
+  "timeLeft": "Thời gian còn lại",
+  "backToModule": "Về trang module",
+  "loadFailed": {
+    "title": "Không tải được khoá học",
+    "text": "Kiểm tra kết nối mạng rồi thử lại. Bài đã học vẫn còn nguyên."
+  },
+  "steps": {
+    "1-1": "Bài 1.1",
+    "1-2": "Bài 1.2",
+    "1-3": "Bài 1.3",
+    "1-4": "Bài 1.4",
+    "c1": "Bài chấm 1",
+    "1-5": "Bài 1.5",
+    "1-6": "Bài 1.6",
+    "c2": "Bài chấm 2"
+  },
+  "criteria": {
+    "taskResponse": "Trả lời đề",
+    "coherenceCohesion": "Mạch ý",
+    "lexicalResource": "Từ vựng",
+    "grammaticalRange": "Ngữ pháp"
+  },
+  "lesson": {
+    "name": "Bài {{id}}",
+    "progress": "Tiến độ bài học"
+  },
+  "marks": {
+    "label": "{{words}}: {{name}}, học ở Bài {{lesson}}"
+  },
+  "home": {
+    "views": "Chế độ xem khoá học",
+    "moduleView": "Module 1",
+    "courseView": "Cả khoá",
+    "title": "Module 1: Nền tảng câu học thuật",
+    "lead": "6 bài học và 2 bài chấm. Một câu của bạn đi theo suốt module và tốt lên sau mỗi bài.",
+    "sentenceLabel": "Câu theo suốt module",
+    "yourSentence": "Câu của bạn",
+    "sampleSentence": "Câu mẫu",
+    "marksLeft": "còn {{count}} nét đỏ",
+    "noMarks": "sạch nét đỏ",
+    "marksNote": "Mỗi nét đỏ là một chỗ cần sửa, mỗi bài học xoá một nét. Bấm vào nét đỏ để xem.",
+    "targetNote": "Vẫn là ý đó, chỉ khác là từng cụm đều đúng chỗ. Bấm vào từng cụm để xem nó đến từ bài nào.",
+    "enter": "Vào {{step}}",
+    "showTarget": "Xem câu mẫu Band 7.5",
+    "showOwn": "Quay về câu đang sửa",
+    "path": "Đường đi của câu này",
+    "taskMarker": "nộp",
+    "done": "Xong",
+    "next": "Học tiếp",
+    "locked": "Mở sau bước trước"
+  },
+  "gate": {
+    "title": "Cửa sang Module 2",
+    "lead": "Đủ cả bốn điều kiện thì cửa mở.",
+    "open": "Bạn đã qua cả bốn điều kiện.",
+    "score": "Điểm bài tập",
+    "submitted": "Bài chấm đã nộp",
+    "revised": "Bài chấm đã sửa",
+    "grammar": "Band ngữ pháp",
+    "met": "Đạt",
+    "scoreHelp": "Học lại một bài để sửa những câu đã sai. Điểm chỉ tăng, không giảm.",
+    "grammarHelp": "Vào Bài chấm 2, sửa và nộp thêm một bản. Bản có band ngữ pháp cao nhất được tính."
+  },
+  "complete": {
+    "badge": "Đã xong Module 1",
+    "title": "Cửa sang Module 2 đã mở",
+    "bands": "Bài chấm đi từ Band {{first}} đến Band {{last}}, do chính bạn sửa.",
+    "drafts": "Bạn đã viết và sửa {{count}} draft, tất cả là do chính bạn làm.",
+    "moduleTwo": "Module 2 về Task 1 đang được soạn. Trong lúc chờ, bạn áp dụng năm lượt rà vào một đề thật nhé.",
+    "practise": "Chọn một đề để viết"
+  },
+  "course": {
+    "title": "Từ một câu đến một bài thi",
+    "lead": "Module 1 đã mở để học thử. Ba module sau đang được soạn.",
+    "plan": "Kế hoạch học",
+    "pace": "Mỗi tuần học mấy bước?",
+    "paceOption": "{{count}} bước",
+    "finish": "Dự kiến xong Module 1",
+    "band": "Band đo được",
+    "noBand": "Chưa có, bài chấm sẽ đo",
+    "progress": "Đang học, {{done}}/{{total}}",
+    "preparing": "Đang soạn",
+    "canDo": "Làm được:"
+  },
+  "reminder": {
+    "title": "Nhắc bạn học tiếp vào ngày mai?",
+    "lead": "Chọn giờ, mình gửi một email. Bấm lại để bỏ.",
+    "set": "Sẽ gửi email lúc {{time}}.",
+    "option": "{{hour}} giờ",
+    "cancel": "Bỏ nhắc",
+    "failed": "Chưa lưu được lời nhắc. Bạn thử lại sau nhé."
+  },
+  "finish": {
+    "title": "Xong Bài {{id}}",
+    "score": "Bạn trả lời đúng {{right}}/{{total}} câu ngay từ lần đầu.",
+    "cheatSheet": "Ghi nhớ của bài",
+    "saving": "Đang lưu bài học…",
+    "saveFailed": {
+      "title": "Chưa lưu được bài học",
+      "text": "Câu trả lời của bạn vẫn còn trên máy này. Kiểm tra mạng rồi thử lại."
+    }
+  },
+  "bet": {
+    "slider": "Band bạn đoán",
+    "yourBand": "Band bạn đoán",
+    "realBand": "Band của câu này",
+    "youSaid": "Bạn đoán {{band}}",
+    "settle": "Chốt",
+    "tip": "Từ lạ không có nghĩa là band cao. Đọc kỹ rồi hãy chốt.",
+    "tapNotes": "Có {{count}} chỗ hỏng. Bấm vào chữ gạch chân để xem.",
+    "exact": {
+      "title": "Trúng phóc!",
+      "text": "Bạn không bị mấy từ khó đánh lừa."
+    },
+    "close": {
+      "title": "Sát rồi!",
+      "text": "Lệch nửa band là mức hai giám khảo cũng hay lệch nhau."
+    },
+    "tooHigh": {
+      "title": "Cao quá rồi!",
+      "text": "Từ hiếm mà dùng sai vẫn bị trừ điểm, nên câu này chỉ được 5.5."
+    },
+    "tooLow": {
+      "title": "Hơi khắt khe đó.",
+      "text": "Người đọc vẫn hiểu ý chính, nên câu này được 5.5."
+    }
+  },
+  "choices": {
+    "source": "Câu gốc",
+    "position": "{{current}}/{{total}}",
+    "streak": "đúng {{count}} câu liền",
+    "right": "Đúng!",
+    "wrong": "Chưa đúng.",
+    "next": "Câu tiếp",
+    "answerIs": "Đáp án: {{answer}}"
+  },
+  "review": {
+    "missedTitle": "Gặp lại câu từng làm sai",
+    "missedLead": "Làm đúng lần này thì lỗi cũ được xoá.",
+    "warmUpTitle": "Khởi động bằng vài câu cũ",
+    "warmUpLead": "Bạn không còn lỗi nào cần sửa. Làm nhanh ba câu cho nhớ.",
+    "tip": "Câu này bạn đã gặp rồi. Nhớ lại lý do trước khi chọn."
+  },
+  "columns": {
+    "average": "Trung bình",
+    "overall": "Band cả bài",
+    "tip": "Kéo cột Từ vựng rồi nhìn band cả bài. Nó nhúc nhích chậm lắm.",
+    "reached": {
+      "title": "Từ vựng phải lên tận {{band}}!",
+      "text": "Vì Ngữ pháp mới ở {{band}} nên một mình Từ vựng phải gánh hết. Có đường dễ hơn."
+    },
+    "showEasier": "Xem đường dễ hơn",
+    "easier": {
+      "title": "Cũng Band {{band}}, mà không cột nào quá {{highest}}.",
+      "text": "Nâng đều vài cột yếu dễ hơn đẩy riêng Từ vựng lên {{band}}."
+    }
+  },
+  "duel": {
+    "first": "Đoạn A",
+    "second": "Đoạn B",
+    "tip": "Đừng đếm chữ. Đọc xem ý có đi tới đâu không.",
+    "rightPick": "Đúng, {{winner}} cao hơn.",
+    "wrongPick": "Chưa đúng, {{winner}} mới cao hơn.",
+    "findReasons": "Giờ chọn ba lý do.",
+    "reasonsTitle": "Vì sao đoạn đó cao điểm hơn?",
+    "reasonsLead": "Chọn đúng {{count}} lý do.",
+    "settle": "Chốt {{picked}}/{{total}}",
+    "whyTitle": "Khác nhau ở đâu?",
+    "whyLead": "Bấm vào chữ gạch chân để xem Mèo ghi gì.",
+    "reasonsFound": "Đúng {{right}}/{{total}} lý do."
+  },
+  "redPen": {
+    "timedIntro": "Bạn có {{seconds}} giây và {{strokes}} vạch mực. Đồng hồ chạy khi bạn bấm bắt đầu.",
+    "untimed": "Làm không tính giờ",
+    "start": "Bắt đầu",
+    "ready": "Hít một hơi. Vào rồi thì đọc lướt cả đoạn, sau đó mới gạch.",
+    "found": "Tìm được {{found}}/{{total}}",
+    "ink": "Còn {{count}} vạch mực",
+    "tip": "Bấm vào câu hỏng để gạch. Gạch nhầm là tốn mực.",
+    "wasted": "Câu này ổn mà. Tốn một vạch mực rồi.",
+    "hit": "Trúng! Tìm tiếp đi.",
+    "allFound": "Tìm đủ rồi!",
+    "inkLeft": "Bút còn {{count}} vạch mực.",
+    "someFound": "Tìm được {{found}}/{{total}}.",
+    "missedShown": "Những chỗ còn sót được đánh dấu ở trên."
+  },
+  "formula": {
+    "tapParts": "Bấm vào từng phần gạch chân để xem.",
+    "title": "Công thức",
+    "tip": "Nhớ khung, đừng nhớ nguyên câu."
+  },
+  "order": {
+    "empty": "Các mảnh bạn chọn sẽ nằm ở đây",
+    "remove": "Bỏ mảnh: {{piece}}",
+    "check": "Kiểm tra",
+    "tip": "Bấm mảnh để thêm, bấm lại để bỏ ra.",
+    "right": "Ghép vừa khít.",
+    "wrong": "So với câu màu xanh ở trên nhé."
+  },
+  "sentence": {
+    "tooShort": "Viết ít nhất {{count}} từ nhé.",
+    "notEnglish": "Câu này cần viết bằng tiếng Anh.",
+    "unchanged": "Câu vẫn như cũ. Bạn sửa một chỗ rồi kiểm tra lại.",
+    "stillMarked": "Vẫn còn nét đỏ: {{name}}.",
+    "cleared": "Đã xoá nét {{lesson}}",
+    "marksLeft": "Còn {{count}} nét đỏ",
+    "clean": "Sạch nét đỏ!",
+    "staysWithYou": "Câu này sẽ theo bạn suốt module. Mỗi bài xoá một nét.",
+    "tapMarks": "Bấm vào nét đỏ để xem vì sao.",
+    "nothingToMark": "Mèo tìm mãi không ra chỗ nào để gạch!",
+    "better": "Câu của bạn tốt lên rồi!",
+    "byYourself": "Bạn tự sửa đó, Mèo chỉ gạch thôi.",
+    "laterLessons": "Đừng lo, mỗi nét đỏ có một bài lo.",
+    "bandUp": "Giữ phong độ này cho bài chấm nhé.",
+    "seeResult": "Xem kết quả",
+    "alreadyClean": "Câu của bạn không có nét đỏ này. Bạn có thể giữ nguyên hoặc viết hay hơn.",
+    "rewriteLabel": "Viết lại câu",
+    "writeLabel": "Câu của bạn",
+    "useSample": "Dùng câu mẫu",
+    "keep": "Giữ câu này, đi tiếp",
+    "free": "Bước này không tốn lượt chấm. Mèo dò theo quy tắc nên có thể gạch nhầm.",
+    "check": "Đưa cho Mèo xem",
+    "checkRewrite": "Kiểm tra"
+  },
+  "selfCheck": {
+    "lastSentence": "Rồi sao nữa? Nếu trả lời được thì câu cuối này còn viết tiếp được.",
+    "suspects": "Mèo nghi {{count}} chỗ. Bạn xem có đúng không.",
+    "none": "Mèo không thấy chỗ nào. Bạn tự đọc lại một lượt nhé.",
+    "nextPass": "Lượt tiếp",
+    "tip": "Mèo chỉ nghi thôi. Quyết định sửa hay không là ở bạn."
+  },
+  "draft": {
+    "gradingsLeft": "Còn {{remaining}}/{{total}} lượt chấm",
+    "label": "Bài viết của bạn",
+    "rules": "Luật của bài này",
+    "words": "{{count}} từ, cần khoảng {{range}}",
+    "submit": "Chấm Draft {{no}}",
+    "grading": "Đang chấm…",
+    "showReport": "Xem kết quả Draft {{no}}",
+    "gradingNote": "AI đang đọc bài, thường mất chưa đến nửa phút. Bạn đóng trang cũng được, kết quả vẫn được lưu.",
+    "rewriteTitle": "Draft {{no}}: tự sửa lấy",
+    "rewriteLead": "Mèo chỉ ra chỗ sai, bạn tự viết lại.",
+    "issuesOf": "Mèo đã gạch ở Draft {{no}}",
+    "fillParaphrases": "Viết lại đủ 5 đề trước khi nộp nhé.",
+    "tooShort": "Đoạn văn cần ít nhất {{count}} từ thì mới chấm được.",
+    "unchanged": "Bài vẫn giống bản trước. Sửa ít nhất một chỗ rồi hãy chấm lại.",
+    "failed": "Lần này chưa chấm được. Bài của bạn vẫn còn nguyên và không mất lượt chấm. Bạn thử lại nhé.",
+    "unknown": "Mất kết nối khi đang chấm. Bài của bạn vẫn còn nguyên. Đợi một lát rồi thử lại, nộp trùng không tốn thêm lượt.",
+    "clock": {
+      "waiting": "Đồng hồ chạy khi bạn gõ chữ đầu tiên.",
+      "running": "Hết giờ vẫn viết tiếp được.",
+      "over": "Hết 22 phút rồi. Viết nốt câu đang dở rồi nộp nhé."
+    },
+    "c1": {
+      "title": "Viết lại 5 đề và một đoạn văn",
+      "lead": "Viết lại từng đề bằng lời của bạn, rồi viết một đoạn 100–120 từ.",
+      "rules": [
+        "Viết lại mỗi đề thành một câu, giữ nguyên nghĩa.",
+        "Đoạn văn trả lời một câu hỏi, 100–120 từ.",
+        "Không có kiểm tra chính tả, giống phòng thi máy.",
+        "AI gạch tối đa 5 chỗ. Bạn tự sửa rồi nộp Draft 2."
+      ]
+    },
+    "c2": {
+      "title": "Viết mở bài và một đoạn thân bài",
+      "lead": "Hai câu mở bài, rồi một đoạn thân bài. Tổng cộng 120–140 từ.",
+      "rules": [
+        "2 câu mở bài, rồi một đoạn thân bài.",
+        "22 phút, tính từ lúc bạn gõ chữ đầu tiên.",
+        "Không có kiểm tra chính tả, giống phòng thi máy.",
+        "AI gạch tối đa 5 chỗ. Bạn tự sửa rồi nộp Draft 2."
+      ]
+    }
+  },
+  "report": {
+    "first": "Draft 1 được Band {{band}}",
+    "up": "Lên {{rise}} band, giờ là Band {{band}}",
+    "same": "Draft {{no}} đang ở Band {{band}}",
+    "done": "Bài chấm này đã xong. Bạn có thể đi tiếp hoặc sửa thêm.",
+    "rewriteToClose": "Sửa rồi nộp Draft 2 để hoàn thành bài chấm này.",
+    "steps": "Band qua các bản nháp",
+    "draftNo": "Draft {{no}}",
+    "rewrite": "Sửa thành Draft {{no}}",
+    "tryAgain": "Thử thêm Draft {{no}}",
+    "issues": "{{count}} chỗ Mèo gạch",
+    "noIssues": "Hết chỗ để gạch",
+    "removed": "Ít hơn bản trước {{count}} chỗ.",
+    "seeLesson": "Xem lại Bài {{id}}.",
+    "estimate": "Band do AI ước lượng cho một đoạn ngắn, chưa phải điểm của cả bài thi."
+  },
+  "issues": {
+    "splice": "Nối câu",
+    "nominal": "Cụm danh từ",
+    "colloc": "Từ vựng",
+    "hedge": "Nói quá chắc",
+    "extend": "Phát triển ý",
+    "grammar": "Ngữ pháp",
+    "task": "Trả lời đề"
+  },
+  "quota": {
+    "title": "Hôm nay bạn đã dùng hết lượt chấm",
+    "rising": "Bài này đi từ Band {{first}} lên {{last}} vì bạn sửa rồi chấm lại.",
+    "saved": "Bản đang viết đã được lưu trên máy này.",
+    "reset": "Lượt chấm có lại lúc {{time}}.",
+    "wait": "Viết tiếp sau",
+    "waitPoints": [
+      "Có lại {{count}} lượt chấm mỗi ngày",
+      "Bản nháp giữ nguyên",
+      "Các bài đã mở vẫn học lại được"
+    ],
+    "waitAction": "Để sau",
+    "upgrade": "Chấm tiếp với Premium"
+  }
+}
