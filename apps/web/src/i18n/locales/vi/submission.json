@@ -76,7 +76,16 @@
     "submitNow": "Nộp ngay",
     "continueWriting": "Tiếp tục viết"
   },
+  "viewMode": {
+    "label": "Cách viết bài",
+    "sections": "Từng phần",
+    "free": "Tự do"
+  },
   "structured": {
+    "free": {
+      "label": "Bài viết của bạn",
+      "placeholder": "Viết liền mạch cả bài ở đây. Để một dòng trống giữa hai đoạn..."
+    },
     "sectionWordCount": "{{count}} từ",
     "totalWords": "Tổng số từ",
     "task1": {

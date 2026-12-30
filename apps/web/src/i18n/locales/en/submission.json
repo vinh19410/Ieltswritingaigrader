@@ -78,7 +78,16 @@
     "submitNow": "Submit now",
     "continueWriting": "Continue writing"
   },
+  "viewMode": {
+    "label": "Writing layout",
+    "sections": "By section",
+    "free": "Free writing"
+  },
   "structured": {
+    "free": {
+      "label": "Your essay",
+      "placeholder": "Write your whole essay here. Leave a blank line between paragraphs..."
+    },
     "sectionWordCount_one": "{{count}} word",
     "sectionWordCount_other": "{{count}} words",
     "totalWords": "Total words",
