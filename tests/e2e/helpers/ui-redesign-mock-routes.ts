@@ -488,7 +488,7 @@ export const STATES = {
   orderFailed: { 'POST /payment/orders': { status: 500, body: { message: 'Order service unavailable' } } },
   googleExchangePending: { 'POST /api/auth/one-time-token/verify': { hang: true } },
   // A shape the page cannot draw, to reach the full-page error screen.
-  brokenLeaderboard: { 'GET /leaderboard': { body: { entries: [null], currentUser: null, total: 1 } } },
+  brokenHistory: { 'GET /submissions': { body: { items: [null], total: 1, page: 1, limit: 10, totalPages: 1 } } },
 } satisfies Record<string, MockOverrides>;
 
 function findReply(replies: MockOverrides, method: string, pathname: string): MockReply | undefined {

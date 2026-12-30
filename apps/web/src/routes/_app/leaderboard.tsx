@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Activity, ChevronLeft, ChevronRight, TrendingUp, Trophy } from "lucide-react";
@@ -15,9 +15,14 @@ import { Skeleton } from "@/app/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/app/components/ui/tabs";
 import { cn } from "@/app/components/ui/utils";
+import { isLeaderboardEnabled } from "@/app/leaderboard-flag";
 import { leaderboardQueryOptions } from "@/app/server-state-query-options";
 
 export const Route = createFileRoute("/_app/leaderboard")({
+  // Saved links and return addresses may still lead here while the leaderboard is hidden.
+  beforeLoad: () => {
+    if (!isLeaderboardEnabled()) throw redirect({ to: "/questions", replace: true });
+  },
   component: LeaderboardRoute,
 });
 
