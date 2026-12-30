@@ -34,13 +34,13 @@ describe("validateAdminQuestionImageFile", () => {
   });
 
   it("rejects oversize files with Vietnamese message", () => {
-    const big = new File([new Uint8Array(10 * 1024 * 1024 + 1)], "big.png", {
+    const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "big.png", {
       type: "image/png",
     });
-    assert.equal(validateAdminQuestionImageFile(big), "File phải nhỏ hơn 10MB");
+    assert.equal(validateAdminQuestionImageFile(big), "File phải nhỏ hơn 5MB");
   });
 
-  it("accepts png under 10MB", () => {
+  it("accepts png under 5MB", () => {
     const file = new File([new Uint8Array([1, 2, 3])], "ok.png", { type: "image/png" });
     assert.equal(validateAdminQuestionImageFile(file), null);
   });

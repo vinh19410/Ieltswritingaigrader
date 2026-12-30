@@ -58,7 +58,7 @@
       "avatarUpdated": "Đã cập nhật ảnh đại diện",
       "avatarError": "Không thể tải ảnh lên",
       "avatarType": "Vui lòng chọn ảnh PNG, JPG hoặc WebP",
-      "avatarSize": "Ảnh phải nhỏ hơn 10MB",
+      "avatarSize": "Ảnh phải nhỏ hơn 2MB",
       "profileUpdated": "Đã cập nhật hồ sơ",
       "profileError": "Không thể cập nhật hồ sơ",
       "profileRequired": "Vui lòng nhập họ tên",

@@ -52,7 +52,7 @@ export const EMPTY_QUESTION_FORM_VALUES: QuestionFormValues = {
 };
 
 export const ADMIN_QUESTION_IMAGE_ACCEPT = "image/png,image/jpeg,image/webp";
-export const ADMIN_QUESTION_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+export const ADMIN_QUESTION_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_MIME = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 /**
@@ -64,7 +64,7 @@ export function validateAdminQuestionImageFile(file: File): string | null {
     return "Định dạng file không hỗ trợ";
   }
   if (file.size > ADMIN_QUESTION_IMAGE_MAX_BYTES) {
-    return "File phải nhỏ hơn 10MB";
+    return "File phải nhỏ hơn 5MB";
   }
   return null;
 }

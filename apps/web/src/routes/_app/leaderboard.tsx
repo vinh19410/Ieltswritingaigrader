@@ -8,6 +8,7 @@ import { EmptyState } from "@/app/components/empty-state";
 import { ErrorState } from "@/app/components/error-state";
 import { PageHeader } from "@/app/components/page-header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/app/components/ui/avatar";
+import { buildMediaUrl } from "@/app/lib/media-url";
 import { Badge } from "@/app/components/ui/badge";
 import { Button } from "@/app/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/components/ui/select";
@@ -252,7 +253,7 @@ function Learner({ entry, isYou }: { entry: LeaderboardEntry; isYou: boolean }) 
   return (
     <div className="flex min-w-0 items-center gap-2.5">
       <Avatar className="size-8">
-        <AvatarImage src={entry.avatarUrl ?? undefined} alt="" />
+        <AvatarImage src={buildMediaUrl(entry.avatarUrl, "avatar")} alt="" />
         <AvatarFallback aria-hidden="true" className="text-xs font-semibold uppercase">
           {entry.displayName.charAt(0)}
         </AvatarFallback>

@@ -266,7 +266,7 @@ function QuestionCard({
         <Badge variant="brand">{getTaskLabel(question.task)}</Badge>
         <Badge variant="outline">{getTypeLabel(question.type)}</Badge>
       </div>
-      {question.imageUrl ? (
+      {question.task === "task1" && question.imageUrl ? (
         <QuestionImage src={question.imageUrl} title={question.title} className="h-32 object-cover" />
       ) : null}
       <div className="min-w-0 space-y-1">

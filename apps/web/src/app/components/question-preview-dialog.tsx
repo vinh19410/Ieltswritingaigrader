@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { ImageOff, MonitorSmartphone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { getTaskLabel, getTypeLabel } from "@writebuddy/contracts";
+import { buildMediaUrl } from "../lib/media-url";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Badge } from "./ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
@@ -38,7 +39,7 @@ export function QuestionImage({
   // Charts are drawn on white, so the frame stays white in dark mode.
   return (
     <img
-      src={src}
+      src={buildMediaUrl(src, "full") ?? src}
       alt={t("card.imageAlt", { title })}
       loading="lazy"
       onError={() => setFailedSrc(src)}
@@ -83,7 +84,7 @@ export function QuestionPreviewDialog({
           <DialogDescription lang="en" className="text-[0.9375rem] leading-6.5 whitespace-pre-line text-foreground">
             {question.prompt}
           </DialogDescription>
-          {question.imageUrl ? (
+          {question.task === "task1" && question.imageUrl ? (
             <QuestionImage src={question.imageUrl} title={question.title} className="object-contain" />
           ) : null}
           <Alert variant="info">

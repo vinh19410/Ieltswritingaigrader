@@ -58,7 +58,7 @@
       "avatarUpdated": "Avatar updated",
       "avatarError": "Failed to upload avatar",
       "avatarType": "Please select a PNG, JPG or WebP image",
-      "avatarSize": "Image must be less than 10MB",
+      "avatarSize": "Image must be less than 2MB",
       "profileUpdated": "Profile updated",
       "profileError": "Failed to update profile",
       "profileRequired": "Full name is required",

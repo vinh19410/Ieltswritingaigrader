@@ -11,7 +11,9 @@ import {
   type AdminWritingQuestionUpdate,
   type EssayType,
 } from "@writebuddy/contracts";
+import { compressImageToWebp } from "../lib/compress-image-to-webp";
 import {
+  ADMIN_QUESTION_IMAGE_MAX_BYTES,
   EMPTY_QUESTION_FORM_VALUES,
   QuestionImagePreview,
   QuestionInputField,
@@ -279,8 +281,13 @@ export function AdminQuestionForm({
 
   async function handleUploadFile(file: File) {
     try {
+      const prepared = await compressImageToWebp(file, "task1");
+      if (prepared.size > ADMIN_QUESTION_IMAGE_MAX_BYTES) {
+        toast.error("File phải nhỏ hơn 5MB");
+        return;
+      }
       const result = await onUploadImage({
-        file,
+        file: prepared,
         existingImageUrl: imageUrl || undefined,
         questionId,
       });
@@ -356,32 +363,34 @@ export function AdminQuestionForm({
         <QuestionInputField control={form.control} name="title" label="Title" />
         <QuestionTextareaField control={form.control} name="prompt" label="Prompt" />
 
-        <div>
-          <p className="mb-1 text-sm font-medium leading-none">Ảnh câu hỏi</p>
-          {/* On the dedicated page allow a taller preview than the dialog default. */}
-          <div className={mode === "edit" ? "[&_img]:max-h-[32rem]" : undefined}>
-            <QuestionImagePreview
-              url={imageUrl}
-              showImage={showPreview}
-              failed={imagePreviewFailed}
-              onError={() => setImagePreviewFailed(true)}
-              previewVersion={previewVersion}
-              questionId={mode === "edit" ? questionId : undefined}
-              isRemovingWatermark={isRemovingWatermark}
-              // After a manual upload, hide/disable remove-watermark until Save
-              // clears sourceImageUrl — otherwise it can re-download the old
-              // YouPass source and overwrite the just-uploaded R2 object.
-              removeWatermarkDisabled={
-                isSubmitting || isUploadingImage || didManualUpload
-              }
-              onRemoveWatermark={handleRemoveWatermark}
-              onCopyUrl={handleCopyUrl}
-              onUploadFile={handleUploadFile}
-              isUploading={isUploadingImage}
-              canUpload={!isSubmitting && !isRemovingWatermark}
-            />
+        {watchedTask === "task1" && (
+          <div>
+            <p className="mb-1 text-sm font-medium leading-none">Ảnh câu hỏi</p>
+            {/* On the dedicated page allow a taller preview than the dialog default. */}
+            <div className={mode === "edit" ? "[&_img]:max-h-[32rem]" : undefined}>
+              <QuestionImagePreview
+                url={imageUrl}
+                showImage={showPreview}
+                failed={imagePreviewFailed}
+                onError={() => setImagePreviewFailed(true)}
+                previewVersion={previewVersion}
+                questionId={mode === "edit" ? questionId : undefined}
+                isRemovingWatermark={isRemovingWatermark}
+                // After a manual upload, hide/disable remove-watermark until Save
+                // clears sourceImageUrl — otherwise it can re-download the old
+                // YouPass source and overwrite the just-uploaded R2 object.
+                removeWatermarkDisabled={
+                  isSubmitting || isUploadingImage || didManualUpload
+                }
+                onRemoveWatermark={handleRemoveWatermark}
+                onCopyUrl={handleCopyUrl}
+                onUploadFile={handleUploadFile}
+                isUploading={isUploadingImage}
+                canUpload={!isSubmitting && !isRemovingWatermark}
+              />
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <QuestionInputField control={form.control} name="sourceUrl" label="Source URL" placeholder="https://..." />

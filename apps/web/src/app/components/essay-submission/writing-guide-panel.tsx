@@ -49,8 +49,8 @@ export function WritingGuidePanel({ question }: WritingGuidePanelProps) {
             {question.prompt}
           </p>
 
-          {/* Question image if available — click to zoom */}
-          {question.imageUrl && (
+          {/* Question image if available (Task 1 only) — click to zoom */}
+          {isTask1 && question.imageUrl && (
             <>
               <button
                 type="button"

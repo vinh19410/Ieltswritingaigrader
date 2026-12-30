@@ -1,5 +1,6 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { ImageOff } from "lucide-react";
+import { buildMediaUrl } from "../lib/media-url";
 import { ZoomableImageDialog } from "./essay-submission/zoomable-image-dialog";
 
 export interface AdminQuestionImageThumbnailProps {
@@ -17,8 +18,8 @@ export function AdminQuestionImageThumbnail({
   url,
   alt,
 }: AdminQuestionImageThumbnailProps) {
-  const trimmed = typeof url === "string" ? url.trim() : "";
-  const validUrl = /^https?:\/\/.+/i.test(trimmed) ? trimmed : null;
+  const validUrl = buildMediaUrl(url, "full") ?? null;
+  const thumbUrl = buildMediaUrl(url, "thumb") ?? validUrl;
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -45,7 +46,7 @@ export function AdminQuestionImageThumbnail({
           <ImageOff className="size-4 text-muted-foreground" aria-hidden="true" />
         ) : (
           <img
-            src={validUrl}
+            src={thumbUrl ?? validUrl}
             alt={alt}
             loading="lazy"
             decoding="async"

@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Camera, Copy, Loader2, User, Mail } from "lucide-react";
 import { ApiHttpError, uploadUserAvatar } from "../api-client";
+import { compressImageToWebp } from "../lib/compress-image-to-webp";
+import { buildMediaUrl } from "../lib/media-url";
 import { authClient } from "../auth/auth-client";
 import { refreshSession, useUser } from "../auth/auth-context";
 import { settleAuthCall } from "../auth/auth-error-message";
@@ -27,7 +29,8 @@ export function CustomProfileForm() {
   return <ProfileFormInner user={user} />;
 }
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_RAW_FILE_SIZE = 20 * 1024 * 1024;
+const MAX_UPLOAD_FILE_SIZE = 2 * 1024 * 1024;
 const MAX_NAME_LENGTH = 100;
 const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
@@ -48,14 +51,19 @@ function ProfileFormInner({ user }: { user: AuthUser }) {
       toast.error(t('profile.toast.avatarType'));
       return;
     }
-    if (file.size > MAX_FILE_SIZE) {
+    if (file.size > MAX_RAW_FILE_SIZE) {
       toast.error(t('profile.toast.avatarSize'));
       return;
     }
 
     setIsUploading(true);
     try {
-      await uploadUserAvatar(file);
+      const prepared = await compressImageToWebp(file, "avatar");
+      if (prepared.size > MAX_UPLOAD_FILE_SIZE) {
+        toast.error(t('profile.toast.avatarSize'));
+        return;
+      }
+      await uploadUserAvatar(prepared);
       await refreshSession();
       toast.success(t('profile.toast.avatarUpdated'));
     } catch (err: unknown) {
@@ -125,7 +133,7 @@ function ProfileFormInner({ user }: { user: AuthUser }) {
             className="relative shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default"
           >
             <Avatar className="size-16">
-              <AvatarImage src={user.image ?? undefined} alt={user.name} />
+              <AvatarImage src={buildMediaUrl(user.image, "avatar")} alt={user.name} />
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
             <span className="absolute -right-1 -bottom-1 flex size-7 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground">
