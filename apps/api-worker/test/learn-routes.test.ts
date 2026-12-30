@@ -235,11 +235,13 @@ describe('learn drafts', () => {
       ...FEEDBACK,
       bands: { taskResponse: 3.5, coherenceCohesion: 5.25, lexicalResource: 6, grammaticalRange: 7 },
       issues: [{ ...good, kind: 'task', quote: '' }, { ...good, kind: 'made-up' }, 'nonsense', good],
+      praise: '',
     }));
     await finishLessons(send);
     const draft = await (await send('POST', '/learn/tasks/c1/drafts', firstDraft)).json<LearnDraft>();
     expect(draft.bands).toEqual({ taskResponse: 4, coherenceCohesion: 5.5, lexicalResource: 6, grammaticalRange: 7 });
     expect(draft.issues).toEqual([good]);
+    expect(draft.praise).not.toBe('');
   });
 
   it.each([

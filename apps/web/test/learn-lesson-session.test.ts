@@ -67,6 +67,8 @@ describe("unsent draft", () => {
     assert.equal(loadUnsentDraft(storage, "ana", "c1", [])?.content, "Cars ");
     assert.equal(loadUnsentDraft(storage, "ana", "c1", [graded(1, "Cars")]), null);
     assert.equal(loadUnsentDraft(storage, "ana", "c1", [graded(1, "Cars"), graded(2, "Buses")]), null);
+    saveUnsentDraft(storage, "ana", "c1", { ...draft, draftNo: 2 });
+    assert.equal(loadUnsentDraft(storage, "ana", "c1", [graded(1, "Cars")]), null);
     assert.equal(loadUnsentDraft(storage, "ana", "c2", []), null);
     assert.equal(loadUnsentDraft(storage, "ben", "c1", []), null);
     assert.equal(loadUnsentDraft(blocked, "ana", "c1", []), null);

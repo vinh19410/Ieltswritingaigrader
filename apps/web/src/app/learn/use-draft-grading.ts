@@ -36,6 +36,8 @@ export function useDraftGrading(taskId: LearnTaskId, module: LearnModuleState, u
           gradingDraft: null,
           drafts: [...state.drafts.filter((other) => other.taskId !== taskId || other.draftNo !== draft.draftNo), draft],
         });
+      // A graded draft also settles things only the API knows, such as whether a reminder still stands.
+      void queryClient.invalidateQueries({ queryKey });
     },
     onError: (error) => {
       void queryClient.invalidateQueries({ queryKey: ["quota"] });

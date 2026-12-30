@@ -239,6 +239,7 @@
     "words": "{{count}} words, aim for {{range}}",
     "submit": "Grade draft {{no}}",
     "grading": "Grading…",
+    "showReport": "See the result of draft {{no}}",
     "gradingNote": "The AI is reading, usually for less than half a minute. You can close the page: the result is saved.",
     "rewriteTitle": "Draft {{no}}: fix it yourself",
     "rewriteLead": "We show what is wrong. You do the rewriting.",

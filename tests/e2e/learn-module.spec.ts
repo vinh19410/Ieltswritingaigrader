@@ -160,6 +160,10 @@ test.describe('learn module', () => {
     await page.reload();
     await expect(page.getByRole('button', { name: 'Chấm Draft 2' })).toBeVisible();
     await expect(page.getByLabel('Bài viết của bạn')).toHaveValue(BETTER_DRAFT);
+    await page.getByRole('button', { name: 'Xem kết quả Draft 1' }).click();
+    await expect(page.getByRole('heading', { name: 'Draft 1 được Band 5.5' })).toBeVisible();
+    await page.getByRole('button', { name: 'Sửa thành Draft 2' }).click();
+    await expect(page.getByLabel('Bài viết của bạn')).toHaveValue(BETTER_DRAFT);
   });
 
   test('shows the note of an underlined part of a graded draft, and hides it again', async ({ page }) => {

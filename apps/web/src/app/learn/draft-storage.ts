@@ -40,8 +40,9 @@ export function loadUnsentDraft(
       }),
       startedAt: typeof startedAt === "number" ? startedAt : null,
     };
-    const isStale = saved.draftNo !== draft.draftNo && (!draft.content.trim() || graded.some((other) => isSameWork(draft, other)));
-    return isStale ? null : draft;
+    if (graded.some((other) => isSameWork(draft, other))) return null;
+    // Clearing the box is a change too, but only to the draft it was cleared in.
+    return saved.draftNo === draft.draftNo || draft.content.trim() ? draft : null;
   } catch {
     return null;
   }

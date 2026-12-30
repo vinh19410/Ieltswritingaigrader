@@ -31,7 +31,7 @@ export const LESSON_1_6: LessonContent = {
           text: "This is a very bad thing.",
           fault: { itemId: "1.6/pen-4", why: "Từ chung chung. “This” là gì, và “bad” ra sao?" },
         },
-        { text: "Cheaper buses could ease this pressure, giving families a practical alternative." },
+        { text: "Cheaper buses could ease traffic, giving families a practical alternative." },
         {
           text: "There are many solution for this problem.",
           fault: { itemId: "1.6/pen-5", why: "Ngữ pháp: “many solutions to this problem”." },

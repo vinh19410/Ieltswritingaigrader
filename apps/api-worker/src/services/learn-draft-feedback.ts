@@ -24,6 +24,8 @@ export function findOwnWords(text: string, quote: string): string | null {
   return found ? text.slice(found.index, found.index + found[0].length) : null;
 }
 
+const DEFAULT_PRAISE = 'Bạn đã viết trọn một bản và nộp để được chấm.';
+
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 /** Models do answer 3.5 or 6.25 now and then, which is no reason to throw a whole grading away. */
@@ -53,6 +55,7 @@ export function readLearnDraftFeedback(answer: string, texts: readonly string[])
   return generatedLearnDraftFeedbackSchema.parse({
     bands: isObject(bands) ? Object.fromEntries(Object.entries(bands).map(([key, band]) => [key, toBand(band)])) : bands,
     issues: issues.slice(0, LEARN_MAX_ISSUES),
-    praise,
+    // Kind words are no reason to fail a grading either.
+    praise: (typeof praise === 'string' && praise.trim().slice(0, 600)) || DEFAULT_PRAISE,
   });
 }

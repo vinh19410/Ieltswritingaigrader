@@ -239,6 +239,7 @@
     "words": "{{count}} từ, cần khoảng {{range}}",
     "submit": "Chấm Draft {{no}}",
     "grading": "Đang chấm…",
+    "showReport": "Xem kết quả Draft {{no}}",
     "gradingNote": "AI đang đọc bài, thường mất chưa đến nửa phút. Bạn đóng trang cũng được, kết quả vẫn được lưu.",
     "rewriteTitle": "Draft {{no}}: tự sửa lấy",
     "rewriteLead": "Mèo chỉ ra chỗ sai, bạn tự viết lại.",

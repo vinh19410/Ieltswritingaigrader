@@ -57,6 +57,7 @@ export function DraftStudio({ taskId, module, userId }: {
           draftNo={draftNo}
           drafts={drafts}
           grading={grading}
+          onShowReport={() => setEditedNo(null)}
         />
       ) : (
         <DraftReport taskId={taskId} drafts={drafts} module={module} onRewrite={() => setEditedNo(draftNo)} />
@@ -71,12 +72,13 @@ export function DraftStudio({ taskId, module, userId }: {
   );
 }
 
-function DraftEditor({ taskId, userId, draftNo, drafts, grading }: {
+function DraftEditor({ taskId, userId, draftNo, drafts, grading, onShowReport }: {
   taskId: LearnTaskId;
   userId: string;
   draftNo: number;
   drafts: readonly LearnDraft[];
   grading: ReturnType<typeof useDraftGrading>;
+  onShowReport: () => void;
 }) {
   const { t } = useTranslation("learn");
   const fieldId = useId();
@@ -166,9 +168,16 @@ function DraftEditor({ taskId, userId, draftNo, drafts, grading }: {
           <span id={`${fieldId}-words`} className="text-sm text-muted-foreground tabular-nums">
             {t("draft.words", { count: words, range: WORD_RANGE[taskId] })}
           </span>
-          <Button type="button" size="lg" onClick={submit} disabled={isGrading}>
-            {isGrading ? t("draft.grading") : t("draft.submit", { no: draftNo })}
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            {previous && !isGrading ? (
+              <Button type="button" size="lg" variant="outline" onClick={onShowReport}>
+                {t("draft.showReport", { no: previous.draftNo })}
+              </Button>
+            ) : null}
+            <Button type="button" size="lg" onClick={submit} disabled={isGrading}>
+              {isGrading ? t("draft.grading") : t("draft.submit", { no: draftNo })}
+            </Button>
+          </div>
         </div>
         {isGrading ? (
           <div role="status" className="mt-5 flex items-center gap-4 rounded-xl border bg-card p-4">

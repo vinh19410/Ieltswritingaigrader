@@ -33,6 +33,7 @@ export function ChoiceQuestions({
   const question = questions[Math.min(index, questions.length - 1)]!;
   const questionRef = useFocusOnChange<HTMLDivElement>(index);
   const isGap = question.text.includes(GAP);
+  const hasEnglishOptions = isGap || (question.options.some((option) => /[a-z]/i.test(option)) && !question.options.some(isVietnamese));
   const isAnswered = picked !== null;
   const isRight = picked === question.answer;
   const isLast = index >= questions.length - 1;
@@ -94,7 +95,7 @@ export function ChoiceQuestions({
               className={isGap ? "font-serif text-lg" : question.options.some((other) => other.length > 40) ? "text-left font-serif text-lg font-normal" : undefined}
             >
               {look === "cards" && i === 0 ? <span aria-hidden="true">← </span> : null}
-              {isGap || !isVietnamese(option) ? <span lang="en">{showLeadingSpace(option)}</span> : option}
+              {hasEnglishOptions ? <span lang="en">{showLeadingSpace(option)}</span> : option}
               {look === "cards" && i === 1 ? <span aria-hidden="true"> →</span> : null}
             </OptionButton>
           ))}
