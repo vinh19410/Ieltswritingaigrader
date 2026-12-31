@@ -135,7 +135,8 @@
     "right": "Đúng!",
     "wrong": "Chưa đúng.",
     "next": "Câu tiếp",
-    "answerIs": "Đáp án: {{answer}}"
+    "answerIs": "Đáp án: {{answer}}",
+    "fix": "Sửa lại"
   },
   "review": {
     "missedTitle": "Gặp lại câu từng làm sai",

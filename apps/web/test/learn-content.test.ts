@@ -56,6 +56,15 @@ describe("lesson content", () => {
     }
   });
 
+  it("shows a corrected sentence for every wrong join in 1.2, and only for those", () => {
+    const joins = questions.filter(({ itemId }) => itemId.startsWith("1.2/join-"));
+    assert.equal(joins.length, 6);
+    for (const { itemId, text, options, answer, fix } of joins) {
+      assert.equal(Boolean(fix), options[answer] === "Nối sai", itemId);
+      assert.notEqual(fix, text, itemId);
+    }
+  });
+
   it("puts one gap in every gap question", () => {
     for (const step of stepsOf("choices").filter((choices) => choices.look === "gap")) {
       for (const { itemId, text } of step.questions) assert.equal(text.split("___").length, 2, itemId);

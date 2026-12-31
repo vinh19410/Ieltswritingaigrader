@@ -135,7 +135,8 @@
     "right": "Right!",
     "wrong": "Not quite.",
     "next": "Next question",
-    "answerIs": "Answer: {{answer}}"
+    "answerIs": "Answer: {{answer}}",
+    "fix": "Corrected"
   },
   "review": {
     "missedTitle": "Questions you missed before",
