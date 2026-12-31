@@ -236,7 +236,7 @@ test('the production web release is refused for a Clerk API or a bundle that cal
   assert.equal((await releaseWeb(t, { args: [] })).calls.length, 1);
 });
 
-test('workflows: the web build gets the leaderboard flag of its environment', () => {
+test('workflows: the web build gets the feature flags of its environment', () => {
   for (const [name, command] of [
     ['deploy-staging.yml', 'deploy-web-staging.mjs --deploy'],
     ['deploy-production.yml', 'deploy-web-production.mjs --deploy'],
@@ -244,6 +244,7 @@ test('workflows: the web build gets the leaderboard flag of its environment', ()
     const workflow = readFileSync(path.join(REPO, '.github/workflows', name), 'utf8');
     const step = workflow.split(/^ {6}- name: /m).find((text) => text.includes(command));
     assert.match(step, /^ {10}VITE_LEADERBOARD_ENABLED: \$\{\{ vars\.VITE_LEADERBOARD_ENABLED \}\}$/m, name);
+    assert.match(step, /^ {10}VITE_LEARN_ENABLED: \$\{\{ vars\.VITE_LEARN_ENABLED \}\}$/m, name);
   }
 });
 

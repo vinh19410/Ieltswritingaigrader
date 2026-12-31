@@ -15,7 +15,8 @@
 - **Thêm mục "Học viết" (Beta)** (`apps/web`, `apps/api-worker`): Module 1 với 6 bài học tương tác và 2 bài chấm. Bài sau mở khi bài trước xong. Nội dung bài học chỉ có tiếng Việt, giao diện có cả hai ngôn ngữ.
 - **Bài chấm dùng chung lượt chấm trong ngày.** Mỗi draft tốn một lượt. Chấm lỗi thì trả lại lượt, gửi trùng không tốn thêm. AI chỉ gạch chỗ sai và gợi ý, không đưa câu sửa sẵn.
 - **Nhắc học qua email** vào giờ học viên chọn của ngày hôm sau, mỗi lần chọn một email. Cần `EMAIL_FROM` và `WEB_APP_ORIGIN`.
-- **Cần làm khi phát hành:** migration `0002_learn_module.sql` chỉ thêm bảng mới, nên bản Worker cũ vẫn chạy được sau khi migrate. Không có cờ ẩn: deploy production tới sẽ hiện mục này cho mọi người.
+- **Cần làm khi phát hành:** migration `0002_learn_module.sql` chỉ thêm bảng mới, nên bản Worker cũ vẫn chạy được sau khi migrate.
+- **Mục này ẩn theo mặc định** (`apps/web`): chỉ hiện khi build web với `VITE_LEARN_ENABLED=true`. Khi ẩn, sidebar không có mục này và mọi địa chỉ `/learn` chuyển về `/questions`; API vẫn chạy và tiến độ đã lưu giữ nguyên. Staging đang bật, Production thì chưa. Cách bật ở `deployment-guide.md`, mục "Show or hide the writing course".
 
 ## 2026-12-30 (issue #368 — chưa phát hành)
 

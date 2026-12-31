@@ -1,9 +1,11 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { learnTaskIdSchema } from "@writebuddy/contracts";
+import { redirectWhenLearnIsHidden } from "../../app/learn-flag";
 import { DraftStudio } from "../../app/learn/draft-studio";
 import { LearnStepPage } from "../../app/learn/learn-step-page";
 
 export const Route = createFileRoute("/_fullscreen/learn/task/$taskId")({
+  beforeLoad: redirectWhenLearnIsHidden,
   component: TaskRoute,
 });
 

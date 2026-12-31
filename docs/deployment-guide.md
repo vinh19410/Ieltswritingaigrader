@@ -83,7 +83,7 @@ Set these in **both** environments (`gh secret set NAME --env ENV`, `gh variable
 | `CLOUDFLARE_API_TOKEN` | Secret | Must be able to edit Workers scripts, D1 and Queues, and read KV and R2. Use a separate token for each environment |
 | `CLOUDFLARE_ACCOUNT_ID` | Secret | |
 | `D1_DATABASE_ID`, `LEADERBOARD_KV_ID` | Variable | Replace the placeholders in `apps/api-worker/wrangler.toml` |
-| `VITE_TURNSTILE_SITE_KEY`, `VITE_GOOGLE_SIGN_IN_ENABLED`, `VITE_SENTRY_DSN`, `VITE_FB_PIXEL_ID`, `VITE_PAYWALL_DISABLED`, `VITE_LEADERBOARD_ENABLED` | Variable | Optional. They end up in the public bundle. If the API has `TURNSTILE_SECRET_KEY`, the site key is required or sign-up fails |
+| `VITE_TURNSTILE_SITE_KEY`, `VITE_GOOGLE_SIGN_IN_ENABLED`, `VITE_SENTRY_DSN`, `VITE_FB_PIXEL_ID`, `VITE_PAYWALL_DISABLED`, `VITE_LEADERBOARD_ENABLED`, `VITE_LEARN_ENABLED` | Variable | Optional. They end up in the public bundle. If the API has `TURNSTILE_SECRET_KEY`, the site key is required or sign-up fails |
 
 Only in `staging`: the secrets `E2E_USER_EMAIL` and `E2E_USER_PASSWORD`, a normal account signed up on the Staging web app. Each push grades one essay, so `scripts/deploy-api-worker.mjs` sets `DAILY_GRADING_LIMIT` to 50 for every free account on Staging. A value set in the Dashboard is replaced on the next deploy. Production keeps the default of 3.
 
@@ -119,6 +119,19 @@ gh variable set VITE_LEADERBOARD_ENABLED --env production --body true   # delete
 - **Staging:** set the variable with `--env staging`, then push to `develop`; a push with only docs or plans is skipped. Re-running the latest Deploy staging run may also work, but only while Staging still runs that commit, and it uses one AI grading. Check that the log line "Building with" names the variable.
 
 The API keeps ranking learners while the page is hidden, so the leaderboard is filled as soon as it is shown.
+
+### Show or hide the writing course
+
+The "Học viết" (Beta) course is hidden unless the web app is built with `VITE_LEARN_ENABLED=true`. It works like the leaderboard flag above, with the same steps and the same limit on the workflow file on `main`.
+
+```bash
+gh variable set VITE_LEARN_ENABLED --env production --body true   # delete it, or set false, to hide the course
+```
+
+- While it is hidden, the sidebar has no such item and every `/learn` address leads to `/questions`. Saved progress stays.
+- The flag only hides the pages. The `/learn` API keeps answering signed-in users, and a graded draft still counts toward their daily limit.
+- Reminders set before the course was hidden are still sent, and their link leads to `/questions`.
+- `tests/e2e/learn-module.spec.ts` is skipped without the flag. Set it for both the web server and the test command.
 
 ### First production release
 
