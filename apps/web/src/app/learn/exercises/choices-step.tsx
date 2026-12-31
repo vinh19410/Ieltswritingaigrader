@@ -77,6 +77,12 @@ export function ChoiceQuestions({
                 {isGap ? <GapText question={question} picked={picked} /> : question.text}
               </p>
               {isAnswered ? <PenNote tone={isRight ? "good" : "pen"}>{feedback}</PenNote> : null}
+              {isAnswered && question.fix ? (
+                <p className="mt-3 border-t pt-3">
+                  <span className="mr-2 text-sm font-semibold text-success-soft-foreground">{t("choices.fix")}</span>
+                  <span lang="en" className="font-serif text-lg">{question.fix}</span>
+                </p>
+              ) : null}
             </PaperSheet>
           )}
         </div>
@@ -117,7 +123,9 @@ export function ChoiceQuestions({
             onClick: () => (isLast ? next() : patch({ index: index + 1, picked: null })),
           }}
         >
-          {look === "cards" || bands ? feedback : t("choices.answerIs", { answer: question.options[question.answer]!.trim() })}
+          {look === "cards" || bands
+            ? feedback
+            : isRight ? null : t("choices.answerIs", { answer: question.options[question.answer]!.trim() })}
         </CoachBar>
       ) : (
         <CoachBar pose="think">{tip}</CoachBar>

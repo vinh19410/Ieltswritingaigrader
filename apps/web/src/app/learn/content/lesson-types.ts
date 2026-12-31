@@ -16,6 +16,8 @@ export interface ChoiceQuestion {
   options: readonly string[];
   answer: number;
   why: string;
+  /** The faulty `text`, corrected. */
+  fix?: string;
   /** Feedback for one wrong option, by its place in `options`. */
   wrong?: Readonly<Record<number, string>>;
 }
